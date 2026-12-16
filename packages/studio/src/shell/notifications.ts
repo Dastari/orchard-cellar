@@ -12,11 +12,21 @@ export class StudioNotifications {
   #nextId = 1;
   #items: StudioNotification[] = [];
 
+  #listeners = new Set<() => void>();
+
+  subscribe(listener: () => void, signal: AbortSignal): void {
+    this.#listeners.add(listener);
+    signal.addEventListener('abort', () => this.#listeners.delete(listener), { once: true });
+  }
+
+  latest(): StudioNotification | undefined { return this.#items.at(-1); }
+
   items(): readonly StudioNotification[] { return Object.freeze([...this.#items]); }
 
   push(kind: StudioNotificationKind, title: string, detail: string, createdAt = Date.now()): StudioNotification {
     const item = Object.freeze({ id: this.#nextId++, kind, title, detail, createdAt });
     this.#items = [...this.#items, item];
+    this.#listeners.forEach(listener => listener());
     return item;
   }
 
@@ -27,5 +37,8 @@ export class StudioNotifications {
     );
   }
 
-  dismiss(id: number): void { this.#items = this.#items.filter((item) => item.id !== id); }
+  dismiss(id: number): void {
+    this.#items = this.#items.filter((item) => item.id !== id);
+    this.#listeners.forEach(listener => listener());
+  }
 }

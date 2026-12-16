@@ -237,8 +237,11 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
     button('publish','Publish',()=>{
     state.mutationSequence += 1;
     void state.model.publish(`items.canvas.${state.mutationSequence}`, state.note.snapshot().value)
-      .then(() => context.controller.notifications.push('success', 'Content published', 'Waiting for the verified live head.'))
-      .catch((error: unknown) => report(context, 'Content publish failed', error)).finally(context.invalidate);
+      .then(() => context.controller.notifications.push('info', 'Content publish submitted', 'Waiting for the verified live head.'))
+      .catch((error: unknown) => context.controller.notifications.push(
+        'error', 'Content publish failed',
+        `${error instanceof Error ? error.message : String(error)}\nReview your draft and rebase if the head changed before retrying.`,
+      )).finally(context.invalidate);
     },!snapshot.canPublish,'success'),
     text('status',`${access.toUpperCase()} · HEAD ${snapshot.headRevision} · ${snapshot.diffs.length} CHANGES · ${snapshot.validation.errors.length} ERRORS`),
   ]);
