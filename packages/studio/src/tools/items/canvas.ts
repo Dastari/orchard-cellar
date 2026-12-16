@@ -22,6 +22,7 @@ import {
 } from './connection.js';
 import { ITEMS_TOOL_CONTENT_KINDS, type ItemsToolContentKind } from './contracts.js';
 import { requestStudioFileDownload } from '../../shell/file-download.js';
+import { browserItemsDraft } from './draft-storage.js';
 import { ItemsLifecycleDraft } from './lifecycle.js';
 import { createItemsTool, ITEMS_TOOL_ENGINE_VERSION, type ItemsToolModel } from './model.js';
 
@@ -81,7 +82,11 @@ function createState(context: StudioCanvasToolContext): ItemsCanvasState {
   const identity = view?.identity;
   const head = view === undefined ? null : itemsHeadFromConnection(view);
   const history = view === undefined ? [] : itemsHistoryFromConnection(view);
-  const model = createItemsTool({
+  const warn = (detail: string) => context.controller.notifications.push('error', 'Items draft storage', detail);
+  const persistence = access === 'write' && head !== null && identity
+    ? browserItemsDraft(environment, identity, warn) : undefined;
+  const makeModel = (restore: boolean) => createItemsTool({
+    ...(restore && persistence ? { persistence } : {}),
     access,
     ...(head === null ? {} : { head }),
     history,
@@ -110,6 +115,16 @@ function createState(context: StudioCanvasToolContext): ItemsCanvasState {
       },
     } : {}),
   });
+  let model = makeModel(true);
+  if (persistence) {
+    try {
+      model.restorePersistedDraft();
+    } catch {
+      // Leave unreadable storage untouched and discard any partial restore.
+      model = makeModel(false);
+      warn('Could not read the saved draft. Changes are in memory only.');
+    }
+  }
   const stateRef: { current: ItemsCanvasState | null } = { current: null };
   const lifecycle = new ItemsLifecycleDraft({
     baseline: lifecycleSourceBundle as StudioLifecycleSourceBundle,
@@ -229,7 +244,7 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
     kit.input({id:id('query'),label:'Search definitions',size:'sm',placeholder:'Search definitions',editor:state.query,onChange:()=>context.invalidate()}),
     kit.input({id:id('note'),label:'Publish note',placeholder:'Publish note',editor:state.note}),
     button('rebase','Rebase content',()=>{
-    try { state.model.rebase('safe'); context.invalidate(); } catch (error) { report(context, 'Content rebase blocked', error); }
+    try { state.model.rebase('safe'); state.model.persistDraft(); context.invalidate(); } catch (error) { report(context, 'Content rebase blocked', error); }
     },snapshot.conflict === null,'primary'),
     button('clear','Clear draft',()=>{
     try { state.model.clearDraft(); state.syncedId = null; context.invalidate(); } catch (error) { report(context, 'Clear draft failed', error); }
