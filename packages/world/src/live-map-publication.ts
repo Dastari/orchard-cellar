@@ -1,6 +1,6 @@
 import {
   applyMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentDelta,
-  type MapDocumentV3,
+  terrainPlacementRefusal, type MapDocumentV3,
 } from '@orchard/sim';
 
 // Native authored island art brings the reviewed 832×832 map to ~5.5 MB.
@@ -11,6 +11,14 @@ interface LiveMapPublicationHead {
   readonly revision: number;
   readonly clientMutationId: string;
   readonly document: MapDocumentV3;
+}
+
+function checkPlacement(current: LiveMapPublicationHead | null, document: MapDocumentV3): MapDocumentV3 {
+  if (current !== null) {
+    const refusal = terrainPlacementRefusal(current.document, document);
+    if (refusal) throw new Error(`invalid_live_map_terrain:${refusal.code}:${refusal.tileX},${refusal.tileY}:L${refusal.contourLevel}`);
+  }
+  return document;
 }
 
 /** Pure preparation inside the reducer transaction. No writes occur until all
@@ -28,7 +36,8 @@ export function prepareLiveMapPublication(
   let value: unknown;
   try { value = JSON.parse(payload); } catch { throw new Error('invalid_live_map_document'); }
   if (typeof value !== 'object' || value === null || !('mapDeltaVersion' in value)) {
-    return validate(payload); // Legacy exports/imports retain snapshot semantics.
+    const document = validate(payload);
+    return checkPlacement(head(), document);
   }
   const delta = parseMapDocumentDelta(value);
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$/u.test(clientMutationId)) {
@@ -45,5 +54,5 @@ export function prepareLiveMapPublication(
   if (documentJson.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) throw new Error('invalid_live_map_size');
   const document = validate(documentJson);
   if (mapDocumentSemanticHash(document) !== delta.targetHash) throw new Error('live_map_delta_target_mismatch');
-  return document;
+  return checkPlacement(current, document);
 }
