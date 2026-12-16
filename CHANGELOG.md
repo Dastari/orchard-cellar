@@ -2,6 +2,10 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.86.2 — Living World baseline
+
+- Add `npm run sim:living-baseline` to replay open and disrupted supper deliveries in two isolated fixture towns. Capture the bootstrap roster and content hash, exercise the shared cooking processor, and verify checkpoint recovery without connecting to a world.
+
 ## Root 0.86.1 / Game 0.58.1 — Recover terrain authority subscriptions
 
 - **BUG-089:** retry a failed terrain-authority subscription on the existing WORLD UPDATING retry cadence, so a transient failure can recover without a reload. Keep pending and healthy subscriptions intact, wait for replacement authority before serving terrain, respect maintenance mode, and ignore obsolete callbacks.
