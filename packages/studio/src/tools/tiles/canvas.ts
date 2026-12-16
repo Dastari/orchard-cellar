@@ -1,3 +1,4 @@
+import { contentDraftPublisher } from '../content-draft.js';
 import { StudioAssetPreview } from '../../shell/asset-preview.js';
 import {
   bootstrapContentDefinitions,
@@ -13,14 +14,15 @@ import { createTileEditorModel, type TileEditorAccess, type TileEditorModel } fr
 
 interface TilesCanvasState {
   model: TileEditorModel;
-  readonly definitions: readonly SupportedContentDefinition[];
-  readonly tilesets: readonly TilesetContentDefinition[];
+  syncedJson: string;
+  definitions: readonly SupportedContentDefinition[];
+  tilesets: readonly TilesetContentDefinition[];
   readonly json: CanvasTextEditor;
   selectedAudition: string | null;
   selectedFixture: string | null;
   mutationSequence: number;
   tab: string;
-  readonly art: StudioAssetPreview;
+  art: StudioAssetPreview;
 }
 
 function definitionsFrom(context: StudioCanvasToolContext): readonly SupportedContentDefinition[] {
@@ -44,7 +46,7 @@ function modelFor(
   return createTileEditorModel({ definition, definitions, access,
     baseRevision: live?.view().contentHead?.revision ?? 0n,
     ...(access === 'write' && live?.publishContentChangeSet !== undefined ? {
-      createPublishAdapter: () => ({ publishContentChangeSet: (request) => live.publishContentChangeSet!(request) }),
+      createPublishAdapter: () => contentDraftPublisher(context),
     } : {}),
   });
 }
@@ -54,7 +56,7 @@ function createState(context: StudioCanvasToolContext): TilesCanvasState {
   const tilesets = definitions.filter((entry): entry is TilesetContentDefinition => entry.kind === 'tileset');
   if (tilesets.length === 0) throw new Error('tile_editor_no_tilesets');
   const model = modelFor(context, tilesets[0]!, definitions);
-  return { model, definitions, tilesets, json: new CanvasTextEditor({
+  return { model, definitions, tilesets, syncedJson: '', json: new CanvasTextEditor({
       // The wire limit applies to compact JSON; the editor shows indented JSON.
       // Always retain complete existing definitions, with room for author edits.
       maxLength: Math.max(MAX_CONTENT_DEFINITION_BYTES * 4, ...tilesets.map(definition => JSON.stringify(definition, null, 2).length)),
@@ -68,14 +70,28 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
   if (content.mode === 'loading' || content.mode === 'unavailable') {
     return studioLiveContentStatusSurface(content);
   }
-  const state = context.controller.toolState(`tiles-canvas:${content.contentKey}`, () => createState(context));
+  const view = context.controller.liveAdapter()?.view();
+  const key = `tiles-canvas:${context.controller.session.snapshot().environment}:${view?.identity ?? 'anonymous'}:${accessFrom(context)}:${content.mode}`;
+  const state = context.controller.toolState(key, () => createState(context));
+  if (state.art.disposed) state.art = new StudioAssetPreview(context.invalidate);
+  const pending = state.json.snapshot().value !== state.syncedJson;
+  if (content.definitions && view?.contentHead) {
+    state.definitions = content.definitions;
+    state.tilesets = content.definitions.filter(entry => entry.kind === 'tileset');
+    state.model.receiveHead(content.definitions, view.contentHead.revision, pending);
+  }
   const snapshot = state.model.snapshot();
-  if (state.json.snapshot().value.length === 0) state.json.setValue(JSON.stringify(snapshot.definition, null, 2));
+  const json = JSON.stringify(snapshot.definition, null, 2);
+  if (!pending && state.syncedJson !== json) {
+    state.json.setValue(json);
+    state.syncedJson = json;
+  }
   const report=(title:string,error:unknown)=>{context.controller.notifications.push('error',title,error instanceof Error?error.message:String(error));context.invalidate();};
   const button=(id:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>ui.button({id:`tiles-${id}`,label,disabled,tone,layout:{width:'grow'},onPress:()=>{try{onPress();}catch(error){report(label,error);}}});
   const choose=(offset:number)=>{
+    if (state.tilesets.length === 0) return;
     const index=state.tilesets.findIndex(({id})=>id===state.model.snapshot().definition.id),next=state.tilesets[(index+offset+state.tilesets.length)%state.tilesets.length]!;
-    state.model=modelFor(context,next,state.definitions);state.json.setValue(JSON.stringify(next,null,2));state.selectedAudition=null;context.invalidate();
+    state.model=modelFor(context,next,state.definitions);state.syncedJson=JSON.stringify(next,null,2);state.json.setValue(state.syncedJson);state.selectedAudition=null;context.invalidate();
   };
   const readOnly=snapshot.access==='read_only';
   const controls=ui.flex({width:'grow',gap:8},[
@@ -83,6 +99,10 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
     ui.select({id:'tiles-family',label:'Tile family',value:snapshot.definition.id,
       options:state.tilesets.map(entry=>({value:entry.id,label:entry.familyId.replaceAll('_',' ').replace(/^./u,char=>char.toUpperCase())})),
       onChange:value=>choose(state.tilesets.findIndex(entry=>entry.id===value)-state.tilesets.findIndex(entry=>entry.id===snapshot.definition.id))}),
+    ...(snapshot.conflict ? [
+      ui.text(`Conflict · live revision ${snapshot.headRevision}`),
+      button('rebase','Rebase',()=>{state.model.rebase();context.invalidate();},readOnly),
+    ] : []),
     button('publish','Publish',()=>{
       state.mutationSequence++;void state.model.publish(`tiles.canvas.${state.mutationSequence}`,'Tileset edit')
         .then(()=>context.controller.notifications.push('success','Tileset published',snapshot.definition.id))
@@ -115,7 +135,7 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
     {id:'auditions',label:'Frames',content:audition},
     {id:'json',label:'JSON',content:ui.scrollArea({width:'grow',height:'grow',gap:4},[
       ui.textArea({id:'tiles-json',label:'Tileset JSON',editor:state.json,rows:24,lineCount:true,resizable:true,readOnly}),
-      button('apply','Apply JSON',()=>{state.model.replaceDefinition(state.json.snapshot().value);context.invalidate();},readOnly,'success'),
+      button('apply','Apply JSON',()=>{state.model.replaceDefinition(state.json.snapshot().value);state.syncedJson=state.json.snapshot().value;context.invalidate();},readOnly,'success'),
     ])},
   ]});
   context.controller.validation.setIssues([
@@ -138,5 +158,5 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
     ])))]:[]),
   ]);
 
-  return {kit:{controls,workspace,inspector},lifecycle:{key:'tiles-canvas',dispose:()=>{state.art.dispose();context.controller.releaseToolState('tiles-canvas',state);}}};
+  return {kit:{controls,workspace,inspector},lifecycle:{key,dispose:()=>state.art.dispose()}};
 }
