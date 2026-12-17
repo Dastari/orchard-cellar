@@ -306,9 +306,9 @@ export class NarrativeWorkspaceModel {
     return this.snapshot();
   }
 
-  receiveHead(head: ItemsContentHeadSnapshot): NarrativeWorkspaceSnapshot {
+  receiveHead(head: ItemsContentHeadSnapshot, pending = false): NarrativeWorkspaceSnapshot {
     this.#head = head;
-    if (!this.snapshot().dirty || contentDefinitionsHash(this.#present) === canonical(head.definitions).contentHash) {
+    if (!pending && (!this.snapshot().dirty || contentDefinitionsHash(this.#present) === canonical(head.definitions).contentHash)) {
       this.#baseDefinitions = canonical(head.definitions).definitions;
       this.#present = this.#baseDefinitions;
       this.#baseRevision = head.revision;
@@ -331,6 +331,9 @@ export class NarrativeWorkspaceModel {
     this.#baseDefinitions = canonical(this.#head.definitions).definitions;
     this.#baseRevision = this.#head.revision;
     this.#present = canonical(next).definitions;
+    // Undo snapshots contain the entire old pack, including stale remote rows.
+    this.#undo.splice(0);
+    this.#redo.splice(0);
     return this.snapshot();
   }
 
