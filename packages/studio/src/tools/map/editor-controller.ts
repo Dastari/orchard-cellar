@@ -3,7 +3,7 @@ import {mapEditorObjectOccupiedCells} from './connected-object-footprint.js';
 import {classifyLiveOwnership,type MapEditorLiveOwnership} from './live-ownership.js';
 import { resolveMapLampPresentation } from './lamp-presentation.js';
 import {mapMaterialChoices} from './material-palette.js';
-import { exactTilePaletteChoices } from './exact-tile-palette.js';
+import { exactTilePaletteChoices, matchesPrefabTerms } from './exact-tile-palette.js';
 import {
   FIXED_UNITS_PER_PIXEL, smartConnectedObjectPrefabs, connectedObjectFamily, smartObjectPresentationPrefabs, mapPrefabPresentationFamily,
   MAP_BIOME_IDS,
@@ -990,8 +990,7 @@ export class MapEditorController {
     const terms = query.trim().toLowerCase().split(/\s+/u).filter(Boolean);
     const all=this.allPrefabs();const stateFamilies=new Set(all.filter(p=>p.presentation).flatMap(p=>p.tags.filter(t=>t.startsWith('studio.state-family.')).map(t=>t.slice(20))));
     return all.filter(prefab => (!this.#automaticGeneration||!stateFamilies.has(mapPrefabPresentationFamily(prefab)??'')) && !prefab.tags.includes(MANUAL_OBJECT_CONNECTION_TAG)
-      && (this.#automaticGeneration ? prefab.tags.includes('studio.smart-family') || prefab.placements.length!==1 || !connectedObjectFamily(prefab.placements[0]!.assetName) || prefab.placements[0]!.assetName.endsWith('_gate') : !prefab.tags.includes('studio.smart-family')&&!prefab.tags.includes('studio.smart-state')) && terms.every(term =>
-      [prefab.id, prefab.title, ...prefab.tags].join(' ').toLowerCase().includes(term)));
+      && (this.#automaticGeneration ? prefab.tags.includes('studio.smart-family') || prefab.placements.length!==1 || !connectedObjectFamily(prefab.placements[0]!.assetName) || prefab.placements[0]!.assetName.endsWith('_gate') : !prefab.tags.includes('studio.smart-family')&&!prefab.tags.includes('studio.smart-state')) && matchesPrefabTerms(prefab, terms));
   }
   exactTileChoices(query=''):readonly MapPrefabDocumentV2[] {
     return exactTilePaletteChoices(this.allPrefabs(), query);

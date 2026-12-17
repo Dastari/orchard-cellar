@@ -1,4 +1,5 @@
 import { MANUAL_OBJECT_CONNECTION_TAG, type MapPrefabDocumentV2 } from '@orchard/sim';
+import { matchesPaletteTerms } from '../object/asset-palette.js';
 
 /** Source/pixel audit proves these two static banks identical for all 47 masks.
  * Keep this whitelist narrow: preview similarity alone never establishes an alias. */
@@ -26,6 +27,13 @@ function equivalentPathAlias(alias: MapPrefabDocumentV2, canonical: MapPrefabDoc
   }) === JSON.stringify(canonical);
 }
 
+export function matchesPrefabTerms(prefab: MapPrefabDocumentV2, terms: readonly string[], aliases: readonly string[] = []): boolean {
+  if (!terms.length) return true;
+  return matchesPaletteTerms(terms, [prefab.id, prefab.title, ...prefab.tags, ...aliases,
+    ...prefab.placements.flatMap(p => [p.assetName, p.visual.name])],
+    prefab.placements.some(p => p.visual.kind === 'animation'));
+}
+
 /** Filter the visible Exact palette only. The complete catalog and all saved
  * prefab IDs remain available to selection, rendering and document loading. */
 export function exactTilePaletteChoices(
@@ -48,6 +56,5 @@ export function exactTilePaletteChoices(
     aliases.set(prefab.id, canonical);
     searchAliases.set(canonical.id, [prefab.title, ...prefab.tags]);
   }
-  return eligible.filter(prefab => !aliases.has(prefab.id) && terms.every(term =>
-    [prefab.title, ...prefab.tags, ...searchAliases.get(prefab.id) ?? []].join(' ').toLowerCase().includes(term)));
+  return eligible.filter(prefab => !aliases.has(prefab.id) && matchesPrefabTerms(prefab, terms, searchAliases.get(prefab.id)));
 }
