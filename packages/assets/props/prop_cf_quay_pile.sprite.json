@@ -1,0 +1,114 @@
+{
+  "name": "prop_cf_quay_pile",
+  "category": "props",
+  "size": [
+    16,
+    32
+  ],
+  "anchor": [
+    8,
+    31
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".....aaaaaa.....",
+        "....agggggfa....",
+        "...afeeeeedda...",
+        "...afeeeeddda...",
+        "...adeeeedcca...",
+        "...abddddccba...",
+        "...acbbbbbbca...",
+        "....adddccba....",
+        "....aedcdcba....",
+        "....aedcdcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "...abbbbbbbba...",
+        "...affeeeedda...",
+        "...adddddccca...",
+        "...abcccccbba...",
+        "....aaaaaaaa...."
+      ],
+      [
+        ".....aaaaaa.....",
+        "....agggggfa....",
+        "...afeeeeedda...",
+        "...afeeeeddda...",
+        "...adeeeedcca...",
+        "...abddddccba...",
+        "...acbbbbbbca...",
+        "....adddccba....",
+        "....aedcdcba....",
+        "....aedcdcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "....adccbcba....",
+        "...abbbbbbbba...",
+        "...affeeeedda...",
+        "...adddddccca...",
+        "...abcccccbba...",
+        "....aaaaaaaa...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "importedFrom": "cinderwake-quay.palette.json",
+  "sourcePath": "art/custom/cinderwake-quay.palette.json",
+  "sourcePalette": {
+    "a": "#211925",
+    "b": "#392f40",
+    "c": "#544657",
+    "d": "#685968",
+    "e": "#817783",
+    "f": "#99919a",
+    "g": "#b6b0ab"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "scenery.cinderwake",
+    "native.manual-placement",
+    "scenery.bridge.dock"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

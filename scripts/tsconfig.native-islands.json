@@ -28,6 +28,13 @@
     "redesign-islands.test.ts",
     "redesign-willowharbour.test.ts",
     "redesign-cinderwake.test.ts",
+    "cinderwake-quay.test.ts",
+    "cinderwake-geology.test.ts",
+    "cinderwake-paving.test.ts",
+    "cinderwake-shore.test.ts",
+    "cinderwake-flow.test.ts",
+    "willow-cart.test.ts",
+    "cinderwake-summit.test.ts",
     "native-island-publication.ts"
   ]
 }

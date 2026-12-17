@@ -1,0 +1,62 @@
+{
+  "name": "prop_cf_quay_freight",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".aaaaaaaaaaaaaa.",
+        "anoooooooooooona",
+        "annmmmmmmmmmmnma",
+        "anmmmmmmmmmmmmma",
+        "aooooooooooooona",
+        "alnnnnnnnnnnnnla",
+        "anollllllllnnnla",
+        "anommlmmlmnnmnla",
+        "anolmlmlmnnlmnla",
+        "anommlmlnnllmnla",
+        "anolmlmnnmmlmnla",
+        "anommlnnlmllmnla",
+        "anolmnnmlmmlmnla",
+        "annnnnnnnnnnnnla",
+        "alllllllllllllla",
+        ".aaaaaaaaaaaaaa."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "importedFrom": "cinderwake-quay.palette.json",
+  "sourcePath": "art/custom/cinderwake-quay.palette.json",
+  "sourcePalette": {
+    "a": "#211925",
+    "l": "#522c29",
+    "m": "#88462e",
+    "n": "#bc6b38",
+    "o": "#eba257"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "scenery.cinderwake",
+    "native.manual-placement",
+    "scenery.dock"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

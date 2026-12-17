@@ -542,7 +542,7 @@ const PRELOADED_TERRAIN_ASSET_IDS = [
  * runtime field in the main overworld batch. Kept pure so duplicate decoding
  * remains directly regression-testable. */
 export function additionalTerrainAssetIds(): readonly string[] {
-  const terrainAssetIds = new Set<string>(['tile_cf_hearth_pavement']);
+  const terrainAssetIds = new Set<string>(['tile_cf_hearth_pavement', 'tile_cf_cinder_escarpment']);
   for (const family of Object.values(TERRAIN_CLIFF_FAMILIES)) {
     if (!family.available) continue;
     const tileSet = family.tileSet;
