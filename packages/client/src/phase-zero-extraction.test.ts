@@ -286,7 +286,9 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // Retained/legacy menu and Character tests cover the change; all five exact source guards remain enforced.
 // Illustrated player guide: overworld-ui shares its existing lazy artwork through UiSlotArt; HelpBook renders uiSlot.
 // Guide/host layout, icon and item-slot boundary tests cover that wiring; all five source and import guards remain enforced.
-const STRUCTURAL_SEAM_DIGEST = 'eee3c77768d1018a3300e295b5865c4ac52e115f0471d62b096f1854e5cf3721';
+// Ship inventory changes only overworld-ui.ts. The inventory menu tests cover the cargo pane,
+// transfers, sorting, vessel changes and dismounts. The other four sources are unchanged.
+const STRUCTURAL_SEAM_DIGEST = '5e8d23d81809f181c7bf42e84ad583453358000ba8adf63e93b11e5f9ecd695f';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 
