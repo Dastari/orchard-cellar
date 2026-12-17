@@ -257,6 +257,8 @@
     "h": "#96a4ab",
     "l": "#b6b8b9"
   },
+  "importedFrom": "masonry-overlay.palette.json",
+  "sourcePath": "art/custom/masonry-overlay.palette.json",
   "sourcePaletteMode": "exact",
   "approved": true,
   "tags": [

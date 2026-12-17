@@ -7,6 +7,7 @@ import type {
   PixelGrid,
 } from "../packages/tools/src/assets/types.js";
 
+import { shoreMasks } from "./cinderwake-shore.js";
 export const falls = "prop_cf_cinder_flow_lavafall";
 export const coast = "tile_cf_cinder_flow_surf";
 export const reef = "prop_cf_cinder_flow_skerry";
@@ -186,7 +187,10 @@ export function flowAssets(): AssetSource[] {
 export function contourAsset(input: AssetSource, rock: boolean) {
   const grids = rock
     ? input.frames.base!.map((grid) => grid.slice(64))
-    : input.frames.base!.slice(36, 51);
+    : [
+        ...input.frames.base!.slice(36, 51),
+        ...input.frames.base!.slice(381, 381 + shoreMasks.length - 16),
+      ];
   const frames = Object.fromEntries(
     grids.map((grid, i) => [
       contour(i),
