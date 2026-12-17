@@ -2,6 +2,11 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.86.4 / Assets 0.27.1 / Engine 0.31.2 — Cinderwake crossings and summit
+
+- Compose the block quay, four bridge spans, volcanic groves and lit fortress in the offline island rehearsal. Place bridge lights relative to the actual banks. Keep individual dock, bridge and planting pieces available in Studio.
+- Deepen the shadows on Cinderwake’s basalt faces and break up the rock floor with reusable terrain stamps. The offline `--geology` pass adds 32 matching offshore rock and surf variants.
+
 ## Root 0.86.3 — Island redesign rehearsal
 
 - Render Willowharbour’s industry districts and Cinderwake’s summit together on the archived island map. Check each edit’s boundaries, replay the combined map delta and walk both ways to ferry, work and encounter stops. This offline check leaves the released world unchanged.

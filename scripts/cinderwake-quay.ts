@@ -11,7 +11,7 @@ export function placeQuay(put: Put) {
     const right = y <= 211 ? 658 : 654;
     for (let x = 643; x <= right; x++) {
       if (y === 215 || (y === 211 && x > 654)) put("tile_cf_quay_coping", x, y);
-      else if (x === 643 || x === right)
+      else if (x === 643 || (x === right && Math.abs(y - 204) > 1))
         put("tile_cf_quay_coping", x, y, x === 643 ? 1 : 2);
       else if ((y === 212 && x >= 650) || (y === 200 && x >= 651 && x <= 653))
         put("tile_cf_quay_stair", x, y);
@@ -26,8 +26,6 @@ export function placeQuay(put: Put) {
   }
   for (const [x, y] of [
     [643, 200],
-    [650, 200],
-    [654, 200],
     [658, 200],
     [643, 206],
     [658, 206],
@@ -64,6 +62,7 @@ export function placeQuay(put: Put) {
 
 /** Crossings are the paved cells that would otherwise be molten. */
 export function placeQuayBridges(put: Put, crossing: Test) {
+  const bridges: [number, number, number][] = [];
   for (const [west, east, y] of [
     [675, 698, 176],
     [743, 766, 142],
@@ -79,6 +78,7 @@ export function placeQuayBridges(put: Put, crossing: Test) {
     if (a > b) throw Error("No paved channel at row " + y);
     a--;
     b++;
+    bridges.push([a, b, y]);
     for (let x = a; x <= b; x++) {
       put("tile_cf_quay_span", x, y, x === a ? 0 : x === b ? 2 : 1);
       for (const dy of [-1, 1]) {
@@ -88,6 +88,7 @@ export function placeQuayBridges(put: Put, crossing: Test) {
       }
     }
   }
+  return bridges;
 }
 
 /** free includes the island's route, camp, heat and terrace exclusions. */
