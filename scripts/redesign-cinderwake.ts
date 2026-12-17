@@ -505,8 +505,13 @@ export function redesignCinderwake(
     [704, 224],
     [765, 191],
   ];
-  for (const [x, y] of [...falls, ...outlets])
-    put("prop_cf_cinder_lavafall_flow", x, y + 2, 1);
+  // The upper bank is seven or nine tiles wide. The six-tile east mouth
+  // ends one tile west of symmetry, so its frame is offset half a tile.
+  // Anchor on the receiving plane, 15px above inland lips or 31px at sea level.
+  for (const [x, y] of falls)
+    put("prop_cf_cinder_lavafall_join", x, y + 2, lava(x - 4, y - 1) ? 1 : 0);
+  for (const [x, y] of outlets)
+    put("prop_cf_cinder_lavafall_join", x, y + 2, lava(x + 3, y - 1) ? 2 : 3);
   const prop = (name: string, x: number, y: number) =>
     put("prop_cf_cinder_" + name, x, y);
   for (const [x, y] of stacks) {
