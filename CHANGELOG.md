@@ -2,6 +2,10 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.86.3 — Island redesign rehearsal
+
+- Render Willowharbour’s industry districts and Cinderwake’s summit together on the archived island map. Check each edit’s boundaries, replay the combined map delta and walk both ways to ferry, work and encounter stops. This offline check leaves the released world unchanged.
+
 ## Root 0.86.2 / Game 0.58.2 / Studio 0.21.1 / Engine 0.31.1 / Sim 0.37.2 / World 0.35.1 — Living World Stage 0
 
 - Add `npm run sim:living-baseline` to replay open and disrupted supper deliveries in two isolated fixture towns. Capture the bootstrap roster and content hash, exercise the shared cooking processor, and verify checkpoint recovery without connecting to a world.

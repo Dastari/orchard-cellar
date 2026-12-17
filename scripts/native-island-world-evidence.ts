@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { createCanvas, Image, ImageData, type Canvas } from "@napi-rs/canvas";
 import {
   parseMapDocumentV3,
+  bootstrapContentRegistry,
   serializeMapDocumentV3ForTransport,
   terrainDocumentForMapV3,
   HEARTH_ISLANDS,
@@ -49,7 +50,12 @@ import {
   sortWorldDepthItems,
   type WorldDepthItem,
 } from "../packages/engine/src/renderer.js";
-import { validateNativeIslandDesigns } from "./native-island-validation.js";
+import { redesignWillowharbour } from "./redesign-willowharbour.js";
+import { redesignCinderwake } from "./redesign-cinderwake.js";
+import {
+  validateIslandRedesign,
+  validateNativeIslandDesigns,
+} from "./native-island-validation.js";
 import { applyNativeIslandDesigns } from "./apply-native-island-designs.js";
 import { lavaLightProof } from "./native-island-light-proof.js";
 
@@ -142,12 +148,38 @@ const lookup = (name: string) => {
 const base = parseMapDocumentV3(
   await readFile(resolve(output, "live-map.json"), "utf8"),
 );
-const { document: map, report } = applyNativeIslandDesigns(base, lookup);
+const redesign = process.argv[3] === "--redesign";
+if (process.argv[3] && !redesign) throw Error("unknown_island_mode");
+function composeRedesign() {
+  const town = redesignWillowharbour(base, lookup);
+  const summit = redesignCinderwake(town.document, lookup);
+  return {
+    document: summit.document,
+    acceptance: validateIslandRedesign(base, town.document, summit.document),
+    report: {
+      offline: true,
+      lightingRegistry: "bootstrap",
+      willowharbour: town.report,
+      cinderwake: summit.report,
+    },
+  };
+}
+function composeOriginal() {
+  const result = applyNativeIslandDesigns(base, lookup);
+  return {
+    ...result,
+    acceptance: validateNativeIslandDesigns(base, result.document),
+  };
+}
+const {
+  document: map,
+  report,
+  acceptance,
+} = redesign ? composeRedesign() : composeOriginal();
 await writeFile(
   resolve(output, "candidate-map.json"),
   serializeMapDocumentV3ForTransport(map),
 );
-const acceptance = validateNativeIslandDesigns(base, map);
 await writeFile(
   resolve(output, "candidate-delta.json"),
   JSON.stringify(acceptance.delta),
@@ -190,10 +222,12 @@ const art = new Proxy(
           : undefined,
   },
 ) as unknown as OverworldArt;
-const registry = publicationRegistry(
-  JSON.parse(await readFile(resolve(output, "live-state.json"), "utf8"))
-    .contentRows,
-);
+const registry = redesign
+  ? bootstrapContentRegistry()
+  : publicationRegistry(
+      JSON.parse(await readFile(resolve(output, "live-state.json"), "utf8"))
+        .contentRows,
+    );
 for (const [label, document] of [
   ["before", base],
   ["after", map],
@@ -298,7 +332,7 @@ for (const [label, document] of [
               cell = document.cells[`${x},${y}`];
             if (
               cell?.biome !== "volcanic_ash" ||
-            cell.collisionReason === "lava" ||
+              cell.collisionReason === "lava" ||
               terrainElevationAtWorldFoot(terrain, x * 16 + 8, (y + 1) * 16) !==
                 level
             )
@@ -415,9 +449,7 @@ if (
   throw Error("native_lava_ground_emission_lost");
 await writeFile(
   resolve(output, "lava-occlusion-proof.png"),
-  (proof.board as unknown as Canvas).toBuffer(
-    "image/png",
-  ),
+  (proof.board as unknown as Canvas).toBuffer("image/png"),
 );
 await writeFile(
   resolve(output, "lava-occlusion-proof.json"),

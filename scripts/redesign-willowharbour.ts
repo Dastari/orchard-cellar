@@ -7,6 +7,16 @@ import {
 } from "../packages/sim/src/index.js";
 import type { IslandArtLookup } from "./apply-native-island-designs.js";
 
+export const serviceStops = {
+  fish: [189, 393],
+  freight: [201, 408],
+  vendors: [159, 399],
+  timber: [164, 414],
+  smith: [186, 414],
+  packing: [150, 447],
+  stable: [115, 445],
+} as const;
+
 export function redesignWillowharbour(
   base: MapDocumentV3,
   art: IslandArtLookup,
@@ -309,15 +319,7 @@ export function redesignWillowharbour(
       addedObjects: objects.length - base.objects.length,
       addedPrefabs: prefabs.length - base.prefabs.length,
       pavedTiles: paved.size,
-      serviceStops: {
-        fish: [189, 393],
-        freight: [201, 408],
-        vendors: [159, 399],
-        timber: [164, 414],
-        smith: [186, 414],
-        packing: [150, 447],
-        stable: [115, 445],
-      },
+      serviceStops,
     },
   };
 }

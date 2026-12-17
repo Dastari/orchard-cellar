@@ -1,6 +1,7 @@
 /** v1.0.0 — Pure real-hitbox and preservation acceptance; no world mutations. */
 import {
   compileMapDocument,
+  terrainPlacementRefusal,
   collisionMapForCompiledMapDocument,
   movementPositionAllowed,
   TILE_SIZE_FIXED,
@@ -16,6 +17,7 @@ import {
 } from "../packages/sim/src/index.js";
 import { liveMapObjectCollisionObstacles } from "../packages/engine/src/live-map-runtime.js";
 import { inUpdatedIsland } from "./apply-native-island-designs.js";
+import { serviceStops } from "./redesign-willowharbour.js";
 
 const equal = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -77,6 +79,87 @@ export function validateNativeIslandDesigns(
   for (const p of base.prefabs)
     if (!equal(p, prefabs.get(p.id)))
       throw Error(`retained_prefab_changed:${p.id}`);
+  return validateTraversal(base, target, false);
+}
+
+// Check each change separately. A combined island bounding box would let
+// one designer's pass erase the other pass or change the home island.
+export function assertIslandScope(
+  before: MapDocumentV3,
+  after: MapDocumentV3,
+  name: "willowharbour" | "cinderwake",
+) {
+  const r = HEARTH_ISLANDS[name];
+  const inside = (x: number, y: number) =>
+    x >= r.minX && x <= r.maxX && y >= r.minY && y <= r.maxY;
+  const prefix = name === "willowharbour" ? "willow-industry-" : "summit-";
+  const { metadata, collections = {} } = createMapDocumentDelta(before, after);
+  if (
+    metadata ||
+    before.revision !== after.revision ||
+    Object.keys(collections).some(
+      (k) => !["cells", "objects", "prefabs"].includes(k),
+    )
+  )
+    throw Error("redesign_world_state_changed:" + name);
+  for (const key of Object.keys(collections.cells ?? {})) {
+    const [x, y] = key.split(",").map(Number);
+    if (!inside(x!, y!)) throw Error(`redesign_outside_cell:${name}:${key}`);
+  }
+  const oldPrefabs = new Set(before.prefabs.map((p) => p.id));
+  for (const id of Object.keys(collections.prefabs ?? {}))
+    if (!id.startsWith(prefix) || oldPrefabs.has(id))
+      throw Error("redesign_unexpected_prefab:" + id);
+  const old = new Map(before.objects.map((o) => [o.id, o]));
+  const next = new Map(after.objects.map((o) => [o.id, o]));
+  if (
+    next.size !== after.objects.length ||
+    new Set(after.prefabs.map((p) => p.id)).size !== after.prefabs.length
+  )
+    throw Error("redesign_duplicate_id");
+  for (const id of Object.keys(collections.objects ?? {})) {
+    const original = old.get(id);
+    const added = next.get(id);
+    if (
+      original &&
+      !added &&
+      name === "cinderwake" &&
+      id.startsWith("island-update-placement-") &&
+      inside(original.tileX, original.tileY)
+    )
+      continue;
+    if (
+      !original &&
+      added &&
+      id.startsWith(prefix) &&
+      inside(added.tileX, added.tileY)
+    )
+      continue;
+    throw Error("redesign_unexpected_object:" + id);
+  }
+}
+
+// The fixture is the archived pre-publication candidate. Its revision
+// and registry are unsuitable for preparing a live update.
+export function validateIslandRedesign(
+  base: MapDocumentV3,
+  town: MapDocumentV3,
+  target: MapDocumentV3,
+) {
+  if (mapDocumentSemanticHash(base) !== "f81aa41d")
+    throw Error("redesign_archive_mismatch");
+  assertIslandScope(base, town, "willowharbour");
+  assertIslandScope(town, target, "cinderwake");
+  const refusal = terrainPlacementRefusal(base, target);
+  if (refusal) throw Error("redesign_transition:" + JSON.stringify(refusal));
+  return validateTraversal(base, target, true);
+}
+
+function validateTraversal(
+  base: MapDocumentV3,
+  target: MapDocumentV3,
+  redesign: boolean,
+) {
   const delta = createMapDocumentDelta(base, target);
   for (const [x, y, elevation] of [
     [678, 204, 0],
@@ -222,7 +305,7 @@ export function validateNativeIslandDesigns(
           seen.has(key)
         )
           continue;
-        if (walk(x!, y!, dx!, dy!)) {
+        if (walk(x!, y!, dx!, dy!) && (!redesign || walk(xx, yy, -dx!, -dy!))) {
           seen.add(key);
           queue.push([xx, yy]);
         }
@@ -238,6 +321,12 @@ export function validateNativeIslandDesigns(
             ?.placements.some((p) => p.assetName.startsWith("building_")),
       ))
         acceptedGoals.push([o.tileX, o.tileY + 2]);
+    if (redesign) {
+      if (name === "willowharbour")
+        for (const stop of Object.values(serviceStops))
+          acceptedGoals.push([...stop]);
+      else acceptedGoals.push([650, 203]);
+    }
     for (const goal of acceptedGoals)
       if (!seen.has(goal.join(",")))
         throw Error(`island_goal_unreachable:${name}:${goal.join(",")}`);
