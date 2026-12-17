@@ -53,6 +53,20 @@ it.skipIf(!candidate)(
     ]);
     expect(report.scenarios.map((s) => s.served)).toEqual([6, 6, 3, 3]);
     expect(report.regular.served).toBeLessThan(6);
+    expect(report.vacantLanding).toMatchObject({
+      interruption: "landing vacant",
+      receipt: null,
+      landing: 3,
+    });
+    expect(
+      report.vacantLanding.timeline.some((t) => t.event === "pickup"),
+    ).toBe(false);
+    expect(report.vacantKitchen).toMatchObject({
+      interruption: "kitchen vacant",
+      receipt: null,
+      landing: 3,
+    });
+    expect(report.vacantKitchen.timeline.at(-1)?.event).toBe("return");
   },
   60000,
 );

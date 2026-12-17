@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
   bootstrapContentRegistry,
+  AUTHORITY_TICKS_PER_DAY,
+  dayProgressAtClockTime,
   hearthInteriorCollision,
   HEARTH_ISLANDS,
   mapDocumentSemanticHash,
@@ -11,7 +13,15 @@ import {
   TILE_SIZE_PIXELS,
   type MapDocumentV3,
 } from "../packages/sim/src/index.js";
-import { innFixture, walkInterior } from "../packages/sim/src/living/towns.js";
+import {
+  rehearseShifts,
+  type WorkplaceShift,
+} from "../packages/sim/src/living/shifts.js";
+import {
+  innFixture,
+  walkInterior,
+  overnightRoute,
+} from "../packages/sim/src/living/towns.js";
 import {
   rehearseSupper,
   type SupperTravel,
@@ -70,13 +80,30 @@ const ticks = (tiles: Tile[]) =>
     ((tiles.length - 1) * TILE_SIZE_PIXELS) / SIM_STEPS_PER_AUTHORITY_TICK,
   );
 
+// Shifts consume one waypoint per authority tick. Hold the current tile
+// until the same walking budget as the courier reaches the next tile.
+function commute(path: Tile[], spaceId: number) {
+  return Array.from({ length: ticks(path) + 1 }, (_, tick) => {
+    const i = Math.floor(
+      (tick * SIM_STEPS_PER_AUTHORITY_TICK) / TILE_SIZE_PIXELS,
+    );
+    const { tileX, tileY } = path[i]!;
+    return { spaceId, tileX, tileY };
+  });
+}
+
 interface HarbourReport {
+  staffing: ReturnType<typeof rehearseShifts>["coverage"];
+  vacantKitchen: ReturnType<typeof rehearseSupper>;
+  vacantLanding: ReturnType<typeof rehearseSupper>;
   map: string;
   paths: {
     approach: Record<string, Tile[] | null>;
     receiving: Tile[] | null;
     door: Tile[] | null;
     kitchen: Tile[];
+    exit: Tile[];
+    returnToLanding: Tile[] | null;
   };
   travel: SupperTravel | null;
   portal: string;
@@ -107,9 +134,63 @@ export function harbourSupper(document: MapDocumentV3): HarbourReport {
   const door = harbourPath(walk, desk, site("door"));
   const interior = hearthInteriorCollision(registry, site("inn").spaceId)!;
   const kitchen = walkInterior(interior, site("inn"), site("kitchen"));
-  const paths = { approach, receiving, door, kitchen };
+  const cook = registry.npcs.get("npc:willow_cook")!;
+  const bed = overnightRoute(registry, plan, town.id, cook.runtimeId);
+  const exit = walkInterior(interior, site("kitchen"), {
+    tileX: bed.exit.fromTileX,
+    tileY: bed.exit.fromTileY,
+  });
+  const returnToLanding = harbourPath(
+    walk,
+    { tileX: bed.exit.toTileX, tileY: bed.exit.toTileY },
+    site("landing"),
+  );
+  const paths = { approach, receiving, door, kitchen, exit, returnToLanding };
+  const guide = registry.npcs.get("npc:willow_harbour_guide")!;
+  const quay = harbourPath(walk, guide.home, site("landing"));
+  const cookPath = walkInterior(interior, bed.inbound.at(-1)!, site("kitchen"));
+  const at = (hour: number) =>
+    Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY);
+  const landing = quay && commute(quay, site("landing").spaceId);
+  const toFire = commute(cookPath, site("kitchen").spaceId);
+  const shift = town.shifts.find((s) => s.resident === cook.runtimeId)!;
+  const staff: WorkplaceShift[] = [
+    {
+      town: town.id,
+      id: "landing",
+      station: site("landing"),
+      start: at(13),
+      end: at(16),
+      worker: landing
+        ? {
+            runtimeId: guide.runtimeId,
+            depart: at(13) - landing.length + 1,
+            path: landing,
+          }
+        : null,
+    },
+    {
+      town: town.id,
+      id: "kitchen",
+      station: site("kitchen"),
+      start: shift.start,
+      end: shift.end,
+      worker: {
+        runtimeId: cook.runtimeId,
+        depart: shift.start - toFire.length + 1,
+        path: toFire,
+      },
+    },
+  ];
+  const attendance = (vacancy?: string) =>
+    rehearseShifts(
+      staff.map((s) => (s.id === vacancy ? { ...s, worker: null } : s)),
+      [],
+      at(19),
+    );
+  const roster = attendance();
   const travel =
-    receiving && door
+    receiving && door && returnToLanding
       ? {
           approach: Object.fromEntries(
             Object.entries(approach).map(([id, path]) => [
@@ -118,6 +199,7 @@ export function harbourSupper(document: MapDocumentV3): HarbourReport {
             ]),
           ),
           toDesk: ticks(receiving),
+          returnFromKitchen: ticks(exit) + 1 + ticks(returnToLanding),
           toKitchen: ticks(door) + 1 + ticks(kitchen),
         }
       : null;
@@ -126,9 +208,33 @@ export function harbourSupper(document: MapDocumentV3): HarbourReport {
     paths,
     travel,
     portal: town.routes[0]!.enterPortal,
-    regular: rehearseSupper(registry, plan, "normal", travel),
+    staffing: roster.coverage,
+    vacantKitchen: rehearseSupper(
+      registry,
+      plan,
+      "normal",
+      travel,
+      "planned",
+      attendance("kitchen"),
+    ),
+    vacantLanding: rehearseSupper(
+      registry,
+      plan,
+      "normal",
+      travel,
+      "planned",
+      attendance("landing"),
+    ),
+    regular: rehearseSupper(
+      registry,
+      plan,
+      "normal",
+      travel,
+      "regular",
+      roster,
+    ),
     scenarios: (["normal", "tired", "blocked", "interrupted"] as const).map(
-      (s) => rehearseSupper(registry, plan, s, travel, "planned"),
+      (s) => rehearseSupper(registry, plan, s, travel, "planned", roster),
     ),
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
 import { rehearseSupper, type SupperScenario } from './supper.js';
+import { rehearseShifts, type WorkplaceShift } from './shifts.js';
 import { innFixture } from './towns.js';
 
 const registry = bootstrapContentRegistry();
@@ -72,6 +73,20 @@ describe('map-timed supper dispatch', () => {
     const result = rehearseSupper(registry, plan, 'interrupted', travel);
     expect(result.timeline.at(-1)).toEqual({ event: 'return', tick: 6882, landing: 3, kitchen: 0 });
     expect(result.receipt).toBeNull();
+  });
+
+  it('requires workers to be present for both handovers and exits the inn on refusal', () => {
+    const station = plan.towns[0]!.sites.find(s => s.id === 'landing')!;
+    const shift: WorkplaceShift = { id: 'quay', town: 'willowharbour', station, start: 6000, end: 7000,
+      worker: { runtimeId: '123', depart: 5999, path: [{ ...station, tileX: station.tileX + 1 }, station] } };
+    const route = { ...travel, returnFromKitchen: 375 };
+    const absent = rehearseSupper(registry, plan, 'normal', route, 'planned', rehearseShifts([], [], 9000));
+    expect(absent.interruption).toBe('landing vacant');
+    expect(absent.timeline.map(t => t.event)).toEqual(['offer', 'claim', 'cancel']);
+    const closed = rehearseSupper(registry, plan, 'normal', route, 'planned', rehearseShifts([shift], [], 9000));
+    expect(closed).toMatchObject({ interruption: 'kitchen vacant', landing: 3, receipt: null, cooked: 0 });
+    expect(closed.timeline.at(-1)).toEqual({ tick: 6911, event: 'return', landing: 3, kitchen: 0 });
+    expect(closed.accounts.map(a => a.bronze)).toEqual([500, 0, 0]);
   });
 
   it('offers the job only to reachable workers and refuses invalid durations', () => {

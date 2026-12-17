@@ -7,6 +7,7 @@ import { AUTHORITY_HZ } from '../net-timing.js';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '../time.js';
 import { createResident, stepResident, type Opportunity } from './intentions.js';
 import { applyDelivery, createDeliveryLedger, type DeliveryCommand } from './ledger.js';
+import { whoCanServe, type rehearseShifts } from './shifts.js';
 import { validateTownPlan, type TownPlan } from './towns.js';
 
 export type SupperScenario = 'normal' | 'tired' | 'blocked' | 'interrupted';
@@ -21,6 +22,8 @@ export interface SupperTravel {
   approach: Readonly<Record<string, number | null>>;
   toDesk: number;
   toKitchen: number;
+  /** The inn exit and entrance occupy different tiles. */
+  returnFromKitchen?: number;
 }
 
 function tripFor(id: string, travel: SupperTravel | null | undefined) {
@@ -58,7 +61,8 @@ function cook(registry: ContentRegistry, tick: number, quantity: number) {
 
 /** Omit travel for the original comparison. Explicit null closes the delivery route. */
 export function rehearseSupper(registry: ContentRegistry, plan: TownPlan, scenario: SupperScenario,
-  travel?: SupperTravel | null, dispatch: 'regular' | 'planned' = 'regular') {
+  travel?: SupperTravel | null, dispatch: 'regular' | 'planned' = 'regular',
+  attendance?: ReturnType<typeof rehearseShifts>) {
   validateTownPlan(registry, plan);
   const town = 'willowharbour';
   const district = plan.towns.find(t => t.id === town);
@@ -128,10 +132,17 @@ export function rehearseSupper(registry: ContentRegistry, plan: TownPlan, scenar
     const desk = pickup + winner.trip.toDesk;
     const arrival = start + winner.trip.duration;
     run(start, { ...attempt, kind: 'claim', request: 'claim', expires: arrival + 1 });
-    const collect = () => run(pickup, { ...attempt, kind: 'pickup', request: 'pickup', site: 'landing' });
+    const collect = () => {
+      if (attendance && !whoCanServe(attendance, town, 'landing', pickup)) {
+        interruption = 'landing vacant';
+        run(pickup, { ...demand, generation: 1, kind: 'cancel', request: 'cancel' });
+      } else {
+        run(pickup, { ...attempt, kind: 'pickup', request: 'pickup', site: 'landing' });
+      }
+    };
     if (pickup === start) collect();
     let resident = winner.decision.resident;
-    while (resident.tick < arrival) {
+    while (!interruption && resident.tick < arrival) {
       const exhausted = scenario === 'interrupted' && resident.tick + 1 === desk;
       const result = stepResident(resident, { day: 0, offers: resident.tick + 1 === arrival ? [] : winner.offers,
         ...(exhausted && { events: { energy: -800 } }) });
@@ -150,7 +161,15 @@ export function rehearseSupper(registry: ContentRegistry, plan: TownPlan, scenar
       }
       if (resident.tick === pickup) collect();
       if (result.completed === job) {
-        run(resident.tick, { ...attempt, kind: 'deliver', request: 'deliver', site: 'kitchen' });
+        if (attendance && !whoCanServe(attendance, town, 'kitchen', arrival)) {
+          const back = travel?.returnFromKitchen;
+          if (!back || !Number.isSafeInteger(back) || back < 1) throw new Error('Missing kitchen return route');
+          interruption = 'kitchen vacant';
+          run(arrival, { ...demand, generation: 1, kind: 'cancel', request: 'cancel' });
+          run(arrival + back, { ...attempt, generation: 2, kind: 'return', request: 'return', site: 'landing' });
+        } else {
+          run(resident.tick, { ...attempt, kind: 'deliver', request: 'deliver', site: 'kitchen' });
+        }
         break;
       }
     }
