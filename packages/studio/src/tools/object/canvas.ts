@@ -142,7 +142,7 @@ export function buildObjectCanvasTool(context:StudioCanvasToolContext):StudioCan
     controls.push(ui.text(`${snapshot.definition.displayName} · ${snapshot.nodes.length} NODES · ${snapshot.engineGate}`),
       button('behaviour-add','Add interaction',()=>{const ordinal=(state.behaviour.snapshot().definition.components.interactions?.length??0)+1;state.behaviour.addInteraction({id:`interaction_${ordinal}`,verb:'use',prompt:'USE',conditions:[{reach:'object'}],effects:[{toggleState:'active'}]});state.json.setValue(JSON.stringify(state.behaviour.snapshot().definition,null,2));context.invalidate();},snapshot.access==='read_only','success'),
       button('behaviour-publish','Publish behaviour',()=>{state.mutationSequence++;void state.behaviour.publish(`object.canvas.${state.mutationSequence}`,'Canvas object behaviour')
-        .then(()=>context.controller.notifications.push('success','Behaviour published',snapshot.definition.id)).catch((error:unknown)=>report('Behaviour publish failed',error)).finally(context.invalidate);},!snapshot.canPublish,'success'));
+        .then(()=>context.controller.notifications.publishSubmitted('Behaviour', snapshot.definition.id)).catch((error:unknown)=>report('Behaviour publish failed',error)).finally(context.invalidate);},!snapshot.canPublish,'success'));
     const selected=snapshot.nodes.find(node=>node.id===state.graphNodeId);
     inspector=ui.flex({width:'grow',gap:4},[
       ui.text(selected?`${selected.kind.toUpperCase()}\n${selected.label}\nORDER ${selected.order}`:'SELECT A GRAPH NODE',{id:'object-behaviour-details'}),

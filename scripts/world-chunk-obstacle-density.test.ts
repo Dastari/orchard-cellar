@@ -84,6 +84,7 @@ describe('chunk blobs under production-like prefab collision density (BUG-044)',
     const { snapshot, published } = fixture;
     const legacy = materializeWorldChunks(snapshot, row, registry, { authoritySchema: 1 });
     const times: number[] = [];
+    let slowest = 0;
     const comparable = (chunk: WorldChunk) => ({ ...chunk, contentHash: '', authoritySchema: 0 });
     for (const [index, bytes] of published.blobs.entries()) {
       const v1 = decodeWorldChunk(legacy.blobs[index]!);
@@ -94,9 +95,12 @@ describe('chunk blobs under production-like prefab collision density (BUG-044)',
         best = Math.min(best, performance.now() - started);
       }
       times.push(best);
+      if (best > times[slowest]!) slowest = index;
       expect([v1.authoritySchema, decoded.authoritySchema]).toEqual([1, 2]);
       expect(comparable(decoded)).toEqual(comparable(v1));
     }
+    const head = published.manifest.chunks[slowest]!;
+    console.info(`Slowest decode (${head.cx},${head.cy}) ${published.blobs[slowest]!.length} bytes, ${times[slowest]!.toFixed(3)} ms best of three`);
     // Plan budget: 4 ms per chunk. Enforced where timing is meaningful (nightly,
     // ORCHARD_TIMING_BUDGETS=1: no coverage, one file at a time). Under the parallel coverage
     // suite (npm run check) the densest chunk measured 52 ms best-of-3, so only a loose bound
