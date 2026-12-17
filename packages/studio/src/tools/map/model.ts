@@ -5,6 +5,7 @@ import {
   LIVE_ISLAND_MAP_ID, type MapEntityStateEdit, type ObjectPropertyState,
   isMapObjectLayer,
   applyMapDocumentV3Edit,
+  terrainPlacementRefusal,
   createEmptyMapDocument,
   createTerrainLabDocument,
   generateMapScatter,
@@ -428,6 +429,14 @@ export class MapEditorModel {
 
   apply(command: MapDocumentV3EditCommand): AppliedMapDocumentV3Edit {
     const result = applyMapDocumentV3Edit(this.#document, command);
+    if (command.kind === 'terrain' && result.document !== this.#document) {
+      const refusal = terrainPlacementRefusal(this.#document, result.document);
+      if (refusal) {
+        this.services.notifications.push('warning', 'Terrain edit refused',
+          `${refusal.code} at ${refusal.tileX},${refusal.tileY} L${refusal.contourLevel}. ${refusal.repair}`);
+        return { document: this.#document, changed: [], rejected: 'terrain_placement_conflict' };
+      }
+    }
     this.acceptDocument(result.document, command.kind === 'terrain' || command.kind === 'paint_biome', command.kind === 'terrain');
     return result;
   }

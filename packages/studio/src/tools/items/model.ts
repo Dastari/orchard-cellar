@@ -426,7 +426,7 @@ export class ItemsToolModel {
       this.#baseRevision = next.revision;
       this.#baseContentHash = next.contentHash;
       this.#baseKnown = true;
-      this.#persistence?.remove(ITEMS_TOOL_DRAFT_KEY);
+      if (localContentHash !== null) this.#persistence?.remove(ITEMS_TOOL_DRAFT_KEY);
     }
     return this.snapshot();
   }
@@ -438,7 +438,8 @@ export class ItemsToolModel {
   }
 
   conflict(): ItemsDraftConflict | null {
-    if (this.#remoteHead.revision === this.#baseRevision) return null;
+    if (this.#remoteHead.revision === this.#baseRevision
+      && this.#remoteHead.contentHash === this.#baseContentHash) return null;
     const localIds = this.#localIds();
     const remoteIds = this.#baseKnown
       ? diffContentDefinitions(this.#baseDefinitions, this.#remoteHead.definitions).map(({ id }) => id)
