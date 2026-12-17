@@ -165,7 +165,7 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     button('publish','Publish',()=>{
     state.mutationSequence += 1;
     void state.model.publish(`world.canvas.${state.mutationSequence}`, state.note.snapshot().value)
-      .then(() => context.controller.notifications.push('success', 'World content published', 'Waiting for verified live head.'))
+      .then(() => context.controller.notifications.publishSubmitted('World content'))
       .catch((error: unknown) => report(context, 'World publish failed', error)).finally(context.invalidate);
     },!snapshot.canPublish,'success'),
   ]);

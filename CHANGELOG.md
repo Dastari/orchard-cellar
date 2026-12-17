@@ -7,6 +7,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Add `npm run sim:living-baseline` to replay open and disrupted supper deliveries in two isolated fixture towns. Capture the bootstrap roster and content hash, exercise the shared cooking processor, and verify checkpoint recovery without connecting to a world.
 - **BUG-093** — Restore applied Items edits for the same editor and environment after refresh. Block publication against a changed base and warn when browser storage fails.
 - **BUG-092** keeps Narrative, World Tables, Pack and Tiles edits when another author publishes. Rebase unrelated changes before publishing. Overlapping edits stay blocked.
+- **BUG-084** keeps publication errors visible until dismissed. Content tools distinguish a submitted change from a verified revision and keep rejected Items edits available for retry.
 
 ## Root 0.86.1 / Game 0.58.1 — Recover terrain authority subscriptions
 

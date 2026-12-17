@@ -183,7 +183,7 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     button('publish','Publish',()=>{
       state.mutationSequence++;
       void state.model.publish(`narrative.canvas.${state.mutationSequence}`,state.note.snapshot().value)
-        .then(()=>context.controller.notifications.push('success','Narrative published','Waiting for the verified live head.'))
+        .then(()=>context.controller.notifications.publishSubmitted('Narrative'))
         .catch((error:unknown)=>report(context,'Narrative publish failed',error)).finally(context.invalidate);
     },!snapshot.canPublish,'success'),
     text('status',`${kind.toUpperCase()} · ${access.toUpperCase()} · HEAD ${snapshot.headRevision} · ${snapshot.diffs.length} CHANGES · ${snapshot.validation.errors.length} ERRORS${snapshot.conflict?' · CONFLICT':''}`),

@@ -105,7 +105,7 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
     ] : []),
     button('publish','Publish',()=>{
       state.mutationSequence++;void state.model.publish(`tiles.canvas.${state.mutationSequence}`,'Tileset edit')
-        .then(()=>context.controller.notifications.push('success','Tileset published',snapshot.definition.id))
+        .then(()=>context.controller.notifications.publishSubmitted('Tileset', snapshot.definition.id))
         .catch((error:unknown)=>report('Tileset publish failed',error)).finally(context.invalidate);
     },!snapshot.canPublish,'success'),
     ui.tooltip(`${snapshot.validation.errors.length} errors · ${snapshot.validation.warnings.length} warnings`,
