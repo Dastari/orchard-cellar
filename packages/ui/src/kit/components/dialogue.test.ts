@@ -44,3 +44,16 @@ it('retains ordinary snapshot focus and scroll, but retires changed choice captu
     expect(choose).not.toHaveBeenCalled();
     root.dispose();
 });
+
+it('requires separate presses to reveal and dismiss a line without replies', () => {
+    const choose = vi.fn(), onClose = vi.fn();
+    const model = { id: 'farewell', speaker: 'Mara', body: 'Safe travels.', choices: [] };
+    const frame = uiDialogue({ model, typewriter: true, choose, onClose });
+    frame.handleDialogueKey('Enter');
+    expect(onClose).not.toHaveBeenCalled();
+    frame.updateDialogue(model);
+    frame.handleDialogueKey('Enter');
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(choose).not.toHaveBeenCalled();
+    frame.dispose();
+});
