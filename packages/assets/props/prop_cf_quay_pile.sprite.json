@@ -84,6 +84,8 @@
   "frameKinds": {
     "base": "variant"
   },
+  "importedFrom": "cinderwake-quay.palette.json",
+  "sourcePath": "art/custom/cinderwake-quay.palette.json",
   "sourcePalette": {
     "a": "#211925",
     "b": "#392f40",
@@ -91,19 +93,7 @@
     "d": "#685968",
     "e": "#817783",
     "f": "#99919a",
-    "g": "#b6b0ab",
-    "h": "#65717c",
-    "i": "#7e8b91",
-    "j": "#9ba6a3",
-    "k": "#bac1b6",
-    "l": "#522c29",
-    "m": "#88462e",
-    "n": "#bc6b38",
-    "o": "#eba257",
-    "p": "#ae2334",
-    "q": "#e83b3b",
-    "r": "#fb6b1d",
-    "s": "#f79617"
+    "g": "#b6b0ab"
   },
   "sourcePaletteMode": "exact",
   "approved": true,
