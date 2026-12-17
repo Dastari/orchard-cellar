@@ -2,6 +2,10 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.87.2 / Sim 0.37.6 — Willowharbour delivery routes
+
+- Trace a porter from home to the landing, fish desk and inn kitchen on an offline map with `npm run sim:harbour-supper -- <candidate-map.json>`. Compare the ordinary shift with dispatch timed for the cooking fire and substitute worker.
+
 ## Root 0.87.1 / Sim 0.37.5 / Tools 0.26.3 — Resident choices and delivery jobs
 
 - Rehearse the Willow Lantern supper with resident decisions, reserved fish, payment on delivery and interruptions. Render the modular wardrobe proof with `npm run sim:wardrobe -- output.png`.
@@ -18,6 +22,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 ## Root 0.86.3 / Sim 0.37.3 / Tools 0.26.1 — Living World people and places
 
 - Add an offline item supply report and a two-town rehearsal for service shifts and overnight visits to the Willow Lantern.
+- Render Willowharbour’s industry districts and Cinderwake’s summit together on the archived island map. Check each edit’s boundaries, replay the combined map delta and walk both ways to ferry, work and encounter stops. This offline check leaves the released world unchanged.
 
 ## Root 0.86.2 / Game 0.58.2 / Studio 0.21.1 / Engine 0.31.1 / Sim 0.37.2 / World 0.35.1 — Living World Stage 0
 

@@ -47,7 +47,7 @@ export interface ShiftTransition {
   position: Position | null;
 }
 
-interface Coverage {
+export interface Coverage {
   town: string;
   station: string;
   runtimeId: string;
