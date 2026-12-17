@@ -11,7 +11,7 @@ export function placeQuay(put: Put) {
     const right = y <= 211 ? 658 : 654;
     for (let x = 643; x <= right; x++) {
       if (y === 215 || (y === 211 && x > 654)) put("tile_cf_quay_coping", x, y);
-      else if (x === 643 || x === right)
+      else if (x === 643 || (x === right && Math.abs(y - 204) > 1))
         put("tile_cf_quay_coping", x, y, x === 643 ? 1 : 2);
       else if ((y === 212 && x >= 650) || (y === 200 && x >= 651 && x <= 653))
         put("tile_cf_quay_stair", x, y);

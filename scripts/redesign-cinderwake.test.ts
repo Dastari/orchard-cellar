@@ -89,6 +89,19 @@ it("keeps fixtures and foreign scenery and joins each lava lip to its receiving 
   const artByPrefab = new Map(
     document.prefabs.map((p) => [p.id, p.placements[0]?.assetName]),
   );
+  const lowRoad = new Map(
+    document.objects
+      .filter((o) => o.layer === "ground" && Math.abs(o.tileY - 204) <= 1)
+      .map((o) => [o.tileX + "," + o.tileY, artByPrefab.get(o.prefabId)]),
+  );
+  for (let x = 658; x <= 678; x++) {
+    for (let y = 203; y <= 205; y++) {
+      expect(at(x, y).elevation ?? 0).toBe(0);
+      expect(lowRoad.get(x + "," + y)).toBe(
+        x === 658 ? "tile_cf_quay_bond" : "tile_cf_volcano_design_sheet",
+      );
+    }
+  }
   const lights = document.objects.filter(
     (o) => artByPrefab.get(o.prefabId) === "prop_cf_standing_torch",
   );

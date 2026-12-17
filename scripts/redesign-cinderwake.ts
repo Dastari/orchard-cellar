@@ -170,6 +170,8 @@ const spurs: Point[][] = [
     [736, 145],
   ],
   [
+    // Run the low road directly out of the freight court to the first camp.
+    [658, 204],
     [678, 204],
     [685, 204],
     [685, 201],
