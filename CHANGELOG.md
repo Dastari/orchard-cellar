@@ -4,7 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Root 0.86.6 / Assets 0.27.3 — Cinderwake paving and shoreline
 
-- Lay portable masonry over a continuous basalt field. Fit the rock pattern across loose ground and larger patches, with transparent mortar and curb edges.
+- Lay portable masonry over a continuous basalt field. Fit the rock pattern across loose ground and larger patches, with opaque mortar and transparent outside edges.
 - Connect animated surf around diagonal corners and back both lava outlets with basalt. Separate the inland and sea examples on the clip sheet.
 
 ## Root 0.86.5 / Assets 0.27.2 / Engine 0.31.3 — Animated Cinderwake and Willowharbour freight

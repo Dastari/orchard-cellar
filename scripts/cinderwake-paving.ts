@@ -22,13 +22,13 @@ export function pavingAsset() {
     sheet.frames.base[index]!.map((row, y) =>
       [...row]
         .map((pixel, x) => {
-          // The original dark backing and mortar must reveal the actual floor.
+          // Keep the running bond and its mortar solid on every substrate.
           // Preserve a translucent contact shadow along the bevel, never an ash fill.
           if (index === 223) {
             const u = (x + (y < 8 ? 0 : 8)) % 16,
               v = y % 8;
-            if (v === 7 || u === 15) return ".";
-            if (v === 6 || u === 14) return "s";
+            if (v === 7 || u === 15) return "j";
+            if (v === 6 || u === 14) return "d";
             if (v === 0 || u === 0) return "h";
             if (u + v === 2 || (u === 9 && v === 1)) return "l";
             return v === 5 ? "d" : "m";
@@ -39,7 +39,7 @@ export function pavingAsset() {
             case "F":
               return "s";
             case "D":
-              return ".";
+              return "j";
             case "7":
               return "d";
             case "8":

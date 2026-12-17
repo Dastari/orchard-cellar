@@ -12,22 +12,22 @@
   "frames": {
     "base": [
       [
-        "hhhhhhhhhhhhhhs.",
-        "hlmmmmmmmlmmmms.",
-        "hmmmmmmmmmmmmms.",
-        "hmmmmmmmmmmmmms.",
-        "hmmmmmmmmmmmmms.",
-        "hddddddddddddds.",
-        "sssssssssssssss.",
-        "................",
-        "hhhhhhs.hhhhhhhh",
-        "mlmmmms.hlmmmmmm",
-        "mmmmmms.hmmmmmmm",
-        "mmmmmms.hmmmmmmm",
-        "mmmmmms.hmmmmmmm",
-        "dddddds.hddddddd",
-        "sssssss.ssssssss",
-        "................"
+        "hhhhhhhhhhhhhhdj",
+        "hlmmmmmmmlmmmmdj",
+        "hmmmmmmmmmmmmmdj",
+        "hmmmmmmmmmmmmmdj",
+        "hmmmmmmmmmmmmmdj",
+        "hddddddddddddddj",
+        "dddddddddddddddj",
+        "jjjjjjjjjjjjjjjj",
+        "hhhhhhdjhhhhhhhh",
+        "mlmmmmdjhlmmmmmm",
+        "mmmmmmdjhmmmmmmm",
+        "mmmmmmdjhmmmmmmm",
+        "mmmmmmdjhmmmmmmm",
+        "dddddddjhddddddd",
+        "dddddddjdddddddd",
+        "jjjjjjjjjjjjjjjj"
       ],
       [
         "................",
@@ -44,7 +44,7 @@
         "ssssssssssssssss",
         "hhhmhhhhhhhmhhhh",
         "hhhmhhhhhhhmhhhh",
-        "ddd.ddddddd.dddd",
+        "dddjdddddddjdddd",
         "ssssssssssssssss"
       ],
       [
@@ -69,7 +69,7 @@
         "ssssssssssssssss",
         "hhhmhhhhhhhmhhhh",
         "hhhmhhhhhhhmhhhh",
-        "ddd.ddddddd.dddd",
+        "dddjdddddddjdddd",
         "ssssssssssssssss",
         "................",
         "................",
@@ -141,7 +141,7 @@
         "shhs............",
         "mhhs............",
         "mhds............",
-        ".dds............",
+        "jdds............",
         "sss.............",
         "................",
         "................",
@@ -159,7 +159,7 @@
         "............shhs",
         "............shhm",
         "............sdhm",
-        "............sdd.",
+        "............sddj",
         ".............sss",
         "................",
         "................",
@@ -177,7 +177,7 @@
         ".sssssssssssssss",
         "shhhhhhhhhmhhhhh",
         "shhhhhhhhhmhhhhh",
-        "smmddddddd.ddddd",
+        "smmdddddddjddddd",
         "shhsssssssssssss",
         "shhs............",
         "shhs............",
@@ -195,7 +195,7 @@
         "sssssssssssssss.",
         "hhhhmhhhhhhhhhhs",
         "hhhhmhhhhhhhhhhs",
-        "dddd.ddddddddmms",
+        "ddddjddddddddmms",
         "ssssssssssssshhs",
         "............shhs",
         "............shhs",
@@ -224,7 +224,7 @@
         "shhsssssssssssss",
         "shhmhhhhhhmhhhhh",
         "sdhmhhhhhhmhhhhh",
-        "sdd.dddddd.ddddd",
+        "sddjddddddjddddd",
         ".sssssssssssssss"
       ],
       [
@@ -242,7 +242,7 @@
         "ssssssssssssshhs",
         "hhhhmhhhhhhhmhhs",
         "hhhhmhhhhhhhmhds",
-        "dddd.ddddddd.dds",
+        "ddddjdddddddjdds",
         "sssssssssssssss."
       ]
     ]
@@ -252,6 +252,7 @@
   },
   "sourcePalette": {
     "s": "#1d18289c",
+    "j": "#484453",
     "d": "#525462",
     "m": "#78828c",
     "h": "#96a4ab",

@@ -27,14 +27,18 @@ it("wraps both ash banks across tile, 4x4 stamp and field boundaries", () => {
         }
       }
 });
-it("ships portable paving with unpainted joints and no opaque outside fill", () => {
+it("ships portable paving with solid mortar and transparent outside edges", () => {
   const overlay = pavingAsset(),
     old = source("tile_cf_volcano_design_sheet").frames.base!;
   expect(source(paving)).toEqual(overlay);
   expect(overlay.placement.blocksMovement).toBe(false);
   for (const [i, grid] of overlay.frames.base.entries()) {
     const pixels = grid.join("");
-    expect(pixels).toContain(".");
+    if (i === 0) {
+      expect(pixels).toContain("j");
+      for (const symbol of new Set(pixels))
+        expect(overlay.sourcePalette[symbol]).toMatch(/^#[0-9a-f]{6}$/);
+    } else expect(pixels).toContain(".");
     expect(pixels).toContain("h");
     const mask = old[masonryFrames[i]!]!.join("");
     for (let j = 0; j < mask.length; j++)
