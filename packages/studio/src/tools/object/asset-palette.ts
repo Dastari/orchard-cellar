@@ -3,7 +3,7 @@ import type {
   BuiltAssetRecord,
   GeneratedAssetCatalog,
 } from '@orchard/ui/studio';
-import type { AtlasFrame } from '@orchard/ui/studio';
+import type { AtlasFrame, LoadedAsset } from '@orchard/ui/studio';
 
 export const AUTHORING_ASSET_CATEGORIES = [
   'tiles', 'props', 'buildings', 'trees', 'crops',
@@ -90,12 +90,28 @@ export interface AssetPaletteFilter {
   readonly builderAvailableOnly?: boolean;
 }
 
-function searchableText(entry: AssetPaletteItem): string {
-  return [entry.assetName, entry.category, entry.visual.name, ...entry.tags]
-    .join(' ')
-    .replaceAll('_', ' ')
-    .replaceAll('.', ' ')
-    .toLocaleLowerCase();
+// Search aliases stay out of persisted prefab tags and the player build catalogue.
+// Some older sheets have only a terrain tag, while newer kits use scenery.cinderwake.
+export function matchesPaletteTerms(terms: readonly string[], labels: readonly string[], animated: boolean): boolean {
+  if (!terms.length) return true;
+  let text = labels.join(' ').toLowerCase();
+  const words = text.replace(/[_.-]/gu, ' ');
+  if (/\b(?:cinderwake|cinder|volcano|volcanic)\b/u.test(words)) {
+    text += ' cinderwake volcanic volcano';
+    if (/\b(?:surf|foam|lap|lapping|wash)\b/u.test(words)) text += ' surf foam lapping water';
+    if (/\b(?:quay|dock|pier|wharf)\b/u.test(words)) text += ' dock quay pier wharf';
+    if (/\b(?:stack|stacks|pillar|columns?|rocks?)\b/u.test(words)) text += ' rock';
+    if (/\b(?:shrubs?|bush|blossom|trees?|plants?)\b/u.test(words)) text += ' plant';
+  }
+  // A static frame bank can carry the legacy decor.animated tag.
+  return terms.every(term => term === 'animated' ? animated : text.includes(term) || words.includes(term));
+}
+
+export function paletteAnimationFrame(metadata: LoadedAsset['metadata'], name: string, timeMs: number): AtlasFrame | undefined {
+  const frames = metadata.animations[name];
+  if (!frames?.length) return undefined;
+  const fps = metadata.animationMeta?.[name]?.fps ?? 6;
+  return frames[Math.floor(timeMs * fps / 1000) % frames.length];
 }
 
 export function filterAssetPalette(
@@ -108,7 +124,7 @@ export function filterAssetPalette(
   return entries.filter((entry) =>
     (category === 'all' || entry.category === category)
     && (!filter.builderAvailableOnly || entry.builderAvailable)
-    && terms.every((term) => searchableText(entry).includes(term)));
+    && (!terms.length || matchesPaletteTerms(terms, [entry.assetName, entry.category, entry.visual.name, ...entry.tags], entry.animated)));
 }
 
 export function displayAssetName(assetName: string): string {

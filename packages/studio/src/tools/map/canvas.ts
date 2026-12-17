@@ -38,7 +38,7 @@ import { requestStudioFileDownload } from '../../shell/file-download.js';
 import type { AdminObjectsApi } from '../../admin/objects-api.js';
 import type { StudioSelection, StudioConnectionView } from '../../shell/index.js';
 import { studioRoleCan } from '../../shell/access.js';
-import { buildAssetPalette, type AssetPaletteItem } from '../object/asset-palette.js';
+import { buildAssetPalette, paletteAnimationFrame, type AssetPaletteItem } from '../object/asset-palette.js';
 
 import {
   MapEditorController,
@@ -1229,12 +1229,12 @@ function prefabPreview(
   const placement = resolveObjectAppearance(base,prefab.presentation,object?.state).placement;
   const asset = previewAsset(state, context, placement.assetName);
   if (asset === null) return undefined;
-  const catalogFrame = prefab.presentation ? undefined : state.catalogItems.get(prefab.id)?.frame;
+  const catalogFrame = prefab.presentation || placement.visual.kind === 'animation' ? undefined : state.catalogItems.get(prefab.id)?.frame;
   const frame = catalogFrame ?? (placement.visual.kind === 'state'
     ? asset.metadata.states?.[placement.visual.name]
     : placement.visual.kind === 'variant'
       ? asset.metadata.variants?.[placement.visual.name]?.[placement.visual.frameIndex]
-      : asset.metadata.animations[placement.visual.name]?.[placement.visual.frameIndex])
+      : paletteAnimationFrame(asset.metadata, placement.visual.name, performance.now()))
     ?? firstPreviewFrame(asset);
   return frame === null || frame === undefined ? undefined : { image: asset.image, frame };
 }
