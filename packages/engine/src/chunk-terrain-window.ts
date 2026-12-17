@@ -198,7 +198,11 @@ export function buildChunkTerrainWindow(source: ChunkWindowSource, rect: ChunkWi
   const surfaces = u8('authoredSurfaces');
   if (surfaces !== undefined) {
     const palette = manifest.metadata['surfacePalette'] as readonly MapSurfaceKind[];
-    optional['authoredSurfaces'] = Array.from(surfaces, (index) => palette[index]!);
+    // A full window has 102,400 cells. Avoid growing an array through the
+    // typed-array iterator on every move, including entirely flat windows.
+    const decoded = new Array<MapSurfaceKind>(surfaces.length);
+    for (let i = 0; i < surfaces.length; i++) decoded[i] = palette[surfaces[i]!]!;
+    optional['authoredSurfaces'] = decoded;
   }
   const window = { width, height, originX, originY };
   if (meta['hasOverrides']) {

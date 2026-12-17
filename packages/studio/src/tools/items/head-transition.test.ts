@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Identity, Timestamp } from 'spacetimedb';
 import { contentDefinitionRowsHash, type ContentDefinitionRow } from '@orchard/sim';
 import { bootstrapContentRows } from '../../../../sim/src/content/bootstrap-registry.js';
@@ -48,7 +48,7 @@ interface ObservedState {
   readonly selectedId: string | null;
 }
 
-async function setup() {
+async function setup(environment: 'local' | 'production' = 'local') {
   let changed = () => {};
   let view: StudioConnectionView = {
     connected: true, synchronizing: false, identity: actor.toHexString(), role: 'content_editor',
@@ -65,7 +65,7 @@ async function setup() {
   const controller = new StudioShellController(async (_environment, onChanged) => {
     changed = onChanged; return nextAdapter;
   });
-  controller.chooseEnvironment('local');
+  controller.chooseEnvironment(environment);
   await controller.connectExplicit();
   expect(controller.navigate('/author/items')).toBe(true);
   const states = vi.spyOn(controller, 'toolState');
@@ -306,5 +306,72 @@ describe('Items canvas verified head transitions', () => {
       expect.objectContaining({ title: 'Content publish failed', detail: 'content_engine_update_required' }),
     ])));
     expect(fixture.publish).not.toHaveBeenCalled();
+  });
+});
+
+describe('Items canvas draft recovery', () => {
+  function storage() {
+    const data = new Map<string, string>();
+    const local = {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => data.set(key, value),
+      removeItem: (key: string) => data.delete(key),
+    };
+    vi.stubGlobal('localStorage', local);
+    return { data, local };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('recovers Apply in a fresh controller, isolates identities and clears explicitly', async () => {
+    const { data } = storage();
+    (await setup()).stage();
+    const otherEnvironment = await setup('production');
+    otherEnvironment.render();
+    expect(otherEnvironment.observed().model.snapshot().dirty).toBe(false);
+    const other = await setup();
+    other.update({ identity: '09'.repeat(32) });
+    other.render();
+    expect(other.observed().model.snapshot().dirty).toBe(false);
+    const fresh = await setup();
+    const surface = fresh.render();
+    expect(fresh.observed().model.snapshot()).toMatchObject({
+      dirty: true, canPublish: true, baseRevision: 1n, diffs: [{ id: 'item:apple' }],
+    });
+    expect(data.size).toBe(1);
+    pressKit(surface, control(surface, 'clear').id);
+    expect(data.size).toBe(0);
+  });
+
+  it.each([1n, 2n])('keeps changed content at revision %s blocked across refresh', async revision => {
+    storage();
+    (await setup()).stage();
+    const fresh = await setup();
+    fresh.update(content(renamed('item:apple', 'Remote Apple'), revision));
+    fresh.render();
+    expect(fresh.observed().model.snapshot()).toMatchObject({ dirty: true, canPublish: false,
+      baseRevision: 1n, conflict: { canAutoRebase: false, overlappingIds: ['item:apple'] } });
+    expect(() => fresh.observed().model.rebase()).toThrow('content_rebase_conflict');
+  });
+
+  it('warns on quota failure without losing in-memory edits', async () => {
+    const { local } = storage();
+    local.setItem = () => { throw new Error('quota'); };
+    const fixture = await setup();
+    fixture.stage();
+    expect(fixture.controller.notifications.items()).toContainEqual(expect.objectContaining({
+      title: 'Items draft storage', detail: expect.stringContaining('memory only'),
+    }));
+  });
+
+  it('leaves unreadable drafts intact and warns without exposing their contents', async () => {
+    const { data } = storage();
+    data.set('orchard.studio.items.draft.v1:local:' + actor.toHexString(), 'broken');
+    const fixture = await setup();
+    fixture.stage();
+    expect([...data.values()]).toEqual(['broken']);
+    expect(fixture.controller.notifications.items()).toContainEqual(expect.objectContaining({
+      title: 'Items draft storage', detail: 'Could not read the saved draft. Changes are in memory only.',
+    }));
   });
 });

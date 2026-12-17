@@ -83,3 +83,36 @@ it('accepts a native-art snapshot above the legacy four-million-character cap th
  expect(prepareLiveMapPublication(payload,6,'native-art',()=>head,validate)).toEqual(base);
  expect(validate).toHaveBeenCalledExactlyOnceWith(payload);
 });
+
+describe('final slope bank placement', () => {
+  const { base, head } = fixture();
+  const cells = Object.fromEntries([2, 3].flatMap(y => [1, 2, 3, 4, 5, 6].map(x => [`${x},${y}`, { elevation: 1 }])));
+  const cliff = normalizeMapDocumentV3({ ...base, cells });
+  const bank = (left: number) => [left, left + 1].map(x => ({
+    kind: 'slope' as const, direction: 'up' as const, contourLevel: 1,
+    lowerTileX: x, lowerTileY: 4, upperTileX: x, upperTileY: 3,
+  }));
+  const supported = { ...cliff, transitions: bank(3) };
+  const legacy = { ...cliff, transitions: bank(1) };
+  function publish(before: typeof base, after: typeof base, snapshot = false) {
+    const payload = snapshot ? serializeMapDocumentV3ForTransport(after) : JSON.stringify(createMapDocumentDelta(before, after));
+    return prepareLiveMapPublication(payload, 6, 'edit', () => ({ ...head, document: before }), parseMapDocumentV3);
+  }
+
+  it('accepts a cliff and both lanes together, rejects cliff ends in deltas and replacements', () => {
+    expect(publish(base, supported)?.transitions).toHaveLength(2);
+    for (const snapshot of [false, true]) {
+      expect(() => publish(cliff, legacy, snapshot)).toThrow('transition_ramp_beside_cliff_end');
+    }
+    expect(() => publish(cliff, { ...cliff, transitions: bank(3).slice(0, 1) })).toThrow('transition_bank_width_unavailable');
+  });
+
+  it('checks untouched lanes and distinguishes missing support even under the same legacy warning', () => {
+    const damaged = { ...cells };
+    delete damaged['1,2'];
+    expect(() => publish(supported, { ...supported, cells: damaged })).toThrow('transition_ramp_cliff_too_shallow:1,2');
+    expect(publish(legacy, { ...legacy, objects: [] })?.transitions).toEqual(legacy.transitions);
+    expect(() => publish(legacy, { ...legacy, cells: damaged })).toThrow('transition_ramp_beside_cliff_end:1,2');
+    expect(publish(legacy, supported)?.transitions).toEqual(supported.transitions);
+  });
+});

@@ -60,6 +60,9 @@ export interface TileEditorSnapshot {
   readonly definition: TilesetContentDefinition;
   readonly validation: ContentValidationReport;
   readonly dirty: boolean;
+  readonly conflict: boolean;
+  readonly headRevision: bigint;
+  readonly baseRevision: bigint;
   readonly canPublish: boolean;
   readonly assetChoices: readonly string[];
   readonly auditions: readonly TileFrameAudition[];
@@ -150,10 +153,11 @@ function auditions(definition: TilesetContentDefinition): readonly TileFrameAudi
 
 export class TileEditorModel {
   readonly #access: TileEditorAccess;
-  readonly #definitions: readonly SupportedContentDefinition[];
-  readonly #baseRevision: bigint;
+  #definitions: readonly SupportedContentDefinition[];
+  #baseRevision: bigint;
+  #headRevision: bigint;
   readonly #adapter: TileEditorPublishAdapter | null;
-  readonly #initialHash: string;
+  #initialHash: string;
   #definition: TilesetContentDefinition;
 
   constructor(options: CreateTileEditorOptions) {
@@ -164,6 +168,7 @@ export class TileEditorModel {
     this.#definitions = definitions;
     this.#access = options.access;
     this.#baseRevision = options.baseRevision ?? 0n;
+    this.#headRevision = this.#baseRevision;
     this.#adapter = options.access === 'write' && options.createPublishAdapter !== undefined
       ? options.createPublishAdapter() : null;
     this.#initialHash = contentDefinitionsHash([this.#definition]);
@@ -178,6 +183,28 @@ export class TileEditorModel {
     return this.snapshot();
   }
 
+  receiveHead(definitions: readonly SupportedContentDefinition[], revision: bigint, pending: boolean): void {
+    this.#definitions = definitions;
+    this.#headRevision = revision;
+    const remote = definitions.find(entry => entry.id === this.#definition.id);
+    if (pending || remote?.kind !== 'tileset') return;
+    const localHash = contentDefinitionsHash([this.#definition]);
+    const remoteHash = contentDefinitionsHash([remote]);
+    if (localHash !== this.#initialHash && localHash !== remoteHash) return;
+    this.#definition = remote;
+    this.#initialHash = remoteHash;
+    this.#baseRevision = revision;
+  }
+
+  rebase(): void {
+    this.#assertEditable();
+    const remote = this.#definitions.find(entry => entry.id === this.#definition.id);
+    if (!remote || contentDefinitionsHash([remote]) !== this.#initialHash) {
+      throw new Error(`content_rebase_conflict:${this.#definition.id}`);
+    }
+    this.#baseRevision = this.#headRevision;
+  }
+
   snapshot(): TileEditorSnapshot {
     const definitions = definitionsWith(this.#definitions, this.#definition);
     const validation = validateContentDefinitions(definitions);
@@ -190,7 +217,10 @@ export class TileEditorModel {
       definition: this.#definition,
       validation,
       dirty,
-      canPublish: this.#access === 'write' && this.#adapter !== null && dirty && validation.valid,
+      conflict: this.#baseRevision !== this.#headRevision,
+      baseRevision: this.#baseRevision,
+      headRevision: this.#headRevision,
+      canPublish: this.#baseRevision === this.#headRevision && this.#access === 'write' && this.#adapter !== null && dirty && validation.valid,
       assetChoices: Object.freeze(assetChoices),
       auditions: auditions(this.#definition),
       fixtures: fixturePreviews(this.#definition),
@@ -275,6 +305,7 @@ export class TileEditorModel {
     const trimmed = note.trim();
     if (trimmed.length > 500) throw new Error('invalid_content_note');
     const state = this.snapshot();
+    if (state.conflict) throw new Error('content_revision_conflict');
     if (!state.dirty) throw new Error('content_change_set_empty');
     if (!state.validation.valid) {
       throw new Error(`content_validation_failed:${state.validation.errors[0]?.code ?? 'unknown'}`);
