@@ -12,9 +12,17 @@ function fixture() {
     ui.focus();
     return { ui, model, send, choose, offer };
 }
+function openOrders(ui: NpcInteractionUi) {
+    key(ui, 'Enter');
+    expect(ui.root.entries().some(entry => entry.element.id === 'dialogue:__village_orders')).toBe(true);
+    key(ui, '1');
+    expect(ui.root.entries().some(entry => entry.element.id === 'game.merchant.panel')).toBe(true);
+}
 it('opens orders from dialogue, requires a separate review and guards pending delivery across close/reopen', async () => {
     const f = fixture();
     key(f.ui, '1');
+    expect(f.ui.root.entries().some(entry => entry.element.id === 'dialogue.reveal')).toBe(true);
+    openOrders(f.ui);
     expect(f.choose).not.toHaveBeenCalled();
     expect(f.send).not.toHaveBeenCalled();
     key(f.ui, '1');
@@ -24,7 +32,8 @@ it('opens orders from dialogue, requires a separate review and guards pending de
     await Promise.resolve();
     expect(f.send).toHaveBeenCalledOnce();
     key(f.ui, 'Escape');
-    key(f.ui, '1');
+    openOrders(f.ui);
+    expect(f.ui.orderFlow.pending).toBe(true);
     key(f.ui, 'Enter');
     expect(f.send).toHaveBeenCalledOnce();
     f.ui.update({ ...f.model, villageOrders: [{ ...f.offer, revision: 1n }] });
@@ -32,7 +41,7 @@ it('opens orders from dialogue, requires a separate review and guards pending de
 });
 it('places compact review controls within the frame and uses separate pointer targets', () => {
     const f = fixture();
-    key(f.ui, '1');
+    openOrders(f.ui);
     const row = control(f.ui, `merchant.panel.offer:${f.offer.id}`), point = { x: row.rect.x + 4, y: row.rect.y + 4 };
     f.ui.root.pointer({ type: 'down', point, pointerId: 1, button: 0 });
     expect(f.ui.orderFlow.review).toBeNull();

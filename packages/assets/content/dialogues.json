@@ -2063,9 +2063,14 @@
       {
         "id": "greeting",
         "speaker": "Mara",
-        "body": "Welcome to the Willow Lantern. Find a table, share a little news, and let the harbour wait for a moment.",
+        "body": "Welcome to the Willow Lantern. Mind the window seat, would you? I've set a bowl there for a very particular guest.",
         "mode": "dialogue",
         "choices": [
+          {
+            "id": "guest",
+            "label": "Who are you expecting?",
+            "nextNodeId": "window"
+          },
           {
             "id": "browse",
             "label": "Show me your stock.",
@@ -2073,7 +2078,7 @@
           },
           {
             "id": "advice",
-            "label": "Tell me more.",
+            "label": "Who else works here?",
             "nextNodeId": "advice"
           },
           {
@@ -2097,6 +2102,73 @@
           {
             "id": "leave",
             "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "window",
+        "speaker": "Mara",
+        "body": "Every evening, just as Nell puts the soup on, there's a knock at that window. Three taps. Never two.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "open",
+            "label": "I'd open it.",
+            "nextNodeId": "open_window"
+          },
+          {
+            "id": "guess",
+            "label": "A hungry sailor?",
+            "nextNodeId": "guess_guest"
+          }
+        ]
+      },
+      {
+        "id": "open_window",
+        "speaker": "Mara",
+        "body": "I did, once. In he came, straight across the tables, and off with half a smoked fish.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "continue",
+            "label": "Go on.",
+            "nextNodeId": "gull"
+          }
+        ]
+      },
+      {
+        "id": "guess_guest",
+        "speaker": "Mara",
+        "body": "A fine sailor. Crosses the harbour in a gale, sleeps on the pier and never pays a copper.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "continue",
+            "label": "Go on.",
+            "nextNodeId": "gull"
+          }
+        ]
+      },
+      {
+        "id": "gull",
+        "speaker": "Mara",
+        "body": "A gull with one grey stocking. Now he gets his own bowl, and I get to keep the rest of the fish.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "What's on offer today?",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "back",
+            "label": "I wanted to ask something else.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "I'll leave him his seat.",
             "nextNodeId": null
           }
         ]
