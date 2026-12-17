@@ -839,3 +839,27 @@ it('draws browser edits before saving, coalesces rapid strokes, and flushes the 
   vi.runAllTimers();expect(save).toHaveBeenCalledTimes(2);
  } finally {vi.unstubAllGlobals();vi.useRealTimers();}
 });
+
+it('checks the complete slope bank before recording history, including a later backing edit', () => {
+  const { model } = mapHarness('procedural-world');
+  const points = [2, 3].flatMap(tileY => [1, 2, 3, 4, 5, 6].map(tileX => ({ tileX, tileY })));
+  model.editTerrain({ kind: 'paint', points, patch: { elevation: 1 } });
+  const cliff = model.document();
+  const bank = (left: number) => [left, left + 1].map(x => ({
+    kind: 'slope' as const, direction: 'up' as const, contourLevel: 1,
+    lowerTileX: x, lowerTileY: 4, upperTileX: x, upperTileY: 3,
+  }));
+  expect(model.editTerrain({ kind: 'add_transitions', transitions: bank(1) }).rejected)
+    .toBe('terrain_placement_conflict');
+  expect(model.document()).toBe(cliff);
+  expect(model.editTerrain({ kind: 'add_transitions', transitions: bank(3) }).rejected).toBeUndefined();
+  const supported = model.document();
+  expect(supported.transitions).toHaveLength(2);
+  expect(model.editTerrain({ kind: 'paint', points: [{ tileX: 1, tileY: 2 }], patch: { elevation: 0 } }).rejected)
+    .toBe('terrain_placement_conflict');
+  expect(model.document()).toBe(supported);
+  model.undo();
+  expect(model.document()).toBe(cliff);
+  model.redo();
+  expect(model.document()).toBe(supported);
+});

@@ -7,9 +7,14 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Introduce bottom-screen conversations with a speaker portrait and progressively revealed speech. Enter or the reveal button finishes the text before replies become available. Players can navigate with arrow keys, number shortcuts or touch.
 - Ask Mara about the window seat at the Willow Lantern to follow two paths through a new story.
 
-## Root 0.86.2 — Living World baseline
+## Root 0.86.2 / Game 0.58.2 / Studio 0.21.1 / Engine 0.31.1 / Sim 0.37.2 / World 0.35.1 — Living World Stage 0
 
 - Add `npm run sim:living-baseline` to replay open and disrupted supper deliveries in two isolated fixture towns. Capture the bootstrap roster and content hash, exercise the shared cooking processor, and verify checkpoint recovery without connecting to a world.
+- **BUG-093** — Restore applied Items edits for the same editor and environment after refresh. Block publication against a changed base and warn when browser storage fails.
+- **BUG-092** keeps Narrative, World Tables, Pack and Tiles edits when another author publishes. Rebase unrelated changes before publishing. Overlapping edits stay blocked.
+- **BUG-084** keeps publication errors visible until dismissed. Content tools distinguish a submitted change from a verified revision and keep rejected Items edits available for retry.
+- **BUG-094** reduced window movement work in surface decoding, light classification and projectile collision. Chunk decoding now preallocates obstacle records and uses native SHA-256 when available in Node. The wire format and timing budgets are unchanged.
+- Studio and map publication now reject edits that break slope support or require unavailable transition art. Existing map warnings and movement rules remain unchanged.
 
 ## Root 0.86.1 / Game 0.58.1 — Recover terrain authority subscriptions
 
