@@ -1,10 +1,14 @@
 {
   "name": "@orchard/sim",
-  "version": "0.37.2",
+  "version": "0.37.6",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./living/supper": "./src/living/supper.ts",
+    "./living/overnight": "./src/living/overnight.ts",
+    "./living/supply": "./src/living/supply.ts",
+    "./living/towns": "./src/living/towns.ts",
     "./world-chunk": "./src/world-chunk.ts",
     "./chunk-runtime": "./src/chunk-runtime.ts",
     "./chunk-authority-mode": "./src/chunk-authority-mode.ts",

@@ -2,23 +2,37 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Root 0.86.6 / Assets 0.27.3 — Cinderwake paving and shoreline
+## Root 0.87.4 / Assets 0.28.2 — Cinderwake quay, paving and Willowharbour carts
 
-- Lay portable masonry over a continuous basalt field. Fit the rock pattern across loose ground and larger patches, with opaque mortar and transparent outside edges.
-- Connect animated surf around diagonal corners and back both lava outlets with basalt. Separate the inland and sea examples on the clip sheet.
+- Compose a modular cinderblock quay, four bridges and volcanic groves. Anchor the summit lights to the bridge crossings and darken the cliffs against a continuous basalt floor.
+- Lay reusable masonry with solid mortar and transparent edges over the ground. Join animated surf around stepped shoreline corners and back the sea outlets with basalt.
+- Rehearse both loaded horse-cart journeys offline, including blocked roads, recovery and delivery receipts.
 
-## Root 0.86.5 / Assets 0.27.2 / Engine 0.31.3 — Animated Cinderwake and Willowharbour freight
+## Root 0.87.3 / Assets 0.28.1 / Engine 0.32.1 — Island routes and lavafalls
 
-- Add timed lava curtains, sea impacts and surf along the shore and offshore rocks. Match the lava lights to the selected animation frame. Run the offline island rehearsal with `--flow` to capture the moving scenes and the matching Studio clip selections.
-- Open two loaded cart routes between the stable, packing yard and freight landing. Preserve all six relocated pickets and verify that the changes stay within the intended gates.
+- Fit the seven inland lavafalls and two sea outlets to Cinderwake’s cliffs. Add animated lava, surf, basalt formations and summit lighting to the island art library.
+- Open both Willowharbour freight routes in the offline map by moving six pickets and checking loaded cart turns and unloading spaces.
 
-## Root 0.86.4 / Assets 0.27.1 / Engine 0.31.2 — Cinderwake crossings and summit
+## Root 0.87.2 / Sim 0.37.6 — Willowharbour delivery routes
 
-- Compose the block quay, four bridge spans, volcanic groves and lit fortress in the offline island rehearsal. Place bridge lights relative to the actual banks. Keep individual dock, bridge and planting pieces available in Studio.
-- Deepen the shadows on Cinderwake’s basalt faces and break up the rock floor with reusable terrain stamps. The offline `--geology` pass adds 32 matching offshore rock and surf variants.
+- Trace a porter from home to the landing, fish desk and inn kitchen on an offline map with `npm run sim:harbour-supper -- <candidate-map.json>`. Compare the ordinary shift with dispatch timed for the cooking fire and substitute worker.
 
-## Root 0.86.3 — Island redesign rehearsal
+## Root 0.87.1 / Sim 0.37.5 / Tools 0.26.3 — Resident choices and delivery jobs
 
+- Rehearse the Willow Lantern supper with resident decisions, reserved fish, payment on delivery and interruptions. Render the modular wardrobe proof with `npm run sim:wardrobe -- output.png`.
+
+## Root 0.87.0 / Game 0.59.0 / UI 0.56.0 / Engine 0.32.0 / Assets 0.28.0 — NPC conversations
+
+- Introduce bottom-screen conversations with a speaker portrait and progressively revealed speech. Enter or the reveal button finishes the text before replies become available. Players can navigate with arrow keys, number shortcuts or touch.
+- Ask Mara about the window seat at the Willow Lantern to follow two paths through a new story.
+
+## Root 0.86.4 / Sim 0.37.4 / Tools 0.26.2 — Overnight inn rehearsal
+
+- Follow two Willow Lantern residents from check-in through sleep and their return outside in the offline Living World report. Test blocked walks, stale reservations and recovery from a saved journal.
+
+## Root 0.86.3 / Sim 0.37.3 / Tools 0.26.1 — Living World people and places
+
+- Add an offline item supply report and a two-town rehearsal for service shifts and overnight visits to the Willow Lantern.
 - Render Willowharbour’s industry districts and Cinderwake’s summit together on the archived island map. Check each edit’s boundaries, replay the combined map delta and walk both ways to ferry, work and encounter stops. This offline check leaves the released world unchanged.
 
 ## Root 0.86.2 / Game 0.58.2 / Studio 0.21.1 / Engine 0.31.1 / Sim 0.37.2 / World 0.35.1 — Living World Stage 0
@@ -29,6 +43,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - **BUG-084** keeps publication errors visible until dismissed. Content tools distinguish a submitted change from a verified revision and keep rejected Items edits available for retry.
 - **BUG-094** reduced window movement work in surface decoding, light classification and projectile collision. Chunk decoding now preallocates obstacle records and uses native SHA-256 when available in Node. The wire format and timing budgets are unchanged.
 - Studio and map publication now reject edits that break slope support or require unavailable transition art. Existing map warnings and movement rules remain unchanged.
+- Search for Cinderwake assets across the object and exact tile palettes. Add `animated` to isolate timed clips. Map thumbnails now follow the animation clock without changing the saved placement.
 
 ## Root 0.86.1 / Game 0.58.1 — Recover terrain authority subscriptions
 

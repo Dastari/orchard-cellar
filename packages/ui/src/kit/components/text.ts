@@ -88,6 +88,21 @@ export function uiRichText(value: string, options: UiTextOptions & { readonly on
       if (!art) return;
       const color = resolveUiTextContrast(uiElementTone(element)).color;
       const layout = layoutUiRichText(art.pixel, runs, element.rect, { color, linkColor: color, lineHeight: metrics.lineHeight, maxLines: options.maxLines });
+      // Measure the full line once per layout so words never jump as speech is revealed.
+      let remaining = element.props['visibleGlyphs'];
+      if (typeof remaining === 'number') {
+        const fragments = [];
+        for (const part of layout.fragments) {
+          if (remaining <= 0) break;
+          if (/^\s+$/u.test(part.text)) continue;
+          const glyphs = Array.from(part.text);
+          fragments.push({ ...part, text: glyphs.slice(0, remaining).join(''), link: undefined });
+          remaining -= glyphs.length;
+        }
+        painted = undefined;
+        drawUiRichText(context, art.pixel, { ...layout, fragments });
+        return;
+      }
       painted = layout; drawUiRichText(context, art.pixel, layout);
     },
     onPointer(event) {
