@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./resident-kit": "./src/resident-kit.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
     "./studio": "./src/studio-entry.ts"
