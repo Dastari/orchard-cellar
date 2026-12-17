@@ -51,6 +51,10 @@ import {
   type WorldDepthItem,
 } from "../packages/engine/src/renderer.js";
 import { redesignWillowharbour } from "./redesign-willowharbour.js";
+import {
+  applyCinderwakeGeology,
+  geologyPlacements,
+} from "./cinderwake-geology.js";
 import { redesignCinderwake } from "./redesign-cinderwake.js";
 import {
   validateIslandRedesign,
@@ -148,11 +152,17 @@ const lookup = (name: string) => {
 const base = parseMapDocumentV3(
   await readFile(resolve(output, "live-map.json"), "utf8"),
 );
-const redesign = process.argv[3] === "--redesign";
+const geology = process.argv[3] === "--geology";
+const redesign = geology || process.argv[3] === "--redesign";
+let comparison = base;
 if (process.argv[3] && !redesign) throw Error("unknown_island_mode");
 function composeRedesign() {
   const town = redesignWillowharbour(base, lookup);
   const summit = redesignCinderwake(town.document, lookup);
+  if (geology) {
+    comparison = summit.document;
+    summit.document = applyCinderwakeGeology(summit.document, lookup);
+  }
   return {
     document: summit.document,
     acceptance: validateIslandRedesign(base, town.document, summit.document),
@@ -193,7 +203,13 @@ await writeFile(
   resolve(output, "candidate-report.json"),
   JSON.stringify(report, null, 2) + "\n",
 );
-await preloadMapObjectAssets(base);
+if (geology) {
+  await writeFile(
+    resolve(output, "geology-placements.json"),
+    JSON.stringify(geologyPlacements(map)),
+  );
+}
+await preloadMapObjectAssets(comparison);
 await preloadMapObjectAssets(map);
 if (!mapObjectAssetsReady(map)) throw Error("object_art_not_ready");
 const assets = new Map<string, LoadedAsset>();
@@ -229,10 +245,16 @@ const registry = redesign
         .contentRows,
     );
 for (const [label, document] of [
-  ["before", base],
+  ["before", comparison],
   ["after", map],
   ["night", map],
 ] as const) {
+  // The unmodified candidate uses the original cliff bank as well as its original stamps.
+  if (geology) {
+    const bank = "tile_cf_cinder_escarpment";
+    if (label === "before") delete terrainAssets[bank];
+    else terrainAssets[bank] = assets.get(bank)!;
+  }
   const terrain = terrainArrayForMapDocument(
     terrainDocumentForMapV3(document),
     undefined,
@@ -240,7 +262,7 @@ for (const [label, document] of [
     { includeTerrainPlaneCollision: false },
   );
   for (const [name, r] of Object.entries(HEARTH_ISLANDS)) {
-    if (label === "night" && name !== "cinderwake") continue;
+    if ((geology || label === "night") && name !== "cinderwake") continue;
     const width = (r.maxX - r.minX + 1) * 16,
       height = (r.maxY - r.minY + 1) * 16,
       cameraX = r.minX * 16,
