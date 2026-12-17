@@ -45,3 +45,39 @@ describe('Willow Lantern evening deliveries', () => {
     expect(short.towns[1]!.budgetBronze).toBe(100);
   });
 });
+
+describe('map-timed supper dispatch', () => {
+  const wren = registry.npcs.get('npc:willow_resident_orchard')!.runtimeId;
+  const otto = registry.npcs.get('npc:willow_resident_farmer')!.runtimeId;
+  const travel = { approach: { [wren]: 646, [otto]: 710 }, toDesk: 118, toKitchen: 268 };
+
+  it('holds the fish at the landing until the worker arrives and pays at the kitchen', () => {
+    const report = rehearseSupper(registry, plan, 'normal', travel);
+    expect(report.timeline.map(t => [t.event, t.tick, t.landing, t.kitchen])).toEqual([
+      ['offer', 6000, 3, 0], ['claim', 6000, 3, 0], ['pickup', 6646, 0, 0],
+      ['desk', 6764, 0, 0], ['deliver', 7032, 0, 3],
+    ]);
+    expect(report).toMatchObject({ served: 5, remaining: 1, receipt: { tick: 7032, wage: 30 } });
+  });
+
+  it('plans enough lead time for either porter without speeding up the fire', () => {
+    for (const scenario of ['normal', 'tired'] as const) {
+      const result = rehearseSupper(registry, plan, scenario, travel, 'planned');
+      expect(result).toMatchObject({ start: 5504, served: 6, remaining: 0, cooked: 3 });
+      expect(result.receipt?.tick).toBe(scenario === 'normal' ? 6536 : 6600);
+    }
+  });
+
+  it('returns from the fish desk without repeating the home commute', () => {
+    const result = rehearseSupper(registry, plan, 'interrupted', travel);
+    expect(result.timeline.at(-1)).toEqual({ event: 'return', tick: 6882, landing: 3, kitchen: 0 });
+    expect(result.receipt).toBeNull();
+  });
+
+  it('offers the job only to reachable workers and refuses invalid durations', () => {
+    expect(rehearseSupper(registry, plan, 'normal', null).selected).toBeNull();
+    expect(rehearseSupper(registry, plan, 'normal', { ...travel, approach: { [otto]: 710 } }).selected).toBe('Otto');
+    expect(rehearseSupper(registry, plan, 'normal', { ...travel, toKitchen: 3000 }).selected).toBeNull();
+    expect(() => rehearseSupper(registry, plan, 'normal', { ...travel, toDesk: -1 })).toThrow('travel time');
+  });
+});

@@ -2,6 +2,10 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.86.6 / Sim 0.37.6 — Willowharbour delivery routes
+
+- Trace a porter from home to the landing, fish desk and inn kitchen on an offline map with `npm run sim:harbour-supper -- <candidate-map.json>`. Compare the ordinary shift with dispatch timed for the cooking fire and substitute worker.
+
 ## Root 0.86.5 / Sim 0.37.5 / Tools 0.26.3 — Resident choices and delivery jobs
 
 - Rehearse the Willow Lantern supper with resident decisions, reserved fish, payment on delivery and interruptions. Render the modular wardrobe proof with `npm run sim:wardrobe -- output.png`.

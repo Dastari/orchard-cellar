@@ -35,7 +35,7 @@ const at = (p: Tile) => ({
 });
 
 // For small room previews only. Sample each pixel so a tile step cannot skip thin furniture.
-function walk(map: CollisionMap, start: Tile, goal: Tile) {
+export function walkInterior(map: CollisionMap, start: Tile, goal: Tile) {
   const queue = [start];
   const key = (p: Tile) => p.tileY * map.width + p.tileX;
   const parent = new Map<number, Tile | null>([[key(start), null]]);
@@ -214,6 +214,6 @@ export function overnightRoute(registry: ContentRegistry, plan: TownPlan, townId
   const bed = inn.furniture.find(f => f.id === room.bed)!;
   const map = hearthInteriorCollision(registry, inn.spaceId)!;
   const beside = { tileX: bed.tileX, tileY: bed.tileY + 1 };
-  return { townId, runtimeId, room: room.id, bed: bed.id, enter, inbound: walk(map, inn.arrival, beside),
-    sleepTick: tick(22), wakeTick: AUTHORITY_TICKS_PER_DAY, outbound: walk(map, beside, inn.exit), exit };
+  return { townId, runtimeId, room: room.id, bed: bed.id, enter, inbound: walkInterior(map, inn.arrival, beside),
+    sleepTick: tick(22), wakeTick: AUTHORITY_TICKS_PER_DAY, outbound: walkInterior(map, beside, inn.exit), exit };
 }
