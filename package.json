@@ -33,6 +33,7 @@
     "assets:restore-native": "npm run restore-native -w @orchard/tools",
     "pwa:assets": "npm run pwa:assets -w @orchard/tools",
     "login:background": "tsx packages/tools/src/render-login-island.ts && npm run extract:keycloak-theme -w @orchard/tools && npm run pwa:assets",
+    "sim:living-baseline": "tsx scripts/living-world-baseline.ts",
     "sim:pace": "tsx packages/tools/src/pace-sim.ts",
     "content:export": "npm run content:export -w @orchard/tools",
     "content:validate": "npm run content:validate -w @orchard/tools",
