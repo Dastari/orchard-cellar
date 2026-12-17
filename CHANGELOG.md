@@ -2,6 +2,11 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.86.5 / Assets 0.27.2 / Engine 0.31.3 — Animated Cinderwake and Willowharbour freight
+
+- Add timed lava curtains, sea impacts and surf along the shore and offshore rocks. Match the lava lights to the selected animation frame. Run the offline island rehearsal with `--flow` to capture the moving scenes and the matching Studio clip selections.
+- Open two loaded cart routes between the stable, packing yard and freight landing. Preserve all six relocated pickets and verify that the changes stay within the intended gates.
+
 ## Root 0.86.4 / Assets 0.27.1 / Engine 0.31.2 — Cinderwake crossings and summit
 
 - Compose the block quay, four bridge spans, volcanic groves and lit fortress in the offline island rehearsal. Place bridge lights relative to the actual banks. Keep individual dock, bridge and planting pieces available in Studio.

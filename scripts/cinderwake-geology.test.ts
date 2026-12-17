@@ -1,5 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { applyCinderwakeFlow } from "./cinderwake-flow.js";
+import {
+  contour,
+  contourAsset,
+  reef,
+  shelf,
+  source,
+} from "./cinderwake-flow-art.js";
 import {
   createEmptyMapDocument,
   migrateMapDocumentV2,
@@ -22,6 +30,10 @@ import type {
   PaletteSource,
 } from "../packages/tools/src/assets/types.js";
 const assets = geologyAssets();
+it("keeps every shelf and skerry loop aligned with the current geology art", () => {
+  expect(source(reef)).toEqual(contourAsset(source(surf), true));
+  expect(source(shelf)).toEqual(contourAsset(source(tile), false));
+});
 it("rebuilds checked-in pixel grids and emits only hot rock and molten flow", () => {
   for (const a of assets) {
     const file = new URL(
@@ -145,6 +157,27 @@ it("reskins summit scenery only and preserves masks, elevations, foreign objects
   expect(replacement.placements.map((p) => p.assetName)).toEqual([surf, rocks]);
   expect(replacement.placements[0]?.visual?.frameIndex).toBe(
     replacement.placements[1]?.visual?.frameIndex,
+  );
+  const animated = applyCinderwakeFlow(result, (name) => {
+    const clip = source(name);
+    return {
+      ...lookup(surf),
+      assetId: name === reef ? 7 : 8,
+      kind: "animation",
+      frames: clip.frames.base!.length,
+      width: clip.size[0],
+      height: clip.size[1],
+      anchor: clip.anchor,
+    };
+  });
+  const pair = geologyPlacements(animated).filter((p) => p.object === o.id);
+  expect(pair).toMatchObject([
+    { asset: reef, clip: contour(pair[1]!.frame), layer: "ground" },
+    { asset: rocks, frame: replacement.placements[1]!.visual.frameIndex },
+  ]);
+  expect(animated.cells).toEqual(result.cells);
+  expect(animated.prefabs.find((p) => p.id === pair[0]!.prefab)?.cells).toEqual(
+    original.cells,
   );
   expect(() => applyCinderwakeGeology(result, lookup)).toThrow("untreated");
 });
