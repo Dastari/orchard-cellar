@@ -17,6 +17,7 @@ import {
 } from "../packages/sim/src/index.js";
 import { liveMapObjectCollisionObstacles } from "../packages/engine/src/live-map-runtime.js";
 import { inUpdatedIsland } from "./apply-native-island-designs.js";
+import { picketMoves } from "./willow-picket-moves.js";
 import { serviceStops } from "./redesign-willowharbour.js";
 
 const equal = (a: unknown, b: unknown) =>
@@ -120,6 +121,17 @@ export function assertIslandScope(
   for (const id of Object.keys(collections.objects ?? {})) {
     const original = old.get(id);
     const added = next.get(id);
+    if (name === "willowharbour" && original && added) {
+      const move = picketMoves.find((m) => m.id === id);
+      if (
+        move &&
+        original.prefabId.startsWith("hearth-prop-cf-willow-boundary-picket-") &&
+        original.tileX === move.from[0] &&
+        original.tileY === move.from[1] &&
+        equal({ ...original, tileX: move.to[0], tileY: move.to[1] }, added)
+      )
+        continue;
+    }
     if (
       original &&
       !added &&
