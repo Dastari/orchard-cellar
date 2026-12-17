@@ -109,6 +109,7 @@ export function registerBuiltinStudioTools(registry: StudioToolRegistry): void {
     UI_LAB_TOOL_REGISTRATION,
     TILES_TOOL_REGISTRATION,
     ...WORLD_AUTHORING_TOOL_REGISTRATIONS,
+    { id: 'living-world', label: 'Living World', mode: 'author', icon: 'editor.world-tables', routes: ['/author/living-world'], docks: ['content_browser', 'inspector', 'validation'], commands: [] },
     PLAYERS_TOOL_REGISTRATION,
     PLAYBOOKS_TOOL_REGISTRATION,
     MEMBERSHIP_TOOL_REGISTRATION,

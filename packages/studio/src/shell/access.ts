@@ -80,6 +80,7 @@ export function studioScopedModeAccess(scopes: readonly StudioScope[], mode: Stu
 const TOOL_SCOPES: Readonly<Record<string, readonly StudioScope[]>> = {
   map: ['map'], tiles: ['tilesets'], object: ['objects'], items: ['items_economy'],
   narrative: ['narrative', 'actors'], 'npc-studio': ['actors'], 'dialogue-graph': ['narrative'], 'quest-editor': ['narrative'], character: ['art'], audio: ['audio'], 'ui-lab': ['frames'],
+  'living-world': ['actors', 'items_economy'],
   'world-tables': CONTENT_SCOPES, 'pack-studio': CONTENT_SCOPES,
   players: ['operate.players'], playbooks: ['operate.players'], membership: ['operate.membership'],
   world: ['operate.world'], objects: ['operate.world'], containers: ['operate.world'], npcs: ['operate.world'],
