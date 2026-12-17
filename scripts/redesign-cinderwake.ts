@@ -1,4 +1,5 @@
 /** Offline composition on the released Hearth map. Coordinates are world tiles. */
+import { dressCinderwakeSummit } from "./cinderwake-summit.js";
 import {
   parseMapDocumentV3,
   serializeMapDocumentV3ForTransport,
@@ -631,6 +632,8 @@ export function redesignCinderwake(
       else prop(j % 2 ? "detail_hot_shrub_2" : "detail_ember_3", a - 1, b + 1);
     }
   }
+  // Append after seeded grove placement to preserve existing object IDs and collision.
+  dressCinderwakeSummit(put, prefabs, assets);
   return {
     document: parseMapDocumentV3(
       serializeMapDocumentV3ForTransport({ ...base, cells, prefabs, objects }),
