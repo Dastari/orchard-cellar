@@ -1,8 +1,9 @@
+import { contentDraftPublisher } from '../content-draft.js';
 import { consumeStudioDefinition } from '../../shell/content-navigation.js';
 import { studioActionBar, studioIconAction, studioLibraryDrawer } from '../../shell/workspace-controls.js';
 import { studioSelectionEditor } from '../../shell/selection-editor.js';
 import { studioDefinitionPreview, studioDefinitionPreviewLifecycle } from '../../shell/definition-preview.js';
-import { studioDefinitionFields } from '../../shell/definition-fields.js';
+import { hasPendingFields, studioDefinitionFields } from '../../shell/definition-fields.js';
 import type { SupportedContentDefinition } from '@orchard/sim';
 import { ui as kit,uiFixed,CanvasTextEditor,type UiElement,type UiTone,type UiTableState } from '@orchard/ui/studio';
 import type { StudioCanvasToolContext,StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
@@ -29,6 +30,7 @@ interface NarrativeCanvasState {
   readonly fixture: CanvasTextEditor;
   selectedId: string | null;
   syncedId: string | null;
+  syncedJson: string;
   browserTable?:UiTableState;
   tab:string;
   play: DialoguePlayState | null;
@@ -68,7 +70,7 @@ function createState(context: StudioCanvasToolContext): NarrativeCanvasState {
       createPublishAdapter: () => {
         const adapter = itemsPublishAdapterFromConnection(live);
         if (adapter === null) throw new Error('narrative_publish_unavailable');
-        return adapter;
+        return contentDraftPublisher(context);
       },
     } : {}),
   });
@@ -81,6 +83,7 @@ function createState(context: StudioCanvasToolContext): NarrativeCanvasState {
     fixture: new CanvasTextEditor({ value: '{}', maxLength: 16_000, multiline: true }),
     selectedId: model.definitions(kind)[0]?.id ?? null,
     syncedId: null,
+    syncedJson: '',
     tab:'fields',
     play: null,
     questFixture: {},
@@ -131,11 +134,12 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   const access = itemsAccessForConnection(context.route.access, live);
   const identity = view?.identity ?? 'anonymous';
   const state = context.controller.toolState(
-    `narrative-canvas:${identity}:${access}:${content.contentKey}`,
+    `narrative-canvas:${context.controller.session.snapshot().environment}:${identity}:${access}:${content.mode}:${context.route.tool.id}`,
     () => createState(context),
   );
   const head = view === undefined ? null : itemsHeadFromConnection(view);
-  if (head !== null) state.model.receiveHead(head);
+  const pending = state.definition.snapshot().value !== state.syncedJson || hasPendingFields(state.definition);
+  if (head !== null) state.model.receiveHead(head, pending);
   state.model.receiveHistory(view === undefined ? [] : itemsHistoryFromConnection(view));
 
   const kind = routeKind(context.route.path);
@@ -148,12 +152,19 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     state.play = null;
   }
   const selected = state.model.definitions(kind, '', true).find(({ id }) => id === state.selectedId);
-  if (state.syncedId !== selected?.id) {
-    state.definition.setValue(selected === undefined ? '' : JSON.stringify(selected, null, 2));
+  const json = selected == null ? '' : JSON.stringify(selected, null, 2);
+  if (state.syncedId !== selected?.id || (!pending && state.syncedJson !== json)) {
+    state.definition.setValue(json);
+    state.syncedJson = json;
     state.syncedId = selected?.id ?? null;
     state.play = selected?.kind === 'dialogue' ? state.model.startDialogue(selected.id) : null;
   }
 
+  const applyDefinition = () => {
+    const value = state.definition.snapshot().value;
+    state.model.upsertDefinition(JSON.parse(value));
+    state.syncedJson = value;
+  };
   const snapshot = state.model.snapshot(), prefix=`${context.route.tool.id}-narrative:`;
   const id=(name:string)=>`${prefix}${name}`;
   const text=(name:string,value:string)=>kit.text(value,{id:id(name),wrap:true,layout:{width:'grow'}});
@@ -168,11 +179,11 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     kit.checkbox({id:id('retired'),label:'Retired',value:state.includeRetired,onChange:value=>{state.includeRetired=value;state.browserTable=undefined;context.invalidate();}}),
     button('undo','Undo',()=>{state.model.undo();context.invalidate();},!snapshot.canUndo),
     button('redo','Redo',()=>{state.model.redo();context.invalidate();},!snapshot.canRedo),
-    button('rebase','Rebase',()=>{state.model.rebase();context.invalidate();},!snapshot.conflict),
+    button('rebase','Rebase',()=>{if (pending) throw new Error('Apply or clear pending edits before rebasing.'); state.model.rebase();context.invalidate();},!snapshot.conflict),
     button('publish','Publish',()=>{
       state.mutationSequence++;
       void state.model.publish(`narrative.canvas.${state.mutationSequence}`,state.note.snapshot().value)
-        .then(()=>context.controller.notifications.push('success','Narrative published','Waiting for the verified live head.'))
+        .then(()=>context.controller.notifications.publishSubmitted('Narrative'))
         .catch((error:unknown)=>report(context,'Narrative publish failed',error)).finally(context.invalidate);
     },!snapshot.canPublish,'success'),
     text('status',`${kind.toUpperCase()} · ${access.toUpperCase()} · HEAD ${snapshot.headRevision} · ${snapshot.diffs.length} CHANGES · ${snapshot.validation.errors.length} ERRORS${snapshot.conflict?' · CONFLICT':''}`),
@@ -197,7 +208,7 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     text('editor-title',selected?definitionLabel(selected):'NO SELECTION'),
     ...(selected?[
       kit.textArea({id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
-      button('apply-json','Apply JSON',()=>{state.model.upsertDefinition(JSON.parse(state.definition.snapshot().value));context.invalidate();},access==='read_only','success'),
+      button('apply-json','Apply JSON',()=>{applyDefinition();context.invalidate();},access==='read_only','success'),
     ]:[]),
   ]);
   const preview:UiElement[]=[];
@@ -249,7 +260,7 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     ...snapshot.validation.warnings.map((issue,index)=>({id:`narrative:warning:${index}`,severity:'warning' as const,message:issue.message})),
   ]);
   const inspector=studioSelectionEditor({id:id('tabs'),label:'Narrative editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[
-    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:()=>{state.model.upsertDefinition(JSON.parse(state.definition.snapshot().value));}})},
+    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
     {id:'editor',label:'JSON',content:editor},
     {id:'history',label:'History',content:kit.scrollArea({width:'grow',height:'grow',gap:8},[controls.children[8]!,controls.children[9]!])},
     ...(testing.length ? [{id:'testing',label:kind==='dialogue'?'Nodes & testing':'Testing',content:kit.scrollArea({width:'grow',height:'grow',gap:8},testing)}] : []),

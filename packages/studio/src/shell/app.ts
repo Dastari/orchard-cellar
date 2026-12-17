@@ -1,3 +1,4 @@
+import { CanvasNotifications } from './canvas-notifications.js';
 import { studioLiveMapReadiness } from '../tools/map/verified-live-map.js';
 import type { UiWorkbenchNavigation } from '@orchard/ui/studio';
 import { bootstrapContentDefinitions, type FrameContentDefinition } from '@orchard/sim';
@@ -98,6 +99,7 @@ export function reconcileStudioToolLifecycles(
  * layout, clipping, text editing and control input. */
 export class StudioShellApp {
   readonly #shortcuts = new StudioShortcutMap();
+  readonly #notices = new CanvasNotifications();
   readonly #root = new UiRoot({ scale: 2, label: 'Orchard Studio', onInvalidate: () => this.schedule() });
   readonly #abort = new AbortController();
   #bridge: UiTextBridge | null = null;
@@ -144,7 +146,8 @@ export class StudioShellApp {
     this.controller.navigate(location.pathname === '/' ? '/build/map' : location.pathname);
     this.restoreLayoutSession(this.controller.activeRoute().path);
     const { signal } = this.#abort;
-    this.canvas.tabIndex = 0; this.canvas.setAttribute('role','application'); this.canvas.style.touchAction = 'none';
+    this.controller.notifications.subscribe(() => this.schedule(), signal);
+    this.canvas.tabIndex = 0; this.canvas.setAttribute('aria-live', 'polite'); this.canvas.setAttribute('role','application'); this.canvas.style.touchAction = 'none';
     for (const type of ['down','move','up','cancel'] as const) this.canvas.addEventListener(`pointer${type}`, event => this.pointer(type, event as PointerEvent), { signal });
     this.canvas.addEventListener('pointerleave', () => this.#root.input.clearHover(), { signal });
     this.canvas.addEventListener('contextmenu', event => event.preventDefault(), { signal });
@@ -191,6 +194,7 @@ export class StudioShellApp {
     this.#root.resize(width,height,dpr);
     const route = this.controller.activeRoute(), key = JSON.stringify([route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
     if (key !== this.#shellKey) { this.#shellKey = key; this.buildShell(); this.#dirtyTools = true; }
+    const notice = this.#notices.sync(this.#root, this.controller.notifications);
     this.#root.arrange();
     if (this.#dirtyTools && this.#uiPointerOwner === null && !this.#root.entries().some(({element}) => element.kind === 'popover' && element.visible)) { this.#dirtyTools = false; this.buildTools(); this.#root.arrange(); }
     if (this.#pendingFocusId) { const target = this.#root.entries().find(({ element }) => element.id === this.#pendingFocusId)?.element;
@@ -205,7 +209,10 @@ export class StudioShellApp {
     this.canvas.dataset['canvasSecondaryRoute'] = this.#layoutState.secondaryPath ?? ''; this.canvas.dataset['canvasPalette'] = this.#palette?.visible ? 'open' : 'closed';
     this.canvas.dataset['canvasWorkspaceView'] = this.#workspaceView;
     this.canvas.setAttribute('aria-label', `Orchard Studio${this.#root.focus.current ? `: ${this.#root.focus.current.label}` : ''}`);
-    if (this.#root.entries().some(({element})=>element.hooks.animated && element.clip.width>0 && element.clip.height>0)) this.schedule();
+    if (notice) this.canvas.setAttribute('aria-description', notice);
+    else this.canvas.removeAttribute('aria-description');
+    // Persistent notices have no countdown to animate.
+    if (this.#root.entries().some(({element})=>element !== this.#notices.persistent && element.hooks.animated && element.clip.width>0 && element.clip.height>0)) this.schedule();
   }
   private buildShell(): void {
     for (const child of [...this.#root.tree.children]) child.dispose(); this.#palette = null; this.#regions = {};
