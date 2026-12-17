@@ -101,6 +101,9 @@ describe('world chunk binary format', () => {
       delete arrays[name];
       expect(() => encodeWorldChunk({ ...input, arrays }), name).toThrow(/authority/u);
     }
+    const planes = new Uint8Array(cells * 2);
+    planes[planes.length - 1] = 2;
+    expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.ground.terrainPlaneBlocked': planes } })).toThrow(/authority/u);
     expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.water.blocked': new Uint8Array(cells).fill(2) } })).toThrow(/authority/u);
     expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.combatRegion': new Uint8Array(cells).fill(65) } })).toThrow(/authority/u);
     expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.ground.elevations': new Uint8Array(cells) } })).toThrow(/authority/u);

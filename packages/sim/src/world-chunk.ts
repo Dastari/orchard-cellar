@@ -275,12 +275,17 @@ function checkRecords(records: readonly unknown[], cx: number, cy: number): void
       || Math.floor(record['tileY'] / WORLD_CHUNK_SIZE) !== cy) throw new TypeError('Invalid chunk record anchor');
   }
 }
+// Scan the channel directly to avoid a callback per cell on every decode.
+function exceedsLimit(array: ChunkArray, limit: number): boolean {
+  for (let i = 0; i < array.length; i++) if (array[i]! > limit) return true;
+  return false;
+}
 function checkMedium(schema: unknown, arrays: Readonly<Record<string, ChunkArray>>): void {
   const medium = arrays['medium'], solid = arrays['solidBlocked'];
   if (schema === undefined && medium === undefined && solid === undefined) return;
   if (schema !== WORLD_CHUNK_MEDIUM_SCHEMA || !(medium instanceof Uint8Array) || !(solid instanceof Uint8Array)
     || medium.length !== CELL_COUNT || solid.length !== CELL_COUNT
-    || medium.some(value => value >= WORLD_CHUNK_MEDIA.length) || solid.some(value => value > 1)) throw new TypeError('Invalid medium channels');
+    || exceedsLimit(medium, WORLD_CHUNK_MEDIA.length - 1) || exceedsLimit(solid, 1)) throw new TypeError('Invalid medium channels');
 }
 function tile(value: unknown): boolean {
   return object(value) && validInteger(value['tileX']) && validInteger(value['tileY']);
@@ -330,7 +335,7 @@ function checkAuthority(schema: unknown, arrays: Readonly<Record<string, ChunkAr
     if (array === undefined || (type === 'i16') !== (array instanceof Int16Array)
       || (planar ? array.length % CELL_COUNT !== 0 : array.length !== CELL_COUNT)) throw new TypeError(`Invalid authority channel ${name}`);
     const limit = name === 'authority.combatRegion' ? WORLD_CHUNK_AUTHORITY_MAX_COMBAT_REGIONS : type === 'u8' ? 1 : Infinity;
-    if (array.some(value => value > limit)) throw new TypeError(`Invalid authority channel ${name}`);
+    if (limit !== Infinity && exceedsLimit(array, limit)) throw new TypeError(`Invalid authority channel ${name}`);
   }
   for (const record of recordKinds) {
     if (!authorityRecordValid(record)) throw new TypeError(`Invalid authority record ${record.kind}`);
