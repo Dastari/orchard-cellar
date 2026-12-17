@@ -1,0 +1,259 @@
+import type { ContentRegistry } from '@orchard/sim';
+import { hearthInteriorCollision } from '@orchard/sim/hearth-interiors';
+import {
+  innFixture,
+  overnightRoute,
+  validateTownPlan,
+  walkInterior,
+  type Town,
+  type TownPlan,
+} from '@orchard/sim/living/towns';
+import { supplyGraph } from '@orchard/sim/living/supply';
+import { applyDelivery, createDeliveryLedger } from '../../../../sim/src/living/ledger.js';
+import { rehearseShifts, type WorkplaceShift } from '../../../../sim/src/living/shifts.js';
+
+export const templates = {
+  residents: { runtimeId: '', household: '', room: '', walletBronze: 0 },
+  rooms: { id: '', site: '', bed: '' },
+  sites: { id: '', spaceId: 0, tileX: 0, tileY: 0 },
+  services: { id: '', site: '', action: 'cook', start: 0, end: 1 },
+  shifts: { resident: '', service: '', start: 0, end: 1, payBronze: 0 },
+  production: { id: '', station: '', input: '', inputCount: 1, output: '', outputCount: 1 },
+  freight: { id: '', source: '', destination: '', item: '', quantity: 1, wage: 1 },
+  routes: { id: '', from: '', to: '', enterPortal: '', exitPortal: '' },
+};
+export type Section = keyof typeof templates;
+export const sections = Object.keys(templates) as Section[];
+type DraftTown = Town & { production: (typeof templates.production)[]; freight: (typeof templates.freight)[] };
+export type Draft = Omit<TownPlan, 'towns'> & { towns: DraftTown[] };
+export const limit = 128000;
+
+export function example(registry: ContentRegistry): Draft {
+  const plan = innFixture(registry);
+  return {
+    ...plan,
+    towns: plan.towns.map((t) => ({
+      ...t,
+      production:
+        t.id === 'willowharbour'
+          ? [
+              {
+                id: 'supper',
+                station: 'kitchen',
+                input: 'item:raw_fish',
+                inputCount: 1,
+                output: 'item:cooked_fish',
+                outputCount: 1,
+              },
+            ]
+          : [],
+      freight:
+        t.id === 'willowharbour'
+          ? [
+              {
+                id: 'fish',
+                source: 'landing',
+                destination: 'kitchen',
+                item: 'item:raw_fish',
+                quantity: 3,
+                wage: 30,
+              },
+            ]
+          : [],
+    })),
+  };
+}
+
+function record(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== keys.length ||
+    keys.some((k) => !Object.hasOwn(value, k))
+  )
+    throw Error('Expected fields ' + keys.join(', '));
+}
+function list(value: unknown): unknown[] {
+  if (!Array.isArray(value) || value.length > 128) throw Error('Expected a list of up to 128 entries');
+  return value;
+}
+// Structural checks also apply to incomplete local drafts. Semantic checks run separately.
+export function decode(raw: string): Draft {
+  if (raw.length > limit) throw Error('Draft too large');
+  const plan: unknown = JSON.parse(raw);
+  record(plan, ['version', 'contentHash', 'towns']);
+  if (plan.version !== 1 || typeof plan.contentHash !== 'string' || !list(plan.towns).length)
+    throw Error('Expected version 1 and at least one town');
+  for (const town of list(plan.towns)) {
+    record(town, ['id', 'budgetBronze', 'households', ...sections]);
+    if (
+      typeof town.id !== 'string' ||
+      !Number.isSafeInteger(town.budgetBronze) ||
+      list(town.households).some((h) => typeof h !== 'string')
+    )
+      throw Error('Invalid town fields');
+    for (const key of sections)
+      for (const row of list(town[key])) {
+        record(row, Object.keys(templates[key]));
+        for (const [field, sample] of Object.entries(templates[key])) {
+          const value = row[field];
+          if (
+            typeof sample === 'number'
+              ? !Number.isSafeInteger(value)
+              : typeof value !== 'string' || value.length > 256
+          )
+            throw Error('Invalid ' + key + '.' + field);
+        }
+      }
+  }
+  return plan as unknown as Draft;
+}
+
+function requireId(ids: string[], id: string, field: string) {
+  if (!ids.includes(id)) throw Error('Missing ' + field + ' ID “' + id + '”');
+}
+
+export function validate(registry: ContentRegistry, draft: Draft) {
+  for (const t of draft.towns) {
+    const sites = t.sites.map((s) => s.id);
+    for (const section of sections) {
+      const ids = new Set<string>();
+      for (const [i, row] of t[section].entries()) {
+        for (const [key, value] of Object.entries(row)) {
+          if (typeof value === 'string' && !value.trim())
+            throw Error(t.id + ' ' + section + ' ' + (i + 1) + ' missing ' + key);
+        }
+        if ('id' in row) {
+          if (ids.has(row.id)) throw Error(t.id + ' duplicate ' + section + ' ID ' + row.id);
+          ids.add(row.id);
+        }
+      }
+    }
+    for (const p of t.residents) {
+      requireId(t.households, p.household, t.id + ' household');
+      requireId(
+        t.rooms.map((r) => r.id),
+        p.room,
+        t.id + ' room',
+      );
+    }
+    for (const s of [...t.services, ...t.rooms]) requireId(sites, s.site, t.id + ' site');
+    for (const r of t.routes) for (const id of [r.from, r.to]) requireId(sites, id, t.id + ' portal endpoint');
+    for (const [i, s] of t.shifts.entries()) {
+      requireId(
+        t.residents.map((p) => p.runtimeId),
+        s.resident,
+        t.id + ' worker',
+      );
+      const service = t.services.find((a) => a.id === s.service);
+      if (!service) throw Error(t.id + ' missing service ' + s.service);
+      if (s.start < service.start || s.end > service.end || s.end <= s.start)
+        throw Error(t.id + ' shift outside service hours ' + s.service);
+      for (const prior of t.shifts.slice(0, i)) {
+        if (prior.start >= s.end || prior.end <= s.start) continue;
+        if (prior.resident === s.resident) throw Error(t.id + ' worker conflict ' + s.resident);
+        if (t.services.find((a) => a.id === prior.service)?.site === service.site)
+          throw Error(t.id + ' station conflict ' + service.site);
+      }
+    }
+    for (const p of t.production) {
+      requireId(sites, p.station, t.id + ' station');
+      if (!t.services.some((s) => s.site === p.station)) throw Error('No service at ' + p.station);
+      if (p.inputCount < 1 || p.outputCount < 1) throw Error('Invalid production count ' + p.id);
+    }
+    for (const r of t.freight) {
+      for (const site of [r.source, r.destination]) requireId(sites, site, t.id + ' freight endpoint');
+      if (r.source === r.destination || r.quantity < 1 || r.wage < 1) throw Error('Invalid freight terms ' + r.id);
+    }
+    for (const item of [...t.production.flatMap((p) => [p.input, p.output]), ...t.freight.map((r) => r.item)]) {
+      const definition = registry.items.get(item);
+      if (!definition || definition.retired) throw Error(t.id + ' missing item ID ' + item);
+    }
+    if (t.shifts.reduce((n, s) => n - s.payBronze, t.budgetBronze) < t.freight.reduce((n, r) => n + r.wage, 0))
+      throw Error(t.id + ' unfunded wages');
+  }
+  validateTownPlan(registry, draft);
+}
+
+export function rehearse(registry: ContentRegistry, draft: Draft, index: number) {
+  validate(registry, draft);
+  const t = draft.towns[index]!;
+  const notes: string[] = [];
+  const homes = new Map(
+    t.residents.map((p) => {
+      const route = overnightRoute(registry, draft, t.id, p.runtimeId);
+      notes.push(p.runtimeId + ' → ' + route.bed + ' · ' + (route.inbound.length - 1) + ' steps to bed');
+      return [p.runtimeId, route.inbound.at(-1)!];
+    }),
+  );
+  const roster: WorkplaceShift[] = t.shifts.map((s, i) => {
+    const station = t.sites.find((site) => site.id === t.services.find((a) => a.id === s.service)!.site)!;
+    const room = t.rooms.find((r) => r.id === t.residents.find((p) => p.runtimeId === s.resident)!.room)!;
+    const map = hearthInteriorCollision(registry, station.spaceId);
+    if (!map || station.spaceId !== t.sites.find((site) => site.id === room.site)!.spaceId)
+      throw Error('Commute preview requires a station inside the home interior');
+    const path = walkInterior(map, homes.get(s.resident)!, station).map((tile) => ({
+      ...tile,
+      spaceId: station.spaceId,
+    }));
+    return {
+      town: t.id,
+      id: String(i),
+      station,
+      start: s.start,
+      end: s.end,
+      worker: { runtimeId: s.resident, depart: s.start - path.length + 1, path },
+    };
+  });
+  const result = rehearseShifts(roster, [], Math.max(0, ...roster.map((s) => s.end)));
+  notes.push(result.coverage.length + ' coverage intervals for ' + roster.length + ' shifts');
+  for (const c of result.coverage) notes.push(c.runtimeId + ' at ' + c.station + ' · ' + c.start + '–' + c.end);
+  const graph = supplyGraph(registry);
+  for (const p of t.production) {
+    const method = graph.methods.find(
+      (m) =>
+        m.inputs.length === 1 &&
+        m.outputs.length === 1 &&
+        m.inputs[0]!.item === p.input &&
+        m.inputs[0]!.count === p.inputCount &&
+        m.outputs[0]!.item === p.output &&
+        m.outputs[0]!.count === p.outputCount,
+    );
+    notes.push(p.id + ' · ' + (method?.id ?? 'No matching single-batch method'));
+  }
+  for (const r of t.freight) {
+    const bins = [r.source, r.destination].map((id, i) => ({
+      id,
+      item: r.item,
+      units: i ? 0 : r.quantity,
+      capacity: r.quantity,
+      blocked: false,
+    }));
+    const ledger = createDeliveryLedger(t.id, bins, [{ id: 'town', bronze: t.budgetBronze, carryLimit: 0 }]);
+    const offer = applyDelivery(ledger, 0, {
+      town: t.id,
+      request: r.id,
+      job: r.id,
+      kind: 'offer',
+      payer: 'town',
+      source: r.source,
+      destination: r.destination,
+      wage: r.wage,
+      quantity: r.quantity,
+    });
+    notes.push(
+      r.id +
+        ' · ' +
+        offer.state.jobs[0]!.phase +
+        ' ' +
+        r.quantity +
+        ' × ' +
+        r.item +
+        ' → ' +
+        r.destination +
+        ' (assumes stocked source and free capacity)',
+    );
+  }
+  return notes;
+}

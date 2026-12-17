@@ -1,6 +1,7 @@
 /** v1.0.0 — Pure real-hitbox and preservation acceptance; no world mutations. */
 import {
   compileMapDocument,
+  terrainPlacementRefusal,
   collisionMapForCompiledMapDocument,
   movementPositionAllowed,
   TILE_SIZE_FIXED,
@@ -16,6 +17,7 @@ import {
 } from "../packages/sim/src/index.js";
 import { liveMapObjectCollisionObstacles } from "../packages/engine/src/live-map-runtime.js";
 import { inUpdatedIsland } from "./apply-native-island-designs.js";
+import { serviceStops } from "./redesign-willowharbour.js";
 
 const equal = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -77,6 +79,87 @@ export function validateNativeIslandDesigns(
   for (const p of base.prefabs)
     if (!equal(p, prefabs.get(p.id)))
       throw Error(`retained_prefab_changed:${p.id}`);
+  return validateTraversal(base, target, false);
+}
+
+// Check each change separately. A combined island bounding box would let
+// one designer's pass erase the other pass or change the home island.
+export function assertIslandScope(
+  before: MapDocumentV3,
+  after: MapDocumentV3,
+  name: "willowharbour" | "cinderwake",
+) {
+  const r = HEARTH_ISLANDS[name];
+  const inside = (x: number, y: number) =>
+    x >= r.minX && x <= r.maxX && y >= r.minY && y <= r.maxY;
+  const prefix = name === "willowharbour" ? "willow-industry-" : "summit-";
+  const { metadata, collections = {} } = createMapDocumentDelta(before, after);
+  if (
+    metadata ||
+    before.revision !== after.revision ||
+    Object.keys(collections).some(
+      (k) => !["cells", "objects", "prefabs"].includes(k),
+    )
+  )
+    throw Error("redesign_world_state_changed:" + name);
+  for (const key of Object.keys(collections.cells ?? {})) {
+    const [x, y] = key.split(",").map(Number);
+    if (!inside(x!, y!)) throw Error(`redesign_outside_cell:${name}:${key}`);
+  }
+  const oldPrefabs = new Set(before.prefabs.map((p) => p.id));
+  for (const id of Object.keys(collections.prefabs ?? {}))
+    if (!id.startsWith(prefix) || oldPrefabs.has(id))
+      throw Error("redesign_unexpected_prefab:" + id);
+  const old = new Map(before.objects.map((o) => [o.id, o]));
+  const next = new Map(after.objects.map((o) => [o.id, o]));
+  if (
+    next.size !== after.objects.length ||
+    new Set(after.prefabs.map((p) => p.id)).size !== after.prefabs.length
+  )
+    throw Error("redesign_duplicate_id");
+  for (const id of Object.keys(collections.objects ?? {})) {
+    const original = old.get(id);
+    const added = next.get(id);
+    if (
+      original &&
+      !added &&
+      name === "cinderwake" &&
+      id.startsWith("island-update-placement-") &&
+      inside(original.tileX, original.tileY)
+    )
+      continue;
+    if (
+      !original &&
+      added &&
+      id.startsWith(prefix) &&
+      inside(added.tileX, added.tileY)
+    )
+      continue;
+    throw Error("redesign_unexpected_object:" + id);
+  }
+}
+
+// The fixture is the archived pre-publication candidate. Its revision
+// and registry are unsuitable for preparing a live update.
+export function validateIslandRedesign(
+  base: MapDocumentV3,
+  town: MapDocumentV3,
+  target: MapDocumentV3,
+) {
+  if (mapDocumentSemanticHash(base) !== "f81aa41d")
+    throw Error("redesign_archive_mismatch");
+  assertIslandScope(base, town, "willowharbour");
+  assertIslandScope(town, target, "cinderwake");
+  const refusal = terrainPlacementRefusal(base, target);
+  if (refusal) throw Error("redesign_transition:" + JSON.stringify(refusal));
+  return validateTraversal(base, target, true);
+}
+
+function validateTraversal(
+  base: MapDocumentV3,
+  target: MapDocumentV3,
+  redesign: boolean,
+) {
   const delta = createMapDocumentDelta(base, target);
   for (const [x, y, elevation] of [
     [678, 204, 0],
@@ -97,67 +180,7 @@ export function validateNativeIslandDesigns(
     mapDocumentSemanticHash(target)
   )
     throw Error("island_delta_roundtrip_failed");
-  const map = collisionMapForCompiledMapDocument(
-    compileMapDocument(terrainDocumentForMapV3(target)),
-  );
-  const obstacles = liveMapObjectCollisionObstacles(target),
-    buckets = new Map<string, (typeof obstacles)[number][]>();
-  for (const o of obstacles)
-    for (
-      let y = Math.floor(o.top / TILE_SIZE_FIXED);
-      y <= Math.floor(o.bottom / TILE_SIZE_FIXED);
-      y++
-    )
-      for (
-        let x = Math.floor(o.left / TILE_SIZE_FIXED);
-        x <= Math.floor(o.right / TILE_SIZE_FIXED);
-        x++
-      ) {
-        const k = `${x},${y}`;
-        const bucket = buckets.get(k) ?? [];
-        bucket.push(o);
-        buckets.set(k, bucket);
-      }
-  const contexts = new Map<string, typeof map>();
-  const allowed = (
-    from: ReturnType<typeof point>,
-    to: ReturnType<typeof point>,
-  ) => {
-    const x = Math.floor(to.x / TILE_SIZE_FIXED),
-      y = Math.floor((to.y - PLAYER_HITBOX_FOOT_OFFSET) / TILE_SIZE_FIXED),
-      k = `${x},${y}`;
-    let nearby = contexts.get(k);
-    if (!nearby) {
-      const found = new Set<(typeof obstacles)[number]>();
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++)
-          for (const o of buckets.get(`${x + dx},${y + dy}`) ?? [])
-            found.add(o);
-      nearby = { ...map, obstacles: [...found] };
-      contexts.set(k, nearby);
-    }
-    return movementPositionAllowed(from, to, nearby);
-  };
-  const walk = (x: number, y: number, dx: number, dy: number) => {
-    let current = point(x, y);
-    const end = point(x + dx, y + dy);
-    if (!allowed(current, current)) return false;
-    while (current.x !== end.x || current.y !== end.y) {
-      const next = {
-        x:
-          current.x +
-          Math.sign(end.x - current.x) *
-            Math.min(FIXED_UNITS_PER_PIXEL, Math.abs(end.x - current.x)),
-        y:
-          current.y +
-          Math.sign(end.y - current.y) *
-            Math.min(FIXED_UNITS_PER_PIXEL, Math.abs(end.y - current.y)),
-      };
-      if (!allowed(current, next)) return false;
-      current = next;
-    }
-    return true;
-  };
+  const { allowed, walk, collisionObstacles } = createIslandWalker(target);
   const reachability: Record<
     string,
     { reachable: number; goals: readonly number[][] }
@@ -222,7 +245,7 @@ export function validateNativeIslandDesigns(
           seen.has(key)
         )
           continue;
-        if (walk(x!, y!, dx!, dy!)) {
+        if (walk(x!, y!, dx!, dy!) && (!redesign || walk(xx, yy, -dx!, -dy!))) {
           seen.add(key);
           queue.push([xx, yy]);
         }
@@ -238,6 +261,12 @@ export function validateNativeIslandDesigns(
             ?.placements.some((p) => p.assetName.startsWith("building_")),
       ))
         acceptedGoals.push([o.tileX, o.tileY + 2]);
+    if (redesign) {
+      if (name === "willowharbour")
+        for (const stop of Object.values(serviceStops))
+          acceptedGoals.push([...stop]);
+      else acceptedGoals.push([650, 203]);
+    }
     for (const goal of acceptedGoals)
       if (!seen.has(goal.join(",")))
         throw Error(`island_goal_unreachable:${name}:${goal.join(",")}`);
@@ -260,10 +289,77 @@ export function validateNativeIslandDesigns(
       targetHash: delta.targetHash,
       deltaBytes: Buffer.byteLength(JSON.stringify(delta)),
       blockedLava,
-      collisionObstacles: obstacles.length,
+      collisionObstacles,
       reachability,
       preservation:
         "All non-island cells, retained prefabs and world fixtures verified",
     },
   };
+}
+
+// Shared by island acceptance and offline job routes. Sample every pixel
+// against terrain and nearby resolved prefab hitboxes.
+export function createIslandWalker(target: MapDocumentV3) {
+  const map = collisionMapForCompiledMapDocument(
+    compileMapDocument(terrainDocumentForMapV3(target)),
+  );
+  const obstacles = liveMapObjectCollisionObstacles(target),
+    buckets = new Map<string, (typeof obstacles)[number][]>();
+  for (const o of obstacles)
+    for (
+      let y = Math.floor(o.top / TILE_SIZE_FIXED);
+      y <= Math.floor(o.bottom / TILE_SIZE_FIXED);
+      y++
+    )
+      for (
+        let x = Math.floor(o.left / TILE_SIZE_FIXED);
+        x <= Math.floor(o.right / TILE_SIZE_FIXED);
+        x++
+      ) {
+        const k = `${x},${y}`;
+        const bucket = buckets.get(k) ?? [];
+        bucket.push(o);
+        buckets.set(k, bucket);
+      }
+  const contexts = new Map<string, typeof map>();
+  const allowed = (
+    from: ReturnType<typeof point>,
+    to: ReturnType<typeof point>,
+  ) => {
+    const x = Math.floor(to.x / TILE_SIZE_FIXED),
+      y = Math.floor((to.y - PLAYER_HITBOX_FOOT_OFFSET) / TILE_SIZE_FIXED),
+      k = `${x},${y}`;
+    let nearby = contexts.get(k);
+    if (!nearby) {
+      const found = new Set<(typeof obstacles)[number]>();
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++)
+          for (const o of buckets.get(`${x + dx},${y + dy}`) ?? [])
+            found.add(o);
+      nearby = { ...map, obstacles: [...found] };
+      contexts.set(k, nearby);
+    }
+    return movementPositionAllowed(from, to, nearby);
+  };
+  const walk = (x: number, y: number, dx: number, dy: number) => {
+    let current = point(x, y);
+    const end = point(x + dx, y + dy);
+    if (!allowed(current, current)) return false;
+    while (current.x !== end.x || current.y !== end.y) {
+      const next = {
+        x:
+          current.x +
+          Math.sign(end.x - current.x) *
+            Math.min(FIXED_UNITS_PER_PIXEL, Math.abs(end.x - current.x)),
+        y:
+          current.y +
+          Math.sign(end.y - current.y) *
+            Math.min(FIXED_UNITS_PER_PIXEL, Math.abs(end.y - current.y)),
+      };
+      if (!allowed(current, next)) return false;
+      current = next;
+    }
+    return true;
+  };
+  return { allowed, walk, collisionObstacles: obstacles.length };
 }

@@ -23,6 +23,11 @@
     "apply-native-island-designs.ts",
     "native-island-world-evidence.ts",
     "native-island-validation.ts",
+    "harbour-supper.ts",
+    "harbour-supper.test.ts",
+    "redesign-islands.test.ts",
+    "redesign-willowharbour.test.ts",
+    "redesign-cinderwake.test.ts",
     "native-island-publication.ts"
   ]
 }

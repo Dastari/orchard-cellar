@@ -14,6 +14,7 @@ export function registerBuiltinStudioCanvasTools(registry: StudioCanvasToolRegis
   registry.register('audio', () => import('../tools/audio/canvas.js').then(({ buildAudioCanvasTool }) => buildAudioCanvasTool));
   registry.register('ui-lab', () => import('../tools/ui-lab/canvas.js').then(({ buildUiLabCanvasTool }) => buildUiLabCanvasTool));
   registry.register('items', () => import('../tools/items/canvas.js').then(({ buildItemsCanvasTool }) => buildItemsCanvasTool));
+  registry.register('living-world', () => import('../tools/living-world/canvas.js').then(module => module.buildLivingWorld));
   for (const toolId of ['npc-studio', 'dialogue-graph', 'quest-editor']) {
     registry.register(toolId, () => import('../tools/narrative/canvas.js').then(({ buildNarrativeCanvasTool }) => buildNarrativeCanvasTool));
   }
