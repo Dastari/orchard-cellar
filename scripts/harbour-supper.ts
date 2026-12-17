@@ -75,7 +75,7 @@ export function harbourPath(walk: Walk, from: Tile, to: Tile): Tile[] | null {
 }
 
 // One pixel per cardinal simulation step. Round at each service stop.
-const ticks = (tiles: Tile[]) =>
+export const ticks = (tiles: Tile[]) =>
   Math.ceil(
     ((tiles.length - 1) * TILE_SIZE_PIXELS) / SIM_STEPS_PER_AUTHORITY_TICK,
   );
@@ -112,13 +112,20 @@ interface HarbourReport {
 }
 
 export function harbourSupper(document: MapDocumentV3): HarbourReport {
+  return planHarbour(
+    createIslandWalker(document).walk,
+    mapDocumentSemanticHash(document),
+  ).report;
+}
+
+export function planHarbour(walk: Walk, map: string) {
   const registry = bootstrapContentRegistry();
   const plan = innFixture(registry);
   const town = plan.towns.find((t) => t.id === "willowharbour")!;
   const site = (id: string) => town.sites.find((s) => s.id === id)!;
   const [tileX, tileY] = serviceStops.fish;
   const desk = { tileX, tileY };
-  const { walk } = createIslandWalker(document);
+
   const approach = Object.fromEntries(
     ["willow_resident_orchard", "willow_resident_farmer"].map((role) => {
       const actor = registry.npcs.get("npc:" + role)!;
@@ -203,8 +210,8 @@ export function harbourSupper(document: MapDocumentV3): HarbourReport {
           toKitchen: ticks(door) + 1 + ticks(kitchen),
         }
       : null;
-  return {
-    map: mapDocumentSemanticHash(document),
+  const report: HarbourReport = {
+    map,
     paths,
     travel,
     portal: town.routes[0]!.enterPortal,
@@ -237,6 +244,7 @@ export function harbourSupper(document: MapDocumentV3): HarbourReport {
       (s) => rehearseSupper(registry, plan, s, travel, "planned", roster),
     ),
   };
+  return { report, roster, registry, town };
 }
 
 if (

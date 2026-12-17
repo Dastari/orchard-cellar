@@ -42,7 +42,7 @@ function tripFor(id: string, travel: SupperTravel | null | undefined) {
 
 // Project the receiving bin through the shared cooking fire. Keep the delivery
 // snapshot separate from the supper snapshot so neither can be spent twice.
-function cook(registry: ContentRegistry, tick: number, quantity: number) {
+export function cookSupper(registry: ContentRegistry, tick: number, quantity: number, until = service) {
   const fire = runtimeObjectProcessor(registry, { kind: 'cooking_fire' });
   const topology = fire && processTopologyForObject(fire.object);
   if (fire?.adapter !== 'campfire_cooking' || !topology || topology.inputSlots.length !== 1
@@ -50,7 +50,7 @@ function cook(registry: ContentRegistry, tick: number, quantity: number) {
   const slots = Array<ItemStack | null>(topology.slotCount).fill(null);
   slots[topology.inputSlots[0]!] = { itemKind: 'raw_fish', quantity };
   const result = settleProcess(fire.definitions, fire.adapter,
-    { slots, lit: true, startTick: BigInt(tick) }, BigInt(service), {
+    { slots, lit: true, startTick: BigInt(tick) }, BigInt(until), {
       topology, catchUpCap: fire.processor.catchUpCap,
       maxStackForItem: item => runtimeMaxStack(registry, item),
     });
@@ -182,7 +182,7 @@ export function rehearseSupper(registry: ContentRegistry, plan: TownPlan, scenar
   if ((receipt?.quantity ?? 0) !== received || !['settled', 'cancelled'].includes(phase)) {
     throw new Error('Unresolved custody');
   }
-  const { cooked, remaining } = receipt ? cook(registry, receipt.tick, received) : { cooked: 0, remaining: 0 };
+  const { cooked, remaining } = receipt ? cookSupper(registry, receipt.tick, received) : { cooked: 0, remaining: 0 };
   const landing = state.bins[0]!.units;
   if (landing + remaining + cooked !== quantity
     || state.accounts.reduce((sum, account) => sum + account.bronze, 0) !== district.budgetBronze) {
