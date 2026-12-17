@@ -310,6 +310,7 @@ import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
 import OwnRogueRunRow from "./own_rogue_run_table";
 import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
+import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnStatsRow from "./own_stats_table";
 import OwnStudioScopeGrantsRow from "./own_studio_scope_grants_table";
 import OwnSupportGrantRow from "./own_support_grant_table";
@@ -1347,6 +1348,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnSessionChatNoticesRow),
+  ownShipHolds: __table({
+    name: 'own_ship_holds',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShipHoldsRow),
   ownStats: __table({
     name: 'own_stats',
     indexes: [

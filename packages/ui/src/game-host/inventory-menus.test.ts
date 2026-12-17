@@ -829,3 +829,52 @@ describe('window footer hotbar', () => {
     } finally { f.dispose(); }
   });
 });
+
+describe('ship inventory', () => {
+  const shipHold = { id: 42n, boatId: 100n, capacity: 8,
+    cells: [{ index: 7, itemKind: 'apple', quantity: 5, durability: 0, lit: true }] };
+
+  it('supports both transfer directions, independent sorting, and split pickup', () => {
+    const f = fixture('inventory', { shipHold });
+    try {
+      f.click(f.slot('backpack', 0), { shiftKey: true });
+      expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('backpack', 0, ['cargo']);
+      f.click(f.slot('cargo', 7), { shiftKey: true });
+      expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('cargo', 7, ['backpack', 'hotbar']);
+      const elements = f.root.entries().map(e => e.element);
+      expect(elements.some(e => e.id === 'frame:pack.pane.cargo.filter')).toBe(true);
+      f.click(elements.find(e => e.id === 'frame:pack.pane.cargo.sort')!);
+      expect(f.handlers.sortInventoryContainer).toHaveBeenCalledWith('cargo');
+      f.click(f.slot('cargo', 7), { button: 2 });
+      expect(f.handlers.inventoryCursorClick).toHaveBeenCalledWith('cargo', 7, 'right');
+      expect(cursor(f.ui)).toMatchObject({ itemKind: 'apple', quantity: 3 });
+    } finally { f.dispose(); }
+  });
+
+  it('keeps the last slot of a sloop interactive in a narrow window', () => {
+    const f = fixture('inventory', { width: 390, height: 600, shipHold: {
+      ...shipHold, capacity: 16, cells: [{ ...shipHold.cells[0]!, index: 15 }],
+    } });
+    try {
+      f.click(f.slot('cargo', 15));
+      expect(f.handlers.inventoryCursorClick).toHaveBeenCalledWith('cargo', 15, 'left');
+    } finally { f.dispose(); }
+  });
+
+  it('switches vessels and drops cargo bindings on dismount without changing pack or equipment', () => {
+    const f = fixture('inventory', { shipHold });
+    try {
+      expect(f.slot('cargo', 7)).toBeDefined();
+      expect(() => f.slot('cargo', 8)).toThrow();
+      f.update({ shipHold: { ...shipHold, id: 45n, capacity: 16, cells: [] } });
+      expect(f.slot('cargo', 15)).toBeDefined();
+      f.click(f.slot('cargo', 7));
+      expect(f.handlers.inventoryCursorClick).not.toHaveBeenCalled();
+      f.update({ shipHold: undefined });
+      expect(() => f.slot('cargo', 0)).toThrow();
+      expect(f.slot('equipment', 0)).toBeDefined();
+      f.click(f.slot('backpack', 0), { shiftKey: true });
+      expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('backpack', 0, ['hotbar']);
+    } finally { f.dispose(); }
+  });
+});

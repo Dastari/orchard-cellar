@@ -1,8 +1,9 @@
+import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
 import { GameHud, type GameHudSurface } from './game-host/hud.js';
 import { DelveConfirmationUi, UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
-import type { TimingProjection } from '@orchard/sim';
+import type { ShipCargo, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -296,6 +297,7 @@ export interface OverworldUiModel {
   readonly effects?: readonly OverworldUiEffect[];
   readonly vigourDenied?: boolean;
   readonly openChestInventory?: readonly OverworldUiContainerSlot[];
+  readonly shipHold?: ShipCargo;
   readonly openStashInventory?:readonly OverworldUiContainerSlot[];
   readonly openPlaceableInventory?: readonly OverworldUiContainerSlot[];
   /** The open chest's, placeable's or stash's container size, so a frame pane bound to `entitySlots: all` shows it all. */
@@ -412,7 +414,7 @@ export interface OverworldUiCallbacks {
   readonly quickMoveAllInventoryItems: (itemKind: string, fromContainers: readonly string[], toContainers: readonly string[]) => void | Promise<void>;
   readonly distributeInventoryItem: (fromContainer: string, fromIndex: number, targets: readonly { container: string; index: number }[], quantity: number) => void;
   readonly inventoryCursorClick: (container: string, index: number, button: 'left' | 'right') => void | Promise<void>;
-  readonly sortInventoryContainer: (container: 'backpack' | 'chest' | 'placeable' | 'stash') => void | Promise<void>;
+  readonly sortInventoryContainer: (container: 'backpack' | 'chest' | 'placeable' | 'stash' | 'cargo') => void | Promise<void>;
   readonly inventoryCursorQuickCraft: (targets: readonly { container: string; index: number }[], mode: 'even' | 'one_each') => void | Promise<void>;
   readonly inventoryCursorPickupAll: (containerOrder: readonly string[]) => void | Promise<void>;
   readonly inventoryCursorSwapHotbar: (container: string, index: number, hotbarIndex: number) => void;
@@ -590,7 +592,7 @@ function modelBackpackCapacity(model: Pick<OverworldUiModel, 'backpackSlotCapaci
 
 /** The model's stacks by container and cell: the player's carried rows by their own container and index, and the open
  * chest's, station's and stash's rows by theirs. Built once per update; a slot reads its cell from here. */
-function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory'>): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
+function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory' | 'shipHold'>): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
   const rows = Object.fromEntries(INVENTORY_CONTAINER_IDS.map(container => [container, new Map<number, OverworldUiContainerSlot>()])) as Record<InventoryContainerId, Map<number, OverworldUiContainerSlot>>;
   // An explicit `empty` row (the legacy tables kept them for vacant cells; the sparse cells never store one) is not an
   // item stack: retaining it here makes a slot look empty while drop validation sees an incompatible item occupying it.
@@ -600,6 +602,7 @@ function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInv
   for (const item of stacks(model.openChestInventory)) rows.chest.set(item.index, item);
   for (const item of stacks(model.openPlaceableInventory)) rows.placeable.set(item.index, item);
   for (const item of stacks(model.openStashInventory)) rows.stash.set(item.index, item);
+  for (const item of stacks(model.shipHold?.cells)) rows.cargo.set(item.index, item);
   return rows;
 }
 
@@ -634,6 +637,7 @@ export const CHEST_STORAGE_FRAME_SPEC: StorageFrameSpec = {
 };
 
 export interface OverworldUiLayoutOptions {
+  readonly shipFrame?: ContentFrameLayout['definition'];
   readonly chestFrame?: UiRect;
   readonly frameOverrides?: ReadonlyMap<string, UiRect>;
   readonly touchControls?: boolean;
@@ -805,15 +809,16 @@ export function overworldUiLayout(width: number, height: number, options: Overwo
         : definition.presentation?.surface === 'crafting' ? craftingWindow
           : definition.presentation?.surface === 'merchant' ? undefined
             : inventoryWindow);
+      const shipFrame = options.shipFrame?.id === definition.id ? options.shipFrame : undefined;
       contentFrames.set(definition.id, layoutContentFrame(
         { width, height },
-        definition,
+        shipFrame ?? definition,
         {
-          entity: definition.presentation?.entityContainer ?? 'placeable',
+          entity: shipFrame ? 'cargo' : definition.presentation?.entityContainer ?? 'placeable',
           backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting', merchant: 'merchant',
         },
         options.contentRegistry,
-        requestedFrame,
+        shipFrame ? undefined : requestedFrame,
       ));
     }
   }
@@ -1453,7 +1458,7 @@ export class OverworldUi {
         return this.handleKeyDown(code, 'repeat' in event && event.repeat === true, { ctrl: event.ctrlKey });
       },
       close: () => { this.openWindow = null; }, invoke: (id) => { this.callbacks.frameAction?.(id); },
-      sort: (container) => { if (this.heldCursorStack() === null && (container === 'backpack' || container === 'chest' || container === 'placeable' || container === 'stash')) this.trackInventoryPrediction(this.callbacks.sortInventoryContainer(container)); },
+      sort: (container) => { if (this.heldCursorStack() === null && (container === 'backpack' || container === 'chest' || container === 'placeable' || container === 'stash' || container === 'cargo')) this.trackInventoryPrediction(this.callbacks.sortInventoryContainer(container)); },
       filter: (value) => { this.inventoryFilterText = value; }, recipeFilter: (value) => { this.recipeFilterText = value; },
       recipe: (id) => { this.placeCraftingRecipe(id); this.syncRetainedInventory(); },
       craft: (all) => { const id = this.currentRecipeId(); if (id !== null && !this.currentRecipeLocked()) this.callbacks.craftInventoryRecipe(id, all); },
@@ -1587,7 +1592,7 @@ export class OverworldUi {
       : craftingRecipeStacks(this.selectedCraftingRecipeId, this.model.knownRecipeIds ?? [], registry);
     this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition,
       aliases: { backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting',
-        entity: retainedEntityContainer(frame.definition) },
+        entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
       registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, progress: this.model.activeFrameProgress,
       backpackCapacity: modelBackpackCapacity(this.model),
       ...(this.model.openEntityCapacity === undefined ? {} : { entityCapacity: this.model.openEntityCapacity }),
@@ -2420,6 +2425,11 @@ export class OverworldUi {
 
   update(model: OverworldUiModel): void {
     const previousUpdateStatus = this.model.pwaUpdateStatus;
+    if (this.model.shipHold?.id !== model.shipHold?.id && (this.openWindowValue === 'inventory' || this.openWindowValue === 'pack')) {
+      this.slotSession++;
+      this.slotGestures.cancel();
+      this.clearOptimisticMenu();
+    }
     this.model = model;
     this.itemSlotContent = this.itemContainerContent();
     if (this.watchStatusOutput !== null) {
@@ -2438,7 +2448,10 @@ export class OverworldUi {
     if (this.openWindowValue === 'delve-confirmation' && model.delveActive === true) {
       this.openWindowValue = null;
     }
+    const pack = model.shipHold && model.contentRegistry
+      ? contentFrameDefinitionForSurface(model.contentRegistry.frames, 'inventory') : null;
     this.layout = overworldUiLayout(model.width, model.height, {
+      ...(pack && model.shipHold ? { shipFrame: this.aboardFrame(pack, model.shipHold) } : {}),
       touchControls: model.touchControls === true,
       canAdministerWorld: model.canAdministerWorld,
       pwaUpdateVisible: model.pwaUpdateStatus !== undefined && model.pwaUpdateStatus !== 'unsupported',
@@ -3315,6 +3328,8 @@ export class OverworldUi {
       || this.openWindowValue === 'statistics' || this.openWindowValue === 'quests'||this.openWindowValue==='outdoor-rewards'||this.openWindowValue==='ferry') return this.layout.progressionWindow;
     return this.layout.window;
   }
+
+  private readonly aboardFrame = shipInventoryFrame();
 
   private activeContentFrame(window: OverworldWindow | null = this.openWindowValue): ContentFrameLayout | null {
     if (window === null) return null;
@@ -4480,6 +4495,8 @@ export class OverworldUi {
   }
 
   private quickMoveDestinations(source: string): readonly string[] {
+    if (source === 'cargo') return ['backpack', 'hotbar'];
+    if ((this.openWindowValue === 'inventory' || this.openWindowValue === 'pack') && this.model.shipHold && (source === 'hotbar' || source === 'backpack')) return ['cargo'];
     if (source === 'stash') return ['hotbar','backpack'];
     if(this.activeContentFrame()?.definition.presentation?.entityContainer==='stash')return ['stash'];
     if (source === 'chest') return ['hotbar', 'backpack'];
@@ -4493,6 +4510,7 @@ export class OverworldUi {
   }
 
   private quickMoveSourceContainers(source: string): readonly string[] {
+    if (source === 'cargo') return ['cargo'];
     if (source === 'stash') return ['stash'];
     if (source === 'chest') return ['chest'];
     if (source === 'crafting') return ['crafting'];

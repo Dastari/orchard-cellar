@@ -88,10 +88,20 @@
       "custody": "selected/equipped/container",
       "classification": "engine-inventory-control",
       "clientFile": "packages/client/src/overworld-main.ts",
-      "clientAnchor": "network.moveInventoryItem(request)",
+      "clientAnchor": "network.moveInventoryItem(",
       "serverFile": "packages/world/src/index.ts",
       "serverAnchor": "export const moveInventoryItem",
       "rationale": "Moves, cursor operations, quick moves, sorting, splitting, dropping, and throwing change custody only."
+    },
+    {
+      "id": "ship-cargo-transfer",
+      "custody": "ship-hold",
+      "classification": "engine-inventory-control",
+      "clientFile": "packages/client/src/overworld-main.ts",
+      "clientAnchor": "cargoAddress(shownCargoId)",
+      "serverFile": "packages/world/src/index.ts",
+      "serverAnchor": "pilotHold(ctx.db, ctx.sender, boat)",
+      "rationale": "Inventory commands address the displayed hold by its permanent ID. The server restricts cargo transfers to the owner piloting that boat."
     },
     {
       "id": "hotbar-selection",

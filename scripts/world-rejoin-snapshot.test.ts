@@ -73,6 +73,47 @@ describe('world rejoin snapshot normalization', () => {
         .toThrow(`identity_scope_mismatch:${accessor}`);
     }
   });
+  it('keeps vessel identity and cargo exact across rejoin and rejects foreign holds', () => {
+    const base = snapshot();
+    const cell = { index: 7, itemKind: 'axe', quantity: 1, durability: 37, lit: false };
+    const hold = { id: 123n, boatId: 202n, owner: 'identity-a', capacity: 8, cells: [cell] };
+    const capture = (holds: typeof hold[]): WorldRejoinSnapshot => ({
+      ...base, identities: [{ ...base.identities[0]!,
+        tables: normalizeRejoinTables({ ...rawTables(), ownShipHolds: holds }, hold.owner) }],
+    });
+    const before = capture([hold]);
+    const saved = parseWorldRejoinSnapshot(JSON.parse(JSON.stringify(before)));
+    expect(compareWorldRejoinSnapshots(saved, before)).toEqual([]);
+    for (const holds of [[], [{ ...hold, cells: [] }], [{ ...hold, boatId: 203n }],
+      [{ ...hold, cells: [{ ...cell, quantity: 2 }] }], [{ ...hold, cells: [{ ...cell, durability: 1 }] }]]) {
+      expect(compareWorldRejoinSnapshots(saved, capture(holds))).toEqual([
+        expect.objectContaining({ table: 'owner:ownShipHolds' }),
+      ]);
+    }
+    expect(() => capture([{ ...hold, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:ownShipHolds');
+  });
+
+  it('allows only empty new holds across the ship upgrade and requires the view on fresh captures', () => {
+    const base = snapshot();
+    const current = base.identities[0]!;
+    const legacy = { ...current.tables };
+    delete legacy['ownShipHolds'];
+    const before = parseWorldRejoinSnapshot({ ...base, identities: [{ ...current, tables: legacy }] });
+    expect(() => normalizeRejoinTables(legacy, current.identity)).toThrow('required_table_missing:ownShipHolds');
+    const after = (cells: unknown[]): WorldRejoinSnapshot => ({ ...base, identities: [{ ...current,
+      tables: normalizeRejoinTables({ ...rawTables(), ownShipHolds: [
+        { id: 1n, boatId: 2n, owner: current.identity, capacity: 8, cells },
+      ] }, current.identity) }] });
+    expect(compareWorldRejoinSnapshots(before, base)).toEqual([]);
+    expect(compareWorldRejoinSnapshots(before, after([]))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(before, after([{ index: 1, itemKind: 'wood', quantity: 3 }]))).toEqual([
+      expect.objectContaining({ code: 'table_missing_before', table: 'owner:ownShipHolds' }),
+    ]);
+    expect(compareWorldRejoinSnapshots(after([]), before)).toEqual([
+      expect.objectContaining({ code: 'table_missing_after', table: 'owner:ownShipHolds' }),
+    ]);
+  });
+
   it('retains every pending cooking obligation field across rejoin rather than normalizing its clock away', () => {
     const job = {
       identity: 'identity-a', targetKind: 'landmark', targetId: 3_000_000_004n,

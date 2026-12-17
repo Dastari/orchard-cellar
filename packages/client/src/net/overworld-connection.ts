@@ -21,7 +21,7 @@ import type { Identity } from 'spacetimedb';
 import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bindings';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
+  ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface,
 } from '@orchard/world-bindings/types';
@@ -210,6 +210,7 @@ export interface OverworldView {
   readonly effects: ReadonlyKeyedStore<bigint, PlayerEffect>;
   /** The open chest's cells by index: the open placeable's own cells when it is a chest. */
   readonly openChestSlots: ReadonlyKeyedStore<number, PlaceableContainerCell>;
+  readonly shipHolds?: ReadonlyKeyedStore<bigint, ShipHold>;
   readonly villageOrders?:ReadonlyKeyedStore<string,VillageOrderQuote>;
   readonly hearthStashOpen?:boolean;
   /** The open placeable's cells by index (`own_open_placeable_container_cells`). */
@@ -479,6 +480,7 @@ export class OverworldConnection {
   private inventoryCursor: ItemStack | null = null;
   private readonly effects = new KeyedStore<bigint, PlayerEffect>();
   private readonly openChestSlots = new KeyedStore<number, PlaceableContainerCell>();
+  private readonly shipHolds = new KeyedStore<bigint, ShipHold>();
   private readonly villageOrders=new KeyedStore<string,VillageOrderQuote>();
   private hearthStashOpen=false;
   private readonly openPlaceableSlots = new KeyedStore<number, PlaceableContainerCell>();
@@ -767,6 +769,7 @@ export class OverworldConnection {
     this.contentRefreshQueued = false; this.lastReconciledRowKey = '';
     this.clock = null; this.environment = null; this.worldSeed = null; this.wind = null;
     this.characterProfile = null; this.membership = null; this.survival = null; this.stats = null;
+    this.shipHolds.clear();
     this.villageOrders.clear();
     this.hearthStashOpen=false;
     this.placeableSession.reset(); this.cookingJob = null; this.activeDialogue = null;
@@ -794,6 +797,7 @@ export class OverworldConnection {
       resources: this.resources, soil: this.soil, crops: this.crops, worldItems: this.worldItems, projectiles: this.projectiles, combatTargets: this.combatTargets, chests: this.chests, placeables: this.placeables, campfires: this.campfires, npcs: this.npcs, merchants: this.merchants,
       wildlifeProfiles: this.wildlifeProfiles, outdoorEnemyProfiles:this.outdoorEnemyProfiles,outdoorRewards:this.outdoorRewards,outdoorRewardsRevision:this.outdoorRewardsRevision,rogueEnemyProfiles: this.rogueEnemyProfiles, enemyAttacks:this.enemyAttacks, hives: this.hives, portals: this.portals, homesteads: this.homesteads, homesteadUpgrades: this.homesteadUpgrades, activeFarmUpgrades: this.activeFarmUpgrades, homesteadMembers: this.homesteadMembers, cellarExcavations: this.cellarExcavations, surfaces: this.surfaces, playerCells: this.playerCells, knownRecipes: this.knownRecipes, inventoryCursor: this.inventoryCursor, effects: this.effects,
       openChestSlots: this.openChestSlots,
+      shipHolds: this.shipHolds,
       villageOrders:this.villageOrders,
       hearthStashOpen:this.hearthStashOpen,
       openPlaceableSlots: this.openPlaceableSlots,
@@ -1056,7 +1060,7 @@ export class OverworldConnection {
   inventoryCursorClick(container: string, index: number, button: 'left' | 'right'): Promise<void> {
     return this.reducer((connection) => connection.reducers.inventoryCursorClick({ container, index, button }));
   }
-  sortMenuContainer(container: 'backpack' | 'chest' | 'placeable' | 'stash'): Promise<void> {
+  sortMenuContainer(container: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.sortMenuContainer({ container }));
   }
   inventoryCursorQuickCraft(targets: readonly { container: string; index: number }[], mode: 'even' | 'one_each'): Promise<void> {
@@ -1449,7 +1453,7 @@ export class OverworldConnection {
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
       tables.ownInventoryCursor,
-      tables.ownActiveHearthStash,tables.ownVillageOrders,
+      tables.ownActiveHearthStash,tables.ownVillageOrders,tables.ownShipHolds,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownActiveDialogue,
@@ -2009,6 +2013,11 @@ export class OverworldConnection {
     connection.db.ownActiveHearthStash.onInsert((context,row)=>incoming(context.event.id,()=>stashActive(row)));
     connection.db.ownActiveHearthStash.onUpdate((context,_old,row)=>incoming(context.event.id,()=>stashActive(row)));
     connection.db.ownActiveHearthStash.onDelete(context=>incoming(context.event.id,()=>{this.hearthStashOpen=false;}));
+    connection.db.ownShipHolds.onInsert((context, row) => incoming(context.event.id, () => this.shipHolds.set(row.boatId, row)));
+    connection.db.ownShipHolds.onUpdate((context, _old, row) => incoming(context.event.id, () => this.shipHolds.set(row.boatId, row)));
+    connection.db.ownShipHolds.onDelete((context, row) => incoming(context.event.id, () => {
+      if (this.shipHolds.get(row.boatId)?.id === row.id) this.shipHolds.delete(row.boatId);
+    }));
     connection.db.ownVillageOrders.onInsert((context,row)=>incoming(context.event.id,()=>this.villageOrders.set(row.id,row)));
     connection.db.ownVillageOrders.onUpdate((context,_old,row)=>incoming(context.event.id,()=>this.villageOrders.set(row.id,row)));
     connection.db.ownVillageOrders.onDelete((context,row)=>incoming(context.event.id,()=>this.villageOrders.delete(row.id)));
@@ -2174,6 +2183,8 @@ export class OverworldConnection {
       itemKind: cursor.itemKind, quantity: cursor.quantity, durability: cursor.durability, lit: cursor.lit,
     };
     this.hearthStashOpen=[...connection.db.ownActiveHearthStash.iter()].some(row=>row.connectionId.toHexString()===connection.connectionId?.toHexString());
+    this.shipHolds.clear();
+    for (const row of connection.db.ownShipHolds.iter()) this.shipHolds.set(row.boatId, row);
     this.villageOrders.clear();for(const row of connection.db.ownVillageOrders.iter())this.villageOrders.set(row.id,row);
     this.placeableSession.hydrate([...connection.db.ownActivePlaceable.iter()][0] ?? null, connection.db.ownOpenPlaceableContainerCells.iter());
     for (const row of connection.db.ownChatChannels.iter()) this.chatChannels.set(row.id, row);

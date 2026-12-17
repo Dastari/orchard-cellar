@@ -1,3 +1,4 @@
+import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
@@ -220,7 +221,7 @@ import {
   findPlayerJumpLanding,
   BOAT_FIRST_NPC_ID,
   BOAT_LAST_NPC_ID,
-  boatFacingForDirection,
+  boatFacingForDirection, cargoChanges, cargoContainer,
   boatProjectileBounds,
   findBoatDismountPosition,
   projectileTraversalCollision,
@@ -2798,6 +2799,20 @@ const active_dialogue = table(
   },
 );
 
+// One bounded, sparse hold per vessel. Only the owner's private projection includes cargo.
+const ship_hold = table(
+  { name: 'ship_hold', indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }] },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    boatId: t.u64().unique(),
+    owner: t.identity(),
+    capacity: t.u16(),
+    cells: t.array(t.object('ShipCargoCell', {
+      index: t.u16(), itemKind: t.string(), quantity: t.u16(), durability: t.u16(), lit: t.bool(),
+    })),
+  },
+);
+
 const world_npc = table(
   {
     name: 'world_npc',
@@ -3232,6 +3247,7 @@ const spacetimedb = schema({
   player_seat,
   active_dialogue,
   world_npc,
+  ship_hold,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -4188,6 +4204,12 @@ function waterCollisionForSpace(
   return runtimeActorCollision(registry, scoped, { kind: 'placement', medium: 'water' }, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, geometry);
 }
 
+function riddenShipHold(ctx: WorldReducerContext) {
+  const boat = mountedNpcFor(ctx, ctx.sender);
+  if (!boat || runtimeNpcMount(contentRegistry(ctx), boat)?.adapter !== 'boat') return null;
+  return pilotHold(ctx.db, ctx.sender, boat);
+}
+
 function nextBoatNpcId(ctx: WorldReducerContext): bigint {
   for (let id = BOAT_FIRST_NPC_ID; id <= BOAT_LAST_NPC_ID; id += 1n) {
     if (ctx.db.world_npc.id.find(id) === null) return id;
@@ -4253,6 +4275,7 @@ function sinkBoat(
       });
     }
   }
+  recoverShipCargo(ctx.db, boat.id);
   ctx.db.world_npc.id.delete(boat.id);
 }
 
@@ -6394,6 +6417,7 @@ function writePlayerInventoryCursor(
 }
 
 interface OpenMenuInventory {
+  readonly cargo?: ContainerSnapshot;
   readonly inventory: ReturnType<typeof loadPlayerInventory>;
   readonly containers: Readonly<Record<string, ContainerSnapshot>>;
   readonly stash?: {readonly container:ContainerSnapshot;readonly build:SparseContainerBuild<PlayerCellRow>};
@@ -6615,6 +6639,9 @@ function loadOpenMenuInventory(ctx: WorldReducerContext): OpenMenuInventory {
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const inventory = loadPlayerInventory(ctx, ctx.sender);
   const containers: Record<string, ContainerSnapshot> = { ...inventory.containers };
+  const hold = riddenShipHold(ctx);
+  const cargo = hold && withSenderErrors(() => cargoContainer(hold, runtimeStoredStackCodec(contentRegistry(ctx))));
+  if (cargo) containers[cargo.id] = cargo;
   let stashResult:OpenMenuInventory['stash'];
   if(hearthStashSessionAvailable(ctx)){
     const build=loadHearthStashBuild(ctx);
@@ -6665,6 +6692,7 @@ function loadOpenMenuInventory(ctx: WorldReducerContext): OpenMenuInventory {
   }
   return {
     inventory, containers,
+    ...(cargo ? { cargo } : {}),
     ...(stashResult===undefined?{}:{stash:stashResult}),
     ...(chestResult === undefined ? {} : { chest: chestResult }),
     ...(placeableResult === undefined ? {} : { placeable: placeableResult }),
@@ -6681,7 +6709,8 @@ function writeOpenMenuInventory(
     if(!hearthStashSessionAvailable(ctx))throw new SenderError('stash_out_of_reach');
   }
   const placeableContainerId = menu.placeable?.container.id ?? 'placeable';
-  const sharedContainerIds = ['chest', 'placeable', 'stash'] as const;
+  const sharedContainerIds = ['chest', 'placeable', 'stash'];
+  if (menu.cargo) sharedContainerIds.push(menu.cargo.id);
   const uniqueCounts = (source: Readonly<Record<string, ContainerSnapshot>>): Map<string, number> => {
     const counts = new Map<string, number>();
     for (const containerId of sharedContainerIds) {
@@ -6722,6 +6751,13 @@ function writeOpenMenuInventory(
       (itemKind) => barrelInputKinds.has(itemKind),
       (itemKind) => barrelOutputKinds.has(itemKind),
     )) throw new SenderError('barrel_contents_restricted');
+  if (menu.cargo) {
+    const hold = riddenShipHold(ctx);
+    const after = containers[menu.cargo.id];
+    if (!hold || !after) throw new SenderError('cargo_unavailable');
+    const cells = withSenderErrors(() => cargoChanges(hold, after, runtimeStoredStackCodec(contentRegistry(ctx))));
+    if (cells) ctx.db.ship_hold.id.update({ ...hold, cells });
+  }
   writePlayerInventory(ctx, menu.inventory, menu.inventory.containers, containers);
   updateEquippedForIdentity(ctx, ctx.sender, containers);
   if(menu.stash!==undefined){
@@ -8105,6 +8141,11 @@ export const ownInventoryOverflow = spacetimedb.view(
   (ctx) => [...ctx.db.inventory_overflow.by_identity.filter(ctx.sender)],
 );
 
+export const ownShipHolds = spacetimedb.view(
+  { name: 'own_ship_holds', public: true }, t.array(ship_hold.rowType),
+  ctx => [...ctx.db.ship_hold.by_owner.filter(ctx.sender)],
+);
+
 export const ownActiveHearthStash=spacetimedb.view(
   {name:'own_active_hearth_stash',public:true},t.option(active_hearth_stash.rowType),
   ctx=>ctx.db.active_hearth_stash.identity.find(ctx.sender)??undefined,
@@ -9014,6 +9055,10 @@ function loadAdminWorldState(ctx: WorldReducerContext): AdminWorldState {
       addDefinition(row.container === 'stash' ? 'hearth_stash_slot' : 'inventory_slot', row.id,
         adminItemContentReference(registry, row.itemKind));
     }
+  }
+  for (const hold of take(ctx.db.ship_hold.iter())) {
+    for (const cell of hold.cells) addDefinition('ship_cargo', hold.id.toString() + ':' + cell.index,
+      adminItemContentReference(registry, cell.itemKind));
   }
   for (const row of take(ctx.db.inventory_cursor.iter())) {
     addDefinition('cursor', row.identity.toHexString(), adminItemContentReference(registry, row.itemKind));
@@ -13984,6 +14029,10 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
   }
   ensurePlayerStats(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   syncDelveCompletionKeepsake(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  const ridden = mountedNpcFor(ctx, ctx.sender);
+  if (ridden && runtimeNpcMount(contentRegistry(ctx), ridden)?.adapter === 'boat') {
+    ensureShipHold(ctx.db, ridden.id, ridden.kind, ctx.sender);
+  }
   const spawn = {
     x: playerSpawn.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     y: playerSpawn.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
@@ -18992,7 +19041,7 @@ export const sortMenuContainer = spacetimedb.reducer(
   { container: t.string() },
   (ctx, { container }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    if (container !== 'backpack' && container !== 'chest' && container !== 'placeable' && container !== 'stash') {
+    if (container !== 'backpack' && container !== 'chest' && container !== 'placeable' && container !== 'stash' && !container.startsWith('cargo:')) {
       throw new SenderError('container_not_sortable');
     }
     if (playerInventoryCursor(ctx, ctx.sender) !== null) throw new SenderError('inventory_cursor_not_empty');
@@ -19809,6 +19858,7 @@ function launchBoatAt(
   const x = tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const facing = boatFacingForDirection(parseDirection(position.facing) ?? 'right');
+  ensureShipHold(ctx.db, boatId, definition.runtimeKind ?? definition.id.slice('npc:'.length), position.identity);
   ctx.db.world_npc.insert({
     id: boatId,
     kind: definition.runtimeKind ?? definition.id.slice('npc:'.length),
@@ -21829,6 +21879,8 @@ function applyMountLifecycle(
     throw new SenderError('horses_outdoors_only');
   }
   if (!mutate) return;
+  // Older boats have no launcher record. Only the first successful rider initializes their empty hold.
+  if (mount.adapter === 'boat' && action === 'mount') ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender);
   const plan = vehicleCustodyPlan(npc, position, {
     actor: ctx.sender, action, adapter: mount.adapter, tick: clock.authorityTick, landing,
   });

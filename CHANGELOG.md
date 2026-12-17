@@ -13,9 +13,16 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Fit the seven inland lavafalls and two sea outlets to Cinderwake’s cliffs. Add animated lava, surf, basalt formations and summit lighting to the island art library.
 - Open both Willowharbour freight routes in the offline map by moving six pickets and checking loaded cart turns and unloading spaces.
 
-## Root 0.87.2 / Sim 0.37.6 — Willowharbour delivery routes
+## Root 0.87.2 / Sim 0.38.0 / World 0.36.0 / World Bindings 0.23.0 — Willowharbour delivery routes and ship cargo
+
+### Willowharbour delivery routes
 
 - Trace a porter from home to the landing, fish desk and inn kitchen on an offline map with `npm run sim:harbour-supper -- <candidate-map.json>`. Compare the ordinary shift with dispatch timed for the cooking fire and substitute worker.
+
+### Ship cargo
+
+- Press **I** while piloting your Wooden Boat to open its eight-slot hold alongside your backpack. Shift-click to load or unload, split stacks, filter and sort cargo.
+- Each boat keeps its own cargo between trips. If it sinks, the owner recovers the contents through inventory overflow.
 
 ## Root 0.87.1 / Sim 0.37.5 / Tools 0.26.3 — Resident choices and delivery jobs
 

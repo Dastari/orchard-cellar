@@ -43,7 +43,8 @@ describe('unique quest item reducer policy', () => {
     expectGuardBefore(trade, 'putInventoryCell');
 
     const menuWrite = sourceBetween('function writeOpenMenuInventory', 'function stashOverflow');
-    expect(menuWrite).toContain("const sharedContainerIds = ['chest', 'placeable', 'stash'] as const");
+    expect(menuWrite).toContain("const sharedContainerIds = ['chest', 'placeable', 'stash']");
+    expect(menuWrite).toContain('sharedContainerIds.push(menu.cargo.id)');
     expect(menuWrite).toContain("throw new SenderError('item_not_tradeable')");
     expect(menuWrite.indexOf('previousUniqueCounts')).toBeLessThan(menuWrite.indexOf('writePlayerInventory'));
   });
