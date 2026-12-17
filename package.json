@@ -1,6 +1,6 @@
 {
   "name": "orchard-cellar",
-  "version": "0.86.4",
+  "version": "0.87.3",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -33,6 +33,8 @@
     "assets:restore-native": "npm run restore-native -w @orchard/tools",
     "pwa:assets": "npm run pwa:assets -w @orchard/tools",
     "login:background": "tsx packages/tools/src/render-login-island.ts && npm run extract:keycloak-theme -w @orchard/tools && npm run pwa:assets",
+    "sim:wardrobe": "tsx packages/tools/src/living-wardrobe-sheet.ts",
+    "sim:harbour-supper": "tsx scripts/harbour-supper.ts",
     "sim:living-report": "tsx packages/tools/src/living-world-report.ts",
     "sim:living-baseline": "tsx scripts/living-world-baseline.ts",
     "sim:pace": "tsx packages/tools/src/pace-sim.ts",

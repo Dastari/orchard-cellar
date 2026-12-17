@@ -1,0 +1,91 @@
+// Offline tuning from Living World / Residents and Homes. 20 authority ticks/s.
+export const hourTicks = 750;
+export const awakePressure = {
+  satiety: 42,
+  hydration: 65,
+  energy: 48,
+  health: 0,
+  hygiene: 24,
+  toilet: 90,
+  warmth: 0,
+  safety: 0,
+  comfort: 0,
+  belonging: 20,
+  enjoyment: 18,
+  purpose: 0,
+} as const;
+export type Need = keyof typeof awakePressure;
+export type Needs = Record<Need, number>;
+export const needs = Object.keys(awakePressure) as Need[];
+
+export interface Wellbeing {
+  levels: Needs;
+  remainder: Needs;
+  urgent: Need[];
+  mood: number;
+  happiness: number;
+}
+
+export function initialWellbeing(levels: Partial<Needs> = {}): Wellbeing {
+  const filled = (value: number) => Object.fromEntries(needs.map((key) => [key, value])) as Needs;
+  return { levels: { ...filled(800), ...levels }, remainder: filled(0), urgent: [], mood: 80, happiness: 80 };
+}
+
+export interface Circumstances {
+  // All appraisal inputs are 0..100. Need events are signed integer deltas.
+  relationships?: number;
+  stability?: number;
+  goals?: number;
+  experiences?: number;
+  events?: Partial<Needs>;
+  raining?: boolean;
+  hot?: boolean;
+}
+
+const bound = (value: number, max: number) => Math.max(0, Math.min(max, value));
+
+export function settleNeeds(
+  previous: Wellbeing,
+  context: Circumstances,
+  sleeping: boolean,
+  working: boolean,
+  recovery: Partial<Needs>,
+): Wellbeing {
+  const levels = { ...previous.levels };
+  const remainder = { ...previous.remainder };
+  let total = 0;
+  const rates: Needs = { ...awakePressure };
+  if (working) {
+    rates.energy += 20;
+    rates.satiety += 10;
+    rates.enjoyment += 10;
+  }
+  if (context.hot) rates.hydration += 30;
+  if (context.raining) rates.warmth += 80;
+  for (const key of needs) {
+    const rate = sleeping ? (key === 'energy' ? 125 : 0) : -rates[key];
+    const numerator = remainder[key] + rate;
+    const change = Math.trunc(numerator / hourTicks);
+    const value = levels[key] + change + (context.events?.[key] ?? 0) + (recovery[key] ?? 0);
+    levels[key] = bound(value, 1000);
+    remainder[key] =
+      (value <= 0 && numerator < 0) || (value >= 1000 && numerator > 0) ? 0 : numerator % hourTicks;
+    total += levels[key];
+  }
+  const urgent = needs.filter(
+    (key) => levels[key] < 150 || (previous.urgent.includes(key) && levels[key] <= 350),
+  );
+  const satisfaction = total / needs.length / 10;
+  const experiences = context.experiences ?? 50;
+  const target = Math.min(
+    urgent.length ? 40 : 100,
+    satisfaction * 0.4 +
+      (context.relationships ?? 50) * 0.2 +
+      (context.stability ?? 50) * 0.15 +
+      (context.goals ?? 50) * 0.15 +
+      experiences * 0.1,
+  );
+  const mood = bound(Math.round(0.7 * satisfaction + 0.3 * experiences - 15 * urgent.length), 100);
+  const happiness = previous.happiness + (target - previous.happiness) / (48 * hourTicks);
+  return { levels, remainder, urgent, mood, happiness };
+}

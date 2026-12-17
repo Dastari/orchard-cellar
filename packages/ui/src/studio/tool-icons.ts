@@ -5,6 +5,7 @@ export const STUDIO_TOOL_ICON_IDS = [
   'character', 'audio', 'ui-lab', 'tiles', 'world-tables', 'pack-studio',
   'players', 'playbooks', 'membership', 'observe', 'containers', 'objects',
   'npcs', 'world',
+  'living-world',
 ] as const;
 
 export type StudioToolIconId = (typeof STUDIO_TOOL_ICON_IDS)[number];
@@ -49,6 +50,7 @@ export const STUDIO_TOOL_ICONS: Readonly<Record<StudioToolIconId, StudioToolIcon
   objects: family('wrench', 'Object Manager'),
   npcs: family('sword', 'NPC Manager'),
   world: family('star', 'World Control'),
+  'living-world': family('trophy', 'Living World'),
 });
 
 export function studioToolIcon(id: string): StudioToolIconDefinition {

@@ -4,11 +4,13 @@ import evidenceJson from '../../../scripts/studio-browser-acceptance-evidence.js
 import canvasEvidenceJson from '../../../scripts/studio-canvas-browser-evidence.json';
 import { StudioToolRegistry, registerBuiltinStudioTools } from './shell/tool-registry.js';
 
-const EXPECTED_ANONYMOUS_ROUTES = [
+const CAPTURED_ANONYMOUS_ROUTES = [
   '/build/map', '/build/map/terrain-lab', '/build/map/procedural-world', '/build/object',
   '/author/items', '/author/npcs', '/author/dialogue', '/author/quests', '/author/character',
   '/author/audio', '/author/ui-lab', '/build/tiles', '/author/world-tables', '/author/pack',
 ] as const;
+// The September browser capture predates the local Living World editor.
+const EXPECTED_ANONYMOUS_ROUTES = [...CAPTURED_ANONYMOUS_ROUTES, '/author/living-world'] as const;
 const EXPECTED_PRIVILEGED_ROUTES = [
   '/operate/players', '/operate/playbooks', '/operate/membership', '/observe/world',
   '/operate/containers', '/operate/objects', '/operate/npcs', '/operate/world',
@@ -59,14 +61,14 @@ const canvasEvidence = canvasEvidenceJson as {
 };
 
 describe('Studio/Acceptance surface (authoring and Studio plans)', () => {
-  it('keeps the checked browser route evidence synchronized with the registry', () => {
+  it('checks the current registry and the routes covered by the original browser capture', () => {
     const registry = new StudioToolRegistry();
     registerBuiltinStudioTools(registry);
     expect(registry.routes(null).map(({ path }) => path)).toEqual(EXPECTED_ANONYMOUS_ROUTES);
     expect(registry.routes('owner').map(({ path }) => path).filter((path) => !EXPECTED_ANONYMOUS_ROUTES.includes(path as typeof EXPECTED_ANONYMOUS_ROUTES[number])))
       .toEqual(EXPECTED_PRIVILEGED_ROUTES);
     expect(evidence.schemaVersion).toBe(1);
-    expect(evidence.anonymousRoutes).toEqual(EXPECTED_ANONYMOUS_ROUTES);
+    expect(evidence.anonymousRoutes).toEqual(CAPTURED_ANONYMOUS_ROUTES);
     expect(evidence.privilegedRoutesRejectedAnonymously).toEqual(EXPECTED_PRIVILEGED_ROUTES);
   });
 
@@ -91,10 +93,10 @@ describe('Studio/Acceptance surface (authoring and Studio plans)', () => {
     const canvasTools = readFileSync(new URL('./shell/builtin-canvas-tools.ts', import.meta.url), 'utf8');
     const main = readFileSync(new URL('./main.ts', import.meta.url), 'utf8');
     const toolIds = ['map', 'object', 'tiles', 'character', 'audio', 'ui-lab',
-      'items', 'npc-studio', 'dialogue-graph', 'quest-editor', 'world-tables', 'pack-studio',
+      'items', 'npc-studio', 'dialogue-graph', 'quest-editor', 'world-tables', 'pack-studio', 'living-world',
       'players', 'playbooks', 'membership', 'observe', 'containers', 'objects', 'npcs', 'world'] as const;
-    expect(toolIds).toHaveLength(20);
-    expect(new Set(toolIds).size).toBe(20);
+    expect(toolIds).toHaveLength(21);
+    expect(new Set(toolIds).size).toBe(21);
     for (const id of toolIds) {
       expect(canvasTools).toContain(`'${id}'`);
     }
