@@ -110,7 +110,21 @@ it("permits only the six named pickets to move from and to their approved gate t
     tileY: picketMoves[i]!.to[1],
   }));
   const after = { ...before, objects: moved };
-  expect(moved).toHaveLength(6);
+  expect(moved.map((o) => [o.tileX, o.tileY])).toEqual([
+    [104, 437],
+    [105, 449],
+    [106, 449],
+    [107, 449],
+    [108, 449],
+    [109, 449],
+  ]);
+  // The original proposal's last five destinations overlap the barn footprint.
+  const barn = moved.map((o, i) =>
+    i === 0 ? o : { ...o, tileX: 114 + i, tileY: 450 },
+  );
+  expect(() =>
+    assertIslandScope(before, { ...after, objects: barn }, "willowharbour"),
+  ).toThrow(/unexpected_object/);
   expect(() => assertIslandScope(before, after, "willowharbour")).not.toThrow();
   expect(() => assertIslandScope(before, after, "cinderwake")).toThrow(
     /unexpected_object/,
