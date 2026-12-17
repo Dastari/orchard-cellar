@@ -4,7 +4,7 @@ import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, slotAcceptsItem } from '@orchard/sim/
 import type { UiRect } from './geometry.js';
 import { widget, type WidgetNode } from './widget.js';
 
-export type InventoryContainerId = 'hotbar' | 'backpack' | 'equipment' | 'crafting' | 'chest' | 'placeable' | 'stash';
+export type InventoryContainerId = 'hotbar' | 'backpack' | 'equipment' | 'crafting' | 'chest' | 'placeable' | 'stash' | 'cargo';
 
 export const EQUIPMENT_SLOT_RESTRICTIONS: readonly SlotRestriction[] = Array.from(
   { length: EQUIPMENT_SLOT_COUNT },
@@ -68,7 +68,7 @@ export class ItemSlot {
 }
 
 /** Every inventory container the host keeps slots for, in the order it lists them. */
-export const INVENTORY_CONTAINER_IDS: readonly InventoryContainerId[] = ['hotbar', 'backpack', 'equipment', 'crafting', 'chest', 'placeable', 'stash'];
+export const INVENTORY_CONTAINER_IDS: readonly InventoryContainerId[] = ['hotbar', 'backpack', 'equipment', 'crafting', 'chest', 'placeable', 'stash', 'cargo'];
 
 export function isInventoryContainerId(container: string): container is InventoryContainerId {
   return (INVENTORY_CONTAINER_IDS as readonly string[]).includes(container);

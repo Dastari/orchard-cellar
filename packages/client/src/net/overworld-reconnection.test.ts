@@ -151,6 +151,23 @@ describe('authenticated OverworldConnection recovery', () => {
     networks.push(network); return network;
   }
 
+  it('isolates cargo by hull and clears it across disconnects and reused NPC IDs', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!;
+    await hydrate(first); first.subscriptions[4]?.applied(); await flush();
+    const table = first.table('ownShipHolds');
+    const hold = { boatId: 100n, id: 1n, owner: identity, capacity: 8, cells: [
+      { index: 0, itemKind: 'apple', quantity: 3, durability: 0, lit: true },
+    ] };
+    table.inserted[0]!({ event: { id: 'first' } }, hold); await flush();
+    expect(network.view().shipHolds?.get(100n)).toEqual(hold);
+    table.inserted[0]!({ event: { id: 'next' } }, { ...hold, id: 2n, cells: [] });
+    table.deleted[0]!({ event: { id: 'sunk' } }, hold); await flush();
+    expect(network.view().shipHolds?.get(100n)).toMatchObject({ id: 2n, cells: [] });
+    first.disconnected(first, new Error('socket_closed'));
+    expect(network.view().shipHolds?.size).toBe(0);
+  });
+
   it('reconnects the same account at unchanged coordinates with fresh subscriptions, idle input and preserved inventory', async () => {
     const network = create(); await flush();
     const first = connections[0]!;

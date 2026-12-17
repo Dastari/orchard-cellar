@@ -194,6 +194,7 @@ export class InventoryMenus {
       inventoryControls: { backpack: controls('backpack', true),
         ...(chest ? { chest: controls('chest', true) } : {}),
         // The hearth stash has the same filter and sort header as a chest (BUG-067).
+        ...(snapshot.aliases.entity === 'cargo' ? { cargo: controls('cargo', true) } : {}),
         ...(snapshot.aliases.entity === 'stash' ? { stash: controls('stash', true) } : {}),
         ...(snapshot.aliases.entity === 'placeable' && snapshot.definition.id === 'frame:barrel' ? { placeable: { onSort: () => this.authority.sort('placeable'),
           showFilter: false, sortEnabled: () => this.cursor === null } } : {}),

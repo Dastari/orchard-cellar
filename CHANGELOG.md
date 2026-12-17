@@ -2,6 +2,11 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.87.0 / Game 0.59.0 / UI 0.56.0 / Sim 0.38.0 / World 0.36.0 / World Bindings 0.23.0 — Ship cargo
+
+- Press **I** while piloting your Wooden Boat to open its eight-slot hold alongside your backpack. Shift-click to load or unload, split stacks, filter and sort cargo.
+- Each boat keeps its own cargo between trips. If it sinks, the owner recovers the contents through inventory overflow.
+
 ## Root 0.86.4 / Sim 0.37.4 / Tools 0.26.2 — Overnight inn rehearsal
 
 - Follow two Willow Lantern residents from check-in through sleep and their return outside in the offline Living World report. Test blocked walks, stale reservations and recovery from a saved journal.

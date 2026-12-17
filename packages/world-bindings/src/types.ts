@@ -875,6 +875,9 @@ export type OwnRogueRunUpgrades = __Infer<typeof OwnRogueRunUpgrades>;
 export const OwnSessionChatNotices = __t.object("OwnSessionChatNotices", {});
 export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 
+export const OwnShipHolds = __t.object("OwnShipHolds", {});
+export type OwnShipHolds = __Infer<typeof OwnShipHolds>;
+
 export const OwnStats = __t.object("OwnStats", {});
 export type OwnStats = __Infer<typeof OwnStats>;
 
@@ -1441,6 +1444,26 @@ export const SessionChatNotice = __t.object("SessionChatNotice", {
   issuedAt: __t.timestamp(),
 });
 export type SessionChatNotice = __Infer<typeof SessionChatNotice>;
+
+export const ShipCargoCell = __t.object("ShipCargoCell", {
+  index: __t.u16(),
+  itemKind: __t.string(),
+  quantity: __t.u16(),
+  durability: __t.u16(),
+  lit: __t.bool(),
+});
+export type ShipCargoCell = __Infer<typeof ShipCargoCell>;
+
+export const ShipHold = __t.object("ShipHold", {
+  id: __t.u64(),
+  boatId: __t.u64(),
+  owner: __t.identity(),
+  capacity: __t.u16(),
+  get cells() {
+    return __t.array(ShipCargoCell);
+  },
+});
+export type ShipHold = __Infer<typeof ShipHold>;
 
 export const SoilDecayTimer = __t.object("SoilDecayTimer", {
   scheduledId: __t.u64(),

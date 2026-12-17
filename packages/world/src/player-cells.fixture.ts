@@ -47,7 +47,7 @@ export const PLAYER_CELL_HELPER_NAMES = Object.freeze([
 ] as const);
 
 /** Module functions and constants the extracted index.ts helpers call: pass them with `...sim`. */
-export const playerCellDependencies = Object.freeze({ ...containerCells });
+export const playerCellDependencies = Object.freeze({ ...containerCells, riddenShipHold: () => null });
 
 /** An `inventory_migration` stub reporting every player on the current container layout (and protocol). */
 export function currentContainerLayout(identity?: unknown) {

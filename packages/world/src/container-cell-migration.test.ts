@@ -308,13 +308,15 @@ function authority(names: readonly string[], dependencies: Record<string, unknow
 
 describe('open-menu moves on container cells', () => {
   const registry = sim.bootstrapContentRegistry();
-  function menuWorld(options: { stash?: boolean; debugBackpackSlots?: number; content?: sim.ContentRegistry } = {}) {
+  function menuWorld(options: { ship?: sim.ShipCargo; stash?: boolean; debugBackpackSlots?: number; content?: sim.ContentRegistry } = {}) {
     const content = options.content ?? registry;
     const db = world(); seedPlayer(db, alice);
     cells.movePlayerToContainerCells(db as never, alice as never, 1);
     db.player_survival.identity.update({ ...db.player_survival.identity.find(alice), debugBackpackSlots: options.debugBackpackSlots ?? 0 });
+    let hold = options.ship;
+    const ship_hold = { id: { update: (row: sim.ShipCargo) => { hold = row; } } };
     const full = {
-      ...db,
+      ...db, ship_hold,
       world_clock: { id: { find: () => ({ authorityTick: 10n }) } },
       active_chest: { identity: { find: () => null } },
       active_placeable: { identity: { find: () => null } },
@@ -331,6 +333,7 @@ describe('open-menu moves on container cells', () => {
       ...sim, ...cells, SenderError: Error, contentRegistry: () => content,
       requireAuthorizedSender: () => ({ role: 'player' }),
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
+      riddenShipHold: () => hold ?? null,
       requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => options.stash === true,
       activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }), hearthStashFrameRestrictions: () => ({}),
       advancePlayerStats: () => {}, updateEquippedForIdentity: () => {}, refreshSenderQuestsFromInventory: () => {},
@@ -338,6 +341,19 @@ describe('open-menu moves on container cells', () => {
     });
     return { db, ctx, api };
   }
+  it('persists cargo and backpack writes together and rejects stale vessel addresses', () => {
+    const { db, api, ctx } = menuWorld({ ship: { id: 71n, boatId: 99n, capacity: 8, cells: [] } });
+    const before = custody(db);
+    const load = { fromContainer: 'backpack', fromIndex: 2, toContainer: 'cargo:71', toIndex: 7, quantity: 15 };
+    api.moveOpenMenuItem(ctx, load);
+    expect(db.player_container_cell.id.find('a1:backpack:2')).toMatchObject({ quantity: 25 });
+    expect(api.loadOpenMenuInventory(ctx).containers['cargo:71'].slots[7]).toMatchObject({ itemKind: 'wood', quantity: 15 });
+    expect(() => api.moveOpenMenuItem(ctx, { ...load, toContainer: 'cargo:70' })).toThrow('container_not_found');
+    api.moveOpenMenuItem(ctx, { fromContainer: 'cargo:71', fromIndex: 7, toContainer: 'backpack', toIndex: 2, quantity: 15 });
+    expect(custody(db)).toEqual(before);
+    expect(api.loadOpenMenuInventory(ctx).containers['cargo:71'].slots[7]).toBeNull();
+  });
+
   /** The same move over the frozen legacy layout, as the pre-migration world applied it. */
   function legacyMove(db: World, request: sim.MoveItemRequest, stashOpen: boolean) {
     const rows = [...db.inventory_slot.rows.values()].filter(row => row['identity'] === alice);
@@ -493,6 +509,7 @@ describe('stranded retired items and over-maximum stacks: spill, drain, connect 
     ], {
       ...sim, ...cells, SenderError: Error, contentRegistry: () => registry,
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
+      riddenShipHold: () => null,
       requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false,
       activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }), hearthStashFrameRestrictions: () => ({}),
       advancePlayerStats: () => {}, updateEquippedForIdentity: () => {}, refreshSenderQuestsFromInventory: () => {},
