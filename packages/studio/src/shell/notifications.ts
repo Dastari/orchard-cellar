@@ -30,6 +30,11 @@ export class StudioNotifications {
     return item;
   }
 
+  publishSubmitted(subject: string, reference?: string): StudioNotification {
+    const detail = [reference, 'Waiting for the verified live head.'].filter(Boolean).join('\n');
+    return this.push('info', `${subject} publish submitted`, detail);
+  }
+
   conflict(head: 'map' | 'content', expectedRevision: string, actualRevision: string): StudioNotification {
     return this.push(
       'conflict', `${head === 'map' ? 'Map' : 'Content'} head conflict`,

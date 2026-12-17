@@ -18,7 +18,9 @@ export class CanvasNotifications {
     if (!item) return '';
 
     const persistent = item.kind !== 'success' && item.kind !== 'info';
-    const message = [item.title, item.detail].filter(Boolean).join('\n');
+    const guidance = item.kind === 'error' && item.title === 'Content publish failed'
+      ? 'Review your draft and rebase if the head changed before retrying.' : '';
+    const message = [item.title, item.detail, guidance].filter(Boolean).join('\n');
     const toast = ui.toast({
       id, message, tone: tones[item.kind], duration: persistent ? Infinity : 6000,
       onDismiss: () => notifications.dismiss(item.id),

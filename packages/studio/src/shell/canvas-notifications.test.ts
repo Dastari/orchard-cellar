@@ -26,7 +26,16 @@ function verifiedContent(revision: bigint) {
 }
 
 describe('Canvas publication feedback', () => {
-  it('keeps a rejected Items draft ready for retry and shows the reason', async () => {
+  it('keeps a rejected Items draft ready for retry and shows the reason', async ({ onTestFinished }) => {
+    // Simulate a working browser store so dismissing a rejection cannot uncover
+    // an unrelated storage warning from the headless test environment.
+    const saved = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => { saved.set(key, value); },
+      removeItem: (key: string) => { saved.delete(key); },
+    });
+    onTestFinished(() => { vi.unstubAllGlobals(); });
     let content = verifiedContent(1n);
     let changed = (): void => undefined;
     const publish = vi.fn(async () => undefined).mockRejectedValueOnce(new Error('local_items_fixture_publish_disabled'));
@@ -72,6 +81,8 @@ describe('Canvas publication feedback', () => {
     root.arrange();
     const toast = notices.persistent!;
     expect(toast.label).toContain('local_items_fixture_publish_disabled');
+    expect(toast.label).toContain('Review your draft');
+    expect(controller.notifications.latest()?.detail).toBe('local_items_fixture_publish_disabled');
     expect(toast.clip.height).toBeGreaterThan(0);
     notices.sync(root, controller.notifications);
     expect(notices.persistent).toBe(toast);
