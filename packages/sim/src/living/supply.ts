@@ -1,0 +1,158 @@
+import type { ContentRegistry } from '../content/registry.js';
+
+type Quantity = { readonly item: string; readonly count: number };
+type Method = {
+  id: string;
+  inputs: readonly Quantity[];
+  outputs: readonly Quantity[];
+  station?: string;
+  ticks?: number;
+  fuelOptions?: readonly string[];
+  knowledge?: boolean;
+  skill?: { skillNode: string; minimumRank: number };
+};
+type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'shop' | 'starter'; id: string };
+type Evidence = { sources: Source[]; producedBy: string[]; usedBy: string[] };
+
+function disposition(tags: readonly string[], evidence: Evidence) {
+  if (tags.includes('item.prototype')) return 'dormant';
+  if (tags.includes('material.pending_source')) return 'pending-source';
+  if (!evidence.producedBy.length && !evidence.sources.length) return 'unclassified';
+  if (tags.some(t => ['item.document', 'item.quest', 'item.guardian_seal', 'item.quest_unique'].includes(t))) return 'restricted';
+  return 'ordinary';
+}
+
+// Each method owns one batch. Multiple output items reference that same batch.
+// A source records registry evidence only. Access, stock and roll success are conditional.
+export function supplyGraph(registry: ContentRegistry) {
+  const evidence = new Map<string, Evidence>();
+  for (const item of registry.items.values()) {
+    if (!item.retired) evidence.set(item.id, { sources: [], producedBy: [], usedBy: [] });
+  }
+  const methods = new Map<string, Method>();
+  function lookup(id: string) {
+    const found = evidence.get(id);
+    if (!found) throw new Error('Missing active item ' + id);
+    return found;
+  }
+  function source(item: string, kind: Source['kind'], id: string) {
+    const { sources } = lookup(item);
+    if (!sources.some(s => s.kind === kind && s.id === id)) sources.push({ kind, id });
+  }
+  function method(batch: Method) {
+    if (methods.has(batch.id)) throw new Error('Duplicate method ' + batch.id);
+    methods.set(batch.id, batch);
+    for (const input of batch.inputs) lookup(input.item).usedBy.push(batch.id);
+    for (const fuel of batch.fuelOptions ?? []) lookup(fuel).usedBy.push(batch.id);
+    for (const output of batch.outputs) lookup(output.item).producedBy.push(batch.id);
+  }
+  for (const r of registry.recipes.values()) {
+    if (r.retired) continue;
+    const ingredients = new Map<string, number>();
+    const add = (id: string, count: number) => ingredients.set(id, (ingredients.get(id) ?? 0) + count);
+    if (r.recipeKind === 'shaped') {
+      for (const item of r.pattern.flat()) if (item) add(item, 1);
+    } else for (const input of r.inputs) add(input.item, input.count);
+    method({ id: r.id, inputs: Array.from(ingredients, ([item, count]) => ({ item, count })), outputs: [r.output],
+      ...(r.stationRequirement && { station: r.stationRequirement.objectTag }),
+      ...(r.skillRequirement && { skill: r.skillRequirement }), knowledge: r.requiresKnowledge === true });
+  }
+  for (const p of registry.processes.values()) {
+    if (!p.retired) method({ id: p.id, inputs: [p.input], outputs: p.outputs, station: p.stationTag, ticks: p.ticksPerUnit,
+      ...(p.fuelPolicy && { fuelOptions: p.fuelPolicy.acceptedItems }) });
+  }
+  for (const crop of registry.crops.values()) {
+    if (!crop.retired) method({ id: crop.id, inputs: [{ item: crop.seedItem, count: 1 }],
+      outputs: [{ item: crop.harvestItem, count: crop.harvestQuantity }], ticks: Number(crop.growthTicks) });
+  }
+  for (const table of registry.loots.values()) {
+    if (table.retired) continue;
+    for (const group of table.groups) for (const { target } of group.entries) {
+      if ('item' in target && target.max > 0) source(target.item, 'loot', table.id);
+    }
+  }
+  for (const r of registry.resources.values()) {
+    if (r.retired) continue;
+    if (r.fruitHarvest) source(r.fruitHarvest.item, 'fruit', r.id);
+    if (r.seedItem) source(r.seedItem, 'seed-roll', r.id);
+  }
+  for (const e of registry.encounters.values()) {
+    if (!e.retired) for (const drop of e.reward.drops) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', e.id);
+  }
+  for (const q of registry.quests.values()) {
+    if (q.retired) continue;
+    if (q.world?.personalResource) source(q.world.personalResource.item, 'quest-resource', q.id);
+    for (const { item } of q.acceptItems ?? []) source(item, 'quest-grant', q.id);
+    for (const { item } of q.rewards.items) source(item, 'quest-reward', q.id);
+    for (const objective of q.objectives) {
+      if (objective.kind === 'collect') for (const { item } of objective.items) lookup(item).usedBy.push(q.id);
+    }
+  }
+  for (const shop of registry.shops.values()) {
+    if (!shop.retired) for (const offer of shop.offers) source(offer.item, 'shop', shop.id);
+  }
+  for (const loadout of registry.loadouts.values()) {
+    if (!loadout.retired && loadout.role === 'new_player') {
+      for (const entry of loadout.entries) source(entry.item, 'starter', loadout.id);
+    }
+  }
+  const residents = [...registry.npcs.values()].filter(n => !n.retired && !n.mount).map(n => {
+    const exchange = n.commerce?.recipeExchange;
+    if (exchange) lookup(exchange.payment.item).usedBy.push(n.id + '/recipe-exchange');
+    const orders = n.commerce?.villageOrders ?? [];
+    for (const order of orders) lookup(order.item).usedBy.push(n.id + '/' + order.id);
+    return { id: n.id, runtimeId: n.runtimeId, name: n.displayName, home: n.home, routine: n.ai.kind,
+      role: n.runtimeKind ?? n.id.slice(4), shop: n.shop, orders: orders.map(o => o.id) };
+  });
+  const items = Array.from(evidence, ([id, row]) => ({
+    id, disposition: disposition(registry.items.get(id)!.tags, row), ...row,
+  }));
+  const missing = items.filter(item => item.disposition === 'unclassified');
+  if (missing.length) throw new Error('Unclassified items: ' + missing.map(i => i.id).join(', '));
+  return { version: 1, contentHash: registry.contentHash, residents, items, methods: [...methods.values()] };
+}
+
+export type SupplyGraph = ReturnType<typeof supplyGraph>;
+
+// Explore every alternate upstream method once, including loops without a starter.
+// The result is a subgraph, not a claim that all prerequisites are obtainable.
+export function traceSupply(graph: SupplyGraph, target: string) {
+  const byId = new Map(graph.items.map(i => [i.id, i]));
+  const methods = new Map(graph.methods.map(m => [m.id, m]));
+  const seen = new Set<string>();
+  const batches = new Set<string>();
+  const pending = [target];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const item = byId.get(id);
+    if (!item) throw new Error('Unknown item ' + id);
+    for (const key of item.producedBy) {
+      if (batches.has(key)) continue;
+      const batch = methods.get(key);
+      if (!batch) throw new Error('Unknown method ' + key);
+      batches.add(key);
+      for (const input of batch.inputs) pending.push(input.item);
+      for (const fuel of batch.fuelOptions ?? []) pending.push(fuel);
+    }
+  }
+  return { target, items: [...seen].map(id => byId.get(id)!), methods: [...batches].map(id => methods.get(id)!) };
+}
+
+// Optimistic material closure. Every input is required but any accepted fuel works.
+// This is a lower bound on gaps. Station, skill, season and access checks come later.
+export function materialGaps(graph: SupplyGraph, includeShops: boolean) {
+  const active = graph.items.filter(i => i.disposition === 'ordinary' || i.disposition === 'restricted');
+  const supplied = new Set(active.filter(i => i.sources.some(s => includeShops || s.kind !== 'shop')).map(i => i.id));
+  let before;
+  do {
+    before = supplied.size;
+    for (const method of graph.methods) {
+      if (!method.inputs.every(q => supplied.has(q.item))) continue;
+      if (method.fuelOptions && !method.fuelOptions.some(id => supplied.has(id))) continue;
+      for (const output of method.outputs) supplied.add(output.item);
+    }
+  } while (supplied.size !== before);
+  return active.filter(i => !supplied.has(i.id)).map(i => i.id);
+}
