@@ -134,17 +134,37 @@ export function rampPlacementFindings(
   transitions: readonly TerrainTransition[],
   elevationAt: (tileX: number, tileY: number) => number,
 ): readonly RampPlacementFinding[] {
+  const findings: RampPlacementFinding[] = [];
+  for (const bank of northRampBanks(transitions)) {
+    const issue = rampBankIssue(bank, elevationAt);
+    if (issue) findings.push({ issue, contourLevel: bank.contourLevel,
+      tileX: bank.left, tileY: bank.lowerTileY, width: bank.right - bank.left + 1 });
+  }
+  return findings;
+}
+
+export interface NorthRampBank {
+  readonly kind: TerrainTransitionKind;
+  readonly contourLevel: number;
+  readonly lowerTileY: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+export function* northRampBanks(transitions: readonly TerrainTransition[]): Generator<NorthRampBank> {
   const courses = new Map<string, TerrainTransition[]>();
   for (const t of transitions) {
     if (t.direction !== 'up' || (t.kind !== 'slope' && t.kind !== 'stairs')) continue;
     const key = `${t.contourLevel}:${t.kind}:${t.lowerTileY}`;
-    courses.set(key, [...(courses.get(key) ?? []), t]);
+    const course = courses.get(key);
+    if (course) course.push(t);
+    else courses.set(key, [t]);
   }
-  const findings: RampPlacementFinding[] = [];
+
   for (const course of courses.values()) {
     const xs = [...new Set(course.map((t) => t.lowerTileX))].sort((a, b) => a - b);
     const { contourLevel, lowerTileY } = course[0]!;
-    const upperTileY = lowerTileY - 1;
+
     // Split into contiguous lane groups (separate banks on one row).
     let start = 0;
     for (let i = 1; i <= xs.length; i += 1) {
@@ -152,19 +172,42 @@ export function rampPlacementFindings(
       const left = xs[start]!;
       const right = xs[i - 1]!;
       start = i;
-      const step = (x: number) => elevationAt(x, upperTileY) >= contourLevel && elevationAt(x, lowerTileY) <= contourLevel - 1;
-      const report = (issue: RampPlacementIssue) => findings.push({ issue, contourLevel, tileX: left, tileY: lowerTileY, width: right - left + 1 });
-      const left1 = step(left - 1);
-      const right1 = step(right + 1);
-      if (!left1 && !right1) { report('ramp_without_cliff'); continue; }
-      if (!left1 || !right1) { report('ramp_beside_cliff_end'); continue; }
-      if (!step(left - 2) || !step(right + 2)) { report('ramp_beside_corner'); continue; }
-      let shallow = false;
-      for (let x = left - 2; x <= right + 2; x += 1) if (elevationAt(x, upperTileY - 1) < contourLevel) shallow = true;
-      if (shallow) report('ramp_cliff_too_shallow');
+      yield { kind: course[0]!.kind, contourLevel, lowerTileY, left, right };
     }
   }
-  return findings;
+}
+
+/** Report every missing support cell for edit comparisons. The compiler keeps
+ * its historical single, highest-priority warning per course. */
+export function rampBankIssue(
+  { left, right, lowerTileY, contourLevel }: NorthRampBank,
+  elevationAt: (x: number, y: number) => number,
+  missing?: (x: number, y: number) => void,
+): RampPlacementIssue | null {
+  const upperTileY = lowerTileY - 1;
+  const step = (x: number) => {
+    const upper = elevationAt(x, upperTileY) >= contourLevel;
+    const lower = elevationAt(x, lowerTileY) <= contourLevel - 1;
+    if (!upper) missing?.(x, upperTileY);
+    if (!lower) missing?.(x, lowerTileY);
+    return upper && lower;
+  };
+  const left1 = step(left - 1);
+  const right1 = step(right + 1);
+  const left2 = step(left - 2);
+  const right2 = step(right + 2);
+  let shallow = false;
+  for (let offset = -2; offset <= right - left + 2; offset += 1) {
+    const x = left + offset;
+    if (elevationAt(x, upperTileY - 1) < contourLevel) {
+      shallow = true;
+      missing?.(x, upperTileY - 1);
+    }
+  }
+  if (!left1 && !right1) return 'ramp_without_cliff';
+  if (!left1 || !right1) return 'ramp_beside_cliff_end';
+  if (!left2 || !right2) return 'ramp_beside_corner';
+  return shallow ? 'ramp_cliff_too_shallow' : null;
 }
 
 /** Resolves one endpoint inside a contiguous north-facing crossing course.
