@@ -26,6 +26,8 @@
     "redesign-islands.test.ts",
     "redesign-willowharbour.test.ts",
     "redesign-cinderwake.test.ts",
+    "cinderwake-quay.test.ts",
+    "cinderwake-summit.test.ts",
     "native-island-publication.ts"
   ]
 }

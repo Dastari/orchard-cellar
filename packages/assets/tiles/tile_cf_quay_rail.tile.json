@@ -77,7 +77,8 @@
   "approved": true,
   "tags": [
     "scenery.cinderwake",
-    "native.manual-placement"
+    "native.manual-placement",
+    "scenery.bridge"
   ],
   "placement": {
     "layer": "ground",

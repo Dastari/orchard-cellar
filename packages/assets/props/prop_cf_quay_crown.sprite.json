@@ -91,7 +91,8 @@
   "approved": true,
   "tags": [
     "scenery.cinderwake",
-    "native.manual-placement"
+    "native.manual-placement",
+    "scenery.plant"
   ],
   "placement": {
     "layer": "object",

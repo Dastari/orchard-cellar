@@ -22,10 +22,18 @@ it("lights both sides of each stair without importing village collision", () => 
     },
     prefabs,
     assets,
+    [
+      [685, 693, 176],
+      [748, 758, 142],
+      [748, 757, 160],
+      [698, 707, 201],
+    ],
   );
   expect(source.cells).toHaveLength(1);
   expect(assets.get("prop_cf_standing_torch:0")?.cells).toEqual([]);
-  expect(lights.size).toBe(38);
+  expect(lights.size).toBe(41);
+  expect(lights.has("684,175")).toBe(true);
+  expect(lights.has("694,177")).toBe(true);
   for (const [x, y] of [
     [652, 198],
     [706, 134],

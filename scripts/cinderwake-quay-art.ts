@@ -37,7 +37,17 @@ function asset(name: string, ...frames: string[][]) {
     sourcePalette,
     sourcePaletteMode: "exact",
     approved: true,
-    tags: ["scenery.cinderwake", "native.manual-placement"],
+    tags: [
+      "scenery.cinderwake",
+      "native.manual-placement",
+      /_(span|rail)$/.test(name)
+        ? "scenery.bridge"
+        : /_(crown|sedge)$/.test(name)
+          ? "scenery.plant"
+          : name.endsWith("_pile")
+            ? "scenery.bridge.dock"
+            : "scenery.dock",
+    ],
     placement: {
       layer: ground ? "ground" : "object",
       footprint: [1, 1],

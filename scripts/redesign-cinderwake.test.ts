@@ -86,6 +86,41 @@ it("keeps fixtures and foreign scenery and joins each lava lip to its receiving 
   );
   expect(document.cells["200,420"]).toEqual(base.cells["200,420"]);
   const at = (x: number, y: number) => document.cells[x + "," + y]!;
+  const artByPrefab = new Map(
+    document.prefabs.map((p) => [p.id, p.placements[0]?.assetName]),
+  );
+  const lights = document.objects.filter(
+    (o) => artByPrefab.get(o.prefabId) === "prop_cf_standing_torch",
+  );
+  expect(lights).toHaveLength(41);
+  for (const light of lights) {
+    expect(at(light.tileX, light.tileY).biome).toBe("volcanic_ash");
+    expect(
+      document.objects.filter(
+        (o) =>
+          o.tileX === light.tileX &&
+          o.tileY === light.tileY &&
+          o.layer === "objects",
+      ),
+    ).toEqual([light]);
+  }
+  const bridges = report.bridges as [number, number, number][];
+  expect(bridges).toHaveLength(4);
+  for (const [a, b, y] of bridges) {
+    for (const x of [a - 1, b + 1])
+      for (const dy of [-1, 1])
+        expect(lights.some((o) => o.tileX === x && o.tileY === y + dy)).toBe(
+          true,
+        );
+    for (let x = a; x <= b; x++) {
+      const deck = document.objects.filter(
+        (o) => o.tileX === x && o.tileY === y && o.layer === "ground",
+      );
+      expect(deck.map((o) => artByPrefab.get(o.prefabId))).toEqual([
+        "tile_cf_quay_span",
+      ]);
+    }
+  }
   expect(report.falls).toHaveLength(7);
   expect(report.outlets).toHaveLength(2);
   const falls = report.falls as [number, number][];
