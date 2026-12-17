@@ -16,7 +16,7 @@ function label(text: string, x: number, y: number, size = 15, colour = '#dae8e3'
   ctx.fillText(text, x, y);
 }
 label('Willowharbour   /   Wardrobe study', 24, 35, 24);
-label('IDLE   01    •    4×', 708, 34);
+label('IDLE 01  •  4×', 708, 34);
 ['Identity', 'Portrait', 'Down', 'Right', 'Up', 'Left', '1×'].forEach((title, i) =>
   label(title, [24, 202, 344, 467, 599, 724, 827][i]!, 71),
 );
@@ -41,7 +41,7 @@ for (const person of people) {
   }
 }
 label(
-  'Sleep uses everyday separates. Dedicated nightwear and a lying pose are missing from this rig.',
+  'Sleep uses everyday clothes. Nightwear and a lying pose are still missing.',
   22,
   y + 23,
 );
