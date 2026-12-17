@@ -9,17 +9,11 @@ const stairs = [
   [767, 151],
   [706, 134],
 ] as const;
-const bridges = [
-  [678, 686, 176],
-  [749, 757, 142],
-  [748, 758, 160],
-  [697, 707, 201],
-] as const;
-
 export function dressCinderwakeSummit(
   put: (name: string, x: number, y: number, frame?: number) => void,
   prefabs: MapPrefabDocumentV2[],
   assets: Map<string, MapPrefabDocumentV2>,
+  bridges: readonly (readonly [number, number, number])[],
 ) {
   // Keep the original twin portals visible. The glass follows the exact
   // tower panes, sorted one row in front with a compensating 16px anchor.
@@ -41,14 +35,22 @@ export function dressCinderwakeSummit(
     prefabs.push(beacon);
     assets.set(torch + ":0", beacon);
   }
+  // Mark the boat, freight court and lower steps without occupying the ramp.
+  for (const [x, y] of [
+    [644, 209],
+    [657, 206],
+    [648, 213],
+  ] as const)
+    put(torch, x, y);
   for (const side of [-1, 1]) {
     for (const [x, y] of stairs) {
       put(torch, x + side * 2, y - 1);
       put(torch, x + side * 2, y + 2);
     }
     for (const [west, east, y] of bridges) {
-      put(torch, west, y + side);
-      put(torch, east, y + side);
+      // The posts occupy the abutments. Put lights one tile farther inland.
+      put(torch, west - 1, y + side);
+      put(torch, east + 1, y + side);
     }
     for (const [offset, y] of [
       [2, 101],

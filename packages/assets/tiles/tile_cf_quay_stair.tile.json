@@ -1,0 +1,62 @@
+{
+  "name": "tile_cf_quay_stair",
+  "category": "tiles",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "jjjjjjjjjjjjjjjh",
+        "iiiiiiiiiiiiiiih",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccb",
+        "jjjjjjjjjjjjjjjh",
+        "iiiiiiiiiiiiiiih",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccb",
+        "jjjjjjjjjjjjjjjh",
+        "iiiiiiiiiiiiiiih",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccb",
+        "jjjjjjjjjjjjjjjh",
+        "iiiiiiiiiiiiiiih",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccb"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "importedFrom": "cinderwake-quay.palette.json",
+  "sourcePath": "art/custom/cinderwake-quay.palette.json",
+  "sourcePalette": {
+    "b": "#392f40",
+    "c": "#544657",
+    "h": "#65717c",
+    "i": "#7e8b91",
+    "j": "#9ba6a3"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "scenery.cinderwake",
+    "native.manual-placement",
+    "scenery.dock"
+  ],
+  "placement": {
+    "layer": "ground",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

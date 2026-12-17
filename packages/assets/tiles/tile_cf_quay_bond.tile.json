@@ -1,0 +1,97 @@
+{
+  "name": "tile_cf_quay_bond",
+  "category": "tiles",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "hhjjjjjjjjjjjjhc",
+        "jiijiiiiiiiiiihc",
+        "jijiiiiiiiiiiihc",
+        "jjiiiiiiiiiiiihc",
+        "jiiiiiiiiiihiihc",
+        "jiiiiihiiiiiiihc",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccc",
+        "jjjjjjhchhjjjjjj",
+        "iiiiiihcjiijiiii",
+        "iiiiiihcjijiiiii",
+        "iiiiiihcjjiiiiii",
+        "iiihiihcjiiiiiii",
+        "iiiiiihcjiiiiihi",
+        "hhhhhhhchhhhhhhh",
+        "cccccccccccccccc"
+      ],
+      [
+        "hhjjjjjjjjjjjjhc",
+        "jhhjhhhhhhhhhhhc",
+        "jhjhhhhhhhhhhhhc",
+        "jjhhhhhhhhhhhhhc",
+        "jhhhhhhhhhhhhhhc",
+        "jhhhhhhhhhhhhhhc",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccc",
+        "jjjjjjhchhjjjjjj",
+        "iiiiiihcjiijiiii",
+        "iiiiiihcjijiiiii",
+        "ihiiiihcjjiiiiii",
+        "iiiiiihcjiiihiii",
+        "iiiiiihcjiiiiiii",
+        "hhhhhhhchhhhhhhh",
+        "cccccccccccccccc"
+      ],
+      [
+        "hhjjjjjjjjjjjjhc",
+        "jiiiiiiiiiiihihc",
+        "jiiiiiihiiiiiihc",
+        "jihiiiiiiiiiiihc",
+        "jiiiiiiiiiiiiihc",
+        "jiiiiiiiiiiiiihc",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccc",
+        "jjjjjjhchhjjjjjj",
+        "iiiihihcjiiiiiii",
+        "iiiiiihcjiiiiiih",
+        "iiiiiihcjihiiiii",
+        "iiiiiihcjiiiiiii",
+        "iiiiiihcjiiiiiii",
+        "hhhhhhhchhhhhhhh",
+        "cccccccccccccccc"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "importedFrom": "cinderwake-quay.palette.json",
+  "sourcePath": "art/custom/cinderwake-quay.palette.json",
+  "sourcePalette": {
+    "c": "#544657",
+    "h": "#65717c",
+    "i": "#7e8b91",
+    "j": "#9ba6a3"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "scenery.cinderwake",
+    "native.manual-placement",
+    "scenery.dock"
+  ],
+  "placement": {
+    "layer": "ground",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

@@ -6,7 +6,15 @@ import {
   type MapPrefabDocumentV2,
 } from "../packages/sim/src/index.js";
 import type { IslandArtLookup } from "./apply-native-island-designs.js";
-import { patch, rocks, tile, surf } from "./cinderwake-geology-art.js";
+import { shoreFrame } from "./cinderwake-shore.js";
+import { masonryFrames, paving } from "./cinderwake-paving.js";
+import {
+  ashFrame,
+  patch,
+  rocks,
+  tile,
+  surf,
+} from "./cinderwake-geology-art.js";
 const r = HEARTH_ISLANDS.cinderwake;
 const key = (x: number, y: number) => x + "," + y;
 const inside = (x: number, y: number) =>
@@ -33,10 +41,12 @@ export function applyCinderwakeGeology(
   const apron = new Set<string>(),
     centres: [number, number][] = [],
     impact = new Map<string, number>();
+  const curtains = new Map<string, number>();
   const occupied = new Set<string>(),
     faces = new Set<string>(),
     stacks = new Set<string>();
   function prefab(name: string, frame: number, original?: MapPrefabDocumentV2) {
+    if (!art.has(name)) art.set(name, lookup(name));
     const a = art.get(name)!;
     if (a.blocksMovement || a.collision.length || frame >= a.frames)
       throw Error("Invalid geology art " + name);
@@ -101,9 +111,10 @@ export function applyCinderwakeGeology(
             visual: {
               kind: floor.kind,
               name: floor.group,
-              frameIndex:
-                51 +
-                variation(frame * 13 + (i % 4), Math.floor(i / 4) + 7 * frame),
+              frameIndex: ashFrame(
+                (frame % 2) * 4 + (i % 4),
+                Math.floor((frame - 4) / 2) * 4 + Math.floor(i / 4),
+              ),
             },
           })),
         };
@@ -143,7 +154,11 @@ export function applyCinderwakeGeology(
     const v = prefabs.get(o.prefabId)!.placements[0]!,
       x = o.tileX,
       y = o.tileY;
-    if (o.layer === "ground") occupied.add(key(x, y));
+    if (
+      o.layer === "ground" &&
+      !(v.assetName === sheet && masonryFrames.includes(v.visual.frameIndex))
+    )
+      occupied.add(key(x, y));
     if (
       v.assetName === sheet &&
       [70, 99, 128].includes(v.visual?.frameIndex ?? -1) &&
@@ -151,6 +166,17 @@ export function applyCinderwakeGeology(
     )
       faces.add(key(x, y));
     if (v.assetName.startsWith("prop_cf_cinder_lavafall") && water(x, y + 1)) {
+      // Sea outlets project three rows beyond the last molten cell. Hide the
+      // ocean under the whole curtain, including its ragged transparent sides.
+      for (let i = -4; i <= 4; i++)
+        if (molten(x + i, y - 3))
+          for (let dy = 0; dy < 3; dy++) {
+            const k = key(x + i, y - 2 + dy);
+            if (water(x + i, y - 2 + dy)) {
+              curtains.set(k, 32 + dy);
+              faces.add(k);
+            }
+          }
       for (let j = 0; j < 2; j++)
         for (let i = -2; i <= 2; i++)
           if (water(x + i, y + 1 + j))
@@ -171,7 +197,26 @@ export function applyCinderwakeGeology(
   for (const k of apron) faces.delete(k);
   const shore = (x: number, y: number) =>
     (inside(x, y) && !water(x, y)) || faces.has(key(x, y));
-  const objects = [...doc.objects];
+  // A solid tower base takes precedence over paving from the summit plaza.
+  const objects = doc.objects.filter((o) => {
+    if (
+      !o.id.startsWith("summit-") ||
+      !occupied.has(key(o.tileX, o.tileY)) ||
+      o.layer !== "ground"
+    )
+      return true;
+    const v = prefabs.get(o.prefabId)!.placements[0]!;
+    return (
+      v.assetName !== sheet || !masonryFrames.includes(v.visual.frameIndex)
+    );
+  });
+  // A face with no original foam stamp still needs a backing tile.
+  for (const [k, frame] of curtains)
+    if (!occupied.has(k)) {
+      const [x, y] = k.split(",").map(Number);
+      stamp(tile, x!, y!, frame);
+      occupied.add(k);
+    }
   for (const [index, o] of objects.entries()) {
     const x = o.tileX,
       y = o.tileY,
@@ -181,10 +226,25 @@ export function applyCinderwakeGeology(
       v = old.placements[0]!,
       frame = v.visual?.frameIndex ?? -1;
     let p: MapPrefabDocumentV2 | undefined;
-    if (impact.has(k) && o.layer === "ground") p = prefab(tile, impact.get(k)!);
+    if (curtains.has(k) && o.layer === "ground")
+      p = prefab(tile, curtains.get(k)!);
+    else if (impact.has(k) && o.layer === "ground")
+      p = prefab(tile, impact.get(k)!);
     else if (water(x, y) && o.layer === "ground" && apron.has(k))
-      p = prefab(tile, 35 + mask(x, y, shore));
+      p = prefab(tile, shoreFrame(x, y, shore));
     else if (v.assetName === sheet) {
+      if (masonryFrames.includes(frame)) {
+        // At the same foot and layer the engine paints by stable instance ID.
+        // These removable overlays sort after the underlying summit-geo field.
+        const overlay = prefab(paving, masonryFrames.indexOf(frame));
+        objects[index] = {
+          ...o,
+          id: "summit-road-" + o.id.slice(7),
+          prefabId: overlay.id,
+          prefabRevision: overlay.revision,
+        };
+        continue;
+      }
       if (molten(x, y) && frame % 29 >= 7 && frame % 29 <= 9 && frame >= 181) {
         const edge = mask(x, y, (a, b) => !molten(a, b));
         p = prefab(
@@ -198,9 +258,9 @@ export function applyCinderwakeGeology(
       } else if ([70, 99, 128].includes(frame))
         p = prefab(tile, 32 + (frame - 70) / 29);
       else if ([7, 8, 9, 36, 37, 38, 65, 66, 67].includes(frame))
-        p = prefab(tile, 59 + variation(x, y));
+        p = prefab(tile, ashFrame(x, y, true));
     } else if (v.assetName === "tile_cf_cinder_coast_foam")
-      p = prefab(tile, 35 + mask(x, y, shore));
+      p = prefab(tile, shoreFrame(x, y, shore));
     else if (
       stacks.has(k) &&
       ["prop_cf_cinder_broad_pillar", "prop_cf_cinder_column_cluster"].includes(
@@ -311,7 +371,7 @@ export function applyCinderwakeGeology(
       const shelf = (a: number, b: number) => {
         const distances = [b - r.minY, r.maxX - a, r.maxY - b, a - r.minX];
         const d = Math.min(...distances);
-        return d < 4 ? 4 * distances.indexOf(d) + d : 35 + mask(a, b, shore);
+        return d < 4 ? 4 * distances.indexOf(d) + d : shoreFrame(a, b, shore);
       };
       const free = (a: number, b: number) =>
         !occupied.has(key(a, b)) &&
@@ -320,6 +380,7 @@ export function applyCinderwakeGeology(
         group.every(
           ([a, b]) =>
             !impact.has(key(a, b)) &&
+            (!water(a, b) || shoreFrame(a, b, shore) === 35) &&
             !apron.has(key(a, b)) &&
             free(a, b) &&
             cell(a, b)?.biome === base?.biome &&
@@ -332,7 +393,9 @@ export function applyCinderwakeGeology(
           y + 1,
           water(x, y) && edge
             ? 8 + [1, 2, 4, 8, 3, 6, 12, 9].indexOf(edge)
-            : (water(x, y) ? 0 : 4) + (variation(x, y) % 4),
+            : water(x, y)
+              ? variation(x, y) % 4
+              : 4 + ((x >> 2) & 1) + 2 * ((y >> 2) & 1),
         );
       } else
         for (const [a, b] of group)
@@ -342,7 +405,7 @@ export function applyCinderwakeGeology(
               a,
               b,
               impact.get(key(a, b)) ??
-                (water(a, b) ? shelf(a, b) : 51 + variation(a, b)),
+                (water(a, b) ? shelf(a, b) : ashFrame(a, b)),
             );
     }
   return parseMapDocumentV3(
@@ -358,7 +421,11 @@ export function applyCinderwakeGeology(
 export function geologyPlacements(document: MapDocumentV3) {
   const prefabs = new Map(document.prefabs.map((p) => [p.id, p]));
   return document.objects
-    .filter((o) => o.prefabId.startsWith("summit-geo-"))
+    .filter(
+      (o) =>
+        o.prefabId.startsWith("summit-geo-") ||
+        o.prefabId.startsWith("summit-flow-"),
+    )
     .flatMap((o) =>
       prefabs.get(o.prefabId)!.placements.map((p) => ({
         object: o.id,
@@ -369,6 +436,7 @@ export function geologyPlacements(document: MapDocumentV3) {
         asset: p.assetName,
         layer: p.layer,
         frame: p.visual?.frameIndex,
+        ...(p.visual.kind === "animation" ? { clip: p.visual.name } : {}),
       })),
     );
 }

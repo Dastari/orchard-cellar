@@ -1,0 +1,99 @@
+{
+  "name": "tile_cf_quay_span",
+  "category": "tiles",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "bdjjjjjjjjjjjjhc",
+        "bdijiiiiiiiiiihc",
+        "bdjiiiiiiiiiiihc",
+        "bdiiiiiiiiiiiihc",
+        "bdiiiiiiiiihiihc",
+        "bdiiiihiiiiiiihc",
+        "bdhhhhhhhhhhhhhc",
+        "bdcccccccccccccc",
+        "bdjjjjhchhjjjjjj",
+        "bdiiiihcjiijiiii",
+        "bdiiiihcjijiiiii",
+        "bdiiiihcjjiiiiii",
+        "bdihiihcjiiiiiii",
+        "bdiiiihcjiiiiihi",
+        "bdhhhhhchhhhhhhh",
+        "bdcccccccccccccc"
+      ],
+      [
+        "hhjjjjjjjjjjjjhc",
+        "jiiiiiiiiiiihihc",
+        "jiiiiiihiiiiiihc",
+        "jihiiiiiiiiiiihc",
+        "jiiiiiiiiiiiiihc",
+        "jiiiiiiiiiiiiihc",
+        "hhhhhhhhhhhhhhhc",
+        "cccccccccccccccc",
+        "jjjjjjhchhjjjjjj",
+        "iiiihihcjiiiiiii",
+        "iiiiiihcjiiiiiih",
+        "iiiiiihcjihiiiii",
+        "iiiiiihcjiiiiiii",
+        "iiiiiihcjiiiiiii",
+        "hhhhhhhchhhhhhhh",
+        "cccccccccccccccc"
+      ],
+      [
+        "hhjjjjjjjjjjjjdb",
+        "jiijiiiiiiiiiidb",
+        "jijiiiiiiiiiiidb",
+        "jjiiiiiiiiiiiidb",
+        "jiiiiiiiiiihiidb",
+        "jiiiiihiiiiiiidb",
+        "hhhhhhhhhhhhhhdb",
+        "ccccccccccccccdb",
+        "jjjjjjhchhjjjjdb",
+        "iiiiiihcjiijiidb",
+        "iiiiiihcjijiiidb",
+        "iiiiiihcjjiiiidb",
+        "iiihiihcjiiiiidb",
+        "iiiiiihcjiiiiidb",
+        "hhhhhhhchhhhhhdb",
+        "ccccccccccccccdb"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "importedFrom": "cinderwake-quay.palette.json",
+  "sourcePath": "art/custom/cinderwake-quay.palette.json",
+  "sourcePalette": {
+    "b": "#392f40",
+    "c": "#544657",
+    "d": "#685968",
+    "h": "#65717c",
+    "i": "#7e8b91",
+    "j": "#9ba6a3"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "scenery.cinderwake",
+    "native.manual-placement",
+    "scenery.bridge"
+  ],
+  "placement": {
+    "layer": "ground",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

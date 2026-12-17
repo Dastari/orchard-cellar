@@ -120,8 +120,22 @@ it("plays each clip through engine and Studio live-map draws across two wraps", 
     string,
     (ms: number) => import("@napi-rs/canvas").Canvas
   >();
-  const proof = createCanvas(144 * 5, 96 * 4),
+  const examples = [
+    [falls, "base", "Inland fall"],
+    [falls, "ocean_east", "East sea outlet"],
+    [coast, "base", "Open coast"],
+    [shelf, "contour_1", "Cliff edge"],
+    [reef, "contour_2", "Rock surf"],
+  ] as const;
+  const proof = createCanvas(144 * 5 + 140, 96 * examples.length),
     proofContext = proof.getContext("2d");
+  proofContext.fillStyle = "#152333";
+  proofContext.fillRect(0, 0, proof.width, proof.height);
+  proofContext.fillStyle = "#edf5ff";
+  proofContext.font = "bold 14px sans-serif";
+  examples.forEach((example, i) =>
+    proofContext.fillText(example[2], 12, 96 * i + 49),
+  );
   for (const name of [falls, coast, shelf, reef]) {
     const a = source(name),
       [width, height] = a.size;
@@ -262,16 +276,23 @@ it("plays each clip through engine and Studio live-map draws across two wraps", 
             (instance.tileY + 1) * 16 + y / n - a.anchor[1],
           );
         }
-        const row = ["ocean_east", "base", "contour_1", "contour_2"][
-          [falls, coast, shelf, reef].indexOf(name)
-        ];
-        if (group === row && i % (frames.length / 4) === 0) {
-          const y = [falls, coast, shelf, reef].indexOf(name) * 96;
-          proofContext.drawImage(draw, ((i * 4) / frames.length) * 144, y);
+        if (name === falls && (group === "base" || group === "wide"))
+          expect(frames[i]!.join("")).not.toMatch(/[abcde]/);
+        const row = examples.findIndex(
+          ([asset, clip]) => asset === name && clip === group,
+        );
+        if (row >= 0 && i % (frames.length / 4) === 0) {
+          const y = row * 96 + (96 - height) / 2;
+          const offset = (144 - width) / 2;
+          proofContext.drawImage(
+            draw,
+            140 + offset + ((i * 4) / frames.length) * 144,
+            y,
+          );
           if (!i)
             proofContext.drawImage(
               render((1000 * frames.length) / fps, true),
-              576,
+              716 + offset,
               y,
             );
         }

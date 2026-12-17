@@ -2,6 +2,12 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.87.4 / Assets 0.28.2 — Cinderwake quay, paving and Willowharbour carts
+
+- Compose a modular cinderblock quay, four bridges and volcanic groves. Anchor the summit lights to the bridge crossings and darken the cliffs against a continuous basalt floor.
+- Lay reusable masonry with solid mortar and transparent edges over the ground. Join animated surf around stepped shoreline corners and back the sea outlets with basalt.
+- Rehearse both loaded horse-cart journeys offline, including blocked roads, recovery and delivery receipts.
+
 ## Root 0.87.3 / Assets 0.28.1 / Engine 0.32.1 — Island routes and lavafalls
 
 - Fit the seven inland lavafalls and two sea outlets to Cinderwake’s cliffs. Add animated lava, surf, basalt formations and summit lighting to the island art library.

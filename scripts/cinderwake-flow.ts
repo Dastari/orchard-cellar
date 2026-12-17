@@ -16,6 +16,7 @@ import {
   shelf,
 } from "./cinderwake-flow-art.js";
 
+import { shoreClip } from "./cinderwake-shore.js";
 function clip(name: string, index: number): [string, string] | undefined {
   if (name === "prop_cf_cinder_lavafall_join" && joins[index])
     return [falls, joins[index]!];
@@ -24,8 +25,9 @@ function clip(name: string, index: number): [string, string] | undefined {
   if (name === "prop_cf_cinder_skerry_surf" && index >= 0 && index < 32)
     return [reef, contour(index)];
   // Geology frame 35 has no land neighbours. Keep open sea static.
-  if (name === "tile_cf_cinder_geology" && index >= 36 && index <= 50)
-    return [shelf, contour(index - 36)];
+  const water = shoreClip(index);
+  if (name === "tile_cf_cinder_geology" && water !== null)
+    return [shelf, contour(water)];
   return undefined;
 }
 
