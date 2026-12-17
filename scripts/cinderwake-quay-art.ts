@@ -1,28 +1,13 @@
 /** Regenerate the native quay kit with tsx scripts/cinderwake-quay-art.ts. */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const sourcePalette = {
-  a: "#211925",
-  b: "#392f40",
-  c: "#544657",
-  d: "#685968",
-  e: "#817783",
-  f: "#99919a",
-  g: "#b6b0ab",
-  h: "#65717c",
-  i: "#7e8b91",
-  j: "#9ba6a3",
-  k: "#bac1b6",
-  l: "#522c29",
-  m: "#88462e",
-  n: "#bc6b38",
-  o: "#eba257",
-  p: "#ae2334",
-  q: "#e83b3b",
-  r: "#fb6b1d",
-  s: "#f79617",
-};
+const sourcePalette = JSON.parse(
+  readFileSync(
+    new URL("../art/custom/cinderwake-quay.palette.json", import.meta.url),
+    "utf8",
+  ),
+) as Record<string, string>;
 const rows = (s: string) => s.trim().split(/\s+/);
 function asset(name: string, ...frames: string[][]) {
   const ground = name.startsWith("tile_"),
@@ -34,7 +19,13 @@ function asset(name: string, ...frames: string[][]) {
     anchor: [frames[0]![0]!.length / 2, height - 1],
     frames: { base: frames },
     frameKinds: { base: "variant" },
-    sourcePalette,
+    importedFrom: "cinderwake-quay.palette.json",
+    sourcePath: "art/custom/cinderwake-quay.palette.json",
+    sourcePalette: Object.fromEntries(
+      Object.entries(sourcePalette).filter(([k]) =>
+        frames.flat().join("").includes(k),
+      ),
+    ),
     sourcePaletteMode: "exact",
     approved: true,
     tags: ["scenery.cinderwake", "native.manual-placement"],
