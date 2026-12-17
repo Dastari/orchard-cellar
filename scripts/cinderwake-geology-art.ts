@@ -43,8 +43,17 @@ function ash(x: number, y: number, hot: boolean) {
     }
   const seam = second - first;
   if (seam < 0.79) return hot && tone > 0.51 ? (seam < 0.17 ? "o" : "k") : "c";
-  if (seam < 1.55) return hot && tone > 0.51 ? "j" : "f";
-  return hash(x, y) < 0.04 ? "d" : tone < 0.24 ? "e" : tone > 0.94 ? "g" : "f";
+  // Catch the light on the narrow chipped lip without raising the whole field.
+  if (seam < 1.55) return hot && tone > 0.51 ? "j" : tone > 0.34 ? "R" : "f";
+  return hash(x, y) < 0.04
+    ? "d"
+    : tone < 0.24
+      ? "e"
+      : tone > 0.84
+        ? "g"
+        : tone > 0.73
+          ? "R"
+          : "f";
 }
 function lava(x: number, y: number, mask: number) {
   const angle = Math.PI / 64;
@@ -85,12 +94,12 @@ function column(x: number, y: number, row: number) {
   const u = x % 8,
     top = [2, 1, 1, 0, 0, 1, 1, 2][u]!,
     depth = row * 16 + y;
-  if (depth < top + 2) return "e";
+  if (depth < top + 2) return "f";
   if (depth === top + 2) return "h";
   if (depth === top + 3) return "i";
   if (depth === top + 4) return "b";
   if (depth > 43 + top) return depth === 44 + top ? "d" : "a";
-  return (hash(x, Math.floor(depth / 6)) < 0.14 ? "abddccbb" : "aceedccb")[u]!;
+  return (hash(x, Math.floor(depth / 6)) < 0.14 ? "abddccbb" : "acfedccb")[u]!;
 }
 function sea(x: number, y: number) {
   const ripple = hash(Math.floor((x + (y % 5)) / 5), y);

@@ -81,6 +81,33 @@ export function applyCinderwakeGeology(
           },
         ],
       };
+      // Raised ground is depth-sorted one row at a time. Keep a single prefab
+      // per 4x4 ash field but let each tile follow its own terrain receiver.
+      if (name === patch && frame >= 4 && frame < 8) {
+        const floor = art.get(tile)!;
+        p = {
+          ...p,
+          pivot: { tileX: 1, tileY: 1 },
+          placements: Array.from({ length: 16 }, (_, i) => ({
+            id: "ash-" + i,
+            assetId: floor.assetId,
+            assetName: tile,
+            tileX: i % 4,
+            tileY: Math.floor(i / 4),
+            elevation: 0,
+            layer: "ground" as const,
+            quarterTurns: 0 as const,
+            flipX: false,
+            visual: {
+              kind: floor.kind,
+              name: floor.group,
+              frameIndex:
+                51 +
+                variation(frame * 13 + (i % 4), Math.floor(i / 4) + 7 * frame),
+            },
+          })),
+        };
+      }
       if (name === rocks) {
         // The two reusable sheets share the same anchor and frame index.
         const foam = art.get(surf)!;
@@ -336,8 +363,8 @@ export function geologyPlacements(document: MapDocumentV3) {
       prefabs.get(o.prefabId)!.placements.map((p) => ({
         object: o.id,
         prefab: o.prefabId,
-        x: o.tileX,
-        y: o.tileY,
+        x: o.tileX + p.tileX - prefabs.get(o.prefabId)!.pivot.tileX,
+        y: o.tileY + p.tileY - prefabs.get(o.prefabId)!.pivot.tileY,
         elevation: o.elevation,
         asset: p.assetName,
         layer: p.layer,

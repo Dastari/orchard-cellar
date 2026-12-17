@@ -12,7 +12,10 @@ import {
   rocks,
   surf,
 } from "./cinderwake-geology-art.js";
-import { applyCinderwakeGeology } from "./cinderwake-geology.js";
+import {
+  applyCinderwakeGeology,
+  geologyPlacements,
+} from "./cinderwake-geology.js";
 import { compileEmissiveFrames } from "../packages/tools/src/assets/emissive.js";
 import type {
   AssetSource,
@@ -100,6 +103,12 @@ it("reskins summit scenery only and preserves masks, elevations, foreign objects
   const doc = normalizeMapDocumentV3({
     ...base,
     cells: {
+      ...Object.fromEntries(
+        Array.from({ length: 16 }, (_, i) => [
+          700 + (i % 4) + "," + (100 + Math.floor(i / 4)),
+          { biome: "volcanic_ash", elevation: 2 },
+        ]),
+      ),
       "681,59": { biome: "volcanic_ash", elevation: 0 },
       "680,59": { biome: "water", elevation: 0 },
     },
@@ -123,6 +132,10 @@ it("reskins summit scenery only and preserves masks, elevations, foreign objects
   };
   const result = applyCinderwakeGeology(doc, lookup);
   expect(result.cells).toEqual(doc.cells);
+  const ash = geologyPlacements(result).filter((p) => p.elevation === 2);
+  expect(new Set(ash.map((p) => p.object)).size).toBe(1);
+  expect(new Set(ash.map((p) => p.x + "," + p.y)).size).toBe(16);
+  expect(ash.every((p) => p.asset === tile && p.layer === "ground")).toBe(true);
   expect(result.objects.find((v) => v.id === "foreign")).toEqual(
     doc.objects.find((v) => v.id === "foreign"),
   );
@@ -151,4 +164,23 @@ it("provides matching, independently placeable rock and surf variants without op
       ),
     ).toBe(true);
   }
+});
+
+it("keeps the column recesses darker than the ash field and the cap readable", () => {
+  const geology = assets.find((a) => a.name === tile)!;
+  const luma = (pixel: string) => {
+    const hex = (geology.sourcePalette as Record<string, string>)[pixel]!;
+    return [0.2126, 0.7152, 0.0722].reduce(
+      (sum, weight, i) =>
+        sum + weight * parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16),
+      0,
+    );
+  };
+  const mean = (pixels: string) =>
+    [...pixels].reduce((sum, pixel) => sum + luma(pixel), 0) / pixels.length;
+  const wall = mean(geology.frames.base[33]!.join(""));
+  const floor = mean(geology.frames.base.slice(51, 59).flat().join(""));
+  expect(wall).toBeLessThan(floor);
+  expect(luma("a")).toBeLessThan(wall);
+  expect(luma("i")).toBeGreaterThan(floor);
 });
