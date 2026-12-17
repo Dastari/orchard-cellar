@@ -4,12 +4,27 @@ import type { StudioCanvasToolContext } from './canvas-tool.js';
 import { openStudioDefinition } from './content-navigation.js';
 import { studioDefinitionPreview } from './definition-preview.js';
 
+// Keep unfinished field input scoped to its owning draft, including across identity changes.
+const forms = new WeakMap<CanvasTextEditor, { source: string; form: UiSchemaFormState | null; parseError: string }>();
+
+export function hasPendingFields(draft: CanvasTextEditor): boolean {
+  const retained = forms.get(draft);
+  if (!retained?.form) return false;
+  const { form, source } = retained;
+  if (JSON.stringify(form.value) !== JSON.stringify(JSON.parse(source))) return true;
+  for (const [key, editor] of form.editors) {
+    if (editor.snapshot().value !== String(form.get(JSON.parse(key)) ?? '')) return true;
+  }
+  return false;
+}
+
 /** A schema-backed draft projection. Apply uses the host's existing domain validator. */
 export function studioDefinitionFields(context: StudioCanvasToolContext, options: {
   readonly id: string; readonly draft: CanvasTextEditor; readonly readOnly: boolean;
   readonly definitions?: readonly SupportedContentDefinition[]; readonly apply: () => void;
 }): UiElement {
-  const retained = context.controller.toolState(`definition-fields:${options.id}`, () => ({ source: '', form: null as UiSchemaFormState | null, parseError: '' }));
+  const retained = forms.get(options.draft) ?? { source: '', form: null, parseError: '' };
+  forms.set(options.draft, retained);
   const source = options.draft.snapshot().value;
   if (retained.source !== source || retained.form === null) {
     retained.source = source;
