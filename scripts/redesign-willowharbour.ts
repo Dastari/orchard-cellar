@@ -6,6 +6,7 @@ import {
   type MapPrefabDocumentV2,
 } from "../packages/sim/src/index.js";
 import type { IslandArtLookup } from "./apply-native-island-designs.js";
+import { picketMoves } from "./willow-picket-moves.js";
 
 export const serviceStops = {
   fish: [189, 393],
@@ -27,13 +28,39 @@ export function redesignWillowharbour(
   const occupied = new Map<string, string>(),
     paved = new Set<string>();
   const key = (x: number, y: number) => x + "," + y;
-  for (const o of base.objects) {
+  // Keep the bridge fence together by the paddock and widen the stable gate.
+  // The empty synthetic town used by unit tests has no original fences.
+  const relocations = [];
+  for (const move of picketMoves) {
+    const index = objects.findIndex((o) => o.id === move.id);
+    if (index < 0) continue;
+    const o = objects[index]!;
+    const [tileX, tileY] = move.to;
+    if (
+      o.tileX !== move.from[0] ||
+      o.tileY !== move.from[1] ||
+      !o.prefabId.startsWith("hearth-prop-cf-willow-boundary-picket-") ||
+      objects.some((other) => other.tileX === tileX && other.tileY === tileY)
+    )
+      throw Error("Unexpected picket relocation " + o.id);
+    objects[index] = { ...o, tileX, tileY };
+    relocations.push(move);
+  }
+  const destinations = new Map(
+    relocations.map((m) => [key(m.to[0], m.to[1]), m.id]),
+  );
+  for (const o of objects) {
     if (o.id.startsWith("willow-industry-"))
       throw Error("Willowharbour already composed");
     if (o.tileX < 95 || o.tileX > 215 || o.tileY < 370 || o.tileY > 465)
       continue;
-    for (const c of mapObjectCollisionCells(base, o))
-      occupied.set(key(c.tileX, c.tileY), o.id);
+    for (const c of mapObjectCollisionCells(base, o)) {
+      const location = key(c.tileX, c.tileY);
+      const picket = destinations.get(location);
+      if (picket && picket !== o.id)
+        throw Error("Blocked picket destination " + picket);
+      occupied.set(location, o.id);
+    }
   }
   function land(x: number, y: number) {
     const c = cells[key(x, y)];
@@ -277,7 +304,23 @@ export function redesignWillowharbour(
   put(barrel, 184, 412);
   put(chest, 185, 412);
   put(trough, 194, 414);
-  put(lamp, 195, 414);
+  put(lamp, 195, 413);
+  yard(195, 414, 196, 414);
+
+  // Share the turn south of the bridge road in both directions. Run up
+  // the east edge of the wheat, west of the lamp and fenced field entrance.
+  yard(147, 432, 152, 433);
+  yard(149, 434, 152, 435);
+  yard(151, 436, 152, 437);
+  yard(149, 423, 150, 429);
+  yard(151, 423, 152, 426);
+  yard(150, 422, 154, 422);
+  yard(151, 421, 154, 421);
+  yard(152, 420, 154, 420);
+  yard(153, 419, 154, 419);
+  yard(154, 418, 154, 418);
+  yard(157, 417, 158, 417);
+  yard(157, 418, 157, 418);
   // A packing court at the field road, and a west-bank stable yard.
   yard(142, 440, 153, 442);
   yard(146, 443, 152, 448);
@@ -290,8 +333,16 @@ export function redesignWillowharbour(
   put(chest, 152, 447);
   rail(145, 448, 4);
   put(lamp, 152, 449);
-  yard(110, 428, 111, 436);
-  yard(110, 437, 111, 451);
+  // Swing east through the widened orchard gate before joining the bridge.
+  yard(110, 438, 111, 451);
+  yard(112, 438, 114, 439);
+  yard(112, 440, 113, 440);
+  yard(112, 441, 112, 441);
+  yard(111, 437, 114, 437);
+  yard(112, 436, 114, 436);
+  yard(113, 432, 114, 435);
+  yard(115, 432, 115, 433);
+  yard(116, 432, 116, 432);
   yard(110, 451, 114, 453);
   yard(107, 443, 118, 446);
   put(shed, 115, 443);
@@ -320,6 +371,7 @@ export function redesignWillowharbour(
       addedPrefabs: prefabs.length - base.prefabs.length,
       pavedTiles: paved.size,
       serviceStops,
+      relocations,
     },
   };
 }
