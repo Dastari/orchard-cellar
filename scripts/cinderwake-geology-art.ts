@@ -1,6 +1,7 @@
 /** Original indexed pixel art. Run with tsx to rebuild the five source assets. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { shoreMasks } from "./cinderwake-shore.js";
 const sourcePalette = JSON.parse(
   readFileSync(
     new URL("../art/custom/cinderwake.palette.json", import.meta.url),
@@ -22,18 +23,31 @@ function grid(size: number, pixel: (x: number, y: number) => string) {
     Array.from({ length: size }, (_, x) => pixel(x, y)).join(""),
   );
 }
-function ash(x: number, y: number, hot: boolean) {
+// Sample a toroidal 128px field. Keep pre-existing non-floor frame IDs stable.
+export function ashFrame(x: number, y: number, hot = false) {
+  const phase = (x & 7) + 8 * (y & 7);
+  return phase < 8 ? (hot ? 59 : 51) + phase : (hot ? 325 : 269) + phase - 8;
+}
+export function ash(x: number, y: number, hot: boolean) {
+  x &= 127;
+  y &= 127;
+  const cellX = 128 / 13,
+    cellY = 128 / 14;
   // Two nearest fracture centres define the joint and its lit lip.
   let first = Infinity,
     second = Infinity,
     tone = 0;
-  for (let j = Math.floor(y / 9) - 1; j <= Math.floor(y / 9) + 1; j++)
-    for (let i = Math.floor(x / 10) - 1; i <= Math.floor(x / 10) + 1; i++) {
-      const u = (i + 8) % 8,
-        v = (j + 8) % 8;
+  for (let j = Math.floor(y / cellY) - 1; j <= Math.floor(y / cellY) + 1; j++)
+    for (
+      let i = Math.floor(x / cellX) - 1;
+      i <= Math.floor(x / cellX) + 1;
+      i++
+    ) {
+      const u = (i + 13) % 13,
+        v = (j + 14) % 14;
       const dist = Math.hypot(
-        x - i * 10 - 2 - 6 * hash(u, v),
-        y - j * 9 - 2 - 5 * hash(v, u),
+        x - i * cellX - 2 - 6 * hash(u, v),
+        y - j * cellY - 2 - 5 * hash(v, u),
       );
       if (dist < first) {
         second = first;
@@ -112,6 +126,10 @@ function foam(x: number, y: number, mask: number) {
       mask & 2 ? 15 - x : 40,
       mask & 4 ? 15 - y : 40,
       mask & 8 ? x : 40,
+      mask & 16 ? Math.hypot(15 - x, y) : 40,
+      mask & 32 ? Math.hypot(15 - x, 15 - y) : 40,
+      mask & 64 ? Math.hypot(x, 15 - y) : 40,
+      mask & 128 ? Math.hypot(x, y) : 40,
     ) +
     Math.sin(((x + y) * Math.PI) / 8) +
     hash(x, y);
@@ -223,11 +241,7 @@ export function geologyAssets() {
   for (let mask = 0; mask < 16; mask++)
     frames.push(grid(16, (x, y) => foam(x, y, mask)));
   for (let i = 0; i < 16; i++)
-    frames.push(
-      grid(16, (x, y) =>
-        ash(x + (i % 4) * 16, y + Math.floor(i / 4) * 16, i >= 8),
-      ),
-    );
+    frames.push(grid(16, (x, y) => ash(x + (i % 8) * 16, y, i >= 8)));
   // Tile a continuous eight-cell river field across broad pools.
   for (let i = 0; i < 64; i++)
     frames.push(
@@ -299,9 +313,20 @@ export function geologyAssets() {
       return "abAefh"[Number(value)]!;
     }),
   );
+  for (const hot of [false, true])
+    for (let i = 8; i < 64; i++)
+      frames.push(
+        grid(16, (x, y) =>
+          ash(x + (i % 8) * 16, y + Math.floor(i / 8) * 16, hot),
+        ),
+      );
+  for (const mask of shoreMasks.slice(16))
+    frames.push(grid(16, (x, y) => foam(x, y, mask)));
   const patches = Array.from({ length: 8 }, (_, i) =>
     grid(64, (x, y) =>
-      i < 4 ? sea(x + i * 64, y) : ash(x + i * 64, y, false),
+      i < 4
+        ? sea(x + i * 64, y)
+        : ash(x + (i % 2) * 64, y + Math.floor((i - 4) / 2) * 64, false),
     ),
   );
   for (const side of [1, 2, 4, 8, 3, 6, 12, 9])

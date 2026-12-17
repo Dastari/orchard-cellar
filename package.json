@@ -1,6 +1,6 @@
 {
   "name": "orchard-cellar",
-  "version": "0.86.5",
+  "version": "0.86.6",
   "private": true,
   "type": "module",
   "workspaces": [

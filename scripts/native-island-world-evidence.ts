@@ -484,15 +484,23 @@ for (const [label, document] of [
     if (flow && label === "after" && name === "cinderwake") {
       // Sample the real scene at 24 Hz for the common four-second loop of
       // the 8 fps falls and 6 fps surf. Keep the original placement order.
-      const width = 208,
-        height = 144;
+      // Leave a gutter between distant cameras so unrelated shores never
+      // look like a broken stretch of continuous coastline.
+      const width = 336,
+        height = 176,
+        gutter = 12,
+        header = 32;
       const shots = (
         [
-          [697, 186],
-          [704, 224],
-          [733, 226],
+          ["Inland lavafall", 697, 186],
+          ["South sea outlet", 706, 225],
+          ["East sea outlet", 767, 192],
+          ["Offshore stacks", 733, 226],
         ] as const
-      ).map(([x, y]) => ({
+      ).map(([title, x, y], i) => ({
+        title,
+        left: gutter + (i % 2) * (width + gutter),
+        top: header + Math.floor(i / 2) * (height + header),
         x: x * 16 + 8 - width / 2,
         y: y * 16 - height / 2,
         canvas: createCanvas(width, height),
@@ -505,18 +513,43 @@ for (const [label, document] of [
         first: Buffer.alloc(0),
         changed: false,
       }));
-      const strip = createCanvas(width * shots.length, height),
-        context = strip.getContext("2d");
-      const gif = new GifEncoder(strip.width, height, { repeat: 0 });
+      const board = createCanvas(
+          2 * width + 3 * gutter,
+          2 * (height + header) + gutter,
+        ),
+        context = board.getContext("2d");
+      context.fillStyle = "#101a26";
+      context.fillRect(0, 0, board.width, board.height);
+      context.fillStyle = "#e0ebf6";
+      context.font = "bold 14px sans-serif";
+      for (const shot of shots)
+        context.fillText(shot.title, shot.left, shot.top - 10);
+      const gif = new GifEncoder(board.width, board.height, { repeat: 0 });
       for (let i = 0; i < 96; i++) {
-        for (const [column, shot] of shots.entries()) {
+        for (const shot of shots) {
           frame(shot.canvas, shot.x, shot.y, (i * 1000) / 24, shot.records);
-          if (i === 0) shot.first = Buffer.from(shot.canvas.data());
-          else if (!shot.changed)
+          if (i === 0) {
+            shot.first = Buffer.from(shot.canvas.data());
+            const reference = ctx.getImageData(
+              shot.x - cameraX,
+              shot.y - cameraY,
+              width,
+              height,
+            );
+            if (!shot.first.equals(Buffer.from(reference.data)))
+              throw Error(
+                "Cinderwake preview differs from full scene at " + shot.title,
+              );
+          } else if (!shot.changed)
             shot.changed = !shot.first.equals(shot.canvas.data());
-          context.drawImage(shot.canvas, column * width, 0);
+          context.drawImage(shot.canvas, shot.left, shot.top);
         }
-        gif.addFrame(strip.data(), strip.width, height, {
+        if (i === 0)
+          await writeFile(
+            resolve(output, "cinderwake-flow.png"),
+            board.toBuffer("image/png"),
+          );
+        gif.addFrame(board.data(), board.width, board.height, {
           delay: i % 6 === 5 ? 50 : 40,
         });
       }

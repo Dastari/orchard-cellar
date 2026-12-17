@@ -2,6 +2,11 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.86.6 / Assets 0.27.3 — Cinderwake paving and shoreline
+
+- Lay portable masonry over a continuous basalt field. Fit the rock pattern across loose ground and larger patches, with opaque mortar and transparent outside edges.
+- Connect animated surf around diagonal corners and back both lava outlets with basalt. Separate the inland and sea examples on the clip sheet.
+
 ## Root 0.86.5 / Assets 0.27.2 / Engine 0.31.3 — Animated Cinderwake and Willowharbour freight
 
 - Add timed lava curtains, sea impacts and surf along the shore and offshore rocks. Match the lava lights to the selected animation frame. Run the offline island rehearsal with `--flow` to capture the moving scenes and the matching Studio clip selections.
