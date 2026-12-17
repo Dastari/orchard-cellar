@@ -24,6 +24,7 @@ describe('chest retirement source gate', () => {
       mkdirSync(bindingsRoot, { recursive: true });
       writeFileSync(join(sourceRoot, 'index.ts'), `
         const world_placeable = "generic";
+        const world_chest_archive = "unrelated";
         export const adminChestMigrationStatus = procedure(() => ({
           phase: "drop_ready", legacyChestCount: "0", legacySlotCount: "0",
           legacyDamageCount: "0", mappingCount: "0", activeLegacySessionCount: "0",
@@ -33,8 +34,14 @@ describe('chest retirement source gate', () => {
       writeFileSync(join(bindingsRoot, 'index.ts'), `${REQUIRED_SYMBOLS.join('\n')}\n`);
       for (const file of REQUIRED_FILES) writeFileSync(join(bindingsRoot, file), 'export default {};\n');
 
+      const clientRoot = join(repository, 'packages/client/src', 'nested');
+      mkdirSync(clientRoot, { recursive: true });
+      writeFileSync(join(clientRoot, 'connection.ts'), 'connection.reducers.closeChestPreview();\n');
+      // CI should work without an installed ripgrep, even on a developer machine with rg.
+      writeFileSync(join(repository, 'rg'), '#!/bin/sh\nexit 127\n', { mode: 0o755 });
       const accepted = spawnSync('bash', ['scripts/assert-chest-retirement-source.sh', repository], {
         cwd: new URL('..', import.meta.url), encoding: 'utf8',
+        env: { ...process.env, PATH: `${repository}:${process.env.PATH}` },
       });
       expect(accepted.status, accepted.stderr).toBe(0);
 
@@ -56,8 +63,6 @@ describe('chest retirement source gate', () => {
       expect(nestedSource.stderr).toContain('legacy chest storage');
       rmSync(join(sourceRoot, 'behaviour', 'interactions.ts'));
 
-      const clientRoot = join(repository, 'packages/client/src');
-      mkdirSync(clientRoot, { recursive: true });
       writeFileSync(join(clientRoot, 'connection.ts'),
         'export const close = (connection: any) => connection.reducers.closeChest({});\n');
       const staleClient = spawnSync('bash', ['scripts/assert-chest-retirement-source.sh', repository], {

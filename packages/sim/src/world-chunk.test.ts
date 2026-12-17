@@ -22,6 +22,14 @@ describe('world chunk binary format', () => {
     expect(decoded).toEqual({ ...input, contentHash: expect.stringMatching(/^[a-f0-9]{64}$/u) });
     expect(decodeWorldChunk(bytes, decoded.contentHash)).toEqual(decoded);
   });
+  it('matches portable SHA-256 on the exact view, including an unaligned chunk payload', () => {
+    const bytes = encodeWorldChunk(fixture());
+    const storage = new Uint8Array(bytes.length + 7).fill(255);
+    storage.set(bytes, 3);
+    const payload = storage.subarray(43, 3 + bytes.length);
+    expect(worldChunkHash(payload)).toBe(Array.from(sha256(payload), byte => byte.toString(16).padStart(2, '0')).join(''));
+    expect(bytes.slice(8, 40)).toEqual(sha256(payload));
+  });
   it('canonicalizes object/channel key order without reordering authored lists', () => {
     const a = fixture();
     expect(encodeWorldChunk(a)).toEqual(encodeWorldChunk({ ...a, arrays: { elevation: a.arrays['elevation']!, biome: a.arrays['biome']! } }));
@@ -93,6 +101,9 @@ describe('world chunk binary format', () => {
       delete arrays[name];
       expect(() => encodeWorldChunk({ ...input, arrays }), name).toThrow(/authority/u);
     }
+    const planes = new Uint8Array(cells * 2);
+    planes[planes.length - 1] = 2;
+    expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.ground.terrainPlaneBlocked': planes } })).toThrow(/authority/u);
     expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.water.blocked': new Uint8Array(cells).fill(2) } })).toThrow(/authority/u);
     expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.combatRegion': new Uint8Array(cells).fill(65) } })).toThrow(/authority/u);
     expect(() => encodeWorldChunk({ ...input, arrays: { ...input.arrays, 'authority.ground.elevations': new Uint8Array(cells) } })).toThrow(/authority/u);

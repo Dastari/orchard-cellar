@@ -1,8 +1,9 @@
+import { contentDraftPublisher } from '../content-draft.js';
 import { consumeStudioDefinition } from '../../shell/content-navigation.js';
 import { studioActionBar, studioIconAction, studioLibraryDrawer } from '../../shell/workspace-controls.js';
 import { studioSelectionEditor } from '../../shell/selection-editor.js';
 import { studioDefinitionPreview, studioDefinitionPreviewLifecycle } from '../../shell/definition-preview.js';
-import { studioDefinitionFields } from '../../shell/definition-fields.js';
+import { hasPendingFields, studioDefinitionFields } from '../../shell/definition-fields.js';
 import type { SupportedContentDefinition } from '@orchard/sim';
 import { CanvasTextEditor, ui as kit, type UiElement, type UiTone, type UiTableState } from '@orchard/ui/studio';
 import type { StudioCanvasToolContext, StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
@@ -40,6 +41,7 @@ interface WorldCanvasState {
   kind: WorldTableKind | undefined;
   selectedId: string | null;
   syncedId: string | null;
+  syncedJson: string;
   browserTable?: UiTableState;
   tab: string;
   mutationSequence: number;
@@ -72,7 +74,7 @@ function createState(context: StudioCanvasToolContext): WorldCanvasState {
       createPublishAdapter: () => {
         const adapter = itemsPublishAdapterFromConnection(live);
         if (adapter === null) throw new Error('world_content_publish_unavailable');
-        return adapter;
+        return contentDraftPublisher(context);
       },
     } : {}),
     ...(access === 'write' && (view?.role === 'owner' || view?.role === 'admin')
@@ -95,6 +97,7 @@ function createState(context: StudioCanvasToolContext): WorldCanvasState {
     kind,
     selectedId: model.browser(kind)[0]?.id ?? null,
     syncedId: null,
+    syncedJson: '',
     tab: 'fields',
     mutationSequence: 0,
     batchSummary: '',
@@ -111,11 +114,13 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
   const access = itemsAccessForConnection(context.route.access, live);
   const identity = view?.identity ?? 'anonymous';
   const state = context.controller.toolState(
-    `world-authoring-canvas:${identity}:${access}:${content.contentKey}`,
+    `world-authoring-canvas:${context.controller.session.snapshot().environment}:${identity}:${access}:${content.mode}:${context.route.tool.id}`,
     () => createState(context),
   );
   const head = view === undefined ? null : itemsHeadFromConnection(view);
-  if (head !== null) state.model.receiveHead(head);
+  const pending = state.definition.snapshot().value !== state.syncedJson || hasPendingFields(state.definition)
+    || state.pack.snapshot().value.length > 0;
+  if (head !== null) state.model.receiveHead(head, pending);
   state.model.receiveHistory(view === undefined ? [] : itemsHistoryFromConnection(view));
 
   const snapshot = state.model.snapshot();
@@ -127,11 +132,18 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     state.syncedId = null;
   }
   const selected = state.selectedId === null ? null : state.model.definition(state.selectedId);
-  if (state.syncedId !== selected?.id) {
-    state.definition.setValue(selected === null ? '' : JSON.stringify(selected, null, 2));
+  const json = selected == null ? '' : JSON.stringify(selected, null, 2);
+  if (state.syncedId !== selected?.id || (!pending && state.syncedJson !== json)) {
+    state.definition.setValue(json);
+    state.syncedJson = json;
     state.syncedId = selected?.id ?? null;
   }
 
+  const applyDefinition = () => {
+    const value = state.definition.snapshot().value;
+    state.model.upsert(JSON.parse(value));
+    state.syncedJson = value;
+  };
   const id=(name:string)=>`${context.route.tool.id}-world:${name}`;
   const text=(name:string,value:string)=>kit.text(value,{id:id(name),layout:{width:'grow'}});
   const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,layout:{width:'grow',shrink:0},onPress:()=>{
@@ -148,12 +160,12 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     button('undo','Undo',()=>{state.model.undo();context.invalidate();},!snapshot.canUndo),
     button('redo','Redo',()=>{state.model.redo();context.invalidate();},!snapshot.canRedo),
     button('rebase','Rebase',()=>{
-    try { state.model.rebase(); context.invalidate(); } catch (error) { report(context, 'World rebase blocked', error); }
+    try { if (pending) throw new Error('Apply or clear pending edits before rebasing.'); state.model.rebase(); context.invalidate(); } catch (error) { report(context, 'World rebase blocked', error); }
     },!snapshot.conflict,'primary'),
     button('publish','Publish',()=>{
     state.mutationSequence += 1;
     void state.model.publish(`world.canvas.${state.mutationSequence}`, state.note.snapshot().value)
-      .then(() => context.controller.notifications.push('success', 'World content published', 'Waiting for verified live head.'))
+      .then(() => context.controller.notifications.publishSubmitted('World content'))
       .catch((error: unknown) => report(context, 'World publish failed', error)).finally(context.invalidate);
     },!snapshot.canPublish,'success'),
   ]);
@@ -168,13 +180,14 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     text('editor-title',selected?labelFor(selected):'NO SELECTION'),
     ...(selected?[
       kit.textArea({id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
-      button('apply-json','Apply JSON',()=>{state.model.upsert(JSON.parse(state.definition.snapshot().value));context.invalidate();},access==='read_only','success'),
+      button('apply-json','Apply JSON',()=>{applyDefinition();context.invalidate();},access==='read_only','success'),
       button('delete','Delete definition',()=>{state.model.delete(selected.id);state.syncedId=null;context.invalidate();},access==='read_only','danger'),
     ]:[]),
   ]);
   const packControls:UiElement[]=[kit.textArea({id:id('pack-json'),label:'Pack JSON',editor:state.pack,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
     button('stage-pack','Stage pack',()=>{
       const batches=planBoundedPackImport(state.pack.snapshot().value,50);state.model.replaceWithPack(state.pack.snapshot().value);
+      state.pack.setValue('');
       state.batchSummary=`${batches.length} BATCHES · ≤50 DEFINITIONS`;context.invalidate();
     },access==='read_only','success'),
     button('export-pack','Export pack',()=>{state.pack.setValue(serializeWorldPack(state.model.snapshot().definitions));state.batchSummary='CURRENT DRAFT SERIALIZED';context.invalidate();}),
@@ -223,7 +236,7 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     ...snapshot.validation.warnings.map((issue, index) => ({ id: `world:warning:${index}`, severity: 'warning' as const, message: issue.message })),
   ]);
   const inspector=studioSelectionEditor({id:id('tabs'),label:'World content editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[
-    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:()=>{state.model.upsert(JSON.parse(state.definition.snapshot().value));}})},
+    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
     {id:'editor',label:'JSON',content:editor},
     ...(packMode?[{id:'pack',label:'Pack',content:kit.text('Import or export the content pack in the workspace.',{wrap:true})}]:[]),
     {id:'preview',label:'Changes',content:kit.text('Review draft changes in the workspace.',{wrap:true})},
@@ -232,6 +245,7 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
   const [kindPicker, queryInput, noteInput, undo, redo, rebase, publish] = controls.children;
   const drawer = studioLibraryDrawer([kindPicker!, queryInput!], browser, [
     studioActionBar([studioIconAction(undo!, {lucide:'undo'}), studioIconAction(redo!, {lucide:'redo'}), studioIconAction(rebase!, {lucide:'cloudConnect'})]),
+    ...(snapshot.conflict ? [text('conflict', `Conflict · live revision ${snapshot.headRevision}`)] : []),
     noteInput!, publish!,
   ]);
   return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:state.tab === 'pack' ? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},packControls) : state.tab === 'preview' ? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},preview) : studioDefinitionPreview(context,selected),inspector}};
