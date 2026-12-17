@@ -2,6 +2,10 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.87.1 / Sim 0.37.5 / Tools 0.26.3 — Resident choices and delivery jobs
+
+- Rehearse the Willow Lantern supper with resident decisions, reserved fish, payment on delivery and interruptions. Render the modular wardrobe proof with `npm run sim:wardrobe -- output.png`.
+
 ## Root 0.87.0 / Game 0.59.0 / UI 0.56.0 / Engine 0.32.0 / Assets 0.28.0 — NPC conversations
 
 - Introduce bottom-screen conversations with a speaker portrait and progressively revealed speech. Enter or the reveal button finishes the text before replies become available. Players can navigate with arrow keys, number shortcuts or touch.
