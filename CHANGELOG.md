@@ -13,6 +13,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 ## Root 0.86.3 / Sim 0.37.3 / Tools 0.26.1 — Living World people and places
 
 - Add an offline item supply report and a two-town rehearsal for service shifts and overnight visits to the Willow Lantern.
+- Render Willowharbour’s industry districts and Cinderwake’s summit together on the archived island map. Check each edit’s boundaries, replay the combined map delta and walk both ways to ferry, work and encounter stops. This offline check leaves the released world unchanged.
 
 ## Root 0.86.2 / Game 0.58.2 / Studio 0.21.1 / Engine 0.31.1 / Sim 0.37.2 / World 0.35.1 — Living World Stage 0
 
