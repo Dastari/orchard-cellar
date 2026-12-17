@@ -2,6 +2,7 @@ import { snapRectForContext } from '@orchard/ui';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import {
+  HEARTH_ISLANDS,
   SURVIVAL_CHUNK_TILES,
   TILE_SIZE_PIXELS,
   TERRAIN_SURFACE_FAMILIES,
@@ -481,7 +482,12 @@ function drawEntryStratum(
   scale: number,
 ): void {
   const tileSet = raisedCliffTileSetFor(terrain, entry.tileX, entry.tileY);
-  const cliffAsset = art.terrainAssets[tileSet.assetId] ?? art.cliff;
+  const island = HEARTH_ISLANDS.cinderwake;
+  const cinderwake = tileSet.assetId === 'tile_cf_volcanic_cliff'
+    && entry.tileX >= island.minX && entry.tileX <= island.maxX
+    && entry.tileY >= island.minY && entry.tileY <= island.maxY;
+  const cliffAsset = (cinderwake ? art.terrainAssets.tile_cf_cinder_escarpment : undefined)
+    ?? art.terrainAssets[tileSet.assetId] ?? art.cliff;
   const waterfallFrame = raisedTerrainWaterfallFrameIndex(terrain, entry, stratum);
   const stairCrossing = tileSet.rampBank === null ? null : rampTransitionAtEntry(terrain, entry);
   const stairColumn = stratum === 'cap' && stairCrossing !== null ? raisedTerrainStairColumn(terrain, entry) : null;
