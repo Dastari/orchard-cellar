@@ -17,6 +17,7 @@ import {
 } from "../packages/sim/src/index.js";
 import { liveMapObjectCollisionObstacles } from "../packages/engine/src/live-map-runtime.js";
 import { inUpdatedIsland } from "./apply-native-island-designs.js";
+import { picketMoves } from "./willow-picket-moves.js";
 import { serviceStops } from "./redesign-willowharbour.js";
 
 const equal = (a: unknown, b: unknown) =>
@@ -120,6 +121,19 @@ export function assertIslandScope(
   for (const id of Object.keys(collections.objects ?? {})) {
     const original = old.get(id);
     const added = next.get(id);
+    if (name === "willowharbour" && original && added) {
+      const move = picketMoves.find((m) => m.id === id);
+      if (
+        move &&
+        original.prefabId.startsWith(
+          "hearth-prop-cf-willow-boundary-picket-",
+        ) &&
+        original.tileX === move.from[0] &&
+        original.tileY === move.from[1] &&
+        equal({ ...original, tileX: move.to[0], tileY: move.to[1] }, added)
+      )
+        continue;
+    }
     if (
       original &&
       !added &&
@@ -141,14 +155,28 @@ export function assertIslandScope(
 
 // The fixture is the archived pre-publication candidate. Its revision
 // and registry are unsuitable for preparing a live update.
+function checkTown(base: MapDocumentV3, town: MapDocumentV3) {
+  if (mapDocumentSemanticHash(base) !== "f81aa41d")
+    throw Error("redesign_archive_mismatch");
+  assertIslandScope(base, town, "willowharbour");
+}
+
+export function validateWillowharbourRedesign(
+  base: MapDocumentV3,
+  town: MapDocumentV3,
+) {
+  checkTown(base, town);
+  const refusal = terrainPlacementRefusal(base, town);
+  if (refusal) throw Error("redesign_transition:" + JSON.stringify(refusal));
+  return validateTraversal(base, town, false);
+}
+
 export function validateIslandRedesign(
   base: MapDocumentV3,
   town: MapDocumentV3,
   target: MapDocumentV3,
 ) {
-  if (mapDocumentSemanticHash(base) !== "f81aa41d")
-    throw Error("redesign_archive_mismatch");
-  assertIslandScope(base, town, "willowharbour");
+  checkTown(base, town);
   assertIslandScope(town, target, "cinderwake");
   const refusal = terrainPlacementRefusal(base, target);
   if (refusal) throw Error("redesign_transition:" + JSON.stringify(refusal));

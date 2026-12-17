@@ -358,7 +358,11 @@ export function applyCinderwakeGeology(
 export function geologyPlacements(document: MapDocumentV3) {
   const prefabs = new Map(document.prefabs.map((p) => [p.id, p]));
   return document.objects
-    .filter((o) => o.prefabId.startsWith("summit-geo-"))
+    .filter(
+      (o) =>
+        o.prefabId.startsWith("summit-geo-") ||
+        o.prefabId.startsWith("summit-flow-"),
+    )
     .flatMap((o) =>
       prefabs.get(o.prefabId)!.placements.map((p) => ({
         object: o.id,
@@ -369,6 +373,7 @@ export function geologyPlacements(document: MapDocumentV3) {
         asset: p.assetName,
         layer: p.layer,
         frame: p.visual?.frameIndex,
+        ...(p.visual.kind === "animation" ? { clip: p.visual.name } : {}),
       })),
     );
 }

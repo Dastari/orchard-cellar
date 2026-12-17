@@ -1,3 +1,4 @@
+import { picketMoves } from "./willow-picket-moves.js";
 import { expect, it } from "vitest";
 import {
   createEmptyMapDocument,
@@ -87,4 +88,64 @@ it("rejects an unrecognized baseline before testing movement", () => {
   expect(() => validateIslandRedesign(base, base, base)).toThrow(
     /archive_mismatch/,
   );
+});
+
+it("permits only the six named pickets to move from and to their approved gate tiles", () => {
+  const fence = createMapPrefabDocument({
+    id: "hearth-prop-cf-willow-boundary-picket-2",
+    title: "Fence",
+  });
+  const objects = picketMoves.map(({ id, from: [tileX, tileY] }) => ({
+    ...fixture,
+    id,
+    tileX,
+    tileY,
+    prefabId: fence.id,
+    elevation: 0,
+  }));
+  const before = { ...base, prefabs: [fence], objects };
+  const moved = objects.map((o, i) => ({
+    ...o,
+    tileX: picketMoves[i]!.to[0],
+    tileY: picketMoves[i]!.to[1],
+  }));
+  const after = { ...before, objects: moved };
+  expect(moved.map((o) => [o.tileX, o.tileY])).toEqual([
+    [104, 437],
+    [105, 449],
+    [106, 449],
+    [107, 449],
+    [108, 449],
+    [109, 449],
+  ]);
+  // The original proposal's last five destinations overlap the barn footprint.
+  const barn = moved.map((o, i) =>
+    i === 0 ? o : { ...o, tileX: 114 + i, tileY: 450 },
+  );
+  expect(() =>
+    assertIslandScope(before, { ...after, objects: barn }, "willowharbour"),
+  ).toThrow(/unexpected_object/);
+  expect(() => assertIslandScope(before, after, "willowharbour")).not.toThrow();
+  expect(() => assertIslandScope(before, after, "cinderwake")).toThrow(
+    /unexpected_object/,
+  );
+  for (const change of [{ tileX: 105 }, { enabled: false }, { elevation: 1 }]) {
+    expect(() =>
+      assertIslandScope(
+        before,
+        { ...after, objects: [{ ...moved[0]!, ...change }, ...moved.slice(1)] },
+        "willowharbour",
+      ),
+    ).toThrow(/unexpected_object/);
+  }
+  expect(() => assertIslandScope(after, before, "willowharbour")).toThrow(
+    /unexpected_object/,
+  );
+  expect(() =>
+    assertIslandScope(
+      before,
+      { ...after, objects: moved.slice(1) },
+      "willowharbour",
+    ),
+  ).toThrow(/unexpected_object/);
 });

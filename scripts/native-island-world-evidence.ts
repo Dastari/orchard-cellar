@@ -2,7 +2,13 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createCanvas, Image, ImageData, type Canvas } from "@napi-rs/canvas";
+import {
+  createCanvas,
+  GifEncoder,
+  Image,
+  ImageData,
+  type Canvas,
+} from "@napi-rs/canvas";
 import {
   parseMapDocumentV3,
   bootstrapContentRegistry,
@@ -55,6 +61,7 @@ import {
   applyCinderwakeGeology,
   geologyPlacements,
 } from "./cinderwake-geology.js";
+import { applyCinderwakeFlow } from "./cinderwake-flow.js";
 import { redesignCinderwake } from "./redesign-cinderwake.js";
 import {
   validateIslandRedesign,
@@ -120,6 +127,9 @@ for (const file of await readdir(generated))
       records,
       JSON.parse(await readFile(resolve(generated, file), "utf8")).assets,
     );
+const revision = JSON.parse(
+  await readFile(resolve(generated, "atlas.packs.json"), "utf8"),
+).revision;
 const lookup = (name: string) => {
   const a = records[name];
   if (!a) throw Error(`asset_missing:${name}`);
@@ -136,9 +146,7 @@ const lookup = (name: string) => {
           : a.animations.base!;
   return {
     blocksMovement: a.placement?.blocksMovement ?? false,
-    registryRevision: JSON.parse(
-      readFileSync(resolve(generated, "atlas.packs.json"), "utf8"),
-    ).revision,
+    registryRevision: revision,
     collision: a.collision ?? [],
     assetId: a.assetId,
     anchor: a.anchor,
@@ -152,7 +160,8 @@ const lookup = (name: string) => {
 const base = parseMapDocumentV3(
   await readFile(resolve(output, "live-map.json"), "utf8"),
 );
-const geology = process.argv[3] === "--geology";
+const flow = process.argv[3] === "--flow";
+const geology = flow || process.argv[3] === "--geology";
 const redesign = geology || process.argv[3] === "--redesign";
 let comparison = base;
 if (process.argv[3] && !redesign) throw Error("unknown_island_mode");
@@ -162,6 +171,7 @@ function composeRedesign() {
   if (geology) {
     comparison = summit.document;
     summit.document = applyCinderwakeGeology(summit.document, lookup);
+    if (flow) summit.document = applyCinderwakeFlow(summit.document, lookup);
   }
   return {
     document: summit.document,
@@ -391,70 +401,129 @@ for (const [label, document] of [
         ) + "\n",
       );
     }
-    cache.draw(ctx, art, terrain, cameraX, cameraY, 1, width, height);
-    lighting?.compositeGround(ctx, 1);
-    enqueueRaisedTerrainDepth(
-      queue,
-      ctx,
-      art,
-      terrain,
-      cache,
-      cameraX,
-      cameraY,
-      1,
-      width,
-      height,
-      undefined,
-      lighting
-        ? (x, y, level, face, draw) =>
-            lighting!.drawReceiver(ctx, x, y, level, face, draw)
-        : undefined,
-    );
-    enqueueMapObjects(document, {
-      context: ctx,
-      cameraX,
-      cameraY,
-      scale: 1,
-      timeMs: 0,
-      visible: (x, y) =>
-        x >= cameraX - 96 &&
-        x <= cameraX + width + 96 &&
-        y >= cameraY - 96 &&
-        y <= cameraY + height + 96,
-      enqueue: (x, y, item) => {
-        const projection = terrainProjectedDepthAtFoot(terrain, x, y),
-          elevation = terrainProjectedElevationAtFoot(terrain, x, y);
-        queue.push({
-          ...item,
-          footY: item.footY - projection,
-          depthOffset:
-            item.depthOffset ?? terrainProjectedSortOffset(elevation),
-          elevationLayer:
-            item.elevationLayer ?? Math.ceil(Math.max(0, elevation - 0.001)),
-          draw: () => {
-            ctx.save();
-            ctx.translate(0, -projection);
-            if (lighting)
-              lighting.drawReceiver(
-                ctx,
-                x,
-                y,
-                terrainElevationAtWorldFoot(terrain, x, y),
-                item.depthPhase === "surface" ? "flat" : "south",
-                item.draw,
-              );
-            else item.draw();
-            ctx.restore();
-          },
-        });
-      },
-    });
-    for (const item of sortWorldDepthItems(queue)) item.draw();
+    function frame(
+      canvas: Canvas,
+      cameraX: number,
+      cameraY: number,
+      timeMs: number,
+      records: typeof document,
+    ) {
+      const { width, height } = canvas;
+      const ctx = canvas.getContext(
+        "2d",
+      ) as unknown as CanvasRenderingContext2D;
+      ctx.imageSmoothingEnabled = false;
+      queue.length = 0;
+      cache.draw(ctx, art, terrain, cameraX, cameraY, 1, width, height);
+      lighting?.compositeGround(ctx, 1);
+      enqueueRaisedTerrainDepth(
+        queue,
+        ctx,
+        art,
+        terrain,
+        cache,
+        cameraX,
+        cameraY,
+        1,
+        width,
+        height,
+        undefined,
+        lighting
+          ? (x, y, level, face, draw) =>
+              lighting!.drawReceiver(ctx, x, y, level, face, draw)
+          : undefined,
+      );
+      enqueueMapObjects(records, {
+        connectionDocument: document,
+        context: ctx,
+        cameraX,
+        cameraY,
+        scale: 1,
+        timeMs,
+        visible: (x, y) =>
+          x >= cameraX - 96 &&
+          x <= cameraX + width + 96 &&
+          y >= cameraY - 96 &&
+          y <= cameraY + height + 96,
+        enqueue: (x, y, item) => {
+          const projection = terrainProjectedDepthAtFoot(terrain, x, y),
+            elevation = terrainProjectedElevationAtFoot(terrain, x, y);
+          queue.push({
+            ...item,
+            footY: item.footY - projection,
+            depthOffset:
+              item.depthOffset ?? terrainProjectedSortOffset(elevation),
+            elevationLayer:
+              item.elevationLayer ?? Math.ceil(Math.max(0, elevation - 0.001)),
+            draw: () => {
+              ctx.save();
+              ctx.translate(0, -projection);
+              if (lighting)
+                lighting.drawReceiver(
+                  ctx,
+                  x,
+                  y,
+                  terrainElevationAtWorldFoot(terrain, x, y),
+                  item.depthPhase === "surface" ? "flat" : "south",
+                  item.draw,
+                );
+              else item.draw();
+              ctx.restore();
+            },
+          });
+        },
+      });
+      for (const item of sortWorldDepthItems(queue)) item.draw();
+    }
+    frame(canvas, cameraX, cameraY, 0, document);
     await writeFile(
       resolve(output, `${name}-${label}.png`),
       canvas.toBuffer("image/png"),
     );
     console.log(`${name} ${label}: ${queue.length} depth entries`);
+    if (flow && label === "after" && name === "cinderwake") {
+      // Sample the real scene at 24 Hz for the common four-second loop of
+      // the 8 fps falls and 6 fps surf. Keep the original placement order.
+      const width = 208,
+        height = 144;
+      const shots = (
+        [
+          [697, 186],
+          [704, 224],
+          [733, 226],
+        ] as const
+      ).map(([x, y]) => ({
+        x: x * 16 + 8 - width / 2,
+        y: y * 16 - height / 2,
+        canvas: createCanvas(width, height),
+        records: {
+          ...document,
+          objects: document.objects.filter(
+            (o) => Math.abs(o.tileX - x) <= 18 && Math.abs(o.tileY - y) <= 18,
+          ),
+        },
+        first: Buffer.alloc(0),
+        changed: false,
+      }));
+      const strip = createCanvas(width * shots.length, height),
+        context = strip.getContext("2d");
+      const gif = new GifEncoder(strip.width, height, { repeat: 0 });
+      for (let i = 0; i < 96; i++) {
+        for (const [column, shot] of shots.entries()) {
+          frame(shot.canvas, shot.x, shot.y, (i * 1000) / 24, shot.records);
+          if (i === 0) shot.first = Buffer.from(shot.canvas.data());
+          else if (!shot.changed)
+            shot.changed = !shot.first.equals(shot.canvas.data());
+          context.drawImage(shot.canvas, column * width, 0);
+        }
+        gif.addFrame(strip.data(), strip.width, height, {
+          delay: i % 6 === 5 ? 50 : 40,
+        });
+      }
+      if (shots.some((shot) => !shot.changed))
+        throw Error("static_cinderwake_flow_sample");
+      await writeFile(resolve(output, "cinderwake-flow.gif"), gif.finish());
+    }
     setGroundLightSource(ctx);
     lighting?.frames.reset();
     lightmap?.reset();
