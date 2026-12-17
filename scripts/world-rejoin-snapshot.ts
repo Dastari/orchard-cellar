@@ -75,9 +75,8 @@ export interface RejoinTableCoverage {
   readonly identityScoped: boolean;
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
-  /** Views that appeared with the container-cell tables (Uncapped Storage step 4). A snapshot captured before them
-   * may lack them; parity then compares the derived custody (`derived:*`) against the legacy views instead. */
-  readonly introducedWith?: 'container_cells';
+  /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
+  readonly introducedWith?: 'container_cells' | 'ship_holds';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -110,6 +109,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownPlayerContainerCells', categories: ['inventory', 'equipment', 'containers'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'container_cells' },
   { accessor: 'ownInventoryCursor', categories: ['inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownInventoryOverflow', categories: ['inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownShipHolds', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'caller_view', introducedWith: 'ship_holds' },
   { accessor: 'ownHearthStashSlots', categories: ['containers', 'inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownEquipmentPreferences', categories: ['equipment'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownOutdoorRewards', categories: ['inventory', 'progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -315,7 +315,7 @@ export function parseWorldRejoinSnapshot(value: unknown): WorldRejoinSnapshot {
     labels.add(identity['label']);
     identityValues.add(identity['identity']);
     const snapshotTables = identity['tables'] as Record<string, unknown>;
-    // A snapshot captured before the container-cell views may lack exactly those; parity derives custody instead.
+    // Only saved snapshots may predate the container-cell or ship-hold views.
     assertRejoinTableCoverage(new Set(Object.keys(snapshotTables)), { allowIntroduced: true });
     for (const coverage of REQUIRED_REJOIN_TABLES) {
       const rows = snapshotTables[coverage.accessor];
@@ -393,17 +393,25 @@ export function compareWorldRejoinSnapshots(
   if (JSON.stringify(beforeLabels) !== JSON.stringify(afterLabels)) {
     throw new Error('credential_labels_changed');
   }
+  const emptyHoldUpgrades = new Set<string>();
   for (const expected of before.identities) {
     const actual = after.identities.find(({ label }) => label === expected.label)!;
     if (actual.identity !== expected.identity) throw new Error(`identity_drift:${expected.label}`);
+    // Reconnecting aboard a legacy boat can create an empty hold. A new loaded hold must still fail parity.
+    if (expected.tables['ownShipHolds'] === undefined && actual.tables['ownShipHolds']?.every(row => {
+      const cells = field(row, 'cells');
+      return Array.isArray(cells) && cells.length === 0;
+    })) emptyHoldUpgrades.add(expected.label);
   }
   // Views introduced with the container cells are compared raw only when both snapshots have them; the derived
   // custody tables always compare, so a capture before the move and one after it still prove every item kept.
-  const introduced = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
-    introducedWith === undefined ? [] : [accessor])));
-  const comparable = (table: string, label: string): boolean => !introduced.has(table)
-    || [before, after].every((snapshot) => snapshot.identities.find((identity) => identity.label === label)
-      ?.tables[table] !== undefined);
+  const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
+    introducedWith === 'container_cells' ? [accessor] : [])));
+  function comparable(table: string, label: string): boolean {
+    if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);
+    return !cellViews.has(table) || [before, after].every((snapshot) =>
+      snapshot.identities.find(row => row.label === label)?.tables[table] !== undefined);
+  }
   function parity(snapshot: WorldRejoinSnapshot): DurableWorldSnapshot {
     return {
       formatVersion: DURABLE_WORLD_SNAPSHOT_VERSION,

@@ -54,11 +54,18 @@ function fixture(modern = false, digestRows?: readonly unknown[]) {
   return { queries, connection, fetcher };
 }
 
-it('captures all 44 continuity surfaces from old public SQL while preserving the 43 SDK identity queries', async () => {
+it('captures the legacy public map through SQL and all remaining continuity views through the SDK', async () => {
   const world = fixture();
+  expect(REQUIRED_REJOIN_TABLES).toHaveLength(45);
+  const cells = [{ index: 7, itemKind: 'wood', quantity: 3, durability: 0, lit: false }];
+  world.connection.db['ownShipHolds'] = { iter: () => [{ id: 8n, boatId: 101n, owner: actor, capacity: 8, cells }] };
   const snapshot = await captureAll([{ label: 'owner', token: 'local-fixture' }]);
-  expect(Object.keys(snapshot.identities[0]!.tables)).toHaveLength(44);
-  expect(world.queries[0]).toHaveLength(43);
+  expect(snapshot.identities[0]!.tables['ownShipHolds']).toEqual([{
+    id: { $bigint: '8' }, boatId: { $bigint: '101' }, owner: { $identity: actor.toHexString() }, capacity: 8, cells,
+  }]);
+  expect(Object.keys(snapshot.identities[0]!.tables)).toHaveLength(REQUIRED_REJOIN_TABLES.length);
+  expect(world.queries[0]).toHaveLength(REQUIRED_REJOIN_TABLES.length - 1);
+  expect(world.queries[0]).toContain(tables.ownShipHolds);
   expect(world.queries[0]).not.toContain(tables.liveMapHead);
   const sql = world.queries[0]!.map(query => (query as { toSql(): string }).toSql());
   for (const name of ['player_public', 'player_appearance', 'player_position', 'world_placeable']) {
@@ -76,7 +83,9 @@ it('captures new public digest through SDK only and compares every old byte and 
   const digest = old.identities[0]!.tables['liveMapDocument'];
   const current = fixture(true, digest);
   const next = await captureAll([{ label: 'owner', token: 'local-fixture' }]);
-  expect(current.queries[0]).toHaveLength(44); expect(current.queries[0]).toContain(tables.liveMapHead);
+  expect(current.queries[0]).toHaveLength(REQUIRED_REJOIN_TABLES.length);
+  expect(current.queries[0]).toContain(tables.liveMapHead);
+  expect(current.queries[0]).toContain(tables.ownShipHolds);
   expect(current.fetcher).toHaveBeenCalledOnce();
   expect(compareWorldRejoinSnapshots(old, next)).toEqual([]);
   for (const field of ['documentHash', 'clientMutationId', 'contentHash', 'assetRegistryRevision']) {
