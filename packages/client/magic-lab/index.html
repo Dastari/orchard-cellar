@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orchard &amp; Cellar · Spell workshop</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #10141e;
+        color: #eee5d3;
+        font: 15px system-ui;
+        accent-color: #ffbb72;
+      }
+      main {
+        width: min(1140px, 94%);
+        margin: 5vh auto;
+      }
+      h1,
+      h2 {
+        font: normal 38px Georgia;
+        margin: 8px 0 24px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 0 0 16px;
+      }
+      small,
+      output {
+        font: 12px monospace;
+        color: #ffc583;
+        letter-spacing: 1px;
+      }
+      article {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 270px;
+        gap: 18px;
+      }
+      section,
+      aside {
+        background: #1b2030;
+        border: 1px solid #34384a;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      aside {
+        padding: 22px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        image-rendering: pixelated;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      nav,
+      footer {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 14px;
+        flex-wrap: wrap;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        background: #2a3042;
+        border: 1px solid #454b5d;
+        border-radius: 6px;
+        padding: 9px 13px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: #ffe0ad;
+      }
+      button[aria-pressed='true'],
+      #cast {
+        background: #ffc37b;
+        color: #261b1b;
+      }
+      #stats {
+        margin-left: auto;
+        color: #96e3da;
+        font: 14px monospace;
+      }
+      label {
+        display: block;
+        margin: 18px 0;
+        color: #cfd1de;
+      }
+      input,
+      select {
+        display: block;
+        width: 100%;
+        margin: 9px 0;
+      }
+      output {
+        float: right;
+      }
+      p {
+        color: #b2bacd;
+        line-height: 1.6;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid #393d50;
+        margin: 20px 0;
+      }
+      #cast {
+        width: 100%;
+        font-weight: 600;
+      }
+      #result {
+        padding: 0 16px 15px;
+        color: #f6cf96;
+      }
+      @media (max-width: 850px) {
+        article {
+          grid-template-columns: 1fr;
+        }
+        #stats {
+          margin-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>ORCHARD &amp; CELLAR　 /　 FIELD STUDIES</small>
+      <h1>Spell workshop</h1>
+      <article>
+        <section>
+          <nav>
+            <button id="fire">1　Firebolt</button><button id="rain">2　Summon Rain</button
+            ><button id="wisp">3　Wisp Light</button><span id="stats"></span>
+          </nav>
+          <canvas
+            tabindex="0"
+            width="352"
+            height="192"
+            aria-label="Practice clearing with target and garden"
+          ></canvas>
+          <footer>
+            <button id="pause">Pause</button><button id="step">+1 tick</button
+            ><button id="reset">Reset field</button><span id="clock"></span>
+          </footer>
+          <div id="result" role="status"></div>
+        </section>
+        <aside>
+          <h2>Effect designer</h2>
+          <label
+            >Colour ramp<select id="palette">
+              <option value="fire">Cinder</option>
+              <option value="rain">Storm</option>
+              <option value="wisp">Moonstone</option>
+            </select></label
+          >
+          <label
+            >Particle limit<output></output><input type="range" id="budget" min="0" max="180"
+          /></label>
+          <label>Spread %<output></output><input type="range" id="spread" min="10" max="180" /></label>
+          <label>Glow %<output></output><input type="range" id="glow" min="0" max="100" /></label>
+          <button id="restore">Defaults</button> <button id="save">Save JSON</button>
+          <hr />
+          <button id="cast">Cast</button>
+          <p id="hint"></p>
+        </aside>
+      </article>
+      <p>
+        Click the field to aim and cast. Move with WASD or arrow keys. Escape cancels a charge. Space
+        casts at the practice target. Pause and step to inspect a frame.
+      </p>
+      <script type="module" src="./main.ts"></script>
+    </main>
+  </body>
+</html>
