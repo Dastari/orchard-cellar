@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMapEdit, createEmptyMapDocument, SURVIVAL_BIOMES, type MapCellPatch, type MapDocumentV2, type MapEditCommand } from '@orchard/sim';
-import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, sliceWorldChunkChannel, type ChunkArray, type WorldChunk, type WorldChunkManifest, type WorldChunkRecord } from '@orchard/sim/world-chunk';
+import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, sliceWorldChunkChannel, WORLD_CHUNK_STRIDE, type ChunkArray, type WorldChunk, type WorldChunkManifest, type WorldChunkRecord } from '@orchard/sim/world-chunk';
 import {
   buildChunkTerrainWindow, CHUNK_WINDOW_MARGIN_TILES, chunkWindowForView, chunkWindowPinBounds, chunkWindowTileBounds,
   chunkWindowReuseSource, chunkWindowTileReuse, ChunkTerrainWindowTracker, type ChunkTerrainWindow, type ChunkWindowStore,
@@ -95,6 +95,17 @@ function source(manifest: WorldChunkManifest, chunks: ReadonlyMap<string, WorldC
 describe('chunk render window (static world S4c)', () => {
   const legacy = authoredMap();
   const { manifest, chunks } = chunked(legacy);
+
+  it('expands the surface palette across chunk seams and fills missing chunks with entry zero', () => {
+    const metadata = { ...manifest.metadata, surfacePalette: ['grass', 'sand', 'water'],
+      channels: { ...manifest.metadata['channels'] as object, authoredSurfaces: { type: 'u8', planes: 1 } } };
+    const store = source({ ...manifest, metadata }, new Map([...chunks].map(([key, chunk]) => [key, {
+      ...chunk, arrays: { ...chunk.arrays, authoredSurfaces: new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(chunk.cx) },
+    }])), new Set(['3:1']));
+    const { terrain } = buildChunkTerrainWindow(store, { cx: 1, cy: 1, columns: 3, rows: 1 });
+    const row = [...new Array(64).fill('sand'), ...new Array(64).fill('water'), ...new Array(64).fill('grass')];
+    expect(terrain.authoredSurfaces).toEqual(Array.from({ length: 64 }, () => row).flat());
+  });
 
   it('chooses a 5 x 5 window around the view, clamped to the map, with hysteresis and a capped pin', () => {
     const rect = chunkWindowForView({ minX: 200, minY: 200, maxX: 240, maxY: 222 }, 384, 384);

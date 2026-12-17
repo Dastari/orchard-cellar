@@ -1,4 +1,4 @@
-import { sha256 } from '@noble/hashes/sha2.js';
+import { sha256 as portableSha256 } from '@noble/hashes/sha2.js';
 import { RULE_MEDIA, type RuleMedium } from './rule-catalogue.js';
 
 /** Offline/materialized world format. No generator or engine dependency. */
@@ -188,6 +188,14 @@ const MAX_BYTES = 32 * 1024 * 1024;
 const CELL_COUNT = WORLD_CHUNK_STRIDE ** 2;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
+// Keep the codec synchronous and importable in browsers and the world runtime.
+// Node's one-shot digest avoids a JS compression pass over every chunk byte.
+type NativeHash = (algorithm: 'sha256', bytes: Uint8Array, encoding: 'buffer') => Uint8Array;
+const runtime = globalThis as { process?: { getBuiltinModule?: (id: string) => { hash?: NativeHash } | undefined } };
+const nativeHash = runtime.process?.getBuiltinModule?.('node:crypto')?.hash;
+function sha256(bytes: Uint8Array): Uint8Array {
+  return nativeHash === undefined ? portableSha256(bytes) : nativeHash('sha256', bytes, 'buffer');
+}
 function hexDigest(digest: Uint8Array): string {
   return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -267,12 +275,17 @@ function checkRecords(records: readonly unknown[], cx: number, cy: number): void
       || Math.floor(record['tileY'] / WORLD_CHUNK_SIZE) !== cy) throw new TypeError('Invalid chunk record anchor');
   }
 }
+// Scan the channel directly to avoid a callback per cell on every decode.
+function exceedsLimit(array: ChunkArray, limit: number): boolean {
+  for (let i = 0; i < array.length; i++) if (array[i]! > limit) return true;
+  return false;
+}
 function checkMedium(schema: unknown, arrays: Readonly<Record<string, ChunkArray>>): void {
   const medium = arrays['medium'], solid = arrays['solidBlocked'];
   if (schema === undefined && medium === undefined && solid === undefined) return;
   if (schema !== WORLD_CHUNK_MEDIUM_SCHEMA || !(medium instanceof Uint8Array) || !(solid instanceof Uint8Array)
     || medium.length !== CELL_COUNT || solid.length !== CELL_COUNT
-    || medium.some(value => value >= WORLD_CHUNK_MEDIA.length) || solid.some(value => value > 1)) throw new TypeError('Invalid medium channels');
+    || exceedsLimit(medium, WORLD_CHUNK_MEDIA.length - 1) || exceedsLimit(solid, 1)) throw new TypeError('Invalid medium channels');
 }
 function tile(value: unknown): boolean {
   return object(value) && validInteger(value['tileX']) && validInteger(value['tileY']);
@@ -322,7 +335,7 @@ function checkAuthority(schema: unknown, arrays: Readonly<Record<string, ChunkAr
     if (array === undefined || (type === 'i16') !== (array instanceof Int16Array)
       || (planar ? array.length % CELL_COUNT !== 0 : array.length !== CELL_COUNT)) throw new TypeError(`Invalid authority channel ${name}`);
     const limit = name === 'authority.combatRegion' ? WORLD_CHUNK_AUTHORITY_MAX_COMBAT_REGIONS : type === 'u8' ? 1 : Infinity;
-    if (array.some(value => value > limit)) throw new TypeError(`Invalid authority channel ${name}`);
+    if (limit !== Infinity && exceedsLimit(array, limit)) throw new TypeError(`Invalid authority channel ${name}`);
   }
   for (const record of recordKinds) {
     if (!authorityRecordValid(record)) throw new TypeError(`Invalid authority record ${record.kind}`);
@@ -470,7 +483,9 @@ function compactObstacles(records: readonly WorldChunkRecord[]): { records: Worl
   return { records: kept, obstacleTable: { schema: WORLD_CHUNK_OBSTACLE_TABLE_SCHEMA, boxes, ...(sources.length === 0 ? {} : { sources }), lists } };
 }
 function tableIntegers(value: unknown, width: number): value is number[] {
-  return Array.isArray(value) && value.length % width === 0 && value.every(validInteger);
+  if (!Array.isArray(value) || value.length % width !== 0) return false;
+  for (let i = 0; i < value.length; i++) if (!validInteger(value[i])) return false;
+  return true;
 }
 /** Rebuilds the records a table replaced, in place, exactly as JSON.parse would
  * return them (sorted keys). Fails closed on any malformed or out-of-range entry.
@@ -487,7 +502,9 @@ function expandObstacles(records: readonly WorldChunkRecord[], table: unknown, c
   for (const list of table['lists'] as unknown[]) {
     const shape = object(list) && typeof list['kind'] === 'string' ? tableShape(list['kind']) : undefined;
     if (shape === undefined || !Array.isArray((list as Record<string, unknown>)['rows'])) throw new TypeError('Invalid obstacle table list');
-    declared += ((list as Record<string, unknown[]>)['rows']!.length) / SHAPE_WIDTH[shape];
+    const length = (list as Record<string, unknown[]>)['rows']!.length;
+    if (length % SHAPE_WIDTH[shape] !== 0) throw new TypeError('Invalid obstacle table list');
+    declared += length / SHAPE_WIDTH[shape];
   }
   if (declared > WORLD_CHUNK_OBSTACLE_TABLE_MAX_ROWS || table['boxes'].length / 4 > WORLD_CHUNK_OBSTACLE_TABLE_MAX_ROWS) throw new TypeError('Obstacle table too large');
   const rawBoxes = table['boxes'], sources: readonly string[] = (table['sources'] as string[] | undefined) ?? [];
@@ -500,16 +517,16 @@ function expandObstacles(records: readonly WorldChunkRecord[], table: unknown, c
     boxes.push({ left, top, right: left + width, bottom: top + height });
   }
   const kinds = new Set(records.map(record => record.kind));
-  const result: WorldChunkRecord[] = [];
-  let kept = 0;
+  const result = new Array<WorldChunkRecord>(records.length + declared);
+  let kept = 0, written = 0;
   for (const list of table['lists'] as unknown[]) {
     const shape = object(list) && typeof list['kind'] === 'string' ? tableShape(list['kind']) : undefined;
-    if (!object(list) || shape === undefined || kinds.has(list['kind'] as string) || !validInteger(list['at']) || list['at'] < result.length
-      || list['at'] - result.length > records.length - kept || !tableIntegers(list['rows'], SHAPE_WIDTH[shape]) || list['rows'].length === 0
+    if (!object(list) || shape === undefined || kinds.has(list['kind'] as string) || !validInteger(list['at']) || list['at'] < written
+      || list['at'] - written > records.length - kept || !tableIntegers(list['rows'], SHAPE_WIDTH[shape]) || list['rows'].length === 0
       || (list['anchors'] !== undefined && !tableIntegers(list['anchors'], 3))) throw new TypeError('Invalid obstacle table list');
     const kind = list['kind'] as string;
     kinds.add(kind); // a kind appears once, and never also as JSON records
-    while (result.length < list['at']) result.push(records[kept++]!);
+    while (written < list['at']) result[written++] = records[kept++]!;
     const rows = list['rows'], anchors = (list['anchors'] as number[] | undefined) ?? [], width = SHAPE_WIDTH[shape];
     let ordinal = 0, boxAt = 0, offset = 0, source = 0, anchor = 0;
     for (let row = 0; row * width < rows.length; row++) {
@@ -535,11 +552,11 @@ function expandObstacles(records: readonly WorldChunkRecord[], table: unknown, c
         if (medium !== 0 && medium !== 1) throw new TypeError('Invalid obstacle table row');
         value = { bottom: item.bottom, left: item.left, medium: medium === 0 ? 'ground' : 'water', right: item.right, top: item.top };
       } else value = { bottom: item.bottom, left: item.left, right: item.right, top: item.top };
-      result.push({ kind, ordinal, tileX, tileY, value });
+      result[written++] = { kind, ordinal, tileX, tileY, value };
     }
     if (anchor !== anchors.length) throw new TypeError('Invalid obstacle table anchor');
   }
-  while (kept < records.length) result.push(records[kept++]!);
+  while (kept < records.length) result[written++] = records[kept++]!;
   return result;
 }
 /** Hash covers coordinates, schema, metadata and every channel byte. LE is explicit. */
