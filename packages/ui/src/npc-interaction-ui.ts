@@ -241,6 +241,9 @@ export class NpcInteractionUi {
         if (key !== this.viewKey) {
             this.retireView();
             this.viewKey = key;
+            this.host.setStyle(key === 'dialogue'
+                ? { direction: 'column', justify: 'end', padding: { bottom: 6 } }
+                : { direction: 'row', justify: 'center', padding: 0 });
             if (panelModel) {
                 this.panel = uiMerchantPanel({ model: panelModel, select: id => this.selectPanel(id), confirm: event => this.confirmPanel(event), back: () => this.back(), close: () => this.back(true), page: delta => { this.sealPage = Math.max(0, Math.min(Math.ceil(this.sealFlow.offers.length / 6) - 1, this.sealPage + delta)); this.refresh(); } });
                 this.host.append(this.panel);
@@ -253,7 +256,7 @@ export class NpcInteractionUi {
                 this.host.append(this.merchant);
             }
             else {
-                this.dialogue = uiDialogue({ model: this.dialogueModel(), choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
+                this.dialogue = uiDialogue({ typewriter: true, model: this.dialogueModel(), choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
                 this.host.append(this.dialogue);
             }
         }
@@ -261,9 +264,11 @@ export class NpcInteractionUi {
         this.merchant?.updateMerchant(this.merchantModel());
         if (panelModel)
             this.panel?.updatePanel(panelModel);
-        // Windows fit their content, centred and capped by the viewport.
+        // Keep the conversation low so the world remains visible above the speaker.
         (this.panel ?? this.merchant ?? this.dialogue)?.setStyle({ maxWidth: uiFixed(Math.max(0, model.width - 8)), maxHeight: uiFixed(Math.max(0, model.height - 8)), visible: true });
         this.root.arrange();
+        if (this.dialogue && !this.root.focus.current)
+            this.focus();
         if (focus && (!this.root.focus.current || this.root.focus.current === this.host)) {
             const target = this.root.entries().find(entry => entry.element.id === focus)?.element;
             this.root.focus.set(target ?? this.host, 'keyboard');
@@ -355,6 +360,29 @@ export class NpcInteractionUi {
         if (event.key === 'Escape') {
             this.back();
             return true;
+        }
+        if (this.dialogue && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+            const replies = this.root.entries().filter(entry => entry.element.id.startsWith('dialogue:'));
+            if (replies.length) {
+                const index = replies.findIndex(entry => entry.element === this.root.focus.current);
+                const next = event.key === 'ArrowDown' ? index + 1 : (index < 0 ? replies.length : index) - 1;
+                this.root.focus.set(replies[(next + replies.length) % replies.length]!.element, 'keyboard');
+                return true;
+            }
+        }
+        if (this.dialogue && (event.key === 'Enter' || event.key === ' ')) {
+            if (this.dialogue.finishSpeech()) {
+                this.root.arrange();
+                this.focus();
+                return true;
+            }
+            if (this.root.focus.current === this.host) {
+                if (this.dialogue.handleDialogueKey(event.key)) return true;
+                const first = this.root.entries().find(entry => entry.element.id.startsWith('dialogue:'));
+                if (first) this.root.focus.set(first.element, 'keyboard');
+                return true;
+            }
+            return false;
         }
         if (event.key === 'Enter' && this.root.focus.current?.kind === 'button')
             return false;

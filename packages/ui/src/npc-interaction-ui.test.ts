@@ -109,9 +109,47 @@ describe('production retained merchant', () => {
     it('resets local state on connection/NPC/node scope and consumes a retired gesture tail', () => { const { ui, model } = fixture(); const element = node(ui, 'merchant.plus:axe'); ui.root.focus.set(element, 'keyboard'); ui.root.arrange(); const point = { x: element.rect.x + 2, y: element.rect.y + 2 }; ui.root.pointer({ type: 'down', point, pointerId: 1, button: 0 }); ui.update({ ...model, interactionSessionKey: 'player:2:true' }); ui.root.pointer({ type: 'up', point, pointerId: 1, button: 0 }); expect(ui.shopState.lines).toEqual([]); press(ui, 'merchant.plus:axe'); ui.update({ ...model, npcId: 3n }); expect(ui.shopState.lines).toEqual([]); });
 });
 describe('production retained dialogue', () => {
+    it('types across snapshots and consumes the first Enter without choosing a reply', () => {
+        const clock = vi.spyOn(performance, 'now').mockReturnValue(100);
+        try {
+            const { ui, model, callbacks } = fixture({ dialogueId: 'willow_innkeeper', nodeId: 'window' });
+            const line = node(ui, 'dialogue.speech');
+            expect(line.props['visibleGlyphs']).toBe(1);
+            const bounds = { ...line.rect };
+            clock.mockReturnValue(380);
+            ui.update({ ...model, balanceBronze: 42n });
+            expect(line.props['visibleGlyphs']).toBe(11);
+            expect(line.rect).toEqual(bounds);
+            ui.root.key({ key: '1' });
+            ui.root.key({ key: 'Enter' });
+            expect(line.props['visibleGlyphs']).toBeUndefined();
+            ui.root.key({ key: 'Enter', repeat: true });
+            expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+            ui.root.key({ key: 'ArrowDown' });
+            ui.root.key({ key: 'Enter' });
+            expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('open');
+            ui.update({ ...model, nodeId: 'open_window' });
+            expect(node(ui, 'dialogue.speech').props['visibleGlyphs']).toBe(1);
+            clock.mockReturnValue(10000);
+            ui.update({ ...model, nodeId: 'open_window' });
+            expect(node(ui, 'dialogue.speech').props['visibleGlyphs']).toBeUndefined();
+            ui.root.key({ key: 'Enter' });
+            expect(callbacks.chooseDialogueOption).toHaveBeenLastCalledWith('continue');
+        } finally { clock.mockRestore(); }
+    });
+    it('supports touch reveal, explicit replies, and cancelling before a line finishes', () => {
+        const { ui, model, callbacks } = fixture({ dialogueId: 'willow_innkeeper', nodeId: 'greeting' });
+        tap(ui, 'dialogue.reveal', 'touch');
+        expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+        tap(ui, 'dialogue:guest', 'touch');
+        expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('guest');
+        ui.update({ ...model, nodeId: 'window' });
+        ui.root.key({ key: 'Escape' });
+        expect(callbacks.closeDialogue).toHaveBeenCalledOnce();
+    });
     it('uses the exact live authored frame and rejects missing live nodes', () => { const source = registry.frames.get('frame:shop')!; const contentRegistry = buildContentRegistry([...bootstrapContentRows(), { id: 'frame:moon', kind: 'frame', json: { ...source, id: 'frame:moon', title: 'Moon goods' } }, { id: 'dialogue:moon', kind: 'dialogue', json: { id: 'dialogue:moon', kind: 'dialogue', schemaVersion: 1, initialNodeId: 'market', shop: 'shop:general_tools', nodes: [{ id: 'market', speaker: 'Moon', body: 'Welcome', mode: 'shop', frameId: 'frame:moon', choices: [] }] } }]).registry; const { ui, model } = fixture({ contentRegistry, dialogueId: 'moon', nodeId: 'market' }); expect(npcInteractionFrame(model)?.id).toBe('frame:moon'); expect(ui.shopOpen).toBe(true); expect(ui.root.entries().some(entry => entry.element.label === 'MOON GOODS')).toBe(true); ui.update({ ...model, nodeId: 'missing' }); expect(ui.root.entries().some(entry => entry.element.id === 'game.merchant')).toBe(false); });
-    it('keeps dialogue buttons through ordinary snapshots and dispatches one current choice', () => { const { ui, model, callbacks } = fixture({ nodeId: 'greeting' }); const choices = dialogueNode(dialogueDefinition('tool_merchant')!, 'greeting')!.choices.filter(choice => dialogueChoiceIsAvailable(choice, [], registry)); expect(choices.length).toBeGreaterThan(0); const id = `dialogue:${choices[0]!.id}`, button = node(ui, id); ui.update({ ...model, balanceBronze: 3n }); expect(node(ui, id)).toBe(button); tap(ui, id, 'touch'); expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith(choices[0]!.id); ui.focus(); ui.root.key({ key: '1' }); expect(callbacks.chooseDialogueOption).toHaveBeenCalledTimes(2); ui.root.key({ key: 'Escape' }); expect(callbacks.closeDialogue).toHaveBeenCalledOnce(); });
-    it('drops changed quest choices and cancels their old pointer capture', () => { const { ui, model, callbacks } = fixture({ nodeId: 'greeting' }); const button = ui.root.entries().find(entry => entry.element.id.startsWith('dialogue:'))!.element; ui.root.focus.set(button, 'keyboard'); ui.root.arrange(); const point = { x: button.rect.x + 5, y: button.rect.y + 5 }; ui.root.pointer({ type: 'down', point, pointerId: 1, button: 0 }); ui.update({ ...model, nodeId: 'shop' }); ui.root.pointer({ type: 'up', point, pointerId: 1, button: 0 }); expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled(); expect(ui.shopState.lines).toEqual([]); });
+    it('keeps dialogue buttons through ordinary snapshots and dispatches one current choice', () => { const { ui, model, callbacks } = fixture({ nodeId: 'greeting' }); ui.root.key({ key: 'Enter' }); const choices = dialogueNode(dialogueDefinition('tool_merchant')!, 'greeting')!.choices.filter(choice => dialogueChoiceIsAvailable(choice, [], registry)); expect(choices.length).toBeGreaterThan(0); const id = `dialogue:${choices[0]!.id}`, button = node(ui, id); ui.update({ ...model, balanceBronze: 3n }); expect(node(ui, id)).toBe(button); tap(ui, id, 'touch'); expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith(choices[0]!.id); ui.focus(); ui.root.key({ key: '1' }); expect(callbacks.chooseDialogueOption).toHaveBeenCalledTimes(2); ui.root.key({ key: 'Escape' }); expect(callbacks.closeDialogue).toHaveBeenCalledOnce(); });
+    it('drops changed quest choices and cancels their old pointer capture', () => { const { ui, model, callbacks } = fixture({ nodeId: 'greeting' }); ui.root.key({ key: 'Enter' }); const button = ui.root.entries().find(entry => entry.element.id.startsWith('dialogue:'))!.element; ui.root.focus.set(button, 'keyboard'); ui.root.arrange(); const point = { x: button.rect.x + 5, y: button.rect.y + 5 }; ui.root.pointer({ type: 'down', point, pointerId: 1, button: 0 }); ui.update({ ...model, nodeId: 'shop' }); ui.root.pointer({ type: 'up', point, pointerId: 1, button: 0 }); expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled(); expect(ui.shopState.lines).toEqual([]); });
 });
 it('fails closed for missing or retired live quests in every quest state', () => {
     const source = bootstrapContentRegistry();
@@ -187,6 +225,7 @@ it.each(['dialogue', 'buy', 'sell', 'empty', 'furniture', 'seals', 'orders'] as 
                 if (state === 'seals')
                     press(ui, 'merchant.seals');
                 if (state === 'orders') {
+                    ui.root.key({ key: 'Enter' });
                     ui.root.key({ key: '1' });
                 }
                 const image = canvas(Math.round(width * scale * dpr), Math.round(height * scale * dpr)), ctx = image.getContext('2d');

@@ -2976,9 +2976,8 @@ function anchoredVisualBounds(
   };
 }
 
-/** Fits an NPC's complete authored model into the target portrait well. Player
- * targets use the modular head crop above; non-human silhouettes remain more
- * recognisable when the complete animal or merchant sprite is preserved. */
+/** Keep full silhouettes in target cards. Conversation portraits use the
+ * upper part of the opaque actor, including hair and hats. */
 export function drawNpcPortrait(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -2993,6 +2992,7 @@ export function drawNpcPortrait(
     readonly width: number;
     readonly height: number;
   },
+  framing: 'full' | 'head' = 'full',
 ): void {
   const wildlifePresentation = npc.species === undefined
     ? null : runtimeCreaturePresentation(bootstrapContentRegistry(), npc.species);
@@ -3015,7 +3015,10 @@ export function drawNpcPortrait(
   const animation = availableAnimation(asset, preferred);
   const selectedFrame = selectAtlasFrame(asset.metadata, animation, 0);
   if (selectedFrame === null) return;
-  const frame = opaquePortraitFrame(asset, selectedFrame);
+  const visible = opaquePortraitFrame(asset, selectedFrame);
+  const frame = framing === 'head'
+    ? { ...visible, height: Math.ceil(visible.height * 0.64) }
+    : visible;
   const availableWidth = Math.max(1, destination.width - 2);
   const availableHeight = Math.max(1, destination.height - 2);
   const scale = Math.min(
