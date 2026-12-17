@@ -2,6 +2,11 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.87.0 / Game 0.59.0 / UI 0.56.0 / Engine 0.32.0 / Assets 0.28.0 — NPC conversations
+
+- Introduce bottom-screen conversations with a speaker portrait and progressively revealed speech. Enter or the reveal button finishes the text before replies become available. Players can navigate with arrow keys, number shortcuts or touch.
+- Ask Mara about the window seat at the Willow Lantern to follow two paths through a new story.
+
 ## Root 0.86.2 — Living World baseline
 
 - Add `npm run sim:living-baseline` to replay open and disrupted supper deliveries in two isolated fixture towns. Capture the bootstrap roster and content hash, exercise the shared cooking processor, and verify checkpoint recovery without connecting to a world.

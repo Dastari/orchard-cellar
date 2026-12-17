@@ -25,6 +25,8 @@ export interface UiDialogueModel {
 }
 export interface UiDialogueOptions {
     readonly model: UiDialogueModel;
+    /** Live NPCs reveal speech on frame updates. Static previews show the complete node. */
+    readonly typewriter?: boolean;
     readonly choose: (id: string) => void;
     readonly onClose: () => void;
     readonly onLink?: (target: UiTextLinkTarget) => void;
@@ -34,6 +36,7 @@ export interface UiDialogueOptions {
 export interface UiDialogueElement extends UiElement {
     updateDialogue(model: UiDialogueModel): void;
     handleDialogueKey(code: string): boolean;
+    finishSpeech(): boolean;
 }
 const CHOICE_TONES: Partial<Record<UiTone, 'primary' | 'success' | 'danger'>> = { success: 'success', danger: 'danger' };
 /** Approved dialogue window: the speaker's name on the ribbon, their portrait in a framed well beside the
@@ -41,11 +44,12 @@ const CHOICE_TONES: Partial<Record<UiTone, 'primary' | 'success' | 'danger'>> = 
  * retain the window's scroll and controls. */
 export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     let model = options.model, choiceKey = '', speechKey = '';
+    let started = 0, glyphCount = 0, visible = 0;
     const speech = uiFlex({ width: 'grow', grow: 1, basis: uiFixed(160) });
     const choices = uiFlex({ width: 'grow', gap: 2 });
     // Dialogue is a conversation, not a menu (owner item 10): the speech and the numbered replies keep their
     // authored case inside the caps window.
-    const body = uiFlex({ direction: 'column', gap: 8, width: uiFixed(320), maxWidth: { mode: 'percent', fraction: 1 } }, [
+    const body = uiFlex({ direction: 'column', gap: 8, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
         uiFlex({ direction: 'row', width: 'grow', gap: 8, align: 'start', shrink: 0 }, [
             ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), speech,
         ]), choices,
@@ -55,6 +59,13 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     const scroll = frame.children[0]!;
     const choose = (id: string) => { if (model.choices.some(choice => choice.id === id))
         options.choose(id); };
+    const finishSpeech = () => {
+        if (visible >= glyphCount) return false;
+        visible = glyphCount;
+        speech.children[0]?.setProps({ visibleGlyphs: undefined }, false);
+        updateDialogue(model);
+        return true;
+    };
     const updateDialogue = (next: UiDialogueModel) => {
         const scopeChanged = next.id !== model.id;
         model = next;
@@ -62,19 +73,39 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         if (scopeChanged) {
             scroll.scroll.y = 0; scroll.scroll.x = 0;
         }
-        if (speechKey !== next.body) {
+        if (scopeChanged || speechKey !== next.body || !speech.children.length) {
             speechKey = next.body;
             for (const child of [...speech.children])
                 child.dispose();
-            speech.append(uiRichText(next.body, { wrap: true, onLink: options.onLink, layout: { width: 'grow' } }));
+            const line = uiRichText(next.body, { id: 'dialogue.speech', wrap: true, onLink: options.onLink, layout: { width: 'grow' } });
+            speech.append(line);
+            started = performance.now();
+            glyphCount = options.typewriter ? Array.from(line.label.replace(/\s/gu, '')).length : 0;
+            visible = 0;
         }
-        const nextKey = JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip])]);
+        if (visible < glyphCount) {
+            const count = Math.min(glyphCount, 1 + Math.floor((performance.now() - started) / 28));
+            if (count !== visible) {
+                visible = count;
+                speech.children[0]!.setProps({ visibleGlyphs: visible < glyphCount ? visible : undefined }, false);
+            }
+        }
+        const typing = visible < glyphCount;
+        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip])]);
         if (nextKey === choiceKey)
             return;
         choiceKey = nextKey;
         // Retire old choice captures together with their old identity/conditions.
         for (const child of [...choices.children])
             child.dispose();
+        if (typing || !next.choices.length) {
+            choices.append(uiChoiceButton({
+                id: typing ? 'dialogue.reveal' : 'dialogue.end',
+                label: typing ? 'Show full text  [Enter]' : 'End conversation',
+                onPress: typing ? finishSpeech : options.onClose, layout: { width: 'grow' },
+            }));
+            return;
+        }
         for (const [index, choice] of next.choices.entries()) {
             const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, label: choice.label, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), layout: { width: 'grow' } });
             button.label = choice.label;
@@ -85,12 +116,25 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             choices.append(uiTooltip([choice.label, choice.tooltip].filter(Boolean).join('\n'), row, { width: 'grow', height: uiFixed(20), shrink: 0 }));
         }
     };
-    const handleDialogueKey = (code: string) => { if (code === 'Escape') {
-        options.onClose();
+    const handleDialogueKey = (code: string) => {
+        if (code === 'Escape') {
+            options.onClose();
+            return true;
+        }
+        if (code === 'Enter' || code === ' ') {
+            if (finishSpeech()) return true;
+            if (!model.choices.length) options.onClose();
+            else if (model.choices.length === 1) choose(model.choices[0]!.id);
+            else return false;
+            return true;
+        }
+        const match = /^(?:Digit)?([1-9])$/.exec(code);
+        if (!match) return false;
+        if (visible < glyphCount) return true;
+        const choice = model.choices[Number(match[1]) - 1];
+        if (choice) choose(choice.id);
         return true;
-    } const match = /^(?:Digit)?([1-9])$/.exec(code); if (!match)
-        return false; const choice = model.choices[Number(match[1]) - 1]; if (choice)
-        choose(choice.id); return true; };
+    };
     updateDialogue(model);
-    return Object.assign(frame, { updateDialogue, handleDialogueKey });
+    return Object.assign(frame, { updateDialogue, handleDialogueKey, finishSpeech });
 }
