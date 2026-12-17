@@ -286,13 +286,15 @@ function boundMapAppearance(registry: ContentRegistry, assetName: string, visual
 }
 /** Lava art carries exact selected-frame emission masks. Explicit content
  * lights still take precedence. Sparse ground seeds keep a broad field bounded. */
-function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):ResolvedObjectLight|null {
-  if(asset.name!=='tile_cf_volcano_design_sheet'&&asset.name!=='tile_cf_cinder_geology'&&asset.name!=='prop_cf_cinder_lavafall_flow')return null;
+function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):(ResolvedObjectLight & {offsetX?:number})|null {
+  if(asset.name!=='tile_cf_volcano_design_sheet'&&asset.name!=='tile_cf_cinder_geology'&&asset.name!=='prop_cf_cinder_lavafall_flow'&&asset.name!=='prop_cf_cinder_flow_lavafall')return null;
   const spans=emissiveFrameSpans(asset,frame);if(!spans?.length)return null;
-  let weightedY=0,pixels=0;
-  for(let i=0;i<spans.length;i+=3){const count=spans[i+2]!;weightedY+=(spans[i]!+.5)*count;pixels+=count;}
+  let weightedX=0,weightedY=0,pixels=0;
+  for(let i=0;i<spans.length;i+=3){const count=spans[i+2]!;weightedX+=(spans[i+1]!+count/2)*count;weightedY+=(spans[i]!+.5)*count;pixels+=count;}
   if(pixels===0||(ground&&pixels<128))return null;
   return {enabled:true,color:[251,107,29],radiusTiles:ground?5:4,profile:'steady',intensityPerMille:ground?450:700,
+    // Asymmetric curtains can land half a tile off the placement axis.
+    offsetX:asset.name==='prop_cf_cinder_flow_lavafall'?weightedX/pixels-asset.anchor[0]:0,
     offsetY:weightedY/pixels-asset.anchor[1]+(ground&&frame.height===16?asset.anchor[1]-16:0)};
 }
 /** Lights follow the same loaded native placements as the map renderer. */
@@ -310,7 +312,8 @@ export function mapObjectPointLights(records:MapObjectRecords|null,registry:Cont
       const binding=boundMapAppearance(registry,placement.assetName,placement.visual.name,object.state);
       const asset=loadedAsset(placement.assetName);if(!asset)continue;
       const frame=visualFrame(asset,placement.visual,Number(authorityTick%1_000_000n)*50);if(!frame)continue;
-      const component=binding?.appearance.light??nativeLavaLight(asset,frame,object.layer==='ground');
+      const native=binding?.appearance.light==null?nativeLavaLight(asset,frame,object.layer==='ground'):null;
+      const component=binding?.appearance.light??native;
       if(!component)continue;
       if(binding?.appearance.light==null&&object.layer==='ground'&&(object.tileX%4!==0||object.tileY%4!==0))continue;
       const lamp=placement.assetName==='prop_cf_hearth_streetlamp';
@@ -325,7 +328,7 @@ export function mapObjectPointLights(records:MapObjectRecords|null,registry:Cont
       const delta=transformedDelta(placement.tileX,placement.tileY,prefab,object);
       const x=(object.tileX+delta.tileX)*16+8,y=(object.tileY+delta.tileY+1)*16;
       const rotate=(x:number,y:number,turns:number):readonly[number,number]=>turns===0?[x,y]:turns===1?[-y,x]:turns===2?[-x,-y]:[y,-x];
-      const [px,py]=rotate(0,authored.offsetY??0,placement.quarterTurns);
+      const [px,py]=rotate((native?.offsetX??0)*(placement.flipX?-1:1),authored.offsetY??0,placement.quarterTurns);
       const scale=(object.scale??1)*mapAppearance.scalePermille/1000;
       const [dx,dy]=rotate(px*(object.flipX?-scale:scale),py*scale,object.quarterTurns);
       lights.push({...light,worldX:x+dx,worldY:y+dy,receiverDirectionWorldY:y,terrainContactX:x});

@@ -1,4 +1,5 @@
 /** Offline composition on the released Hearth map. Coordinates are world tiles. */
+import { dressCinderwakeSummit } from "./cinderwake-summit.js";
 import {
   parseMapDocumentV3,
   serializeMapDocumentV3ForTransport,
@@ -505,8 +506,13 @@ export function redesignCinderwake(
     [704, 224],
     [765, 191],
   ];
-  for (const [x, y] of [...falls, ...outlets])
-    put("prop_cf_cinder_lavafall_flow", x, y + 2, 1);
+  // The upper bank is seven or nine tiles wide. The six-tile east mouth
+  // ends one tile west of symmetry, so its frame is offset half a tile.
+  // Anchor on the receiving plane, 15px above inland lips or 31px at sea level.
+  for (const [x, y] of falls)
+    put("prop_cf_cinder_lavafall_join", x, y + 2, lava(x - 4, y - 1) ? 1 : 0);
+  for (const [x, y] of outlets)
+    put("prop_cf_cinder_lavafall_join", x, y + 2, lava(x + 3, y - 1) ? 2 : 3);
   const prop = (name: string, x: number, y: number) =>
     put("prop_cf_cinder_" + name, x, y);
   for (const [x, y] of stacks) {
@@ -626,6 +632,8 @@ export function redesignCinderwake(
       else prop(j % 2 ? "detail_hot_shrub_2" : "detail_ember_3", a - 1, b + 1);
     }
   }
+  // Append after seeded grove placement to preserve existing object IDs and collision.
+  dressCinderwakeSummit(put, prefabs, assets);
   return {
     document: parseMapDocumentV3(
       serializeMapDocumentV3ForTransport({ ...base, cells, prefabs, objects }),
