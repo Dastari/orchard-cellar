@@ -287,7 +287,7 @@ function boundMapAppearance(registry: ContentRegistry, assetName: string, visual
 /** Lava art carries exact selected-frame emission masks. Explicit content
  * lights still take precedence. Sparse ground seeds keep a broad field bounded. */
 function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):(ResolvedObjectLight & {offsetX?:number})|null {
-  if(asset.name!=='tile_cf_volcano_design_sheet'&&asset.name!=='prop_cf_cinder_lavafall_flow'&&asset.name!=='prop_cf_cinder_flow_lavafall')return null;
+  if(asset.name!=='tile_cf_volcano_design_sheet'&&asset.name!=='tile_cf_cinder_geology'&&asset.name!=='prop_cf_cinder_lavafall_flow'&&asset.name!=='prop_cf_cinder_flow_lavafall')return null;
   const spans=emissiveFrameSpans(asset,frame);if(!spans?.length)return null;
   let weightedX=0,weightedY=0,pixels=0;
   for(let i=0;i<spans.length;i+=3){const count=spans[i+2]!;weightedX+=(spans[i+1]!+count/2)*count;weightedY+=(spans[i]!+.5)*count;pixels+=count;}
