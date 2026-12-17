@@ -1125,7 +1125,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
     npcKind: npc.kind,
     ...(profile === undefined ? {} : { species: profile.species }),
     variant: profile?.variant ?? 0,
-  }, rect);
+  }, rect, 'head');
 });
 const tradeUi = new TradeUi(kitArt, itemArt, {
   acceptRequest: (tradeId) => showResult(network.acceptTradeRequest(tradeId), 'TRADE OPENED'),
