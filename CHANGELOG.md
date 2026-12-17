@@ -7,6 +7,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Introduce bottom-screen conversations with a speaker portrait and progressively revealed speech. Enter or the reveal button finishes the text before replies become available. Players can navigate with arrow keys, number shortcuts or touch.
 - Ask Mara about the window seat at the Willow Lantern to follow two paths through a new story.
 
+## Root 0.86.3 / Sim 0.37.3 / Tools 0.26.1 — Living World people and places
+
+- Add an offline item supply report and a two-town rehearsal for service shifts and overnight visits to the Willow Lantern.
+
 ## Root 0.86.2 / Game 0.58.2 / Studio 0.21.1 / Engine 0.31.1 / Sim 0.37.2 / World 0.35.1 — Living World Stage 0
 
 - Add `npm run sim:living-baseline` to replay open and disrupted supper deliveries in two isolated fixture towns. Capture the bootstrap roster and content hash, exercise the shared cooking processor, and verify checkpoint recovery without connecting to a world.
