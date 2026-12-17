@@ -600,7 +600,7 @@ export interface AppliedMapDocumentV3Edit {
   readonly document: MapDocumentV3;
   readonly changed: readonly MapPoint[];
   readonly fullRebuild?: boolean;
-  readonly rejected?: 'terrain_inset_conflict';
+  readonly rejected?: 'terrain_inset_conflict' | 'terrain_placement_conflict';
 }
 
 function mergeTerrainEdit(document: MapDocumentV3, edit: AppliedMapEdit): MapDocumentV3 {
