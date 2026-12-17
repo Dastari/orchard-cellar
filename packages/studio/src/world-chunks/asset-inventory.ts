@@ -10,6 +10,7 @@ export const CHUNK_ASSET_INVENTORY_DATA: ChunkAssetInventory = {
     "tile_cf_cave_floor_decoration",
     "tile_cf_cave_floor_middle",
     "tile_cf_cave_wall",
+    "tile_cf_cinder_escarpment",
     "tile_cf_desert",
     "tile_cf_desert_grass",
     "tile_cf_desert_grass_edge",

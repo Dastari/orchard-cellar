@@ -1,5 +1,12 @@
 /** Offline composition on the released Hearth map. Coordinates are world tiles. */
 import {
+  onQuay,
+  placeQuay,
+  placeQuayBridges,
+  plantQuayGroves,
+} from "./cinderwake-quay.js";
+import { dressCinderwakeSummit } from "./cinderwake-summit.js";
+import {
   parseMapDocumentV3,
   serializeMapDocumentV3ForTransport,
   HEARTH_ISLANDS,
@@ -163,6 +170,8 @@ const spurs: Point[][] = [
     [736, 145],
   ],
   [
+    // Run the low road directly out of the freight court to the first camp.
+    [658, 204],
     [678, 204],
     [685, 204],
     [685, 201],
@@ -421,7 +430,15 @@ export function redesignCinderwake(
     if (shore(x - 1, y - 1)) return 42;
     return null;
   }
+  // Each span supplies the ground for its three rows. Suppress the older
+  // paving underneath, including the ends of the crooked western crossing.
+  const bridges = placeQuayBridges(put, (x, y) => crossings.has(key(x, y)));
   each((x, y) => {
+    if (
+      onQuay(x, y) ||
+      bridges.some(([a, b, row]) => x >= a && x <= b && Math.abs(y - row) <= 1)
+    )
+      return;
     if (!shore(x, y)) {
       const frame = foamFrame(x, y);
       if (frame !== null) put("tile_cf_cinder_coast_foam", x, y, frame);
@@ -470,28 +487,6 @@ export function redesignCinderwake(
         ),
       );
   });
-  // Span the entire molten width and one dry abutment at either end.
-  for (const [cx, y] of [
-    [682, 176],
-    [753, 142],
-    [753, 160],
-    [703, 201],
-  ] as const) {
-    const span = (x: number) =>
-      [-1, 0, 1].some((j) => crossings.has(key(x, y + j)));
-    let a = cx,
-      b = cx;
-    while (span(a)) a--;
-    while (span(b)) b++;
-    for (let x = a; x <= b; x++)
-      for (let j = 0; j < 3; j++)
-        put(
-          "tile_cf_volcano_design_bridge",
-          x,
-          y + j - 1,
-          j * 8 + (x === a ? 4 : x === b ? 6 : 5),
-        );
-  }
   const falls: Point[] = [
     [690, 116],
     [744, 116],
@@ -505,8 +500,13 @@ export function redesignCinderwake(
     [704, 224],
     [765, 191],
   ];
-  for (const [x, y] of [...falls, ...outlets])
-    put("prop_cf_cinder_lavafall_flow", x, y + 2, 1);
+  // The upper bank is seven or nine tiles wide. The six-tile east mouth
+  // ends one tile west of symmetry, so its frame is offset half a tile.
+  // Anchor on the receiving plane, 15px above inland lips or 31px at sea level.
+  for (const [x, y] of falls)
+    put("prop_cf_cinder_lavafall_join", x, y + 2, lava(x - 4, y - 1) ? 1 : 0);
+  for (const [x, y] of outlets)
+    put("prop_cf_cinder_lavafall_join", x, y + 2, lava(x + 3, y - 1) ? 2 : 3);
   const prop = (name: string, x: number, y: number) =>
     put("prop_cf_cinder_" + name, x, y);
   for (const [x, y] of stacks) {
@@ -556,29 +556,13 @@ export function redesignCinderwake(
       prop("detail_hot_columns", 721 + sign * dx, y - 1);
     }
   }
-  for (const [x, y] of [
-    [644, 202],
-    [645, 202],
-    [645, 203],
-    [657, 208],
-    [657, 209],
-    [655, 209],
-    [644, 215],
-    [652, 215],
-  ] as const)
-    put("prop_cf_barrel", x, y);
-  put("prop_cf_fishing_dock", 642, 211);
+  placeQuay(put);
+  dressCinderwakeSummit(put, prefabs, assets, bridges);
   const occupied = new Set(
     objects
       .filter((o) => o.layer === "objects")
       .map((o) => key(o.tileX, o.tileY)),
   );
-  // Keep the same groves on every rehearsal regardless of global RNG state.
-  let seed = 9163;
-  function random() {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  }
   function free(x: number, y: number) {
     if (
       Math.hypot(x - 724, y - 125) < 4 ||
@@ -600,32 +584,7 @@ export function redesignCinderwake(
           return false;
     return true;
   }
-  let clusters = 0;
-  for (let i = 0; i < 1150; i++) {
-    const x = 621 + Math.floor(random() * 166),
-      y = 61 + Math.floor(random() * 161);
-    if (!free(x, y)) continue;
-    const kind = clusters++ % 5;
-    for (let j = 0; j < 12; j++) {
-      const a = x + (j ? Math.round(random() * 10 - 5) : 0),
-        b = y + (j ? Math.round(random() * 8 - 4) : 0);
-      if (!free(a, b)) continue;
-      occupied.add(key(a, b));
-      prop(
-        kind === 0
-          ? "column_cluster"
-          : kind === 1
-            ? "detail_blue_crystal_" + (1 + (j % 3))
-            : j % 2
-              ? "blossom_small"
-              : "blossom_large",
-        a,
-        b,
-      );
-      if (kind === 1) prop("detail_violet_crystal_" + (1 + (j % 2)), a + 1, b);
-      else prop(j % 2 ? "detail_hot_shrub_2" : "detail_ember_3", a - 1, b + 1);
-    }
-  }
+  const clusters = plantQuayGroves(put, free);
   return {
     document: parseMapDocumentV3(
       serializeMapDocumentV3ForTransport({ ...base, cells, prefabs, objects }),
@@ -635,6 +594,7 @@ export function redesignCinderwake(
       route,
       added: objects.length - retained,
       clusters,
+      bridges,
       falls,
       outlets,
       stacks: stacks.length,

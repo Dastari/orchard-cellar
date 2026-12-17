@@ -10,7 +10,9 @@ import {
 } from "../packages/sim/src/index.js";
 import type { IslandArtLookup } from "./apply-native-island-designs.js";
 import { redesignWillowharbour } from "./redesign-willowharbour.js";
-import { validateNativeIslandDesigns } from "./native-island-validation.js";
+import { validateWillowharbourRedesign } from "./native-island-validation.js";
+import { willowCart } from "./willow-cart.js";
+import { picketMoves } from "./willow-picket-moves.js";
 
 const art: IslandArtLookup = (name) => {
   const dir = name.startsWith("building_") ? "buildings" : "props";
@@ -125,15 +127,56 @@ it("rejects altered terrain or an occupied receiving yard instead of overwriting
   ).toThrow(/overlaps retained/);
 });
 
+it("refuses to relocate an original picket into an occupied paddock", () => {
+  const base = town();
+  const move = picketMoves[1];
+  const fence = createMapPrefabDocument({
+    id: "hearth-prop-cf-willow-boundary-picket-2",
+    title: "Fence",
+  });
+  const picket = {
+    ...redesignWillowharbour(base, art).document.objects[0]!,
+    prefabId: fence.id,
+    id: move.id,
+    tileX: move.from[0],
+    tileY: move.from[1],
+  };
+  const neighbor = {
+    ...picket,
+    id: "retained",
+    tileX: move.to[0],
+    tileY: move.to[1],
+  };
+  expect(() =>
+    redesignWillowharbour(
+      {
+        ...base,
+        prefabs: [...base.prefabs, fence],
+        objects: [picket, neighbor],
+      },
+      art,
+    ),
+  ).toThrow(/Unexpected picket relocation/);
+});
+
 // Supply the archived R14 candidate externally to keep the game repository small.
 const archive = process.env.WILLOWHARBOUR_BASE;
 it.skipIf(!archive)(
   "round trips the released map and walks from the ferry to all ten buildings",
   () => {
     const base = parseMapDocumentV3(readFileSync(archive!, "utf8"));
-    const { document } = redesignWillowharbour(base, art);
+    const { document, report: composition } = redesignWillowharbour(base, art);
+    expect(composition.relocations).toEqual(picketMoves);
+    for (const leg of Object.values(willowCart(document))) {
+      expect(leg.obstructions).toEqual([]);
+      expect(leg.status).toBe("delivered");
+      expect(leg.unload).toBeDefined();
+    }
     expect(document.objects.slice(0, base.objects.length)).toEqual(
-      base.objects,
+      base.objects.map((o) => {
+        const move = picketMoves.find((m) => m.id === o.id);
+        return move ? { ...o, tileX: move.to[0], tileY: move.to[1] } : o;
+      }),
     );
     expect(document.prefabs.slice(0, base.prefabs.length)).toEqual(
       base.prefabs,
@@ -144,7 +187,7 @@ it.skipIf(!archive)(
       expect(x! >= 105 && x! <= 206 && y! >= 385 && y! <= 455).toBe(true);
       expect(c.biome).toBe("paving");
     }
-    const { report } = validateNativeIslandDesigns(base, document);
+    const { report } = validateWillowharbourRedesign(base, document);
     expect(report.baseHash).toBe("f81aa41d");
     expect(report.reachability.willowharbour!.goals).toHaveLength(14);
   },
