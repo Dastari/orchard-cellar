@@ -1,0 +1,105 @@
+{
+  "name": "prop_cf_quay_crown",
+  "category": "props",
+  "size": [
+    64,
+    48
+  ],
+  "anchor": [
+    32,
+    47
+  ],
+  "frames": {
+    "base": [
+      [
+        "................................................................",
+        ".............................aa...aa............................",
+        "..........................aaassaaassa...........................",
+        ".........................assrssssrssaaa.........................",
+        ".........................arsssssssssrssa........................",
+        "........................aasssssrsssssssa........................",
+        ".......................assrssssrssrsrrsa........................",
+        ".......................arsssrssrssssrrraaa......................",
+        "........................arsrrssrrsrrsrrassa.....................",
+        ".....................aa.aqrrrrrqrrrrrqarssaaa...................",
+        "..................aaassaaaqrrqrqrrqrqqasssrssa..................",
+        ".................assrssssaqqrqqprqqqpasssssssa..................",
+        ".................arsssssssappqppqqpparssrsrrsa..................",
+        "................aasssssrsssaaapaaaaasrssssrrraa.................",
+        "...............assrssssrsaaassaaassasrrsrrsrra..................",
+        "...............arsssrssrassrssssrssaaarrrrrqa...................",
+        "................arsrrssrarsssssssssrssarqrqqa...................",
+        "................aqrrrrraasssssrsssssssaqqqpa....................",
+        ".................aqrrqassrssssrssrsrrsaqppa.....................",
+        ".................aqqrqarsssrssrssssrrraaaa.aa...aa..............",
+        "............aa...aappqparsrrssrrsrrsrra.aaassaaassa.............",
+        ".........aaassaaassaappaqrrrrrqrrrrrqa.assrssssrssaaa...........",
+        "........assrssssrssaaaa.aqrrqrqrrqrqqa.arsssssssssrssa..........",
+        "........arsssssssssrssa.aqqrqqprqqqpa.aasssssrsssssssa..........",
+        ".......aasssssrsssssssa..appqppqqppa.assrssssrssrsaasa.aa.......",
+        "......assrssssrssraarsaaa.aappaapaa..arsssrssrsaaassaaassa......",
+        "......araasrsaaaaassaaassa..aadca.....araarssaassrssssrssaaa....",
+        ".....aaassaaasassrssssrssaaaaedca....aaassaaassasssssssssrssa...",
+        "....assrssssrsarsssssssssrssaaedca..assrssssrssaaassrsssssssa...",
+        "....arsssssssaasssssrsssssssaaedca..arsssssssssrssasrssrsrrsa...",
+        "...aasssssrsassrssssrssrsrrsaaedca.aasssssrsssssssasrssssrrraa..",
+        "..assrssssrsarsssrssrssssrrraaaedcassrssssrssrsrrsasrrsrrsrra...",
+        "..arsssrssrssarsrrssrrsrrsrra.aedcarsssrssrssssrrraaqrrrrrqa....",
+        "...arsrrssrrsaqrrrrrqrrrrrqa...aedcarsrrssrrsrrsrrarqrrqrqqa....",
+        "...aqrrrrrqrrraqrrqrqrrqrqqaa..aedcaqrrrrrqrrrrrqaqqprqqqpa.....",
+        "....aqrrqrqrrqaqqrqqprqqqpadca.aedcaaqrrqrqrrqrqqaqppqqppa......",
+        "....aqqrqqprqqqappqppqqppa..adcaaedcaqqrqqprqqqpaappaapaa.......",
+        ".....appqppqqppaaappaapaa....adcaedadappqppqqppa..aa............",
+        "......aappaapaa...aa..........adcaadcaaappaapaa.................",
+        "........aa.....................adadca...aa......................",
+        "................................adcaa...........................",
+        "................................aedca...........................",
+        "................................aedca...........................",
+        "...............................aedca............................",
+        "...............................aedca............................",
+        "...............................aedca............................",
+        "..............................aedca.............................",
+        "..............................aedca............................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "sourcePalette": {
+    "a": "#211925",
+    "b": "#392f40",
+    "c": "#544657",
+    "d": "#685968",
+    "e": "#817783",
+    "f": "#99919a",
+    "g": "#b6b0ab",
+    "h": "#65717c",
+    "i": "#7e8b91",
+    "j": "#9ba6a3",
+    "k": "#bac1b6",
+    "l": "#522c29",
+    "m": "#88462e",
+    "n": "#bc6b38",
+    "o": "#eba257",
+    "p": "#ae2334",
+    "q": "#e83b3b",
+    "r": "#fb6b1d",
+    "s": "#f79617"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "scenery.cinderwake",
+    "native.manual-placement"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}
