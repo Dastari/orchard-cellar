@@ -16,7 +16,10 @@ fi
 # SpaceTimeDB 2.8.2 can print a module-evaluation/schema-extraction error and still
 # return status zero. Treat those diagnostics as hard failures so release gates
 # cannot mistake an unusable module for a successful build.
-if rg -q '(^Error: Uncaught|^Error: Errors occurred:|could not extract schema|Build failed)' "$build_log"; then
+if grep -E '(^Error: Uncaught|^Error: Errors occurred:|could not extract schema|Build failed)' "$build_log" >/dev/null; then
   printf 'SpaceTimeDB emitted a fatal build diagnostic despite returning success.\n' >&2
+  exit 1
+elif [[ $? -ne 1 ]]; then
+  printf 'Failed to scan the SpaceTimeDB build log.\n' >&2
   exit 1
 fi
