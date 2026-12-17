@@ -18,6 +18,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - **BUG-084** keeps publication errors visible until dismissed. Content tools distinguish a submitted change from a verified revision and keep rejected Items edits available for retry.
 - **BUG-094** reduced window movement work in surface decoding, light classification and projectile collision. Chunk decoding now preallocates obstacle records and uses native SHA-256 when available in Node. The wire format and timing budgets are unchanged.
 - Studio and map publication now reject edits that break slope support or require unavailable transition art. Existing map warnings and movement rules remain unchanged.
+- Search for Cinderwake assets across the object and exact tile palettes. Add `animated` to isolate timed clips. Map thumbnails now follow the animation clock without changing the saved placement.
 
 ## Root 0.86.1 / Game 0.58.1 — Recover terrain authority subscriptions
 

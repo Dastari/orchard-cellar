@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GeneratedAssetCatalog } from '@orchard/ui/studio';
-import { buildAssetPalette, displayAssetPaletteItemName, filterAssetPalette } from './asset-palette.js';
+import { buildAssetPalette, displayAssetPaletteItemName, filterAssetPalette, paletteAnimationFrame } from './asset-palette.js';
 
 const frame = { x: 0, y: 0, width: 16, height: 16, durationTicks: 0 };
 const catalog: GeneratedAssetCatalog = {
@@ -84,4 +84,29 @@ describe('asset authoring palette', () => {
     expect(filterAssetPalette(entries, { search: 'corner' })).toHaveLength(1);
     expect(filterAssetPalette(entries, { search: 'edge top' })).toHaveLength(1);
   });
+});
+
+it('finds Cinderwake terrain, animated shore wash and dock assets across naming schemes', () => {
+  const source = catalog.assets.tile_cf_path!;
+  const entries = buildAssetPalette({ ...catalog, assets: {
+    tile_cf_cinder_coast_foam: { ...source, tags: ['decor.animated'] },
+    tile_cf_volcanic_cliff: { ...source, assetId: 14, tags: ['terrain.cliff'], animations: {} },
+    prop_cf_cinder_quay: catalog.assets.prop_cf_camp_tent!,
+    tile_other: { ...source, assetId: 15 },
+  } });
+  const query = (search: string) => filterAssetPalette(entries, { search });
+  expect(query('Cinderwake animated lapping water').map(item => item.visual)).toEqual([
+    { kind: 'animation', name: 'ripple', frameIndex: 0 },
+  ]);
+  expect(query('cinderwake cliff')).toHaveLength(2);
+  expect(query('volcano dock').map(item => item.assetName)).toEqual(['prop_cf_cinder_quay']);
+  expect(query('animated')).toHaveLength(2);
+  expect(query('cinderwake').some(item => item.assetName === 'tile_other')).toBe(false);
+});
+
+it('previews the selected animation at atlas speed without changing the saved frame', () => {
+  const source = catalog.assets.tile_cf_path!;
+  const metadata = { ...source, image: 'test.png' };
+  expect([0, 166, 167, 334].map(t => paletteAnimationFrame(metadata, 'ripple', t)?.x)).toEqual([0, 0, 16, 0]);
+  expect(paletteAnimationFrame(metadata, 'absent', 100)).toBeUndefined();
 });

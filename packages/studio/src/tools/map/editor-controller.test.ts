@@ -8,6 +8,7 @@ import {
   normalizeMapPrefab,
   resolvedMapCellAt,
   serializeMapDocumentV3,
+  parseMapDocumentV3,
   terrainDocumentForMapV3,
   raisedTerrainInsetRolesAt,
 } from '@orchard/sim';
@@ -1462,4 +1463,28 @@ it('drags a canopy resource locally and undo restores its functional marker',()=
  expect(model.document().resourcePlacements).toEqual([{id:'42',originTileX:2,originTileY:2,tileX:4,tileY:4}]);
  expect(controller.liveMarkers()[0]).toMatchObject({tileX:4,tileY:4,health:7});
  controller.undo();expect(controller.liveMarkers()[0]).toBe(original);
+});
+
+it('places an animated Cinderwake shore piece from Exact with its clip and layer intact', () => {
+  const {controller, model} = terrainHarness([]);
+  const visual = { kind: 'animation', name: 'west', frameIndex: 0 } as const;
+  const prefab = normalizeMapPrefab({
+    ...createMapPrefabDocument({ id: 'shore-west', title: 'West', tags: ['tiles'] }),
+    placements: [{ id: 'flow', assetId: 123, assetName: 'tile_cf_cinder_coast_foam', visual,
+      elevation: 0, tileX: 0, tileY: 0, layer: 'ground', quarterTurns: 0, flipX: false }],
+  });
+  controller.setCatalog([prefab]);
+  controller.setAutomaticGeneration(false);
+  expect(controller.allObjectChoices('cinderwake surf animated west')).toEqual([prefab]);
+  expect(controller.exactTileChoices('Cinderwake animated foam')).toEqual([prefab]);
+  controller.selectExactTile(prefab.id);
+  expect(controller.selectedExactPart()).toBeNull();
+  controller.pointerDown(screenForTile(controller, 2, 2), 0);
+  controller.pointerUp();
+  const saved = parseMapDocumentV3(serializeMapDocumentV3(model.document()));
+  const placed = saved.objects.at(-1)!;
+  expect(placed).toMatchObject({ layer: 'ground', tileX: 2, tileY: 2 });
+  expect(saved.prefabs.find(p => p.id === placed.prefabId)?.placements[0]).toMatchObject({
+    assetName: 'tile_cf_cinder_coast_foam', visual,
+  });
 });
