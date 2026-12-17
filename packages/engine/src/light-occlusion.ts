@@ -1,3 +1,4 @@
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import type { CollisionObstacle } from '@orchard/sim';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { bakedShadowSelection, type AssetPresentation, type LoadedAsset } from '@orchard/ui';
@@ -14,7 +15,6 @@ import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import {
   plateauLayerPlansAt,
   terrainBaseDatum,
-  terrainBiomeAt,
   terrainMaximumElevation,
   terrainMinimumElevation,
   terrainProjectedDepthForElevation,
@@ -156,29 +156,7 @@ export function createFrameLightOccluder(
   };
 }
 
-function surfaceTileBlocksLight(terrain: TerrainArray, index: number, hasContours: boolean): boolean {
-  if (!hasContours) return false;
-  const tileX = (terrain.originX ?? 0) + index % terrain.width;
-  const tileY = (terrain.originY ?? 0) + Math.floor(index / terrain.width);
-  // The shared terrain sampler already classifies every blocking contour row
-  // as ridge. Avoid resolving/caching three contour plans for all 692k ocean
-  // and flat tiles when the live island contains only ~1.3k raised blockers.
-  if (terrain.raisedTerrainCollisionClassified === true) {
-    return terrainBiomeAt(terrain, tileX, tileY) === 'ridge';
-  }
-  return plateauLayerPlansAt(terrain, tileX, tileY).some(({ plan }) => plan.blocksLight);
-}
-
-function surfaceTileIsFrontFace(terrain: TerrainArray, index: number, hasContours: boolean): boolean {
-  if (!hasContours) return false;
-  const tileX = (terrain.originX ?? 0) + index % terrain.width;
-  const tileY = (terrain.originY ?? 0) + Math.floor(index / terrain.width);
-  return (terrain.raisedTerrainCollisionClassified !== true
-    || terrainBiomeAt(terrain, tileX, tileY) === 'ridge')
-    && plateauLayerPlansAt(terrain, tileX, tileY).some(({ plan }) => (
-    plan.faceLayers.some((face) => face.direct && face.blocksLight)
-  ));
-}
+const RIDGE = SURVIVAL_BIOMES.indexOf('ridge');
 
 /** Builds the durable part of the visible light classification when collision
  * changes. Water remains transparent; only structural terrain is hard. */
@@ -263,16 +241,16 @@ export function prepareLightTerrainOcclusion(
   }
   for (let index = 0; index < hardBlocked.length; index += 1) {
     if (reused !== undefined && reused[index] === 1) continue;
-    const blocked = (traversalBlocksLight && (terrain.blocked[index] ?? 0) !== 0)
-      || surfaceTileBlocksLight(terrain, index, hasContours);
-    hardBlocked[index] = blocked ? 1 : 0;
-    // Interior front faces project into excavated floor cells. Untouched rock
-    // cannot receive one, so avoid running the contour resolver for nearly all
-    // of a 1024-square cellar during zone entry. Outdoor contours retain their
-    // existing classification because their source `blocked` channel differs.
-    const canReceiveFrontFace = !traversalBlocksLight || !terrain.blocked[index];
-    frontFaces[index] = canReceiveFrontFace
-      && surfaceTileIsFrontFace(terrain, index, hasContours) ? 1 : 0;
+    const solid = traversalBlocksLight && (terrain.blocked[index] ?? 0) !== 0;
+    if (solid) hardBlocked[index] = 1;
+    // Interior rock cannot receive a front face. On classified terrain only
+    // ridges block light or cast faces, so test the local biome byte once.
+    if (solid || !hasContours) continue;
+    const classified = terrain.raisedTerrainCollisionClassified === true;
+    if (classified && terrain.biomes[index] !== RIDGE) continue;
+    const plans = plateauLayerPlansAt(terrain, originX + index % terrain.width, originY + Math.floor(index / terrain.width));
+    if (classified || plans.some(({ plan }) => plan.blocksLight)) hardBlocked[index] = 1;
+    if (plans.some(({ plan }) => plan.faceLayers.some(face => face.direct && face.blocksLight))) frontFaces[index] = 1;
   }
   const terrainOccluders: LightSpriteOccluder[] | undefined =
     hasContours ? [] : undefined;

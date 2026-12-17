@@ -253,9 +253,9 @@ export class WorldAuthoringModel {
   redo(): WorldAuthoringSnapshot { this.#editable(); const value = this.#redo.pop(); if (value !== undefined) { this.#undo.push(this.#present); this.#present = value; } return this.snapshot(); }
   history(): readonly ContentRevisionRecord[] { return this.#history; }
   receiveHistory(value: readonly ContentRevisionRecord[]): void { this.#history = Object.freeze([...value].sort((a, b) => a.revision > b.revision ? -1 : 1)); }
-  receiveHead(head: ItemsContentHeadSnapshot): WorldAuthoringSnapshot {
+  receiveHead(head: ItemsContentHeadSnapshot, pending = false): WorldAuthoringSnapshot {
     this.#head = head;
-    if (!this.snapshot().dirty || canonical(head.definitions).contentHash === contentDefinitionsHash(this.#present)) {
+    if (!pending && (!this.snapshot().dirty || canonical(head.definitions).contentHash === contentDefinitionsHash(this.#present))) {
       this.#base = canonical(head.definitions).definitions; this.#present = this.#base;
       this.#baseRevision = head.revision; this.#undo.splice(0); this.#redo.splice(0);
     }
@@ -272,6 +272,9 @@ export class WorldAuthoringModel {
       deletes: local.filter(({ kind }) => kind === 'delete').map(({ id }) => id),
     });
     this.#base = canonical(this.#head.definitions).definitions; this.#baseRevision = this.#head.revision;
+    // Undo snapshots contain the entire old pack, including stale remote rows.
+    this.#undo.splice(0);
+    this.#redo.splice(0);
     return this.snapshot();
   }
   buildPublishRequest(clientMutationId: string, note: string): PublishContentChangeSetRequest {
