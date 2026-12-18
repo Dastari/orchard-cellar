@@ -1,3 +1,4 @@
+import { reviewTown, verifyTownPackage, type TownPackage } from './publication.js';
 import { studioToolIcon } from '@orchard/ui/studio';
 import { registerBuiltinStudioCanvasTools } from '../../shell/builtin-canvas-tools.js';
 import { StudioCanvasToolRegistry } from '../../shell/canvas-tool-registry.js';
@@ -7,7 +8,7 @@ import type { CanvasTextEditor } from '@orchard/ui/studio';
 import { StudioShellController } from '../../shell/controller.js';
 import { kitElement, pressKit, chooseKit } from '../kit-test-driver.js';
 import { buildLivingWorld } from './canvas.js';
-import { decode, example, rehearse, validate } from './model.js';
+import { decode, example, rehearse, timeline, validate } from './model.js';
 
 const registry = bootstrapContentRegistry();
 afterEach(() => vi.unstubAllGlobals());
@@ -140,7 +141,14 @@ it('rejects stale and malformed transfers before replacing any town', () => {
   const draft = example(registry);
   draft.contentHash = 'old';
   expect(() => validate(registry, draft)).toThrow(/Stale town plan/);
-  expect(() => decode(JSON.stringify({ ...draft, towns: [{ ...draft.towns[0], routes: null }] }))).toThrow(/list/);
+  expect(() =>
+    decode(
+      JSON.stringify({
+        ...draft,
+        towns: [{ ...draft.towns[0], routes: null }],
+      }),
+    ),
+  ).toThrow(/list/);
 });
 
 it('resolves the rail icon and lazy authoring surface for the registered route', async () => {
@@ -148,4 +156,102 @@ it('resolves the rail icon and lazy authoring surface for the registered route',
   registerBuiltinStudioCanvasTools(tools);
   expect(studioToolIcon('living-world').label).toBe('Living World');
   expect(await tools.load('living-world')).toBe(buildLivingWorld);
+});
+
+it('swaps beds, edits work, links the fish job and stages only the reviewed town', () => {
+  const disk = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => disk.get(k) ?? null,
+    setItem: (k: string, v: string) => disk.set(k, v),
+  });
+  const app = mount();
+  app.press('bed-1');
+  app.press('work-0');
+  app.set('field-payBronze', '41');
+  expect(app.control('coverage-0-1')).toBeDefined();
+  app.press('links');
+  app.press('add');
+  app.set('field-id', 'offer');
+  chooseKit(app.render(), 'lw-field-job', 'fish');
+  const dialogue = [...registry.dialogues.values()].find((d) => !d.retired)!.id;
+  chooseKit(app.render(), 'lw-field-dialogue', dialogue);
+  app.press('skip-75');
+  app.press('review');
+  app.press('stage');
+  const pkg = JSON.parse(app.read('package')) as TownPackage;
+  expect(pkg.expectedRevision).toBeNull();
+  expect(pkg.town.residents.map((p) => p.room)).toEqual(['west', 'east']);
+  expect(pkg.town.shifts[0]!.payBronze).toBe(41);
+  expect(pkg.town.links).toEqual([{ id: 'offer', job: 'fish', dialogue }]);
+  expect(app.read('package')).not.toContain('control');
+  app.set('field-id', 'changed');
+  expect(app.control('stage')).toBeUndefined();
+  expect(app.control('package')).toBeUndefined();
+  expect(mount(true).control('review').disabled).toBe(true);
+});
+
+it('rejects stale second author and cross-town submissions at the transaction boundary', () => {
+  const draft = example(registry);
+  const head = { revision: 8, town: structuredClone(draft.towns[0]!) };
+  const siblings = [draft.towns[1]!];
+  draft.towns[0]!.budgetBronze = 620;
+  const a = reviewTown(registry, draft, 0, head);
+  expect(a.changes).toEqual(['budgetBronze · 500 → 620']);
+  draft.towns[0]!.budgetBronze = 750;
+  const b = reviewTown(registry, draft, 0, head);
+  const accepted = verifyTownPackage(registry, head.town.id, JSON.parse(a.raw), head, siblings);
+  expect(accepted.town.budgetBronze).toBe(620);
+  expect(() =>
+    verifyTownPackage(
+      registry,
+      head.town.id,
+      JSON.parse(b.raw),
+      { revision: 9, town: accepted.town },
+      siblings,
+    ),
+  ).toThrow(/Stale/);
+  expect(() => verifyTownPackage(registry, 'control', JSON.parse(a.raw), null, [])).toThrow(/Wrong town/);
+  expect(siblings[0]!.budgetBronze).toBe(100);
+  draft.towns[1]!.links = [{ id: 'local', job: 'fish', dialogue: 'missing' }];
+  expect(() => validate(registry, draft)).toThrow(/control freight job/);
+});
+
+it('reports half-open service gaps and blocks unsupported transformations from review', () => {
+  const draft = example(registry),
+    town = draft.towns[0]!;
+  expect(timeline(town, town.services[0]!)[1]).toEqual({
+    start: town.shifts[0]!.end,
+    end: town.services[0]!.end,
+    worker: null,
+  });
+  expect(rehearse(registry, draft, 0, 0.25).join(' ')).toContain('0 coverage');
+  expect(rehearse(registry, draft, 0).join(' ')).toContain('returned');
+  town.production[0]!.outputCount = 999;
+  expect(() => reviewTown(registry, draft, 0, null)).toThrow(/Unsupported production/);
+});
+
+it('keeps a newer local draft and refuses to stage a superseded review', () => {
+  let raw: string | null = null;
+  vi.stubGlobal('localStorage', {
+    getItem: () => raw,
+    setItem: (_: string, v: string) => {
+      raw = v;
+    },
+  });
+  const a = mount(),
+    b = mount();
+  a.press('review');
+  b.set('field-budgetBronze', '630');
+  a.press('stage');
+  expect(a.control('package')).toBeUndefined();
+  expect(mount().read('field-budgetBronze')).toBe('630');
+});
+
+it('reports coincident station tiles even with distinct workplace IDs', () => {
+  const draft = example(registry),
+    t = draft.towns[0]!;
+  t.sites.push({ ...t.sites.find((s) => s.id === 'kitchen')!, id: 'counter' });
+  t.services.push({ ...t.services[0]!, site: 'counter', id: 'serve', action: 'serve' });
+  t.shifts.push({ ...t.shifts[0]!, resident: t.residents[1]!.runtimeId, service: 'serve' });
+  expect(rehearse(registry, draft, 0).join(' ')).toContain('Congestion');
 });
