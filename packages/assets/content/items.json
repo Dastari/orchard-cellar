@@ -9101,6 +9101,26 @@
     }
   },
   {
+    "id": "item:orchard_sloop",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Orchard Sloop",
+    "icon": {
+      "asset": "vehicle_cf_boat"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:orchard_tea",
     "kind": "item",
     "schemaVersion": 1,

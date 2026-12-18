@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "50dd4bbaed6264c3754bb7e82a2b3761113a9cd4a8456cc6eeeba5cd46bfc97f" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "3e432bafab071d7881ccf3143739e62ae506b8ef970dd428196c213e69eb99c1" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -1872,6 +1872,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       context.item.consume();
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:orchard_sloop",
+    id: "item:orchard_sloop.place",
+    prompt: "LAUNCH SLOOP",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnNpc: { definitionId: 'npc:orchard_sloop', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
   defineItemOnUse({
     itemId: "item:orchard_tea",
     id: "item:orchard_tea.on_use",
@@ -3263,6 +3280,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:marlow_book","event":"onUse","id":"item:marlow_book.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:onion","event":"onUse","id":"item:onion.on_use","prompt":"EAT ONION","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:onion_seeds","event":"onUse","id":"item.onion-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:orchard_sloop","event":"onUse","id":"item:orchard_sloop.place","prompt":"LAUNCH SLOOP","triggers":["place"]}),
   Object.freeze({"itemId":"item:orchard_tea","event":"onUse","id":"item:orchard_tea.on_use","prompt":"DRINK ORCHARD TEA","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:pantry_lunch","event":"onUse","id":"item:pantry_lunch.on_use","prompt":"EAT PANTRY LUNCH","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:parsley","event":"onUse","id":"item:parsley.on_use","prompt":"EAT PARSLEY","triggers":["secondary"]}),

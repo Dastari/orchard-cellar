@@ -251,7 +251,7 @@ import {
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
   movePlayer,
-  movePlayerAtSpeed,
+  mountedSpeed, boatPlacementClear, vesselCollision, movePlayerAtSpeed,
   movePlayerAtSpeedPermille,
   mountedHorseFacing,
   BOW_MAX_CHARGE_MS,
@@ -4242,6 +4242,7 @@ function requireBoatPlacementTile(
   position: PlayerPositionRow,
   tileX: number,
   tileY: number,
+  definitionId: string,
 ): void {
   const water = waterCollisionForSpace(ctx, position.spaceId);
   const placement = tilePlacementResult(
@@ -4259,7 +4260,7 @@ function requireBoatPlacementTile(
     x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
   };
-  if (positionCollides(center, water)) throw new SenderError('boat_requires_water');
+  if (!boatPlacementClear(center, water, contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length))) throw new SenderError('boat_requires_water');
   for (const npc of ctx.db.world_npc.by_chunk.filter(position.spaceId)) {
     if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat' && Math.floor(npc.x / TILE_SIZE_FIXED) === tileX
       && Math.floor(npc.y / TILE_SIZE_FIXED) === tileY) throw new SenderError('boat_tile_occupied');
@@ -4276,7 +4277,7 @@ function sinkBoat(
     const rider = ctx.db.player_position.identity.find(boat.rider);
     if (rider !== null) {
       const landing = findBoatDismountPosition(
-        { x: boat.x, y: boat.y },
+        boat,
         boatFacingForDirection(parseDirection(boat.facing) ?? 'right'),
         runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
           effects: [...ctx.db.player_effect.by_identity.filter(rider.identity)] }, authorityTick,
@@ -11574,7 +11575,7 @@ function worldBehaviourEffectWriter(
         && !homesteadRoleAtLeast(homesteadRoleFor(ctx, buildHome, ctx.sender), 'builder')) {
         throw new SenderError('homestead_builder_required');
       }
-      plannedBoatId = validateBoatLaunch(ctx, position, tileX, tileY);
+      plannedBoatId = validateBoatLaunch(ctx, position, tileX, tileY, effect.spawnNpc.definitionId);
       plannedItemSpawns += 1;
       return;
     }
@@ -19877,8 +19878,9 @@ function validateBoatLaunch(
   position: PlayerPositionRow,
   tileX: number,
   tileY: number,
+  definitionId: string,
 ): bigint {
-  requireBoatPlacementTile(ctx, position, tileX, tileY);
+  requireBoatPlacementTile(ctx, position, tileX, tileY, definitionId);
   return nextBoatNpcId(ctx);
 }
 
@@ -25906,8 +25908,8 @@ export const stepWorld = spacetimedb.reducer(
       const legacyMovementCollision = runtimeNpcMount(contentRegistry(ctx), mount)?.adapter === 'boat'
         ? waterCollisionBySpace.get(row.spaceId) ?? collision
         : collision;
-      const movementCollision = runtimeActorCollision(contentRegistry(ctx), legacyMovementCollision,
-        { kind: 'player', mount, effects: [...ctx.db.player_effect.by_identity.filter(row.identity)] }, authorityTick, traversalSolidGeometry(collision, waterCollisionBySpace.get(row.spaceId) ?? collision));
+      const movementCollision = vesselCollision(runtimeActorCollision(contentRegistry(ctx), legacyMovementCollision,
+        { kind: 'player', mount, effects: [...ctx.db.player_effect.by_identity.filter(row.identity)] }, authorityTick, traversalSolidGeometry(collision, waterCollisionBySpace.get(row.spaceId) ?? collision)), mount?.kind);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
@@ -25989,7 +25991,7 @@ export const stepWorld = spacetimedb.reducer(
             ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
             : Math.min(2_000, 1_000 + rogueMoveSpeed);
           player = mounted
-            ? movePlayerAtSpeed(player, intent.direction, movementCollision, 2)
+            ? movePlayerAtSpeed(player, intent.direction, movementCollision, mountedSpeed(mount?.kind))
             : movementSpeedPermille !== 1_000
                 ? movePlayerAtSpeedPermille(
                   player, intent.direction, collision, movementSpeedPermille,

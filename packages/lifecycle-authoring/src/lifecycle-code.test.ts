@@ -279,6 +279,16 @@ context.item.damage();`, ['secondary', 'worldItemUse', 'useWith', 'useAt', 'aime
       { spawnNpc: { definitionId: 'npc:boat', at: place.tile } }, { consumeSelected: 1 },
     ] });
 
+    expect(run('item:orchard_sloop.place.place', {
+      ...place, subject: { kind: 'orchard_sloop' },
+    }, {
+      ...base,
+      selectedItem: { kind: 'orchard_sloop', definitionId: 'item:orchard_sloop', tags: [], count: 1 },
+      target: { ...place.tile, tags: [] },
+    })).toEqual({ effects: [
+      { spawnNpc: { definitionId: 'npc:orchard_sloop', at: place.tile } }, { consumeSelected: 1 },
+    ] });
+
     const anvil = {
       entityType: 'object' as const, id: 'anvil:1', definitionId: 'object:anvil', tags: ['station.anvil'],
       tile: { ...place.tile, tags: [] }, state: {},

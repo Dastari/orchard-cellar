@@ -12,7 +12,7 @@ import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { AvatarAnimationController } from './net/netcode.js';
-import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
+import { drawOrchardSloop, drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { drawFishingLine, fishingRodTipOffset } from '@orchard/engine/fishing-line';
 import { playerLightPosition } from '@orchard/engine/lighting';
@@ -256,7 +256,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const drawPlayer = (): void => {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {
-              if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
+              if (mount.kind === 'orchard_sloop') {
+                drawOrchardSloop(context, art, x, y, mountFacing, moving, horseAnimationFrame,
+                  cameraX, cameraY, scale, Boolean(snapshot.shipHolds?.get(mount.id)?.cells.length),
+                  { facing, appearance, actionFrame, actionVisual });
+              } else if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
                 drawOverworldBoatMountedAction(
                   context, art, x, y, mountFacing, facing, moving, horseAnimationFrame,
                   cameraX, cameraY, scale, actionFrame, actionVisual, appearance,
