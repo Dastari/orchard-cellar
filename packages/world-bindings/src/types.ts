@@ -411,6 +411,12 @@ export const FishingCast = __t.object("FishingCast", {
 });
 export type FishingCast = __Infer<typeof FishingCast>;
 
+export const FreightLot = __t.object("FreightLot", {
+  id: __t.string(),
+  ledger: __t.string(),
+});
+export type FreightLot = __Infer<typeof FreightLot>;
+
 export const HearthResourceDepletion = __t.object("HearthResourceDepletion", {
   resourceId: __t.u64(),
   activationOrdinal: __t.u32(),
@@ -1573,6 +1579,14 @@ export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;
 
 export const VisibleWorldSpeech = __t.object("VisibleWorldSpeech", {});
 export type VisibleWorldSpeech = __Infer<typeof VisibleWorldSpeech>;
+
+export const WillowCart = __t.object("WillowCart", {
+  id: __t.u8(),
+  motion: __t.string(),
+  item: __t.string(),
+  quantity: __t.u32(),
+});
+export type WillowCart = __Infer<typeof WillowCart>;
 
 export const WorldAdminAudit = __t.object("WorldAdminAudit", {
   id: __t.u64(),

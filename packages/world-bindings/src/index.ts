@@ -121,6 +121,7 @@ import CreatePartyReducer from "./create_party_reducer";
 import DeclineTradeReducer from "./decline_trade_reducer";
 import DistributeChestItemReducer from "./distribute_chest_item_reducer";
 import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer";
+import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
@@ -331,6 +332,7 @@ import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
+import WillowCartRow from "./willow_cart_table";
 import WorldCampfireStateRow from "./world_campfire_state_table";
 import WorldChestRow from "./world_chest_table";
 import WorldChunkHeadRow from "./world_chunk_head_table";
@@ -589,6 +591,17 @@ const tablesSchema = __schema({
       { name: 'space_portal_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, SpacePortalRow),
+  willowCart: __table({
+    name: 'willow_cart',
+    indexes: [
+      { accessor: 'id', name: 'willow_cart_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'willow_cart_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, WillowCartRow),
   worldCampfireState: __table({
     name: 'world_campfire_state',
     indexes: [
@@ -1523,6 +1536,7 @@ const reducersSchema = __reducers(
   __reducerSchema("decline_trade", DeclineTradeReducer),
   __reducerSchema("distribute_chest_item", DistributeChestItemReducer),
   __reducerSchema("distribute_inventory_item", DistributeInventoryItemReducer),
+  __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
@@ -1683,6 +1697,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "space_admin_flag": Omit<typeof tablesSchema.schemaType.tables["spaceAdminFlag"], "accessorName"> & { readonly accessorName: "space_admin_flag" };
     /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
     readonly "space_portal": Omit<typeof tablesSchema.schemaType.tables["spacePortal"], "accessorName"> & { readonly accessorName: "space_portal" };
+    /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
+    readonly "willow_cart": Omit<typeof tablesSchema.schemaType.tables["willowCart"], "accessorName"> & { readonly accessorName: "willow_cart" };
     /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
     readonly "world_campfire_state": Omit<typeof tablesSchema.schemaType.tables["worldCampfireState"], "accessorName"> & { readonly accessorName: "world_campfire_state" };
     /** @deprecated Use `worldChest` instead. This alias will be removed in the next major version. */
@@ -1757,6 +1773,7 @@ const tableAccessorAliases = {
   "rogue_enemy_profile": "rogueEnemyProfile",
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
+  "willow_cart": "willowCart",
   "world_campfire_state": "worldCampfireState",
   "world_chest": "worldChest",
   "world_chunk_head": "worldChunkHead",
@@ -1826,6 +1843,8 @@ export type DbView = __DbViewBase & {
   readonly "space_admin_flag": __DbViewBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
   readonly "space_portal": __DbViewBase["spacePortal"];
+  /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
+  readonly "willow_cart": __DbViewBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
   readonly "world_campfire_state": __DbViewBase["worldCampfireState"];
   /** @deprecated Use `worldChest` instead. This alias will be removed in the next major version. */
@@ -1900,6 +1919,8 @@ export type Tables = __TablesBase & {
   readonly "space_admin_flag": __TablesBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
   readonly "space_portal": __TablesBase["spacePortal"];
+  /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
+  readonly "willow_cart": __TablesBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
   readonly "world_campfire_state": __TablesBase["worldCampfireState"];
   /** @deprecated Use `worldChest` instead. This alias will be removed in the next major version. */

@@ -1,0 +1,120 @@
+import { SenderError } from "spacetimedb/server";
+import {
+  playerHitboxBounds,
+  tileTargetBounds,
+  tileTargetIsBlocked,
+  type CollisionMap,
+} from "@orchard/sim";
+import {
+  dispatchFreight,
+  freightFrame,
+  freightLedger,
+  freightReceipt,
+  occupiedFreight,
+  parked,
+  stepFreight,
+  type CartJob,
+  type DeliveryLedger,
+  type Freight,
+} from "@orchard/sim/living/freight";
+import type { WorldReducerContext } from "./index.js";
+import type { LiveIslandCollisionRuntime } from "./content/chunk-authority-runtime.js";
+
+export function vehicleAt(ctx: WorldReducerContext): Freight | null {
+  const row = ctx.db.willow_cart.id.find(0);
+  return row ? JSON.parse(row.motion) : null;
+}
+// One inseparable municipal team. Bramble never enters the rideable NPC
+// pool. The singleton owns both IDs until the empty rig returns to stable.
+export function reserveFreight(
+  ctx: WorldReducerContext,
+  job: CartJob,
+  item: string,
+  quantity: number,
+  // Must debit the source in this reducer transaction or throw.
+  debit: (item: string, quantity: number) => void,
+) {
+  const current = vehicleAt(ctx);
+  if (
+    current?.stage !== "idle" ||
+    job.fromId !== "stable" ||
+    ctx.db.freight_lot.id.find(job.lotId)
+  )
+    throw new SenderError("freight_unavailable");
+  const tick = Number(ctx.db.world_clock.id.find(0)!.authorityTick);
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 0xffffffff)
+    throw new SenderError("invalid_item_quantity");
+  const run = dispatchFreight(
+    job,
+    freightLedger(item, quantity),
+    tick,
+    quantity,
+  );
+  debit(item, quantity);
+  ctx.db.freight_lot.insert({
+    id: job.lotId,
+    ledger: JSON.stringify(run.ledger),
+  });
+  ctx.db.willow_cart.id.update({
+    id: 0,
+    motion: JSON.stringify(run.vehicle),
+    item,
+    quantity,
+  });
+}
+export function readFreightReceipt(ctx: WorldReducerContext, job: CartJob) {
+  const row = ctx.db.freight_lot.id.find(job.lotId);
+  return row ? freightReceipt(JSON.parse(row.ledger), job) : null;
+}
+type Actor = { x: number; y: number };
+export function moveFreight(
+  ctx: WorldReducerContext,
+  current: Freight | null,
+  tick: number,
+  ground: CollisionMap,
+  runtime: LiveIslandCollisionRuntime | null,
+  players: Actor[],
+  npcs: Actor[],
+): CollisionMap {
+  const occupied = [...players, ...npcs].map(playerHitboxBounds);
+  const check = ([tileX, tileY]: readonly [number, number]) => {
+    const tile = { tileX, tileY };
+    if (
+      runtime?.staticView.biomeAt(tileX, tileY) !== "paving" ||
+      (ground.elevations?.[tileY * ground.width + tileX] ?? 0) !== 0 ||
+      tileTargetIsBlocked(ground, tile)
+    )
+      return "road";
+    return tileTargetIsBlocked(ground, tile, occupied) ? "traffic" : undefined;
+  };
+  let vehicle = current ?? parked;
+  if (!current) {
+    if (freightFrame(parked).reserved.some(check)) return ground;
+    ctx.db.willow_cart.insert({
+      id: 0,
+      motion: JSON.stringify(parked),
+      item: "",
+      quantity: 0,
+    });
+  } else if (current.stage !== "idle") {
+    const row = ctx.db.freight_lot.id.find(current.state.job.lotId)!;
+    const ledger: DeliveryLedger = JSON.parse(row.ledger);
+    const next = stepFreight(current, ledger, tick, check);
+    if (next.ledger !== ledger)
+      ctx.db.freight_lot.id.update({
+        ...row,
+        ledger: JSON.stringify(next.ledger),
+      });
+    vehicle = next.vehicle;
+    const cart = ctx.db.willow_cart.id.find(0)!;
+    ctx.db.willow_cart.id.update({
+      ...cart,
+      motion: JSON.stringify(vehicle),
+      ...(freightFrame(vehicle).empty ? { item: "", quantity: 0 } : {}),
+    });
+  }
+  const body = occupiedFreight(vehicle).map(([tileX, tileY]) =>
+    tileTargetBounds({ tileX, tileY }),
+  );
+  return { ...ground, obstacles: [...(ground.obstacles ?? []), ...body] };
+}
