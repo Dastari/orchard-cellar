@@ -302,7 +302,14 @@ export function applyPlayerWorkshopCommand<Context extends { sender: unknown }, 
         const inventory = hooks.loadPlayerInventory(ctx, ctx.sender);
         const before = hooks.carriedPickupContainer(inventory);
         loaded = { inventory, before };
-        return before;
+        // Sparse storage materializes the default lit flag even for raw materials.
+        // The simulation accepts plain stock only. Preserve tools, gear and explicit unlit state.
+        return {
+          ...before,
+          slots: before.slots.map(item => item?.lit === true && !item.gear && item.durability === undefined
+            && ['wood', 'plank', 'apple', 'must', 'pomace', 'coal', 'iron_bar', 'stone', 'iron_ore'].includes(item.itemKind)
+            ? { itemKind: item.itemKind, quantity: item.quantity } : item),
+        };
       },
       commit(row, works, after) {
         if (after && loaded) hooks.writeCarriedPickupContainer(ctx, loaded.inventory, loaded.before, after);
@@ -311,4 +318,17 @@ export function applyPlayerWorkshopCommand<Context extends { sender: unknown }, 
     },
     json,
   );
+}
+
+export function automationUnlocked(previous: boolean, works: Works) {
+  return previous || works.machines.some(m =>
+    m.kind === 'hand_mill' && m.output.some(s => s.kind === 'plank' && s.count >= 4));
+}
+
+export function workshopTerrain(
+  track: string | undefined, simulation: boolean, groundBlocked: boolean, water: () => boolean,
+): ReturnType<Site['terrain']> {
+  // A station supplies boiler water only while stepping. Never support a wheel on a rail.
+  if (track) return simulation && track === 'station' ? 'water' : 'blocked';
+  return !groundBlocked ? 'floor' : water() ? 'water' : 'blocked';
 }

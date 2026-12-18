@@ -5,6 +5,7 @@ import {
   valid,
   toward,
   allowed,
+  type Transfer,
   type Tile,
   type Stop,
   type Fixture,
@@ -17,6 +18,7 @@ export interface RailCommand {
   spaceId: number;
   revision: number;
   op:
+    | 'workshop'
     | 'place'
     | 'toggle'
     | 'spawn'
@@ -31,6 +33,10 @@ export interface RailCommand {
     | 'schedule'
     | 'load'
     | 'unload';
+  workshopRevision?: number;
+  port?: Transfer['port'];
+  flow?: Transfer['flow'];
+  stack?: Transfer['stack'];
   tileX: number;
   tileY: number;
   fixture: Fixture;
@@ -46,6 +52,14 @@ export function parseRailCommand(raw: string): RailCommand | null {
   if (raw.length > 8192) return null;
   try {
     const q = JSON.parse(raw);
+    if (q?.op === 'workshop' && (
+      !Number.isSafeInteger(q.workshopRevision) || q.workshopRevision < 0 ||
+      typeof q.train !== 'string' || !Number.isSafeInteger(q.car) || q.car < 0 ||
+      !q.port || q.port.spaceId !== q.spaceId || !valid(q.port) ||
+      !['north', 'east', 'south', 'west'].includes(q.port.direction) ||
+      !['load', 'unload'].includes(q.flow) || typeof q.stack?.kind !== 'string' ||
+      !Number.isSafeInteger(q.stack.count) || q.stack.count < 1 || q.stack.count > 32
+    )) return null;
     return typeof q?.id === 'string' &&
       /^[a-zA-Z0-9_-]{1,64}$/.test(q.id) &&
       Number.isSafeInteger(q.revision) &&
