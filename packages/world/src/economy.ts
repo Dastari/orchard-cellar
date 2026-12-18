@@ -21,6 +21,8 @@ export interface Economy {
     earned: number;
     spent: number;
     meals: number;
+    drinks?: number;
+    lastConsumption?: number;
   }[];
 }
 type Account = { bronze: number };
@@ -363,6 +365,18 @@ export function consumeMeal(
   h.spent += cost;
   h.meals++;
   return { household: id, item, bronze: cost, restoreCenti: food.restoreCenti };
+}
+
+export function consumeTea(s: InnState, id: string) {
+  const h = s.economy?.households.find((h) => h.id === id);
+  const stock = s.tea ?? 0;
+  const cost = marketPrice(4, stock, 12);
+  if (!h || !stock || h.bronze < cost) throw Error('Drink unavailable');
+  transfer(h, s.fish.accounts[0]!, cost);
+  s.tea = stock - 1;
+  h.spent += cost;
+  h.drinks = (h.drinks ?? 0) + 1;
+  return { household: id, item: 'orchard_tea', bronze: cost };
 }
 
 export function kitchenShift(s: InnState, id: string) {

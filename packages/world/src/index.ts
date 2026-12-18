@@ -7,7 +7,7 @@ import {
 } from './workshop.js';
 import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
 import { residentAttending, residentStreetRows } from './residents.js';
-import { tickTownResidents } from './town-authority.js';
+import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import { magic_cast, spell_book, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
@@ -26505,7 +26505,7 @@ export const stepWorld = spacetimedb.reducer(
     const automatedLandmarks = runtimeLandmarkCampfirePlans(contentRegistry(ctx));
     const npcLifecycleHandlers = tickLifecycleHandlers;
     const residentMaps = new Map<number, CollisionMap>();
-    const residents = tickTownResidents(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
+    const residents = tickResidentEconomy(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
       if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
       let map = residentMaps.get(space);
       if (!map) {
@@ -26521,7 +26521,99 @@ export const stepWorld = spacetimedb.reducer(
       updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) });
       recordTickRowTouch(updateCounters, 'npcUpdates');
       updateCounters.nonWildlifeNpcUpdates += 1;
-    }, tickLiveMapRuntime !== null);
+    }, tickLiveMapRuntime !== null, rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick));
+    const authoredDuty = (npc: WorldNpcRow, resident: boolean) => {
+      // Fin is an authored worker, not a wanderer. His persisted activity and
+      // deadline keep every client on the same cast -> wait -> reel -> rest
+      // rhythm without replaying either action continuously.
+      const authoredNpc = authoredNpcsByRuntimeId.get(npc.id.toString());
+      const fishing = authoredNpc === undefined
+        ? null
+        : raiseAuthoredNpcTickEvent(ctx, npcLifecycleHandlers, authoredNpc, npc);
+      if (fishing !== null) {
+        const nextNpc = {
+          ...npc,
+          ...fishingActivity(authoredNpc!, resident, fishing),
+          authorityTick,
+        };
+        const npcUpdated = updateRowWhenChanged(npc, nextNpc, [
+          'x', 'y', 'chunkX', 'chunkY', 'facing', 'moving', 'wanderDirection', 'nextDecisionTick',
+        ], updateCounters, 'npcUpdates', (next) => updateWorldNpc(ctx, next));
+        if (npcUpdated) updateCounters.nonWildlifeNpcUpdates += 1;
+        else updateCounters.nonWildlifeNpcNoopSkips += 1;
+        const sayRange = 18 * TILE_SIZE_FIXED;
+        const nearbyListener = (playersBySpace.get(npc.spaceId) ?? []).some((player) => {
+          const dx = player.x - nextNpc.x;
+          const dy = player.y - nextNpc.y;
+          return dx * dx + dy * dy <= sayRange * sayRange;
+        });
+        if (fishing.speech !== undefined && nearbyListener) {
+          const previousSpeech = [...ctx.db.world_speech.by_space.filter(npc.spaceId)].find(
+            (speech) => speech.speakerNpcId === npc.id && speech.expiresTick > authorityTick,
+          );
+          if (previousSpeech === undefined) {
+            ctx.db.world_speech.insert({
+              id: 0n,
+              speaker: ctx.sender,
+              speakerNpcId: npc.id,
+              speakerDisplayName: npc.displayName,
+              kind: 'say',
+              body: fishing.speech,
+              x: nextNpc.x,
+              y: nextNpc.y,
+              createdTick: authorityTick,
+              expiresTick: authorityTick + BigInt(AUTHORITY_HZ * 6),
+              spaceId: npc.spaceId,
+            });
+            recordTickRowTouch(updateCounters);
+          }
+        }
+        return 'fishing' as const;
+      }
+
+      const automatedLandmark = automatedLandmarks.find((plan) => plan.automation !== undefined
+        && plan.spaceId === npc.spaceId
+        && contentRegistry(ctx).npcs.get(plan.automation.actor)?.runtimeId === npc.id.toString());
+      const marlowFire = automatedLandmark === undefined
+        ? null : ctx.db.world_campfire_state.id.find(automatedLandmark.runtimeId);
+      const marlowCookingFire = automatedLandmark === undefined
+        ? null : ctx.db.world_placeable.id.find(automatedLandmark.runtimeId);
+      const marlowDesiredFireLit = automatedLandmark?.automation === undefined ? false
+        : authoredCampfireShouldBeLit(calendarTick, automatedLandmark.automation);
+      const marlowReturningToFire = marlowFire !== null
+        && !marlowFire.manualOverride
+        && (marlowFire.lit !== marlowDesiredFireLit
+          || marlowCookingFire?.lit !== marlowDesiredFireLit);
+      const marlowTarget = {
+        x: (marlowFire?.tileX ?? 0) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+        y: (marlowFire?.tileY ?? 0) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+      };
+      if (marlowReturningToFire && marlowFire !== null) {
+        const dx = marlowTarget.x - npc.x;
+        const dy = marlowTarget.y - npc.y;
+        if (dx * dx + dy * dy <= NPC_INTERACTION_REACH_FIXED * NPC_INTERACTION_REACH_FIXED) {
+          if (marlowFire.lit !== marlowDesiredFireLit) ctx.db.world_campfire_state.id.update({
+            ...marlowFire,
+            lit: marlowDesiredFireLit,
+          });
+          if (marlowCookingFire !== null && marlowCookingFire.lit !== marlowDesiredFireLit) {
+            ctx.db.world_placeable.id.update({ ...marlowCookingFire, lit: marlowDesiredFireLit });
+            settleProcessorPlaceable(ctx, { ...marlowCookingFire, lit: marlowDesiredFireLit });
+          }
+        }
+      }
+      return marlowReturningToFire ? marlowTarget : null;
+    };
+    // The scheduler owns movement, including the commute. Apply authored work
+    // only to the refreshed, attending worker, even on an otherwise empty street.
+    for (const id of residents) {
+      const definition = authoredNpcsByRuntimeId.get(String(id));
+      if (!definition || (definition.ai.kind !== 'fishing_cycle'
+        && !automatedLandmarks.some(plan => plan.automation?.actor === definition.id))) continue;
+      if (!residentAttending(ctx, activeContentRegistry, id, calendarTick)) continue;
+      const worker = ctx.db.world_npc.id.find(id);
+      if (worker && worker.rider === undefined) authoredDuty(worker, true);
+    }
     for (const snapshotNpc of occupiedNpcs) {
       if (residents.has(snapshotNpc.id)) continue;
       const npc = ctx.db.world_npc.id.find(snapshotNpc.id);
@@ -26778,94 +26870,8 @@ export const stepWorld = spacetimedb.reducer(
         continue;
       }
 
-      // Fin is an authored worker, not a wanderer. His persisted activity and
-      // deadline keep every client on the same cast -> wait -> reel -> rest
-      // rhythm without replaying either action continuously.
-      const authoredNpc = authoredNpcsByRuntimeId.get(npc.id.toString());
-      const fishing = authoredNpc === undefined
-        ? null
-        : raiseAuthoredNpcTickEvent(ctx, npcLifecycleHandlers, authoredNpc, npc);
-      if (fishing !== null) {
-        const homeX = authoredNpc!.home.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
-        const homeY = authoredNpc!.home.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
-        const nextNpc = {
-          ...npc,
-          x: homeX,
-          y: homeY,
-          chunkX: chunkAt(homeX),
-          chunkY: chunkAt(homeY),
-          facing: authoredNpc!.facing,
-          moving: false,
-          wanderDirection: fishing.activity,
-          nextDecisionTick: fishing.nextDecisionTick,
-          authorityTick,
-        };
-        const npcUpdated = updateRowWhenChanged(npc, nextNpc, [
-          'x', 'y', 'chunkX', 'chunkY', 'facing', 'moving', 'wanderDirection', 'nextDecisionTick',
-        ], updateCounters, 'npcUpdates', (next) => updateWorldNpc(ctx, next));
-        if (npcUpdated) updateCounters.nonWildlifeNpcUpdates += 1;
-        else updateCounters.nonWildlifeNpcNoopSkips += 1;
-        const sayRange = 18 * TILE_SIZE_FIXED;
-        const nearbyListener = (playersBySpace.get(npc.spaceId) ?? []).some((player) => {
-          const dx = player.x - nextNpc.x;
-          const dy = player.y - nextNpc.y;
-          return dx * dx + dy * dy <= sayRange * sayRange;
-        });
-        if (fishing.speech !== undefined && nearbyListener) {
-          const previousSpeech = [...ctx.db.world_speech.by_space.filter(npc.spaceId)].find(
-            (speech) => speech.speakerNpcId === npc.id && speech.expiresTick > authorityTick,
-          );
-          if (previousSpeech === undefined) {
-            ctx.db.world_speech.insert({
-              id: 0n,
-              speaker: ctx.sender,
-              speakerNpcId: npc.id,
-              speakerDisplayName: npc.displayName,
-              kind: 'say',
-              body: fishing.speech,
-              x: nextNpc.x,
-              y: nextNpc.y,
-              createdTick: authorityTick,
-              expiresTick: authorityTick + BigInt(AUTHORITY_HZ * 6),
-              spaceId: npc.spaceId,
-            });
-            recordTickRowTouch(updateCounters);
-          }
-        }
-        continue;
-      }
-
-      const automatedLandmark = automatedLandmarks.find((plan) => plan.automation !== undefined
-        && plan.spaceId === npc.spaceId
-        && contentRegistry(ctx).npcs.get(plan.automation.actor)?.runtimeId === npc.id.toString());
-      const marlowFire = automatedLandmark === undefined
-        ? null : ctx.db.world_campfire_state.id.find(automatedLandmark.runtimeId);
-      const marlowCookingFire = automatedLandmark === undefined
-        ? null : ctx.db.world_placeable.id.find(automatedLandmark.runtimeId);
-      const marlowDesiredFireLit = automatedLandmark?.automation === undefined ? false
-        : authoredCampfireShouldBeLit(calendarTick, automatedLandmark.automation);
-      const marlowReturningToFire = marlowFire !== null
-        && !marlowFire.manualOverride
-        && (marlowFire.lit !== marlowDesiredFireLit
-          || marlowCookingFire?.lit !== marlowDesiredFireLit);
-      const marlowTarget = {
-        x: (marlowFire?.tileX ?? 0) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-        y: (marlowFire?.tileY ?? 0) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-      };
-      if (marlowReturningToFire && marlowFire !== null) {
-        const dx = marlowTarget.x - npc.x;
-        const dy = marlowTarget.y - npc.y;
-        if (dx * dx + dy * dy <= NPC_INTERACTION_REACH_FIXED * NPC_INTERACTION_REACH_FIXED) {
-          if (marlowFire.lit !== marlowDesiredFireLit) ctx.db.world_campfire_state.id.update({
-            ...marlowFire,
-            lit: marlowDesiredFireLit,
-          });
-          if (marlowCookingFire !== null && marlowCookingFire.lit !== marlowDesiredFireLit) {
-            ctx.db.world_placeable.id.update({ ...marlowCookingFire, lit: marlowDesiredFireLit });
-            settleProcessorPlaceable(ctx, { ...marlowCookingFire, lit: marlowDesiredFireLit });
-          }
-        }
-      }
+      const marlowTarget = authoredDuty(npc, false);
+      if (marlowTarget === 'fishing') continue;
       const wanderingState = {
         id: npc.id,
         position: { x: npc.x, y: npc.y },
@@ -26875,7 +26881,7 @@ export const stepWorld = spacetimedb.reducer(
         wanderDirection: npcDirection(npc.wanderDirection),
         nextDecisionTick: Number(npc.nextDecisionTick),
       };
-      const stepped = marlowReturningToFire
+      const stepped = marlowTarget !== null
         ? stepNpcTowardPoint(wanderingState, marlowTarget, Number(authorityTick), collision)
         : stepWanderingNpc(wanderingState, Number(authorityTick), collision);
       const nextNpc = {
