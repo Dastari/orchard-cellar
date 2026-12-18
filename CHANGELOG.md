@@ -2,6 +2,10 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.89.2 / Assets 0.30.1 — Wooden Boat boarding
+
+- Board a Wooden Boat from the same three-tile range used to launch it (BUG-104).
+
 ## Root 0.89.1 — Release sign-in renewal
 
 - Refresh the release session immediately before applying content to the restored world and production. A failed refresh stops the content update.

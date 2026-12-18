@@ -32,7 +32,7 @@ describe('NPC/dialogue/quest content definitions', () => {
     const boat = npcsJson.find(({ id }) => id === 'npc:boat')!;
     const horse = npcsJson.find(({ id }) => id === 'npc:horse')!;
     const fisher = npcsJson.find(({ id }) => id === 'npc:fisherman_fin')!;
-    expect(boat.mount).toMatchObject({ adapter: 'boat', reachFixed: 512 });
+    expect(boat.mount).toMatchObject({ adapter: 'boat', reachFixed: 768 });
     expect(horse).toMatchObject({
       mount: {
         adapter: 'horse', reachFixed: 512, dismountDistanceFixed: 288,
@@ -157,7 +157,7 @@ describe('NPC/dialogue/quest content definitions', () => {
 
   it('requires authored boat interaction reach', () => {
     const boat = bootstrapNpcDefinitions().find((definition) => definition.id === 'npc:boat')!;
-    expect(boat.mount).toEqual({ adapter: 'boat', reachFixed: 512, traversalAbilities: ['boat'],
+    expect(boat.mount).toEqual({ adapter: 'boat', reachFixed: 768, traversalAbilities: ['boat'],
       replacesAbilities: ['walk', 'boat', 'swim', 'fly', 'water_walk'] });
     expect(() => parseNpcDefinition({ ...boat, mount: { adapter: 'boat' } }))
       .toThrow(/reachFixed/u);
