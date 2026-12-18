@@ -10,7 +10,12 @@ export function residentSheets(): Plugin {
       if (!id.endsWith('.sprite.json?resident')) return;
       const { frames, sourcePalette } = JSON.parse(source) as Sheet;
       for (const [pose, cells] of Object.entries(frames)) {
-        if (!/^(idle|walk|hold_idle|hold_walk|swing_sword|axe|swing_axe)_(down|up|right)$/.test(pose)) {
+        if (
+          pose !== 'idle' &&
+          !/^(sitting|ranged_weapon|idle|walk|hold_idle|hold_walk|swing_sword|axe|swing_axe)_(down|up|right)$/.test(
+            pose,
+          )
+        ) {
           delete frames[pose];
           continue;
         }

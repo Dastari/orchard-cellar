@@ -90,7 +90,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
       const drawMerchant = () => {
-        if (drawWorldResident(context, npcLook(definition, npc.wanderDirection), x, y, facing, moving,
+        const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
+        if (!fishing && drawWorldResident(context, npcLook(definition, npc.wanderDirection), x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
