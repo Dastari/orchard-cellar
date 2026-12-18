@@ -2,6 +2,12 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.89.0 / Sim 0.40.0 / Assets 0.30.0 — Mechanical workshops and railways
+
+- Add hand milling, steam and water power, gearboxes, conveyor routing and jam recovery to the simulation.
+- Plan connected runs across plots and excavated mines, check every tile and reject a blocked or unaffordable belt as a unit.
+- Simulate rideable carts, steam trains, signals, stops and cargo transfers between loaders, wagons and hoppers. Include matching native workshop and railway art packs.
+
 ## Root 0.88.0 / Game 0.60.0 / World 0.37.0 — Willowharbour working day, transport and magic
 
 - Give twelve Willowharbour residents homes, beds, walks, shifts and breaks. Show modular outfits and portraits for players and eight residents.
