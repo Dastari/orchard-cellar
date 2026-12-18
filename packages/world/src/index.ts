@@ -6,7 +6,8 @@ import {
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
 import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
-import { residentAttending, residentStreetRows, tickResidents } from './residents.js';
+import { residentAttending, residentStreetRows } from './residents.js';
+import { tickTownResidents } from './town-authority.js';
 import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import { magic_cast, spell_book, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
@@ -2841,6 +2842,13 @@ const ship_hold = table(
   },
 );
 
+const town_routine = table({ name: 'town_routine' }, {
+  key: t.string().primaryKey(), town: t.string(), npcId: t.u64(), lastTick: t.u64(), calendarTick: t.u64(), state: t.string(),
+});
+const town_payroll = table({ name: 'town_payroll' }, {
+  town: t.string().primaryKey(), state: t.string(),
+});
+
 const resident_routine = table({ name: 'resident_routine' }, {
   role: t.string().primaryKey(), npcId: t.u64(), lastTick: t.u64(), calendarTick: t.u64(), state: t.string(),
 });
@@ -3300,6 +3308,8 @@ const spacetimedb = schema({
   player_seat,
   active_dialogue,
   resident_routine,
+  town_routine,
+  town_payroll,
   world_npc,
   ship_hold,
   world_wildlife_profile,
@@ -26495,7 +26505,7 @@ export const stepWorld = spacetimedb.reducer(
     const automatedLandmarks = runtimeLandmarkCampfirePlans(contentRegistry(ctx));
     const npcLifecycleHandlers = tickLifecycleHandlers;
     const residentMaps = new Map<number, CollisionMap>();
-    const residents = tickResidents(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
+    const residents = tickTownResidents(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
       if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
       let map = residentMaps.get(space);
       if (!map) {
