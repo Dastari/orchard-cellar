@@ -4,6 +4,9 @@ import {
   bootstrapContentRegistry,
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
+  hearthLobbyCollision,
+  activeSpaceGroundWalkableTiles,
+  runtimeHearthFerryNetwork,
   compileMapDocument,
   collisionMapForCompiledMapDocument,
   parseMapDocumentV3,
@@ -24,19 +27,26 @@ const lookup = (id: number) => {
   const p = portals.find((row) => row.runtimeId === id);
   return p ? { ...p, fromSpace: p.fromSpaceId, toSpace: p.toSpaceId } : null;
 };
+const docks = runtimeHearthFerryNetwork(registry)!.byId;
+const ferries = [['willowharbour', 'orchard'], ['orchard', 'willowharbour']] as const;
 const fixture = process.env.ORCHARD_RESIDENT_MAP;
 function island(): CollisionMap {
   if (!fixture)
     return { width: 512, height: 512, blocked: new Uint8Array(512 * 512), elevations: new Int16Array(512 * 512) };
   const doc = parseMapDocumentV3(readFileSync(fixture, 'utf8'));
+  const ground = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(doc)));
+  // Studio's island compiler opens the authored dock planks over water.
+  for (const { tileX, tileY } of activeSpaceGroundWalkableTiles(registry, 0, doc.landmarks)) {
+    ground.blocked[tileY * ground.width + tileX] = 0;
+  }
   return {
-    ...collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(doc))),
+    ...ground,
     obstacles: liveMapObjectCollisionObstacles(doc).filter(
       (o) =>
-        o.left < 230 * TILE_SIZE_FIXED &&
-        o.right > 90 * TILE_SIZE_FIXED &&
+        o.left < 512 * TILE_SIZE_FIXED &&
+        o.right > 64 * TILE_SIZE_FIXED &&
         o.top < 490 * TILE_SIZE_FIXED &&
-        o.bottom > 340 * TILE_SIZE_FIXED,
+        o.bottom > 285 * TILE_SIZE_FIXED,
     ),
   };
 }
@@ -51,13 +61,15 @@ function spawn(p: (typeof plans)[number]) {
     wanderDirection: 'idle',
   };
 }
-it('takes all twelve from existing spawns through work, relief and exclusive overnight occupancy', () => {
+it('takes all sixteen from existing spawns through work, relief and exclusive overnight occupancy', () => {
   const maps = new Map<number, CollisionMap>([[0, island()]]);
   const collision = (space: number) => {
-    if (!maps.has(space)) maps.set(space, hearthInteriorCollision(registry, space)!);
+    if (!maps.has(space)) maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)!);
     return maps.get(space)!;
   };
-  expect(new Set(plans.map((p) => p.home!.id)).size).toBe(12);
+  expect(new Set(plans.map((p) => p.home!.id)).size).toBe(16);
+  expect(plans).toHaveLength(16);
+  const byId = new Map(plans.map((p) => [p.id, p]));
   const actors = new Map(plans.map((p) => [p.id, spawn(p)]));
   const saves = new Map<string, { role: string; state: string }>();
   const activities = new Map(plans.map((p) => [p.id, new Set<string>()]));
@@ -80,8 +92,17 @@ it('takes all twelve from existing spawns through work, relief and exclusive ove
       collision,
       (next) => {
         const before = actors.get(next.id)!;
-        if (next.moving && Math.hypot(next.x - before.x, next.y - before.y) >= TILE_SIZE_FIXED)
-          throw Error('Unbudgeted step');
+        if (next.spaceId === before.spaceId && Math.hypot(next.x - before.x, next.y - before.y) >= TILE_SIZE_FIXED) {
+          const crossing = ferries.some(([from, to]) => {
+            const { threshold } = docks.get(from)!;
+            const { arrival } = docks.get(to)!;
+            return present(before, site(0, threshold.tileX, threshold.tileY))
+              && present(next, site(0, arrival.tileX, arrival.tileY));
+          });
+          if (!crossing || next.moving || next.wanderDirection !== 'walking') throw Error('Unbudgeted step');
+        }
+        if (next.wanderDirection === 'sleep' && !present(next, byId.get(next.id)!.home!.position))
+          throw Error('Sleeping away from assigned bed');
         if (
           next.spaceId !== before.spaceId &&
           !portals.some(
@@ -101,11 +122,13 @@ it('takes all twelve from existing spawns through work, relief and exclusive ove
       true,
     );
     if (tick % day === day - 1) {
-      expect(saves.size).toBe(12);
+      expect(saves.size).toBe(16);
       for (const p of plans) {
         expect([...activities.get(p.id)!], p.role).toEqual(
           expect.arrayContaining(['walking', 'working', 'break', 'sleep']),
         );
+        // Marlow must leave before dawn to reach the morning fire.
+        if (p.definition === 'npc:marlow') continue;
         expect(JSON.parse(saves.get(p.role)!.state).bed).toBe(p.home!.id);
         expect(present(actors.get(p.id)!, p.home!.position)).toBe(true);
         activities.get(p.id)!.clear();
