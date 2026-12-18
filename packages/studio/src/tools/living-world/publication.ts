@@ -71,3 +71,18 @@ export function reviewTown(registry: ContentRegistry, draft: Draft, index: numbe
   });
   return { raw, notes, changes };
 }
+
+// A successful reducer submission alone does not prove the revision is still ours.
+export function readTownRevision(target: string, raw: string, submitted?: string) {
+  if (!raw) throw Error('No shared revision for this town.');
+  const saved = decode(raw);
+  if (saved.towns.length !== 1 || saved.towns[0]?.id !== target || !saved.expectedRevision)
+    throw Error('Unexpected town revision.');
+  if (submitted) {
+    const proposal = decode(submitted);
+    const expectedRevision = (proposal.expectedRevision ?? 0) + 1;
+    if (JSON.stringify({ ...proposal, expectedRevision }) !== JSON.stringify(saved))
+      throw Error('Shared revision changed. Fetch the latest copy before editing.');
+  }
+  return { revision: saved.expectedRevision, town: saved.towns[0], raw };
+}

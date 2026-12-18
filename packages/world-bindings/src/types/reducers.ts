@@ -179,6 +179,7 @@ import SetWorldWindDirectionReducer from "../set_world_wind_direction_reducer";
 import SitHearthFurnitureReducer from "../sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "../skip_rogue_reward_reducer";
 import SortMenuContainerReducer from "../sort_menu_container_reducer";
+import StageTownReducer from "../stage_town_reducer";
 import StageWorldChunkBlobReducer from "../stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "../stand_hearth_furniture_reducer";
 import StartRogueRunReducer from "../start_rogue_run_reducer";
@@ -365,6 +366,7 @@ export type SetWorldWindDirectionParams = __Infer<typeof SetWorldWindDirectionRe
 export type SitHearthFurnitureParams = __Infer<typeof SitHearthFurnitureReducer>;
 export type SkipRogueRewardParams = __Infer<typeof SkipRogueRewardReducer>;
 export type SortMenuContainerParams = __Infer<typeof SortMenuContainerReducer>;
+export type StageTownParams = __Infer<typeof StageTownReducer>;
 export type StageWorldChunkBlobParams = __Infer<typeof StageWorldChunkBlobReducer>;
 export type StandHearthFurnitureParams = __Infer<typeof StandHearthFurnitureReducer>;
 export type StartRogueRunParams = __Infer<typeof StartRogueRunReducer>;

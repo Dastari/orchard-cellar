@@ -52,10 +52,11 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     for (const [action, name] of Object.entries(actions)) controls.append(button(name, action));
   }
   panel.insertBefore(button('Check orders & timers', 'check'), work);
-  group('Kitchen · inn at 165,390 · accept from Nell 14:00–18:00 · deliver within 10 minutes', {
+  group('Kitchen · inn at 165,390 · accept when staffed 14:00–18:00 · deliver within 10 minutes', {
     accept: 'Accept fish',
     receipt: 'Hand over 3 fish',
     serve: 'Serve supper',
+    'stock/tea': 'Donate 1 orchard tea',
     'lunch/accept': 'Accept lunch',
     'lunch/receipt': 'Hand over lunch',
     'lunch/serve': 'Serve lunch',

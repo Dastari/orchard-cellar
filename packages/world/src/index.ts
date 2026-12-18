@@ -5,7 +5,11 @@ import {
   applyPlayerWorkshopCommand, automationUnlocked, loadWorkshop, stepWorkshop,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
-import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
+import { innAttendance, openInn, type InnState } from './inn-orders.js';
+import { workNotice, runWorkOrder } from './shortage-board.js';
+import { publishTown } from './town-publication.js';
+import { townServiceAttending } from './town-authority.js';
+import { visibleGear } from './resident-projection.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
@@ -919,6 +923,7 @@ const player_appearance = table(
     shirtKind: t.string(),
     pantsKind: t.string(),
     shoesKind: t.string(),
+    visibleGear: t.string().default(''),
   },
 );
 
@@ -2845,6 +2850,13 @@ const ship_hold = table(
 const town_routine = table({ name: 'town_routine' }, {
   key: t.string().primaryKey(), town: t.string(), npcId: t.u64(), lastTick: t.u64(), calendarTick: t.u64(), state: t.string(),
 });
+// Reviewed editor revisions are private and separate from the active world roster.
+const staged_town = table({ name: 'staged_town' }, {
+  town: t.string().primaryKey(),
+  revision: t.u32(),
+  raw: t.string(),
+});
+
 const town_payroll = table({ name: 'town_payroll' }, {
   town: t.string().primaryKey(), state: t.string(),
 });
@@ -2887,6 +2899,8 @@ const world_npc = table(
     panicSource: t.option(t.identity()).default(undefined),
     panicSourceX: t.i32().default(0),
     panicSourceY: t.i32().default(0),
+    residentAction: t.string().default(''),
+    residentMood: t.string().default(''),
   },
 );
 
@@ -3309,6 +3323,7 @@ const spacetimedb = schema({
   active_dialogue,
   resident_routine,
   town_routine,
+  staged_town,
   town_payroll,
   world_npc,
   ship_hold,
@@ -4507,7 +4522,7 @@ function spawnRogueWave(
       rider: undefined, wanderDirection: 'alert', nextDecisionTick: authorityTick,
       authorityTick, health: enemy.health, spaceId: run.spaceId,
       lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined,
-      panicSourceX: 0, panicSourceY: 0,
+      panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '',
     });
     ctx.db.rogue_enemy_profile.insert({
       npcId, runId: run.id, archetype: enemy.archetype, maxHealth: enemy.health,
@@ -9503,7 +9518,7 @@ function materializeAuthoredNpcs(
         panicUntilTick: undefined,
         panicSource: undefined,
         panicSourceX: 0,
-        panicSourceY: 0,
+        panicSourceY: 0, residentAction: '', residentMood: '',
       });
     } else if (existing.kind !== planned.kind || existing.displayName !== planned.displayName) {
       updateWorldNpc(ctx, { ...existing, kind: planned.kind, displayName: planned.displayName });
@@ -9555,7 +9570,7 @@ function farmerBobCowNpcRow(
     panicUntilTick: undefined,
     panicSource: undefined,
     panicSourceX: 0,
-    panicSourceY: 0,
+    panicSourceY: 0, residentAction: '', residentMood: '',
   };
 }
 
@@ -9658,7 +9673,7 @@ function generatedWildlifeNpcRow(
     panicUntilTick: undefined,
     panicSource: undefined,
     panicSourceX: 0,
-    panicSourceY: 0,
+    panicSourceY: 0, residentAction: '', residentMood: '',
   };
 }
 
@@ -10407,6 +10422,48 @@ function scopedAdminRole(ctx: WorldReducerContext, scope: StudioScope,
   const override = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:${scope}`);
   return override !== null && override.revokedAt === undefined ? 'admin' : legacyRole;
 }
+
+export const readStagedTown = spacetimedb.procedure(
+  { target: t.string() }, t.string(), (ctx, { target }) => ctx.withTx(tx => {
+    const scopes = scopesFor(tx);
+    if (!scopes.includes('actors') || !scopes.includes('items_economy'))
+      throw new SenderError('studio_town_scope_required');
+    return tx.db.staged_town.town.find(target)?.raw ?? '';
+  }),
+);
+
+export const stageTown = spacetimedb.reducer(
+  { target: t.string(), raw: t.string() }, (ctx, { target, raw }) => {
+    requireStudioScope(ctx, 'actors');
+    requireStudioScope(ctx, 'items_economy');
+    const table = ctx.db.staged_town;
+    try {
+      publishTown(target, raw, {
+        authorized: id => id === target,
+        snapshot: () => ({
+          registry: contentRegistry(ctx),
+          heads: [...table.iter()].map(row => {
+            const pkg = JSON.parse(row.raw);
+            const town = pkg.towns[0];
+            if (town.id !== row.town || pkg.expectedRevision !== row.revision)
+              throw Error('Inconsistent staged town');
+            return { revision: row.revision, town };
+          }),
+        }),
+        compareAndSwap: (town, expected, revision, stored) => {
+          const previous = table.town.find(town);
+          if ((previous?.revision ?? null) !== expected || revision > 0xffff_ffff) return false;
+          const entry = { town, revision, raw: stored };
+          if (previous) table.town.update(entry);
+          else table.insert(entry);
+          return true;
+        },
+      });
+    } catch (error) {
+      throw new SenderError(error instanceof Error ? error.message : 'town_staging_failed');
+    }
+  },
+);
 
 function requireContentEditor(ctx: WorldReducerContext): void {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
@@ -13755,7 +13812,7 @@ function prepareConnection(ctx: WorldReducerContext): {
     const appearanceCatalog = runtimePlayerAppearanceCatalog(contentRegistry(ctx));
     if (appearanceCatalog === null) throw new SenderError('appearance_content_unavailable');
     const appearance = generatePlayerAppearance(appearanceCatalog, ctx.sender.toHexString());
-    ctx.db.player_appearance.insert({ identity: ctx.sender, ...appearance });
+    ctx.db.player_appearance.insert({ identity: ctx.sender, ...appearance, visibleGear: '' });
   }
   for (const track of ['combat', 'explorer', 'farming'] as const) {
     ensurePlayerSkillTrack(ctx, ctx.sender, track);
@@ -17560,7 +17617,7 @@ function writeAdminPlaytestAction(ctx: WorldReducerContext, action: AdminPlaytes
       wanderDirection: 'rest', nextDecisionTick: authorityTick + 40n, authorityTick,
       health: action.maximumHealth, spaceId,
       lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined,
-      panicSourceX: 0, panicSourceY: 0,
+      panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '',
     };
     ctx.db.world_npc.insert(row);
     ctx.db.world_wildlife_profile.insert({
@@ -18776,7 +18833,7 @@ export const setAppearance = spacetimedb.reducer(
     if (existing === null) throw new SenderError('appearance_not_ready');
     if (existing.hairKind === appearance.hairKind && existing.shirtKind === appearance.shirtKind
       && existing.pantsKind === appearance.pantsKind && existing.shoesKind === appearance.shoesKind) return;
-    ctx.db.player_appearance.identity.update({ identity: ctx.sender, ...appearance });
+    ctx.db.player_appearance.identity.update({ ...existing, ...appearance });
     recordPlayerStatistic(
       ctx, ctx.sender, 'appearance_changes', 1n,
       ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
@@ -19981,7 +20038,7 @@ function launchBoatAt(
     panicUntilTick: undefined,
     panicSource: undefined,
     panicSourceX: 0,
-    panicSourceY: 0,
+    panicSourceY: 0, residentAction: '', residentMood: '',
   });
 }
 
@@ -21322,6 +21379,11 @@ function updateEquippedForIdentity(
   const position = ctx.db.player_position.identity.find(identity);
   if (survival === null || position === null) return;
   const inventory = containers ?? loadPlayerInventory(ctx, identity).containers;
+  const appearance = ctx.db.player_appearance.identity.find(identity);
+  const gear = visibleGear(inventory.equipment);
+  if (appearance && appearance.visibleGear !== gear) {
+    ctx.db.player_appearance.identity.update({ ...appearance, visibleGear: gear });
+  }
   const selected = survival.selectedSlot === MAIN_HAND_INVENTORY_SLOT
     ? inventory.equipment?.slots[3] : inventory.hotbar?.slots[survival.selectedSlot];
   if (selected === null || selected === undefined
@@ -21471,7 +21533,7 @@ export const ownInnBoard = spacetimedb.view({ name:'own_inn_board', public:true 
     const row = ctx.db.inn_supply.town.find(innTown);
     if (!row) return [{ revision:0, notice:'Check the board for today’s orders.' }];
     const state: InnState = JSON.parse(row.snapshot);
-    return [{ revision:state.revision, notice:innBoard(state,ctx.sender.toHexString()) }];
+    return [{ revision:state.revision, notice:workNotice(ctx,contentRegistry(ctx),state) }];
   });
 
 export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}, (ctx,{action,revision}) => {
@@ -21486,10 +21548,9 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
   // New assignments require a staffed desk. Cargo already in transit can
   // still be deposited at the kitchen, including during a break or after closing.
   if (action === 'accept' || action === 'lunch/accept') {
-    const cook = registry.npcs.get('npc:willow_cook');
     const calendar = ctx.db.world_environment.id.find(0)?.calendarTick ?? tick;
-    if (!cook || !residentAttending(ctx, registry, BigInt(cook.runtimeId), calendar)) {
-      throw new SenderError('Nell is away from the kitchen. Try again during her 14:00–18:00 shift.');
+    if (!townServiceAttending(ctx, registry, 'cook', calendar)) {
+      throw new SenderError('The kitchen is unstaffed. Try again during the 14:00–18:00 shift.');
     }
   }
   const row = ctx.db.inn_supply.town.find(innTown);
@@ -21497,12 +21558,13 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
   const actor = ctx.sender.toHexString();
   let changed = false;
   try {
-    const result = runInn(registry,state,revision,action,{
+    const result = runWorkOrder(ctx,registry,state,revision,action,{
       tick:Number(tick),actor,at:innAttendance(registry,position),
       learned:ctx.db.player_known_recipe.id.find(actor+':pantry_lunch') !== null,
       debit:(item,count)=>{ removePlayerCarriedItem(ctx,item,count); changed=true; },
     });
     if (result.state === state) return;
+    if (result.learned) recordPlayerStatistic(ctx,ctx.sender,'recipes_learned',BigInt(result.learned),tick);
     if (changed) refreshSenderQuestsFromInventory(ctx);
     if (result.pay) {
       const wage = BigInt(result.pay);
@@ -22979,7 +23041,7 @@ function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounte
     const npc={id,kind:authored!.npcKind,displayName:authored!.displayName,x,y,homeX:x,homeY:y,
       chunkX:chunkAt(x),chunkY:chunkAt(y),facing:'down',moving:false,rider:undefined,wanderDirection:definition.activation==='interact'?'dormant':'idle',nextDecisionTick:tick+20n,
       authorityTick:tick,health:authored!.health,spaceId:TOPSIDE_SPACE_ID,lastHitCritical:false,panicUntilTick:undefined,
-      panicSource:undefined,panicSourceX:0,panicSourceY:0};
+      panicSource:undefined,panicSourceX:0,panicSourceY:0,residentAction:'',residentMood:''};
     if(ctx.db.world_npc.id.find(id)===null)ctx.db.world_npc.insert(npc);else updateWorldNpc(ctx,npc);
     const profile={npcId:id,encounterId:definition.id,generation,enemyKind:authored!.runtimeKind,maximumHealth:authored!.health,
       damageCenti:authored!.damageCenti,nextAttackTick:tick+20n+BigInt(slot*6),attackCycle:0,wardenPhase:1,phaseCueUntilTick:0n,role:'base',summonState:'',summonTick:0n,summonLastTick:0n,summonX:0,summonY:0,
@@ -26616,8 +26678,11 @@ export const stepWorld = spacetimedb.reducer(
     }
     for (const snapshotNpc of occupiedNpcs) {
       if (residents.has(snapshotNpc.id)) continue;
-      const npc = ctx.db.world_npc.id.find(snapshotNpc.id);
-      if (npc === null) continue;
+      const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
+      if (currentNpc === null) continue;
+      const npc = currentNpc.residentAction || currentNpc.residentMood
+        ? { ...currentNpc, residentAction: '', residentMood: '' } : currentNpc;
+      if (npc !== currentNpc) updateWorldNpc(ctx, npc);
       if (ctx.db.outdoor_enemy_profile.npcId.find(npc.id) !== null) continue;
       const groundCollision = collisionBySpace.get(npc.spaceId);
       const legacyWaterCollision = waterCollisionBySpace.get(npc.spaceId);

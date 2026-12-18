@@ -7,7 +7,7 @@ import {
   studioLiveContentStatusSurface,
 } from '../../shell/live-content-readiness.js';
 import { staffedTownCandidate } from '@orchard/sim/living/towns';
-import { reviewTown } from './publication.js';
+import { readTownRevision, reviewTown } from './publication.js';
 import {
   timeline,
   decode,
@@ -65,6 +65,8 @@ function open(registry: ContentRegistry, key: string) {
     transfer: new CanvasTextEditor({ multiline: true, maxLength: limit }),
     notes: [] as string[],
     undo: '',
+    busy: false,
+    shared: null as ReturnType<typeof readTownRevision> | null,
     review: null as ReturnType<typeof reviewTown> | null,
     staged: new CanvasTextEditor({ multiline: true, maxLength: limit + 256 }),
   };
@@ -490,12 +492,45 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       ];
     }),
   ];
+  const shared = state.shared?.town.id === town.id ? state.shared : null;
+  const canShare = !locked && adapter?.stageTown && adapter.readStagedTown &&
+    view?.scopes?.includes('actors') && view.scopes.includes('items_economy');
+  async function syncTown(submit: boolean) {
+    if (!canShare || state.busy || !adapter?.readStagedTown || !adapter.stageTown) return;
+    state.busy = true;
+    const target = town.id;
+    try {
+      let raw: string | undefined;
+      if (submit) {
+        raw = state.staged.snapshot().value;
+        if (!raw || raw !== state.review?.raw || localStorage.getItem(key) !== state.saved ||
+            reviewTown(registry, draft, state.town, null).raw !== raw)
+          throw Error('Draft changed. Review and stage again.');
+        await adapter.stageTown(target, raw);
+      }
+      const latest = readTownRevision(target, await adapter.readStagedTown(target), raw);
+      state.shared = latest;
+      state.status = target + ' · verified shared revision ' + latest.revision + ' · schedules unchanged';
+    } catch (error) {
+      state.status = 'Could not verify shared revision · ' + message(error);
+    } finally {
+      state.busy = false;
+      invalidate();
+    }
+  }
   const inspector = [
     text('Town package v2 · ' + town.id),
     text(
       (draft.expectedRevision == null ? 'Create only' : 'Base revision ' + draft.expectedRevision) +
-        ' · local staging only',
+        ' · live schedules unchanged',
     ),
+    ...(canShare ? [
+      button('fetch', 'Fetch shared revision', () => void syncTown(false), state.busy),
+      ...(shared ? [
+        text('Shared revision ' + shared.revision + ' · loading replaces the local draft with this town.'),
+        button('load-shared', 'Load shared copy into draft', () => replace(shared.raw), state.busy),
+      ] : []),
+    ] : []),
     button(
       'review',
       'Review & rehearse',
@@ -526,7 +561,10 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       : []),
     ...(state.staged.snapshot().value
       ? [
-          text('Staged locally · copy package below · unpublished'),
+          text('Local review copy'),
+          ...(canShare ? [
+            button('share', 'Save reviewed town to server', () => void syncTown(true), state.busy),
+          ] : []),
           ui.textArea({
             id: 'lw-package',
             label: 'Town package',
@@ -558,7 +596,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       locked,
     ),
     button('example', 'Restore example', () => replace(JSON.stringify(example(registry))), locked),
-    text('Content ' + registry.contentHash + ' · no publication'),
+    text('Content ' + registry.contentHash + ' · staged revisions do not change live schedules'),
   ];
   return {
     kit: {

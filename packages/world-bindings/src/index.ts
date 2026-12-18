@@ -207,6 +207,7 @@ import SetWorldWindDirectionReducer from "./set_world_wind_direction_reducer";
 import SitHearthFurnitureReducer from "./sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "./skip_rogue_reward_reducer";
 import SortMenuContainerReducer from "./sort_menu_container_reducer";
+import StageTownReducer from "./stage_town_reducer";
 import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
@@ -248,6 +249,7 @@ import * as LiveMapChunkHistoryCopyStatusProcedure from "./live_map_chunk_histor
 import * as PreviewStudioScopeProcedure from "./preview_studio_scope_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
+import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
 import * as ReadWorldChunkBlobProcedure from "./read_world_chunk_blob_procedure";
 import * as StudioScopeReceiptProcedure from "./studio_scope_receipt_procedure";
 import * as StudioScriptReviewProcedure from "./studio_script_review_procedure";
@@ -1670,6 +1672,7 @@ const reducersSchema = __reducers(
   __reducerSchema("sit_hearth_furniture", SitHearthFurnitureReducer),
   __reducerSchema("skip_rogue_reward", SkipRogueRewardReducer),
   __reducerSchema("sort_menu_container", SortMenuContainerReducer),
+  __reducerSchema("stage_town", StageTownReducer),
   __reducerSchema("stage_world_chunk_blob", StageWorldChunkBlobReducer),
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
@@ -1713,6 +1716,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("preview_studio_scope", PreviewStudioScopeProcedure.params, PreviewStudioScopeProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
+  __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
   __procedureSchema("read_world_chunk_blob", ReadWorldChunkBlobProcedure.params, ReadWorldChunkBlobProcedure.returnType),
   __procedureSchema("studio_scope_receipt", StudioScopeReceiptProcedure.params, StudioScopeReceiptProcedure.returnType),
   __procedureSchema("studio_script_review", StudioScriptReviewProcedure.params, StudioScriptReviewProcedure.returnType),

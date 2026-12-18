@@ -20,7 +20,7 @@ import {
 } from './inn-orders.js';
 import { present } from './resident-route.js';
 import { residentAttending, residentRoster, type ResidentHooks } from './residents.js';
-import { tickTownResidents } from './town-authority.js';
+import { tickTownResidents, townServiceWorker } from './town-authority.js';
 
 const town = 'willowharbour';
 const porter = 'npc:willow_resident_reader';
@@ -171,14 +171,18 @@ export function tickResidentEconomy(
     const attendance: EconomyAttendance = {};
     for (const p of residentRoster(scheduled)) {
       if (!['cook', 'resident_farmer', 'resident_reader'].includes(p.role)) continue;
-      const household = members.get(p.id);
-      const npc = ctx.db.world_npc.id.find(p.id);
+      // Pay the worker who reached the counter. A freight lot stays with its assigned carrier.
+      const worker = p.role === 'resident_reader'
+        ? (residentAttending(ctx, scheduled, p.id, calendar) ? p.id : undefined)
+        : townServiceWorker(ctx, scheduled, p.role, calendar);
+      if (worker === undefined) continue;
+      const household = members.get(worker);
+      const npc = ctx.db.world_npc.id.find(worker);
       if (
         !household ||
         !npc ||
         npc.rider !== undefined ||
-        (!islandAvailable && npc.spaceId === 0) ||
-        !residentAttending(ctx, scheduled, p.id, calendar)
+        (!islandAvailable && npc.spaceId === 0)
       )
         continue;
       const at = innAttendance(registry, npc);

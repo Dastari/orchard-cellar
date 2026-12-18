@@ -1,4 +1,4 @@
-import { reviewTown, verifyTownPackage, type TownPackage } from './publication.js';
+import { readTownRevision, reviewTown, verifyTownPackage, type TownPackage } from './publication.js';
 import { studioToolIcon } from '@orchard/ui/studio';
 import { registerBuiltinStudioCanvasTools } from '../../shell/builtin-canvas-tools.js';
 import { StudioCanvasToolRegistry } from '../../shell/canvas-tool-registry.js';
@@ -321,4 +321,17 @@ it('loads, previews, edits and stages the second staffed settlement', () => {
   expect(draft.towns).toHaveLength(1);
   expect(draft.towns[0]!.businesses[0]!.budgetBronze).toBe(95);
   expect(draft.towns[0]!.shifts[0]!.role).toBe('smith');
+});
+
+it('verifies the exact shared revision without accepting another editor’s save', () => {
+  const draft = example(registry);
+  const target = draft.towns[0]!.id;
+  const { raw } = reviewTown(registry, draft, 0, null);
+  const saved = { ...decode(raw), expectedRevision: 1 };
+  expect(readTownRevision(target, JSON.stringify(saved), raw).revision).toBe(1);
+  expect(() => readTownRevision('unrelated', JSON.stringify(saved))).toThrow(/Unexpected/);
+  expect(() => readTownRevision(target, '')).toThrow(/No shared/);
+  expect(() => readTownRevision(target, JSON.stringify({ ...saved, expectedRevision: 2 }), raw)).toThrow(/changed/);
+  saved.towns[0]!.shifts[0]!.payBronze++;
+  expect(() => readTownRevision(target, JSON.stringify(saved), raw)).toThrow(/changed/);
 });

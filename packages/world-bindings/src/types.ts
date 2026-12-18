@@ -978,6 +978,7 @@ export const PlayerAppearance = __t.object("PlayerAppearance", {
   shirtKind: __t.string(),
   pantsKind: __t.string(),
   shoesKind: __t.string(),
+  visibleGear: __t.string(),
 });
 export type PlayerAppearance = __Infer<typeof PlayerAppearance>;
 
@@ -1589,6 +1590,13 @@ export const SpellBook = __t.object("SpellBook", {
 });
 export type SpellBook = __Infer<typeof SpellBook>;
 
+export const StagedTown = __t.object("StagedTown", {
+  town: __t.string(),
+  revision: __t.u32(),
+  raw: __t.string(),
+});
+export type StagedTown = __Infer<typeof StagedTown>;
+
 export const StatsMigration = __t.object("StatsMigration", {
   id: __t.u8(),
   creatureHealthVersion: __t.u8(),
@@ -1916,6 +1924,8 @@ export const WorldNpc = __t.object("WorldNpc", {
   panicSource: __t.option(__t.identity()),
   panicSourceX: __t.i32(),
   panicSourceY: __t.i32(),
+  residentAction: __t.string(),
+  residentMood: __t.string(),
 });
 export type WorldNpc = __Infer<typeof WorldNpc>;
 

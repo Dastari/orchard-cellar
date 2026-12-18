@@ -4,6 +4,7 @@ import type { WorldReducerContext } from './index.js';
 import { site, present } from './resident-route.js';
 import {
   residentRoster,
+  residentCue,
   newRoutine,
   residentStep,
   residentHooksForPlan,
@@ -11,6 +12,7 @@ import {
   type tickResidents,
 } from './residents.js';
 
+import { publicResidentCue } from './resident-projection.js';
 import { townContention } from './town-contention.js';
 import { activitySites, needsRelief } from './resident-autonomy.js';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
@@ -320,7 +322,7 @@ function physical(ctx: Context, id: bigint, post: MovementPlan['post']) {
 }
 
 /** Read only. A substitute must actually be working at this role's station. */
-export function townServiceAttending(
+export function townServiceWorker(
   ctx: Context,
   registry: ContentRegistry,
   role: string,
@@ -341,8 +343,8 @@ export function townServiceAttending(
             post: p.post,
             workers: base.map((w) => String(w.id)),
           }));
-  return stations.some(({ post, workers }) =>
-    workers.some((worker) => {
+  for (const { post, workers } of stations) {
+    const found = workers.find((worker) => {
       const id = BigInt(worker);
       if (!physical(ctx, id, post)) return false;
       const row = ctx.db.town_routine.key.find(townKey(town, 'resident', worker));
@@ -350,8 +352,14 @@ export function townServiceAttending(
         return false;
       const a = (JSON.parse(row.state) as State).autonomy;
       return !!(a?.attending && a.station?.role === role && present(a.station.post, post));
-    }),
-  );
+    });
+    if (found !== undefined) return BigInt(found);
+  }
+  return undefined;
+}
+
+export function townServiceAttending(...args: Parameters<typeof townServiceWorker>) {
+  return townServiceWorker(...args) !== undefined;
 }
 
 // Only this dispatcher owns the selected residents during the world tick.
@@ -538,6 +546,7 @@ export function tickTownResidents(
         residentHooksForPlan(ctx, hooks, plan, members),
       );
       const next = coordinate(plan, state, npc, step, held);
+      const cue = publicResidentCue(residentCue(state));
       store.save(
         {
           lastTick: authority,
@@ -550,9 +559,11 @@ export function tickTownResidents(
         !present(npc, next) ||
         next.moving !== npc.moving ||
         next.wanderDirection !== npc.wanderDirection ||
-        next.facing !== npc.facing
+        next.facing !== npc.facing ||
+        cue.residentAction !== npc.residentAction ||
+        cue.residentMood !== npc.residentMood
       )
-        write({ ...npc, ...next, authorityTick: authority });
+        write({ ...npc, ...next, ...cue, authorityTick: authority });
     }
     if (group.compiled) closePayroll(ctx, group.compiled, calendar, group.rows, group.payroll);
   }
