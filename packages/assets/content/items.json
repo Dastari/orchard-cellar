@@ -1,5 +1,22 @@
 [
   {
+    "id": "item:aether_primer",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spark of Aether · Primer",
+    "icon": {
+      "asset": "icon_craft_fiber"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:amethyst_dust",
     "kind": "item",
     "schemaVersion": 1,
@@ -203,6 +220,78 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:ash_staff",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ash Staff",
+    "icon": {
+      "asset": "item_cf_wood"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    },
+    "durability": {
+      "max": 120,
+      "repairMaterial": "item:wood",
+      "repairCost": 1
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand"
+    }
+  },
+  {
+    "id": "item:ash_wand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ash Wand",
+    "icon": {
+      "asset": "item_cf_stick"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    },
+    "durability": {
+      "max": 120,
+      "repairMaterial": "item:wood",
+      "repairCost": 1
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand"
     }
   },
   {
@@ -13212,6 +13301,23 @@
     "economy": {
       "buy": 18,
       "sell": 4
+    }
+  },
+  {
+    "id": "item:wisp_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wisp Light Scroll",
+    "icon": {
+      "asset": "item_cf_crop_sunflower"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
     }
   },
   {

@@ -1,3 +1,4 @@
+import { magic_cast, spell_book, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -3225,6 +3226,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
+  magic_cast, spell_book,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -7241,6 +7243,7 @@ function migrateWorldForOceanExpansion(ctx: WorldReducerContext, installedVersio
   }
   // Projectiles are short-lived and cannot be meaningfully resumed across a
   // module migration; dropping them avoids translating an in-flight trace.
+  ctx.db.magic_cast.clear();
   ctx.db.world_projectile.clear();
   ctx.db.projectile_charge.clear();
   for (const row of ctx.db.world_chest.iter()) {
@@ -14242,6 +14245,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
     advancePlayerStats(ctx, ctx.sender, tick);
     combatRecovery(ctx, ctx.sender, tick, defense.readyTick);
   }
+  interruptMagic(ctx);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);
@@ -26065,6 +26069,7 @@ export const stepWorld = spacetimedb.reducer(
     }
     tickStageTiming(telemetryTimingSample, 'movement', true);
 
+    stepMagic(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
@@ -26889,5 +26894,22 @@ export const auditChunkAuthority = spacetimedb.procedure(
       snapshotMs,
       instance: { auditCalls: chunkAuthorityAuditCalls, transaction: 'snapshot' },
     }));
+  },
+);
+
+const magicServices = {
+  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
+  tradeForPlayer, handsOccupiedFor, mountedNpcFor, homesteadForSpace, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
+  cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
+  outdoorEnemyDamageAllowed, damageOutdoorEnemy, combatRecovery,
+};
+export type MagicServices = typeof magicServices;
+
+export const castSpell = spacetimedb.reducer(
+  { spell: t.string(), x: t.i32(), y: t.i32(), observed: t.u64(), target: t.u64() },
+  (ctx, args) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    requestMagic(ctx, magicServices, args);
   },
 );

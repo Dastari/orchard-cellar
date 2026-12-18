@@ -104,6 +104,7 @@ import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_histor
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
+import CastSpellReducer from "./cast_spell_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
 import ChooseRogueRewardReducer from "./choose_rogue_reward_reducer";
@@ -258,6 +259,7 @@ import ContentHeadRow from "./content_head_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import HomesteadRow from "./homestead_table";
 import LiveMapHeadRow from "./live_map_head_table";
+import MagicCastRow from "./magic_cast_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
 import OnlinePlayerPublicRow from "./online_player_public_table";
 import OutdoorEnemyProfileRow from "./outdoor_enemy_profile_table";
@@ -441,6 +443,25 @@ const tablesSchema = __schema({
       { name: 'homestead_space_id_key', constraint: 'unique', columns: ['spaceId'] },
     ],
   }, HomesteadRow),
+  magicCast: __table({
+    name: 'magic_cast',
+    indexes: [
+      { accessor: 'id', name: 'magic_cast_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'magic_cast_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+      { accessor: 'by_chunk', name: 'magic_cast_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'magic_cast_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, MagicCastRow),
   outdoorEnemyProfile: __table({
     name: 'outdoor_enemy_profile',
     indexes: [
@@ -1506,6 +1527,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
+  __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),
   __reducerSchema("choose_rogue_reward", ChooseRogueRewardReducer),
@@ -1663,6 +1685,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "content_head": Omit<typeof tablesSchema.schemaType.tables["contentHead"], "accessorName"> & { readonly accessorName: "content_head" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
+    /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
+    readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
     /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
@@ -1747,6 +1771,7 @@ const tableAccessorAliases = {
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
   "enemy_attack": "enemyAttack",
+  "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
   "player_appearance": "playerAppearance",
   "player_jump_state": "playerJumpState",
@@ -1806,6 +1831,8 @@ export type DbView = __DbViewBase & {
   readonly "content_head": __DbViewBase["contentHead"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __DbViewBase["enemyAttack"];
+  /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
+  readonly "magic_cast": __DbViewBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __DbViewBase["outdoorEnemyProfile"];
   /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
@@ -1880,6 +1907,8 @@ export type Tables = __TablesBase & {
   readonly "content_head": __TablesBase["contentHead"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
+  /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
+  readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
   /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */

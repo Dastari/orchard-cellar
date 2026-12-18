@@ -1,5 +1,26 @@
 [
   {
+    "id": "recipe:aether_primer",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:aether_primer",
+      "count": 1
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:coal"
+      ],
+      [
+        "item:fiber"
+      ],
+      [
+        "item:fiber"
+      ]
+    ]
+  },
+  {
     "id": "recipe:amethyst_dust",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -104,6 +125,48 @@
       ],
       [
         "item:fiber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:ash_staff",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ash_staff",
+      "count": 1
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:coal"
+      ],
+      [
+        "item:stick"
+      ],
+      [
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:ash_wand",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ash_wand",
+      "count": 1
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber"
+      ],
+      [
+        "item:stick"
+      ],
+      [
+        "item:wood"
       ]
     ]
   },
@@ -5294,6 +5357,24 @@
         null,
         "item:gold_piece",
         null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:wisp_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:wisp_scroll",
+      "count": 1
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:sunflower"
+      ],
+      [
+        "item:fiber"
       ]
     ]
   },
