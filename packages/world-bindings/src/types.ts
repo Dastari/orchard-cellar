@@ -486,6 +486,18 @@ export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
 });
 export type HomesteadUpgrade = __Infer<typeof HomesteadUpgrade>;
 
+export const InnBoard = __t.object("InnBoard", {
+  revision: __t.f64(),
+  notice: __t.string(),
+});
+export type InnBoard = __Infer<typeof InnBoard>;
+
+export const InnSupply = __t.object("InnSupply", {
+  town: __t.string(),
+  snapshot: __t.string(),
+});
+export type InnSupply = __Infer<typeof InnSupply>;
+
 export const InventoryCursor = __t.object("InventoryCursor", {
   identity: __t.identity(),
   itemKind: __t.string(),
@@ -790,6 +802,9 @@ export type OwnHomesteadMembers = __Infer<typeof OwnHomesteadMembers>;
 
 export const OwnHomesteadUpgrades = __t.object("OwnHomesteadUpgrades", {});
 export type OwnHomesteadUpgrades = __Infer<typeof OwnHomesteadUpgrades>;
+
+export const OwnInnBoard = __t.object("OwnInnBoard", {});
+export type OwnInnBoard = __Infer<typeof OwnInnBoard>;
 
 export const OwnInventoryCursor = __t.object("OwnInventoryCursor", {});
 export type OwnInventoryCursor = __Infer<typeof OwnInventoryCursor>;

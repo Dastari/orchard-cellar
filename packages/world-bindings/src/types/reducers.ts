@@ -102,6 +102,7 @@ import GatherWorldResourceReducer from "../gather_world_resource_reducer";
 import GrantContentEditorReducer from "../grant_content_editor_reducer";
 import HarvestCropTileReducer from "../harvest_crop_tile_reducer";
 import HeartbeatReducer from "../heartbeat_reducer";
+import InnOrderReducer from "../inn_order_reducer";
 import InstallHearthGatheringSitesReducer from "../install_hearth_gathering_sites_reducer";
 import InteractEntityReducer from "../interact_entity_reducer";
 import InteractHorseReducer from "../interact_horse_reducer";
@@ -283,6 +284,7 @@ export type GatherWorldResourceParams = __Infer<typeof GatherWorldResourceReduce
 export type GrantContentEditorParams = __Infer<typeof GrantContentEditorReducer>;
 export type HarvestCropTileParams = __Infer<typeof HarvestCropTileReducer>;
 export type HeartbeatParams = __Infer<typeof HeartbeatReducer>;
+export type InnOrderParams = __Infer<typeof InnOrderReducer>;
 export type InstallHearthGatheringSitesParams = __Infer<typeof InstallHearthGatheringSitesReducer>;
 export type InteractEntityParams = __Infer<typeof InteractEntityReducer>;
 export type InteractHorseParams = __Infer<typeof InteractHorseReducer>;

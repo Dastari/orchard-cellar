@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./living/ledger": "./src/living/ledger.ts",
+    "./living/production": "./src/living/production.ts",
     "./living/supper": "./src/living/supper.ts",
     "./living/overnight": "./src/living/overnight.ts",
     "./living/supply": "./src/living/supply.ts",

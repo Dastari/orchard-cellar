@@ -1,0 +1,28 @@
+.inn-orders {
+  position: fixed;
+  right: 12px;
+  top: 28%;
+  z-index: 5;
+  max-width: min(345px, 85vw);
+  max-height: 60vh;
+  overflow: auto;
+  color: #fff4d8;
+  background: #32231df5;
+  border: 1px solid #cba76a;
+  border-radius: 8px;
+  padding: 9px;
+  font: 14px/1.45 system-ui;
+}
+.inn-orders summary { cursor: pointer; font-weight: bold; }
+.inn-orders p { white-space: pre-line; }
+.inn-orders div { margin-top: 8px; }
+.inn-orders button {
+  color: #372612;
+  background: #f5d69d;
+  border: 0;
+  border-radius: 4px;
+  margin: 3px;
+  padding: 7px;
+  cursor: pointer;
+}
+.inn-orders button:hover, .inn-orders button:focus-visible { background: #fff4d8; }

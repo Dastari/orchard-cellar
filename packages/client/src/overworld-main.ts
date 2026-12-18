@@ -1,3 +1,4 @@
+import { installInnOrders } from './inn-orders.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
@@ -6578,6 +6579,7 @@ function resizeForViewportChange(): void {
   resize();
 }
 
+installInnOrders(network, () => worldClientReady() && !interfaceHidden && !overworldUi.blockingUpdatePromptVisible);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain

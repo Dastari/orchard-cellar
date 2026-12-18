@@ -1020,6 +1020,15 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.combatDefense({action, aimX, aimY, sequence}));
   }
   travelHearthFerry(fromDock:string,toDock:string):Promise<void> {return this.reducer(connection=>connection.reducers.travelHearthFerry({fromDock,toDock}));}
+  get innBoard() {
+    if (!this.connection || !this.identity || !this.gameplayReady) return null;
+    const position = this.connection.db.playerPosition.identity.find(this.identity);
+    const board = this.connection.db.ownInnBoard.iter().next().value;
+    return position && board ? { position, board } : null;
+  }
+  innOrder(action: string, revision: number): Promise<void> {
+    return this.reducer(connection => connection.reducers.innOrder({ action, revision }));
+  }
   fulfillVillageOrder(orderId:string,expectedRevision:bigint,expectedContentHash:string,expectedTotalBronze:bigint):Promise<void>{
     return this.reducer(connection=>connection.reducers.fulfillVillageOrder({orderId,expectedRevision,expectedContentHash,expectedTotalBronze}));
   }
@@ -1453,7 +1462,7 @@ export class OverworldConnection {
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
       tables.ownInventoryCursor,
-      tables.ownActiveHearthStash,tables.ownVillageOrders,tables.ownShipHolds,
+      tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownActiveDialogue,

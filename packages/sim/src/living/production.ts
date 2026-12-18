@@ -1,3 +1,4 @@
+import { snapshot } from './snapshot.js';
 import { processTopologyForObject, settleProcess } from '../behaviour/handlers/processors.js';
 import { runtimeObjectProcessor } from '../content/processor-authority.js';
 import type { ContentRegistry } from '../content/registry.js';
@@ -67,7 +68,7 @@ export function productionStock(state: ProductionState) {
   return {
     town, tick, bins: bins.map(({ id: bin, item, units, capacity }) => ({ town, tick, bin, item, units, capacity })),
     deliveries: jobs.flatMap(j => j.receipt ? [{ ...j.receipt, resident: j.receipt.worker, bin: j.destination }] : []),
-    receipts: state.history.map(h => structuredClone(h.receipt)),
+    receipts: state.history.map(h => snapshot(h.receipt)),
   };
 }
 
@@ -128,7 +129,7 @@ export function farmProduction(registry: ContentRegistry) {
       { id: 'inn:budget', bronze, carryLimit: 0 },
       ...[owner, ...employees].map(id => ({ id, bronze: 0, carryLimit: capacity })),
     ]);
-    return { contentHash: registry.contentHash, policy: structuredClone(policy), ledger,
+    return { contentHash: registry.contentHash, policy: snapshot(policy), ledger,
       plots: [], barrel: null, history: [], shortage: null };
   }
 
@@ -141,7 +142,7 @@ export function farmProduction(registry: ContentRegistry) {
       check(prior.digest === digest, 'request ID reused');
       return input;
     }
-    const state = structuredClone(input);
+    const state = snapshot(input);
     const { owner, employees, knowledge } = state.policy;
     const resident = 'resident' in command ? command.resident : 'worker' in command ? command.worker : owner;
     check(resident === owner || employees.includes(resident), 'unknown resident');
@@ -196,7 +197,7 @@ export function farmProduction(registry: ContentRegistry) {
       move('item:' + output.itemKind, output.quantity);
       state.barrel = null;
     } else if (kind === 'cook') {
-      check(!recipe.knowledge || (Object.hasOwn(knowledge, resident)
+      check(!recipe.knowledge || (Object.prototype.hasOwnProperty.call(knowledge, resident)
         && knowledge[resident]?.includes(recipe.id.slice(7))), 'recipe not learned');
       for (const q of recipe.inputs) move(q.item, -q.count);
       move(source, recipe.outputs[0]!.count);

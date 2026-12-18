@@ -1,0 +1,416 @@
+import {
+  AUTHORITY_HZ,
+  runtimeHearthFerryNetwork,
+  TILE_SIZE_FIXED,
+  tileTargetWithinFixedReach,
+  type ContentRegistry,
+} from '@orchard/sim';
+import {
+  applyDelivery,
+  createDeliveryLedger,
+  type DeliveryLedger,
+  type DeliveryReceipt,
+} from '@orchard/sim/living/ledger';
+import { farmProduction, type ProductionState } from '@orchard/sim/living/production';
+import { cookSupper } from '@orchard/sim/living/supper';
+
+const town = 'willowharbour';
+const lease = 600 * AUTHORITY_HZ;
+type Position = { spaceId: number; x: number; y: number };
+export type Attendance = (site: 'landing' | 'kitchen' | 'farm') => boolean;
+export function innAttendance(registry: ContentRegistry, position: Position): Attendance {
+  return (site) => {
+    const ferry = runtimeHearthFerryNetwork(registry);
+    const point =
+      site === 'landing'
+        ? ferry?.byId.get(town)?.arrival
+        : registry.npcs.get(site === 'kitchen' ? 'npc:willow_cook' : 'npc:willow_resident_farmer')?.home;
+    const space = site === 'landing' ? ferry?.spaceId : point && 'spaceId' in point ? point.spaceId : null;
+    return (
+      !!point &&
+      position.spaceId === space &&
+      tileTargetWithinFixedReach(position.x, position.y, point, 2 * TILE_SIZE_FIXED)
+    );
+  };
+}
+
+export interface InnState {
+  revision: number;
+  fish: DeliveryLedger;
+  farm: ProductionState;
+  cooked: number;
+  served: number;
+  fireStart: number | null;
+  last: DeliveryReceipt | null;
+}
+export function openInn(registry: ContentRegistry): InnState {
+  const fish = createDeliveryLedger(
+    town,
+    [
+      { id: 'landing', item: 'raw_fish', units: 6, capacity: 6, blocked: false },
+      { id: 'kitchen', item: 'raw_fish', units: 0, capacity: 3, blocked: false },
+    ],
+    [{ id: 'inn', bronze: 500, carryLimit: 0 }],
+  );
+  const farm = farmProduction(registry).create({
+    town,
+    owner: 'farm',
+    employees: [],
+    knowledge: {},
+    bronze: 50,
+    wage: 10,
+    threshold: 0,
+    target: 1,
+    capacity: 8,
+    seeds: { carrot: 0, potato: 0 },
+  });
+  return { revision: 0, fish, farm, cooked: 0, served: 0, fireStart: null, last: null };
+}
+
+function requireCondition(value: unknown, reason: string): asserts value {
+  if (!value) throw Error(reason);
+}
+function stock(state: InnState, id: string) {
+  return state.farm.ledger.bins.find((b) => b.id === id)!;
+}
+function compact(ledger: DeliveryLedger) {
+  ledger.requests = [];
+  ledger.jobs = ledger.jobs.filter((j) => j.phase !== 'settled' && j.phase !== 'cancelled');
+  ledger.accounts = ledger.accounts.filter(
+    (a) => !a.id.startsWith('porter/') || ledger.jobs.some((j) => j.worker === a.id),
+  );
+}
+function review(s: InnState, registry: ContentRegistry, tick: number) {
+  for (const ledger of [s.fish, s.farm.ledger]) {
+    compact(ledger);
+    Object.assign(ledger, applyDelivery(ledger, tick, { town, kind: 'advance', request: 'clock' }).state);
+    const job = ledger.jobs[0];
+    if (job?.phase === 'queued')
+      Object.assign(
+        ledger,
+        applyDelivery(ledger, tick, {
+          town,
+          kind: 'reoffer',
+          job: job.id,
+          generation: job.generation,
+          request: 'again',
+        }).state,
+      );
+    compact(ledger);
+  }
+  if (s.fireStart !== null) {
+    const result = cookSupper(registry, s.fireStart, 3, tick);
+    if (result.cooked === 3) {
+      s.fish.bins[1]!.units = 0;
+      s.cooked += 3;
+      s.fireStart = null;
+    }
+  }
+  if (
+    !s.fish.jobs.length &&
+    s.fireStart === null &&
+    s.cooked === 0 &&
+    s.fish.bins[0]!.units >= 3 &&
+    s.fish.accounts[0]!.bronze >= 30
+  ) {
+    s.fish = applyDelivery(s.fish, tick, {
+      town,
+      kind: 'offer',
+      request: 'offer',
+      job: 'supper/' + s.revision,
+      payer: 'inn',
+      source: 'landing',
+      destination: 'kitchen',
+      quantity: 3,
+      wage: 30,
+    }).state;
+  }
+  s.farm.history = [];
+  s.fish.requests = [];
+}
+
+// Server-only cart contract. Read the key after claim. Keep it with the cart
+// across reconnect. A new attempt has a different lotId even for the same job.
+// Commit state and the returned wage together in the caller's transaction.
+export interface InnLot {
+  townId: string;
+  jobId: string;
+  lotId: string;
+  fromId: string;
+  toId: string;
+}
+export function innLot(ledger: DeliveryLedger): InnLot | null {
+  const j = ledger.jobs[0];
+  return j
+    ? {
+        townId: ledger.town,
+        jobId: j.id,
+        lotId: j.id + '/' + j.generation,
+        fromId: j.source,
+        toId: j.destination,
+      }
+    : null;
+}
+export function transferInnLot(
+  s: InnState,
+  key: InnLot,
+  action: 'dispatch' | 'receipt' | 'return',
+  actor: string,
+  tick: number,
+  at: Attendance,
+) {
+  const ledger = key.fromId === 'landing' ? s.fish : s.farm.ledger;
+  const expected = innLot(ledger);
+  requireCondition(
+    expected && Object.keys(expected).every((k) => key[k as keyof InnLot] === expected[k as keyof InnLot]),
+    'Stale consignment',
+  );
+  const j = ledger.jobs[0]!;
+  const kind = action === 'dispatch' ? 'pickup' : action === 'receipt' ? 'deliver' : 'return';
+  requireCondition(
+    j.phase === ({ pickup: 'assigned', deliver: 'carrying', return: 'returning' } as const)[kind],
+    'Wrong delivery stage',
+  );
+  requireCondition(
+    at(kind === 'deliver' ? 'kitchen' : ledger === s.fish ? 'landing' : 'farm'),
+    'Go to the marked handover site',
+  );
+  const worker = 'porter/' + actor;
+  // A stranded, expired consignment can be reclaimed at its source for no pay.
+  const result = applyDelivery(ledger, tick, {
+    town,
+    request: 'transfer/' + s.revision,
+    kind,
+    job: j.id,
+    generation: j.generation,
+    worker: kind === 'return' ? j.worker! : worker,
+    site: kind === 'deliver' ? j.destination : j.source,
+  });
+  Object.assign(ledger, result.state);
+  if (result.receipt) {
+    s.last = result.receipt;
+    if (ledger === s.fish) s.fireStart = tick;
+  }
+  compact(ledger);
+  return result.receipt;
+}
+
+export interface InnContext {
+  tick: number;
+  actor: string;
+  at: Attendance;
+  learned: boolean;
+  debit: (item: string, count: number) => void;
+}
+export function runInn(
+  registry: ContentRegistry,
+  input: InnState,
+  revision: number,
+  action: string,
+  ctx: InnContext,
+) {
+  requireCondition(input.revision === revision, 'Order changed. Check the board.');
+  const s: InnState = JSON.parse(JSON.stringify(input));
+  const { tick, actor, at, debit } = ctx;
+  requireCondition(Number.isSafeInteger(revision + 1), 'Invalid order revision');
+  s.revision++;
+  review(s, registry, tick);
+  let pay = 0;
+  const request = String(s.revision);
+  const worker = 'porter/' + actor;
+  const ledger = action.startsWith('lunch/') ? s.farm.ledger : s.fish;
+  const job = ledger.jobs[0];
+  switch (action) {
+    case 'check':
+      // A read with no elapsed transition must not invalidate other players' commands.
+      if (
+        input.revision &&
+        input.fireStart === s.fireStart &&
+        JSON.stringify(input.fish.jobs) === JSON.stringify(s.fish.jobs) &&
+        JSON.stringify(input.farm.ledger.jobs) === JSON.stringify(s.farm.ledger.jobs)
+      )
+        return { state: input, pay: 0 };
+      break;
+    case 'accept':
+    case 'lunch/accept': {
+      requireCondition(job?.phase === 'offered' && at('kitchen'), 'Accept an open order at Nell’s kitchen');
+      requireCondition(
+        ![s.fish, s.farm.ledger].some((l) => l.jobs.some((j) => j.worker === worker)),
+        'Finish your current order',
+      );
+      ledger.accounts.push({ id: worker, bronze: 0, carryLimit: 3 });
+      Object.assign(
+        ledger,
+        applyDelivery(ledger, tick, {
+          town,
+          request,
+          kind: 'claim',
+          job: job.id,
+          generation: job.generation,
+          worker,
+          expires: tick + lease,
+        }).state,
+      );
+      break;
+    }
+    case 'refuse':
+    case 'lunch/refuse':
+      requireCondition(job?.worker === worker, 'Not your order');
+      Object.assign(
+        ledger,
+        applyDelivery(ledger, tick, {
+          town,
+          request,
+          kind: 'cancel',
+          job: job.id,
+          generation: job.generation,
+        }).state,
+      );
+      break;
+    case 'dispatch':
+    case 'receipt':
+    case 'return':
+    case 'lunch/dispatch':
+    case 'lunch/receipt':
+    case 'lunch/return': {
+      const key = innLot(ledger);
+      requireCondition(key, 'No open order');
+      pay =
+        transferInnLot(
+          s,
+          key,
+          action.endsWith('dispatch') ? 'dispatch' : action.endsWith('receipt') ? 'receipt' : 'return',
+          actor,
+          tick,
+          at,
+        )?.wage ?? 0;
+      break;
+    }
+    case 'stock': {
+      const bin = s.fish.bins[0]!;
+      const held = job?.phase === 'carrying' || job?.phase === 'returning' ? 3 : 0;
+      requireCondition(at('landing') && bin.units + held + 3 <= bin.capacity, 'Landing full or out of reach');
+      debit('raw_fish', 3);
+      bin.units += 3;
+      break;
+    }
+    case 'serve':
+      requireCondition(at('kitchen') && s.cooked === 3, 'Wait for three cooked fish at the kitchen');
+      s.cooked = 0;
+      s.served += 3;
+      break;
+    case 'plant':
+    case 'harvest':
+    case 'open':
+    case 'cook':
+    case 'lunch/serve':
+    case 'restock': {
+      requireCondition(s.farm.ledger.jobs[0]?.phase !== 'returning', 'Return the interrupted lunch first');
+      const production = farmProduction(registry);
+      requireCondition(at(action === 'lunch/serve' ? 'kitchen' : 'farm'), 'Visit the work site');
+      const base = { town, resident: 'farm', request };
+      if (action === 'plant') {
+        for (const crop of ['carrot', 'potato'] as const) {
+          const count = crop === 'carrot' ? 2 : 1;
+          debit(crop + '_seeds', count);
+          stock(s, 'item:' + crop + '_seeds').units += count;
+          s.farm = production.apply(s.farm, tick, {
+            ...base,
+            request: request + crop,
+            kind: 'plant',
+            crop,
+            count,
+          });
+        }
+      } else if (action === 'harvest') {
+        for (const crop of ['carrot', 'potato'] as const)
+          s.farm = production.apply(s.farm, tick, {
+            ...base,
+            request: request + crop,
+            kind: 'harvest',
+            crop,
+          });
+        s.farm = production.apply(s.farm, tick, { ...base, kind: 'seal', quantity: 4 });
+      } else {
+        if (action === 'cook') s.farm.policy.knowledge.farm = ctx.learned ? ['pantry_lunch'] : [];
+        s.farm = production.apply(s.farm, tick, {
+          ...base,
+          kind: action === 'lunch/serve' ? 'serve' : action,
+        });
+      }
+      break;
+    }
+    default:
+      throw Error('Unknown order action');
+  }
+  review(s, registry, tick);
+  return { state: s, pay };
+}
+
+export function innBoard(s: InnState, actor: string) {
+  const line = (l: DeliveryLedger) => {
+    const j = l.jobs[0];
+    return j
+      ? [
+          j.id,
+          j.phase,
+          j.worker === 'porter/' + actor ? '(yours)' : j.worker ? '(taken)' : '',
+          j.expires ? 'until tick ' + j.expires : '',
+        ].join(' ')
+      : 'no order';
+  };
+  const last = s.last;
+  return [
+    'Nell’s supper · 30 bronze · ' + line(s.fish),
+    'Landing ' +
+      s.fish.bins[0]!.units +
+      '/6 raw fish · kitchen ' +
+      s.fish.bins[1]!.units +
+      ' raw · ' +
+      s.cooked +
+      ' cooked · ' +
+      s.served +
+      ' served · ' +
+      s.fish.accounts[0]!.bronze +
+      ' bronze',
+    s.fireStart !== null
+      ? 'Fire lit. Check after two minutes.'
+      : s.cooked
+        ? 'Serve supper to reopen orders.'
+        : s.fish.accounts[0]!.bronze < 30
+          ? 'Insufficient funds'
+          : s.fish.bins[0]!.units < 3
+            ? 'Landing needs fish'
+            : '',
+    'Farm lunch · 10 bronze · ' + line(s.farm.ledger),
+    s.farm.ledger.bins
+      .filter((b) => !b.id.endsWith('_seeds'))
+      .map((b) => b.id.replace('item:', '') + ' ' + b.units + '/' + b.capacity)
+      .join(' · '),
+    [
+      s.farm.plots.length ? 'Crops planted · allow 15 min' : '',
+      s.farm.barrel ? 'Barrel sealed · allow 30 min' : '',
+      s.farm.shortage ??
+        (!stock(s, 'farm:lunch').units && !s.farm.ledger.jobs.length && !stock(s, 'inn:pantry').units
+          ? 'Lunch needed'
+          : ''),
+      s.farm.ledger.accounts[0]!.bronze + ' bronze',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    last
+      ? 'Last receipt ' +
+        last.job +
+        ' · ' +
+        last.quantity +
+        ' ' +
+        last.item +
+        ' · ' +
+        last.wage +
+        ' bronze ' +
+        (last.worker === 'porter/' + actor ? 'to you' : 'paid')
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
