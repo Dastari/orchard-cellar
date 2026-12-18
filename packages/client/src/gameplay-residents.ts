@@ -1,0 +1,251 @@
+import { webglWorldBackend } from '@orchard/engine/webgl/hooks';
+import { EQUIPMENT_SLOTS, type Direction, type NpcContentDefinition } from '@orchard/sim';
+import { actionToolFlipsForDirection, characterSheetFacing } from '@orchard/sim/character-animation';
+import { receiverFrameSource } from '@orchard/engine/receiver-frame-source';
+import { groundSpriteSource } from '@orchard/engine/ground-light-source';
+import {
+  paintResident,
+  playerResident,
+  residentFrame,
+  residentPortrait,
+  residents,
+  type Dress,
+  type Motion,
+  type Resident,
+  type Sheet,
+} from '@orchard/ui/resident-kit';
+import type { OverworldView } from './net/overworld-connection.js';
+
+type Look = { person: Resident; dress: Dress };
+type Clothes = Resident['wardrobe']['work'];
+function profession(
+  id: string,
+  professionHead: NonNullable<Resident['professionHead']>,
+  shirt: Clothes['shirt'],
+  pants: Clothes['pants'],
+): Resident {
+  return {
+    id,
+    professionHead,
+    hair: 'bald',
+    skin: professionHead.startsWith('npc_cf_desert_') ? 'umber' : 'natural',
+    eyes: 'dark',
+    beard: 'none',
+    wardrobe: {
+      work: { shirt, pants, shoes: 'brown' },
+      travel: { shirt, pants: 'farmer_black', shoes: 'black' },
+      sleep: { shirt: 'farmer_white_brown', pants },
+    },
+  };
+}
+
+const villagers = new Map(
+  [
+    ...residents.filter((person) => person.id.startsWith('npc:')),
+    profession('npc:willow_furnisher', 'npc_cf_desert_person_03', 'farmer_red', 'farmer_black'),
+    profession('npc:willow_resident_reader', 'npc_cf_desert_person_04', 'farmer_purple', 'farmer_blue'),
+    profession('npc:marlow', 'npc_cf_bartender_bruno', 'farmer_white_brown', 'farmer_black'),
+    profession('npc:willow_cook', 'npc_cf_chef_chloe', 'farmer_white_brown', 'farmer_blue'),
+    profession('npc:willow_carpenter', 'npc_cf_lumberjack_jack', 'farmer_red', 'farmer_black'),
+    profession('npc:willow_resident_gardener', 'npc_cf_farmer_buba', 'farmer_green', 'farmer_blue'),
+    profession('npc:willow_smith', 'npc_cf_miner_mike', 'farmer_blue', 'farmer_black'),
+  ].map((person) => [person.id, person]),
+);
+
+export function npcLook(definition: NpcContentDefinition | null, activity: string): Look | undefined {
+  if (!definition || definition.ai.kind !== 'stationary') return;
+  const person = villagers.get(definition.id);
+  if (!person || definition.actorAsset !== (person.professionHead ?? 'npc_cf_bartender_katy')) return;
+  const outfit = activity === 'sleep' ? 'sleep' : activity === 'travel' ? 'travel' : 'work';
+  return { person, dress: { outfit } };
+}
+
+const armour = /^hearth_(common|uncommon|rare|epic|legendary)_(head|body|legs|feet)$/;
+export function playerLook(
+  snapshot: Pick<OverworldView, 'appearances' | 'identityHex' | 'playerCells'>,
+  id: string,
+  held = 'empty',
+): Look | undefined {
+  const appearance = snapshot.appearances.get(id);
+  const person = appearance && playerResident(id, appearance);
+  if (!person) return;
+  const dress: Dress = { outfit: 'work' };
+  // Only the owner subscribes to equipment cells. Never leak their kit onto a remote avatar.
+  if (snapshot.identityHex === id) {
+    for (const cell of snapshot.playerCells.container('equipment')) {
+      const slot = EQUIPMENT_SLOTS[cell.index]?.id;
+      if (!slot || !cell.quantity || armour.exec(cell.itemKind)?.[2] !== slot) continue;
+      if (slot === 'head') dress.head = 'item:helm';
+      if (slot === 'body') dress.body = 'item:tunic';
+      if (slot === 'legs') dress.legs = 'item:pants';
+      if (slot === 'feet') dress.feet = 'item:boots';
+    }
+  }
+  if (held === 'apple') dress.hand = 'item:apple';
+  if (held === 'iron_axe') dress.hand = 'item:iron_axe';
+  if (held === 'sword' || /^hearth_(common|uncommon|rare|epic|legendary)_sword$/.test(held))
+    dress.hand = 'item:sword';
+  return { person, dress };
+}
+
+type Point = { x: number; y: number };
+export type PlayerAnchor = Point & { hand?: Point; tip?: Point };
+type Cell = { revision: number; image: HTMLCanvasElement; origin: readonly number[]; tip?: readonly number[] };
+
+// The indexed sheets are immutable for this client build. Cache only drawn
+// frames, never the product of wardrobe options. 256 x 64 x 64 RGBA = 4 MiB.
+// Canvas lighting caches by image identity. Only recycle canvases in WebGL,
+// where texture pages retain each image and accept explicit revisions.
+const canvasFrames = new Map<string, Cell>();
+const gpuFrames = new Map<string, Cell>();
+let revision = 0;
+let sheets: Map<string, Sheet> | undefined;
+let pending: Promise<void> | undefined;
+export function warmResidentSheets() {
+  return (pending ??= import('./gameplay-resident-sheets.js')
+    .then((module) => {
+      sheets = module.sheets;
+    })
+    .catch(() => {
+      /* The atlas renderer remains available offline. */
+    }));
+}
+
+function cell(look: Look, motion: Motion, facing: Direction, index: number, portrait = false, gpu = false) {
+  const frames = gpu ? gpuFrames : canvasFrames;
+  if (typeof document === 'undefined') return;
+  if (!sheets) {
+    void warmResidentSheets();
+    return;
+  }
+  const { person, dress } = look;
+  const side = actionToolFlipsForDirection(facing) ? 'left' : characterSheetFacing(facing);
+  const clothes = person.wardrobe[dress.outfit];
+  const key = [
+    person.professionHead,
+    person.skin,
+    person.eyes,
+    person.hair,
+    person.beard,
+    clothes.shirt,
+    clothes.pants,
+    clothes.shoes,
+    dress.head,
+    dress.body,
+    dress.legs,
+    dress.feet,
+    dress.hand,
+    motion,
+    side,
+    index,
+    portrait,
+  ].join('|');
+  const cached = frames.get(key);
+  if (cached) {
+    frames.delete(key);
+    frames.set(key, cached);
+    return cached;
+  }
+  const read = (id: string) => sheets?.get(id);
+  const frame = portrait
+    ? residentPortrait(read, person, dress)
+    : residentFrame(read, person, dress, motion, side, index);
+  if (!frame || frame.fallback) return;
+  let recycled: HTMLCanvasElement | undefined;
+  if (frames.size >= 128) {
+    const oldest = frames.keys().next().value!;
+    if (gpu) recycled = frames.get(oldest)?.image;
+    frames.delete(oldest);
+  }
+  const image = recycled ?? document.createElement('canvas');
+  image.width = image.height = 64;
+  const ctx = image.getContext('2d');
+  if (!ctx) return;
+  paintResident(ctx, frame, ...frame.foot);
+  const result = { revision: ++revision, image, origin: frame.origin, tip: frame.tip };
+  frames.set(key, result);
+  return result;
+}
+
+export function drawResidentPortrait(
+  context: CanvasRenderingContext2D,
+  look: Look | undefined,
+  rect: Point & { width: number; height: number },
+) {
+  const face =
+    look && cell({ person: look.person, dress: { ...look.dress, hand: undefined } }, 'idle', 'down', 0, true);
+  if (!face) return false;
+  const size = Math.min(rect.width, rect.height);
+  context.imageSmoothingEnabled = false;
+  context.drawImage(
+    face.image,
+    22,
+    16,
+    20,
+    20,
+    Math.round(rect.x + (rect.width - size) / 2),
+    Math.round(rect.y + (rect.height - size) / 2),
+    size,
+    size,
+  );
+  return true;
+}
+
+export function drawWorldResident(
+  context: CanvasRenderingContext2D,
+  look: Look | undefined,
+  x: number,
+  y: number,
+  facing: Direction,
+  moving: boolean,
+  clock: number,
+  cameraX: number,
+  cameraY: number,
+  scale: number,
+  action?: string,
+  actionFrame?: number | null,
+) {
+  if (!look) return;
+  let motion: Motion = moving ? 'walk' : 'idle';
+  let index = clock % 6;
+  if (actionFrame != null) {
+    if (action === 'swing_axe' && look.dress.hand === 'item:iron_axe') motion = action;
+    else if (action === 'swing_sword' && look.dress.hand === 'item:sword') motion = action;
+    else return;
+    index = actionFrame;
+  } else if (look.dress.hand === 'item:apple') {
+    motion = moving ? 'hold_walk' : 'hold_idle';
+    index = moving ? clock % 5 : 0;
+  }
+  const gpu = webglWorldBackend(context);
+  const sprite = cell(look, motion, facing, index, false, !!gpu);
+  if (!sprite) return;
+  const left = x - (actionToolFlipsForDirection(facing) ? 31 : 32);
+  const top = y - 47;
+  const source = groundSpriteSource(
+    context,
+    receiverFrameSource(context, {
+      image: sprite.image,
+      x: 0,
+      y: 0,
+      width: 64,
+      height: 64,
+    }),
+    left,
+    top,
+  );
+  gpu?.associateSource(source, { revision: sprite.revision });
+  context.drawImage(
+    source.image,
+    source.x,
+    source.y,
+    source.width,
+    source.height,
+    Math.round(left * scale) - Math.round(cameraX * scale),
+    Math.round(top * scale) - Math.round(cameraY * scale),
+    64 * scale,
+    64 * scale,
+  );
+  const point = (p: readonly number[]) => ({ x: left + p[0]!, y: top + p[1]! });
+  return { hand: point(sprite.origin), tip: sprite.tip && point(sprite.tip) };
+}

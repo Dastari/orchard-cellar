@@ -1,3 +1,5 @@
+import { createCanvas } from '@napi-rs/canvas';
+import { warmResidentSheets } from './gameplay-residents.js';
 import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL } from '@orchard/sim';
 import type { ContentRegistry } from '@orchard/sim';
 import type { PointLight } from '@orchard/engine/lighting';
@@ -43,6 +45,7 @@ function renderCarried(
     sprite: { asset: authoredAsset, animation: 'burn', scale: 1.5 },
   })),
   overrides: Record<string, unknown> = {},
+  snapshotOverrides: Record<string, unknown> = {},
 ) {
   const queue: WorldDepthItem[] = [];
   const placeable = carriedRow(definitionId);
@@ -77,6 +80,7 @@ function renderCarried(
       chests: [],
       combatTargets: [],
       fishingCasts: new Map(),
+      ...snapshotOverrides,
     },
     remoteDisplay: new Map(),
     previousRemoteDisplay: new Map(),
@@ -152,6 +156,29 @@ function arbitraryRegistry(): ContentRegistry {
 describe('authored carried-placeable presentation', () => {
   beforeEach(() => {
     for (const mock of Object.values(engine)) mock.mockClear();
+  });
+
+  it.each(['abc', 'other'])('draws the snapshot avatar at depth and projects its grip for viewer %s', async viewer => {
+    await warmResidentSheets();
+    vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    const anchors = new Map();
+    const context = { drawImage: vi.fn() };
+    try {
+      const { queue } = renderCarried(arbitraryRegistry(), '', undefined, {
+        renderedPlayerAnchors: anchors, context, projectionAt: () => 4, selectedItem: () => 'sword',
+      }, {
+        identityHex: viewer, playerCells: { container: () => [] },
+        appearances: new Map([['abc', { hairKind: 'hair_1_brown', shirtKind: 'farmer_green',
+          pantsKind: 'farmer_blue', shoesKind: 'brown' }]]),
+      });
+      expect(context.drawImage).not.toHaveBeenCalled();
+      queue[0]!.draw();
+      expect(context.drawImage).toHaveBeenCalledOnce();
+      expect(engine.drawOverworldAvatar).not.toHaveBeenCalled();
+      expect(anchors.get('abc')).toMatchObject({ x: 2, y: -1, hand: { x: -3, y: -13 } });
+      expect(anchors.get('abc').tip !== undefined).toBe(viewer === 'abc');
+      expect(engine.drawAuthoredOverworldObject).toHaveBeenCalledOnce();
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it.each(['object:totally_unrelated_machine', ''])(

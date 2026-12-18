@@ -1,3 +1,4 @@
+import { drawResidentPortrait, npcLook, playerLook } from './gameplay-residents.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
@@ -932,10 +933,12 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   closePlaceable: () => { closingEntityWindows.closedShown(performance.now()); void (latestSnapshot.hearthStashOpen?network.closeHearthStash():network.closePlaceable()).catch(() => undefined); },
   frameAction: (actionId) => showResult(network.frameAction(actionId), null),
 }, (context, playerId, rect) => {
+  if (drawResidentPortrait(context, playerLook(latestSnapshot, playerId), rect)) return;
   const appearance = latestSnapshot.appearances.get(playerId) ?? undefined;
   drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
 }, (context, target, rect) => {
   if (target.portrait.kind === 'player') {
+    if (drawResidentPortrait(context, playerLook(latestSnapshot, target.portrait.playerId), rect)) return;
     const appearance = latestSnapshot.appearances.get(target.portrait.playerId) ?? undefined;
     drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
     return;
@@ -951,6 +954,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     );
     return;
   }
+  const npc = latestSnapshot.npcs.find(row => target.targetId === `npc:${row.id}`);
+  if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), npc.wanderDirection), rect)) return;
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
   drawPlayerPaperDoll(context, art, appearance, facing, rect);
@@ -1129,6 +1134,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   const npc = latestSnapshot.npcs.get(npcId);
   if (npc === undefined) return;
   const profile = latestSnapshot.wildlifeProfiles.get(npcId);
+  if (drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), npc.wanderDirection), rect)) return;
   drawNpcPortrait(context, art, {
     npcKind: npc.kind,
     ...(profile === undefined ? {} : { species: profile.species }),

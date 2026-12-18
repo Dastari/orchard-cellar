@@ -1,3 +1,4 @@
+import { drawWorldResident, npcLook } from './gameplay-residents.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -85,20 +86,18 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         x, y, { halfWidth: 9, height: 24 },
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
+      const drawMerchant = () => {
+        if (drawWorldResident(context, npcLook(definition, npc.wanderDirection), x, y, facing, moving,
+          fishermanActionFrame, cameraX, cameraY, scale)) return;
+        drawOverworldMerchant(context, art, x, y, facing, moving,
+          fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
+      };
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `merchant:${npc.id}`,
         draw: () => frameLightingModel === 'unified'
-          ? drawSouthFacingReceiver(x, baseY, () => drawOverworldMerchant(
-            context, art, x, y, facing, moving,
-            fishermanActionFrame, cameraX, cameraY, scale,
-            authoredKind, npc.wanderDirection, fishingCycle,
-          ))
-          : drawOverworldMerchant(
-            context, art, x, y, facing, moving,
-            fishermanActionFrame, cameraX, cameraY, scale,
-            authoredKind, npc.wanderDirection, fishingCycle,
-          ),
+          ? drawSouthFacingReceiver(x, baseY, drawMerchant)
+          : drawMerchant(),
       }, baseY, 'south', humanoidShadowContactY(baseY));
       continue;
     }
