@@ -1,3 +1,4 @@
+import { kitchenHours } from './harbour.js';
 import type { ContentRegistry } from '../content/registry.js';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '../time.js';
 import { createResident, stepResident } from './intentions.js';
@@ -223,6 +224,6 @@ export function willowharbourShifts(registry: ContentRegistry,
   return [
     assignment('landing', 'resident_farmer', 13, 15),
     assignment('courier', 'resident_orchard', 14, 15),
-    assignment('kitchen', 'cook', 14, 18),
+    assignment('kitchen', 'cook', ...kitchenHours),
   ];
 }

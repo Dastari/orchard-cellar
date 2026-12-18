@@ -117,5 +117,14 @@
       "pickupHearthFurniture"
     ],
     "reason": "Residence furniture uses dedicated authoritative geometry, support, ownership and inventory transactions. Generic place/spawn/carry remains forbidden."
+  },
+  "spellTransactions": {
+    "itemIds": [
+      "item:aether_primer",
+      "item:wisp_scroll"
+    ],
+    "reducers": [
+      "castSpell"
+    ]
   }
 }

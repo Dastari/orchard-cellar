@@ -1,4 +1,8 @@
 import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
+import { residentAttending, residentStreetRows, tickResidents } from './residents.js';
+import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
+import { freightFrame, parked } from '@orchard/sim/living/freight';
+import { magic_cast, spell_book, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -248,7 +252,7 @@ import {
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
   movePlayer,
-  movePlayerAtSpeed,
+  mountedSpeed, boatPlacementClear, vesselCollision, movePlayerAtSpeed,
   movePlayerAtSpeedPermille,
   mountedHorseFacing,
   BOW_MAX_CHARGE_MS,
@@ -2031,6 +2035,13 @@ const world_tree = table(
   },
 );
 
+const willow_cart = table({ name: 'willow_cart', public: true }, {
+  id: t.u8().primaryKey(), motion: t.string(), item: t.string(), quantity: t.u32(),
+});
+const freight_lot = table({ name: 'freight_lot' }, {
+  id: t.string().primaryKey(), ledger: t.string(),
+});
+
 const world_clock = table(
   { name: 'world_clock', public: true },
   {
@@ -2815,6 +2826,10 @@ const ship_hold = table(
   },
 );
 
+const resident_routine = table({ name: 'resident_routine' }, {
+  role: t.string().primaryKey(), npcId: t.u64(), lastTick: t.u64(), calendarTick: t.u64(), state: t.string(),
+});
+
 const world_npc = table(
   {
     name: 'world_npc',
@@ -3197,6 +3212,8 @@ const spacetimedb = schema({
   chat_migration,
   world_speech,
   world_tree,
+  willow_cart,
+  freight_lot,
   world_clock,
   world_environment,
   world_campfire_state,
@@ -3228,6 +3245,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
+  magic_cast, spell_book,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -3249,6 +3267,7 @@ const spacetimedb = schema({
   active_placeable,
   player_seat,
   active_dialogue,
+  resident_routine,
   world_npc,
   ship_hold,
   world_wildlife_profile,
@@ -4225,6 +4244,7 @@ function requireBoatPlacementTile(
   position: PlayerPositionRow,
   tileX: number,
   tileY: number,
+  definitionId: string,
 ): void {
   const water = waterCollisionForSpace(ctx, position.spaceId);
   const placement = tilePlacementResult(
@@ -4242,7 +4262,7 @@ function requireBoatPlacementTile(
     x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
   };
-  if (positionCollides(center, water)) throw new SenderError('boat_requires_water');
+  if (!boatPlacementClear(center, water, contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length))) throw new SenderError('boat_requires_water');
   for (const npc of ctx.db.world_npc.by_chunk.filter(position.spaceId)) {
     if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat' && Math.floor(npc.x / TILE_SIZE_FIXED) === tileX
       && Math.floor(npc.y / TILE_SIZE_FIXED) === tileY) throw new SenderError('boat_tile_occupied');
@@ -4259,7 +4279,7 @@ function sinkBoat(
     const rider = ctx.db.player_position.identity.find(boat.rider);
     if (rider !== null) {
       const landing = findBoatDismountPosition(
-        { x: boat.x, y: boat.y },
+        boat,
         boatFacingForDirection(parseDirection(boat.facing) ?? 'right'),
         runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
           effects: [...ctx.db.player_effect.by_identity.filter(rider.identity)] }, authorityTick,
@@ -7244,6 +7264,7 @@ function migrateWorldForOceanExpansion(ctx: WorldReducerContext, installedVersio
   }
   // Projectiles are short-lived and cannot be meaningfully resumed across a
   // module migration; dropping them avoids translating an in-flight trace.
+  ctx.db.magic_cast.clear();
   ctx.db.world_projectile.clear();
   ctx.db.projectile_charge.clear();
   for (const row of ctx.db.world_chest.iter()) {
@@ -11557,7 +11578,7 @@ function worldBehaviourEffectWriter(
         && !homesteadRoleAtLeast(homesteadRoleFor(ctx, buildHome, ctx.sender), 'builder')) {
         throw new SenderError('homestead_builder_required');
       }
-      plannedBoatId = validateBoatLaunch(ctx, position, tileX, tileY);
+      plannedBoatId = validateBoatLaunch(ctx, position, tileX, tileY, effect.spawnNpc.definitionId);
       plannedItemSpawns += 1;
       return;
     }
@@ -14245,6 +14266,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
     advancePlayerStats(ctx, ctx.sender, tick);
     combatRecovery(ctx, ctx.sender, tick, defense.readyTick);
   }
+  interruptMagic(ctx);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);
@@ -18471,6 +18493,22 @@ export const usePortal = spacetimedb.reducer(
   },
 );
 
+export const donateWillowApples = spacetimedb.reducer({}, (ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (!position || position.spaceId !== TOPSIDE_SPACE_ID || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
+    throw new SenderError('player_not_ready');
+  requireWorldModificationAuthorized(ctx, position);
+  if (mountedNpcFor(ctx, ctx.sender) || handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  const pickup = { x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED };
+  if (Math.hypot(position.x - pickup.x, position.y - pickup.y) > 2 * TILE_SIZE_FIXED
+    || combatSegmentObstructed(position, pickup, collisionForSpace(ctx, TOPSIDE_SPACE_ID))) throw new SenderError('target_out_of_reach');
+  const lotId = 'willow-apples/' + ctx.db.world_clock.id.find(0)!.authorityTick;
+  reserveFreight(ctx, { townId: 'willowharbour', jobId: lotId + '/packing', lotId, fromId: 'stable', toId: 'packing' },
+    'apple', 2, (item, count) => removePlayerCarriedItem(ctx, item, count));
+});
+
 /** The gate is a property of the homestead, not a client-side animation.
  * Owners may toggle it from inside; guests can leave through the exit portal
  * regardless of state but cannot change admission policy. */
@@ -19844,8 +19882,9 @@ function validateBoatLaunch(
   position: PlayerPositionRow,
   tileX: number,
   tileY: number,
+  definitionId: string,
 ): bigint {
-  requireBoatPlacementTile(ctx, position, tileX, tileY);
+  requireBoatPlacementTile(ctx, position, tileX, tileY, definitionId);
   return nextBoatNpcId(ctx);
 }
 
@@ -21386,6 +21425,15 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
   if (!position || !wallet || tick === undefined || advancePlayerStats(ctx,ctx.sender,tick).healthCenti <= 0
     || mountedNpcFor(ctx,ctx.sender) || handsOccupiedFor(ctx,ctx.sender)) throw new SenderError('player_unavailable');
   const registry = contentRegistry(ctx);
+  // New assignments require a staffed desk. Cargo already in transit can
+  // still be deposited at the kitchen, including during a break or after closing.
+  if (action === 'accept' || action === 'lunch/accept') {
+    const cook = registry.npcs.get('npc:willow_cook');
+    const calendar = ctx.db.world_environment.id.find(0)?.calendarTick ?? tick;
+    if (!cook || !residentAttending(ctx, registry, BigInt(cook.runtimeId), calendar)) {
+      throw new SenderError('Nell is away from the kitchen. Try again during her 14:00–18:00 shift.');
+    }
+  }
   const row = ctx.db.inn_supply.town.find(innTown);
   const state: InnState = row ? JSON.parse(row.snapshot) : openInn(registry);
   const actor = ctx.sender.toHexString();
@@ -25801,13 +25849,17 @@ export const stepWorld = spacetimedb.reducer(
     // Static-world S3a: the topside runtime the collision stage resolves (undefined while
     // topside is unoccupied) also supplies this tick's combat policy, with no second dispatch.
     let topsideLiveMapRuntime: LiveIslandCollisionRuntime | null | undefined;
+    const freight = vehicleAt(ctx);
+    if (freight && freight.stage !== 'idle' && !playersBySpace.has(TOPSIDE_SPACE_ID)) playersBySpace.set(TOPSIDE_SPACE_ID, []);
     for (const spaceId of playersBySpace.keys()) {
       const projectiles = [...ctx.db.world_projectile.by_chunk.filter(spaceId)];
       projectilesBySpace.set(spaceId, projectiles);
       // Only entities near an online player (plus active projectile sweeps) can
       // consume collision this tick. Exact composite-index probes avoid
       // materializing all ~6k island resources at 20 Hz.
-      const chunkScope = tickCollisionChunkScope(playersBySpace.get(spaceId) ?? [], projectiles);
+      const [cx, cy] = freightFrame(freight ?? parked).cart;
+      const chunkScope = tickCollisionChunkScope(playersBySpace.get(spaceId) ?? [], spaceId === TOPSIDE_SPACE_ID && freight?.stage !== 'idle'
+        ? [...projectiles, {chunkX: chunkAt(cx * FIXED_UNITS_PER_PIXEL), chunkY: chunkAt(cy * FIXED_UNITS_PER_PIXEL)}] : projectiles);
       const resources: WorldResourceRow[] = [];
       const chests: WorldChestRow[] = [];
       const combatTargets: WorldCombatTargetRow[] = [];
@@ -25839,7 +25891,9 @@ export const stepWorld = spacetimedb.reducer(
         combatTargets,
         chunkScope: new Set(chunkScope.keys()),
       }, liveMapRuntime);
-      collisionBySpace.set(spaceId, collision);
+      collisionBySpace.set(spaceId, spaceId === TOPSIDE_SPACE_ID
+        ? moveFreight(ctx, freight, Number(authorityTick), collision, liveMapRuntime, playersBySpace.get(spaceId) ?? [], npcs)
+        : collision);
       const waterCollision = waterCollisionForSpace(
         ctx,
         spaceId,
@@ -25867,8 +25921,8 @@ export const stepWorld = spacetimedb.reducer(
       const legacyMovementCollision = runtimeNpcMount(contentRegistry(ctx), mount)?.adapter === 'boat'
         ? waterCollisionBySpace.get(row.spaceId) ?? collision
         : collision;
-      const movementCollision = runtimeActorCollision(contentRegistry(ctx), legacyMovementCollision,
-        { kind: 'player', mount, effects: [...ctx.db.player_effect.by_identity.filter(row.identity)] }, authorityTick, traversalSolidGeometry(collision, waterCollisionBySpace.get(row.spaceId) ?? collision));
+      const movementCollision = vesselCollision(runtimeActorCollision(contentRegistry(ctx), legacyMovementCollision,
+        { kind: 'player', mount, effects: [...ctx.db.player_effect.by_identity.filter(row.identity)] }, authorityTick, traversalSolidGeometry(collision, waterCollisionBySpace.get(row.spaceId) ?? collision)), mount?.kind);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
@@ -25950,7 +26004,7 @@ export const stepWorld = spacetimedb.reducer(
             ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
             : Math.min(2_000, 1_000 + rogueMoveSpeed);
           player = mounted
-            ? movePlayerAtSpeed(player, intent.direction, movementCollision, 2)
+            ? movePlayerAtSpeed(player, intent.direction, movementCollision, mountedSpeed(mount?.kind))
             : movementSpeedPermille !== 1_000
                 ? movePlayerAtSpeedPermille(
                   player, intent.direction, collision, movementSpeedPermille,
@@ -26112,6 +26166,7 @@ export const stepWorld = spacetimedb.reducer(
     }
     tickStageTiming(telemetryTimingSample, 'movement', true);
 
+    stepMagic(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
@@ -26374,7 +26429,26 @@ export const stepWorld = spacetimedb.reducer(
     );
     const automatedLandmarks = runtimeLandmarkCampfirePlans(contentRegistry(ctx));
     const npcLifecycleHandlers = tickLifecycleHandlers;
+    const residentMaps = new Map<number, CollisionMap>();
+    const residents = tickResidents(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
+      if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
+      let map = residentMaps.get(space);
+      if (!map) {
+        const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry) : undefined;
+        const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
+        map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+        // Read the post-movement footprint, including when nobody is on the street.
+        if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
+        residentMaps.set(space, map);
+      }
+      return runtimeActorCollision(activeContentRegistry, map, { kind: 'definition', definitionId }, authorityTick);
+    }, row => {
+      updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) });
+      recordTickRowTouch(updateCounters, 'npcUpdates');
+      updateCounters.nonWildlifeNpcUpdates += 1;
+    }, tickLiveMapRuntime !== null);
     for (const snapshotNpc of occupiedNpcs) {
+      if (residents.has(snapshotNpc.id)) continue;
       const npc = ctx.db.world_npc.id.find(snapshotNpc.id);
       if (npc === null) continue;
       if (ctx.db.outdoor_enemy_profile.npcId.find(npc.id) !== null) continue;
@@ -26936,5 +27010,22 @@ export const auditChunkAuthority = spacetimedb.procedure(
       snapshotMs,
       instance: { auditCalls: chunkAuthorityAuditCalls, transaction: 'snapshot' },
     }));
+  },
+);
+
+const magicServices = {
+  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
+  tradeForPlayer, handsOccupiedFor, mountedNpcFor, homesteadForSpace, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
+  cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
+  outdoorEnemyDamageAllowed, damageOutdoorEnemy, combatRecovery,
+};
+export type MagicServices = typeof magicServices;
+
+export const castSpell = spacetimedb.reducer(
+  { spell: t.string(), x: t.i32(), y: t.i32(), observed: t.u64(), target: t.u64() },
+  (ctx, args) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    requestMagic(ctx, magicServices, args);
   },
 );

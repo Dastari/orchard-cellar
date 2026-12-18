@@ -1,4 +1,4 @@
-/** Offline Willowharbour housing overlay. Existing NPC home tiles remain duty stations. */
+/** Validate published Willowharbour housing. Existing NPC home tiles remain duty stations. */
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
@@ -12,8 +12,7 @@ import {
   mapDocumentSemanticHash,
   type MapDocumentV3,
 } from "../packages/sim/src/index.js";
-import { bootstrapContentRows } from "../packages/sim/src/content/bootstrap-registry.js";
-import { buildContentRegistry } from "../packages/sim/src/content/registry.js";
+import { harbourHomes as homes } from "../packages/sim/src/living/harbour.js";
 import {
   innFixture,
   overnightRoute,
@@ -23,168 +22,14 @@ import { rehearseOvernight } from "../packages/sim/src/living/overnight.js";
 import { createIslandWalker } from "./native-island-validation.js";
 import { harbourPath } from "./harbour-supper.js";
 
-// Anchor the bed and personal storage separately from shop stock and display beds.
-type Annex = {
-  side: "west" | "east" | "north";
-  accent: string;
-  desk: string;
-  seat: string;
-};
-const study = (
-  side: Annex["side"],
-  accent: string,
-  desk = "rustic_writing_table",
-  seat = "rustic_stool",
-): Annex => ({ side, accent, desk, seat });
-const homes: [string, string, Annex | [number, number, number, number]][] = [
-  ["cook", "inn", [21, 6, 24, 5]],
-  ["innkeeper", "inn", [6, 6, 8, 5]],
-  ["resident_gardener", "garden-cottage", [20, 19, 23, 18]],
-  ["resident_orchard", "orchard-cottage", [7, 19, 10, 18]],
-  ["furnisher", "furnisher", [21, 19, 24, 18]],
-  ["harbour_guide", "inn", study("west", "rustic_standing_lamp")],
-  [
-    "resident_reader",
-    "inn",
-    study(
-      "east",
-      "rustic_bookshelf",
-      "townhouse_side_table",
-      "townhouse_armchair",
-    ),
-  ],
-  [
-    "archivist",
-    "guild",
-    study(
-      "west",
-      "rustic_bookshelf",
-      "rustic_writing_table",
-      "townhouse_chair",
-    ),
-  ],
-  [
-    "carpenter",
-    "carpenter",
-    study(
-      "east",
-      "rustic_standing_lamp",
-      "rustic_writing_table",
-      "rustic_bench",
-    ),
-  ],
-  [
-    "smith",
-    "smith",
-    study(
-      "west",
-      "townhouse_floor_lamp",
-      "townhouse_side_table",
-      "rustic_chair",
-    ),
-  ],
-  [
-    "storekeeper",
-    "general-store",
-    study(
-      "east",
-      "townhouse_flower_planter",
-      "rustic_writing_table",
-      "townhouse_chair",
-    ),
-  ],
-  [
-    "resident_farmer",
-    "barn",
-    study(
-      "north",
-      "rustic_potted_fern",
-      "rustic_writing_table",
-      "rustic_chair",
-    ),
-  ],
-];
-const pack = (...coords: number[]) =>
-  coords.map((n) => n.toString(36)).join("");
 export function harbourHomes() {
-  const base = bootstrapContentRegistry();
-  // Capture the original east/west rooms before adding two guest rooms.
-  const plan = innFixture(base),
-    town = plan.towns[0]!;
-  const original = activeHearthInteriors(base);
-  const tokens = new Map<string, string>();
-  const spaces = new Map(base.spaces);
-  for (const space of spaces.values()) {
-    if (!space.hearthInterior) continue;
-    const interior = original.find((i) => i.spaceId === space.spaceId)!;
-    const codes = space.hearthInterior[2].split(";");
-    interior.furniture.forEach((f, i) => {
-      if (codes[i]!.length === 4) tokens.set(f.kind, codes[i]!.slice(0, 2));
-    });
-  }
-  const assignments = homes.map(([role, site, design]) => {
-    const actor = base.npcs.get("npc:willow_" + role)!;
-    const interior = original.find((i) => i.kind === site)!;
-    const space = [...spaces.values()].find(
-      (s) => s.spaceId === interior.spaceId,
-    )!;
-    const runtimeId = actor.runtimeId;
-    if (Array.isArray(design))
-      return { actor, site, runtimeId, anchors: design };
-    const [kind, rooms, items, service] = space.hearthInterior!;
-    const { side, accent, desk, seat } = design;
-    const x = side === "west" ? 3 : side === "east" ? 19 : 11,
-      y = side === "north" ? 2 : 13;
-    const link =
-      side === "north"
-        ? [16, 6, 16, 8]
-        : side === "west"
-          ? [13, 15, 14, 15]
-          : [17, 15, 18, 15];
-    function fixture(name: string, dx: number, dy: number) {
-      const code = tokens.get("furniture_" + name);
-      if (!code) throw Error("Missing native furniture " + name);
-      return code + pack(x + dx, y + dy);
-    }
-    // Put the bed at the quiet end, away from the hall. Two-cell
-    // furniture uses its left cell as the native placement anchor.
-    const east = side === "east";
-    const bedX = east ? 8 : 1,
-      storageX = east ? 5 : 3;
-    const furniture = [
-      fixture("rustic_bed", bedX, 1),
-      fixture("rustic_cupboard", storageX, 0),
-      fixture("townhouse_washstand", east ? 0 : 8, 0),
-      fixture(accent, east ? 9 : 0, 0),
-      fixture(desk, east ? 2 : 6, 1),
-      fixture(seat, east ? 2 : 6, 2),
-      fixture("rustic_runner", storageX, 3),
-    ];
-    spaces.set(space.id, {
-      ...space,
-      hearthInterior: [
-        kind,
-        [rooms, pack(x, y, x + 9, y + 3), pack(...link)].join(";"),
-        [items, ...furniture].join(";"),
-        ...(service ? ([service] as const) : ([] as const)),
-      ],
-    });
-    return {
-      actor,
-      site,
-      runtimeId,
-      anchors: [x + bedX, y + 1, x + storageX, y],
-    };
+  const registry = bootstrapContentRegistry();
+  const plan = innFixture(registry);
+  const town = plan.towns[0]!;
+  const assignments = homes.map(([role, site, anchors]) => {
+    const actor = registry.npcs.get("npc:willow_" + role)!;
+    return { actor, site, runtimeId: actor.runtimeId, anchors };
   });
-  const built = buildContentRegistry(
-    bootstrapContentRows().map((row) =>
-      row.kind === "space" ? { ...row, json: spaces.get(row.id)! } : row,
-    ),
-  );
-  if (!built.report.valid)
-    throw Error(JSON.stringify(built.report).slice(0, 1000));
-  const registry = built.registry;
-  plan.contentHash = registry.contentHash;
   const interiors = activeHearthInteriors(registry);
   const inventory = assignments.map(
     ({ actor, site, runtimeId, anchors: [bx, by, sx, sy] }) => {

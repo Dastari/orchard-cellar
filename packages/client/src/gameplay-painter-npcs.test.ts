@@ -1,3 +1,5 @@
+import { createCanvas } from '@napi-rs/canvas';
+import { warmResidentSheets } from './gameplay-residents.js';
 import { bootstrapContentRegistry, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
@@ -62,6 +64,7 @@ function renderNpc(
     readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number;
   } = {},
 ) {
+  const drawImage = vi.fn();
   const queued: WorldDepthItem[] = [];
   const targetableEntities: unknown[] = [];
   const nameplates: unknown[] = [];
@@ -91,7 +94,7 @@ function renderNpc(
     targetableEntities,
     projectTargetable: (target: unknown) => target,
     enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => queued.push(item),
-    context: { save: vi.fn(), restore: vi.fn(), filter: 'none' },
+    context: { drawImage, save: vi.fn(), restore: vi.fn(), filter: 'none' },
     art,
     horseAnimationFrame: 4,
     cameraX: options.cameraX ?? 0,
@@ -110,12 +113,27 @@ function renderNpc(
       blocked: new Uint8Array(1), horseJumpableTerrain: new Uint8Array(1), elevations: new Int16Array(1),
       dirtCliffRoles: new Uint8Array(1), dirtTerraces: new Uint8Array(1) },
   } as unknown as Parameters<typeof enqueueGameplayNpcs>[0]);
-  return { queued, targetableEntities, nameplates };
+  return { queued, targetableEntities, nameplates, drawImage };
 }
 
 describe('authored NPC painter authority', () => {
   beforeEach(() => {
     for (const mock of Object.values(engine)) mock.mockClear();
+  });
+
+  it('keeps Mara in the merchant depth queue with her authored target and name', async () => {
+    await warmResidentSheets();
+    vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    try {
+      const npc = { ...worldNpc(), id: 999991n, kind: 'willow_innkeeper', displayName: 'Mara', wanderDirection: 'idle' };
+      const result = renderNpc(bootstrapContentRegistry(), {}, { npc });
+      expect(result.nameplates).toMatchObject([{ name: 'Mara' }]);
+      expect(result.targetableEntities).toHaveLength(1);
+      expect(result.queued[0]?.tie).toBe('merchant:999991');
+      result.queued[0]!.draw();
+      expect(result.drawImage).toHaveBeenCalledOnce();
+      expect(engine.drawOverworldMerchant).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('renders an arbitrarily renamed legacy row with semantic fishing-cycle frames', async () => {

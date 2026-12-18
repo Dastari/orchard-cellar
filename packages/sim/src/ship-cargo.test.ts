@@ -52,3 +52,15 @@ it('fills the last slot of the sloop and unloads without counting a second copy'
   expect(unloaded.containers.backpack!.slots[0]?.quantity).toBe(5);
   expect(unloaded.containers[id]!.slots.every(cell => cell === null)).toBe(true);
 });
+
+it('round trips the last Orchard Sloop inventory slot and refuses a seventeenth', () => {
+  const sloop = { ...hold, capacity: shipCargoCapacity('orchard_sloop'), cells: [] };
+  const cargo = cargoContainer(sloop, codec);
+  expect(cargo.slots).toHaveLength(16);
+  const load = clickContainerSlot({ [id]: cargo }, apple, { container: id, index: 15, button: 'left' }, policy);
+  if (!load.ok) throw Error(load.code);
+  const cells = cargoChanges(sloop, load.containers[id]!, codec)!;
+  expect(cargoContainer({ ...sloop, cells }, codec).slots[15]).toEqual(codec.read(apple));
+  expect(clickContainerSlot(load.containers, apple, { container: id, index: 16, button: 'left' }, policy))
+    .toMatchObject({ ok: false, code: 'index_out_of_capacity' });
+});

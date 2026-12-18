@@ -46,7 +46,7 @@ describe('item world-adapter row-write parity', () => {
     const create = slice('function launchBoatAt(', 'function requireHomesteadBuildPlacement(');
     expect(validate).not.toContain('selected?.itemKind');
     expect(validate).not.toContain("'boat'");
-    expect(validate).toContain('requireBoatPlacementTile(ctx, position, tileX, tileY)');
+    expect(validate).toContain('requireBoatPlacementTile(ctx, position, tileX, tileY, definitionId)');
     expect(validate).toContain('nextBoatNpcId(ctx)');
     expect(create).toContain("kind: definition.runtimeKind ?? definition.id.slice('npc:'.length)");
     expect(create).toContain('health: definition.health');

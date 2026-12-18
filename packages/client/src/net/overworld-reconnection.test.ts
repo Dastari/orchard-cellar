@@ -168,6 +168,26 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.view().shipHolds?.size).toBe(0);
   });
 
+  it('rehydrates the owner sloop hold on a fresh connection, including slot sixteen', async () => {
+    const network = create(); await flush();
+    const hold = { boatId: 100n, id: 9n, owner: identity, capacity: 16, cells: [
+      { index: 15, itemKind: 'apple', quantity: 3, durability: 0, lit: false },
+    ] };
+    for (const index of [0, 1]) {
+      const connection = connections[index]!;
+      await hydrate(connection);
+      connection.subscriptions[4]?.applied(); await flush();
+      connection.table('ownShipHolds').inserted[0]!({ event: { id: 'hold' } }, hold);
+      await flush();
+      expect(network.view().shipHolds?.get(100n)).toEqual(hold);
+      if (index === 0) {
+        connection.disconnected(connection, new Error('socket_closed'));
+        expect(network.view().shipHolds?.size).toBe(0);
+        await vi.advanceTimersByTimeAsync(501);
+      }
+    }
+  });
+
   it('reconnects the same account at unchanged coordinates with fresh subscriptions, idle input and preserved inventory', async () => {
     const network = create(); await flush();
     const first = connections[0]!;

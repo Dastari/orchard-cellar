@@ -1,3 +1,4 @@
+import { drawWorldResident, playerLook } from './gameplay-residents.js';
 import {seatedFurnitureForPlayer,hearthSeatedFrame} from './hearth-seating.js';
 import {drawHearthSeatedGroup} from '@orchard/engine/hearth-seating-scene';
 import {DEFAULT_PLAYER_APPEARANCE} from '@orchard/engine/overworld-art';
@@ -11,7 +12,7 @@ import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { AvatarAnimationController } from './net/netcode.js';
-import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
+import { drawOrchardSloop, drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { drawFishingLine, fishingRodTipOffset } from '@orchard/engine/fishing-line';
 import { playerLightPosition } from '@orchard/engine/lighting';
@@ -255,7 +256,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const drawPlayer = (): void => {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {
-              if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
+              if (mount.kind === 'orchard_sloop') {
+                drawOrchardSloop(context, art, x, y, mountFacing, moving, horseAnimationFrame,
+                  cameraX, cameraY, scale, Boolean(snapshot.shipHolds?.get(mount.id)?.cells.length),
+                  { facing, appearance, actionFrame, actionVisual });
+              } else if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
                 drawOverworldBoatMountedAction(
                   context, art, x, y, mountFacing, facing, moving, horseAnimationFrame,
                   cameraX, cameraY, scale, actionFrame, actionVisual, appearance,
@@ -309,7 +314,18 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           }
           if (defenseKind === 'dodge' || defenseKind === 'block') drawPlayerDefenseCue(
             context, defenseKind, facing, x, y-playerProjection, cameraX, cameraY, scale);
-          drawOverworldAvatar(
+          // Keep special poses, authored tool tiers, lights and offline statues on their atlas paths.
+          const anchors = !offline && !heldLightEquipped && actionVisual?.drawTool !== false
+            && (actionFrame === null || !actionDefinition?.equip?.avatarActionAsset
+              || actionDefinition.equip.avatarActionAsset === 'tool_iron_axe')
+            ? drawWorldResident(context, playerLook(snapshot, id, equipped), x, y, facing, moving,
+              moving ? animation.locomotionFrame : reducedMotionPreference.matches ? 0 : horseAnimationFrame, cameraX, cameraY, scale, actionKind, actionFrame)
+            : undefined;
+          if (anchors) {
+            const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
+            renderedPlayerAnchors.set(id, { x, y: y - playerProjection,
+              hand: project(anchors.hand), tip: anchors.tip && project(anchors.tip) });
+          } else drawOverworldAvatar(
             context, art, x, y, facing, moving, animation.locomotionFrame,
             cameraX, cameraY, scale, actionFrame, actionVisual, appearance, equipped, horseAnimationFrame,
             equippedLit,

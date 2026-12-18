@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 19,
-  "bundleSha256": "50dd4bbaed6264c3754bb7e82a2b3761113a9cd4a8456cc6eeeba5cd46bfc97f",
+  "revision": 21,
+  "bundleSha256": "5a3b98bcbd1cdc1cf3bbe6e39b6fded80c45b427e1b7c6380d42271009e33e84",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -29,6 +29,24 @@
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:ash_staff",
+      "event": "onUse",
+      "id": "item:ash_staff.repair_at_anvil",
+      "prompt": "REPAIR ASH STAFF",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:ash_wand",
+      "event": "onUse",
+      "id": "item:ash_wand.repair_at_anvil",
+      "prompt": "REPAIR ASH WAND",
+      "triggers": [
+        "useWith"
       ]
     },
     {
@@ -810,6 +828,15 @@
       "event": "onUse",
       "id": "item.onion-seeds.on-use",
       "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:orchard_sloop",
+      "event": "onUse",
+      "id": "item:orchard_sloop.place",
+      "prompt": "LAUNCH SLOOP",
       "triggers": [
         "place"
       ]

@@ -1,0 +1,78 @@
+import { expect, it } from 'vitest';
+import { createCanvas } from '@napi-rs/canvas';
+import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import type { MagicCast } from '@orchard/world-bindings/types';
+import { drawMagic, magicScene, wispLights } from './overworld-magic.js';
+const caster = { toHexString: () => 'caster' };
+const cast = {
+  id: 1n,
+  owner: caster,
+  spaceId: 1,
+  x: 24 * U,
+  y: 48 * U,
+  aimX: 104 * U,
+  aimY: 48 * U,
+  spell: 'fire',
+  focus: 'ash_staff',
+  start: 10n,
+  release: 16n,
+  impact: 23n,
+  expires: 55n,
+  cells: 0,
+} as MagicCast;
+const anchors = new Map([['caster', { x: 24, y: 48, hand: { x: 31, y: 40 }, tip: { x: 36, y: 22 } }]]);
+const scene = (rows: MagicCast[], tick: bigint) => magicScene(rows, 1, tick, anchors, () => 0);
+it('anchors to the named caster through windup and detaches after release', () => {
+  const charge = scene([{ ...cast, release: 0n, impact: 0n, expires: 0n }], 14n);
+  expect(charge[0]?.frame.head).toEqual({ x: 36, y: 22 });
+  const flight = scene([cast], 19n);
+  expect(flight[0]!.frame.head.x).toBeGreaterThan(36);
+  expect(magicScene([cast], 1, 19n, new Map(), () => 0)).toEqual(flight);
+});
+it('reconstructs identical native pixels for a remote viewer and a reconnect, then cleans up', () => {
+  const render = (rows: MagicCast[]) => {
+    const canvas = createCanvas(144, 80);
+    drawMagic(
+      canvas.getContext('2d') as unknown as CanvasRenderingContext2D,
+      scene(rows, 25n),
+      25n,
+      0,
+      0,
+      1,
+    );
+    return canvas.data();
+  };
+  const pixels = render([cast]);
+  expect(pixels.some(Boolean)).toBe(true);
+  expect(pixels.equals(render([{ ...cast }]))).toBe(true);
+  expect(scene([cast], 55n)).toHaveLength(0);
+  expect(scene([{ ...cast, spaceId: 2 }], 25n)).toHaveLength(0);
+  expect(scene(Array(100).fill(cast), 25n)).toHaveLength(24);
+});
+it('replays only confirmed rain cells and follows each wisp owner independently', () => {
+  const rain = { ...cast, spell: 'rain', cells: 257 };
+  expect(scene([rain], 25n)[0]?.frame.cells).toEqual([
+    { x: 88, y: 32 },
+    { x: 120, y: 64 },
+  ]);
+  const wisp = { ...cast, spell: 'wisp', impact: 16n };
+  const other = {
+    ...wisp,
+    id: 2n,
+    owner: { toHexString: () => 'other' },
+  } as MagicCast;
+  const players = new Map([
+    ['caster', { x: 24, y: 48 }],
+    ['other', { x: 94, y: 38 }],
+  ]);
+  expect(wispLights([wisp, other], 1, 25n, players)).toEqual(
+    magicScene([wisp, other], 1, 25n, players, () => 0).map(c => c.light),
+  );
+  expect(wispLights([{ ...wisp, release: 0n }], 1, 14n, players)).toEqual([]);
+  expect(wispLights([wisp, other], 1, 55n, players)).toEqual([]);
+  expect(wispLights([...Array(24).fill(cast), wisp], 1, 25n, players)).toEqual([]);
+  expect(magicScene([wisp, other], 1, 25n, players, () => 0).map((c) => c.light)).toEqual([
+    { x: 10, y: 23 },
+    { x: 80, y: 13 },
+  ]);
+});

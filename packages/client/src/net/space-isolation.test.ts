@@ -38,7 +38,8 @@ describe('World/Spaces & Interiors: two-client space isolation', () => {
   it('binds the runtime subscription and speech view to the same space predicate', () => {
     const client = readFileSync(new URL('./overworld-connection.ts', import.meta.url), 'utf8');
     const authority = readFileSync(new URL('../../../world/src/index.ts', import.meta.url), 'utf8');
-    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(18);
+    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(19);
+    expect(client).toMatch(/tables\.magicCast\s*\.where\(\(row\) => row\.spaceId\.eq\(spaceId\)\)/);
     expect(client).toContain('clearSpaceScopedCaches');
     expect(authority).toContain('world_speech.by_space.filter(caller.spaceId)');
   });

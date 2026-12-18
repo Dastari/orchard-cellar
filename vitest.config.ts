@@ -1,6 +1,8 @@
+import { residentSheets } from './packages/client/src/gameplay-resident-build.js';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  plugins: [residentSheets()],
   test: {
     include: ['packages/**/*.test.ts', 'scripts/*.test.ts'],
     // Terrain/world-generation fixtures are CPU-heavy. Serialize test files on

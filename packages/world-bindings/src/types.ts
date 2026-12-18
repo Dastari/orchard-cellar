@@ -411,6 +411,12 @@ export const FishingCast = __t.object("FishingCast", {
 });
 export type FishingCast = __Infer<typeof FishingCast>;
 
+export const FreightLot = __t.object("FreightLot", {
+  id: __t.string(),
+  ledger: __t.string(),
+});
+export type FreightLot = __Infer<typeof FreightLot>;
+
 export const HearthResourceDepletion = __t.object("HearthResourceDepletion", {
   resourceId: __t.u64(),
   activationOrdinal: __t.u32(),
@@ -612,6 +618,28 @@ export const LiveMapRevision = __t.object("LiveMapRevision", {
   occurredAt: __t.timestamp(),
 });
 export type LiveMapRevision = __Infer<typeof LiveMapRevision>;
+
+export const MagicCast = __t.object("MagicCast", {
+  id: __t.u64(),
+  owner: __t.identity(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  spell: __t.string(),
+  focus: __t.string(),
+  x: __t.i32(),
+  y: __t.i32(),
+  aimX: __t.i32(),
+  aimY: __t.i32(),
+  start: __t.u64(),
+  release: __t.u64(),
+  impact: __t.u64(),
+  expires: __t.u64(),
+  target: __t.u64(),
+  power: __t.u32(),
+  cells: __t.u16(),
+});
+export type MagicCast = __Infer<typeof MagicCast>;
 
 export const Membership = __t.object("Membership", {
   identity: __t.identity(),
@@ -1354,6 +1382,15 @@ export const QuestWorldItem = __t.object("QuestWorldItem", {
 });
 export type QuestWorldItem = __Infer<typeof QuestWorldItem>;
 
+export const ResidentRoutine = __t.object("ResidentRoutine", {
+  role: __t.string(),
+  npcId: __t.u64(),
+  lastTick: __t.u64(),
+  calendarTick: __t.u64(),
+  state: __t.string(),
+});
+export type ResidentRoutine = __Infer<typeof ResidentRoutine>;
+
 export const RogueEnemyProfile = __t.object("RogueEnemyProfile", {
   npcId: __t.u64(),
   runId: __t.u64(),
@@ -1508,6 +1545,17 @@ export const SpacePortal = __t.object("SpacePortal", {
 });
 export type SpacePortal = __Infer<typeof SpacePortal>;
 
+export const SpellBook = __t.object("SpellBook", {
+  identity: __t.identity(),
+  learned: __t.bool(),
+  chargeHealth: __t.u32(),
+  lastRequest: __t.u64(),
+  fire: __t.u64(),
+  rain: __t.u64(),
+  wisp: __t.u64(),
+});
+export type SpellBook = __Infer<typeof SpellBook>;
+
 export const StatsMigration = __t.object("StatsMigration", {
   id: __t.u8(),
   creatureHealthVersion: __t.u8(),
@@ -1588,6 +1636,14 @@ export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;
 
 export const VisibleWorldSpeech = __t.object("VisibleWorldSpeech", {});
 export type VisibleWorldSpeech = __Infer<typeof VisibleWorldSpeech>;
+
+export const WillowCart = __t.object("WillowCart", {
+  id: __t.u8(),
+  motion: __t.string(),
+  item: __t.string(),
+  quantity: __t.u32(),
+});
+export type WillowCart = __Infer<typeof WillowCart>;
 
 export const WorldAdminAudit = __t.object("WorldAdminAudit", {
   id: __t.u64(),

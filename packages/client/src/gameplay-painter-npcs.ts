@@ -1,3 +1,4 @@
+import { drawWorldResident, npcLook } from './gameplay-residents.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -5,7 +6,7 @@ import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
 import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, rogueEnemyShadowBody } from '@orchard/engine/overworld-art';
 import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
-import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
+import { drawOrchardSloop, drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -58,10 +59,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `boat:${npc.id}`,
-        draw: () => drawOverworldBoat(
-          context, art, x, y, facing, npc.moving,
-          horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,
-        ),
+        draw: () => npc.kind === 'orchard_sloop'
+          ? drawOrchardSloop(context, art, x, y, facing, false, 0, cameraX, cameraY, scale,
+            Boolean(snapshot.shipHolds?.get(npc.id)?.cells.length))
+          : drawOverworldBoat(
+            context, art, x, y, facing, npc.moving,
+            horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,
+          ),
       });
       continue;
     }
@@ -85,20 +89,18 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         x, y, { halfWidth: 9, height: 24 },
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
+      const drawMerchant = () => {
+        if (drawWorldResident(context, npcLook(definition, npc.wanderDirection), x, y, facing, moving,
+          fishermanActionFrame, cameraX, cameraY, scale)) return;
+        drawOverworldMerchant(context, art, x, y, facing, moving,
+          fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
+      };
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `merchant:${npc.id}`,
         draw: () => frameLightingModel === 'unified'
-          ? drawSouthFacingReceiver(x, baseY, () => drawOverworldMerchant(
-            context, art, x, y, facing, moving,
-            fishermanActionFrame, cameraX, cameraY, scale,
-            authoredKind, npc.wanderDirection, fishingCycle,
-          ))
-          : drawOverworldMerchant(
-            context, art, x, y, facing, moving,
-            fishermanActionFrame, cameraX, cameraY, scale,
-            authoredKind, npc.wanderDirection, fishingCycle,
-          ),
+          ? drawSouthFacingReceiver(x, baseY, drawMerchant)
+          : drawMerchant(),
       }, baseY, 'south', humanoidShadowContactY(baseY));
       continue;
     }

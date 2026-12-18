@@ -104,6 +104,7 @@ import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_histor
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
+import CastSpellReducer from "./cast_spell_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
 import ChooseRogueRewardReducer from "./choose_rogue_reward_reducer";
@@ -121,6 +122,7 @@ import CreatePartyReducer from "./create_party_reducer";
 import DeclineTradeReducer from "./decline_trade_reducer";
 import DistributeChestItemReducer from "./distribute_chest_item_reducer";
 import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer";
+import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
@@ -259,6 +261,7 @@ import ContentHeadRow from "./content_head_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import HomesteadRow from "./homestead_table";
 import LiveMapHeadRow from "./live_map_head_table";
+import MagicCastRow from "./magic_cast_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
 import OnlinePlayerPublicRow from "./online_player_public_table";
 import OutdoorEnemyProfileRow from "./outdoor_enemy_profile_table";
@@ -333,6 +336,7 @@ import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
+import WillowCartRow from "./willow_cart_table";
 import WorldCampfireStateRow from "./world_campfire_state_table";
 import WorldChestRow from "./world_chest_table";
 import WorldChunkHeadRow from "./world_chunk_head_table";
@@ -443,6 +447,25 @@ const tablesSchema = __schema({
       { name: 'homestead_space_id_key', constraint: 'unique', columns: ['spaceId'] },
     ],
   }, HomesteadRow),
+  magicCast: __table({
+    name: 'magic_cast',
+    indexes: [
+      { accessor: 'id', name: 'magic_cast_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'magic_cast_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+      { accessor: 'by_chunk', name: 'magic_cast_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'magic_cast_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, MagicCastRow),
   outdoorEnemyProfile: __table({
     name: 'outdoor_enemy_profile',
     indexes: [
@@ -591,6 +614,17 @@ const tablesSchema = __schema({
       { name: 'space_portal_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, SpacePortalRow),
+  willowCart: __table({
+    name: 'willow_cart',
+    indexes: [
+      { accessor: 'id', name: 'willow_cart_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'willow_cart_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, WillowCartRow),
   worldCampfireState: __table({
     name: 'world_campfire_state',
     indexes: [
@@ -1515,6 +1549,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
+  __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),
   __reducerSchema("choose_rogue_reward", ChooseRogueRewardReducer),
@@ -1532,6 +1567,7 @@ const reducersSchema = __reducers(
   __reducerSchema("decline_trade", DeclineTradeReducer),
   __reducerSchema("distribute_chest_item", DistributeChestItemReducer),
   __reducerSchema("distribute_inventory_item", DistributeInventoryItemReducer),
+  __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
@@ -1673,6 +1709,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "content_head": Omit<typeof tablesSchema.schemaType.tables["contentHead"], "accessorName"> & { readonly accessorName: "content_head" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
+    /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
+    readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
     /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
@@ -1693,6 +1731,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "space_admin_flag": Omit<typeof tablesSchema.schemaType.tables["spaceAdminFlag"], "accessorName"> & { readonly accessorName: "space_admin_flag" };
     /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
     readonly "space_portal": Omit<typeof tablesSchema.schemaType.tables["spacePortal"], "accessorName"> & { readonly accessorName: "space_portal" };
+    /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
+    readonly "willow_cart": Omit<typeof tablesSchema.schemaType.tables["willowCart"], "accessorName"> & { readonly accessorName: "willow_cart" };
     /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
     readonly "world_campfire_state": Omit<typeof tablesSchema.schemaType.tables["worldCampfireState"], "accessorName"> & { readonly accessorName: "world_campfire_state" };
     /** @deprecated Use `worldChest` instead. This alias will be removed in the next major version. */
@@ -1757,6 +1797,7 @@ const tableAccessorAliases = {
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
   "enemy_attack": "enemyAttack",
+  "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
   "player_appearance": "playerAppearance",
   "player_jump_state": "playerJumpState",
@@ -1767,6 +1808,7 @@ const tableAccessorAliases = {
   "rogue_enemy_profile": "rogueEnemyProfile",
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
+  "willow_cart": "willowCart",
   "world_campfire_state": "worldCampfireState",
   "world_chest": "worldChest",
   "world_chunk_head": "worldChunkHead",
@@ -1816,6 +1858,8 @@ export type DbView = __DbViewBase & {
   readonly "content_head": __DbViewBase["contentHead"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __DbViewBase["enemyAttack"];
+  /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
+  readonly "magic_cast": __DbViewBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __DbViewBase["outdoorEnemyProfile"];
   /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
@@ -1836,6 +1880,8 @@ export type DbView = __DbViewBase & {
   readonly "space_admin_flag": __DbViewBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
   readonly "space_portal": __DbViewBase["spacePortal"];
+  /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
+  readonly "willow_cart": __DbViewBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
   readonly "world_campfire_state": __DbViewBase["worldCampfireState"];
   /** @deprecated Use `worldChest` instead. This alias will be removed in the next major version. */
@@ -1890,6 +1936,8 @@ export type Tables = __TablesBase & {
   readonly "content_head": __TablesBase["contentHead"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
+  /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
+  readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
   /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
@@ -1910,6 +1958,8 @@ export type Tables = __TablesBase & {
   readonly "space_admin_flag": __TablesBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
   readonly "space_portal": __TablesBase["spacePortal"];
+  /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
+  readonly "willow_cart": __TablesBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
   readonly "world_campfire_state": __TablesBase["worldCampfireState"];
   /** @deprecated Use `worldChest` instead. This alias will be removed in the next major version. */

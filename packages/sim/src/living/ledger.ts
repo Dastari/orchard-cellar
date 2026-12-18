@@ -1,5 +1,4 @@
-import { snapshot } from './snapshot.js';
-// Consigned carriage only. Each bin holds one commodity. The issuer retains title
+// Town carriage. Each bin holds one commodity. The issuer retains title
 // throughout transit. IDs (including demand and request IDs) are local to a town.
 interface Bin {
   id: string;
@@ -13,6 +12,7 @@ interface Account {
   id: string;
   bronze: number;
   carryLimit: number;
+  municipalFleet?: boolean;
 }
 
 interface Terms {
@@ -81,6 +81,13 @@ function local<T extends { id: string }>(rows: T[], id: string): T {
   return row;
 }
 
+// The module runtime has no browser structuredClone. Rows contain only scalar fields and receipts.
+function copyLedger(state: DeliveryLedger): DeliveryLedger {
+  return { ...state, bins: state.bins.map(b => ({ ...b })), accounts: state.accounts.map(a => ({ ...a })),
+    jobs: state.jobs.map(j => ({ ...j, receipt: j.receipt && { ...j.receipt } })),
+    requests: state.requests.map(r => ({ ...r, receipt: r.receipt && { ...r.receipt } })) };
+}
+
 export function createDeliveryLedger(town: string, bins: Bin[], accounts: Account[]): DeliveryLedger {
   check(town.trim(), 'missing town');
   for (const rows of [bins, accounts]) {
@@ -93,7 +100,7 @@ export function createDeliveryLedger(town: string, bins: Bin[], accounts: Accoun
     amount(account.bronze);
     amount(account.carryLimit);
   }
-  return snapshot({ town, bins, accounts, tick: 0, jobs: [], requests: [] });
+  return copyLedger({ town, bins, accounts, tick: 0, jobs: [], requests: [] });
 }
 
 // Derive holds from live jobs so cancellation cannot leave detached reservations.
@@ -117,7 +124,7 @@ function reserve(state: DeliveryLedger, terms: Terms) {
       space -= job.quantity;
     }
   }
-  check(funds >= amount(terms.wage, 1), 'insufficient funds');
+  check(funds >= amount(terms.wage, local(state.accounts, terms.payer).municipalFleet ? 0 : 1), 'insufficient funds');
   check(stock >= amount(terms.quantity, 1), 'insufficient stock');
   check(space >= terms.quantity, 'full destination');
 }
@@ -236,7 +243,7 @@ export function applyDelivery(input: DeliveryLedger, tick: number, command: Deli
     check(prior.digest === digest, 'request ID reused');
     return { state: input, receipt: prior.receipt };
   }
-  const state = snapshot(input);
+  const state = copyLedger(input);
   state.tick = amount(tick, input.tick);
   for (const job of state.jobs) {
     if (job.expires === null || job.expires > tick) continue;

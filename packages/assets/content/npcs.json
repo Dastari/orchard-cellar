@@ -238,6 +238,44 @@
     "initialDecisionDelayTicks": 30
   },
   {
+    "id": "npc:orchard_sloop",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "boat"
+    ],
+    "runtimeId": "4294966910",
+    "actorAsset": "vehicle_orchard_sloop",
+    "displayName": "Orchard Sloop",
+    "home": {
+      "spaceId": 0,
+      "tileX": 0,
+      "tileY": 0
+    },
+    "facing": "right",
+    "ai": {
+      "kind": "stationary"
+    },
+    "spawnPolicy": "dynamic",
+    "mount": {
+      "adapter": "boat",
+      "traversalAbilities": [
+        "boat"
+      ],
+      "replacesAbilities": [
+        "walk",
+        "boat",
+        "swim",
+        "fly",
+        "water_walk"
+      ],
+      "reachFixed": 768
+    },
+    "questGiver": [],
+    "health": 8,
+    "runtimeKind": "orchard_sloop"
+  },
+  {
     "id": "npc:willow_archivist",
     "kind": "npc",
     "schemaVersion": 1,

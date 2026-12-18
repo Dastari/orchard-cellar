@@ -1,4 +1,7 @@
 import { installInnOrders } from './inn-orders.js';
+import { drawFreight, freightCollision, freightView } from './willow-freight.js';
+import { drawResidentPortrait, npcLook, playerLook } from './gameplay-residents.js';
+import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
@@ -104,7 +107,7 @@ import { resetSpriteLightMasks } from '@orchard/engine/light-occlusion';
 import { ClosingEntityWindows, entityWindowKey, escapeClosesSurface } from './escape-precedence.js';
 import { GamepadPaging } from './gamepad-paging.js';
 import { clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
-import { cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, ROGUE_RUN_ROOM_COUNT, hearthLobbyFurnitureObstacles, interiorFurnitureBlockingTiles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, FISHING_CAST_TICKS, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questDefinitionFromContent, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, movePlayerAtSpeed, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, positionCollides, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, type Modifier, rogueUpgradeDefinition, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration } from '@orchard/sim';
+import { cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, ROGUE_RUN_ROOM_COUNT, hearthLobbyFurnitureObstacles, interiorFurnitureBlockingTiles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, FISHING_CAST_TICKS, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questDefinitionFromContent, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeed, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, type Modifier, rogueUpgradeDefinition, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -345,6 +348,23 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+const magicBar = spellBar(spell => {
+  if (touchControlsBlocked() || !predicted || !latestSnapshot.clock) return;
+  const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
+  const y = latestCameraY + (worldPointer?.y ?? 0) / latestRenderedZoom;
+  const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
+  const enemy = target?.kind === 'npc' ? latestSnapshot.npcs.get(target.id) : undefined;
+  if (spell === 'fire' && !enemy) return setToast('Aim at an enemy', 'failure');
+  if (spell === 'rain' && !worldPointer) return setToast('Aim at dry crops', 'failure');
+  const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
+    predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
+  void network.castSpell({spell, observed: latestSnapshot.clock.authorityTick, target: enemy?.id ?? 0n,
+    x: spell === 'fire' && enemy ? enemy.x : Math.round(x * FIXED_UNITS_PER_PIXEL),
+    y: spell === 'fire' && enemy ? enemy.y : Math.round((y + depth) * FIXED_UNITS_PER_PIXEL),
+  }).then(() => {
+    if (spell === 'learn') setToast('Learned Firebolt, Summon Rain and Wisp Light', 'success');
+  }).catch(error => setToast(error instanceof Error ? error.message : 'Cast failed', 'failure'));
+});
 /** Topside terrain source: the legacy whole map, or the chunk window in chunk mode `on` (S4c). */
 const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pin: (bounds) => network.setChunkPin(bounds),
   authorityGate: () => network.chunkAuthorityGate(), failedChunks: () => network.chunkFailedKeys,
@@ -933,10 +953,12 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   closePlaceable: () => { closingEntityWindows.closedShown(performance.now()); void (latestSnapshot.hearthStashOpen?network.closeHearthStash():network.closePlaceable()).catch(() => undefined); },
   frameAction: (actionId) => showResult(network.frameAction(actionId), null),
 }, (context, playerId, rect) => {
+  if (drawResidentPortrait(context, playerLook(latestSnapshot, playerId), rect)) return;
   const appearance = latestSnapshot.appearances.get(playerId) ?? undefined;
   drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
 }, (context, target, rect) => {
   if (target.portrait.kind === 'player') {
+    if (drawResidentPortrait(context, playerLook(latestSnapshot, target.portrait.playerId), rect)) return;
     const appearance = latestSnapshot.appearances.get(target.portrait.playerId) ?? undefined;
     drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
     return;
@@ -952,6 +974,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     );
     return;
   }
+  const npc = latestSnapshot.npcs.find(row => target.targetId === `npc:${row.id}`);
+  if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), npc.wanderDirection), rect)) return;
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
   drawPlayerPaperDoll(context, art, appearance, facing, rect);
@@ -1130,6 +1154,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   const npc = latestSnapshot.npcs.get(npcId);
   if (npc === undefined) return;
   const profile = latestSnapshot.wildlifeProfiles.get(npcId);
+  if (drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), npc.wanderDirection), rect)) return;
   drawNpcPortrait(context, art, {
     npcKind: npc.kind,
     ...(profile === undefined ? {} : { species: profile.species }),
@@ -2476,9 +2501,10 @@ function update(): void {
   const direction = defending || snapshot.rogueRun?.phase === 'reward' ? 'idle' : directionFromKeys();
   const mount = localMount(snapshot);
   const mounted = mount !== null;
-  const legacyMovementCollision = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? boatCollision : worldCollision;
-  const movementCollision = runtimeActorCollision(snapshot.content.registry, legacyMovementCollision,
-    { kind: 'player', mount, effects: [...snapshot.effects] }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(worldCollision, boatCollision));
+  const walking = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
+  const legacyMovementCollision = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? boatCollision : walking;
+  const movementCollision = vesselCollision(runtimeActorCollision(snapshot.content.registry, legacyMovementCollision,
+    { kind: 'player', mount, effects: [...snapshot.effects] }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(walking, boatCollision)), mount?.kind);
   const sprintRequested = direction !== 'idle'
     && !mounted
     && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
@@ -2515,16 +2541,16 @@ function update(): void {
       ? Math.min(4_000, playerVitals.sprint.speedPermille + rogueMoveSpeed)
       : Math.min(2_000, 1_000 + rogueMoveSpeed);
     predicted = authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
-      ? movePlayerAtSpeed(predicted, direction === 'idle' ? null : direction, movementCollision, 2)
+      ? movePlayerAtSpeed(predicted, direction === 'idle' ? null : direction, movementCollision, mountedSpeed(mount?.kind))
       : movementSpeedPermille !== 1_000
         ? movePlayerAtSpeedPermille(
-          predicted, direction === 'idle' ? null : direction, worldCollision, movementSpeedPermille,
+          predicted, direction === 'idle' ? null : direction, walking, movementSpeedPermille,
         )
-        : movePlayer(predicted, direction === 'idle' ? null : direction, worldCollision);
+        : movePlayer(predicted, direction === 'idle' ? null : direction, walking);
     network.recordPredictedStep(
       direction,
       predicted,
-      mounted ? 2_000 : movementSpeedPermille,
+      mounted ? mountedSpeed(mount?.kind) * 1_000 : movementSpeedPermille,
     );
   }
   previousPredicted = previous ?? predicted;
@@ -3319,7 +3345,8 @@ function boatPlacementTileBlocked(
     x: tile.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     y: tile.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
   };
-  if (positionCollides(position, boatCollision)) return true;
+  if (!predicted || !tileTargetInReach(predicted.position.x, predicted.position.y, tile)
+    || !boatPlacementClear(position, boatCollision, selectedItem(snapshot))) return true;
   return [...snapshot.npcs].some((npc) => runtimeNpcMount(snapshot.content.registry, npc)?.adapter === 'boat'
     && Math.floor(npc.x / TILE_SIZE_FIXED) === tile.tileX
     && Math.floor(npc.y / TILE_SIZE_FIXED) === tile.tileY);
@@ -4743,6 +4770,7 @@ function renderFrame(alpha = 1): void {
   const renderStarted = performance.now();
   let renderItems = 0;
   const snapshot = latestSnapshot;
+  magicBar.update(selectedItem(snapshot), touchControlsBlocked());
   const previousQuality = lightingQuality.effective;
   atlasPresentation.prepare(lightingQuality, lightingModel, lightingFailure);
   const frameLightingModel = atlasPresentation.model;
@@ -5014,6 +5042,15 @@ function renderFrame(alpha = 1): void {
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
+  const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightView(network.willowCart) : null;
+  if (freight) {
+    const [x,y] = freight.frame.cart;
+    if (Math.abs(x-localX)<viewportWidth+96 && Math.abs(y-localY)<viewportHeight+96) {
+      nameplates.push({x, y: y-14, name: freight.name});
+      worldDepthItems.push({footY:y+12, tie:'willow-cart', elevationLayer:0, depthPhase:'entity',
+        draw:()=>drawFreight(context,freight,cameraX,cameraY,scale)});
+    }
+  }
   for(const attack of snapshot.enemyAttacks??[]) {
     if(attack.spaceId!==activeSpaceDefinition.spaceId)continue;
     worldDepthItems.push({
@@ -5039,6 +5076,12 @@ function renderFrame(alpha = 1): void {
         :drawWardenCrest(context,x,y-projectionAt(x,y),profile.wardenPhase,profile.phaseCueUntilTick,renderAuthorityTick,cameraX,cameraY,scale)});
   }
   latestTargetableEntities = targetableEntities;
+  // Lighting needs the caster's projected position before the depth pass.
+  // The compositor only fills in grip and tip coordinates while drawing players.
+  const casts = [...network.magicCasts()];
+  for (const light of wispLights(casts, activeSpaceDefinition.spaceId, renderAuthorityTick, renderedPlayerAnchors)) pointLights.push({
+    worldX: light.x, worldY: light.y, radiusTiles: 3.4, color: {r: 160, g: 255, b: 215}, profile: 'steady',
+  });
   latestLightCount = pointLights.length;
   renderMetrics.recordStage('painterBuild', performance.now() - painterBuildStartedAt);
   if (!lightingEffectsDisabled) {
@@ -5156,6 +5199,8 @@ function renderFrame(alpha = 1): void {
     lightmap.composite(context, cameraX, cameraY, scale);
     renderMetrics.recordStage('lightingComposite', lightmap.compositeMs);
   }
+  const magic = magicScene(casts, activeSpaceDefinition.spaceId, renderAuthorityTick, renderedPlayerAnchors, projectionAt);
+  drawMagic(context, magic, renderAuthorityTick, cameraX, cameraY, scale);
   // Selection markers, tile reticles, aim guides and debug overlays are interface:
   // drawn after the lighting pass so night and shade never dim them. The unified
   // model lights each receiver as it draws, so it reaches the same result.
@@ -6645,6 +6690,7 @@ window.addEventListener('keydown', (event) => {
 }, { capture: true });
 window.addEventListener('keydown', (event) => {
   if (event.target === retainedText.input) return;
+  if (!touchControlsBlocked() && magicBar.key(event)) { event.preventDefault(); return; }
   void audio.unlock().catch(() => undefined);
   if (!interfaceHidden) {
     if (retainedUi.key(event, 'update-ready') || retainedUi.key(event, 'delve-rewards') || retainedUi.key(event, 'delve-confirmation')) {
@@ -6682,6 +6728,13 @@ window.addEventListener('keydown', (event) => {
     }
     if (retainedUi.key(event, 'hud-zoneMinimap') || retainedUi.key(event, 'hud-hotbarVitals') || retainedUi.key(event, 'hud-targetEffects')) {
       syncRetainedText(); event.preventDefault(); return;
+    }
+    if (event.code === 'KeyJ' && event.shiftKey && !event.repeat && !chatOverlay.isOpen && !overworldUi.openWindow
+      && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && freightView(network.willowCart)?.idle
+      && predicted && Math.hypot(predicted.position.x/TILE_SIZE_FIXED-109.5,predicted.position.y/TILE_SIZE_FIXED-445.5)<=2) {
+      event.preventDefault();
+      showResult(network.donateWillowApples(), '2 APPLES DONATED - STEP CLEAR OF CART');
+      return;
     }
     if (event.code === 'Tab') {
       setOnlinePlayersVisible(true, true);
@@ -7418,6 +7471,7 @@ canvas.addEventListener('pointerdown', (event) => {
   if (wasChatOpen) { chatOverlay.blurInput(); event.preventDefault(); return; }
   const worldPointerAvailable = interfaceHidden
     || (overworldUi.openWindow === null && !chatOverlay.isOpen);
+  if (event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && event.button === 0 && worldPointerAvailable) {
     if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY });
     canvas.setPointerCapture(event.pointerId);

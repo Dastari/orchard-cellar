@@ -58,7 +58,7 @@ export const HEARTBEAT_INTERVAL_MS = 10_000;
  */
 export const HIDDEN_HEARTBEAT_LIMIT_MS = 4 * 60_000;
 const RTT_SAMPLE_CAPACITY = 256;
-const WORLD_REGION_RANGE_QUERIES = 17;
+const WORLD_REGION_RANGE_QUERIES = 18;
 const ROGUE_REGION_RANGE_QUERIES = 6;
 export const MAX_VIEW_RADIUS = 9;
 export const REGION_CENTER_DEADBAND_TILES = 8;
@@ -1249,6 +1249,8 @@ export class OverworldConnection {
     return this.reducer((connection) => connection.reducers.removeHomesteadMember({ identity, kick }));
   }
   dropSelected(): Promise<void> { return this.reducer((c) => c.reducers.dropSelected({})); }
+  get willowCart() { return this.connection?.db.willowCart.id.find(0) ?? null; }
+  donateWillowApples(): Promise<void> { return this.reducer(c => c.reducers.donateWillowApples({})); }
   pickupWorldItem(itemId: bigint): Promise<void> { return this.reducer((c) => c.reducers.pickupWorldItem({ itemId })); }
   pickupEmbeddedArrow(projectileId: bigint): Promise<void> {
     return this.reducer((connection) => connection.reducers.pickupEmbeddedArrow({ projectileId }));
@@ -1309,6 +1311,14 @@ export class OverworldConnection {
   usePortal(portalId: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.usePortal({ portalId }));
   }
+  magicCasts() {
+    return this.gameplayReady ? this.connection?.db.magicCast.iter() ?? [] : [];
+  }
+
+  castSpell(args: import('@orchard/world-bindings/types/reducers').CastSpellParams) {
+    return this.reducer(connection => connection.reducers.castSpell(args));
+  }
+
   private reducer(call: (connection: DbConnection) => Promise<unknown>): Promise<void> {
     const connection = this.connection;
     if (!this.gameplayReady || connection === null) return Promise.reject(new Error('not_connected'));
@@ -1428,6 +1438,7 @@ export class OverworldConnection {
       onlineProfiles,
       onlineAppearances,
       tables.activeFishingCasts,
+      tables.willowCart,
       tables.worldWind,
       tables.worldSeed,
       tables.worldMerchant,
@@ -1556,6 +1567,10 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    const magicCasts = tables.magicCast
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     const projectiles = tables.worldProjectile
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -1622,7 +1637,7 @@ export class OverworldConnection {
     const coreQueries = rogueInstance
       ? [positions, playerJumps, projectiles, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
-          positions, playerJumps, resources, soil, crops, worldItems, projectiles, combatTargets,
+          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, combatTargets,
           placeables, npcs, wildlifeProfiles, rogueEnemyProfiles, enemyAttacks, hives, surfaces, ...outdoorProfiles, ...discoveryQueries,
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, ...homesteadQueries];

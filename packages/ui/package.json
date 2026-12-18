@@ -1,9 +1,10 @@
 {
   "name": "@orchard/ui",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "private": true,
   "type": "module",
   "exports": {
+    "./willow-cart-render": "./src/willow-cart-render.ts",
     "./resident-kit": "./src/resident-kit.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",

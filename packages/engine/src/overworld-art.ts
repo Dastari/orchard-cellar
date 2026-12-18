@@ -1,3 +1,4 @@
+import { sloopArt, sloopHeading } from '@orchard/sim/boats';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
@@ -3968,4 +3969,37 @@ export function drawHearthDescentDoor(context:CanvasRenderingContext2D,art:Overw
 export function drawHearthOutsideDoor(context:CanvasRenderingContext2D,art:OverworldArt,
   x:number,y:number,cameraX:number,cameraY:number,zoom:number):void{
   drawAnchored(context,art.rogueCaveDoorway,'base',2,x,y,cameraX,cameraY,zoom);
+}
+
+const sloopSprites = lazyAssetRecord({ hull: sloopArt.asset, rig: sloopArt.rigAsset });
+
+/** The pilot uses the ordinary modular standing and action sheets at the helm. */
+export function drawOrchardSloop(
+  context: CanvasRenderingContext2D, art: OverworldArt,
+  x: number, y: number, facing: Direction, moving: boolean, animationFrame: number,
+  cameraX: number, cameraY: number, zoom: number, loaded: boolean,
+  pilot?: {
+    facing: Direction; appearance: PlayerAppearanceVisual | undefined;
+    actionFrame: number | null; actionVisual: ActionVisual | null;
+  },
+  sprites = sloopSprites,
+): void {
+  const heading = sloopArt.headings[sloopHeading[facing]];
+  const pose = !pilot ? 'docked' : moving ? 'sailing' : 'furled';
+  const layers: Readonly<Record<string, string>> = heading.layers;
+  for (const layer of sloopArt.drawOrder) {
+    if (layer === 'helm') {
+      if (pilot) drawOverworldAvatar(context, art,
+        x + heading.helm[0]! - sloopArt.pivot[0]!,
+        y + heading.helm[1]! - sloopArt.pivot[1]! + 6,
+        pilot.facing, false, 0, cameraX, cameraY, zoom,
+        pilot.actionFrame, pilot.actionVisual, pilot.appearance);
+      continue;
+    }
+    if ((layer === 'foam' && !moving) || (layer.startsWith('cargo_') && !loaded)) continue;
+    const rig = layer.startsWith('rig_');
+    const name = layers[rig ? `${pose}_${layer}` : layer];
+    if (name) drawAnchored(context, rig ? sprites.rig! : sprites.hull!, name,
+      Math.floor(animationFrame / 2), x, y, cameraX, cameraY, zoom);
+  }
 }

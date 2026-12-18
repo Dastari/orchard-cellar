@@ -2,6 +2,16 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.88.0 / Game 0.60.0 / World 0.37.0 — Willowharbour working day, transport and magic
+
+- Give twelve Willowharbour residents homes, beds, walks, shifts and breaks. Show modular outfits and portraits for players and eight residents.
+- Take paid fish deliveries from Nell during her shift and restock the Willow Lantern kitchen. Preserve existing farm batches across unrelated catalog edits.
+- Dispatch Bramble with two apples from the stable. Residents and players share the cart’s moving footprint.
+- Build the Orchard Sloop at a workbench and sail with a persistent 16-slot hold. Wooden Boats keep their eight slots.
+- Learn Firebolt, Summon Rain and Wisp Light from a primer. Cast with a wand or staff and repair either at an anvil.
+
+Workspace versions include Assets 0.29.0, Engine 0.33.0, Sim 0.39.0, UI 0.57.0, World Bindings 0.24.0 and Lifecycle Authoring 0.17.0.
+
 ## Root 0.87.4 / Assets 0.28.2 — Cinderwake quay, paving and Willowharbour carts
 
 - Compose a modular cinderblock quay, four bridges and volcanic groves. Anchor the summit lights to the bridge crossings and darken the cliffs against a continuous basalt floor.
