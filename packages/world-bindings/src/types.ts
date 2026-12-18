@@ -46,6 +46,9 @@ export const ActivePlaceable = __t.object("ActivePlaceable", {
 });
 export type ActivePlaceable = __Infer<typeof ActivePlaceable>;
 
+export const ActiveRailway = __t.object("ActiveRailway", {});
+export type ActiveRailway = __Infer<typeof ActiveRailway>;
+
 export const AdminInventoryStackInput = __t.object("AdminInventoryStackInput", {
   itemKind: __t.string(),
   quantity: __t.u16(),
@@ -1381,6 +1384,33 @@ export const QuestWorldItem = __t.object("QuestWorldItem", {
   itemKind: __t.string(),
 });
 export type QuestWorldItem = __Infer<typeof QuestWorldItem>;
+
+export const RailNetwork = __t.object("RailNetwork", {
+  spaceId: __t.u16(),
+  revision: __t.u32(),
+  active: __t.bool(),
+  stateJson: __t.string(),
+});
+export type RailNetwork = __Infer<typeof RailNetwork>;
+
+export const RailReceipt = __t.object("RailReceipt", {
+  id: __t.string(),
+  commandJson: __t.string(),
+});
+export type RailReceipt = __Infer<typeof RailReceipt>;
+
+export const RailRider = __t.object("RailRider", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+});
+export type RailRider = __Infer<typeof RailRider>;
+
+export const RailSnapshot = __t.object("RailSnapshot", {
+  spaceId: __t.u16(),
+  revision: __t.u32(),
+  snapshotJson: __t.string(),
+});
+export type RailSnapshot = __Infer<typeof RailSnapshot>;
 
 export const ResidentRoutine = __t.object("ResidentRoutine", {
   role: __t.string(),

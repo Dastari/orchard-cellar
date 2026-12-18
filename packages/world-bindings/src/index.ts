@@ -169,6 +169,7 @@ import PurchaseResidenceExpansionReducer from "./purchase_residence_expansion_re
 import PurchaseSkillNodeReducer from "./purchase_skill_node_reducer";
 import QuickMoveAllMenuItemsReducer from "./quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "./quick_move_menu_item_reducer";
+import RailwayActionReducer from "./railway_action_reducer";
 import RemoveHomesteadBuildableReducer from "./remove_homestead_buildable_reducer";
 import RemoveHomesteadMemberReducer from "./remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "./remove_party_member_reducer";
@@ -255,6 +256,7 @@ import * as VerifyLiveMapChunkHistoryProcedure from "./verify_live_map_chunk_his
 import ActiveFarmSkillNodesRow from "./active_farm_skill_nodes_table";
 import ActiveFarmUpgradesRow from "./active_farm_upgrades_table";
 import ActiveFishingCastsRow from "./active_fishing_casts_table";
+import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
@@ -1020,6 +1022,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, ActiveFishingCastsRow),
+  activeRailway: __table({
+    name: 'active_railway',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, ActiveRailwayRow),
   liveMapHead: __table({
     name: 'live_map_head',
     indexes: [
@@ -1614,6 +1623,7 @@ const reducersSchema = __reducers(
   __reducerSchema("purchase_skill_node", PurchaseSkillNodeReducer),
   __reducerSchema("quick_move_all_menu_items", QuickMoveAllMenuItemsReducer),
   __reducerSchema("quick_move_menu_item", QuickMoveMenuItemReducer),
+  __reducerSchema("railway_action", RailwayActionReducer),
   __reducerSchema("remove_homestead_buildable", RemoveHomesteadBuildableReducer),
   __reducerSchema("remove_homestead_member", RemoveHomesteadMemberReducer),
   __reducerSchema("remove_party_member", RemovePartyMemberReducer),
