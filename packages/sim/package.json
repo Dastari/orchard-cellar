@@ -50,6 +50,7 @@
     "./net-timing": "./src/net-timing.ts",
     "./timing": "./src/timing.ts",
     "./movement": "./src/movement.ts",
+    "./boats": "./src/boats.ts",
     "./raised-terrain-autotile": "./src/raised-terrain-autotile.ts",
     "./survival-tileset": "./src/survival-tileset.ts",
     "./terrain-elevation": "./src/terrain-elevation.ts",
