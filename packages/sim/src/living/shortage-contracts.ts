@@ -158,3 +158,24 @@ export function transition(
   );
   return { ...next, phase: 'settled' };
 }
+
+// Preserve the old human-readable notice and reducer signature. Only the
+// personalized projection belongs in this suffix, never ledger or claim rows.
+export const contractMarker = '\n[Willowharbour work v1] ';
+export interface WorkBoard {
+  offers: Offer[];
+  reputation: number;
+}
+
+export function workAction(reply: Reply) {
+  return 'work/' + reply.action + '/' + reply.shortageId;
+}
+
+// Keep fish on the original verbs, including the staffed kitchen guard.
+export const fishActions: Record<Reply['action'], string> = {
+  accept: 'accept',
+  pickup: 'dispatch',
+  complete: 'receipt',
+  cancel: 'refuse',
+  return: 'return',
+};
