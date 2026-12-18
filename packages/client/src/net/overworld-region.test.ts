@@ -50,19 +50,19 @@ describe('overworld regional subscriptions', () => {
   });
 
   it('Architecture/Netcode: uses one indexed query per regional table', () => {
-    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(19);
-    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(19);
+    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(20);
+    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(20);
     expect(regionSubscriptionQueryCount(
       { minX: 0, minY: 0, maxX: 2, maxY: 1 },
       30_001,
       'cellar',
-    )).toBe(18);
+    )).toBe(19);
   });
 
   it('World/Spaces & Interiors: bounds an instance space and budgets every space-aware table', () => {
     const bounds = subscriptionChunkBounds(1, 1, { x: 9, y: 9 }, 32);
     expect(bounds).toEqual({ minX: 0, minY: 0, maxX: 1, maxY: 1 });
-    expect(regionSubscriptionQueryCount(bounds, 65_534)).toBe(17);
+    expect(regionSubscriptionQueryCount(bounds, 65_534)).toBe(18);
     expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(6);
   });
 
@@ -118,7 +118,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(18);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(19);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
   });
 
@@ -193,7 +193,7 @@ describe('overworld regional subscriptions', () => {
     const stage2Settled = 2 + 5 + 28 + regionSubscriptionQueryCount(bounds);
     // Cellar excavation moved to a dedicated per-space subscription, removing
     // that table from ordinary viewport churn.
-    expect(stage2Settled).toBe(54);
+    expect(stage2Settled).toBe(55);
     expect(stage2Settled).toBeLessThanOrEqual(stage1Baseline);
   });
 });
