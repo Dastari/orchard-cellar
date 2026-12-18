@@ -8,7 +8,7 @@ const owner = Identity.fromString('a'.repeat(64));
 const visitor = Identity.fromString('b'.repeat(64));
 const boat = { id: 100n, health: 10, rider: owner };
 
-function fixture() {
+function fixture(kind = 'boat') {
   const rows = new Map<bigint, Hold>();
   let next = 0n;
   const overflow = vi.fn();
@@ -22,7 +22,7 @@ function fixture() {
     inventory_overflow: { insert: overflow },
     inventory_overflow_retry: { identity: { find: () => ({}), delete: retry } },
   } as unknown as Db;
-  ensureShipHold(db, boat.id, 'boat', owner);
+  ensureShipHold(db, boat.id, kind, owner);
   return { db, overflow, retry };
 }
 
@@ -56,4 +56,18 @@ it('recovers each stack once for its owner and never reuses the address of a los
   expect(replacement.cells).toEqual([]);
   expect(replacement.capacity).toBe(16);
   expect(pilotHold(db, owner, boat)).toBeNull();
+});
+
+it('keeps the sixteenth sloop cell across reboarding and recovers it once on sinking', () => {
+  const { db, overflow } = fixture('orchard_sloop');
+  const hold = pilotHold(db, owner, boat)!;
+  const stack = { itemKind: 'apple', quantity: 12, durability: 0, lit: false };
+  hold.cells.push({ index: 15, ...stack });
+  ensureShipHold(db, boat.id, 'orchard_sloop', visitor);
+  expect(pilotHold(db, visitor, { ...boat, rider: visitor })).toBeNull();
+  ensureShipHold(db, boat.id, 'orchard_sloop', owner);
+  expect(pilotHold(db, owner, boat)).toMatchObject({ id: hold.id, capacity: 16, cells: [{ index: 15, ...stack }] });
+  recoverShipCargo(db, boat.id);
+  recoverShipCargo(db, boat.id);
+  expect(overflow).toHaveBeenCalledExactlyOnceWith({ id: 0n, identity: owner, ...stack });
 });
