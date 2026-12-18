@@ -92,7 +92,7 @@ export interface RailAuthority {
   give(item: string, count: number): boolean;
   land(p: Tile): void;
 }
-const bulk = ['wood', 'stone', 'coal', 'iron_ore', 'copper_ore', 'iron_bar', 'copper_bar'];
+const bulk = ['plank', 'apple', 'must', 'pomace', 'wood', 'stone', 'coal', 'iron_ore', 'copper_ore', 'iron_bar', 'copper_bar'];
 export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand): boolean {
   const { actor, from } = a;
   if (q.spaceId !== from.spaceId) return false;
@@ -191,7 +191,8 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
       return rail.schedule(
         actor,
         t.id,
-        q.stops.map(({ at, dwell, reverse }) => ({
+        q.stops.map(({ at, dwell, reverse, freight }) => ({
+          ...(freight !== undefined ? { freight } : {}),
           at: { spaceId: at.spaceId, tileX: at.tileX, tileY: at.tileY },
           dwell,
           reverse,

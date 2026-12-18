@@ -55,3 +55,22 @@
   display: block;
   color: #f7d08a;
 }
+
+.workshop-menu {
+  position: absolute;
+  bottom: 64px;
+  left: 12px;
+  z-index: 5;
+  color: #fff2cc;
+  background: #2b1d0e;
+  pointer-events: auto;
+  font: 14px/1.45 system-ui, sans-serif;
+  max-width: min(22rem, 94vw);
+}
+.workshop-menu summary {
+  cursor: pointer;
+  padding: 7px 12px;
+  border: 2px outset #a97744;
+}
+.workshop-menu [role=status]:not(:empty) { padding: 6px; color: #ffd27f; }
+.workshop-menu .workshop {max-height: min(65dvh, 39rem);}

@@ -4,6 +4,7 @@ import { maxStackFor, type ContainerSnapshot } from './item-containers.js';
 import { planRun, type RunRequest, type SiteBlock, type SiteTile } from './industrial-layout.js';
 import {
   Railway,
+  toward,
   key as railKey,
   type RailWorld,
   type RailwayState,
@@ -126,4 +127,51 @@ export function transferFreight(
       machines: works.machines.map((x) => (x === m ? updated : x)),
     },
   };
+}
+
+/** Consume the arrival events in the same transaction as the tick. Move at most
+ * one stack per wagon, in consist order. If no port accepts it the train retains
+ * its load. Only the estate owner's equipment can participate. */
+export function serviceFreightStops(
+  rail: Railway,
+  arrivals: ReturnType<Railway['tick']>,
+  works: Works,
+  site: Site,
+) {
+  if (!site.automated || site.actor !== works.owner) return works;
+  for (const { train, flow } of arrivals) {
+    const vehicle = rail.state.trains.find((t) => t.id === train && t.owner === works.owner);
+    if (!vehicle || !vehicle.wait) continue;
+    for (const [car, wagon] of vehicle.cars.entries()) {
+      if (wagon.kind !== 'freight_car') continue;
+      for (const machine of works.machines) {
+        if (flow === 'load' ? machine.kind !== 'loader' : machine.kind !== 'hopper' && machine.kind !== 'bin')
+          continue;
+        const direction = toward(machine, wagon.at);
+        if (!direction) continue;
+        const source = flow === 'load' ? machine.input[0] : wagon.cargo.stacks[0];
+        if (!source) continue;
+        const capacity = flow === 'load' ? 32 : 32 - machine.input.reduce((n, s) => n + s.count, 0);
+        const count = Math.min(source.count, maxStackFor(source.kind) ?? 0, capacity);
+        if (!count) continue;
+        // The arrival edge is the durable replay fence. This reserved ID
+        // cannot be sent by a player and is discarded before persistence.
+        const id = 'arrival/automatic';
+        const { spaceId, tileX, tileY } = machine;
+        const next = transferFreight(rail.state, rail.world, works, site, works.revision, {
+          train,
+          car,
+          id,
+          flow,
+          port: { spaceId, tileX, tileY, direction },
+          stack: { kind: source.kind, count },
+        });
+        if (!next || next.duplicate) continue;
+        works = next.works;
+        rail.state.trains = next.state.trains;
+        break;
+      }
+    }
+  }
+  return works;
 }

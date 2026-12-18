@@ -24,10 +24,20 @@ export interface RailSnapshot {
   spaceId: number;
   actor: string;
   terrain: RailWorld;
+  workshop?: import('@orchard/sim/automation').Works | undefined;
 }
 type Camera = { x: number; y: number };
 type Tool = 'inspect' | Fixture | Vehicle;
 type Action =
+  | {
+      op: 'workshop';
+      train: string;
+      car: number;
+      flow: 'load' | 'unload';
+      port: Tile & { direction: Direction };
+      stack: Stack;
+      workshopRevision: number;
+    }
   | ({ op: 'place'; fixture: Fixture } & Tile)
   | ({ op: 'toggle' } & Tile)
   | ({ op: 'spawn'; kind: 'minecart' | 'locomotive'; facing: Direction } & Tile)
@@ -65,7 +75,7 @@ type Car = Visuals['cars'][number];
 
 export interface RailProjection {
   rails: Visuals['rails'];
-  cars: (Omit<Car, 'seats'> & { seats: { mine: boolean; occupied: boolean }[] })[];
+  cars: (Omit<Car, 'seats'> & { seats: { mine: boolean; occupied: boolean; x?: number; y?: number }[] })[];
   trains: (Pick<Train, 'id' | 'status' | 'running' | 'fuel' | 'water'> & {
     mine: boolean;
     cargo?: Stack[][];
@@ -105,8 +115,7 @@ export function railPresentation({ state, terrain, actor }: RailSnapshot) {
   }));
   const occupied = (p: Tile) =>
     cars.some(
-      (c) =>
-        c.spaceId === p.spaceId && Math.abs(c.x - p.tileX - 0.5) < 1 && Math.abs(c.y - p.tileY - 0.5) < 1,
+      (c) => c.spaceId === p.spaceId && Math.abs(c.x - p.tileX - 0.5) < 1 && Math.abs(c.y - p.tileY - 0.5) < 1,
     );
   return { view: { rails: state.rails, cars }, network, trains, occupied };
 }
@@ -158,6 +167,7 @@ export class RailwayClient {
   private count = 1;
   private dwell = 10;
   private reverse = false;
+  private freight: 'none' | 'load' | 'unload' = 'none';
   private station = '';
   private root = document.createElement('section');
   private panel = document.createElement('div');
@@ -183,6 +193,11 @@ export class RailwayClient {
       this.panel,
     );
     host.append(this.root);
+  }
+  closePanel() {
+    this.opened = false;
+    this.point = undefined;
+    this.refresh();
   }
   clear() {
     this.snapshot = undefined;
@@ -217,7 +232,7 @@ export class RailwayClient {
     this.root.hidden = false;
     this.rail = railPresentation(snapshot);
     const next = this.rail.view;
-    if (!this.view.cars.length || old?.revision !== snapshot.revision) {
+    if (!this.view.cars.length || old?.revision !== snapshot.revision || old.state !== snapshot.state) {
       this.previous = new Map(this.view.cars.map((c) => [carKey(c), this.position(c, now)]));
       this.since = now;
     }
@@ -284,8 +299,7 @@ export class RailwayClient {
         this.index = car.index;
         this.message.textContent = '';
         this.refresh();
-      } else if (r && (r.links.length === 3 || r.fixture === 'signal'))
-        void this.issue({ ...p, op: 'toggle' });
+      } else if (r && (r.links.length === 3 || r.fixture === 'signal')) void this.issue({ ...p, op: 'toggle' });
       else this.reject('Select a train, signal or switch.');
     } else if (!r || this.rail!.occupied(p)) this.reject('Choose an empty track tile.');
     else if (tool === 'minecart' || tool === 'locomotive') {
@@ -337,17 +351,10 @@ export class RailwayClient {
       }
       ctx.strokeStyle = valid ? '#adff86' : '#ff5656';
       ctx.lineWidth = 1;
-      ctx.strokeRect(
-        p.tileX * 16 - Math.round(camera.x) + 0.5,
-        p.tileY * 16 - Math.round(camera.y) + 0.5,
-        15,
-        15,
-      );
+      ctx.strokeRect(p.tileX * 16 - Math.round(camera.x) + 0.5, p.tileY * 16 - Math.round(camera.y) + 0.5, 15, 15);
       ctx.restore();
     }
-    const cars = this.view.cars
-      .filter((c) => c.spaceId === spaceId)
-      .map((c) => ({ c, p: this.position(c, now) }));
+    const cars = this.view.cars.filter((c) => c.spaceId === spaceId).map((c) => ({ c, p: this.position(c, now) }));
     for (const { c, p } of cars.sort((a, b) => a.p.y - b.p.y)) {
       const t = state.trains.find((t) => t.id === c.train)!;
       drawCar(
@@ -382,6 +389,9 @@ export class RailwayClient {
       t?.schedule,
       t?.cursor,
       car?.cargo,
+      this.snapshot.workshop?.machines.map((m) => [m.id, m.enabled]),
+      this.view.cars.find((c) => c.train === this.selected && c.index === this.index)?.x,
+      this.view.cars.find((c) => c.train === this.selected && c.index === this.index)?.y,
       car?.seats,
       stations.map(coords),
     ]);
@@ -430,16 +440,26 @@ export class RailwayClient {
       if (t.owner === actor && (!riding || t.cars[0]!.seats.includes(actor))) {
         for (const op of ['go', 'brake', 'reverse'] as const)
           panel.append(
-            button(op === 'go' && car.kind === 'minecart' ? 'Push' : label(op), () =>
-              this.issue({ op, train }),
-            ),
+            button(op === 'go' && car.kind === 'minecart' ? 'Push' : label(op), () => this.issue({ op, train })),
           );
         if (car.kind === 'freight_car' && !riding) {
           line('Stand beside wagon · carried goods');
           panel.append(
             select(
               'Cargo',
-              ['wood', 'stone', 'coal', 'iron_ore', 'copper_ore', 'iron_bar', 'copper_bar'],
+              [
+                'wood',
+                'plank',
+                'stone',
+                'coal',
+                'iron_ore',
+                'copper_ore',
+                'iron_bar',
+                'copper_bar',
+                'apple',
+                'must',
+                'pomace',
+              ],
               this.item,
               (v) => (this.item = v),
             ),
@@ -459,13 +479,42 @@ export class RailwayClient {
                 });
               }),
             );
+          const wagon = this.view.cars.find((c) => c.train === train && c.index === index);
+          if (wagon && Number.isInteger(wagon.x - 0.5) && Number.isInteger(wagon.y - 0.5)) {
+            const at = { spaceId, tileX: wagon.x - 0.5, tileY: wagon.y - 0.5 };
+            for (const m of this.snapshot.workshop?.machines ?? []) {
+              if (!m.enabled || !['loader', 'hopper', 'bin'].includes(m.kind)) continue;
+              const direction = toward(m, at);
+              if (
+                !direction ||
+                (m.kind === 'loader' && direction !== m.direction) ||
+                (m.kind === 'hopper' && direction !== directions[(directions.indexOf(m.direction) + 2) % 4])
+              )
+                continue;
+              const flow = m.kind === 'loader' ? 'load' : 'unload';
+              const port = { spaceId, tileX: m.tileX, tileY: m.tileY, direction };
+              panel.append(
+                button((flow === 'load' ? 'Load from ' : 'Unload to ') + label(m.kind) + ' · ' + coords(m), () => {
+                  if (!this.snapshot?.workshop || !Number.isSafeInteger(this.count) || this.count < 1)
+                    return this.reject('Select workshop stock and a positive quantity.');
+                  return this.issue({
+                    op: 'workshop',
+                    train,
+                    car: index,
+                    flow,
+                    port,
+                    stack: { kind: this.item, count: this.count },
+                    workshopRevision: this.snapshot.workshop.revision,
+                  });
+                }),
+              );
+            }
+          }
         }
         if (car.kind === 'locomotive') {
           line('Fuel ' + t.fuel + ' · Water ' + t.water);
           for (const op of ['coal', 'water'] as const)
-            panel.append(
-              button(op === 'coal' ? 'Add coal' : 'Refill water', () => this.issue({ op, train })),
-            );
+            panel.append(button(op === 'coal' ? 'Add coal' : 'Refill water', () => this.issue({ op, train })));
           line('Stations · dwell in ticks (10 per second)');
           const schedule = (stops: Stop[]) => this.issue({ op: 'schedule', train, stops });
           t.schedule.forEach((stop, i) =>
@@ -475,6 +524,7 @@ export class RailwayClient {
                   coords(stop.at) +
                   ' · ' +
                   stop.dwell +
+                  (stop.freight ? ' · ' + label(stop.freight) : '') +
                   (stop.reverse ? ' ↩' : '') +
                   ' ×',
                 () => schedule(t.schedule.filter((_, j) => j !== i)),
@@ -494,6 +544,12 @@ export class RailwayClient {
               select('Station', choices, this.station, (v) => (this.station = v)),
               numberInput('Dwell ticks', this.dwell, (v) => (this.dwell = v)),
               caption,
+              select(
+                'Automatic freight',
+                ['none', 'load', 'unload'] as const,
+                this.freight,
+                (v) => (this.freight = v),
+              ),
               button('Add stop', () => {
                 if (!Number.isSafeInteger(this.dwell) || this.dwell < 1)
                   return this.reject('Enter a positive whole dwell time.');
@@ -504,6 +560,7 @@ export class RailwayClient {
                     at: { spaceId, tileX, tileY },
                     dwell: this.dwell,
                     reverse: this.reverse,
+                    ...(this.freight === 'none' ? {} : { freight: this.freight }),
                   },
                 ]);
               }),

@@ -1,3 +1,4 @@
+import { industryHud } from './industry.js';
 import { installInnOrders } from './inn-orders.js';
 import { drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, npcLook, playerLook } from './gameplay-residents.js';
@@ -348,6 +349,7 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+const industry = industryHud(network);
 const magicBar = spellBar(spell => {
   if (touchControlsBlocked() || !predicted || !latestSnapshot.clock) return;
   const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
@@ -2498,7 +2500,7 @@ function update(): void {
   if (!worldTouchActionAvailable()) worldTouchInput.reset();
   updateDefenseHold();
   const defending = snapshot.combatState?.kind === 'dodge' || snapshot.combatState?.kind === 'block';
-  const direction = defending || snapshot.rogueRun?.phase === 'reward' ? 'idle' : directionFromKeys();
+  const direction = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' ? 'idle' : directionFromKeys();
   const mount = localMount(snapshot);
   const mounted = mount !== null;
   const walking = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
@@ -4794,6 +4796,7 @@ function renderFrame(alpha = 1): void {
   const loadingStage = currentWorldLoadingStage();
   setLoadingScreenStage(loadingStage);
   if (loadingStage.ready !== true || !network.gameplayReady) {
+    industry.clear();
     // S4f: while movement waits for terrain (a topside arrival in chunk mode `on`), the chunk
     // pin follows the player, not the last camera, so the spawn ring can load.
     const readinessNow = spawnReadiness.status(renderStarted);
@@ -5024,6 +5027,13 @@ function renderFrame(alpha = 1): void {
     liveEquippedItemFacing, cursorFacing, previousPredicted, profileName, avatarAnimations,
     bowChargeStartedAtMs, localActionPresentation, authoredActionArt, unknownActionKinds, currentBowChargeMs,
   };
+  if (activeSpaceDefinition.generator === 'homestead' || activeSpaceDefinition.generator === 'cellar') {
+    const slot = selectedItemRow(snapshot);
+    industry.sync(snapshot, { spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale },
+      worldCollision, boatCollision, canUseHomesteadBuildMode(snapshot),
+      slot?.quantity ? {kind: slot.itemKind, count: slot.quantity} : null,
+      interfaceHidden || touchControlsBlocked());
+  } else industry.clear();
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
   const painterContext = { ...painterInput, ...painter, horseAnimationFrame: 0 };
@@ -5036,7 +5046,7 @@ function renderFrame(alpha = 1): void {
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
   enqueueGameplayNpcs(painterContext);
-  enqueueGameplayPlayers(painterContext);
+  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt });
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
@@ -5118,6 +5128,7 @@ function renderFrame(alpha = 1): void {
     celestialPass.renderer!.compositeGround(context, scale);
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
   }
+  if (!debugEntitiesHidden) industry.draw(context, snapshot, art, renderStarted);
   const painterSortStartedAt = performance.now();
   const sortedWorldDepthItems = sortGameplayWorldDepthItems(worldDepthItems);
   renderMetrics.recordStage('painterSort', performance.now() - painterSortStartedAt);
@@ -7336,6 +7347,7 @@ canvas.addEventListener('pointermove', (event) => {
   const [x, y] = pointerUiPosition(event);
   const [canvasX, canvasY] = pointerCanvasPosition(event);
   worldPointer = { x: canvasX, y: canvasY };
+  industry.pointer(canvasX, canvasY, latestRenderedZoom, false);
   refreshHoveredInteractionTile();
   if (interfaceHidden) return;
   overworldUi.systemCursorMove({ x, y });
@@ -7355,11 +7367,14 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'touch-controls')) return;
 });
 canvas.addEventListener('pointerleave', (event) => {
+  industry.leave();
   // A captured retained gesture can finish outside the canvas. Legacy leave
   // cleanup must not clear its inventory preview before the owned release.
   if (retainedUi.tracksPointer(event.pointerId)) { retainedUi.clearHover(); return; }
   clearPointerPresentation();
 });
+const industryPointers = new Set<number>();
+canvas.addEventListener('pointercancel', (event) => industryPointers.delete(event.pointerId));
 canvas.addEventListener('pointerdown', (event) => {
   // Scoped pointer misses can synchronously blur native editing. Preserve the
   // gesture's original dismissal ownership before any dispatch or text sync.
@@ -7471,6 +7486,12 @@ canvas.addEventListener('pointerdown', (event) => {
   if (wasChatOpen) { chatOverlay.blurInput(); event.preventDefault(); return; }
   const worldPointerAvailable = interfaceHidden
     || (overworldUi.openWindow === null && !chatOverlay.isOpen);
+  if (event.button === 0 && worldPointerAvailable && !touchControlsBlocked() && industry.pointer(canvasX, canvasY, latestRenderedZoom, true)) {
+    industryPointers.add(event.pointerId);
+    canvas.setPointerCapture(event.pointerId);
+    event.preventDefault();
+    return;
+  }
   if (event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && event.button === 0 && worldPointerAvailable) {
     if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY });
@@ -7729,6 +7750,7 @@ function performWorldPointerAction(
 }
 
 canvas.addEventListener('pointerup', (event) => {
+  if (industryPointers.delete(event.pointerId)) { event.preventDefault(); return; }
   if (!interfaceHidden && (overworldUi.blockingUpdatePromptVisible || delveRewards.active || overworldUi.retainedConfirmationActive)) {
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     event.preventDefault(); return;

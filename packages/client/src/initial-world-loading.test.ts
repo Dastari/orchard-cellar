@@ -20,6 +20,7 @@ const code = ts.transpileModule(`${declaration('connectionRecoveryState').getTex
   .replaceAll('import.meta.env.VITE_CLIENT_VERSION', "'test'"), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 function fixture() {
   const deps = {
+    industry: { clear: vi.fn() },
     loadingStage: { title: 'GROWING YOUR ISLAND', progress: 78, ready: false, error: false },
     latestSnapshot: { error: null as string | null },
     network: { gameplayReady: false, recoveryState: 'connecting' },
@@ -45,6 +46,7 @@ describe('initial world loading versus reconnection', () => {
   it.each(['connecting', 'ready', 'reconnecting'])('keeps initial %s/hydration in the normal gateway, including handshake retries', state => {
     const f = fixture(); f.deps.network.recoveryState = state;
     f.render();
+    expect(f.deps.industry.clear).toHaveBeenCalledOnce();
     expect(f.deps.drawInitialWorldLoading).toHaveBeenCalledWith(f.deps.renderer, expect.any(Object), f.deps.loadingStage, 'test', f.deps.safeAreaInsets);
     expect(f.deps.connectionRecoveryOverlay.composite).not.toHaveBeenCalled();
   });

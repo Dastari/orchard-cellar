@@ -31,7 +31,7 @@ export const reasons: Record<string, string> = {
   blocked: 'Requires clear floor.',
   dry: 'Place the back of the wheel in water.',
   access: 'Move closer on your own land.',
-  locked: 'Unlock automation first.',
+  locked: 'Build a hand mill, deposit wood and crank four times to unlock automation.',
   occupied: 'Another machine occupies this tile.',
   materials: 'Missing construction materials.',
 };

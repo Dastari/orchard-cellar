@@ -31,6 +31,7 @@ export interface Stop {
   at: Tile;
   dwell: number;
   reverse: boolean;
+  freight?: 'load' | 'unload';
 }
 export interface Train {
   id: string;
@@ -238,6 +239,7 @@ export class Railway {
           !this.world.travel(actor, s.at) ||
           !Number.isSafeInteger(s.dwell) ||
           s.dwell < 1 ||
+          (s.freight !== undefined && s.freight !== 'load' && s.freight !== 'unload') ||
           typeof s.reverse !== 'boolean',
       )
     )
@@ -300,8 +302,15 @@ export class Railway {
   }
   tick() {
     // Stable priority even if a database returns rows in a different order.
-    for (const t of [...this.state.trains].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)))
+    const arrivals: {train: string; flow: 'load'|'unload'}[] = [];
+    for (const t of [...this.state.trains].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+      const waiting = t.wait > 0;
+      const stop = t.schedule[t.cursor];
       this.advance(t);
+      // Fire once on arrival, never again during dwell, including a restored save.
+      if (!waiting && t.wait > 0 && stop?.freight) arrivals.push({train:t.id,flow:stop.freight});
+    }
+    return arrivals;
   }
   private advance(t: Train) {
     const cars = ordered(t),

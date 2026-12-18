@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { command, createWorks, step, type Site } from './automation/index.js';
 import { estateSiteCheck } from './industrial-layout.js';
-import { buildBelts, previewTracks, transferFreight } from './industrial-transfer.js';
+import { buildBelts, previewTracks, transferFreight, serviceFreightStops } from './industrial-transfer.js';
 import { Railway, type RailWorld, type Transfer } from './railway/index.js';
 import type { ContainerSnapshot } from './item-containers.js';
 
@@ -153,4 +153,39 @@ it('previews the real switch and corner tiles and refuses an unauthorized neighb
   );
   expect(previewTracks(blocked, actor, drag, check)).toMatchObject({ ok: false, reason: 'permission' });
   expect(railway.state).toEqual(before);
+});
+
+it('loads and unloads the scheduled steam service once per opted-in arrival across a save during dwell', () => {
+  let { works } = setup();
+  let rail = new Railway(world);
+  for (let x = 500; x <= 547; x++)
+    expect(rail.place(actor, p(x), [504, 547].includes(x) ? 'station' : 'track')).toBe(true);
+  expect(rail.spawn(actor, 'steam', p(501), 'east', 'locomotive')).toBe(true);
+  expect(rail.couple(actor, 'steam', p(500), 'freight_car')).toBe(true);
+  rail.service(actor, 'steam', { slots: 1, stacks: [{ kind: 'coal', count: 1 }] });
+  rail.service(actor, 'steam', null);
+  expect(
+    rail.schedule(actor, 'steam', [
+      { at: p(504), dwell: 5, reverse: false, freight: 'load' },
+      { at: p(547), dwell: 5, reverse: true, freight: 'unload' },
+    ]),
+  ).toBe(true);
+  rail.drive(actor, 'steam', 'go');
+  const visits: string[] = [];
+  for (let i = 0; i < 220; i++) {
+    const arrivals = rail.tick();
+    if (!arrivals.length) continue;
+    visits.push(arrivals[0]!.flow);
+    works = serviceFreightStops(rail, arrivals, works, site);
+    if (visits.length === 1) {
+      expect(rail.state.trains[0]!.cars[1]!.cargo.stacks).toEqual([load.stack]);
+      rail = new Railway(world, JSON.parse(JSON.stringify(rail.state)));
+      works = JSON.parse(JSON.stringify(works));
+    } else break;
+  }
+  expect(visits).toEqual(['load', 'unload']);
+  expect(rail.state.receipts).toEqual({});
+  expect(rail.state.trains[0]!.cars[1]!.cargo.stacks).toEqual([]);
+  expect(works.machines.find((m) => m.kind === 'hopper')!.input).toEqual([load.stack]);
+  expect(works.machines.find((m) => m.kind === 'loader')!.input).toEqual([]);
 });

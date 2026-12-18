@@ -1,6 +1,6 @@
 import { createWorks, footprint, type Works } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
-import { transferFreight } from '@orchard/sim/industrial-transfer';
+import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
   applyPlayerWorkshopCommand, automationUnlocked, loadWorkshop, stepWorkshop,
   workshopRow, workshopTerrain, type WorkshopStore,
@@ -27484,7 +27484,15 @@ function stepRailways(ctx: WorldReducerContext, spaces: Set<number>) {
         train.status = 'parked';
       }
     }
-    rail.tick();
+    const arrivals = rail.tick();
+    if (arrivals.length) {
+      const store = server.workshopStore();
+      if (store.row && store.site.automated) {
+        const before = loadWorkshop(store);
+        const works = serviceFreightStops(rail, arrivals, before, store.site);
+        if (works !== before) store.commit(workshopRow(works, store.tick, store.row.receipt), works);
+      }
+    }
     const stateJson = JSON.stringify(rail.state);
     if (stateJson !== row.stateJson) {
       ctx.db.rail_network.spaceId.update({
