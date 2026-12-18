@@ -234,3 +234,6 @@ export function farmProduction(registry: ContentRegistry) {
   };
   return { create, apply, trace };
 }
+
+// Public production entry point also serves consumers of the town supply book.
+export { marketPrice, replenishOrders, spendable, type Shortage, type SupplyItem } from './economy.js';

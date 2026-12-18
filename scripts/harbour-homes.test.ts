@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { it, expect } from "vitest";
 import {
   bootstrapContentRegistry,
+  AUTHORITY_TICKS_PER_DAY as dawn,
   parseMapDocumentV3,
 } from "../packages/sim/src/index.js";
 import {
@@ -9,9 +10,13 @@ import {
   overnightRoute,
 } from "../packages/sim/src/living/towns.js";
 import { rehearseOvernight } from "../packages/sim/src/living/overnight.js";
-import { harbourHomes, housingReport } from "./harbour-homes.js";
+import {
+  harbourHomes,
+  housingReport,
+  restoreHarbourNight,
+} from "./harbour-homes.js";
 
-it("preserves duty posts and supper, with one private bed and cupboard per Willowharbour actor", () => {
+it("preserves duty posts and supper, with one private bed and cupboard per resident", () => {
   const base = bootstrapContentRegistry();
   const fixture = innFixture(base).towns[0]!;
   const { inventory, registry, plan, ownsStorage } = harbourHomes();
@@ -19,9 +24,7 @@ it("preserves duty posts and supper, with one private bed and cupboard per Willo
   expect(town.shifts).toEqual(fixture.shifts);
   expect(town.rooms.slice(0, 2)).toEqual(fixture.rooms);
   expect(innFixture(base).towns[0]).toEqual(fixture);
-  const locals = [...base.npcs.values()].filter(
-    (n) => n.id.startsWith("npc:willow_") && !n.retired,
-  );
+  const locals = [...base.npcs.values()].filter((n) => !n.mount && !n.retired);
   expect(inventory.map((a) => a.runtimeId).sort()).toEqual(
     locals.map((n) => n.runtimeId).sort(),
   );
@@ -60,18 +63,77 @@ it.skipIf(!candidate)(
     const r = housingReport(
       parseMapDocumentV3(readFileSync(candidate!, "utf8")),
     );
-    expect(r.routes).toHaveLength(12);
-    expect(r.returned).toBe(12);
+    expect(r.routes).toHaveLength(16);
+    expect(r.returned).toBe(16);
     expect(r.occupancy.every((o) => o.sleeping)).toBe(true);
-    expect(r.outstanding.sort()).toEqual([
-      "Farmer Bob",
-      "Fisherman Fin",
-      "Marlow",
-      "Orrin",
-    ]);
+    expect(r.outstanding).toEqual([]);
     expect(r.unassignedBeds).toEqual([
       ["furnisher", "furniture_rustic_bed:6:6"],
     ]);
   },
   90000,
 );
+
+it("keeps other tenants out of an occupied rental and its storage", () => {
+  const { inventory, plan, registry, ownsStorage } = harbourHomes();
+  const town = plan.towns[0]!;
+  for (const home of inventory.slice(12)) {
+    const neighbour = inventory.find(
+      (a) => a.spaceId === home.spaceId && a !== home,
+    )!;
+    expect(ownsStorage(neighbour.runtimeId, home.spaceId, home.storage)).toBe(
+      false,
+    );
+    expect(
+      town.residents.find((r) => r.runtimeId === home.runtimeId)?.household,
+    ).toBe(home.household);
+    expect(home.household).not.toBe(neighbour.household);
+    const commands = [home, neighbour].map(({ runtimeId }) => ({
+      runtimeId,
+      bed: home.bed,
+      kind: "check-in" as const,
+      tick: 0,
+      generation: 0,
+    }));
+    expect(
+      rehearseOvernight(registry, plan, commands, 1).results.map(
+        (r) => r.reason,
+      ),
+    ).toEqual([null, "bed-taken"]);
+  }
+}, 60000);
+
+it("restores the twelve original sleepers without granting old commands a new bed", () => {
+  const { inventory, plan, registry } = harbourHomes();
+  const prior = structuredClone(plan);
+  const town = prior.towns[0]!;
+  town.residents = town.residents.slice(0, 12);
+  town.rooms = town.rooms.slice(0, 12);
+  town.households = town.households.slice(0, 12);
+  const commands = inventory.slice(0, 12).map(({ runtimeId, bed }) => ({
+    runtimeId,
+    bed,
+    kind: "check-in" as const,
+    tick: 0,
+    generation: 0,
+  }));
+  const night = rehearseOvernight(registry, prior, commands, dawn - 1);
+  prior.contentHash = "e951e7a9";
+  const saved = { ...night.save, planKey: JSON.stringify(prior) };
+  const restored = restoreHarbourNight(saved, dawn - 1);
+  expect(restored.occupancy).toEqual(night.occupancy);
+  expect(restored.residents.filter((r) => r.phase === "outside")).toHaveLength(
+    4,
+  );
+  expect(
+    restoreHarbourNight(restored.save, dawn + 100).residents.filter(
+      (r) => r.phase === "returned",
+    ),
+  ).toHaveLength(12);
+  expect(() =>
+    restoreHarbourNight(
+      { ...saved, commands: [{ ...commands[0]!, runtimeId: "3" }] },
+      dawn,
+    ),
+  ).toThrow("Stale overnight plan");
+}, 60000);

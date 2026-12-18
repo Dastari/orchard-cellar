@@ -1,9 +1,23 @@
 import { bootstrapContentRegistry, buildContentRegistry, type ContentRegistry } from '@orchard/sim';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
-import { CanvasTextEditor, ui, type UiElement } from '@orchard/ui/studio';
+import { CanvasTextEditor, uiFixed, ui, type UiElement } from '@orchard/ui/studio';
 import type { StudioCanvasToolContext, StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
-import { studioLiveContentSnapshot, studioLiveContentStatusSurface } from '../../shell/live-content-readiness.js';
-import { decode, example, limit, rehearse, sections, templates, validate, type Section } from './model.js';
+import {
+  studioLiveContentSnapshot,
+  studioLiveContentStatusSurface,
+} from '../../shell/live-content-readiness.js';
+import { reviewTown } from './publication.js';
+import {
+  timeline,
+  decode,
+  example,
+  limit,
+  rehearse,
+  sections,
+  templates,
+  validate,
+  type Section,
+} from './model.js';
 
 const labels: Record<Section, string> = {
   residents: 'Residents & homes',
@@ -14,6 +28,7 @@ const labels: Record<Section, string> = {
   production: 'Production',
   freight: 'Transport',
   routes: 'Portal routes',
+  links: 'Job dialogue',
 };
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const text = (value: string) => ui.text(value, { wrap: true, layout: { width: 'grow', shrink: 0 } });
@@ -48,6 +63,8 @@ function open(registry: ContentRegistry, key: string) {
     transfer: new CanvasTextEditor({ multiline: true, maxLength: limit }),
     notes: [] as string[],
     undo: '',
+    review: null as ReturnType<typeof reviewTown> | null,
+    staged: new CanvasTextEditor({ multiline: true, maxLength: limit + 256 }),
   };
 }
 
@@ -55,7 +72,8 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
   const { controller, invalidate, route } = context;
   const adapter = controller.liveAdapter();
   const content = studioLiveContentSnapshot(adapter);
-  if (content.mode === 'loading' || content.mode === 'unavailable') return studioLiveContentStatusSurface(content);
+  if (content.mode === 'loading' || content.mode === 'unavailable')
+    return studioLiveContentStatusSurface(content);
   const view = adapter?.view();
   const key = JSON.stringify([
     'living-world-v1',
@@ -70,7 +88,9 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       open(view ? buildContentRegistry(view.contentDefinitions!).registry : bootstrapContentRegistry(), key),
     );
   } catch (error) {
-    return { kit: { workspace: text('Living World unavailable · ' + message(error)) } };
+    return {
+      kit: { workspace: text('Living World unavailable · ' + message(error)) },
+    };
   }
   const { draft, registry, section } = state;
   const town = draft.towns[state.town]!;
@@ -80,10 +100,14 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     state.fields.clear();
     state.index = index;
     state.notes = [];
+    state.review = null;
+    state.staged.setValue('');
     invalidate();
   }
   function save() {
     state.notes = [];
+    state.review = null;
+    state.staged.setValue('');
     try {
       const raw = JSON.stringify(draft);
       decode(raw);
@@ -125,6 +149,8 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
   }
   const sites = town.sites.map((s) => s.id);
   const choices: Record<string, string[]> = {
+    job: town.freight.map((r) => r.id),
+    dialogue: [...registry.dialogues.values()].filter((d) => !d.retired).map((d) => d.id),
     site: sites,
     station: sites,
     from: sites,
@@ -208,6 +234,114 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       }),
     ),
   ];
+  const assignment: UiElement[] = [];
+  if (section === 'residents' && town.residents[state.index]) {
+    const person = town.residents[state.index]!;
+    assignment.push(text('Home · choose a bed to assign or swap rooms'));
+    for (const [i, r] of town.rooms.entries()) {
+      const occupant = town.residents.find((p) => p.room === r.id);
+      assignment.push(
+        button(
+          'bed-' + i,
+          r.site + ' / ' + r.id + ' · ' + r.bed + ' · ' + (occupant?.runtimeId ?? 'Free'),
+          () => {
+            if (occupant) occupant.room = person.room;
+            person.room = r.id;
+            save();
+          },
+          locked || occupant === person,
+        ),
+      );
+    }
+    assignment.push(text('Work · fill the first gap, then set hours and pay'));
+    for (const [i, s] of town.services.entries()) {
+      const gap = timeline(town, s).find((span) => !span.worker);
+      const shift = town.shifts.findIndex((a) => a.resident === person.runtimeId && a.service === s.id);
+      assignment.push(
+        button(
+          'work-' + i,
+          (shift < 0 ? (gap ? 'Assign ' + gap.start + '–' + gap.end : 'Covered') : 'Edit') +
+            ' · ' +
+            s.site +
+            ' / ' +
+            s.id,
+          () => {
+            if (shift < 0 && gap) {
+              town.shifts.push({
+                resident: person.runtimeId,
+                service: s.id,
+                start: gap.start,
+                end: gap.end,
+                payBronze: 0,
+              });
+              save();
+            }
+            state.section = 'shifts';
+            select(shift < 0 ? town.shifts.length - 1 : shift);
+          },
+          locked || (shift < 0 && (!gap || town.shifts.length >= 128)),
+        ),
+      );
+    }
+  }
+  if (section === 'services' || section === 'shifts') {
+    for (const [i, service] of town.services.entries()) {
+      assignment.push(text(service.id + ' · ' + service.site + ' · planned coverage'));
+      const spans = timeline(town, service);
+      const duration = service.end - service.start;
+      if (duration > 0 && spans.length)
+        assignment.push(
+          ui.flex(
+            { direction: 'row', width: 'grow', gap: 2, shrink: 0 },
+            spans.map((span, j) =>
+              ui.progress({
+                id: 'lw-coverage-' + i + '-' + j,
+                value: 1,
+                tone: span.worker ? 'success' : 'warning',
+                layout: {
+                  width: 'grow',
+                  grow: Math.max(0, span.end - span.start) / duration,
+                  height: uiFixed(10),
+                },
+              }),
+            ),
+          ),
+        );
+      for (const span of spans) {
+        assignment.push(text(span.start + '–' + span.end + ' · ' + (span.worker ?? 'Service gap')));
+      }
+    }
+  }
+  if (section === 'production' || section === 'freight' || section === 'links') {
+    for (const batch of town.production) {
+      const inputs = town.freight.filter((f) => f.destination === batch.station && f.item === batch.input);
+      const upstream = town.production.filter(
+        (p) => p !== batch && p.station === batch.station && p.output === batch.input,
+      );
+      assignment.push(
+        text(
+          [
+            ...inputs.map((f) => f.source + ' / ' + f.id + ' × ' + f.quantity),
+            ...upstream.map((p) => p.id),
+          ].join(' + ') || 'No incoming supply',
+        ),
+        text(
+          '→ ' +
+            batch.station +
+            ' · ' +
+            batch.inputCount +
+            ' × ' +
+            batch.input +
+            ' → ' +
+            batch.outputCount +
+            ' × ' +
+            batch.output,
+        ),
+      );
+      for (const link of town.links.filter((l) => inputs.some((f) => f.id === l.job)))
+        assignment.push(text(link.job + ' ↔ ' + link.dialogue));
+    }
+  }
   const workspace = [
     ui.text(town.id + ' / ' + labels[section], { role: 'header' }),
     text(locked ? 'Read only' : state.status),
@@ -228,6 +362,13 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
           save();
         },
         locked || !state.undo,
+      ),
+    ),
+    row(
+      ...[0.25, 0.5, 0.75].map((f) =>
+        button('skip-' + f * 100, 'Run to ' + f * 100 + '%', () => {
+          state.notes = rehearse(registry, draft, state.town, f);
+        }),
       ),
     ),
     ...state.notes.map(text),
@@ -305,12 +446,55 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
         locked || !current,
       ),
     ),
+    ...assignment,
     ...Object.keys(current ?? {}).flatMap((name) => {
       const label = name.replace(/([A-Z])/gu, ' $1').replace(/^./u, (c) => c.toUpperCase());
       return [text(label), field(current!, name, label)];
     }),
   ];
   const inspector = [
+    text('Town package v1 · ' + town.id),
+    text('Create only · no server revision or publication adapter. Staging stays in memory.'),
+    button(
+      'review',
+      'Review & rehearse',
+      () => {
+        state.review = reviewTown(registry, draft, state.town, null);
+        state.notes = state.review.notes;
+      },
+      locked,
+    ),
+    ...(state.review
+      ? [
+          text('Content ' + draft.contentHash),
+          ...state.review.changes.map(text),
+          button(
+            'stage',
+            'Stage local package',
+            () => {
+              state.staged.setValue('');
+              if (localStorage.getItem(key) !== state.saved)
+                throw Error('Local draft changed. Export and reload before staging.');
+              const checked = reviewTown(registry, draft, state.town, null);
+              if (checked.raw !== state.review?.raw) throw Error('Draft changed. Review again.');
+              state.staged.setValue(checked.raw);
+            },
+            locked,
+          ),
+        ]
+      : []),
+    ...(state.staged.snapshot().value
+      ? [
+          text('Staged locally · copy package below · unpublished'),
+          ui.textArea({
+            id: 'lw-package',
+            label: 'Town package',
+            editor: state.staged,
+            rows: 8,
+            readOnly: true,
+          }),
+        ]
+      : []),
     text('Plan JSON · all towns'),
     text('Export to copy. Paste a valid plan to replace this draft.'),
     button('export', 'Export JSON', () => {
@@ -318,10 +502,22 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       decode(raw);
       state.transfer.setValue(raw);
     }),
-    ui.textArea({ id: 'lw-json', label: 'Plan JSON', editor: state.transfer, rows: 12, readOnly: locked }),
+    ui.textArea({
+      id: 'lw-json',
+      label: 'Plan JSON',
+      editor: state.transfer,
+      rows: 12,
+      readOnly: locked,
+    }),
     button('import', 'Import JSON', () => replace(state.transfer.snapshot().value), locked),
     button('example', 'Restore example', () => replace(JSON.stringify(example(registry))), locked),
     text('Content ' + registry.contentHash + ' · no publication'),
   ];
-  return { kit: { controls: panel(controls), workspace: panel(workspace), inspector: panel(inspector) } };
+  return {
+    kit: {
+      controls: panel(controls),
+      workspace: panel(workspace),
+      inspector: panel(inspector),
+    },
+  };
 }

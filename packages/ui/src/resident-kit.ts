@@ -1,3 +1,12 @@
+import {
+  hearthHelmet,
+  activityLayer,
+  bowAnchors,
+  plateRamps,
+  type WorkProp,
+  type ActivityPose,
+  type Tier,
+} from './resident-layers.js';
 import { CUTE_FANTASY_PLAYER_ROWS } from '@orchard/sim/character-animation';
 import { extraParts } from './resident-kit-parts.js';
 import {
@@ -21,8 +30,21 @@ export interface Resident {
   hair: (typeof hair)[number][0] | 'bun' | 'bald';
   beard: 'none' | 'short' | 'moustache';
   /** Profession heads retain their authored features and headwear. */
-  professionHead?: 'npc_cf_chef_chloe' | 'npc_cf_lumberjack_jack' | 'npc_cf_bartender_bruno' | 'npc_cf_farmer_buba' | 'npc_cf_miner_mike'
-    | 'npc_cf_desert_person_03' | 'npc_cf_desert_person_04';
+  professionHead?:
+    | 'npc_cf_chef_chloe'
+    | 'npc_cf_lumberjack_jack'
+    | 'npc_cf_bartender_bruno'
+    | 'npc_cf_farmer_buba'
+    | 'npc_cf_miner_mike'
+    | 'npc_cf_fisherman_fin'
+    | 'npc_cf_witch'
+    | 'npc_cf_farmer_bob'
+    | 'npc_cf_desert_person_01'
+    | 'npc_cf_desert_person_02'
+    | 'npc_cf_desert_trader_01'
+    | 'npc_cf_desert_trader_02'
+    | 'npc_cf_desert_person_03'
+    | 'npc_cf_desert_person_04';
   wardrobe: Record<'work' | 'sleep' | 'travel', Clothes>;
 }
 
@@ -99,15 +121,22 @@ export function residentStore(storage: Pick<Storage, 'getItem' | 'setItem'>) {
   };
 }
 
+export type { Tier } from './resident-layers.js';
 export type Facing = 'down' | 'right' | 'left' | 'up';
-export type Motion = 'idle' | 'walk' | 'hold_idle' | 'hold_walk' | 'swing_axe' | 'swing_sword';
+export type Motion =
+  'idle' | 'walk' | 'hold_idle' | 'hold_walk' | 'swing_axe' | 'swing_sword' | 'ranged_weapon';
 export interface Dress {
   outfit: keyof Resident['wardrobe'];
   head?: 'straw' | 'item:helm';
   body?: 'item:tunic';
   legs?: 'item:pants';
   feet?: 'item:boots';
-  hand?: 'item:apple' | 'item:iron_axe' | 'item:sword';
+  pose?: ActivityPose;
+  tool?: WorkProp;
+  hands?: 'item:gloves';
+  tiers?: Partial<Record<'head' | 'body' | 'legs' | 'feet' | 'hands', Tier>>;
+  weaponIcon?: string;
+  hand?: 'item:bow' | 'item:apple' | 'item:iron_axe' | 'item:sword';
 }
 export interface Sheet {
   frames: Record<string, string[][]>;
@@ -185,14 +214,56 @@ const swing = {
 // follow its swing through the silhouette instead of switching hands.
 const grips = {
   idle: {
-    down: [[27,35],[27,36],[26,36],[26,36],[27,36],[27,35]],
-    right: [[35,35],[35,36],[36,36],[36,36],[35,36],[35,35]],
-    up: [[35,35],[35,36],[36,35],[36,35],[35,36],[35,35]],
+    down: [
+      [27, 35],
+      [27, 36],
+      [26, 36],
+      [26, 36],
+      [27, 36],
+      [27, 35],
+    ],
+    right: [
+      [35, 35],
+      [35, 36],
+      [36, 36],
+      [36, 36],
+      [35, 36],
+      [35, 35],
+    ],
+    up: [
+      [35, 35],
+      [35, 36],
+      [36, 35],
+      [36, 35],
+      [35, 36],
+      [35, 35],
+    ],
   },
   walk: {
-    down: [[27,33],[26,34],[26,36],[27,33],[27,34],[27,36]],
-    right: [[31,34],[32,34],[31,36],[30,34],[29,34],[30,36]],
-    up: [[36,33],[35,34],[35,35],[35,33],[35,34],[35,35]],
+    down: [
+      [27, 33],
+      [26, 34],
+      [26, 36],
+      [27, 33],
+      [27, 34],
+      [27, 36],
+    ],
+    right: [
+      [31, 34],
+      [32, 34],
+      [31, 36],
+      [30, 34],
+      [29, 34],
+      [30, 36],
+    ],
+    up: [
+      [36, 33],
+      [35, 34],
+      [35, 35],
+      [35, 33],
+      [35, 34],
+      [35, 35],
+    ],
   },
 } as const;
 
@@ -205,12 +276,31 @@ const eyes = { dark: '#0e071b', green: '#196447', blue: '#244c86' };
 const held = {
   hold_walk: 'item:apple',
   hold_idle: 'item:apple',
+  ranged_weapon: 'item:bow',
   swing_axe: 'item:iron_axe',
   swing_sword: 'item:sword',
 } as const;
 
 // Small world silhouettes share their inventory sprite's native palette.
 export const handVisuals = {
+  'item:bow': {
+    icon: 'icon_weapon_wooden_bow',
+    rows: [
+      '00....',
+      '010...',
+      '0700..',
+      '07.20.',
+      '07.310',
+      '07..20',
+      '07..20',
+      '07..20',
+      '07.310',
+      '07.20.',
+      '0700..',
+      '010...',
+      '00....',
+    ],
+  },
   'item:apple': {
     icon: 'icon_item_apple',
     rows: [
@@ -257,11 +347,12 @@ function compose(
   const dir = facing === 'left' ? 'right' : facing;
   const mirror = (x: number) => (facing === 'left' ? 63 - x : x);
   const point = (x: number, y: number): Point => [mirror(x), y];
-  const pose = motion + '_' + dir;
+  const seated = motion === 'idle' && dress.pose === 'sit' && !dress.hand;
+  const pose = (seated ? 'sitting' : motion) + '_' + dir;
   const row = CUTE_FANTASY_PLAYER_ROWS.find((r) => r.name === pose);
   if (!row || !Number.isInteger(index) || index < 0 || index >= row.outputFrameCount) return;
-  const slot = motion === 'idle' || motion === 'walk' ? 0 : 2;
-  if (slot === 2 && !Object.hasOwn(held, motion)) return;
+  const slot = !seated && (motion === 'idle' || motion === 'walk') ? 0 : 2;
+  if (slot === 2 && !seated && !Object.hasOwn(held, motion)) return;
   const part = (id: string) => layer(read, id, pose, index);
   const base = part(core.base[slot]);
   if (!base) return;
@@ -298,12 +389,45 @@ function compose(
   const dx = base.rows[crown]!.search(/[^.]/) - (dir === 'right' ? 13 : 12);
   const dy = crown - 15;
   const grip = motion === 'idle' || motion === 'walk' ? grips[motion][dir][index]! : undefined;
-  let origin = grip ? point(grip[0], grip[1]) : point(32 + dx, 34 + dy);
+  let origin = seated
+    ? dir === 'right'
+      ? point(32, 33)
+      : point(dir === 'up' ? 37 : 28, 33)
+    : grip
+      ? point(grip[0], grip[1])
+      : point(32 + dx, 34 + dy);
   let tip: Point | undefined;
   let prop: Layer | undefined;
   const active = motion === 'idle' || motion === 'walk' ? dress.hand : held[motion];
   if (active && dress.hand && dress.hand !== active) return;
-  if (motion === 'swing_axe' || motion === 'swing_sword') {
+  const icon = dress.weaponIcon && read(dress.weaponIcon)?.sourcePalette;
+  const hearth = dress.weaponIcon?.includes('hearth_');
+  // Dark, mid and lit limb keys from each weapon icon's indexed palette.
+  const bowKeys = dress.weaponIcon?.includes('legendary')
+    ? '341'
+    : dress.weaponIcon?.includes('hearth_common')
+      ? '413'
+      : dress.weaponIcon?.includes('uncommon')
+        ? '721'
+        : hearth
+          ? '431'
+          : '213';
+  const bladeKeys = hearth ? '875946' : '123457';
+  const remap = (palette: Record<string, string>, from: string, to: string) => {
+    const result = { ...palette };
+    if (icon)
+      [...from].forEach((key, i) => {
+        result[key] = icon[to[i]!] ?? palette[key]!;
+      });
+    return result;
+  };
+  if (motion === 'ranged_weapon') {
+    const [x, y, tx, ty] = bowAnchors[dir][index]!;
+    origin = point(x, y);
+    if (tx !== undefined && ty !== undefined) tip = point(tx, ty);
+    prop = layer(read, 'tool_cf_wooden_bow_action', pose, index, 0, 0);
+    if (prop && !Array.isArray(prop.palette)) prop.palette = remap(prop.palette, '246', bowKeys);
+  } else if (motion === 'swing_axe' || motion === 'swing_sword') {
     const [x, y, tx, ty] = swing[motion][dir][index]!;
     origin = point(x, y);
     if (tx !== undefined && ty !== undefined) tip = point(tx, ty);
@@ -311,31 +435,129 @@ function compose(
       motion === 'swing_axe'
         ? layer(read, 'tool_cf_iron_axe_action', 'axe_' + dir, index, 0, 0)
         : layer(read, 'tool_cf_iron_sword_action', pose, index, 0, 0);
+    if (prop && !Array.isArray(prop.palette) && motion === 'swing_sword')
+      prop.palette = remap(prop.palette, '1234', hearth ? '5679' : '3214');
   } else if (active) {
-    const { icon, rows } = handVisuals[active];
-    const palette = read(icon)?.sourcePalette;
+    const visual = handVisuals[active];
+    const rows = visual.rows;
+    const palette = read(visual.icon)?.sourcePalette;
     if (!palette) return;
     const carrying = motion === 'hold_walk' || motion === 'hold_idle';
     const x = carrying ? (dir === 'right' ? 39 : 31) : grip![0];
     const y = carrying ? (dir === 'up' ? 31 : 34) : grip![1];
     origin = point(x, y);
     prop = { rows: [...rows], palette, x: x - Math.floor(rows[0].length / 2), y: y - rows.length + 2 };
-    if (active !== 'item:apple') tip = point(x, prop.y);
+    if (active === 'item:bow') {
+      prop.x = x - 4;
+      prop.y = y - 6;
+      prop.palette = remap(palette, '213', bowKeys);
+    }
+    if (active === 'item:sword') prop.palette = remap(palette, '123457', bladeKeys);
+    if (active !== 'item:apple') tip = point(active === 'item:bow' ? prop.x : x, prop.y);
   }
   const behind = dir === 'up';
   if (active && behind) paint(prop);
+  const ramp = (slot: keyof NonNullable<Dress['tiers']>) => plateRamps[dress.tiers?.[slot] ?? 'uncommon'];
+  function plate(slot: 'legs' | 'body' | 'head', id: string) {
+    const piece = part(id);
+    if (piece && dress.tiers?.[slot]) {
+      const colours = ramp(slot);
+      const metal = ['#0e071b', '#424c6e', '#6c7c9d', '#8e9ab4', '#c0cbdc'];
+      piece.palette = Object.fromEntries(
+        Object.entries(piece.palette).map(([k, c]) => [
+          Number(k).toString(36),
+          colours[metal.indexOf(c.slice(0, 7))] ?? c,
+        ]),
+      );
+    }
+    paint(piece);
+  }
   paint(base, true);
-  paint(dress.legs ? part('wearable_cf_plate_legs') : garment(pants, clothes.pants));
-  paint(dress.body ? part('wearable_cf_plate_chest') : garment(shirts, clothes.shirt));
+  if (dress.legs) plate('legs', 'wearable_cf_plate_legs');
+  else paint(garment(pants, clothes.pants));
+  if (dress.body) plate('body', 'wearable_cf_plate_chest');
+  else paint(garment(shirts, clothes.shirt));
+  if (dress.tiers?.body && dress.body) {
+    // Pin the pauldrons to the shirt, independent of the swinging arms.
+    const chest = part('wearable_cf_plate_chest');
+    if (chest) {
+      const top = chest.rows.findIndex((row) => /[^.]/.test(row));
+      if (top >= 0) {
+        const shoulder = chest.rows[top]!;
+        const left = shoulder.search(/[^.]/);
+        const right = shoulder.trimEnd().replace(/\.+$/, '').length - 1;
+        const palette = ramp('body');
+        if (dir !== 'right')
+          paint({
+            rows: ['.00.', '0430', '0320', '0110'],
+            palette,
+            x: chest.x + left - 3,
+            y: chest.y + top - 1,
+          });
+        paint({
+          rows: ['.00.', '0430', '0320', '0110'],
+          palette,
+          x: chest.x + right + (dir === 'right' ? -3 : 0),
+          y: chest.y + top - 1,
+        });
+      }
+    }
+  }
   const shoe = dress.feet ? 'black' : clothes.shoes;
-  if (shoe) paint(garment(shoes, shoe));
-  if (dress.head === 'item:helm') paint(part('wearable_cf_plate_helmet'));
+  if (shoe) {
+    const soles = garment(shoes, shoe);
+    paint(soles);
+    if (dress.feet && soles) {
+      const colours = ramp('feet');
+      soles.rows.forEach((row, j) =>
+        [...row].forEach((key, i) => {
+          if (key === '.') return;
+          const x = i + soles.x,
+            y = j + soles.y;
+          pixels.set(y * 64 + mirror(x), colours[1]!);
+          pixels.set((y - 1) * 64 + mirror(x), colours[row[i - 1] === '.' ? 4 : 3]!);
+          if (!row[i + 1] || row[i + 1] === '.') pixels.set(y * 64 + mirror(x + 1), colours[0]!);
+        }),
+      );
+    }
+  }
+  if (dress.head === 'item:helm' && dress.tiers?.head) {
+    paint({ rows: hearthHelmet[dir], palette: ramp('head'), x: 25 + dx, y: 21 + dy });
+  } else if (dress.head === 'item:helm') plate('head', 'wearable_cf_plate_helmet');
   else {
     if (person.professionHead || person.hair === 'bun') {
-      const inset = person.professionHead?.startsWith('npc_cf_desert_') ? 8 : 0;
-      const head = layer(read, person.professionHead ?? 'npc_cf_bartender_katy', 'idle_' + dir, 0, 16 + dx, 8 + inset + dy);
+      const id = person.professionHead ?? 'npc_cf_bartender_katy';
+      const trader = id.startsWith('npc_cf_desert_trader');
+      const fin = id === 'npc_cf_fisherman_fin';
+      const inset = fin
+        ? -8
+        : trader && dir === 'down'
+          ? 7
+          : id === 'npc_cf_witch'
+            ? 4
+            : id.startsWith('npc_cf_desert_')
+              ? 8
+              : 0;
+      // Both traders only ship a frontal idle. Use the matching wrapped
+      // headdress from the same set in profile, retaining Otto's red checks.
+      const head = layer(
+        read,
+        trader && dir !== 'down' ? 'npc_cf_desert_person_01' : id,
+        trader && dir === 'down' ? 'idle' : 'idle_' + dir,
+        0,
+        (fin ? 0 : 16) + dx,
+        8 + inset + dy,
+      );
       if (!head) return;
-      paint({ ...head, rows: head.rows.slice(0, 25 - inset) }, true);
+      let rows = head.rows.slice(0, 25 - inset);
+      if (person.id === 'npc:delve_quartermaster') {
+        head.palette = { ...head.palette, 5: '#874937', 8: '#d68f40', b: '#ffdc89' };
+      }
+      if (id === 'npc_cf_desert_trader_02' && dir !== 'down') {
+        head.palette = { ...head.palette, r: '#b0363e' };
+        rows = rows.map((row, j) => row.replace(/[89]/g, (c, i) => ((i + j) % 2 ? 'r' : c)));
+      }
+      paint({ ...head, rows }, true);
     } else if (person.hair !== 'bald') paint(garment(hair, person.hair), true);
     const dot = (x: number, y: number, c: string) => pixels.set((8 + dy + y) * 64 + mirror(16 + dx + x), c);
     if (dir !== 'up' && !person.professionHead) {
@@ -347,12 +569,79 @@ function compose(
         if (person.beard === 'short') for (let i = -1; i < 4; i++) dot(start + i, 24, colour);
       }
     }
-    if (dress.head === 'straw') paint(part('straw'));
+    if (dress.head === 'straw')
+      paint(
+        seated || motion === 'ranged_weapon'
+          ? layer(read, 'straw', 'idle_' + dir, 0, 16 + dx, 8 + dy)
+          : part('straw'),
+      );
+  }
+  if (dress.pose === 'sleep' && motion === 'idle' && dir !== 'up' && !dress.head) {
+    for (const x of dir === 'right' ? [32] : [29, 33]) {
+      const eye = (30 + dy) * 64 + mirror(x + dx);
+      // Close only visible eyes. Leave glasses, veils and helmet rims intact.
+      if (!Object.values(eyes).includes(pixels.get(eye) ?? '')) continue;
+      const cheek = pixels.get(eye + 64);
+      if (cheek && cheek !== eyes.dark) {
+        pixels.set(eye - 64, cheek);
+        pixels.set((30 + dy) * 64 + mirror(x + dx + 1), eyes.dark);
+      }
+    }
   }
   if (active && !behind) paint(prop);
-  paint(part(core.hands[slot]), true);
+  const hands = part(core.hands[slot]);
+  if (dress.hands && hands) {
+    const colours = ramp('hands');
+    hands.palette = Object.fromEntries(
+      Object.entries(hands.palette).map(([key, c]) => [
+        key,
+        c === '#0e071b' ? colours[0]! : c === '#f6ca9f' ? colours[3]! : colours[2]!,
+      ]),
+    );
+    hands.rows.forEach((row, j) =>
+      [...row].forEach((key, i) => {
+        if (key === '.' || key === '0' || hands.rows[j - 1]?.[i] !== '0') return;
+        pixels.set((hands.y + j - 1) * 64 + mirror(hands.x + i), colours[4]!);
+        pixels.set((hands.y + j - 2) * 64 + mirror(hands.x + i), colours[1]!);
+      }),
+    );
+  }
+  const activity = motion === 'idle' && !active ? dress.pose : undefined;
+  if (activity !== 'work' && activity !== 'eat') paint(hands, true);
+  if (seated) {
+    // Native riding rows leave the front of the saddle open. Join the
+    // trousers across the lap when the resident sits without a mount.
+    if (dir === 'down') {
+      const fabric = pixels.get(27 * 64 + mirror(28)) ?? '#483349';
+      paint({
+        rows: ['..0011100..', '.011111110.', '01110001110'],
+        palette: ['#0e071b', fabric],
+        x: 27,
+        y: 25,
+      });
+    }
+    if (dir !== 'right') {
+      const palm = dress.hands ? ramp('hands')[3]! : person.skin === 'umber' ? '#c57b52' : '#f6ca9f';
+      for (const x of [27, 36])
+        paint({ rows: ['.00.', '0110', '0110', '.00.'], palette: ['#0e071b', palm], x: x - 1, y: 24 });
+    }
+    const source = [...pixels];
+    pixels.clear();
+    for (const [offset, colour] of source) pixels.set(offset + 8 * 64, colour);
+  }
+  if (activity && activity !== 'sit')
+    origin = activityLayer(
+      pixels,
+      activity,
+      dir,
+      index,
+      mirror,
+      origin,
+      person.skin === 'umber' ? '#c57b52' : '#f6ca9f',
+      dress.tool ?? 'ledger',
+    );
   if (missing) return;
-  const items = [dress.head, dress.body, dress.legs, dress.feet, active].filter(
+  const items = [dress.head, dress.body, dress.legs, dress.feet, dress.hands, active].filter(
     (id): id is Exclude<typeof id, undefined | 'straw'> => !!id && id !== 'straw',
   );
   return {
@@ -384,7 +673,14 @@ export function residentFrame(
 }
 
 export function residentPortrait(read: ReadPart, person: Resident, dress: Dress) {
-  const frame = residentFrame(read, person, dress, 'idle', 'down', 0);
+  const frame = residentFrame(
+    read,
+    person,
+    { ...dress, pose: undefined, hand: undefined },
+    'idle',
+    'down',
+    0,
+  );
   if (!frame) return;
   return {
     ...frame,
@@ -413,9 +709,18 @@ export function paintResident(
 }
 
 /** Validate legacy wire strings before the strict rig lookup. */
-export function playerResident(id: string, appearance: {
-  hairKind: string; shirtKind: string; pantsKind: string; shoesKind: string;
-}): Resident | undefined {
+export function playerResident(
+  id: string,
+  appearance: {
+    skin?: string;
+    eyes?: string;
+    beard?: string;
+    hairKind: string;
+    shirtKind: string;
+    pantsKind: string;
+    shoesKind: string;
+  },
+): Resident | undefined {
   const cut = hair.find(([key]) => key === appearance.hairKind)?.[0];
   const shirt = shirts.find(([key]) => key === appearance.shirtKind)?.[0];
   const legs = pants.find(([key]) => key === appearance.pantsKind)?.[0];
@@ -423,7 +728,11 @@ export function playerResident(id: string, appearance: {
   if (!cut || !shirt || !legs || !feet) return;
   const clothes = { shirt, pants: legs, shoes: feet };
   return {
-    id, hair: cut, skin: 'natural', eyes: 'dark', beard: 'none',
+    id,
+    hair: cut,
+    skin: appearance.skin === 'umber' ? 'umber' : 'natural',
+    eyes: appearance.eyes === 'blue' || appearance.eyes === 'green' ? appearance.eyes : 'dark',
+    beard: appearance.beard === 'short' || appearance.beard === 'moustache' ? appearance.beard : 'none',
     wardrobe: { work: clothes, travel: clothes, sleep: clothes },
   };
 }

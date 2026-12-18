@@ -18,13 +18,32 @@ export const templates = {
   sites: { id: '', spaceId: 0, tileX: 0, tileY: 0 },
   services: { id: '', site: '', action: 'cook', start: 0, end: 1 },
   shifts: { resident: '', service: '', start: 0, end: 1, payBronze: 0 },
-  production: { id: '', station: '', input: '', inputCount: 1, output: '', outputCount: 1 },
-  freight: { id: '', source: '', destination: '', item: '', quantity: 1, wage: 1 },
+  production: {
+    id: '',
+    station: '',
+    input: '',
+    inputCount: 1,
+    output: '',
+    outputCount: 1,
+  },
+  freight: {
+    id: '',
+    source: '',
+    destination: '',
+    item: '',
+    quantity: 1,
+    wage: 1,
+  },
+  links: { id: '', job: '', dialogue: '' },
   routes: { id: '', from: '', to: '', enterPortal: '', exitPortal: '' },
 };
 export type Section = keyof typeof templates;
 export const sections = Object.keys(templates) as Section[];
-type DraftTown = Town & { production: (typeof templates.production)[]; freight: (typeof templates.freight)[] };
+export type DraftTown = Town & {
+  links: (typeof templates.links)[];
+  production: (typeof templates.production)[];
+  freight: (typeof templates.freight)[];
+};
 export type Draft = Omit<TownPlan, 'towns'> & { towns: DraftTown[] };
 export const limit = 128000;
 
@@ -34,6 +53,7 @@ export function example(registry: ContentRegistry): Draft {
     ...plan,
     towns: plan.towns.map((t) => ({
       ...t,
+      links: [],
       production:
         t.id === 'willowharbour'
           ? [
@@ -86,6 +106,9 @@ export function decode(raw: string): Draft {
   if (plan.version !== 1 || typeof plan.contentHash !== 'string' || !list(plan.towns).length)
     throw Error('Expected version 1 and at least one town');
   for (const town of list(plan.towns)) {
+    // Plans saved before dialogue links were introduced.
+    if (town && typeof town === 'object' && !Array.isArray(town) && !Object.hasOwn(town, 'links'))
+      Object.assign(town, { links: [] });
     record(town, ['id', 'budgetBronze', 'households', ...sections]);
     if (
       typeof town.id !== 'string' ||
@@ -139,7 +162,8 @@ export function validate(registry: ContentRegistry, draft: Draft) {
       );
     }
     for (const s of [...t.services, ...t.rooms]) requireId(sites, s.site, t.id + ' site');
-    for (const r of t.routes) for (const id of [r.from, r.to]) requireId(sites, id, t.id + ' portal endpoint');
+    for (const r of t.routes)
+      for (const id of [r.from, r.to]) requireId(sites, id, t.id + ' portal endpoint');
     for (const [i, s] of t.shifts.entries()) {
       requireId(
         t.residents.map((p) => p.runtimeId),
@@ -157,6 +181,15 @@ export function validate(registry: ContentRegistry, draft: Draft) {
           throw Error(t.id + ' station conflict ' + service.site);
       }
     }
+    for (const link of t.links) {
+      requireId(
+        t.freight.map((r) => r.id),
+        link.job,
+        t.id + ' freight job',
+      );
+      const dialogue = registry.dialogues.get(link.dialogue);
+      if (!dialogue || dialogue.retired) throw Error(t.id + ' missing dialogue ' + link.dialogue);
+    }
     for (const p of t.production) {
       requireId(sites, p.station, t.id + ' station');
       if (!t.services.some((s) => s.site === p.station)) throw Error('No service at ' + p.station);
@@ -164,19 +197,31 @@ export function validate(registry: ContentRegistry, draft: Draft) {
     }
     for (const r of t.freight) {
       for (const site of [r.source, r.destination]) requireId(sites, site, t.id + ' freight endpoint');
-      if (r.source === r.destination || r.quantity < 1 || r.wage < 1) throw Error('Invalid freight terms ' + r.id);
+      if (r.source === r.destination || r.quantity < 1 || r.wage < 1)
+        throw Error('Invalid freight terms ' + r.id);
     }
-    for (const item of [...t.production.flatMap((p) => [p.input, p.output]), ...t.freight.map((r) => r.item)]) {
+    for (const item of [
+      ...t.production.flatMap((p) => [p.input, p.output]),
+      ...t.freight.map((r) => r.item),
+    ]) {
       const definition = registry.items.get(item);
       if (!definition || definition.retired) throw Error(t.id + ' missing item ID ' + item);
     }
-    if (t.shifts.reduce((n, s) => n - s.payBronze, t.budgetBronze) < t.freight.reduce((n, r) => n + r.wage, 0))
+    if (
+      t.shifts.reduce((n, s) => n - s.payBronze, t.budgetBronze) < t.freight.reduce((n, r) => n + r.wage, 0)
+    )
       throw Error(t.id + ' unfunded wages');
   }
   validateTownPlan(registry, draft);
 }
 
-export function rehearse(registry: ContentRegistry, draft: Draft, index: number) {
+export function rehearse(
+  registry: ContentRegistry,
+  draft: Draft,
+  index: number,
+  fraction = 1,
+  requireMethods = false,
+) {
   validate(registry, draft);
   const t = draft.towns[index]!;
   const notes: string[] = [];
@@ -203,12 +248,47 @@ export function rehearse(registry: ContentRegistry, draft: Draft, index: number)
       station,
       start: s.start,
       end: s.end,
-      worker: { runtimeId: s.resident, depart: s.start - path.length + 1, path },
+      worker: {
+        runtimeId: s.resident,
+        depart: s.start - path.length + 1,
+        path,
+      },
     };
   });
-  const result = rehearseShifts(roster, [], Math.max(0, ...roster.map((s) => s.end)));
+  const until = Math.floor(
+    fraction *
+      Math.max(0, ...t.services.map((s) => s.end), ...roster.map((s) => s.end + s.worker!.path.length - 1)),
+  );
+  const result = rehearseShifts(roster, [], until);
+  if (fraction !== 1) notes.unshift('Through tick ' + until);
+  const warnings = new Set<string>();
+  const occupied = new Map<string, string>();
+  for (const e of result.transitions) {
+    if (!e.position || !e.runtimeId) continue;
+    const { spaceId, tileX, tileY } = e.position;
+    const key = spaceId + ' / ' + tileX + ',' + tileY + ' at tick ' + e.tick;
+    const stationary = result.coverage.find((c) => {
+      const site = t.sites.find((s) => s.id === c.station);
+      return (
+        c.runtimeId !== e.runtimeId &&
+        c.start <= e.tick &&
+        c.end > e.tick &&
+        site?.spaceId === spaceId &&
+        site.tileX === tileX &&
+        site.tileY === tileY
+      );
+    });
+    const prior = stationary?.runtimeId ?? occupied.get(key);
+    if (prior && prior !== e.runtimeId)
+      warnings.add('Congestion · ' + prior + ' + ' + e.runtimeId + ' · ' + key);
+    occupied.set(key, e.runtimeId);
+    if (e.kind !== 'waypoint')
+      notes.push(e.tick + ' · ' + e.runtimeId + ' ' + e.kind + ' · ' + tileX + ',' + tileY);
+  }
+  notes.push(...warnings);
   notes.push(result.coverage.length + ' coverage intervals for ' + roster.length + ' shifts');
-  for (const c of result.coverage) notes.push(c.runtimeId + ' at ' + c.station + ' · ' + c.start + '–' + c.end);
+  for (const c of result.coverage)
+    notes.push(c.runtimeId + ' at ' + c.station + ' · ' + c.start + '–' + c.end);
   const graph = supplyGraph(registry);
   for (const p of t.production) {
     const method = graph.methods.find(
@@ -220,6 +300,7 @@ export function rehearse(registry: ContentRegistry, draft: Draft, index: number)
         m.outputs[0]!.item === p.output &&
         m.outputs[0]!.count === p.outputCount,
     );
+    if (!method && requireMethods) throw Error('Unsupported production method for ' + p.id);
     notes.push(p.id + ' · ' + (method?.id ?? 'No matching single-batch method'));
   }
   for (const r of t.freight) {
@@ -256,4 +337,16 @@ export function rehearse(registry: ContentRegistry, draft: Draft, index: number)
     );
   }
   return notes;
+}
+
+export function timeline(town: DraftTown, service: DraftTown['services'][number]) {
+  let cursor = service.start;
+  const spans: { start: number; end: number; worker: string | null }[] = [];
+  for (const shift of town.shifts.filter((s) => s.service === service.id).sort((a, b) => a.start - b.start)) {
+    if (cursor < shift.start) spans.push({ start: cursor, end: shift.start, worker: null });
+    spans.push({ start: shift.start, end: shift.end, worker: shift.resident });
+    cursor = Math.max(cursor, shift.end);
+  }
+  if (cursor < service.end) spans.push({ start: cursor, end: service.end, worker: null });
+  return spans;
 }
