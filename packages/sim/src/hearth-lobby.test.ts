@@ -48,9 +48,13 @@ describe('authored Delve lobby',()=>{
     const rows=bootstrapContentRows();
     const lobbyRow=rows.find(row=>row.id==='space:delve_lobby')!;
     const torchRow=rows.find(row=>row.id==='object:standing_torch')!;
-    const lobby=JSON.parse(String(lobbyRow.json)) as {id:string;hearthLobby:{torches:string[][]}};
+    const lobby=JSON.parse(String(lobbyRow.json)) as {id:string;hearthLobby:{torches:string[][]};portals:{fromSpace:string;toSpace:string}[]};
     const torch=JSON.parse(String(torchRow.json)) as {id:string};
     lobby.id='space:moon_hall';
+    for(const edge of lobby.portals){
+      if(edge.fromSpace===lobbyRow.id)edge.fromSpace=lobby.id;
+      if(edge.toSpace===lobbyRow.id)edge.toSpace=lobby.id;
+    }
     torch.id='object:moon_flame';
     for(const entry of lobby.hearthLobby.torches)entry[1]=torch.id;
     const built=buildContentRegistry(rows.filter(row=>row.id!==lobbyRow.id&&row.id!==torchRow.id).concat([

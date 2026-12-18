@@ -1,6 +1,7 @@
-import {HEARTH_LOBBY_SIZE,HEARTH_LOBBY_POINTS,HEARTH_LOBBY_TORCHES,
+import {HEARTH_DELVE_APPROACH,HEARTH_LOBBY_SIZE,HEARTH_LOBBY_POINTS,HEARTH_LOBBY_TORCHES,
   activeHearthLobbyDefinition,type ContentRegistry} from '@orchard/sim';
-import {drawOverworldChest,drawHearthDescentDoor,drawHearthOutsideDoor,drawOverworldPlaceable,drawOverworldPoiDecoration,type OverworldArt} from './overworld-art.js';
+import {lazyAssetRecord} from './lazy-art.js';
+import {drawUiAsset,drawOverworldChest,drawHearthDescentDoor,drawHearthOutsideDoor,drawOverworldPlaceable,drawOverworldPoiDecoration,type OverworldArt} from './overworld-art.js';
 import {placeablePointLight} from './light-sources.js';
 import type {WorldDepthItem} from './renderer.js';
 import {resolveHearthFixtureRenderer} from './hearth-fixture-presentation.js';
@@ -53,4 +54,16 @@ export function hearthLobbyOutsideDoor(context:CanvasRenderingContext2D,art:Over
   const point=lobby.points.exit,x=(point.tileX+.5)*16,y=(lobby.sizeTiles-2)*16-1;
   return {footY:y,elevationLayer:1,depthPhase:'entity',tie:'hearth-lobby:door:outside',
     draw:()=>drawHearthOutsideDoor(context,art,x,y,cameraX,cameraY,scale)};
+}
+
+
+const cave = lazyAssetRecord({ entrance: HEARTH_DELVE_APPROACH.assetId });
+
+/** Draw only for a published crossing. The door sits on the cliff above its walkable threshold. */
+export function drawCliffsideEntrance(
+  context: CanvasRenderingContext2D, x: number, y: number, cameraX: number, cameraY: number, scale: number,
+): void {
+  const sprite = cave.entrance!;
+  drawUiAsset(context, sprite, (x - sprite.anchor[0]) * scale - Math.round(cameraX * scale),
+    (y - sprite.anchor[1]) * scale - Math.round(cameraY * scale), scale);
 }

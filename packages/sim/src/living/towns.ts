@@ -236,6 +236,8 @@ export function validateTownPackage(registry: ContentRegistry, pkg: TownPackage)
     version: 1, contentHash: pkg.contentHash,
     towns: pkg.towns.map(t => ({ ...t, shifts: t.shifts.filter(s => s.resident !== '') })),
   });
+  // Physical stations can be aliased across settlements.
+  const reservations = new Map<string, Hours[]>();
   for (const town of pkg.towns) {
     const funds = new Map<string, number>();
     let unallocated = town.budgetBronze;
@@ -247,7 +249,6 @@ export function validateTownPackage(registry: ContentRegistry, pkg: TownPackage)
     for (const actor of registry.npcs.values()) {
       if (members.has(actor.runtimeId) && actor.spawnPolicy === 'dynamic') throw new Error('Dynamic resident');
     }
-    const reservations = new Map<string, Hours[]>();
     function reserve(key: string, h: Hours) {
       const prior = reservations.get(key) ?? [];
       if (prior.some(p => h.start < p.end && p.start < h.end)) throw new Error('Conflicting shift reservation');
@@ -257,14 +258,22 @@ export function validateTownPackage(registry: ContentRegistry, pkg: TownPackage)
       hours(job);
       const service = town.services.find(s => s.id === job.service);
       const balance = funds.get(job.business);
-      if (!job.role || !service || job.start < service.start || job.end > service.end
+      if (typeof job.role !== 'string' || !job.role.trim() || !service || job.start < service.start || job.end > service.end
         || balance === undefined || !Array.isArray(job.relief)) throw new Error('Invalid job');
       if (balance < amount(job.payBronze)) throw new Error('Unfunded business shift');
       funds.set(job.business, balance - job.payBronze);
       const station = town.sites.find(s => s.id === service.site)!;
+      if (station.spaceId !== 0) {
+        const map = hearthInteriorCollision(registry, station.spaceId);
+        if (!map || positionCollides(at(station), map)) throw new Error('Invalid station ' + station.id);
+      }
       reserve(JSON.stringify([station.spaceId, station.tileX, station.tileY]), job);
       for (const id of job.resident === '' ? job.relief : [job.resident, ...job.relief]) {
         if (!members.has(id)) throw new Error('Worker outside town');
+        const worker = town.residents.find(r => r.runtimeId === id)!;
+        const room = town.rooms.find(r => r.id === worker.room)!;
+        const home = town.sites.find(s => s.id === room.site)!;
+        if (station.spaceId && station.spaceId !== home.spaceId) throw new Error('Unsupported commute between interiors');
         reserve(townKey(town.id, 'resident', id), job);
       }
     }
