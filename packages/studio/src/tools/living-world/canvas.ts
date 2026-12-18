@@ -493,8 +493,12 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     }),
   ];
   const shared = state.shared?.town.id === town.id ? state.shared : null;
-  const canShare = !locked && adapter?.stageTown && adapter.readStagedTown &&
-    view?.scopes?.includes('actors') && view.scopes.includes('items_economy');
+  const canShare =
+    !locked &&
+    adapter?.stageTown &&
+    adapter.readStagedTown &&
+    view?.scopes?.includes('actors') &&
+    view.scopes.includes('items_economy');
   async function syncTown(submit: boolean) {
     if (!canShare || state.busy || !adapter?.readStagedTown || !adapter.stageTown) return;
     state.busy = true;
@@ -503,8 +507,12 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       let raw: string | undefined;
       if (submit) {
         raw = state.staged.snapshot().value;
-        if (!raw || raw !== state.review?.raw || localStorage.getItem(key) !== state.saved ||
-            reviewTown(registry, draft, state.town, null).raw !== raw)
+        if (
+          !raw ||
+          raw !== state.review?.raw ||
+          localStorage.getItem(key) !== state.saved ||
+          reviewTown(registry, draft, state.town, null).raw !== raw
+        )
           throw Error('Draft changed. Review and stage again.');
         await adapter.stageTown(target, raw);
       }
@@ -524,13 +532,21 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       (draft.expectedRevision == null ? 'Create only' : 'Base revision ' + draft.expectedRevision) +
         ' · live schedules unchanged',
     ),
-    ...(canShare ? [
-      button('fetch', 'Fetch shared revision', () => void syncTown(false), state.busy),
-      ...(shared ? [
-        text('Shared revision ' + shared.revision + ' · loading replaces the local draft with this town.'),
-        button('load-shared', 'Load shared copy into draft', () => replace(shared.raw), state.busy),
-      ] : []),
-    ] : []),
+    ...(canShare
+      ? [
+          button('fetch', 'Fetch shared revision', () => void syncTown(false), state.busy),
+          ...(shared
+            ? [
+                text(
+                  'Shared revision ' +
+                    shared.revision +
+                    ' · loading replaces the local draft with this town.',
+                ),
+                button('load-shared', 'Load shared copy into draft', () => replace(shared.raw), state.busy),
+              ]
+            : []),
+        ]
+      : []),
     button(
       'review',
       'Review & rehearse',
@@ -562,9 +578,9 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     ...(state.staged.snapshot().value
       ? [
           text('Local review copy'),
-          ...(canShare ? [
-            button('share', 'Save reviewed town to server', () => void syncTown(true), state.busy),
-          ] : []),
+          ...(canShare
+            ? [button('share', 'Save reviewed town to server', () => void syncTown(true), state.busy)]
+            : []),
           ui.textArea({
             id: 'lw-package',
             label: 'Town package',

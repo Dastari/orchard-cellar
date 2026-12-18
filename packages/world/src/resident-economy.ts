@@ -18,6 +18,9 @@ import {
   type EconomyAttendance,
   type InnState,
 } from './inn-orders.js';
+import { canBuyProvision } from './economy.js';
+import { atResidentStorage } from './resident-housing.js';
+import { fixtureAt } from './resident-autonomy.js';
 import { present } from './resident-route.js';
 import { residentAttending, residentRoster, type ResidentHooks } from './residents.js';
 import { tickTownResidents, townServiceWorker } from './town-authority.js';
@@ -26,11 +29,11 @@ const town = 'willowharbour';
 const porter = 'npc:willow_resident_reader';
 type Stop = NonNullable<EconomyAttendance['carrier']>['site'];
 const routes = new WeakMap<ContentRegistry, Partial<Record<Stop, ContentRegistry>>>();
-const housing = new WeakMap<ContentRegistry, Map<bigint, string>>();
+const housing = new WeakMap<ContentRegistry, ReturnType<typeof villageHousing>>();
 function households(registry: ContentRegistry) {
   let rows = housing.get(registry);
   if (!rows) {
-    rows = new Map(villageHousing(registry).assignments.map((a) => [BigInt(a.runtimeId), a.household]));
+    rows = villageHousing(registry);
     housing.set(registry, rows);
   }
   return rows;
@@ -103,15 +106,21 @@ export function tickResidentEconomy(
   const outside = carrier && ctx.db.world_npc.id.find(BigInt(carrier.runtimeId))?.spaceId === 0;
   // Keep the outdoor commute valid until the normal break takes Ellis through the inn door.
   const scheduled = stop && !(stop === 'kitchen' && outside) ? duty(registry, stop) : registry;
-  const members = households(registry);
+  const homes = households(registry);
+  const member = (id: bigint) => homes.assignments.find((a) => a.runtimeId === String(id));
   let sample = !state.economy || tick % AUTHORITY_HZ === 0;
   const hooks: ResidentHooks = {
     raining,
     staffing: () => {
       sample = true;
     },
+    canBuy: (id, activity) => {
+      const household = member(id)?.household;
+      return !!household && canBuyProvision(state, registry, household, activity);
+    },
     consume: ({ npcId, tick: at, activity, destination }) => {
-      const household = members.get(npcId);
+      const assignment = member(npcId);
+      const household = assignment?.household;
       const npc = ctx.db.world_npc.id.find(npcId);
       const account = state.economy?.households.find((h) => h.id === household);
       if (
@@ -123,6 +132,16 @@ export function tickResidentEconomy(
         !present(npc, destination)
       )
         return { consumed: false, reason: 'No purchase confirmed' };
+      // Re-resolve the saved destination against current content before any debit.
+      const plan = residentRoster(scheduled).find((p) => p.id === npcId);
+      const point = plan?.sites?.[activity].find((p) => present(p, destination));
+      if (!point) return { consumed: false, reason: 'Dining place unavailable' };
+      const storage = assignment.storage;
+      if (
+        fixtureAt(point) === [npc.spaceId, storage.tileX, storage.tileY].join('/') &&
+        !atResidentStorage(homes, npc, storage.id)
+      )
+        return { consumed: false, reason: 'Private storage unavailable' };
       const cmd = { town, tick, household, revision: state.revision };
       for (const item of ['cooked_fish', 'pantry_lunch'] as const) {
         try {
@@ -172,19 +191,16 @@ export function tickResidentEconomy(
     for (const p of residentRoster(scheduled)) {
       if (!['cook', 'resident_farmer', 'resident_reader'].includes(p.role)) continue;
       // Pay the worker who reached the counter. A freight lot stays with its assigned carrier.
-      const worker = p.role === 'resident_reader'
-        ? (residentAttending(ctx, scheduled, p.id, calendar) ? p.id : undefined)
-        : townServiceWorker(ctx, scheduled, p.role, calendar);
+      const worker =
+        p.role === 'resident_reader'
+          ? residentAttending(ctx, scheduled, p.id, calendar)
+            ? p.id
+            : undefined
+          : townServiceWorker(ctx, scheduled, p.role, calendar);
       if (worker === undefined) continue;
-      const household = members.get(worker);
+      const household = member(worker)?.household;
       const npc = ctx.db.world_npc.id.find(worker);
-      if (
-        !household ||
-        !npc ||
-        npc.rider !== undefined ||
-        (!islandAvailable && npc.spaceId === 0)
-      )
-        continue;
+      if (!household || !npc || npc.rider !== undefined || (!islandAvailable && npc.spaceId === 0)) continue;
       const at = innAttendance(registry, npc);
       if (p.role === 'cook' && at('kitchen')) attendance.kitchen = household;
       if (p.role === 'resident_farmer' && at('farm'))

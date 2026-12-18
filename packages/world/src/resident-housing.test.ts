@@ -1,3 +1,5 @@
+import { villageHousing } from '../../sim/src/living/harbour.js';
+import { atResidentStorage, residentFurniture } from './resident-housing.js';
 import { site } from './resident-route.js';
 import { it, expect } from 'vitest';
 import {
@@ -125,4 +127,23 @@ it('resumes a paused ferry approach from its saved position without boarding ear
   const paused = { ...first, ...walk(first, restored, true) };
   expect(paused).toMatchObject({ x: first.x, y: first.y, moving: false });
   expect(walk(paused, restored)).toEqual(walk(first, state));
+});
+
+it('requires the assigned tenant at the native cupboard before access', () => {
+  const housing = villageHousing(content);
+  expect(housing.assignments).toHaveLength(16);
+  for (const { runtimeId, storage, interior } of housing.assignments) {
+    const actor = {
+      ...site(interior.spaceId, storage.tileX, storage.tileY + 1),
+      id: BigInt(runtimeId),
+      health: 100,
+      moving: false,
+    };
+    expect(atResidentStorage(housing, actor, storage.id)).toBe(true);
+    expect(atResidentStorage(housing, { ...actor, moving: true }, storage.id)).toBe(false);
+    expect(atResidentStorage(housing, { ...actor, x: actor.x + tile }, storage.id)).toBe(false);
+    expect(atResidentStorage(housing, { ...actor, id: -1n }, storage.id)).toBe(false);
+    expect(atResidentStorage(housing, actor, 'placeable/1')).toBe(false);
+    expect(residentFurniture(housing, 'other', interior)).not.toContain(storage);
+  }
 });

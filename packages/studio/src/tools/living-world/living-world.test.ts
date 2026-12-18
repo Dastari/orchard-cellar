@@ -331,7 +331,9 @@ it('verifies the exact shared revision without accepting another editor’s save
   expect(readTownRevision(target, JSON.stringify(saved), raw).revision).toBe(1);
   expect(() => readTownRevision('unrelated', JSON.stringify(saved))).toThrow(/Unexpected/);
   expect(() => readTownRevision(target, '')).toThrow(/No shared/);
-  expect(() => readTownRevision(target, JSON.stringify({ ...saved, expectedRevision: 2 }), raw)).toThrow(/changed/);
+  expect(() => readTownRevision(target, JSON.stringify({ ...saved, expectedRevision: 2 }), raw)).toThrow(
+    /changed/,
+  );
   saved.towns[0]!.shifts[0]!.payBronze++;
   expect(() => readTownRevision(target, JSON.stringify(saved), raw)).toThrow(/changed/);
 });

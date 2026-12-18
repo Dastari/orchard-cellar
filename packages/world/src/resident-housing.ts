@@ -4,7 +4,9 @@ import {
   TILE_SIZE_FIXED as tile,
   type ContentRegistry,
 } from '@orchard/sim';
-import { site, type Site } from './resident-route.js';
+import type { HearthInterior } from '@orchard/sim/hearth-interiors';
+import { villageHousing } from '../../sim/src/living/harbour.js';
+import { present, site, type Site } from './resident-route.js';
 
 export function islandDoors(registry: ContentRegistry, spaceId: number) {
   const space = [...registry.spaces.values()].find((s) => s.spaceId === spaceId && !s.retired);
@@ -70,4 +72,31 @@ export function delveWaypoint(state: { trail?: number }, here: Site, target: Sit
   const current = trail[state.trail];
   if (current && current.x === here.x && current.y === here.y) state.trail += step;
   return trail[state.trail] ?? target;
+}
+
+// Only authored furniture can be used for personal storage. Player placeable
+// IDs and shared stash endpoints never resolve through this catalogue.
+type Housing = ReturnType<typeof villageHousing>;
+export function residentFurniture(housing: Housing, runtimeId: string, interior: HearthInterior) {
+  return interior.furniture.filter(
+    (f) => !/_(cupboard|wardrobe)$/.test(f.kind) || housing.ownsStorage(runtimeId, interior.spaceId, f.id),
+  );
+}
+
+export function atResidentStorage(
+  housing: Housing,
+  actor: Site & { id: bigint; moving: boolean; health: number },
+  fixtureId: string,
+) {
+  const runtimeId = String(actor.id);
+  if (actor.moving || actor.health <= 0 || !housing.ownsStorage(runtimeId, actor.spaceId, fixtureId))
+    return false;
+  const fixture = housing.assignments.find((a) => a.runtimeId === runtimeId)?.storage;
+  if (!fixture || fixture.id !== fixtureId) return false;
+  return [
+    [0, 1],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+  ].some(([dx, dy]) => present(actor, site(actor.spaceId, fixture.tileX + dx!, fixture.tileY + dy!)));
 }

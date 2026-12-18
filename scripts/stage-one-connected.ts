@@ -1,4 +1,7 @@
+import { decode } from '../packages/studio/src/tools/living-world/model.js';
 import { publishFixtureMap } from './chunk-fixture-publication.js';
+import { staffedTownCandidate } from '@orchard/sim/living/towns';
+import { readTownRevision, reviewTown } from '../packages/studio/src/tools/living-world/publication.js';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -164,14 +167,31 @@ function snapshot() {
     cook: coords(npc(i)),
   }));
 }
+async function verifyStaging(create: boolean) {
+  const draft = decode(JSON.stringify(staffedTownCandidate(registry)));
+  const target = draft.towns[0]!.id;
+  const { raw } = reviewTown(registry, draft, 0, null);
+  const owner = clients[0]!.connection;
+  const visitor = clients[1]!.connection;
+  if (create) {
+    await assert.rejects(visitor.reducers.stageTown({ target, raw }), /studio_scope_required/);
+    assert.equal(await owner.procedures.readStagedTown({ target }), '');
+    await owner.reducers.stageTown({ target, raw });
+    await assert.rejects(owner.reducers.stageTown({ target, raw }), /Stale town revision/);
+  }
+  const saved = await owner.procedures.readStagedTown({ target });
+  assert.equal(readTownRevision(target, saved, raw).revision, 1);
+  console.log('Verified staged town revision', target);
+}
 async function exercise() {
   console.log('start', npc(0)?.wanderDirection, kitchen, landing, board(0));
+  await verifyStaging(true);
   await admin({ hour: 1 });
   await visit(0, kitchen);
   await visit(1, kitchen);
   await order(0, 'check');
-  await revision(1);
-  await assert.rejects(order(1, 'accept'), /away from the kitchen/);
+  await until('opening inventory', () => board(0).revision > 0 && board(0).revision === board(1).revision);
+  await assert.rejects(order(1, 'accept'), /kitchen is unstaffed/);
   await until('off duty', () => both((i) => npc(i).wanderDirection === 'sleep'));
   const initial = clients.map((_, i) => coords(npc(i)));
   console.log('off duty', initial);
@@ -188,14 +208,16 @@ async function exercise() {
   assert.deepEqual(coords(npc(0)), coords(npc(1)));
   console.log('working', coords(npc(0)));
   const balances = [wallet(0), wallet(1)];
-  const race = await Promise.allSettled([order(0, 'accept', 1), order(1, 'accept', 1)]);
+  await until('shared offer', () => board(0).revision === board(1).revision);
+  const offered = board(0).revision;
+  const race = await Promise.allSettled([order(0, 'accept', offered), order(1, 'accept', offered)]);
   const winner = race.findIndex((r) => r.status === 'fulfilled');
   assert(winner >= 0, race.map((r) => (r.status === 'rejected' ? String(r.reason) : '')).join(', '));
   const other = 1 - winner;
   const loser = race[other]!;
   assert(loser.status === 'rejected');
   assert.match(String(loser.reason), /Order changed/);
-  await revision(2);
+  await revision(offered + 1);
   assert.match(board(winner).notice, /\(yours\)/);
   assert.match(board(other).notice, /\(taken\)/);
   console.log('winner', winner);
@@ -213,8 +235,9 @@ async function exercise() {
   await clients[0]!.connection.reducers.setChunkAuthority({ mode: 'on' });
   console.log('Published archived map with chunk authority on');
   await visit(winner, { spaceId: ferry.spaceId, ...landing });
-  await order(winner, 'dispatch');
-  await revision(3);
+  const pickup = board(winner).revision;
+  await order(winner, 'dispatch', pickup);
+  await revision(pickup + 1);
   const online = () => db(other).playerPublic.identity.find(clients[winner]!.identity)?.online;
   assert.equal(online(), true);
   const savedPosition = coords(db(winner).playerPosition.identity.find(clients[winner]!.identity)!);
@@ -228,11 +251,28 @@ async function exercise() {
   );
   assert.match(board(winner).notice, /carrying \(yours\)/);
   await visit(winner, kitchen);
-  await order(winner, 'receipt');
-  await revision(4);
+  // Observe the handover revision even if the merchant replenishes the
+  // landing before the next polling interval. Only checkpoint settled stock.
+  const handovers = new Set<number>();
+  const carried = board(winner).revision;
+  clients.forEach((client, i) => {
+    client.connection.db.ownInnBoard.onInsert((_ctx, row) => {
+      if (row.revision === carried + 1 && /Landing 3\/6 raw fish · kitchen 3 raw/.test(row.notice))
+        handovers.add(i);
+    });
+  });
+  await order(winner, 'receipt', carried);
+  await until('shared handover', () => handovers.size === 2);
   await until('payment', () => wallet(winner) === balances[winner]! + 30n);
   assert.equal(wallet(other), balances[other]);
-  assert.match(board(winner).notice, /Landing 3\/6 raw fish · kitchen 3 raw/);
+  await until('merchant replenishment', () =>
+    both(
+      (i) =>
+        board(i).revision > carried + 1 &&
+        /Landing 6\/6 raw fish · kitchen 3 raw/.test(board(i).notice) &&
+        /merchant buying 3 raw_fish/.test(board(i).notice),
+    ),
+  );
   assert.match(board(winner).notice, /Last receipt .*3 raw_fish · 30 bronze to you/);
   assert.match(board(other).notice, /Last receipt .*30 bronze paid/);
   console.log('paid', board(winner).notice);
@@ -243,12 +283,13 @@ async function exercise() {
   await until('resident settled', () =>
     both((i) => ['working', 'home', 'sleep', 'break'].includes(npc(i).wanderDirection) && !npc(i).moving),
   );
-  writeFileSync('saved.json', JSON.stringify({ winner, state: snapshot() }));
+  writeFileSync('saved.json', JSON.stringify({ winner, carried, state: snapshot() }));
 }
 async function verify() {
-  const { winner, state } = JSON.parse(readFileSync('saved.json', 'utf8'));
+  await verifyStaging(false);
+  const { winner, carried, state } = JSON.parse(readFileSync('saved.json', 'utf8'));
   assert.deepEqual(snapshot(), state);
-  await assert.rejects(order(winner, 'receipt', 3), /Order changed/);
+  await assert.rejects(order(winner, 'receipt', carried), /Order changed/);
   await assert.rejects(order(winner, 'receipt'), /No open order/);
   assert.deepEqual(snapshot(), state);
   console.log(

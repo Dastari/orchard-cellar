@@ -2,6 +2,15 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.90.0 / Game 0.62.0 / World 0.39.0 / Sim 0.41.0 / Engine 0.34.0 — Village routines and shared work
+
+- All 16 residents can travel between their posts and assigned homes, including ferry crossings and the public Delve lobby entrance. Private cupboards are reserved for their tenants.
+- Workers can cover staffed counters and queue for shared facilities. Residents check their budgets and available meals or tea before leaving work. Only completed purchases restore needs.
+- The inn board and conversations share shortage contracts, delivery claims, payments, reputation and eligible recipe rewards. Players can contribute orchard tea at the kitchen.
+- Residents show everyday activities and mood, and players see each other’s equipped armour.
+- Studio 0.22.0 supports rehearsing, reviewing and saving town revisions. Saving a revision leaves the active roster unchanged.
+- Assets 0.31.0, UI 0.58.0 and world bindings 0.26.0 include the lobby connection, character layers and network updates.
+
 ## Root 0.89.2 / Game 0.61.1 / World 0.38.1 / Sim 0.40.1 / Engine 0.33.1 — Conveyor, lighting and shoreline fixes
 
 ### Large map drafts (Studio 0.21.2)

@@ -177,10 +177,16 @@ it.each(['satiety', 'hydration'] as const)(
       s.fish.bins[0]!.units -= 3;
       s.cooked = 3;
     }
-    for (const funded of [false, true]) {
+    for (const scenario of ['unfunded', 'allowance', 'wage'] as const) {
+      if (scenario === 'wage' && need !== 'satiety') continue;
+      const funded = scenario !== 'unfunded';
       const initial: InnState = JSON.parse(JSON.stringify(s));
-      if (!funded) {
+      // A ready batch earns a shift wage. Mark it settled when testing
+      // a genuinely empty purse, then cover the earned-wage route separately.
+      if (scenario !== 'wage') initial.economy!.shifts.kitchen = initial.cooked + initial.served;
+      if (scenario !== 'allowance') {
         initial.economy!.households[0]!.bronze = 0;
+        initial.economy!.households[0]!.earned = 0;
         initial.fish.accounts[0]!.bronze += 30;
       }
       const w = world(initial);
@@ -194,6 +200,7 @@ it.each(['satiety', 'hydration'] as const)(
       for (let i = 1; i <= 600; i++) w.tick(tick + i);
       const after = w.state();
       const h = after.economy!.households[0]!;
+      if (scenario === 'wage') expect(h.earned).toBe(12);
       expect(h.spent > 0).toBe(funded);
       expect(JSON.parse([...w.saves.values()][0]!.state).person.levels[need] > 100).toBe(funded);
       expect(need === 'hydration' ? after.tea : after.cooked).toBe(

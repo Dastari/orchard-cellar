@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
 import { runWorkOrder } from './shortage-board.js';
-import { townServiceAttending } from './town-authority.js';
+import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { residentRoster } from './residents.js';
 import * as orders from './inn-orders.js';
 
@@ -29,8 +29,11 @@ function world() {
   const plan = residentRoster(registry).find(p => p.role === 'cook')!;
   const cook = { ...plan.post, health: 100, moving: false, wanderDirection: 'working' };
   const clock = { calendarTick: BigInt(plan.start) };
+  const conversations = new Map<string, bigint>();
   const deps = {
+    takingOrderInDialogue,
     townServiceAttending,
+    cropCalendarTick: () => clock.calendarTick,
     runWorkOrder,
     ...orders,
     innTown: 'willowharbour',
@@ -69,9 +72,12 @@ function world() {
           } }),
         }) } },
         membership: { identity: { find: () => null } },
-        world_environment: { id: { find: () => clock } },
+        world_environment: { id: { find: () => ({ calendarTick: 0n }) } },
         world_npc: { id: { find: (id: bigint) => id === plan.id ? cook : null } },
-        active_dialogue: { by_npc: { filter: () => [] } },
+        active_dialogue: {
+          identity: { find: () => conversations.has(actor) ? { npcId: conversations.get(actor) } : null },
+          by_npc: { filter: (id: bigint) => [...conversations.values()].filter(n => n === id) },
+        },
         player_position: { identity: { find: () => position } },
         player_wallet: {
           identity: {
@@ -87,7 +93,7 @@ function world() {
     reduce(ctx, { action, revision });
   }
   return {
-    act, cook, clock, plan,
+    act, cook, clock, plan, conversations,
     state,
     balances,
     debit,
@@ -97,6 +103,22 @@ function world() {
   };
 }
 describe('Willowharbour inn reducer', () => {
+  it('allows the speaker to accept at the counter without counting an interrupted cook as staff', () => {
+    const { act, cook, clock, plan, conversations, state } = world();
+    conversations.set('alice', plan.id);
+    cook.wanderDirection = 'idle';
+    expect(() => act('accept', kitchen, 'bob')).toThrow('kitchen is unstaffed');
+    expect(() => act('accept', landing)).toThrow(/kitchen/);
+    clock.calendarTick = BigInt(plan.pause);
+    expect(() => act('accept')).toThrow('kitchen is unstaffed');
+    clock.calendarTick = BigInt(plan.start);
+    cook.x += TILE_SIZE_FIXED;
+    expect(() => act('accept')).toThrow('kitchen is unstaffed');
+    cook.x = plan.post.x;
+    act('accept');
+    expect(state().fish.jobs[0]?.worker).toBe('porter/alice');
+  });
+
   it('requires Nell at her post for new work but accepts a delivery after closing', () => {
     const { act, cook, clock, plan, balances } = world();
     cook.moving = true;

@@ -17,6 +17,8 @@ import {
   type CollisionMap,
 } from '@orchard/sim';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
+import { tickResidentEconomy } from '../packages/world/src/resident-economy.js';
+import type { InnState } from '../packages/world/src/inn-orders.js';
 import { residentAttending, residentRoster, tickResidents } from '../packages/world/src/residents.js';
 import { present, site } from '../packages/world/src/resident-route.js';
 
@@ -168,3 +170,67 @@ it(
   },
   fixture ? 300000 : 60000,
 );
+
+it('runs the actual town scheduler with all tenants and finite inn stock', () => {
+  const maps = new Map<number, CollisionMap>([[0, island()]]);
+  const actors = new Map(plans.map((p) => [p.id, spawn(p)]));
+  const rows = new Map<string, { key: string; state: string }>();
+  const save = (r: { key: string; state: string }) => rows.set(r.key, r);
+  let inn: { snapshot: string } | null = null;
+  const store = (row: { snapshot: string }) => {
+    inn = row;
+  };
+  const ctx = {
+    db: {
+      world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
+      resident_routine: { role: { find: () => null } },
+      town_routine: { key: { find: (k: string) => rows.get(k) ?? null, update: save }, insert: save },
+      active_dialogue: { by_npc: { filter: () => [] } },
+      space_portal: { id: { find: lookup } },
+      inn_supply: { town: { find: () => inn, update: store }, insert: store },
+    },
+  } as unknown as Parameters<typeof tickResidentEconomy>[0];
+  const served = new Set<bigint>();
+  const slept = new Set<bigint>();
+  const moods = new Set<string>();
+  const collision = (space: number) => {
+    if (!maps.has(space))
+      maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)!);
+    return maps.get(space)!;
+  };
+  for (let t = 0; t < day + 5000; ++t) {
+    if (t === day) {
+      expect(served.size).toBe(16);
+      expect(slept.size).toBe(16);
+      served.clear();
+    }
+    tickResidentEconomy(
+      ctx,
+      registry,
+      BigInt(t),
+      BigInt(t),
+      collision,
+      (next) => {
+        actors.set(next.id, next);
+        moods.add(next.residentMood);
+        if (next.wanderDirection === 'working') served.add(next.id);
+        if (next.wanderDirection === 'sleep') {
+          const plan = plans.find((p) => p.id === next.id)!;
+          if (!present(next, plan.home!.position)) throw Error('Wrong bed for ' + plan.role);
+          slept.add(next.id);
+        }
+      },
+      true,
+      false,
+    );
+  }
+  const state: InnState = JSON.parse(inn!.snapshot);
+  expect(moods).toContain('low');
+  expect(moods).toContain('bright');
+  expect(state.economy!.households.some((h) => h.meals > 0 && h.spent > 0)).toBe(true);
+  expect(state.economy!.households.every((h) => !h.drinks && h.spent <= h.earned)).toBe(true);
+  expect(rows.size).toBe(16);
+  expect(slept.size).toBe(16);
+  for (const p of plans.filter((p) => p.start < 4000))
+    expect(served.has(p.id), p.role + ' failed to resume work during a tea shortage').toBe(true);
+}, 180000);

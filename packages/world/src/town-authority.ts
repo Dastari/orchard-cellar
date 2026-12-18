@@ -12,6 +12,8 @@ import {
   type tickResidents,
 } from './residents.js';
 
+import { residentFurniture } from './resident-housing.js';
+import { villageHousing } from '../../sim/src/living/harbour.js';
 import { publicResidentCue } from './resident-projection.js';
 import { townContention } from './town-contention.js';
 import { activitySites, needsRelief } from './resident-autonomy.js';
@@ -61,6 +63,7 @@ type Availability = (id: bigint) => boolean;
 // Compile once per immutable content revision. No lookup by occupation.
 export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
   validateTownPackage(registry, pkg);
+  const housing = villageHousing(registry);
   const legacy = new Map(residentRoster(registry).map((p) => [String(p.id), p]));
   const actors = new Map([...registry.npcs.values()].map((a) => [a.runtimeId, a]));
   return pkg.towns.map((town) => {
@@ -90,7 +93,7 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
         member,
         household,
         home,
-        sites: activitySites(interior.furniture, home.position),
+        sites: activitySites(residentFurniture(housing, actor.runtimeId, interior), home.position),
       };
     });
     const jobs = town.shifts
@@ -362,6 +365,25 @@ export function townServiceAttending(...args: Parameters<typeof townServiceWorke
   return townServiceWorker(...args) !== undefined;
 }
 
+// Opening a conversation stops movement and releases attendance. A resident
+// still at their own post may answer their interlocutor during service hours.
+// This does not open the desk to other players or earn a wage while talking.
+export function takingOrderInDialogue(ctx: Context, registry: ContentRegistry, calendar: bigint) {
+  const dialogue = ctx.db.active_dialogue.identity.find(ctx.sender);
+  if (!dialogue) return false;
+  const plan = residentRoster(registry).find((p) => p.id === dialogue.npcId && p.role === 'cook');
+  const time = Number(calendar % BigInt(day));
+  if (!plan?.home || time < plan.start || time >= plan.end || onBreak(plan, time)) return false;
+  const npc = ctx.db.world_npc.id.find(plan.id);
+  return !!(
+    npc?.health &&
+    !npc.moving &&
+    npc.rider === undefined &&
+    npc.wanderDirection === 'idle' &&
+    present(npc, plan.post)
+  );
+}
+
 // Only this dispatcher owns the selected residents during the world tick.
 // The default roster preserves existing hours and homes until a reviewed
 // package replaces it. Candidate runs pass a compiled package explicitly.
@@ -416,7 +438,9 @@ export function tickTownResidents(
   const available = (id: bigint) => {
     const { held, state } = snapshots.get(id)!;
     return (
-      !held && !needsRelief(state.person, hooks) && (state.autonomy?.retry.service ?? 0) <= state.person.tick
+      !held &&
+      !needsRelief(state.person, hooks, id) &&
+      (state.autonomy?.retry.service ?? 0) <= state.person.tick
     );
   };
   const groups = compiled

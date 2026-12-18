@@ -8,7 +8,7 @@ import {
 import { innAttendance, openInn, type InnState } from './inn-orders.js';
 import { workNotice, runWorkOrder } from './shortage-board.js';
 import { publishTown } from './town-publication.js';
-import { townServiceAttending } from './town-authority.js';
+import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { visibleGear } from './resident-projection.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
@@ -21548,8 +21548,10 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
   // New assignments require a staffed desk. Cargo already in transit can
   // still be deposited at the kitchen, including during a break or after closing.
   if (action === 'accept' || action === 'lunch/accept') {
-    const calendar = ctx.db.world_environment.id.find(0)?.calendarTick ?? tick;
-    if (!townServiceAttending(ctx, registry, 'cook', calendar)) {
+    // The environment's calendarTick is a legacy snapshot, not the running clock.
+    const calendar = cropCalendarTick(ctx);
+    if (!townServiceAttending(ctx, registry, 'cook', calendar)
+      && !takingOrderInDialogue(ctx, registry, calendar)) {
       throw new SenderError('The kitchen is unstaffed. Try again during the 14:00–18:00 shift.');
     }
   }

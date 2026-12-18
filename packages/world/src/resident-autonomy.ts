@@ -27,6 +27,7 @@ export interface ResidentHooks {
   raining?: boolean;
   hot?: boolean;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
+  canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
   consume?: (
     request: ResidentPurchase,
   ) => { consumed: true; receipt: string } | { consumed: false; reason: string };
@@ -255,10 +256,14 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
 }
 
 type Mode = 'night' | 'duty' | 'pause' | 'home';
-export function needsRelief(p: Resident, hooks: ResidentHooks) {
-  // A connected economy keeps a hungry worker off duty until relief succeeds.
-  // Legacy worlds have no inventory adapter and still need a staffed recovery path.
-  return p.urgent.some((n) => n !== 'purpose' && ((n !== 'satiety' && n !== 'hydration') || !!hooks.consume));
+export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint) {
+  // Keep unsatisfied needs urgent, but don't vacate the only paid post for
+  // a purchase which cannot be made. Re-evaluate on each planning pass.
+  return p.urgent.some((n) => {
+    if (n === 'purpose') return false;
+    if (n !== 'satiety' && n !== 'hydration') return true;
+    return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink') ?? true);
+  });
 }
 
 export function chooseTrip(
@@ -298,12 +303,15 @@ export function chooseTrip(
     service: [post],
     visit,
   };
-  const available = (id: Activity) => (a.retry[id] ?? 0) <= p.tick && destinations[id]?.length;
+  const available = (id: Activity) =>
+    (a.retry[id] ?? 0) <= p.tick &&
+    destinations[id]?.length &&
+    ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id) ?? true));
   const mustSleep = mode === 'night' || p.urgent.includes('energy');
   const choices: Activity[] = mustSleep
     ? ['sleep']
     : ['meal', 'drink', 'toilet', 'wash', 'visit', 'rest', 'read', 'shelter', 'retreat', 'care'];
-  if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks)) choices.unshift('service');
+  if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks, npc.id)) choices.unshift('service');
   const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
   const urgent = choices.filter((id) => needed(id) && available(id) && (id !== 'care' || hooks.care));
   const offers: Opportunity[] = [];

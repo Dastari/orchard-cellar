@@ -18,7 +18,7 @@ import {
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
-import { crossing, delveWaypoint, islandDoors, rentalFerry } from './resident-housing.js';
+import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry } from './resident-housing.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
 import { villageHousing, villageHomes, rentedHomes, kitchenHours } from '../../sim/src/living/harbour.js';
@@ -56,13 +56,13 @@ const plans = new WeakMap<ContentRegistry, ReturnType<typeof buildRoster>>();
 function buildRoster(registry: ContentRegistry) {
   const ferry = rentalFerry(registry);
   const seen = new Set<bigint>();
-  const { assignments } = villageHousing(registry);
+  const housing = villageHousing(registry);
   return villageHomes.flatMap(([definition]) => {
     const actor = registry.npcs.get(definition);
     if (!actor || actor.retired || actor.mount) return [];
     // Keep movement ownership across a partial content edit. Handing Fin
     // back to the legacy fishing loop mid-journey would snap him to spawn.
-    const assignment = assignments.find((a) => a.actor.id === definition);
+    const assignment = housing.assignments.find((a) => a.actor.id === definition);
     const id = BigInt(actor.runtimeId);
     if (actor.spawnPolicy === 'dynamic' || seen.has(id)) return [];
     seen.add(id);
@@ -92,9 +92,7 @@ function buildRoster(registry: ContentRegistry) {
               : {}),
           }
         : null;
-    const furniture = assignment?.interior.furniture.filter(
-      (f) => f === assignment.storage || !/_(cupboard|wardrobe)$/.test(f.kind),
-    );
+    const furniture = assignment && residentFurniture(housing, actor.runtimeId, assignment.interior);
     return [
       {
         role,
