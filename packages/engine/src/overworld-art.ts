@@ -1,4 +1,4 @@
-import { sloopArt, sloopHeading } from '@orchard/sim';
+import { sloopArt, sloopHeading } from '@orchard/sim/boats';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
