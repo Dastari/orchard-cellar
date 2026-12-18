@@ -1,0 +1,53 @@
+{
+  "name": "automation_press_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....000000.....",
+        ".....000000.....",
+        ".......BB.......",
+        "...0777777770...",
+        "...0222222220...",
+        "...0000000000...",
+        "....50.Bz.03....",
+        "....5yyyyyy3....",
+        "....5AAAAAA3....",
+        "...y5yyyyyyyy...",
+        "...A56336637s...",
+        "...A5zzzzzz7s...",
+        "...y2633663yy...",
+        "....C333333C....",
+        "....yy2222yy....",
+        "....yy....yy...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

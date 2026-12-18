@@ -1,0 +1,53 @@
+{
+  "name": "automation_loader_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0000000000...",
+        "...C777777770...",
+        "...2222222220...",
+        "...0000000000...",
+        "...0530...yy....",
+        "...0BBB0..yy....",
+        "...B0000yBBBy...",
+        "..00s7pB0zzzy...",
+        "..B0pppB0y.yAy..",
+        "..AB0000...yss..",
+        "..A0BBB0...yss..",
+        "..y05300000yyy..",
+        "...0220777770...",
+        "...0000333330...",
+        "...yAy0000yA0...",
+        "...yyy....yy...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

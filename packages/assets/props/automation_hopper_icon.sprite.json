@@ -1,0 +1,53 @@
+{
+  "name": "automation_hopper_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....0000000.....",
+        ".0001111111000..",
+        "061111111111160.",
+        "061111111111160.",
+        ".0001111111000..",
+        "...100000001....",
+        "yy..1444441yyyy.",
+        "By...13331.ysAy.",
+        "Az...yCCCy.y7ss.",
+        "zy...yAAAy.ysAy.",
+        "yy000yAAAy0yyyy.",
+        ".0C77yyyyy77C0..",
+        ".0C333333333C0..",
+        ".0yyy22222yyy0..",
+        ".0yAy00000yAy0..",
+        "..yyy.....yyy..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

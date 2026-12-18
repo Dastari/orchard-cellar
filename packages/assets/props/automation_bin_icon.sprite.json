@@ -1,0 +1,53 @@
+{
+  "name": "automation_bin_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        "..00022122000...",
+        ".0612552552160..",
+        ".0611225221160..",
+        ".0666112116660..",
+        ".0000666617000..",
+        "yy533000771yyyy.",
+        "By5333yBy11ysAy.",
+        "Az5377yyy33y7ss.",
+        "zy171111333ysAy.",
+        "yy511113333yyyy.",
+        ".0221222222220..",
+        ".0000000000000..",
+        ".0yyy22222yyy0..",
+        ".0yAy00000yAy0..",
+        "..yyy.....yyy..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}
