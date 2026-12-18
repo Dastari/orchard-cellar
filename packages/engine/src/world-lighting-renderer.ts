@@ -96,8 +96,11 @@ export class WorldLightingRenderer {
     if (this.planes.size >= 8) throw new Error('world_receiver_plane_budget_exceeded');
     const { left, top, width, height, step } = this.window(level);
     const mergeStarted = performance.now();
+    // Projection is constant across this entire receiver plane. Resolving
+    // terrain metadata for every texel dominated stationary light updates.
+    const projection = this.mapper.projectionAtLevel(level);
     const raster = this.scene.rasterizeCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
-      (x, y) => this.lightmap!.sampleReceiverLight(x, this.mapper.projectedY(y, level), level));
+      (x, y) => this.lightmap!.sampleReceiverLight(x, y - projection, level));
     this.mergeMs += performance.now() - mergeStarted;
     let upload = this.uploads.get(level);
     if (upload === undefined) {
@@ -220,8 +223,9 @@ export class WorldLightingRenderer {
     if (target !== undefined && webglWorldBackend(target) !== undefined) {
       // GPU fields still carry moving coverage; their stamp path is a follow-up.
       const { left, top, width, height, step } = this.window(level);
+      const projection = this.mapper.projectionAtLevel(level);
       const field = this.scene.rawFieldCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
-        (worldX, worldY) => this.lightmap!.sampleReceiverLight(worldX, this.mapper.projectedY(worldY, level), level));
+        (worldX, worldY) => this.lightmap!.sampleReceiverLight(worldX, worldY - projection, level));
       return webglFrameSource(target, source, { ground: { field, worldX: x, worldY: y, ...(basis?{basis}:{}) } })!;
     }
     const plane = this.plane(level);
