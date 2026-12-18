@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   OBSERVER_EFFECT_STATISTICS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  PRE_LIVING_REJOIN_EXCLUSIONS,
   REQUIRED_REJOIN_TABLES,
   WORLD_REJOIN_EXCLUSIONS,
   RETIRED_CHEST_ACCESSORS,
@@ -245,7 +246,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownPlayerPrediction', 'ownFishingCast', 'ownTradeSession', 'ownTradeOffers',
       'ownActiveDialogue', 'ownActiveHearthStash', 'ownCombatState',
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
-      'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics',
+      'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -336,10 +337,18 @@ describe('world rejoin snapshot normalization', () => {
     ]);
   });
 
+  it('accepts the exact exclusion list from before the shared inn notice', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_LIVING_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('e0fdcadf0175759a26a3eac498d90506facddd46b817b05f4cc5aacd86425630');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_LIVING_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
+  });
+
   it('accepts a snapshot captured by the previous release tooling across the container-cell upgrade, and nothing looser', () => {
-    // The previous release's list: the current one without the entries tagged `introducedWith`. The hash is that of
+    // The pre-container list: the pre-Living World list without the entries tagged `introducedWith`. The hash is that of
     // the exclusions in the real pre-upgrade captures of the 2026-09-28 step-4 rehearsal (origin/main f7754da1).
-    expect(WORLD_REJOIN_EXCLUSIONS.filter((exclusion) => 'introducedWith' in exclusion).map(({ accessor }) => accessor))
+    expect(PRE_LIVING_REJOIN_EXCLUSIONS.filter((exclusion) => 'introducedWith' in exclusion).map(({ accessor }) => accessor))
       .toEqual(['ownOpenPlaceableContainerCells']);
     expect(createHash('sha256').update(JSON.stringify(PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS)).digest('hex'))
       .toBe('9f39092eb1c058fb5cfbb578f6e960d41a0eebcb8e4f4c2190ca2d57b2fb2da3');
