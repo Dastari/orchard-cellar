@@ -434,6 +434,8 @@ spacetime publish "$database" \
 node --import tsx scripts/legacy-cooking-release-gate.ts "$repository"
 
 printf 'Applying the reviewed additive content-head CAS before migration or rejoin...\n'
+# Archive restoration or module publication can outlast the five-minute ID token.
+WORLD_REJOIN_REQUIRE_REFRESH=1 WORLD_REJOIN_TOKENS_FILE="$token_file" npm run world:rejoin-smoke -- refresh
 WORLD_REJOIN_TOKENS_FILE="$token_file" \
 SPACETIMEDB_HOST="$host" \
 SPACETIMEDB_DATABASE="$database" \

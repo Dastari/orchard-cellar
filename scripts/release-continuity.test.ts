@@ -33,6 +33,34 @@ const packageJson = readFileSync(new URL('../package.json', import.meta.url), 'u
 const contentHeadRelease = readFileSync(new URL('./content-head-release.ts', import.meta.url), 'utf8');
 
 describe('production continuity tooling', { timeout: 60_000 }, () => {
+  it.each([
+    ['the restored copy', rehearsal, 'Applying the reviewed content-head CAS to the isolated restore'],
+    ['production', release, 'Applying the reviewed additive content-head CAS before migration'],
+  ])('refreshes immediately before applying content on %s and stops on failure', (_, source, marker) => {
+    const start = source.indexOf(marker);
+    const end = source.indexOf('"$content_candidate_sha256" "$content_owner_label"', start);
+    expect(start).toBeGreaterThan(source.indexOf('spacetime publish "$database"'));
+    expect(end).toBeGreaterThan(start);
+    // Run just the actual refresh and apply commands with a local npm stub and no network.
+    const commands = source.slice(source.indexOf('\n', start) + 1, source.indexOf('\n', end));
+    const run = (status: number) => spawnSync('bash', ['-euc', `
+      token_file=/fixture/rejoin
+      repository=/fixture database=fixture port=3300 host=http://localhost
+      content_release_confirm=confirm content_candidate=file content_candidate_sha256=digest content_owner_label=agent
+      npm() {
+        [[ "$WORLD_REJOIN_TOKENS_FILE" == "$token_file" ]] || exit 90
+        case "$*" in
+          *"run world:rejoin-smoke -- refresh") [[ "$WORLD_REJOIN_REQUIRE_REFRESH" == 1 ]] || exit 92; echo refresh; return ${status} ;;
+          *"run world:content-head -- apply file digest agent") echo apply ;;
+          *) exit 91 ;;
+        esac
+      }
+      ${commands}
+    `], { encoding: 'utf8', env: laneTestEnv() });
+    expect(run(0)).toMatchObject({ status: 0, stdout: 'refresh\napply\n' });
+    expect(run(77)).toMatchObject({ status: 77, stdout: 'refresh\n' });
+  });
+
   it('uses normal repository lifecycle checks without a separate approval service or digest flag', () => {
     for (const relative of [
       'lifecycle-review.ts', 'lifecycle-review.test.ts',
@@ -276,12 +304,13 @@ describe('production continuity tooling', { timeout: 60_000 }, () => {
     expect(release).toContain('CLIENT_VALIDATE_ORIGIN=https://orchard.dastari.net');
     expect(release).toContain('STUDIO_VALIDATE_ORIGIN=https://cellar.dastari.net');
     expect(release).toContain('WORLD_BACKUP_LEAVE_STOPPED=true');
-    expect(release.match(/run world:rejoin-smoke -- refresh/gu)).toHaveLength(3);
+    expect(release.match(/run world:rejoin-smoke -- refresh/gu)).toHaveLength(4);
     const earlyCredentialRefresh = release.indexOf('run world:rejoin-smoke -- refresh');
     const preBackupCredentialRefresh = release.indexOf('run world:rejoin-smoke -- refresh', earlyCredentialRefresh + 1);
     const trafficStop = release.indexOf('systemctl stop orchard-frontend.service');
     const backupCallIndex = release.lastIndexOf('ops/orchard-runtime/bin/backup-world.sh');
-    const justInTimeCredentialRefresh = release.lastIndexOf('run world:rejoin-smoke -- refresh');
+    const justInTimeCredentialRefresh = release.indexOf('run world:rejoin-smoke -- refresh', backupCallIndex);
+    const productionRefresh = release.lastIndexOf('run world:rejoin-smoke -- refresh');
     const restoreRehearsal = release.lastIndexOf('ops/orchard-runtime/bin/restore-world-rehearsal.sh');
     expect(earlyCredentialRefresh).toBeLessThan(trafficStop);
     expect(preBackupCredentialRefresh).toBeGreaterThan(release.indexOf('npm test'));
@@ -302,7 +331,8 @@ describe('production continuity tooling', { timeout: 60_000 }, () => {
     const productionMigrate = release.indexOf('npm run world:chest-migrate');
     const productionVerify = release.lastIndexOf('world:rejoin-smoke -- verify');
     expect(productionPublish).toBeLessThan(productionMigrate);
-    expect(productionPublish).toBeLessThan(productionContentApply);
+    expect(productionPublish).toBeLessThan(productionRefresh);
+    expect(productionRefresh).toBeLessThan(productionContentApply);
     expect(productionContentApply).toBeLessThan(productionMigrate);
     expect(productionMigrate).toBeLessThan(productionVerify);
     expect(release).toContain('CHEST_MIGRATION_STOP_AFTER=placeable_reads');

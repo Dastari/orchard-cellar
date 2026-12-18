@@ -286,6 +286,8 @@ fi
 node --import tsx "$repository/scripts/legacy-cooking-release-gate.ts" "$repository"
 if [[ "$transition_already_deployed" = false ]]; then
   printf 'Applying the reviewed content-head CAS to the isolated restore...\n'
+  # Archive restoration or module publication can outlast the five-minute ID token.
+  WORLD_REJOIN_REQUIRE_REFRESH=1 WORLD_REJOIN_TOKENS_FILE="$token_file" npm --prefix "$repository" run world:rejoin-smoke -- refresh
   WORLD_REJOIN_TOKENS_FILE="$token_file" \
   SPACETIMEDB_HOST="http://127.0.0.1:$port" \
   SPACETIMEDB_DATABASE="$database" \
