@@ -217,3 +217,93 @@ export function overnightRoute(registry: ContentRegistry, plan: TownPlan, townId
   return { townId, runtimeId, room: room.id, bed: bed.id, enter, inbound: walkInterior(map, inn.arrival, beside),
     sleepTick: tick(22), wakeTick: AUTHORITY_TICKS_PER_DAY, outbound: walkInterior(map, beside, inn.exit), exit };
 }
+
+// Studio v1 fields are retained. Each service names its station via site.
+// An empty resident leaves the shift open to its ordered relief list.
+export type TownBusiness = { id: string; budgetBronze: number };
+export type TownShift = Shift & { id: string; business: string; role: string; relief: string[] };
+export type ProductionTown = Omit<Town, 'shifts'> & { businesses: TownBusiness[]; shifts: TownShift[] };
+export type TownPackage = { version: 2; contentHash: string; towns: ProductionTown[] };
+
+export function townKey(town: string, kind: 'resident' | 'job' | 'business' | 'station' | 'household', local: string) {
+  if (typeof town !== 'string' || typeof local !== 'string' || !town || !local) throw new Error('Missing town or local identity');
+  return JSON.stringify([town, kind, local]);
+}
+
+export function validateTownPackage(registry: ContentRegistry, pkg: TownPackage) {
+  if (pkg.version !== 2) throw new Error('Unsupported town package');
+  validateTownPlan(registry, {
+    version: 1, contentHash: pkg.contentHash,
+    towns: pkg.towns.map(t => ({ ...t, shifts: t.shifts.filter(s => s.resident !== '') })),
+  });
+  for (const town of pkg.towns) {
+    const funds = new Map<string, number>();
+    let unallocated = town.budgetBronze;
+    for (const b of indexed(town.businesses).values()) {
+      funds.set(b.id, amount(b.budgetBronze));
+      if ((unallocated -= b.budgetBronze) < 0) throw new Error('Overallocated town budget');
+    }
+    const members = new Set(town.residents.map(r => r.runtimeId));
+    for (const actor of registry.npcs.values()) {
+      if (members.has(actor.runtimeId) && actor.spawnPolicy === 'dynamic') throw new Error('Dynamic resident');
+    }
+    const reservations = new Map<string, Hours[]>();
+    function reserve(key: string, h: Hours) {
+      const prior = reservations.get(key) ?? [];
+      if (prior.some(p => h.start < p.end && p.start < h.end)) throw new Error('Conflicting shift reservation');
+      reservations.set(key, [...prior, h]);
+    }
+    for (const job of indexed(town.shifts).values()) {
+      hours(job);
+      const service = town.services.find(s => s.id === job.service);
+      const balance = funds.get(job.business);
+      if (!job.role || !service || job.start < service.start || job.end > service.end
+        || balance === undefined || !Array.isArray(job.relief)) throw new Error('Invalid job');
+      if (balance < amount(job.payBronze)) throw new Error('Unfunded business shift');
+      funds.set(job.business, balance - job.payBronze);
+      const station = town.sites.find(s => s.id === service.site)!;
+      reserve(JSON.stringify([station.spaceId, station.tileX, station.tileY]), job);
+      for (const id of job.resident === '' ? job.relief : [job.resident, ...job.relief]) {
+        if (!members.has(id)) throw new Error('Worker outside town');
+        reserve(townKey(town.id, 'resident', id), job);
+      }
+    }
+  }
+}
+
+// Offline candidate only. Reassign existing actors, never spawn a second copy.
+// The two workshops use their actual doors, beds and authored duty positions.
+export function staffedTownCandidate(registry: ContentRegistry): TownPackage {
+  const inn = innFixture(registry).towns[0]!;
+  const businesses = () => [{ id: 'house', budgetBronze: 100 }];
+  const shift = (resident: string, id = 'supper'): TownShift => ({
+    id, business: 'house', role: 'attendant', resident, relief: [], service: id,
+    start: tick(14), end: tick(18), payBronze: 30,
+  });
+  const willow = { ...inn, businesses: businesses(), shifts: [
+    { ...shift(inn.residents[0]!.runtimeId), relief: [inn.residents[1]!.runtimeId] },
+  ] };
+  const ward: ProductionTown = {
+    id: 'workshop-ward', budgetBronze: 100, businesses: businesses(), sites: [], routes: [],
+    rooms: [], households: ['craft'], residents: [], services: [], shifts: [],
+  };
+  for (const [role, id] of [['smith', 'supper'], ['archivist', 'desk']] as const) {
+    const actor = registry.npcs.get('npc:willow_' + role)!;
+    const space = [...registry.spaces.values()].find(s => s.spaceId === actor.home.spaceId)!;
+    const interior = runtimeHearthInteriorForSpace(registry, space.spaceId)!;
+    const enter = space.portals!.find(p => p.toSpace === space.id)!;
+    const exit = space.portals!.find(p => p.fromSpace === space.id)!;
+    const bed = interior.furniture.find(f => f.kind.endsWith('_bed'))!;
+    ward.sites.push({ id: role, spaceId: space.spaceId, ...interior.arrival },
+      { id: role + '-door', spaceId: 0, tileX: enter.fromTileX, tileY: enter.fromTileY },
+      { id, ...actor.home });
+    ward.routes.push({ id, from: role + '-door', to: role, enterPortal: enter.runtimeId, exitPortal: exit.runtimeId });
+    ward.rooms.push({ id, site: role, bed: bed.id });
+    ward.residents.push({ runtimeId: actor.runtimeId, household: 'craft', room: id, walletBronze: 0 });
+    ward.services.push({ id, site: id, action: 'serve', start: tick(14), end: tick(18) });
+    ward.shifts.push(shift(actor.runtimeId, id));
+  }
+  const pkg: TownPackage = { version: 2, contentHash: registry.contentHash, towns: [willow, ward] };
+  validateTownPackage(registry, pkg);
+  return pkg;
+}

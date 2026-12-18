@@ -1636,6 +1636,22 @@ export const SupportGrant = __t.object("SupportGrant", {
 });
 export type SupportGrant = __Infer<typeof SupportGrant>;
 
+export const TownPayroll = __t.object("TownPayroll", {
+  town: __t.string(),
+  state: __t.string(),
+});
+export type TownPayroll = __Infer<typeof TownPayroll>;
+
+export const TownRoutine = __t.object("TownRoutine", {
+  key: __t.string(),
+  town: __t.string(),
+  npcId: __t.u64(),
+  lastTick: __t.u64(),
+  calendarTick: __t.u64(),
+  state: __t.string(),
+});
+export type TownRoutine = __Infer<typeof TownRoutine>;
+
 export const TraversalHazardState = __t.object("TraversalHazardState", {
   id: __t.string(),
   actor: __t.string(),
