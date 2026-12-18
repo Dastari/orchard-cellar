@@ -4,6 +4,28 @@ import type { TerrainArray } from './terrain.js';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('receiver local RGB fields', () => {
+  it('keeps moving camera buffers stable and clears the final light exactly once', () => {
+    const upload = vi.fn();
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ putImageData: upload }) }) });
+    vi.stubGlobal('ImageData', class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} });
+    const terrain = { width: 128, height: 128 } as TerrainArray;
+    const map = new TileLightmap();
+    const light = { worldX: 160, worldY: 160, radiusTiles: 5, color: { r: 255, g: 100, b: 50 } };
+    const move = (offset: number, lit: boolean) => map.prepare(terrain, 96 + offset, 96 + offset, 2, 256, 264,
+      { r: 0, g: 0, b: 0 }, lit ? [light] : [], null, 'unified', true);
+    for (let i = 0; i < 32; i++) move(i, true);
+    expect(map.fieldRebuilds).toBe(2);
+    expect(upload.mock.calls[1]![0]).toBe(upload.mock.calls[0]![0]);
+    expect(map.sampleReceiverLight(160, 160, 0).r).toBeGreaterThan(200);
+    move(32, false);
+    const revision = map.receiverRevision;
+    for (let i = 33; i < 80; i++) move(i, false);
+    expect(map.receiverRevision).toBe(revision);
+    expect(map.sampleReceiverLight(160, 160, 0).r).toBe(0);
+    move(48, true);
+    expect(map.sampleReceiverLight(160, 160, 0).r).toBeGreaterThan(200);
+  });
+
   it('keeps planes and face colours separate and drops stale fields on resize/reset', () => {
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ putImageData: vi.fn() }) }) });
     vi.stubGlobal('ImageData', class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} });
