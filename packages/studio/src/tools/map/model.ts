@@ -1,3 +1,4 @@
+import { strFromU8, strToU8, unzlibSync, zlibSync } from 'fflate';
 import { mapEditorAuthoredObjectFootprint } from './selection-footprint.js';
 import { parseVerifiedStudioMapHead } from './verified-live-map.js';
 import { mapEditorJoinedPrefabForEdit, mapEditorObjectPlacementConflict } from './connected-object-footprint.js';
@@ -99,6 +100,23 @@ interface DraftEnvelope {
   readonly baseSemanticHash: string | null;
   readonly dirty: boolean;
   readonly document: string;
+}
+
+// Keep small drafts and existing v1/v2 JSON readable. Large maps need a
+// self-contained snapshot even offline, and pagehide must flush synchronously.
+const compressedDraftPrefix = 'zlib-base64:';
+
+function encodeDraft(envelope: DraftEnvelope): string {
+  const json = JSON.stringify(envelope);
+  if (json.length < 1_000_000) return json;
+  const compressed = zlibSync(strToU8(json), { level: 1 });
+  return compressedDraftPrefix + btoa(strFromU8(compressed, true));
+}
+
+function decodeDraft(source: string): string {
+  if (!source.startsWith(compressedDraftPrefix)) return source;
+  const compressed = strToU8(atob(source.slice(compressedDraftPrefix.length)), true);
+  return strFromU8(unzlibSync(compressed));
 }
 
 interface LegacyDraftEnvelope {
@@ -903,7 +921,7 @@ export class MapEditorModel {
       document: serializeMapDocumentV3ForTransport(this.#document),
     };
     try {
-      this.storage?.setItem(storageKey(this.mapId), JSON.stringify(envelope));
+      this.storage?.setItem(storageKey(this.mapId), encodeDraft(envelope));
       this.#draftStorageWarningShown = false;
     } catch {
       // Storage failure must not abort checkout, validation or the render loop.
@@ -920,7 +938,7 @@ export class MapEditorModel {
     try {
       const source = this.storage?.getItem(storageKey(this.mapId));
       if (source === null || source === undefined) return;
-      const envelope = JSON.parse(source) as Partial<DraftEnvelope | LegacyDraftEnvelope>;
+      const envelope = JSON.parse(decodeDraft(source)) as Partial<DraftEnvelope | LegacyDraftEnvelope>;
       if ((envelope.version !== 1 && envelope.version !== 2)
         || typeof envelope.baseRevision !== 'number' || typeof envelope.document !== 'string') return;
       const document = parseMapDocumentV3(envelope.document);

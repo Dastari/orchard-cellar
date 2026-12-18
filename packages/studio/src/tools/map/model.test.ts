@@ -22,6 +22,7 @@ import {
   type StudioConnectionView,
   type StudioLiveAdapter,
 } from '../../shell/index.js';
+import { createMapDocumentExport } from './document-export.js';
 import { MAP_EDITOR_WORKSPACES, MapEditorModel, type MapDraftStorage } from './model.js';
 
 class MemoryStorage implements MapDraftStorage {
@@ -123,6 +124,46 @@ describe('Studio Map Editor model', () => {
     model.dispose(); restored.dispose();
   });
 
+  it('fits a large checkout in storage and preserves edits offline across a head conflict', () => {
+    const cells = Object.fromEntries(Array.from({ length: 25_000 }, (_, index) =>
+      [`${index % 500},${Math.floor(index / 500)}`, { surface: 'water', biome: 'water' } as const]));
+    const remote = normalizeMapDocumentV3({ ...remoteDocument(15, 'Island'), cells });
+    const quota = 1_000_000;
+    expect(serializeMapDocumentV3ForTransport(remote).length).toBeGreaterThan(quota);
+    const storage = new MemoryStorage();
+    vi.spyOn(storage, 'setItem').mockImplementation((key, value) => {
+      if (value.length > quota) throw new DOMException('Full', 'QuotaExceededError');
+      storage.values.set(key, value);
+    });
+    const head = view({ mapDocument: mapHead(remote), mapRevision: 15 });
+    const { model, notifications } = harness({ view: () => head } as StudioLiveAdapter, storage);
+    model.reconcileLiveHead();
+    expect(storage.values.size).toBe(1);
+    const clean = harness(null, storage).model;
+    expect(clean.baseRevision()).toBe(15);
+    expect(clean.dirty()).toBe(false);
+    expect(mapDocumentV3Hash(clean.document())).toBe(mapDocumentV3Hash(remote));
+    clean.dispose();
+    expect(model.dirty()).toBe(false);
+    model.renameLayer('objects', 'Café objects');
+    const edited = mapDocumentV3Hash(model.document());
+    model.dispose();
+    expect(notifications.items().some(item => item.title === 'Map draft could not be saved')).toBe(false);
+
+    const offline = harness(null, storage).model;
+    expect(offline.baseRevision()).toBe(15);
+    expect(offline.dirty()).toBe(true);
+    expect(mapDocumentV3Hash(offline.document())).toBe(edited);
+    offline.dispose();
+    const newer = remoteDocument(16, 'New head');
+    const live = { view: () => view({ mapDocument: mapHead(newer), mapRevision: 16 }) } as StudioLiveAdapter;
+    const restored = harness(live, storage).model;
+    restored.reconcileLiveHead();
+    expect(restored.conflictRevision()).toBe(16);
+    expect(mapDocumentV3Hash(restored.document())).toBe(edited);
+    restored.dispose();
+  });
+
   it('keeps checkout, editing and undo usable when storage fills without overwriting the saved draft', () => {
     const remote = remoteDocument(6, 'Published town');
     const adapter = { view: () => view({ mapDocument: mapHead(remote) }) } as StudioLiveAdapter;
@@ -133,6 +174,8 @@ describe('Studio Map Editor model', () => {
     vi.spyOn(storage, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError'); });
     expect(() => model.renameLayer('objects', 'Draft objects')).not.toThrow();
     expect(model.dirty()).toBe(true);
+    const exported = createMapDocumentExport(model.document());
+    expect(exported.ok && exported.payload.json).toBe(serializeMapDocumentV3(model.document()));
     expect(storage.getItem('orchard.studio.map-draft.v1.live-island')).toBe(saved);
     expect(() => model.undo()).not.toThrow();
     expect(model.dirty()).toBe(false);
