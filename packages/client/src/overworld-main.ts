@@ -1,3 +1,4 @@
+import { drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
@@ -2475,9 +2476,10 @@ function update(): void {
   const direction = defending || snapshot.rogueRun?.phase === 'reward' ? 'idle' : directionFromKeys();
   const mount = localMount(snapshot);
   const mounted = mount !== null;
-  const legacyMovementCollision = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? boatCollision : worldCollision;
+  const walking = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
+  const legacyMovementCollision = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? boatCollision : walking;
   const movementCollision = runtimeActorCollision(snapshot.content.registry, legacyMovementCollision,
-    { kind: 'player', mount, effects: [...snapshot.effects] }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(worldCollision, boatCollision));
+    { kind: 'player', mount, effects: [...snapshot.effects] }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(walking, boatCollision));
   const sprintRequested = direction !== 'idle'
     && !mounted
     && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
@@ -2517,9 +2519,9 @@ function update(): void {
       ? movePlayerAtSpeed(predicted, direction === 'idle' ? null : direction, movementCollision, 2)
       : movementSpeedPermille !== 1_000
         ? movePlayerAtSpeedPermille(
-          predicted, direction === 'idle' ? null : direction, worldCollision, movementSpeedPermille,
+          predicted, direction === 'idle' ? null : direction, walking, movementSpeedPermille,
         )
-        : movePlayer(predicted, direction === 'idle' ? null : direction, worldCollision);
+        : movePlayer(predicted, direction === 'idle' ? null : direction, walking);
     network.recordPredictedStep(
       direction,
       predicted,
@@ -5013,6 +5015,15 @@ function renderFrame(alpha = 1): void {
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
+  const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightView(network.willowCart) : null;
+  if (freight) {
+    const [x,y] = freight.frame.cart;
+    if (Math.abs(x-localX)<viewportWidth+96 && Math.abs(y-localY)<viewportHeight+96) {
+      nameplates.push({x, y: y-14, name: freight.name});
+      worldDepthItems.push({footY:y+12, tie:'willow-cart', elevationLayer:0, depthPhase:'entity',
+        draw:()=>drawFreight(context,freight,cameraX,cameraY,scale)});
+    }
+  }
   for(const attack of snapshot.enemyAttacks??[]) {
     if(attack.spaceId!==activeSpaceDefinition.spaceId)continue;
     worldDepthItems.push({
@@ -6680,6 +6691,13 @@ window.addEventListener('keydown', (event) => {
     }
     if (retainedUi.key(event, 'hud-zoneMinimap') || retainedUi.key(event, 'hud-hotbarVitals') || retainedUi.key(event, 'hud-targetEffects')) {
       syncRetainedText(); event.preventDefault(); return;
+    }
+    if (event.code === 'KeyJ' && event.shiftKey && !event.repeat && !chatOverlay.isOpen && !overworldUi.openWindow
+      && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && freightView(network.willowCart)?.idle
+      && predicted && Math.hypot(predicted.position.x/TILE_SIZE_FIXED-109.5,predicted.position.y/TILE_SIZE_FIXED-445.5)<=2) {
+      event.preventDefault();
+      showResult(network.donateWillowApples(), '2 APPLES DONATED - STEP CLEAR OF CART');
+      return;
     }
     if (event.code === 'Tab') {
       setOnlinePlayersVisible(true, true);
