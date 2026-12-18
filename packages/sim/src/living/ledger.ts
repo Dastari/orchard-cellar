@@ -1,4 +1,5 @@
-// Offline carriage only. Each bin holds one commodity. The issuer retains title
+import { snapshot } from './snapshot.js';
+// Consigned carriage only. Each bin holds one commodity. The issuer retains title
 // throughout transit. IDs (including demand and request IDs) are local to a town.
 interface Bin {
   id: string;
@@ -92,7 +93,7 @@ export function createDeliveryLedger(town: string, bins: Bin[], accounts: Accoun
     amount(account.bronze);
     amount(account.carryLimit);
   }
-  return structuredClone({ town, bins, accounts, tick: 0, jobs: [], requests: [] });
+  return snapshot({ town, bins, accounts, tick: 0, jobs: [], requests: [] });
 }
 
 // Derive holds from live jobs so cancellation cannot leave detached reservations.
@@ -235,7 +236,7 @@ export function applyDelivery(input: DeliveryLedger, tick: number, command: Deli
     check(prior.digest === digest, 'request ID reused');
     return { state: input, receipt: prior.receipt };
   }
-  const state = structuredClone(input);
+  const state = snapshot(input);
   state.tick = amount(tick, input.tick);
   for (const job of state.jobs) {
     if (job.expires === null || job.expires > tick) continue;

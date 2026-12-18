@@ -1,6 +1,7 @@
+import { snapshot } from './snapshot.js';
 import { processTopologyForObject, settleProcess } from '../behaviour/handlers/processors.js';
 import { runtimeObjectProcessor } from '../content/processor-authority.js';
-import type { ContentRegistry } from '../content/registry.js';
+import { contentDefinitionsHash, type ContentRegistry } from '../content/registry.js';
 import { runtimeCropDefinition } from '../content/runtime.js';
 import { cropGrowthAt } from '../crops.js';
 import type { ItemStack } from '../item-containers.js';
@@ -44,6 +45,7 @@ export interface ProductionReceipt {
 }
 export interface ProductionState {
   contentHash: string;
+  productionHash?: string;
   policy: ProductionOptions;
   ledger: DeliveryLedger;
   plots: Plot[];
@@ -67,7 +69,7 @@ export function productionStock(state: ProductionState) {
   return {
     town, tick, bins: bins.map(({ id: bin, item, units, capacity }) => ({ town, tick, bin, item, units, capacity })),
     deliveries: jobs.flatMap(j => j.receipt ? [{ ...j.receipt, resident: j.receipt.worker, bin: j.destination }] : []),
-    receipts: state.history.map(h => structuredClone(h.receipt)),
+    receipts: state.history.map(h => snapshot(h.receipt)),
   };
 }
 
@@ -97,7 +99,7 @@ function replenish(state: ProductionState, request: string) {
   }
 }
 
-/** Compile the offline lane once. Only the JSON state crosses a save boundary. */
+/** Compile the farm rules once. Only the JSON state crosses a save boundary. */
 export function farmProduction(registry: ContentRegistry) {
   const trace = traceSupply(supplyGraph(registry), meal);
   const recipe = trace.methods.find(m => m.id === 'recipe:pantry_lunch');
@@ -111,6 +113,17 @@ export function farmProduction(registry: ContentRegistry) {
     && process.outputs.length === 1 && trace.methods.some(m => m.id === process.id), 'missing preserving barrel');
   const { minimumBatch, maximumBatch, ticksPerUnit } = barrel.processor;
   check(minimumBatch && maximumBatch && ticksPerUnit === process.ticksPerUnit, 'invalid barrel policy');
+  // Keep the dependency set aligned with the bins and methods compiled above.
+  // A new ship or story should not strand an already planted crop.
+  const productionHash = contentDefinitionsHash([
+    barrel.object,
+    ...trace.items.map(item => registry.items.get(item.id)!),
+    ...trace.methods.map(method => {
+      const definition = registry.definitions.get(method.id);
+      check(definition, 'missing production method');
+      return definition;
+    }),
+  ]);
 
   function create(policy: ProductionOptions): ProductionState {
     const { town, owner, employees, bronze, capacity, threshold, target, wage } = policy;
@@ -128,20 +141,25 @@ export function farmProduction(registry: ContentRegistry) {
       { id: 'inn:budget', bronze, carryLimit: 0 },
       ...[owner, ...employees].map(id => ({ id, bronze: 0, carryLimit: capacity })),
     ]);
-    return { contentHash: registry.contentHash, policy: structuredClone(policy), ledger,
+    return { contentHash: registry.contentHash, productionHash, policy: snapshot(policy), ledger,
       plots: [], barrel: null, history: [], shortage: null };
   }
 
   const apply = (input: ProductionState, tick: number, command: ProductionCommand): ProductionState => {
     const { town, request, kind } = command;
-    check(town === input.ledger.town && request.trim() && input.contentHash === registry.contentHash, 'invalid context');
+    // Older saves must first be loaded against their original registry.
+    const compatible = input.productionHash === undefined
+      ? input.contentHash === registry.contentHash : input.productionHash === productionHash;
+    check(town === input.ledger.town && request.trim() && compatible, 'invalid context');
     const digest = JSON.stringify(command, Object.keys(command).sort());
     const prior = input.history.find(h => h.request === request);
     if (prior) {
       check(prior.digest === digest, 'request ID reused');
       return input;
     }
-    const state = structuredClone(input);
+    const state = snapshot(input);
+    state.contentHash = registry.contentHash;
+    state.productionHash = productionHash;
     const { owner, employees, knowledge } = state.policy;
     const resident = 'resident' in command ? command.resident : 'worker' in command ? command.worker : owner;
     check(resident === owner || employees.includes(resident), 'unknown resident');
@@ -196,7 +214,7 @@ export function farmProduction(registry: ContentRegistry) {
       move('item:' + output.itemKind, output.quantity);
       state.barrel = null;
     } else if (kind === 'cook') {
-      check(!recipe.knowledge || (Object.hasOwn(knowledge, resident)
+      check(!recipe.knowledge || (Object.prototype.hasOwnProperty.call(knowledge, resident)
         && knowledge[resident]?.includes(recipe.id.slice(7))), 'recipe not learned');
       for (const q of recipe.inputs) move(q.item, -q.count);
       move(source, recipe.outputs[0]!.count);

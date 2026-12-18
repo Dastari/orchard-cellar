@@ -1,3 +1,4 @@
+import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -2170,6 +2171,7 @@ const player_quest = table(
 
 /** One private CAS receipt per player bounds storage and prevents replay across
  * order types. The transaction retains only the latest successful delivery. */
+const inn_supply = table({name:'inn_supply'}, { town:t.string().primaryKey(), snapshot:t.string() });
 const player_village_order_receipt=table({name:'player_village_order_receipt'},{
   identity:t.identity().primaryKey(),revision:t.u64(),lastOrderId:t.string(),completedTick:t.u64(),
 });
@@ -3210,6 +3212,7 @@ const spacetimedb = schema({
   cellar_dig_progress,
   player_quest,
   player_quest_baseline,
+  inn_supply,
   player_village_order_receipt,
   player_village_order_progress,
   player_skill_track,
@@ -21364,6 +21367,50 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', saleTotal, authorityTick);
 }
+
+const innTown = 'willowharbour';
+export const ownInnBoard = spacetimedb.view({ name:'own_inn_board', public:true },
+  t.array(t.row('InnBoard', { revision:t.f64(), notice:t.string() })), ctx => {
+    const row = ctx.db.inn_supply.town.find(innTown);
+    if (!row) return [{ revision:0, notice:'Check the board for today’s orders.' }];
+    const state: InnState = JSON.parse(row.snapshot);
+    return [{ revision:state.revision, notice:innBoard(state,ctx.sender.toHexString()) }];
+  });
+
+export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}, (ctx,{action,revision}) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requirePersistentInventoryAvailable(ctx,ctx.sender);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick;
+  if (!position || !wallet || tick === undefined || advancePlayerStats(ctx,ctx.sender,tick).healthCenti <= 0
+    || mountedNpcFor(ctx,ctx.sender) || handsOccupiedFor(ctx,ctx.sender)) throw new SenderError('player_unavailable');
+  const registry = contentRegistry(ctx);
+  const row = ctx.db.inn_supply.town.find(innTown);
+  const state: InnState = row ? JSON.parse(row.snapshot) : openInn(registry);
+  const actor = ctx.sender.toHexString();
+  let changed = false;
+  try {
+    const result = runInn(registry,state,revision,action,{
+      tick:Number(tick),actor,at:innAttendance(registry,position),
+      learned:ctx.db.player_known_recipe.id.find(actor+':pantry_lunch') !== null,
+      debit:(item,count)=>{ removePlayerCarriedItem(ctx,item,count); changed=true; },
+    });
+    if (result.state === state) return;
+    if (changed) refreshSenderQuestsFromInventory(ctx);
+    if (result.pay) {
+      const wage = BigInt(result.pay);
+      if (wallet.balanceBronze+wage > 0xffff_ffff_ffff_ffffn) throw new SenderError('wallet_full');
+      ctx.db.player_wallet.identity.update({...wallet,balanceBronze:wallet.balanceBronze+wage});
+      recordPlayerStatistic(ctx,ctx.sender,'bronze_earned',wage,tick);
+    }
+    const next = {town:innTown,snapshot:JSON.stringify(result.state)};
+    if (row) ctx.db.inn_supply.town.update(next);
+    else ctx.db.inn_supply.insert(next);
+  } catch (error) {
+    throw new SenderError(error instanceof Error ? error.message : 'inn_order_failed');
+  }
+});
 
 /** Admission and every quoted value are re-derived in this reducer; receipt,
  * consumed goods and payment commit together or the whole invocation fails. */

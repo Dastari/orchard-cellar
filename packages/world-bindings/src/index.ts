@@ -130,6 +130,7 @@ import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
 import HeartbeatReducer from "./heartbeat_reducer";
+import InnOrderReducer from "./inn_order_reducer";
 import InstallHearthGatheringSitesReducer from "./install_hearth_gathering_sites_reducer";
 import InteractEntityReducer from "./interact_entity_reducer";
 import InteractHorseReducer from "./interact_horse_reducer";
@@ -282,6 +283,7 @@ import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
 import OwnHomesteadMembersRow from "./own_homestead_members_table";
 import OwnHomesteadUpgradesRow from "./own_homestead_upgrades_table";
+import OwnInnBoardRow from "./own_inn_board_table";
 import OwnInventoryCursorRow from "./own_inventory_cursor_table";
 import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
 import OwnInventorySlotsRow from "./own_inventory_slots_table";
@@ -1152,6 +1154,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnHomesteadUpgradesRow),
+  ownInnBoard: __table({
+    name: 'own_inn_board',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnInnBoardRow),
   ownInventoryCursor: __table({
     name: 'own_inventory_cursor',
     indexes: [
@@ -1532,6 +1541,7 @@ const reducersSchema = __reducers(
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
   __reducerSchema("heartbeat", HeartbeatReducer),
+  __reducerSchema("inn_order", InnOrderReducer),
   __reducerSchema("install_hearth_gathering_sites", InstallHearthGatheringSitesReducer),
   __reducerSchema("interact_entity", InteractEntityReducer),
   __reducerSchema("interact_horse", InteractHorseReducer),

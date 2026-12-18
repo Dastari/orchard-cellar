@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
+import { buildContentRegistry } from '../content/registry.js';
 import { advanceVillageOrderProgress, EMPTY_VILLAGE_ORDER_PROGRESS, villageOrderRewards } from '../village-order-milestones.js';
 import { farmProduction, productionStock, type ProductionOptions, type ProductionState } from './production.js';
 
@@ -43,6 +44,32 @@ function pickup(carrier = worker) {
 }
 
 describe('farm to inn', () => {
+  it('resumes after unrelated content updates but keeps active batches pinned to their production rules', () => {
+    function edit(id: string, patch: Record<string, unknown>) {
+      const next = buildContentRegistry([...registry.definitions.values()].map(def => ({
+        id: def.id, kind: def.kind, json: def.id === id ? { ...def, ...patch } : def,
+      })));
+      expect(next.report.valid).toBe(true);
+      expect(next.registry.contentHash).not.toBe(registry.contentHash);
+      return farmProduction(next.registry);
+    }
+    const saved: ProductionState = JSON.parse(JSON.stringify(plant()));
+    const command = { ...player, request: 'resume', kind: 'harvest', crop: 'potato' } as const;
+    const unrelated = edit('item:raw_fish', { displayName: 'Fresh fish' });
+    const legacy = { ...saved };
+    delete legacy.productionHash;
+    expect(() => unrelated.apply(legacy, 18000, command)).toThrow('invalid context');
+    const upgraded = apply(legacy, 18000, command);
+    expect(upgraded.productionHash).toBe(saved.productionHash);
+    expect(unrelated.apply(upgraded, 18001, command)).toBe(upgraded);
+    const harvested = unrelated.apply(saved, 18000, command);
+    expect(units(harvested, 'item:potato')).toBe(3);
+    expect(unrelated.apply(harvested, 18001, command)).toBe(harvested);
+    const changed = edit('crop:potato', { harvestQuantity: 4 });
+    expect(() => changed.apply(saved, 18000, command)).toThrow('invalid context');
+    expect(units(saved, 'item:potato')).toBe(0);
+  });
+
   it('requires real seed sources, growth, a full minimum barrel batch and learned recipe', () => {
     for (const crop of ['carrot', 'potato']) {
       expect(trace.items.find(i => i.id === 'item:' + crop + '_seeds')?.sources.some(s => s.kind === 'shop')).toBe(true);

@@ -68,7 +68,7 @@ function validate(plan: readonly WorkplaceShift[]) {
       || !validTick(s.start) || !validTick(s.end) || s.end <= s.start
       || s.end - s.start > AUTHORITY_TICKS_PER_DAY) throw new Error('Invalid workplace shift');
     if (w && (!w.runtimeId || !validTick(w.depart) || w.depart >= s.end
-      || w.path.length < 2 || !w.path.every(validPosition) || !same(w.path.at(-1)!, s.station))) {
+      || w.path.length < 2 || !w.path.every(validPosition) || !same(w.path[w.path.length - 1]!, s.station))) {
       throw new Error('Invalid commute');
     }
     for (const other of plan.slice(0, i)) {
