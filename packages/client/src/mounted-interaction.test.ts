@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { worldActionPrompt } from './world-action-prompt.js';
 import { expect, it } from 'vitest';
 import { bootstrapContentRegistry, runtimeNpcMount, isMountWithinReach, TILE_SIZE_FIXED } from '@orchard/sim';
 import { selectedCellarToolAction, selectedFarmToolAction, swingKeyIntent } from './selected-item-use.js';
@@ -22,6 +23,29 @@ it.each(['horse', 'boat'])('makes E dismount a ridden %s before selecting the ho
   }]);
 });
 
+
+it.each(['boat', 'orchard_sloop'])('offers E to board a freshly placed %s even with another launch selected', kind => {
+  const source = ts.createSourceFile('overworld-main.ts', readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
+  const declarations = source.statements.filter(node => ts.isFunctionDeclaration(node)
+    && (node.name?.text === 'targetBoat' || node.name?.text === 'interactionPrompt'));
+  const code = ts.transpileModule(declarations.map(node => node.getText(source)).join('\n') + '\nreturn { targetBoat, interactionPrompt };', {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const noSelection = () => null;
+  const { targetBoat, interactionPrompt } = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach',
+    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', code)(
+    { position: { x: 0, y: 0 } }, noSelection, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection,
+  );
+  const npc = { id: 100n, kind, x: 3 * TILE_SIZE_FIXED, y: 0, health: 3 };
+  const snapshot = { content: { registry: bootstrapContentRegistry() }, npcs: [npc] };
+  expect(targetBoat(snapshot)).toBe(npc);
+  const prompt = interactionPrompt({ kind: 'boat', npc }, snapshot);
+  expect(worldActionPrompt(prompt, '[F] LAUNCH BOAT')).toBe('[E] BOARD BOAT  [F] LAUNCH BOAT');
+  expect(targetBoat({ ...snapshot, npcs: [{ ...npc, rider: {} }] })).toBeNull();
+  expect(targetBoat({ ...snapshot, npcs: [{ ...npc, health: 0 }] })).toBeNull();
+  npc.x++;
+  expect(targetBoat(snapshot)).toBeNull();
+});
 
 it('does not offer E for a horse twenty tiles away, but offers it within two tiles', () => {
   const source = ts.createSourceFile('overworld-main.ts', readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);

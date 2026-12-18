@@ -1,3 +1,7 @@
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { runtimeNpcMount } from './content/npc-runtime.js';
+import { isMountWithinReach } from './npc.js';
+import { tileTargetInReach } from './tile-targeting.js';
 import { movePlayerAtSpeed } from './movement.js';
 import { describe, expect, it } from 'vitest';
 import { mountedSpeed, sloopClear, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
@@ -66,4 +70,15 @@ it('launches off the pier, clears the swept bow on each substep and can reboard 
   expect(vesselCollision(water, 'boat')).toBe(water);
   expect(mountedSpeed('boat')).toBe(2);
   expect(mountedSpeed(kind)).toBe(3);
+});
+
+it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at maximum placement reach', kind => {
+  const registry = bootstrapContentRegistry();
+  const tile = { tileX: 222, tileY: 401 };
+  const centre = { x: (tile.tileX + 0.5) * TILE_SIZE_FIXED, y: (tile.tileY + 0.5) * TILE_SIZE_FIXED };
+  const mount = runtimeNpcMount(registry, { id: 100n, kind })!;
+  const shore = { x: centre.x - 3 * TILE_SIZE_FIXED, y: centre.y };
+  expect(tileTargetInReach(shore.x, shore.y, tile)).toBe(true);
+  expect(isMountWithinReach(shore, centre, mount)).toBe(true);
+  expect(isMountWithinReach({ ...shore, x: shore.x - 1 }, centre, mount)).toBe(false);
 });

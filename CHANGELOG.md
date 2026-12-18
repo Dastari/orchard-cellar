@@ -16,6 +16,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - Keep the ash staff and wand in the same hand as Firebolt leaves the caster (BUG-103).
 
+### Wooden Boat boarding (Assets 0.30.1)
+
+- Board a Wooden Boat from the same three-tile range used to launch it (BUG-104).
+
 ### Dynamic lighting
 
 - Index map emitters and animated shadow sources, reuse moving camera buffers and project light once per ground plane to reduce stationary and moving frame spikes (BUG-105).

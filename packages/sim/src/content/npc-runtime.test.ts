@@ -9,6 +9,7 @@ import type { NpcContentDefinition } from './npc-definition.js';
 import { resolveCreatureStats } from '../creatures.js';
 import { HORSE_DISMOUNT_DISTANCE_FIXED, HORSE_MOUNT_REACH_FIXED, HORSE_WANDER_RADIUS_FIXED, HORSE_WANDER_SPEED_FIXED, findHorseDismountPosition } from '../npc.js';
 import { TILE_SIZE_FIXED } from '../state.js';
+import { TILE_INTERACTION_REACH_FIXED } from '../tile-targeting.js';
 import { BOAT_MAX_HEALTH } from '../boats.js';
 import { cellFlags } from '../cell-flags.js';
 
@@ -17,7 +18,7 @@ const registry = bootstrapContentRegistry();
 describe('authored NPC runtime identity and mount capability', () => {
   it('preserves legacy mount health and skill requirements in authored metadata', () => {
     expect(registry.npcs.get('npc:boat')?.health).toBe(BOAT_MAX_HEALTH);
-    expect(runtimeNpcMount(registry, { kind: 'boat' })).toEqual({ adapter: 'boat', reachFixed: HORSE_MOUNT_REACH_FIXED,
+    expect(runtimeNpcMount(registry, { kind: 'boat' })).toEqual({ adapter: 'boat', reachFixed: TILE_INTERACTION_REACH_FIXED,
       traversalAbilities: ['boat'], replacesAbilities: ['walk', 'boat', 'swim', 'fly', 'water_walk'] });
     expect(registry.npcs.get('npc:horse')?.health).toBe(resolveCreatureStats('horse').maxHealthCenti / 100);
     expect(runtimeNpcMount(registry, { kind: 'horse' })).toMatchObject({

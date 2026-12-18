@@ -31,7 +31,7 @@
         "fly",
         "water_walk"
       ],
-      "reachFixed": 512
+      "reachFixed": 768
     },
     "questGiver": [],
     "health": 3,
