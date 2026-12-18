@@ -4,6 +4,7 @@ import { bootstrapContentDefinitions, type ItemContentDefinition } from '@orchar
 
 interface Owners {
   readonly dataGraph: { readonly itemIds: readonly string[] };
+  readonly spellTransactions: { readonly itemIds: readonly string[] };
   readonly furnitureTransactions: { readonly itemIds: readonly string[] };
 }
 interface Handler { readonly itemId: string; readonly triggers: readonly string[] }
@@ -46,6 +47,7 @@ export function buildActionBaseline(sources: ActionBaselineSources): readonly Ac
   for (const id of new Set(sources.handlers.map(handler => handler.itemId))) assign(id, 'callback');
   for (const id of sources.owners.dataGraph.itemIds) assign(id, 'data graph');
   for (const id of sources.owners.furnitureTransactions.itemIds) assign(id, 'furniture transaction');
+  for (const id of sources.owners.spellTransactions.itemIds) assign(id, 'spell transaction');
   for (const group of sources.inertGroups) for (const id of group.itemIds) assign(id, `inert: ${group.classification}`);
   return live.sort((a, b) => a.id.localeCompare(b.id, 'en')).map(item => {
     const owner = ownership.get(item.id);

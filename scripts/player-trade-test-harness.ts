@@ -138,7 +138,7 @@ export function tradeHarness() {
   const noop = () => {};
   const dependencies = { ...sim, ...auth, ...cells, SenderError: Error, contentRegistry: () => registry,
     updateEquippedForIdentity: noop, refreshPlayerQuests: noop, recordPlayerStatistic: noop,
-    deleteSessionChatNoticesForConnection: noop, clearBowCharge: noop, cancelFishingCastFor: noop,
+    deleteSessionChatNoticesForConnection: noop, interruptMagic: noop, clearBowCharge: noop, cancelFishingCastFor: noop,
   };
   const api = new Function(...Object.keys(dependencies), program)(...Object.values(dependencies)) as Api;
   const alice = Identity.fromString('a'.repeat(64)), bob = Identity.fromString('b'.repeat(64)), outsider = Identity.fromString('c'.repeat(64));

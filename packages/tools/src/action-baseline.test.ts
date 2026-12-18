@@ -12,7 +12,7 @@ const items = bootstrapContentDefinitions().filter((item): item is ItemContentDe
 const item = items.find(item => item.id === 'item:hoe')!;
 function fixture(): ActionBaselineSources {
   return { items: [item], handlers: [{ itemId: item.id, triggers: ['place', 'useWith'] }],
-    owners: { dataGraph: { itemIds: [] }, furnitureTransactions: { itemIds: [] } }, inertGroups: [] };
+    owners: { spellTransactions: { itemIds: [] }, dataGraph: { itemIds: [] }, furnitureTransactions: { itemIds: [] } }, inertGroups: [] };
 }
 
 describe('reviewed action inventory', () => {
@@ -26,6 +26,13 @@ describe('reviewed action inventory', () => {
     expect(() => buildActionBaseline({ ...source, items: [] })).toThrow('Stale');
     expect(() => buildActionBaseline({ ...source, items: [item, item] })).toThrow('Duplicate');
     expect(() => buildActionBaseline({ ...source, handlers: [{ itemId: item.id, triggers: [] }] })).toThrow('Missing action trigger');
+  });
+  it('tracks spell transactions separately from lifecycle handlers', () => {
+    const source = fixture();
+    const owners = { ...source.owners, spellTransactions: { itemIds: [item.id] } };
+    expect(buildActionBaseline({ ...source, owners, handlers: [] })[0])
+      .toMatchObject({ owner: 'spell transaction', triggers: [] });
+    expect(() => buildActionBaseline({ ...source, owners })).toThrow('Conflicting');
   });
   it('keeps distinct named triggers on the same item and stabilizes input order', () => {
     const source = fixture();

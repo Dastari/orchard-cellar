@@ -133,7 +133,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:dcca70c777c64dc2e8e33c740541ba1c6af0231befbc39d2e47bfc895906f383",
+   "blocked": "sha256:727c9874e67b3bd8900f39cc5ce602350871f73cd18d211096d21ab79b232164",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -154,7 +154,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:dcca70c777c64dc2e8e33c740541ba1c6af0231befbc39d2e47bfc895906f383",
+   "blocked": "sha256:727c9874e67b3bd8900f39cc5ce602350871f73cd18d211096d21ab79b232164",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -175,7 +175,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:56bdbc2064d1d11983e74ed28ecf2629a0666730b226d5f61bdc6e2b4e824e20",
+   "blocked": "sha256:6720abb1c333a6b5d9887dea94c119191fe88f66a4bdf1a1ad15441389a38f05",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -196,7 +196,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:56bdbc2064d1d11983e74ed28ecf2629a0666730b226d5f61bdc6e2b4e824e20",
+   "blocked": "sha256:6720abb1c333a6b5d9887dea94c119191fe88f66a4bdf1a1ad15441389a38f05",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -301,7 +301,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:584e7e330b465d4da287105591360e0852dd7a002cbb2e6f505841f089f4787b",
+   "blocked": "sha256:d882199cf7be3c68f5f505ae64bb374386d8c194435ccc9f63b88f97cc8e08dc",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -322,7 +322,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:584e7e330b465d4da287105591360e0852dd7a002cbb2e6f505841f089f4787b",
+   "blocked": "sha256:d882199cf7be3c68f5f505ae64bb374386d8c194435ccc9f63b88f97cc8e08dc",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -385,7 +385,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:56bdbc2064d1d11983e74ed28ecf2629a0666730b226d5f61bdc6e2b4e824e20",
+   "blocked": "sha256:0ae02c99fb798e95e37d29eb34d0c180ff051f78df28195ec41568c852931a8f",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -406,7 +406,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:56bdbc2064d1d11983e74ed28ecf2629a0666730b226d5f61bdc6e2b4e824e20",
+   "blocked": "sha256:0ae02c99fb798e95e37d29eb34d0c180ff051f78df28195ec41568c852931a8f",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -427,7 +427,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:87c55bd2b13601f5ebb5ea104774dd70d1837f3a74168b2ebdabe42bb598a554",
+   "blocked": "sha256:a7fc00c169ad550b3c0d7a397fcdf328aede471ea8c0688d11fa0cf84886f32e",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -448,7 +448,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:87c55bd2b13601f5ebb5ea104774dd70d1837f3a74168b2ebdabe42bb598a554",
+   "blocked": "sha256:a7fc00c169ad550b3c0d7a397fcdf328aede471ea8c0688d11fa0cf84886f32e",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -511,7 +511,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:7d85245407abba33632e1a019cee1ce8edf703e2a23b829f90ed000f2fff65fc",
+   "blocked": "sha256:6047572f0fb378cb6ebe766a11e6f407f5fd264f99dc6c518652d2405bb71b5d",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
@@ -532,7 +532,7 @@
   "terrain": {
    "baseDatum": 0,
    "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
-   "blocked": "sha256:7d85245407abba33632e1a019cee1ce8edf703e2a23b829f90ed000f2fff65fc",
+   "blocked": "sha256:6047572f0fb378cb6ebe766a11e6f407f5fd264f99dc6c518652d2405bb71b5d",
    "defaultCliffFamily": "stone_1",
    "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
    "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
