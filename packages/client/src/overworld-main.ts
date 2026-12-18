@@ -1,6 +1,7 @@
 import { installInnOrders } from './inn-orders.js';
 import { drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, npcLook, playerLook } from './gameplay-residents.js';
+import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
@@ -347,6 +348,23 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+const magicBar = spellBar(spell => {
+  if (touchControlsBlocked() || !predicted || !latestSnapshot.clock) return;
+  const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
+  const y = latestCameraY + (worldPointer?.y ?? 0) / latestRenderedZoom;
+  const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
+  const enemy = target?.kind === 'npc' ? latestSnapshot.npcs.get(target.id) : undefined;
+  if (spell === 'fire' && !enemy) return setToast('Aim at an enemy', 'failure');
+  if (spell === 'rain' && !worldPointer) return setToast('Aim at dry crops', 'failure');
+  const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
+    predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
+  void network.castSpell({spell, observed: latestSnapshot.clock.authorityTick, target: enemy?.id ?? 0n,
+    x: spell === 'fire' && enemy ? enemy.x : Math.round(x * FIXED_UNITS_PER_PIXEL),
+    y: spell === 'fire' && enemy ? enemy.y : Math.round((y + depth) * FIXED_UNITS_PER_PIXEL),
+  }).then(() => {
+    if (spell === 'learn') setToast('Learned Firebolt, Summon Rain and Wisp Light', 'success');
+  }).catch(error => setToast(error instanceof Error ? error.message : 'Cast failed', 'failure'));
+});
 /** Topside terrain source: the legacy whole map, or the chunk window in chunk mode `on` (S4c). */
 const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pin: (bounds) => network.setChunkPin(bounds),
   authorityGate: () => network.chunkAuthorityGate(), failedChunks: () => network.chunkFailedKeys,
@@ -4752,6 +4770,7 @@ function renderFrame(alpha = 1): void {
   const renderStarted = performance.now();
   let renderItems = 0;
   const snapshot = latestSnapshot;
+  magicBar.update(selectedItem(snapshot), touchControlsBlocked());
   const previousQuality = lightingQuality.effective;
   atlasPresentation.prepare(lightingQuality, lightingModel, lightingFailure);
   const frameLightingModel = atlasPresentation.model;
@@ -5057,6 +5076,12 @@ function renderFrame(alpha = 1): void {
         :drawWardenCrest(context,x,y-projectionAt(x,y),profile.wardenPhase,profile.phaseCueUntilTick,renderAuthorityTick,cameraX,cameraY,scale)});
   }
   latestTargetableEntities = targetableEntities;
+  // Lighting needs the caster's projected position before the depth pass.
+  // The compositor only fills in grip and tip coordinates while drawing players.
+  const casts = [...network.magicCasts()];
+  for (const light of wispLights(casts, activeSpaceDefinition.spaceId, renderAuthorityTick, renderedPlayerAnchors)) pointLights.push({
+    worldX: light.x, worldY: light.y, radiusTiles: 3.4, color: {r: 160, g: 255, b: 215}, profile: 'steady',
+  });
   latestLightCount = pointLights.length;
   renderMetrics.recordStage('painterBuild', performance.now() - painterBuildStartedAt);
   if (!lightingEffectsDisabled) {
@@ -5174,6 +5199,8 @@ function renderFrame(alpha = 1): void {
     lightmap.composite(context, cameraX, cameraY, scale);
     renderMetrics.recordStage('lightingComposite', lightmap.compositeMs);
   }
+  const magic = magicScene(casts, activeSpaceDefinition.spaceId, renderAuthorityTick, renderedPlayerAnchors, projectionAt);
+  drawMagic(context, magic, renderAuthorityTick, cameraX, cameraY, scale);
   // Selection markers, tile reticles, aim guides and debug overlays are interface:
   // drawn after the lighting pass so night and shade never dim them. The unified
   // model lights each receiver as it draws, so it reaches the same result.
@@ -6663,6 +6690,7 @@ window.addEventListener('keydown', (event) => {
 }, { capture: true });
 window.addEventListener('keydown', (event) => {
   if (event.target === retainedText.input) return;
+  if (!touchControlsBlocked() && magicBar.key(event)) { event.preventDefault(); return; }
   void audio.unlock().catch(() => undefined);
   if (!interfaceHidden) {
     if (retainedUi.key(event, 'update-ready') || retainedUi.key(event, 'delve-rewards') || retainedUi.key(event, 'delve-confirmation')) {
@@ -7443,6 +7471,7 @@ canvas.addEventListener('pointerdown', (event) => {
   if (wasChatOpen) { chatOverlay.blurInput(); event.preventDefault(); return; }
   const worldPointerAvailable = interfaceHidden
     || (overworldUi.openWindow === null && !chatOverlay.isOpen);
+  if (event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && event.button === 0 && worldPointerAvailable) {
     if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY });
     canvas.setPointerCapture(event.pointerId);

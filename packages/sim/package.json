@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./living/ledger": "./src/living/ledger.ts",
     "./living/production": "./src/living/production.ts",
+    "./pixel-magic": "./src/pixel-magic.ts",
     "./living/supper": "./src/living/supper.ts",
     "./living/overnight": "./src/living/overnight.ts",
     "./living/supply": "./src/living/supply.ts",

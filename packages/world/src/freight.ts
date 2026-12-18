@@ -113,6 +113,13 @@ export function moveFreight(
       ...(freightFrame(vehicle).empty ? { item: "", quantity: 0 } : {}),
     });
   }
+  return withFreightCollision(ground, vehicle);
+}
+
+// Residents plan with a different chunk scope from players. Project the same
+// physical rig onto both maps without advancing the job a second time.
+export function withFreightCollision(ground: CollisionMap, vehicle: Freight | null): CollisionMap {
+  if (!vehicle) return ground;
   const body = occupiedFreight(vehicle).map(([tileX, tileY]) =>
     tileTargetBounds({ tileX, tileY }),
   );

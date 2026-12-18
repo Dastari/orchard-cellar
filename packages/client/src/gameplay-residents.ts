@@ -56,7 +56,7 @@ export function npcLook(definition: NpcContentDefinition | null, activity: strin
   if (!definition || definition.ai.kind !== 'stationary') return;
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== (person.professionHead ?? 'npc_cf_bartender_katy')) return;
-  const outfit = activity === 'sleep' ? 'sleep' : activity === 'travel' ? 'travel' : 'work';
+  const outfit = activity === 'sleep' ? 'sleep' : activity === 'travel' || activity === 'walking' ? 'travel' : 'work';
   return { person, dress: { outfit } };
 }
 

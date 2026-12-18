@@ -1,0 +1,239 @@
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
+import { expect, it, vi } from 'vitest';
+import {
+  activeEquipmentSlotAccepts,
+  cropDefinition,
+  TILE_SIZE_FIXED as T,
+  TOPSIDE_SPACE_ID,
+} from '@orchard/sim';
+import { interruptMagic, requestMagic, stepMagic } from './overworld-magic.js';
+import type { MagicServices, WorldReducerContext } from './index.js';
+
+function fixture() {
+  const owner = { isEqual: (other: unknown) => other === owner };
+  const p = {
+    identity: owner,
+    x: T * 2.5,
+    y: T * 2.5,
+    spaceId: TOPSIDE_SPACE_ID,
+    chunkX: 0,
+    chunkY: 0,
+    moving: false,
+    actionStartedTick: 0n,
+  };
+  const stats = { healthCenti: 1000, manaCenti: 5000 };
+  const slot = {
+    itemKind: 'ash_wand',
+    container: 'equipment',
+    index: 3,
+    quantity: 1,
+    durability: 10,
+  };
+  const book = { learned: true, fire: 0n, rain: 0n, wisp: 0n, lastRequest: 0n };
+  const clock = { authorityTick: 10n };
+  const casts = new Map<bigint, ReturnType<WorldReducerContext['db']['magic_cast']['insert']>>();
+  type Cast = NonNullable<ReturnType<WorldReducerContext['db']['magic_cast']['id']['find']>>;
+  const npc = { id: 5n, x: T * 5.5, y: p.y };
+  const soil = { watered: false, wateredAtTick: 0n };
+  const crop = {
+    owner,
+    cropKind: 'beetroot',
+    growthTicks: 0n,
+    growthUpdatedAtTick: 1n,
+  };
+  const collision = { width: 12, height: 12, blocked: new Uint8Array(144) };
+  const identity = (value: object | null = null) => ({
+    identity: {
+      find: () => value,
+      update: (row: object) => Object.assign(value!, row),
+    },
+  });
+  const ctx = {
+    sender: owner,
+    db: {
+      player_position: identity(p),
+      player_stats: identity(stats),
+      player_public: identity({ online: true }),
+      player_survival: identity({ selectedSlot: 33 }),
+      player_combat_state: identity(),
+      player_seat: identity(),
+      bow_charge: identity(),
+      fishing_cast: identity(),
+      spell_book: identity(book),
+      world_clock: { id: { find: () => clock } },
+      world_npc: { id: { find: () => npc } },
+      world_soil: {
+        id: {
+          find: (id: string) => (id === '5,2' ? soil : null),
+          update: (row: object) => Object.assign(soil, row),
+        },
+      },
+      world_crop: {
+        id: {
+          find: (id: string) => (id === '5,2' ? crop : null),
+          update: vi.fn(),
+        },
+      },
+      magic_cast: {
+        insert: (row: Cast) => casts.set(1n, { ...row, id: 1n }),
+        iter: () => casts.values(),
+        by_owner: { filter: () => casts.values() },
+        id: {
+          find: (id: bigint) => casts.get(id),
+          delete: (id: bigint) => casts.delete(id),
+          update: (row: Cast) => casts.set(row.id, row),
+        },
+      },
+    },
+  } as unknown as WorldReducerContext;
+  const damage = vi.fn(() => 1);
+  const services = {
+    selectedInventorySlot: () => slot,
+    equipmentInventorySlot: () => ({ quantity: 0 }),
+    writeInventorySlot: (_ctx: unknown, row: object) => Object.assign(slot, row),
+    wearInventoryTool: () => slot.durability--,
+    tradeForPlayer: () => null,
+    handsOccupiedFor: () => false,
+    mountedNpcFor: () => null,
+    advancePlayerStats: () => stats,
+    combatRecovery: vi.fn(),
+    resolvedStatsForRow: () => ({ attributes: { int: 10 } }),
+    outdoorEnemyDamageAllowed: () => true,
+    damageOutdoorEnemy: damage,
+    collisionForSpace: () => collision,
+    worldSoilId: (_: number, x: number, y: number) => [x, y].join(','),
+    mutableFarmTileAuthorized: () => true,
+    cropAutomaticallyWatered: () => false,
+    cropCalendarOffset: () => 0n,
+    cropGreenhouseProtected: () => false,
+    cropDefinitionForHomestead: () => cropDefinition('beetroot'),
+  } as unknown as MagicServices;
+  return {
+    casts,
+    slot,
+    stats,
+    p,
+    book,
+    npc,
+    damage,
+    soil,
+    crop,
+    collision,
+    disconnect: () => interruptMagic(ctx),
+    send: (spell: string, observed = clock.authorityTick) =>
+      requestMagic(ctx, services, {
+        spell,
+        observed,
+        x: npc.x,
+        y: npc.y,
+        target: npc.id,
+      }),
+    step: (until: number) => {
+      while (clock.authorityTick < BigInt(until)) stepMagic(ctx, services, ++clock.authorityTick);
+    },
+  };
+}
+it('requires a learned spell and a real main-hand focus', () => {
+  for (const kind of ['ash_wand', 'ash_staff']) expect(activeEquipmentSlotAccepts(3, kind)).toBe(true);
+  const f = fixture();
+  f.book.learned = false;
+  expect(() => f.send('fire')).toThrow();
+  f.slot.itemKind = 'aether_primer';
+  f.send('learn');
+  expect(f.book.learned).toBe(true);
+  expect(f.slot.quantity).toBe(0);
+  f.step(11);
+  Object.assign(f.slot, {
+    quantity: 1,
+    itemKind: 'ash_wand',
+    container: 'hotbar',
+  });
+  expect(() => f.send('fire')).toThrow();
+});
+it('charges once, retains cooldown across retries and credits the original caster for hits and burns', () => {
+  const f = fixture();
+  f.send('fire');
+  expect(() => f.send('fire')).toThrow();
+  f.step(16);
+  expect(f.stats.manaCenti).toBe(3800);
+  expect(f.slot.durability).toBe(9);
+  expect(() => f.send('fire', 10n)).toThrow();
+  expect(() => f.send('fire')).toThrow();
+  f.step(52);
+  expect(f.damage).toHaveBeenCalledTimes(4);
+  expect(f.damage.mock.calls[0]).toContain(f.p.identity);
+  expect(f.casts.size).toBe(0);
+});
+it('does not debit on cancellation, movement, damage or focus loss', () => {
+  for (const reason of ['cancel', 'move', 'damage', 'focus']) {
+    const f = fixture();
+    f.send('fire');
+    f.step(12);
+    if (reason === 'cancel') f.send('cancel');
+    if (reason === 'move') f.p.moving = true;
+    if (reason === 'damage') f.stats.healthCenti--;
+    if (reason === 'focus') f.slot.itemKind = 'stick';
+    f.step(20);
+    expect(f.casts.size).toBe(0);
+    expect(f.stats.manaCenti).toBe(5000);
+  }
+});
+it('allows an untrained scroll exactly once at release, follows across chunks and expires', () => {
+  const f = fixture();
+  f.book.learned = false;
+  Object.assign(f.slot, { itemKind: 'wisp_scroll', container: 'hotbar' });
+  f.send('wisp');
+  f.step(15);
+  expect(f.slot.quantity).toBe(1);
+  f.step(16);
+  expect(f.slot.quantity).toBe(0);
+  f.p.chunkX = 1;
+  f.step(17);
+  expect(f.casts.get(1n)?.chunkX).toBe(1);
+  f.step(216);
+  expect(f.casts.size).toBe(0);
+});
+it('rechecks LOS and ownership and only waters confirmed dry cells', () => {
+  const f = fixture();
+  f.collision.blocked[2 * 12 + 4] = 1;
+  expect(() => f.send('rain')).toThrow();
+  f.collision.blocked.fill(0);
+  f.send('rain');
+  f.step(20);
+  expect(f.soil.watered).toBe(true);
+  expect(f.casts.get(1n)?.cells).toBe(16);
+  const g = fixture();
+  g.send('rain');
+  g.step(16);
+  g.crop.owner = { isEqual: () => false };
+  g.step(20);
+  expect(g.soil.watered).toBe(false);
+});
+it('rejects distant targets, insufficient mana and dodged impacts', () => {
+  const f = fixture();
+  f.npc.x += T * 20;
+  expect(() => f.send('fire')).toThrow();
+  f.npc.x -= T * 20;
+  f.send('fire');
+  f.step(16);
+  f.npc.x += T * 2;
+  f.step(50);
+  expect(f.damage).not.toHaveBeenCalled();
+  f.stats.manaCenti = 0;
+  expect(() => f.send('wisp')).toThrow();
+});
+
+it('interrupts only uncommitted charges on disconnect and rejects a replay on reconnect', () => {
+  const f = fixture();
+  f.send('wisp');
+  f.disconnect();
+  expect(f.casts.size).toBe(0);
+  expect(() => f.send('wisp', 10n)).toThrow();
+  f.step(11);
+  f.send('wisp');
+  f.step(17);
+  f.disconnect();
+  expect(f.casts.get(1n)?.release).toBe(17n);
+  expect(f.stats.manaCenti).toBe(4200);
+  expect(() => f.send('wisp')).toThrow();
+});

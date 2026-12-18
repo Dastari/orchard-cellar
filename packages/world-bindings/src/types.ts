@@ -619,6 +619,28 @@ export const LiveMapRevision = __t.object("LiveMapRevision", {
 });
 export type LiveMapRevision = __Infer<typeof LiveMapRevision>;
 
+export const MagicCast = __t.object("MagicCast", {
+  id: __t.u64(),
+  owner: __t.identity(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  spell: __t.string(),
+  focus: __t.string(),
+  x: __t.i32(),
+  y: __t.i32(),
+  aimX: __t.i32(),
+  aimY: __t.i32(),
+  start: __t.u64(),
+  release: __t.u64(),
+  impact: __t.u64(),
+  expires: __t.u64(),
+  target: __t.u64(),
+  power: __t.u32(),
+  cells: __t.u16(),
+});
+export type MagicCast = __Infer<typeof MagicCast>;
+
 export const Membership = __t.object("Membership", {
   identity: __t.identity(),
   role: __t.string(),
@@ -1522,6 +1544,17 @@ export const SpacePortal = __t.object("SpacePortal", {
   toTileY: __t.u16(),
 });
 export type SpacePortal = __Infer<typeof SpacePortal>;
+
+export const SpellBook = __t.object("SpellBook", {
+  identity: __t.identity(),
+  learned: __t.bool(),
+  chargeHealth: __t.u32(),
+  lastRequest: __t.u64(),
+  fire: __t.u64(),
+  rain: __t.u64(),
+  wisp: __t.u64(),
+});
+export type SpellBook = __Infer<typeof SpellBook>;
 
 export const StatsMigration = __t.object("StatsMigration", {
   id: __t.u8(),

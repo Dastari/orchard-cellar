@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 400,
-    "lifecycleRevision": 19,
-    "lifecycleBundleSha256": "50dd4bbaed6264c3754bb7e82a2b3761113a9cd4a8456cc6eeeba5cd46bfc97f",
-    "authoredCallbackCount": 157,
+    "bootstrapItemCount": 405,
+    "lifecycleRevision": 21,
+    "lifecycleBundleSha256": "5a3b98bcbd1cdc1cf3bbe6e39b6fded80c45b427e1b7c6380d42271009e33e84",
+    "authoredCallbackCount": 160,
     "inertItemCount": 141,
     "dataGraphItemCount": 69,
-    "transactionItemCount": 33
+    "transactionItemCount": 35
   },
   "reattestation": {
-    "date": "2026-09-29",
-    "note": "Uncapped Storage step 5 proposal: item:travellers_pack (a 32-slot bag) joins passive_equipment beside item:backpack; equipping stays an inventory operation with no direct action. 141 inert; owners unchanged."
+    "date": "2026-12-18",
+    "note": "The Sloop adds placement. Ash Staff and Ash Wand add anvil repairs. The primer and scroll use the castSpell transaction. The 141 actionless items are unchanged."
   },
   "groups": [
     {

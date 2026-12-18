@@ -74,6 +74,7 @@ it('uses current selections and owner-only equipment without mutating the saved 
 });
 
 it('retains authored identities, wardrobe state and unsupported art', () => {
+  expect(npc('willow_innkeeper', 'walking')?.dress.outfit).toBe('travel');
   expect(npc('willow_innkeeper', 'sleep')?.dress.outfit).toBe('sleep');
   expect(npc('willow_innkeeper', 'travel')?.person).toBe(npc('willow_innkeeper')?.person);
   expect(npc('fisherman_fin')).toBeUndefined();

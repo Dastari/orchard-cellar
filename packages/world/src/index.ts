@@ -1,7 +1,8 @@
 import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
-import { residentStreetRows, tickResidents } from './residents.js';
-import { moveFreight, reserveFreight, vehicleAt } from './freight.js';
+import { residentAttending, residentStreetRows, tickResidents } from './residents.js';
+import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
+import { magic_cast, spell_book, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -3244,6 +3245,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
+  magic_cast, spell_book,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -7262,6 +7264,7 @@ function migrateWorldForOceanExpansion(ctx: WorldReducerContext, installedVersio
   }
   // Projectiles are short-lived and cannot be meaningfully resumed across a
   // module migration; dropping them avoids translating an in-flight trace.
+  ctx.db.magic_cast.clear();
   ctx.db.world_projectile.clear();
   ctx.db.projectile_charge.clear();
   for (const row of ctx.db.world_chest.iter()) {
@@ -14263,6 +14266,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
     advancePlayerStats(ctx, ctx.sender, tick);
     combatRecovery(ctx, ctx.sender, tick, defense.readyTick);
   }
+  interruptMagic(ctx);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);
@@ -21421,6 +21425,15 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
   if (!position || !wallet || tick === undefined || advancePlayerStats(ctx,ctx.sender,tick).healthCenti <= 0
     || mountedNpcFor(ctx,ctx.sender) || handsOccupiedFor(ctx,ctx.sender)) throw new SenderError('player_unavailable');
   const registry = contentRegistry(ctx);
+  // New assignments require a staffed desk. Cargo already in transit can
+  // still be deposited at the kitchen, including during a break or after closing.
+  if (action === 'accept' || action === 'lunch/accept') {
+    const cook = registry.npcs.get('npc:willow_cook');
+    const calendar = ctx.db.world_environment.id.find(0)?.calendarTick ?? tick;
+    if (!cook || !residentAttending(ctx, registry, BigInt(cook.runtimeId), calendar)) {
+      throw new SenderError('Nell is away from the kitchen. Try again during her 14:00–18:00 shift.');
+    }
+  }
   const row = ctx.db.inn_supply.town.find(innTown);
   const state: InnState = row ? JSON.parse(row.snapshot) : openInn(registry);
   const actor = ctx.sender.toHexString();
@@ -26153,6 +26166,7 @@ export const stepWorld = spacetimedb.reducer(
     }
     tickStageTiming(telemetryTimingSample, 'movement', true);
 
+    stepMagic(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
@@ -26423,6 +26437,8 @@ export const stepWorld = spacetimedb.reducer(
         const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry) : undefined;
         const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
         map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+        // Read the post-movement footprint, including when nobody is on the street.
+        if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
         residentMaps.set(space, map);
       }
       return runtimeActorCollision(activeContentRegistry, map, { kind: 'definition', definitionId }, authorityTick);
@@ -26994,5 +27010,22 @@ export const auditChunkAuthority = spacetimedb.procedure(
       snapshotMs,
       instance: { auditCalls: chunkAuthorityAuditCalls, transaction: 'snapshot' },
     }));
+  },
+);
+
+const magicServices = {
+  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
+  tradeForPlayer, handsOccupiedFor, mountedNpcFor, homesteadForSpace, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
+  cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
+  outdoorEnemyDamageAllowed, damageOutdoorEnemy, combatRecovery,
+};
+export type MagicServices = typeof magicServices;
+
+export const castSpell = spacetimedb.reducer(
+  { spell: t.string(), x: t.i32(), y: t.i32(), observed: t.u64(), target: t.u64() },
+  (ctx, args) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    requestMagic(ctx, magicServices, args);
   },
 );

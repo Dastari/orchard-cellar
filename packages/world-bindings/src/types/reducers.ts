@@ -76,6 +76,7 @@ import BackfillLiveMapChunkHistoryReducer from "../backfill_live_map_chunk_histo
 import BuyMerchantCartReducer from "../buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "../buy_merchant_item_reducer";
 import CancelTradeReducer from "../cancel_trade_reducer";
+import CastSpellReducer from "../cast_spell_reducer";
 import ChooseDialogueOptionReducer from "../choose_dialogue_option_reducer";
 import ChooseRogueDoorReducer from "../choose_rogue_door_reducer";
 import ChooseRogueRewardReducer from "../choose_rogue_reward_reducer";
@@ -259,6 +260,7 @@ export type BackfillLiveMapChunkHistoryParams = __Infer<typeof BackfillLiveMapCh
 export type BuyMerchantCartParams = __Infer<typeof BuyMerchantCartReducer>;
 export type BuyMerchantItemParams = __Infer<typeof BuyMerchantItemReducer>;
 export type CancelTradeParams = __Infer<typeof CancelTradeReducer>;
+export type CastSpellParams = __Infer<typeof CastSpellReducer>;
 export type ChooseDialogueOptionParams = __Infer<typeof ChooseDialogueOptionReducer>;
 export type ChooseRogueDoorParams = __Infer<typeof ChooseRogueDoorReducer>;
 export type ChooseRogueRewardParams = __Infer<typeof ChooseRogueRewardReducer>;

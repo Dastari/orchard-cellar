@@ -115,24 +115,24 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(19);
-    expect(items).toHaveLength(400);
-    expect(callbackIds).toHaveLength(157);
+    expect(lifecycleSource.revision).toBe(21);
+    expect(items).toHaveLength(405);
+    expect(callbackIds).toHaveLength(160);
     expect(inertIds).toHaveLength(141);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 400,
+      bootstrapItemCount: 405,
       dataGraphItemCount: 69,
-      transactionItemCount: 33,
-      lifecycleRevision: 19,
+      transactionItemCount: 35,
+      lifecycleRevision: 21,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 157,
+      authoredCallbackCount: 160,
       inertItemCount: 141,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
     expect(inertIds.filter((itemId, index) => inertIds.indexOf(itemId) !== index)).toEqual([]);
     expect(inertIds.filter((itemId) => callbackCounts.has(itemId))).toEqual([]);
-    expect([...callbackIds, ...inertIds, ...actionOwners.dataGraph.itemIds, ...actionOwners.furnitureTransactions.itemIds].sort()).toEqual(catalogIds);
+    expect([...callbackIds, ...inertIds, ...actionOwners.dataGraph.itemIds, ...actionOwners.furnitureTransactions.itemIds, ...actionOwners.spellTransactions.itemIds].sort()).toEqual(catalogIds);
   });
 
   it('requires reviewed capability evidence for every actionless item', () => {
@@ -141,7 +141,7 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = new Set(lifecycleSource.handlers.map(({ itemId }) => itemId));
 
     for (const item of items) {
-      if (callbackIds.has(item.id) || actionOwners.dataGraph.itemIds.includes(item.id) || actionOwners.furnitureTransactions.itemIds.includes(item.id)) continue;
+      if (callbackIds.has(item.id) || actionOwners.dataGraph.itemIds.includes(item.id) || actionOwners.furnitureTransactions.itemIds.includes(item.id) || actionOwners.spellTransactions.itemIds.includes(item.id)) continue;
       const review = inertById.get(item.id);
       expect(review, `missing inert review for ${item.id}`).toBeDefined();
       expect(review?.reason.length, `${item.id} review reason`).toBeGreaterThan(0);
@@ -189,7 +189,7 @@ describe('bootstrap item lifecycle catalog ownership', () => {
   });
 });
 
-const actionOwners = JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json', import.meta.url), 'utf8')) as { readonly format: string; readonly dataGraph: { readonly itemIds: readonly string[] }; readonly furnitureTransactions: { readonly itemIds: readonly string[]; readonly reducers: readonly string[] } };
+const actionOwners = JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json', import.meta.url), 'utf8')) as { readonly format: string; readonly dataGraph: { readonly itemIds: readonly string[] }; readonly spellTransactions: { readonly itemIds: readonly string[]; readonly reducers: readonly string[] }; readonly furnitureTransactions: { readonly itemIds: readonly string[]; readonly reducers: readonly string[] } };
 
 
 it('proves the additional action owners against the actual registry and resolved dispatch lane', () => {
@@ -214,6 +214,15 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[{learnRecipes:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
+  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell']);
+  expect(world).toContain('export const castSpell = spacetimedb.reducer');
+  const casting = readFileSync(new URL('../overworld-magic.ts', import.meta.url), 'utf8');
+  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:wisp_scroll']);
+  for (const id of actionOwners.spellTransactions.itemIds) {
+    expect(casting).toContain(`'${id.slice(5)}'`);
+    expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
+    expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);
+  }
   for(const id of actionOwners.furnitureTransactions.itemIds) {
     const eligible=hearthFurnitureDefinition(built.registry,id.slice(5));
     expect(eligible,id).not.toBeNull();

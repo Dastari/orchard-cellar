@@ -5,6 +5,7 @@ import {
   readFreightReceipt,
   reserveFreight,
   vehicleAt,
+  withFreightCollision,
 } from "./freight.js";
 vi.mock("spacetimedb/server", () => ({ SenderError: Error }));
 
@@ -46,7 +47,10 @@ it("reserves one team, yields to a mount, holds at a closed road and retains rec
     moveFreight(ctx, vehicleAt(ctx), tick, ground, runtime, [], npcs);
   const debit = vi.fn();
   const dispatch = () => reserveFreight(ctx, job, "apple", 2, debit);
-  expect(step(1).obstacles?.length).toBeGreaterThan(0);
+  expect(withFreightCollision(ground, vehicleAt(ctx))).toBe(ground);
+  const parked = step(1);
+  expect(parked.obstacles?.length).toBeGreaterThan(0);
+  expect(withFreightCollision(ground, vehicleAt(ctx))).toEqual(parked);
   expect(() =>
     reserveFreight(ctx, job, "apple", 2, () => {
       throw Error("missing stock");
@@ -65,7 +69,13 @@ it("reserves one team, yields to a mount, holds at a closed road and retains rec
   expect(vehicleAt(ctx)?.state.obstruction).toBe("road");
   expect(readFreightReceipt(ctx, job)).toBeNull();
   closed = false;
-  for (let t = 5; t <= 3000 && vehicleAt(ctx)?.stage !== "idle"; t++) step(t);
+  let moving = parked;
+  for (let t = 5; t <= 60; t++) moving = step(t);
+  expect(moving.obstacles).not.toEqual(parked.obstacles);
+  const street = withFreightCollision(ground, vehicleAt(ctx));
+  expect(street.obstacles).toEqual(moving.obstacles);
+  expect(ground.obstacles).toBeUndefined();
+  for (let t = 61; t <= 3000 && vehicleAt(ctx)?.stage !== "idle"; t++) step(t);
   expect(vehicleAt(ctx)?.stage).toBe("idle");
   expect(readFreightReceipt(ctx, job)).toMatchObject({ quantity: 2, wage: 0 });
   const second = {

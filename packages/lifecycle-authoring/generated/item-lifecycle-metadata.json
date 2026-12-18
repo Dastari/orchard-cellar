@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 20,
-  "bundleSha256": "3e432bafab071d7881ccf3143739e62ae506b8ef970dd428196c213e69eb99c1",
+  "revision": 21,
+  "bundleSha256": "5a3b98bcbd1cdc1cf3bbe6e39b6fded80c45b427e1b7c6380d42271009e33e84",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -29,6 +29,24 @@
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:ash_staff",
+      "event": "onUse",
+      "id": "item:ash_staff.repair_at_anvil",
+      "prompt": "REPAIR ASH STAFF",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
+      "itemId": "item:ash_wand",
+      "event": "onUse",
+      "id": "item:ash_wand.repair_at_anvil",
+      "prompt": "REPAIR ASH WAND",
+      "triggers": [
+        "useWith"
       ]
     },
     {

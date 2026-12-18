@@ -43,7 +43,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     for (const [action, name] of Object.entries(actions)) button(name, action);
   }
   button('Check orders & timers', 'check');
-  group('Kitchen · inn at 165,390 · accept here, return within 10 minutes', {
+  group('Kitchen · inn at 165,390 · accept from Nell 14:00–18:00 · deliver within 10 minutes', {
     accept: 'Accept fish',
     receipt: 'Hand over 3 fish',
     serve: 'Serve supper',

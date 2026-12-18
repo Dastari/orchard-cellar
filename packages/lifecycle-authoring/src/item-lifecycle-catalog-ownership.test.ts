@@ -36,7 +36,7 @@ describe('complete item lifecycle catalog ownership', () => {
     expect(new Set(callbackIds).size).toBe(callbackIds.length);
     expect(new Set(inertIds).size).toBe(inertIds.length);
     expect(callbackIds.filter((id) => inertIds.includes(id))).toEqual([]);
-    expect([...callbackIds, ...inertIds, ...actionOwners.dataGraph.itemIds, ...actionOwners.furnitureTransactions.itemIds].sort()).toEqual(itemIds);
+    expect([...callbackIds, ...inertIds, ...actionOwners.dataGraph.itemIds, ...actionOwners.furnitureTransactions.itemIds, ...actionOwners.spellTransactions.itemIds].sort()).toEqual(itemIds);
     expect(reviewedInert.reviewedAgainst).toMatchObject({
       bootstrapItemCount: itemIds.length,
       authoredCallbackCount: callbackIds.length,
@@ -58,4 +58,4 @@ describe('complete item lifecycle catalog ownership', () => {
   });
 });
 
-const actionOwners = JSON.parse(readFileSync(new URL('../audit/reviewed-item-action-owners.json', import.meta.url), 'utf8')) as { readonly format: string; readonly dataGraph: { readonly itemIds: readonly string[] }; readonly furnitureTransactions: { readonly itemIds: readonly string[]; readonly reducers: readonly string[] } };
+const actionOwners = JSON.parse(readFileSync(new URL('../audit/reviewed-item-action-owners.json', import.meta.url), 'utf8')) as { readonly format: string; readonly dataGraph: { readonly itemIds: readonly string[] }; readonly spellTransactions: { readonly itemIds: readonly string[] }; readonly furnitureTransactions: { readonly itemIds: readonly string[]; readonly reducers: readonly string[] } };

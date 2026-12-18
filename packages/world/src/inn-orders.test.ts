@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
+import { residentAttending, residentRoster } from './residents.js';
 import * as orders from './inn-orders.js';
 
 const registry = bootstrapContentRegistry();
@@ -23,7 +24,11 @@ function world() {
     row = value;
   };
   const debit = vi.fn();
+  const plan = residentRoster(registry).find(p => p.role === 'cook')!;
+  const cook = { ...plan.post, health: 100, moving: false, wanderDirection: 'working' };
+  const clock = { calendarTick: BigInt(plan.start) };
   const deps = {
+    residentAttending,
     ...orders,
     innTown: 'willowharbour',
     contentRegistry: () => registry,
@@ -52,6 +57,9 @@ function world() {
       senderAuth: {},
       db: {
         membership: { identity: { find: () => null } },
+        world_environment: { id: { find: () => clock } },
+        world_npc: { id: { find: (id: bigint) => id === plan.id ? cook : null } },
+        active_dialogue: { by_npc: { filter: () => [] } },
         player_position: { identity: { find: () => position } },
         player_wallet: {
           identity: {
@@ -67,7 +75,7 @@ function world() {
     reduce(ctx, { action, revision });
   }
   return {
-    act,
+    act, cook, clock, plan,
     state,
     balances,
     debit,
@@ -77,6 +85,21 @@ function world() {
   };
 }
 describe('Willowharbour inn reducer', () => {
+  it('requires Nell at her post for new work but accepts a delivery after closing', () => {
+    const { act, cook, clock, plan, balances } = world();
+    cook.moving = true;
+    expect(() => act('accept')).toThrow('Nell is away');
+    cook.moving = false;
+    clock.calendarTick = BigInt(plan.pause);
+    expect(() => act('lunch/accept')).toThrow('Nell is away');
+    clock.calendarTick = BigInt(plan.end - 1);
+    act('accept');
+    act('dispatch', landing);
+    clock.calendarTick = BigInt(plan.end);
+    act('receipt');
+    expect(balances.get('alice')).toBe(30n);
+    expect(() => act('accept', kitchen, 'bob')).toThrow('Nell is away');
+  });
   it('persists one shared consignment, checks both spaces, pays once and cooks before reordering', () => {
     const { act, state, balances, advance, debit } = world();
     act('check');

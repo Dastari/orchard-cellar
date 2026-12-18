@@ -116,7 +116,8 @@ describe('Systems/Crafting: phase 3 authority contracts', () => {
   it('maintains collision, gate state, fiber acquisition, and regional subscriptions', () => {
     expect(source).toContain('const collisionBySpace = new Map<number, ReturnType<typeof createAuthoritySpaceCollisionMap>>()');
     expect(source).toContain('const collision = collisionForSpace(ctx, spaceId, undefined, {');
-    expect(source).toContain('collisionBySpace.set(spaceId, collision)');
+    expect(source).toMatch(/collisionBySpace\.set\(spaceId, spaceId === TOPSIDE_SPACE_ID\s*\? moveFreight\(ctx, freight, [^;]+\s*: collision\)/);
+    expect(source).toContain('if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx))');
     expect(source).toContain('planPlaceableStateEffect(contentRegistry(ctx), row, { toggleState: state })');
     const farmTool = source.slice(
       source.indexOf('function applyFarmToolUse('),
