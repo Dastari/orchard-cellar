@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./living/freight": "./src/living/freight.ts",
     ".": "./src/index.ts",
     "./living/supper": "./src/living/supper.ts",
     "./living/overnight": "./src/living/overnight.ts",

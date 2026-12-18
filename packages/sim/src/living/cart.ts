@@ -125,5 +125,5 @@ export function cartRun(job: CartJob, route: Survey, startTick = 0) {
         progress === end ? { ...job, tick, load: unload.load } : undefined,
     };
   }
-  return { initial, advance, sample };
+  return { initial, advance, sample, end };
 }
