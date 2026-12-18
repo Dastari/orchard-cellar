@@ -1,4 +1,4 @@
-import { drawWorldResident, npcLook } from './gameplay-residents.js';
+import { drawWorldResident, npcLook, residentActivity } from './gameplay-residents.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -35,7 +35,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const display = npcDisplay.get(npc.id);
     const rendered = display === undefined ? npc
       : interpolateFixedPosition(previousNpcDisplay.get(npc.id) ?? display, display, alpha);
-    const sleeping = npc.wanderDirection === 'sleep';
+    const gesture = residentActivity(npc);
+    const sleeping = gesture === 'sleep';
     const x = (sleeping ? npc.x : rendered.x) / FIXED_UNITS_PER_PIXEL;
     const baseY = (sleeping ? npc.y : rendered.y) / FIXED_UNITS_PER_PIXEL;
     const hitAge = renderStarted - (npcHitFeedback.get(npc.id) ?? Number.NEGATIVE_INFINITY);
@@ -72,7 +73,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const authoredKind = definition?.runtimeKind ?? definition?.id.slice('npc:'.length);
     if (definition !== null && definition.mount === undefined && authoredKind !== undefined
       && (snapshot.merchants.get(npc.id) !== undefined || authoredNpcArt(art, authoredKind) !== undefined)) {
-      const moving = sleeping ? false : npc.moving;
+      const moving = !sleeping && (npc.moving || gesture === 'walking');
       const fishingCycle = definition.ai.kind === 'fishing_cycle';
       const fishermanActionFrame = fishingCycle
         && (npc.wanderDirection === 'fish_cast' || npc.wanderDirection === 'fish_reel')
@@ -91,7 +92,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
       const drawMerchant = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
-        if (!fishing && drawWorldResident(context, npcLook(definition, npc.wanderDirection), x, y, facing, moving,
+        if (!fishing && drawWorldResident(context, npcLook(definition, gesture), x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);

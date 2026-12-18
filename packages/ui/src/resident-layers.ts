@@ -16,7 +16,7 @@ const workProps = {
 };
 type Side = 'right' | 'down' | 'up';
 type Point = readonly [number, number];
-export type ActivityPose = 'sit' | 'eat' | 'work' | 'sleep';
+export type ActivityPose = 'sit' | 'eat' | 'wash' | 'work' | 'sleep';
 
 // Grip and arrowhead on the native draw, charge and release frames.
 export const bowAnchors = {
@@ -79,15 +79,28 @@ export function activityLayer(
   const side = dir === 'right';
   const x = side ? 38 : 31;
   const y = 36 - lift;
-  const prop = pose === 'eat' ? ['..lg.', '.orro', 'orhro', 'odrdo', '.ooo.'] : workProps[tool];
+  // A wet cloth rises to the face. Keep splashes visible from behind.
+  if (pose === 'wash') {
+    const edge = side ? 42 : 39;
+    dot(edge, y - 2, '#60bdda');
+    dot(edge, y - 1, '#dcf7ff');
+    dot(edge + 2, 34 + lift, '#8ce5fa');
+    dot(side ? 35 : 24, y + 1, '#dcf7ff');
+  }
+  const prop =
+    pose === 'wash'
+      ? ['.ooooo.', 'ohhhhho', 'ohbbhbo', 'obbbbbo', '.ooooo.']
+      : pose === 'eat'
+        ? ['..lg.', '.orro', 'orhro', 'odrdo', '.ooo.']
+        : workProps[tool];
   const colours: Record<string, string> = {
     o: ink,
     l: '#42884b',
     g: '#c7cfdd',
     s: '#657392',
-    b: '#ac6941',
+    b: pose === 'wash' ? '#60bdda' : '#ac6941',
     r: '#e43b44',
-    h: '#ffc39a',
+    h: pose === 'wash' ? '#dcf7ff' : '#ffc39a',
     d: '#992c41',
   };
   const px = dir === 'up' ? 39 : pose === 'work' ? x + (side ? 1 : -5) : x;

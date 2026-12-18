@@ -61,26 +61,71 @@ const villagers = new Map(
   ].map((person) => [person.id, person]),
 );
 
+type ResidentSignal = {
+  wanderDirection: string;
+  moving: boolean;
+  residentAction?: string;
+  residentMood?: string;
+};
+
+const activities = new Map([
+  ['meal', 'eat'],
+  ['eating', 'eat'],
+  ['service', 'working'],
+  ['washing', 'wash'],
+  ['rest', 'sit'],
+  ['resting', 'sit'],
+  ['break', 'sit'],
+  ['sitting', 'sit'],
+  ['lying', 'sleep'],
+  ['sleeping', 'sleep'],
+  ['travel', 'walking'],
+]);
+
+export function residentActivity(npc: ResidentSignal): string {
+  const direction = npc.wanderDirection;
+  if (direction.startsWith('fish') || direction === 'sleep' || direction === 'blocked') return direction;
+  if (npc.moving || direction === 'walking') return 'walking';
+  const action = npc.residentAction || direction;
+  return activities.get(action) ?? action;
+}
+
+const intentions = new Map([
+  ['eat', 'Time for a bite.'],
+  ['working', 'Back to work.'],
+  ['wash', 'Just washing up.'],
+  ['sit', 'Taking a breather.'],
+  ['sleep', 'Zzz...'],
+  ['walking', 'On my way.'],
+  ['blocked', "I can't get through."],
+  ['fish', 'Waiting for a bite.'],
+]);
+
+export function residentAside(definition: NpcContentDefinition | null, npc: ResidentSignal) {
+  const activity = residentActivity(npc);
+  if (!npcLook(definition, activity)) return;
+  const mood =
+    npc.residentMood === 'low'
+      ? "I'm worn out."
+      : npc.residentMood === 'bright'
+        ? "I'm feeling good."
+        : npc.residentMood === 'steady'
+          ? "I'm alright."
+          : '';
+  const intent = intentions.get(activity.startsWith('fish') ? 'fish' : activity);
+  if (activity === 'sleep') return intent;
+  return [mood, intent].filter(Boolean).join(' ') || undefined;
+}
+
 export function npcLook(definition: NpcContentDefinition | null, activity: string): Look | undefined {
   if (!definition || (definition.ai.kind !== 'stationary' && definition.ai.kind !== 'fishing_cycle')) return;
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== (person.professionHead ?? 'npc_cf_bartender_katy')) return;
-  const outfit =
-    activity === 'sleep' || activity === 'lying'
-      ? 'sleep'
-      : activity === 'travel' || activity === 'walking'
-        ? 'travel'
-        : 'work';
-  const pose =
-    activity === 'sleep' || activity === 'lying'
-      ? 'sleep'
-      : activity === 'sitting' || activity === 'break'
-        ? 'sit'
-        : activity === 'eating' || activity === 'eat'
-          ? 'eat'
-          : activity === 'working'
-            ? 'work'
-            : undefined;
+  const action = activities.get(activity) ?? activity;
+  const outfit = action === 'sleep' ? 'sleep' : action === 'walking' ? 'travel' : 'work';
+  // Legacy 'work' chooses the outfit only. 'working' signals the tool cycle.
+  const pose = action === 'working' ? 'work'
+    : action === 'sleep' || action === 'sit' || action === 'eat' || action === 'wash' ? action : undefined;
   const tool = /_(smith|carpenter|furnisher)$/.test(person.id)
     ? 'hammer'
     : /_(cook|innkeeper)$/.test(person.id)
@@ -123,6 +168,7 @@ function applyEquipment(dress: Dress, slot: string, kind: string) {
 // fields. Only cosmetic item kinds are needed, never private inventory cells.
 type PublicLook = {
   hat?: string;
+  visibleGear?: string;
   gear?: Partial<Record<'head' | 'body' | 'legs' | 'feet' | 'hands', string>>;
 };
 export function playerLook(
@@ -141,6 +187,11 @@ export function playerLook(
     for (const cell of snapshot.playerCells.container('equipment')) {
       const slot = EQUIPMENT_SLOTS[cell.index]?.id;
       if (slot && cell.quantity) applyEquipment(dress, slot, cell.itemKind);
+    }
+  } else if (typeof projected.visibleGear === 'string') {
+    for (const kind of projected.visibleGear.split(',', 5)) {
+      const slot = armour.exec(kind)?.[2];
+      if (slot) applyEquipment(dress, slot, kind);
     }
   } else if (projected.gear) {
     for (const [slot, kind] of Object.entries(projected.gear)) applyEquipment(dress, slot, kind);

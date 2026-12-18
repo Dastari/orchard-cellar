@@ -607,7 +607,7 @@ function compose(
     );
   }
   const activity = motion === 'idle' && !active ? dress.pose : undefined;
-  if (activity !== 'work' && activity !== 'eat') paint(hands, true);
+  if (activity !== 'work' && activity !== 'eat' && activity !== 'wash') paint(hands, true);
   if (seated) {
     // Native riding rows leave the front of the saddle open. Join the
     // trousers across the lap when the resident sits without a mount.
