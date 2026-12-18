@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY as day, bootstrapContentRegistry, hearthInteriorCollision } from '@orchard/sim';
+import {
+  AUTHORITY_TICKS_PER_DAY as day,
+  bootstrapContentRegistry,
+  hearthInteriorCollision,
+} from '@orchard/sim';
 import { staffedTownCandidate, townKey, validateTownPackage } from '@orchard/sim/living/towns';
 import {
   compileTownRoster,
@@ -79,6 +83,7 @@ it('walks from real beds to both towns and pays only observed work under separat
   const { ctx, actors, routines, payroll } = world();
   const start = compiled[0]!.jobs[0]!.job.start;
   const keys = new Set<string>();
+  const attendance = new Set<string>();
   const maps = new Map<number, NonNullable<ReturnType<typeof hearthInteriorCollision>>>();
   for (const c of compiled) {
     for (const { plan, job } of c.roster(start, () => true)) {
@@ -116,8 +121,18 @@ it('walks from real beds to both towns and pays only observed work under separat
       },
       true,
       compiled,
+      {
+        staffing(event) {
+          if (event.attending) attendance.add(event.npcId + '/' + event.role);
+        },
+      },
     );
     expect(owned.size).toBe(4);
+  }
+  for (const town of compiled) {
+    for (const { plan, job } of town.roster(start, () => true)) {
+      if (job) expect(attendance.has(plan.id + '/' + plan.role)).toBe(true);
+    }
   }
   expect(routines.rows.size).toBe(4);
   expect(payroll.rows.size).toBe(2);
@@ -202,5 +217,6 @@ it('keeps default Willowharbour ownership and saves all twelve by NPC identity w
   );
   expect(owned).toEqual(new Set(plans.map((p) => p.id)));
   expect(routines.rows.size).toBe(12);
-  for (const p of plans) expect(routines.rows.has(townKey('willowharbour', 'resident', String(p.id)))).toBe(true);
+  for (const p of plans)
+    expect(routines.rows.has(townKey('willowharbour', 'resident', String(p.id)))).toBe(true);
 });

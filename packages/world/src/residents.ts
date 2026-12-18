@@ -109,7 +109,10 @@ export function residentRoster(registry: ContentRegistry, cover?: ResidentHooks[
         : p,
   );
 }
-type Plan = ReturnType<typeof buildRoster>[number];
+type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'> & {
+  role: string;
+  stationRole: string;
+};
 // Prefetch dynamic rows only near current outdoor walkers and exit landings.
 // The next step is always rechecked, even if a distant chunk was not loaded.
 export function residentStreetRows(ctx: WorldReducerContext, registry: ContentRegistry) {
@@ -392,6 +395,35 @@ export function residentAttending(
   );
 }
 
+/** Restrict the default conversation search to members of this town. */
+export function residentHooksForPlan(
+  ctx: WorldReducerContext,
+  hooks: ResidentHooks,
+  plan: Plan,
+  roster: readonly { id: bigint }[],
+): ResidentHooks {
+  return {
+    ...hooks,
+    companion:
+      hooks.companion ??
+      ((id) => {
+        for (const other of roster) {
+          if (other.id === id) continue;
+          const peer = ctx.db.world_npc.id.find(other.id);
+          if (
+            peer &&
+            peer.health &&
+            !peer.moving &&
+            ['break', 'home'].includes(peer.wanderDirection) &&
+            (peer.spaceId === plan.post.spaceId || peer.spaceId === plan.home?.position.spaceId) &&
+            ![...ctx.db.active_dialogue.by_npc.filter(peer.id)].length
+          )
+            return peer;
+        }
+      }),
+  };
+}
+
 export function tickResidents(
   ctx: WorldReducerContext,
   registry: ContentRegistry,
@@ -469,26 +501,7 @@ export function tickResidents(
         return true;
       },
       Math.min(20, elapsed),
-      {
-        ...hooks,
-        companion:
-          hooks.companion ??
-          ((id) => {
-            for (const other of roster) {
-              if (other.id === id) continue;
-              const peer = ctx.db.world_npc.id.find(other.id);
-              if (
-                peer &&
-                peer.health &&
-                !peer.moving &&
-                ['break', 'home'].includes(peer.wanderDirection) &&
-                (peer.spaceId === plan.post.spaceId || peer.spaceId === plan.home?.position.spaceId) &&
-                ![...ctx.db.active_dialogue.by_npc.filter(peer.id)].length
-              )
-                return peer;
-            }
-          }),
-      },
+      residentHooksForPlan(ctx, hooks, plan, roster),
     );
     const row = {
       role: plan.role,
