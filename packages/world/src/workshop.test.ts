@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest';
+import type { ContainerSnapshot } from '@orchard/sim/item-containers';
+import {
+  applyWorkshopCommand,
+  applyPlayerWorkshopCommand,
+  loadWorkshop,
+  stepWorkshop,
+  workshopVisuals,
+  type WorkshopPlayer,
+} from './workshop.js';
+
+function fixture(type: 'plot' | 'mine' = 'plot') {
+  let bag: ContainerSnapshot = {
+    id: 'carried',
+    capacity: 4,
+    slots: [
+      { itemKind: 'wood', quantity: 10 },
+      { itemKind: 'plank', quantity: 4 },
+      { itemKind: 'iron_bar', quantity: 2 },
+      null,
+    ],
+  };
+  let writes = 0;
+  const claim = { owner: 'owner', type, id: 'private' };
+  const store: WorkshopPlayer = {
+    claim,
+    spaceId: type === 'plot' ? 1 : 42,
+    tick: 1n,
+    row: null,
+    site: {
+      actor: 'owner',
+      automated: true,
+      loaded: () => true,
+      reachable: () => true,
+      claim: () => claim,
+      terrain: (t) => (t.tileX === 0 ? 'water' : t.tileX < 0 ? 'blocked' : 'floor'),
+    },
+    loadCarried: () => bag,
+    commit(row, _works, inventory) {
+      writes++;
+      store.row = row;
+      if (inventory) bag = inventory;
+    },
+  };
+  const works = () => loadWorkshop(store);
+  const send = (op: string, params: object = {}) =>
+    applyWorkshopCommand(store, JSON.stringify({ op, revision: works().revision, ...params }));
+  const place = (kind: string, tileX = 1) => send('place', { kind, tileX, tileY: 0, direction: 'east' });
+  function run(n = 1) {
+    for (let i = 0; i < n; i++) {
+      store.tick++;
+      stepWorkshop(store);
+    }
+  }
+  return {
+    store,
+    send,
+    place,
+    works,
+    run,
+    get writes() {
+      return writes;
+    },
+    get bag() {
+      return bag;
+    },
+    set bag(v: ContainerSnapshot) {
+      bag = v;
+    },
+  };
+}
+
+describe('workshop reducer adapter', () => {
+  it('pays, cranks, withdraws and dismantles exactly once, retaining the empty revision', () => {
+    const f = fixture();
+    f.store.site.automated = false;
+    expect(() => f.place('hopper')).toThrow('locked');
+    f.place('hand_mill');
+    f.send('deposit', { id: 1, kind: 'wood', count: 1 });
+    expect(f.bag.slots[0]?.quantity).toBe(6);
+    for (let i = 0; i < 4; i++) f.send('crank', { id: 1 });
+    const withdraw = { id: 1, kind: 'plank', count: 4, revision: 6 };
+    f.send('withdraw', withdraw);
+    expect(f.send('withdraw', withdraw).duplicate).toBe(true);
+    expect(f.bag.slots[1]?.quantity).toBe(8);
+    f.send('remove', { id: 1 });
+    expect(f.bag.slots[0]?.quantity).toBe(9);
+    expect(f.works()).toMatchObject({ revision: 8, machines: [] });
+    expect(() => f.send('withdraw', withdraw)).toThrow('refresh');
+    expect(f.writes).toBe(8);
+  });
+
+  it('resumes powered work in an excavated mine, once per tick without offline catch-up', () => {
+    const f = fixture('mine');
+    expect(() => f.place('mill', -1)).toThrow('blocked');
+    f.place('waterwheel');
+    f.place('mill', 2);
+    f.send('deposit', { id: 2, kind: 'wood', count: 1 });
+    f.run(3);
+    const resumed = fixture('mine');
+    resumed.store.row = { ...f.store.row! };
+    resumed.bag = f.bag;
+    resumed.store.tick = 90000n;
+    stepWorkshop(resumed.store);
+    stepWorkshop(resumed.store);
+    expect(resumed.works().machines[1]).toMatchObject({ spaceId: 42, progress: 4, power: 2 });
+    resumed.run(4);
+    f.run(5);
+    expect(resumed.works()).toEqual(f.works());
+    expect(f.works().machines[1]?.output).toEqual([{ kind: 'plank', count: 4 }]);
+  });
+
+  it('sleeps when jammed or stopped, wakes on edits and limits public cargo to its visual item', () => {
+    const f = fixture();
+    f.place('belt_straight');
+    f.send('deposit', { id: 1, kind: 'wood', count: 1 });
+    f.run(5);
+    expect(f.store.row?.sleeping).toBe(true);
+    const writes = f.writes;
+    f.run(100);
+    expect(f.writes).toBe(writes);
+    const [view] = workshopVisuals(f.works());
+    expect(view).toMatchObject({ status: 'jammed', item: 'wood' });
+    for (const field of ['input', 'output', 'owner', 'steam', 'cursor', 'receipt'])
+      expect(view).not.toHaveProperty(field);
+    f.send('stop', { id: 1 });
+    f.run(10);
+    expect(f.writes).toBe(writes + 1);
+    f.place('bin', 2);
+    f.send('start', { id: 1 });
+    f.run();
+    expect(f.works().machines[1]?.input).toEqual([{ kind: 'wood', count: 1 }]);
+  });
+
+  it('rejects mismatched claims, unloaded sites, dry wheels, strangers and remote operations', () => {
+    const f = fixture();
+    const site = f.store.site;
+    expect(() => f.place('waterwheel', 2)).toThrow('dry');
+    site.claim = (t) => ({ ...f.store.claim, id: t.tileX === 0 ? 'other' : 'private' });
+    expect(() => f.place('waterwheel')).toThrow('outside');
+    site.loaded = () => false;
+    expect(() => f.place('bin')).toThrow('access');
+    site.loaded = () => true;
+    site.actor = 'visitor';
+    expect(() => f.place('bin')).toThrow('access');
+    site.actor = 'owner';
+    site.reachable = () => false;
+    expect(() => f.place('bin')).toThrow('access');
+    expect(f.writes).toBe(0);
+  });
+
+  it('does not commit a partial payment or partial refund when the carried bag cannot settle', () => {
+    const f = fixture();
+    f.bag = { id: 'carried', capacity: 1, slots: [{ itemKind: 'plank', quantity: 4 }] };
+    expect(() => f.place('mill')).toThrow('materials');
+    expect(f.bag.slots[0]?.quantity).toBe(4);
+    f.bag = { ...f.bag, slots: [{ itemKind: 'wood', quantity: 3 }] };
+    f.place('hand_mill');
+    f.bag = { ...f.bag, slots: [{ itemKind: 'stone', quantity: 1 }] };
+    const saved = f.store.row;
+    expect(() => f.send('remove', { id: 1 })).toThrow();
+    expect(f.store.row).toBe(saved);
+    expect(f.writes).toBe(1);
+  });
+
+  it('fails closed on invalid JSON, authority injection, malformed stock and corrupt saves', () => {
+    const f = fixture();
+    for (const json of ['{', 'null', ' '.repeat(513)])
+      expect(() => applyWorkshopCommand(f.store, json)).toThrow();
+    for (const extra of [
+      { actor: 'owner' },
+      { spaceId: 2 },
+      { automated: true },
+      { tileX: 1.2 },
+      { kind: 'unknown' },
+      { direction: 'up' },
+    ])
+      expect(() =>
+        f.send('place', { kind: 'bin', tileX: 1, tileY: 0, direction: 'east', ...extra }),
+      ).toThrow();
+    f.place('bin');
+    for (const count of [-1, 0, 1.5, 33, '1'])
+      expect(() => f.send('deposit', { id: 1, kind: 'wood', count })).toThrow('quantity');
+    const w = f.works();
+    w.machines[0]!.input = [{ kind: 'gold', count: 1 }];
+    f.store.row!.stateJson = JSON.stringify(w);
+    expect(() => f.send('remove', { id: 1 })).toThrow('Invalid saved');
+    expect(f.writes).toBe(1);
+  });
+});
+
+it('uses the sender’s carried cells and propagates writer failure before saving the receipt', () => {
+  const f = fixture();
+  const ctx = { sender: 'owner' };
+  const inventory = { carried: f.bag };
+  const json = JSON.stringify({
+    op: 'place',
+    kind: 'bin',
+    revision: 0,
+    tileX: 1,
+    tileY: 1,
+    direction: 'east',
+  });
+  let locked = true;
+  const apply = () =>
+    applyPlayerWorkshopCommand(ctx, f.store, json, {
+      requirePersistentInventoryAvailable() {
+        if (locked) throw Error('locked');
+      },
+      loadPlayerInventory(_, identity) {
+        expect(identity).toBe(ctx.sender);
+        return inventory;
+      },
+      carriedPickupContainer: (i) => i.carried,
+      writeCarriedPickupContainer(_, i, before, after) {
+        expect(i).toBe(inventory);
+        expect(before).toBe(f.bag);
+        expect(after.slots[0]?.quantity).toBe(9);
+        throw Error('write failed');
+      },
+    });
+  expect(apply).toThrow('locked');
+  locked = false;
+  expect(apply).toThrow('write failed');
+  expect(f.store.row).toBeNull();
+  expect(f.bag.slots[0]?.quantity).toBe(10);
+});
