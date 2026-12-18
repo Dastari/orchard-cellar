@@ -1,0 +1,60 @@
+{
+  "name": "rail_icon_corner",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..666...........",
+        ".1111...........",
+        ".444411...6.....",
+        ".3334441.696....",
+        ".111333419666...",
+        "..6911134166....",
+        "..696.11441.....",
+        "..6966961341....",
+        ".119696611341...",
+        ".4311666.1341...",
+        ".34331699134416.",
+        ".11431666613416.",
+        "..1143166613416.",
+        "...1431...1431..",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "1": "#353446",
+    "3": "#77869a",
+    "4": "#b4c5cd",
+    "6": "#653739",
+    "9": "#e39c65"
+  },
+  "sourcePaletteMode": "exact",
+  "sourcePath": "art/custom/rail_industrial.palette.json",
+  "importedFrom": "rail_industrial.palette.json",
+  "approved": true,
+  "tags": [
+    "rail.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

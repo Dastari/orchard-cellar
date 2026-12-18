@@ -1,0 +1,63 @@
+{
+  "name": "rail_icon_minecart",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..c0............",
+        "..00............",
+        ".0000000000000..",
+        ".0004444444440..",
+        ".0002222222220..",
+        ".0000000000000..",
+        ".0222222222d20..",
+        ".0221111111220..",
+        ".0000000000000n.",
+        ".01110nnn01110n.",
+        ".01110nnn01110..",
+        "..000nnnnn000...",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#353446",
+    "2": "#50546b",
+    "4": "#b4c5cd",
+    "c": "#ffba41",
+    "d": "#fff4b0",
+    "n": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "sourcePath": "art/custom/rail_industrial.palette.json",
+  "importedFrom": "rail_industrial.palette.json",
+  "approved": true,
+  "tags": [
+    "rail.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "bakedShadowColor": "#00000064"
+}
