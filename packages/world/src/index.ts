@@ -1,3 +1,10 @@
+import { createWorks, footprint, type Works } from '@orchard/sim/automation';
+import { estateSiteCheck } from '@orchard/sim/industrial-layout';
+import { transferFreight } from '@orchard/sim/industrial-transfer';
+import {
+  applyPlayerWorkshopCommand, automationUnlocked, loadWorkshop, stepWorkshop,
+  workshopRow, workshopTerrain, type WorkshopStore,
+} from './workshop.js';
 import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
 import { residentAttending, residentStreetRows, tickResidents } from './residents.js';
 import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
@@ -3139,6 +3146,13 @@ const object_environment_head = table({ name: 'object_environment_head', public:
   id: t.u8().primaryKey(), atTick: t.u64(), calendarOffset: t.i64(), weatherMode: t.string(),
 });
 
+const workshop = table(
+  { name: 'workshop' },
+  {
+    spaceId: t.u16().primaryKey(), stateJson: t.string(), automated: t.bool(),
+    lastTick: t.u64(), sleeping: t.bool(), receipt: t.string(),
+  },
+);
 const rail_network = table(
   { name: 'rail_network' },
   { spaceId: t.u16().primaryKey(), revision: t.u32(), active: t.bool(), stateJson: t.string() },
@@ -3146,6 +3160,7 @@ const rail_network = table(
 const rail_receipt = table({ name: 'rail_receipt' }, { id: t.string().primaryKey(), commandJson: t.string() });
 const rail_rider = table({ name: 'rail_rider' }, { identity: t.identity().primaryKey(), spaceId: t.u16() });
 const spacetimedb = schema({
+  workshop,
   rail_network,
   rail_receipt,
   rail_rider,
@@ -19580,7 +19595,7 @@ function requireChestPlacementTile(
   tileX: number,
   tileY: number,
 ): void {
-  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, [{ tileX, tileY }]);
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireIndustrialClear(ctx, position.spaceId, [{ tileX, tileY }]);
   if (position.spaceId === TOPSIDE_SPACE_ID && activeWildlifeFeedReservedAt(ctx, tileX, tileY)) {
     throw new SenderError('chest_tile_blocked');
   }
@@ -19605,7 +19620,7 @@ function requirePlaceablePlacementTile(
   tileY: number,
   reference?: { readonly kind: string; readonly definitionId?: string },
 ): void {
-  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, [{ tileX, tileY }]);
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireIndustrialClear(ctx, position.spaceId, [{ tileX, tileY }]);
   if (position.spaceId === TOPSIDE_SPACE_ID && activeWildlifeFeedReservedAt(ctx, tileX, tileY)) {
     throw new SenderError('placement_blocked');
   }
@@ -19620,7 +19635,7 @@ function requirePlaceablePlacementTile(
   if (result !== 'ok') throw new SenderError('placement_blocked');
   if (reference === undefined) return;
   const cells = runtimeObjectFootprintTiles(contentRegistry(ctx), { ...reference, tileX, tileY }, 'placement');
-  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, cells);
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireIndustrialClear(ctx, position.spaceId, cells);
   const collision = collisionForSpace(ctx, position.spaceId);
   if (cells.length === 0 || cells.some(tile => tile.tileX < 0 || tile.tileY < 0
     || tile.tileX >= collision.width || tile.tileY >= collision.height
@@ -19987,7 +20002,7 @@ function requireHomesteadBuildPlacement(
   const collision = collisionForSpace(ctx, position.spaceId);
   const tent = homesteadTentFootprint(HOMESTEAD_TENT_TILE.tileX, HOMESTEAD_TENT_TILE.tileY, true);
   const buildCells = homesteadBuildFootprintTiles(build, tileX, tileY);
-  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, buildCells);
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireIndustrialClear(ctx, position.spaceId, buildCells);
   for (const tile of buildCells) {
     if (!homesteadPlayableTile(tile.tileX, tile.tileY, definition.sizeTiles)) {
       throw new SenderError('placement_outside_homestead');
@@ -24956,7 +24971,7 @@ function applyFarmToolUse(
     const soil = ctx.db.world_soil.id.find(id);
     const cropRow = ctx.db.world_crop.id.find(id);
     const uprootingCrop = farmMode === 'cultivate' && soil !== null && cropRow !== null;
-    if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, [{ tileX, tileY }]);
+    if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireIndustrialClear(ctx, position.spaceId, [{ tileX, tileY }]);
     const farmCollision = collisionForSpace(ctx, position.spaceId);
     const occupied = tilePlacementResult(
       position.x,
@@ -25837,6 +25852,12 @@ export const stepWorld = spacetimedb.reducer(
         if (player && player.spaceId >= FIRST_HOMESTEAD_SPACE_ID) spaces.add(player.spaceId);
       }
       stepRailways(ctx, spaces);
+      for (const spaceId of spaces) {
+        const row = ctx.db.workshop.spaceId.find(spaceId);
+        if (!row || row.sleeping) continue;
+        const server = serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson);
+        if (server) stepWorkshop(server.workshopStore());
+      }
     }
     const onlinePlayerByIdentity = new Map<string, PlayerPositionRow>();
     for (const presence of activePresences) {
@@ -27073,11 +27094,37 @@ export const castSpell = spacetimedb.reducer(
     requestMagic(ctx, magicServices, args);
   },
 );
-function requireNoRail(
+function workshopCells(ctx: WorldReducerContext, spaceId: number) {
+  const row = ctx.db.workshop.spaceId.find(spaceId);
+  return new Set(row ? (JSON.parse(row.stateJson) as Works).machines.flatMap(footprint).map(railKey) : []);
+}
+
+export const ownWorkshop = spacetimedb.view(
+  { name: 'own_workshop', public: true },
+  t.array(t.object('WorkshopSnapshot', { spaceId: t.u16(), stateJson: t.string(), automated: t.bool() })),
+  (ctx) => {
+    const position = ctx.db.player_position.identity.find(ctx.sender);
+    if (!position || !railMember(ctx.db.membership.identity.find(ctx.sender))) return [];
+    const { spaceId } = position;
+    const home = homesteadForSpace(ctx, spaceId);
+    if (!home?.owner.isEqual(ctx.sender) ||
+        (spaceId !== home.spaceId && (home.residenceSpaceId === undefined || spaceId !== home.residenceSpaceId + 1)))
+      return [];
+    const row = ctx.db.workshop.spaceId.find(spaceId);
+    return [{
+      spaceId, automated: row?.automated ?? false,
+      stateJson: row?.stateJson ?? JSON.stringify(createWorks(ctx.sender.toHexString())),
+    }];
+  },
+);
+
+function requireIndustrialClear(
   ctx: WorldReducerContext,
   spaceId: number,
   cells: readonly { tileX: number; tileY: number }[],
 ) {
+  const occupied = workshopCells(ctx, spaceId);
+  if (cells.some(cell => occupied.has(railKey({ ...cell, spaceId })))) throw new SenderError('workshop_occupied');
   const row = ctx.db.rail_network.spaceId.find(spaceId);
   if (!row) return;
   const state: RailwayState = JSON.parse(row.stateJson);
@@ -27178,8 +27225,17 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
   const pedestrians = [...ctx.db.player_position.by_chunk.filter(spaceId)].filter(other =>
     ctx.db.player_public.identity.find(other.identity)?.online && !ctx.db.rail_rider.identity.find(other.identity));
   const npcs = [...ctx.db.world_npc.by_chunk.filter(spaceId)].filter(npc => npc.health > 0);
+  const occupied = workshopCells(ctx, spaceId);
+  // Build permission is checked by both reducers. Disabling construction must
+  // still allow travel and disembarking on existing track.
+  const check = estateSiteCheck({
+    home, spaceId, role: homesteadRoleFor(ctx, home, home.owner), buildAllowed: true,
+    excavated: (x, y) => !!ctx.db.cellar_excavation.id.find(cellarExcavationId(spaceId, x, y)),
+    obstruction: p => reserved.has(p.tileX + ':' + p.tileY) ? 'occupied' : null,
+  });
   const clear = (p: RailTile, ignoreSender = false) => {
-    if (!loaded(p) || reserved.has(p.tileX + ':' + p.tileY) || tileTargetIsBlocked(collision, p)) return false;
+    if (occupied.has(railKey(p)) || check(p)) return false;
+    if (!loaded(p) || tileTargetIsBlocked(collision, p)) return false;
     const bounds = tileTargetBounds(p);
 
     for (const other of pedestrians) {
@@ -27206,7 +27262,37 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
     },
     state,
   );
-  return { rail, collision, portClear: (p: RailTile) => clear(p, true) };
+  function workshopStore(position?: PlayerPositionRow): WorkshopStore {
+    const owner = home!.owner.toHexString();
+    const active = railMember(ctx.db.membership.identity.find(home!.owner));
+    const actor = position?.identity.toHexString() ?? owner;
+    const claim = { owner, type: plot ? 'plot' as const : 'mine' as const, id: String(spaceId) };
+    const row = ctx.db.workshop.spaceId.find(spaceId);
+    let water: ReturnType<typeof waterCollisionForSpace> | undefined;
+    return {
+      spaceId, row, claim, tick: ctx.db.world_clock.id.find(0)!.authorityTick,
+      site: {
+        actor, automated: row?.automated ?? false,
+        loaded: id => id === spaceId && active,
+        claim: p => loaded(p) ? claim : null,
+        terrain: p => {
+          if (!loaded(p) || check(p)) return 'blocked';
+          return workshopTerrain(state.network[railKey(p)]?.fixture, !position,
+            tileTargetIsBlocked(collision, p), () => plot &&
+              !tileTargetIsBlocked(water ??= waterCollisionForSpace(ctx, spaceId), p));
+        },
+        reachable: p => !!position && tileTargetWithinFixedReach(position.x, position.y, p, 4 * TILE_SIZE_FIXED)
+          && !combatSegmentObstructed(position,
+            { x: (p.tileX + 0.5) * TILE_SIZE_FIXED, y: (p.tileY + 0.5) * TILE_SIZE_FIXED }, collision),
+      },
+      commit(next, works) {
+        const saved = { ...next, spaceId, automated: automationUnlocked(row?.automated ?? false, works) };
+        if (row) ctx.db.workshop.spaceId.update(saved);
+        else ctx.db.workshop.insert(saved);
+      },
+    };
+  }
+  return { rail, collision, workshopStore, portClear: (p: RailTile) => clear(p, true) };
 }
 
 function railPosition(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number) {
@@ -27251,6 +27337,27 @@ function leaveRailSeat(ctx: WorldReducerContext, identity: Identity) {
   ctx.db.rail_rider.identity.delete(identity);
   resetHearthSeatMovement(ctx, identity);
 }
+
+export const workshopAction = spacetimedb.reducer({ commandJson: t.string() }, (ctx, { commandJson }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (!position || !homesteadForSpace(ctx, position.spaceId)?.owner.isEqual(ctx.sender) ||
+      mountedNpcFor(ctx, ctx.sender) || handsOccupiedFor(ctx, ctx.sender) ||
+      ctx.db.player_seat.identity.find(ctx.sender) || ctx.db.rail_rider.identity.find(ctx.sender) ||
+      (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
+    throw new SenderError('workshop_unavailable');
+  requireWorldModificationAuthorized(ctx, position);
+  const { spaceId } = position;
+  const server = serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson);
+  if (!server) throw new SenderError('workshop_space');
+  try {
+    applyPlayerWorkshopCommand<WorldReducerContext, ReturnType<typeof loadPlayerInventory>>(ctx, server.workshopStore(position), commandJson, {
+      requirePersistentInventoryAvailable, loadPlayerInventory, carriedPickupContainer, writeCarriedPickupContainer,
+    });
+  } catch (error) {
+    throw new SenderError(error instanceof Error ? error.message : 'workshop_rejected');
+  }
+});
 
 export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (ctx, { commandJson }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
@@ -27301,28 +27408,39 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
     tileX: Math.floor(position.x / TILE_SIZE_FIXED),
     tileY: Math.floor(position.y / TILE_SIZE_FIXED),
   };
-  const ok = applyRailCommand(
-    rail,
-    {
-      actor,
-      from,
-      riding,
-      portClear: server.portClear,
-      reach: (p) =>
-        p.spaceId === spaceId &&
-        tileTargetWithinFixedReach(position.x, position.y, p, 4 * TILE_SIZE_FIXED) &&
-        !combatSegmentObstructed(
-          position,
-          { x: (p.tileX + 0.5) * TILE_SIZE_FIXED, y: (p.tileY + 0.5) * TILE_SIZE_FIXED },
-          collision,
-        ),
-      take: (item, count) => removePlayerCarriedItem(ctx, item, count),
-      give: (item, count) => insertPlayerCarriedItem(ctx, item, count),
-      land: (p) => railPosition(ctx, position, p.tileX + 0.5, p.tileY + 0.5),
-    },
-    q,
-  );
-  if (!ok) throw new SenderError('rail_rejected');
+  if (q.op === 'workshop') {
+    const store = server.workshopStore(position);
+    if (riding || !q.port || !q.stack || !q.flow || q.workshopRevision === undefined ||
+        actor !== store.claim.owner || !store.site.reachable(q.port)) throw new SenderError('workshop_access');
+    const result = transferFreight(rail.state, rail.world, loadWorkshop(store), store.site, q.workshopRevision,
+      { id: q.id, train: q.train, car: q.car, flow: q.flow, port: q.port, stack: q.stack });
+    if (!result || result.duplicate) throw new SenderError('workshop_transfer_rejected');
+    store.commit(workshopRow(result.works, store.tick, store.row!.receipt), result.works);
+    Object.assign(rail.state, result.state);
+  } else {
+    const ok = applyRailCommand(
+      rail,
+      {
+        actor,
+        from,
+        riding,
+        portClear: server.portClear,
+        reach: (p) =>
+          p.spaceId === spaceId &&
+          tileTargetWithinFixedReach(position.x, position.y, p, 4 * TILE_SIZE_FIXED) &&
+          !combatSegmentObstructed(
+            position,
+            { x: (p.tileX + 0.5) * TILE_SIZE_FIXED, y: (p.tileY + 0.5) * TILE_SIZE_FIXED },
+            collision,
+          ),
+        take: (item, count) => removePlayerCarriedItem(ctx, item, count),
+        give: (item, count) => insertPlayerCarriedItem(ctx, item, count),
+        land: (p) => railPosition(ctx, position, p.tileX + 0.5, p.tileY + 0.5),
+      },
+      q,
+    );
+    if (!ok) throw new SenderError('rail_rejected');
+  }
   if (q.op === 'board') {
     ctx.db.rail_rider.insert({ identity: ctx.sender, spaceId });
     resetHearthSeatMovement(ctx, ctx.sender);
@@ -27341,6 +27459,10 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
   };
   if (row) ctx.db.rail_network.spaceId.update(next);
   else ctx.db.rail_network.insert(next);
+  if (q.op === 'place') {
+    const saved = ctx.db.workshop.spaceId.find(spaceId);
+    if (saved?.sleeping) ctx.db.workshop.spaceId.update({ ...saved, sleeping: false });
+  }
   ctx.db.rail_receipt.insert({ id, commandJson });
 });
 

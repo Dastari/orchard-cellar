@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 import {
   applyWorkshopCommand,
+  automationUnlocked,
+  workshopTerrain,
   applyPlayerWorkshopCommand,
   loadWorkshop,
   stepWorkshop,
@@ -224,4 +226,85 @@ it('uses the sender’s carried cells and propagates writer failure before savin
   expect(apply).toThrow('write failed');
   expect(f.store.row).toBeNull();
   expect(f.bag.slots[0]?.quantity).toBe(10);
+});
+
+it('pays with sparse stock and retains the first completed hand batch unlock after dismantling', () => {
+  const f = fixture();
+  f.store.site.automated = false;
+  const carried = { ...f.bag, slots: [{ itemKind: 'wood', quantity: 5, lit: true }, null, null, null] };
+  applyPlayerWorkshopCommand({ sender: 'owner' }, f.store, JSON.stringify({
+    op: 'place', revision: 0, kind: 'hand_mill', tileX: 1, tileY: 0, direction: 'east',
+  }), {
+    requirePersistentInventoryAvailable() {},
+    loadPlayerInventory: () => carried,
+    carriedPickupContainer: () => carried,
+    writeCarriedPickupContainer(_, _inventory, before, after) {
+      expect(before).toBe(carried);
+      f.bag = after;
+    },
+  });
+  expect(f.bag.slots[0]?.quantity).toBe(2);
+  f.send('deposit', { id: 1, kind: 'wood', count: 1 });
+  for (let i = 0; i < 3; i++) f.send('crank', { id: 1 });
+  expect(automationUnlocked(false, f.works())).toBe(false);
+  f.send('crank', { id: 1 });
+  const unlocked = automationUnlocked(false, f.works());
+  expect(unlocked).toBe(true);
+  f.send('remove', { id: 1 });
+  expect(automationUnlocked(unlocked, f.works())).toBe(true);
+});
+
+it('runs a paid boiler, engine and mill off station water in a dry mine without allowing wheel overlap', () => {
+  const f = fixture('mine');
+  f.bag = { ...f.bag, slots: [
+    { itemKind: 'plank', quantity: 12 }, { itemKind: 'iron_bar', quantity: 6 },
+    { itemKind: 'coal', quantity: 1 }, { itemKind: 'wood', quantity: 1 },
+  ] };
+  let simulation = false;
+  f.store.site.terrain = t => workshopTerrain(
+    t.tileX === 0 && t.tileY === 0 ? 'station' : undefined, simulation, false, () => false);
+  expect(() => f.place('waterwheel')).toThrow('dry');
+  f.place('boiler');
+  f.place('steam_engine', 2);
+  f.place('mill', 3);
+  f.send('deposit', { id: 1, kind: 'coal', count: 1 });
+  f.send('deposit', { id: 3, kind: 'wood', count: 1 });
+  simulation = true;
+  f.run(8);
+  expect(f.works().machines[0]).toMatchObject({ steam: 56, input: [] });
+  expect(f.works().machines[2]?.output).toEqual([{ kind: 'plank', count: 4 }]);
+  expect(workshopTerrain(undefined, false, true, () => true)).toBe('water');
+  expect(workshopTerrain(undefined, false, true, () => false)).toBe('blocked');
+});
+
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { createWorks } from '@orchard/sim/automation';
+
+it('projects empty and saved workshops only to the member owning the current plot or mine', () => {
+  const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+  const view = source.slice(source.indexOf('export const ownWorkshop'), source.indexOf('function requireIndustrialClear'))
+    .replace('export const', 'const');
+  const js = ts.transpileModule(view, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const sender = { toHexString: () => 'owner' };
+  const deps = {
+    t: new Proxy({}, { get: () => () => null }),
+    spacetimedb: { view: (_name: unknown, _type: unknown, callback: unknown) => callback },
+    railMember: Boolean, createWorks,
+    homesteadForSpace: () => ({ spaceId: 7, residenceSpaceId: 8, owner: { isEqual: (id: unknown) => id === sender } }),
+  };
+  const read = new Function(...Object.keys(deps), js + '\nreturn ownWorkshop')(...Object.values(deps));
+  const saved = { stateJson: JSON.stringify({ ...createWorks('owner'), revision: 9 }), automated: true, receipt: 'private' };
+  const snapshot = (spaceId: number, identity = sender, member = true) => read({
+    sender: identity, db: {
+      player_position: { identity: { find: () => ({ spaceId }) } },
+      membership: { identity: { find: () => member } },
+      workshop: { spaceId: { find: (id: number) => id === 9 ? saved : null } },
+    },
+  });
+  expect(snapshot(7)).toEqual([{ spaceId: 7, stateJson: JSON.stringify(createWorks('owner')), automated: false }]);
+  expect(snapshot(9)).toEqual([{ spaceId: 9, stateJson: saved.stateJson, automated: true }]);
+  expect(snapshot(8)).toEqual([]);
+  expect(snapshot(9, { toHexString: () => 'visitor' })).toEqual([]);
+  expect(snapshot(9, sender, false)).toEqual([]);
 });

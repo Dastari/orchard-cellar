@@ -112,6 +112,8 @@ describe('saved railway authority', () => {
 // Each read returns a fresh value, so an omitted update loses the mutation.
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { transferFreight } from '@orchard/sim/industrial-transfer';
+import { loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
 import { allowed } from '@orchard/sim/railway';
 it('commits through the production reducer and resumes the saved train on the next scheduled step', () => {
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
@@ -127,6 +129,7 @@ it('commits through the production reducer and resumes the saved train on the ne
     senderAuth: {},
     sender: { toHexString: () => 'builder' },
     db: {
+      workshop: { spaceId: { find: () => null } },
       membership: blank,
       player_seat: blank,
       rail_rider: blank,
@@ -144,7 +147,21 @@ it('commits through the production reducer and resumes the saved train on the ne
   };
   const { world, a, inventory } = setup();
   let role = 'guest';
+  const claim = { type: 'plot' as const, owner: 'builder', id: '7' };
+  const stack = { kind: 'wood', count: 2 };
+  const port = { ...tile(2, 3), direction: 'north' as const };
+  const store: WorkshopStore = {
+    claim, spaceId: 7, tick: 3n,
+    site: { actor: 'builder', automated: true, loaded: () => true, reachable: () => true,
+      claim: () => claim, terrain: () => 'floor' },
+    row: workshopRow({ owner: 'builder', revision: 2, machines: [
+      { ...port, id: 1, kind: 'loader', enabled: true, input: [stack], output: [], power: 0,
+        progress: 0, cursor: 0, steam: 0, status: 'idle' },
+    ] }, 1n, '', true),
+    commit(row) { store.row = row; },
+  };
   const deps = {
+    transferFreight, loadWorkshop, workshopRow,
     spacetimedb: { reducer: (_: unknown, callback: unknown) => callback },
     t: { string: () => '' },
     SenderError: Error,
@@ -164,6 +181,7 @@ it('commits through the production reducer and resumes the saved train on the ne
     tileTargetWithinFixedReach: () => true,
     combatSegmentObstructed: () => false,
     serverRailway: (_: unknown, space: number, json?: string) => ({
+      workshopStore: () => store,
       rail: new Railway(world, json ? JSON.parse(json) : undefined),
     }),
     removePlayerCarriedItem: (_: unknown, item: string, count: number) => a.take(item, count),
@@ -190,4 +208,28 @@ it('commits through the production reducer and resumes the saved train on the ne
   expect(JSON.parse(rows.get(7)!.stateJson).trains[0].cars[0].at).toEqual(tile(3));
   expect(rows.get(7)?.revision).toBe(4);
   expect(receipts.size).toBe(4);
+
+  const freight = new Railway(world);
+  for (let x = 1; x <= 4; x++) expect(freight.place('builder', tile(x))).toBe(true);
+  expect(freight.spawn('builder', 'local', tile(3), 'east', 'locomotive')).toBe(true);
+  expect(freight.couple('builder', 'local', tile(2), 'freight_car')).toBe(true);
+  save({ spaceId: 7, revision: 4, stateJson: JSON.stringify(freight.state) });
+  const move = { spaceId: 7, op: 'workshop', train: 'local', car: 1, flow: 'load', port, stack, workshopRevision: 2 };
+  expect(() => send(4, { ...move, workshopRevision: 1 })).toThrow('workshop_transfer_rejected');
+  expect(loadWorkshop(store).machines[0]?.input).toEqual([stack]);
+  send(4, move);
+  send(4, move);
+  expect(loadWorkshop(store).machines[0]?.input).toEqual([]);
+  expect(store.row?.sleeping).toBe(false);
+  expect(JSON.parse(rows.get(7)!.stateJson).trains[0].cars[1].cargo.stacks).toEqual([stack]);
+  expect(rows.get(7)?.revision).toBe(5);
+});
+
+it('requires a same-space workshop port, stock and both revisions for transfers', () => {
+  const q = { id: 'move', spaceId: 7, revision: 2, op: 'workshop', train: 'train', car: 1,
+    flow: 'load', port: { ...tile(3), direction: 'east' }, stack: { kind: 'wood', count: 2 }, workshopRevision: 3 };
+  expect(parseRailCommand(JSON.stringify(q))).toEqual(q);
+  for (const change of [{ workshopRevision: -1 }, { port: { ...q.port, spaceId: 8 } },
+    { stack: { kind: 'wood', count: 33 } }, { flow: 'send' }, { car: -1 }, { port: null }])
+    expect(parseRailCommand(JSON.stringify({ ...q, ...change }))).toBeNull();
 });

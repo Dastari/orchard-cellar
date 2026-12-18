@@ -948,6 +948,9 @@ export type OwnVillageOrders = __Infer<typeof OwnVillageOrders>;
 export const OwnWallet = __t.object("OwnWallet", {});
 export type OwnWallet = __Infer<typeof OwnWallet>;
 
+export const OwnWorkshop = __t.object("OwnWorkshop", {});
+export type OwnWorkshop = __Infer<typeof OwnWorkshop>;
+
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),
   placeableId: __t.u64(),
@@ -1674,6 +1677,23 @@ export const WillowCart = __t.object("WillowCart", {
   quantity: __t.u32(),
 });
 export type WillowCart = __Infer<typeof WillowCart>;
+
+export const Workshop = __t.object("Workshop", {
+  spaceId: __t.u16(),
+  stateJson: __t.string(),
+  automated: __t.bool(),
+  lastTick: __t.u64(),
+  sleeping: __t.bool(),
+  receipt: __t.string(),
+});
+export type Workshop = __Infer<typeof Workshop>;
+
+export const WorkshopSnapshot = __t.object("WorkshopSnapshot", {
+  spaceId: __t.u16(),
+  stateJson: __t.string(),
+  automated: __t.bool(),
+});
+export type WorkshopSnapshot = __Infer<typeof WorkshopSnapshot>;
 
 export const WorldAdminAudit = __t.object("WorldAdminAudit", {
   id: __t.u64(),

@@ -190,6 +190,7 @@ import TravelHearthFerryReducer from "../travel_hearth_ferry_reducer";
 import UnlockHearthLegendaryRecipeReducer from "../unlock_hearth_legendary_recipe_reducer";
 import UsePortalReducer from "../use_portal_reducer";
 import UseSelectedReducer from "../use_selected_reducer";
+import WorkshopActionReducer from "../workshop_action_reducer";
 
 export type AbandonQuestParams = __Infer<typeof AbandonQuestReducer>;
 export type AbandonRogueRunParams = __Infer<typeof AbandonRogueRunReducer>;
@@ -375,4 +376,5 @@ export type TravelHearthFerryParams = __Infer<typeof TravelHearthFerryReducer>;
 export type UnlockHearthLegendaryRecipeParams = __Infer<typeof UnlockHearthLegendaryRecipeReducer>;
 export type UsePortalParams = __Infer<typeof UsePortalReducer>;
 export type UseSelectedParams = __Infer<typeof UseSelectedReducer>;
+export type WorkshopActionParams = __Infer<typeof WorkshopActionReducer>;
 

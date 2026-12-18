@@ -218,6 +218,7 @@ import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
+import WorkshopActionReducer from "./workshop_action_reducer";
 
 // Import all procedure arg schemas
 import * as AdminAuditPageProcedure from "./admin_audit_page_procedure";
@@ -326,6 +327,7 @@ import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
+import OwnWorkshopRow from "./own_workshop_table";
 import PlayerAppearanceRow from "./player_appearance_table";
 import PlayerJumpStateRow from "./player_jump_state_table";
 import PlayerPartyRow from "./player_party_table";
@@ -1463,6 +1465,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnWalletRow),
+  ownWorkshop: __table({
+    name: 'own_workshop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnWorkshopRow),
   runtimeContentDefinitions: __table({
     name: 'runtime_content_definitions',
     indexes: [
@@ -1672,6 +1681,7 @@ const reducersSchema = __reducers(
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
+  __reducerSchema("workshop_action", WorkshopActionReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */
