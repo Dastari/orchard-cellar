@@ -1,4 +1,5 @@
 import {expect,it,vi} from 'vitest';
+import {clearMapObjectShadowCaches,mapObjectLightFrameKey,mapObjectPointLights} from './map-object-presentation.js';
 import {bootstrapContentRegistry,createLiveIslandMapDocument,createMapPrefabDocument,type MapObjectInstance} from '@orchard/sim';
 import {liveMapObjectPointLights,preloadLiveMapObjectAssets} from './live-map-runtime.js';
 import {projectPointLightToTerrain} from './light-projection.js';
@@ -91,4 +92,25 @@ it('resolves replicated map state even when on/off share one native visual',asyn
   const document=fixture();
   await preloadLiveMapObjectAssets(document);
   expect(liveMapObjectPointLights({...document,objects:[{...document.objects[0]!,state:{lit:false}}]},registry,0n)).toEqual([]);
+});
+
+it('indexes placements once while flicker and shadow animation clocks advance', async () => {
+  const base = fixture();
+  await preloadLiveMapObjectAssets(base);
+  const readObjects = vi.fn(() => base.objects);
+  const records = { ...base, get objects() { return readObjects(); } };
+  const first = mapObjectPointLights(records, registry, 0n);
+  expect(first).toHaveLength(1);
+  expect(readObjects).toHaveBeenCalled();
+  readObjects.mockClear();
+  const frames = Array.from({ length: 12 }, (_, tick) => {
+    mapObjectLightFrameKey(records, registry, tick * 50);
+    return mapObjectPointLights(records, registry, BigInt(tick));
+  });
+  expect(readObjects).not.toHaveBeenCalled();
+  expect(frames.some(frame => JSON.stringify(frame) !== JSON.stringify(first))).toBe(true);
+  expect(mapObjectPointLights(records, registry, 0n)).toEqual(first);
+  clearMapObjectShadowCaches();
+  expect(mapObjectPointLights(records, registry, 0n)).toEqual(first);
+  expect(readObjects).toHaveBeenCalled();
 });
