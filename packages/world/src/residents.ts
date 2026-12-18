@@ -9,24 +9,26 @@ import {
 } from './resident-autonomy.js';
 export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
 import {
-  activeHearthInteriors,
   AUTHORITY_TICKS_PER_DAY as day,
   dayProgressAtClockTime,
+  runtimeLandmarkCampfirePlans,
   SURVIVAL_CHUNK_TILES,
   positionCollides,
   TILE_SIZE_FIXED as tile,
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
+import { crossing, delveWaypoint, islandDoors, rentalFerry } from './resident-housing.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
-import { harbourHomes, kitchenHours } from '../../sim/src/living/harbour.js';
+import { villageHousing, villageHomes, rentedHomes, kitchenHours } from '../../sim/src/living/harbour.js';
 import { createResident, type Resident } from '../../sim/src/living/intentions.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
 import type { WorldReducerContext } from './index.js';
 
 const at = (hour: number) => Math.round(dayProgressAtClockTime(hour) * day);
 type Portal = {
+  kind?: string;
   fromSpace: number;
   toSpace: number;
   fromTileX: number;
@@ -46,45 +48,66 @@ type State = {
   goal: string;
   path: Point[];
   retry: number;
+  trail?: number;
   bed: string;
   autonomy?: Autonomy;
 };
 const plans = new WeakMap<ContentRegistry, ReturnType<typeof buildRoster>>();
 function buildRoster(registry: ContentRegistry) {
-  const interiors = activeHearthInteriors(registry);
-  return harbourHomes.flatMap(([role, kind, [x, y]]) => {
-    const actor = registry.npcs.get('npc:willow_' + role);
-    if (!actor || actor.retired || actor.mount || actor.spawnPolicy === 'dynamic') return [];
-    const interior = interiors.find((i) => i.kind === kind);
-    const bed = interior?.furniture.find((f) => f.tileX === x && f.tileY === y && f.kind.endsWith('_bed'));
-    const space = [...registry.spaces.values()].find((s) => s.spaceId === interior?.spaceId && !s.retired);
-    const enter = space?.portals?.find((p) => p.toSpace === space.id && p.fromSpace === 'space:island');
-    const exit = space?.portals?.find((p) => p.fromSpace === space.id && p.toSpace === 'space:island');
-    const [start, end]: readonly [number, number] =
-      role === 'cook' ? kitchenHours : role === 'innkeeper' ? [7, 21] : [8, 18];
-    const post = site(actor.home.spaceId, actor.home.tileX, actor.home.tileY);
+  const ferry = rentalFerry(registry);
+  const seen = new Set<bigint>();
+  const { assignments } = villageHousing(registry);
+  return villageHomes.flatMap(([definition]) => {
+    const actor = registry.npcs.get(definition);
+    if (!actor || actor.retired || actor.mount) return [];
+    // Keep movement ownership across a partial content edit. Handing Fin
+    // back to the legacy fishing loop mid-journey would snap him to spawn.
+    const assignment = assignments.find((a) => a.actor.id === definition);
+    const id = BigInt(actor.runtimeId);
+    if (actor.spawnPolicy === 'dynamic' || seen.has(id)) return [];
+    seen.add(id);
+    const role = actor.id.replace(/^npc:(willow_)?/, '');
+    const rental = rentedHomes.some(([definition]) => definition === actor.id);
+    const doors = assignment && islandDoors(registry, assignment.interior.spaceId);
+    const fire = runtimeLandmarkCampfirePlans(registry).find((f) => f.automation?.actor === actor.id);
+    const [start, end]: readonly [number, number] = fire
+      ? [6, 19]
+      : role === 'cook'
+        ? kitchenHours
+        : role === 'innkeeper'
+          ? [7, 21]
+          : [8, 18];
+    const post = fire
+      ? site(fire.spaceId, fire.tileX, fire.tileY + 1)
+      : site(actor.home.spaceId, actor.home.tileX, actor.home.tileY);
     const home =
-      interior && bed && enter && exit && (!post.spaceId || post.spaceId === interior.spaceId)
+      doors && assignment
         ? {
-            position: site(interior.spaceId, x, y + 1),
-            id: interior.spaceId + '/' + bed.id,
-            enter,
-            exit,
+            position: site(assignment.interior.spaceId, assignment.bed.tileX, assignment.bed.tileY + 1),
+            id: assignment.interior.spaceId + '/' + assignment.bed.id,
+            ...doors,
+            ...(rental ? { ferry } : {}),
+            ...(post.spaceId && post.spaceId !== assignment.interior.spaceId
+              ? { duty: islandDoors(registry, post.spaceId) }
+              : {}),
           }
         : null;
+    const furniture = assignment?.interior.furniture.filter(
+      (f) => f === assignment.storage || !/_(cupboard|wardrobe)$/.test(f.kind),
+    );
     return [
       {
         role,
         stationRole: role,
-        id: BigInt(actor.runtimeId),
+        id,
         definition: actor.id,
         post,
         home,
-        sites: home && interior ? activitySites(interior.furniture, home.position) : null,
+        sites: home && furniture ? activitySites(furniture, home.position) : null,
         facing: actor.facing,
         start: at(start),
         end: at(end),
-        pause: at(Math.floor((start + end) / 2)),
+        pause: fire ? at(9) : at(Math.floor((start + end) / 2)),
       },
     ];
   });
@@ -98,7 +121,13 @@ export function residentRoster(registry: ContentRegistry, cover?: ResidentHooks[
   if (!cover || cover.worker === cover.forNpc) return rows;
   const owner = rows.find((p) => p.id === cover.forNpc);
   const worker = rows.find((p) => p.id === cover.worker);
-  if (!owner?.home || !worker?.home || owner.post.spaceId !== worker.post.spaceId) return rows;
+  if (
+    !owner?.home ||
+    !worker?.home ||
+    owner.post.spaceId !== worker.post.spaceId ||
+    !!owner.home.ferry !== !!worker.home.ferry
+  )
+    return rows;
   // Keep the worker's own identity, save key and home. Only transfer the duty.
   const { post, facing, start, end, stationRole } = owner;
   return rows.map((p) =>
@@ -118,14 +147,29 @@ type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'>
 export function residentStreetRows(ctx: WorldReducerContext, registry: ContentRegistry) {
   const points = [];
   for (const p of residentRoster(registry)) {
-    if (p.post.spaceId !== 0 || !p.home) continue;
+    if (!p.home || p.post.spaceId === p.home.position.spaceId) continue;
     const npc = ctx.db.world_npc.id.find(p.id);
     if (npc?.spaceId === 0) points.push(npc);
-    else if (npc?.spaceId === p.home.position.spaceId)
+    const exit =
+      npc?.spaceId === p.home.position.spaceId
+        ? p.home.exit
+        : npc?.spaceId === p.post.spaceId
+          ? p.home.duty?.exit
+          : null;
+    if (exit)
       points.push({
-        chunkX: Math.floor(p.home.exit.toTileX / SURVIVAL_CHUNK_TILES),
-        chunkY: Math.floor(p.home.exit.toTileY / SURVIVAL_CHUNK_TILES),
+        chunkX: Math.floor(exit.toTileX / SURVIVAL_CHUNK_TILES),
+        chunkY: Math.floor(exit.toTileY / SURVIVAL_CHUNK_TILES),
       });
+    if (npc?.spaceId === 0 && p.home.ferry) {
+      for (const { from, to } of Object.values(p.home.ferry)) {
+        if (present(npc, from))
+          points.push({
+            chunkX: Math.floor(to.x / tile / SURVIVAL_CHUNK_TILES),
+            chunkY: Math.floor(to.y / tile / SURVIVAL_CHUNK_TILES),
+          });
+      }
+    }
   }
   const scope = tickCollisionChunkScope([], points);
   const resources = [],
@@ -144,18 +188,27 @@ export function residentStreetRows(ctx: WorldReducerContext, registry: ContentRe
   };
 }
 
-const onShift = (p: Plan, time: number) =>
-  time >= p.start && time < p.end && !(time >= p.pause && time < p.pause + 375);
+const tendsFire = (p: Plan) => p.stationRole === 'marlow' && p.start === 0;
+const onBreak = (p: Plan, time: number) => time >= p.pause && time < (tendsFire(p) ? at(15) : p.pause + 375);
+const fishing = (p: Plan, activity: string) =>
+  p.stationRole === 'fisherman_fin' &&
+  ['fish_cast', 'fish_wait', 'fish_reel', 'fish_rest'].includes(activity);
+const onShift = (p: Plan, time: number) => time >= p.start && time < p.end && !onBreak(p, time);
 
-function door(plan: Plan, outside: boolean, lookup: (id: number) => Portal | null) {
-  if (!plan.home) return null;
-  const { enter, exit, position } = plan.home;
+function door(
+  pair: NonNullable<ReturnType<typeof islandDoors>>,
+  spaceId: number,
+  outside: boolean,
+  lookup: (id: number) => Portal | null,
+) {
+  const { enter, exit } = pair;
   for (const p of [enter, exit]) {
     const row = lookup(Number(p.runtimeId));
     if (
       !row ||
-      row.fromSpace !== (p === enter ? 0 : position.spaceId) ||
-      row.toSpace !== (p === enter ? position.spaceId : 0) ||
+      (row.kind !== undefined && row.kind !== p.portalKind) ||
+      row.fromSpace !== (p === enter ? 0 : spaceId) ||
+      row.toSpace !== (p === enter ? spaceId : 0) ||
       row.fromTileX !== p.fromTileX ||
       row.fromTileY !== p.fromTileY ||
       row.toTileX !== p.toTileX ||
@@ -165,8 +218,8 @@ function door(plan: Plan, outside: boolean, lookup: (id: number) => Portal | nul
   }
   const p = outside ? enter : exit;
   return {
-    from: site(outside ? 0 : position.spaceId, p.fromTileX, p.fromTileY),
-    to: site(outside ? position.spaceId : 0, p.toTileX, p.toTileY),
+    from: site(outside ? 0 : spaceId, p.fromTileX, p.fromTileY),
+    to: site(outside ? spaceId : 0, p.toTileX, p.toTileY),
   };
 }
 
@@ -219,16 +272,20 @@ export function residentStep(
   const home = plan.home;
   state.bed = '';
   const invalid =
-    !home || !npc.health || (npc.spaceId !== plan.post.spaceId && npc.spaceId !== home.position.spaceId);
-  const night = time >= at(22);
+    !home ||
+    !npc.health ||
+    (npc.spaceId !== 0 && npc.spaceId !== plan.post.spaceId && npc.spaceId !== home.position.spaceId);
+  // The calendar wraps at 06:00. Leave before dawn to reach the fire by 06:06.
+  const early = tendsFire(plan) && time >= at(3);
+  const night = (time >= at(22) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
   const p = state.person;
   const a = (state.autonomy ??= createAutonomy(p.seed));
-  const pause = time >= plan.pause && time < plan.pause + 375;
+  const pause = onBreak(plan, time);
   const mode = night
     ? 'night'
     : pause
       ? 'pause'
-      : time >= plan.start - 600 && time < plan.end
+      : early || (time >= plan.start - 600 && time < plan.end)
         ? 'duty'
         : 'home';
   const disabled = paused || invalid || !home || !plan.sites;
@@ -290,18 +347,15 @@ export function residentStep(
     a.thought = paused ? 'I am taking a moment.' : 'I cannot follow my routine.';
     return stop('idle');
   }
-  if (npc.spaceId === 0 && !door(plan, true, lookup)) {
-    coverage(false);
-    p.current = null;
-    delete a.decision;
-    a.thought = 'I cannot get through the door.';
-    return stop('blocked');
-  }
   const decision = [mode, plan.stationRole, ...p.urgent, !!hooks.raining, !!hooks.hot].join('/');
   if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
     a.decision = decision;
     a.reconsider = p.tick + 120;
-    const chosen = chooseTrip(p, a, mode, plan.post, plan.sites, npc, hooks, collision);
+    // In worlds without inventory, avoid sending commuters back across
+    // the sea for purchases that can never be completed.
+    const sites =
+      home.ferry && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
+    const chosen = chooseTrip(p, a, mode, plan.post, sites, npc, hooks, collision);
     if (
       !chosen ||
       !a.trip ||
@@ -320,6 +374,7 @@ export function residentStep(
   if (present(npc, goal)) {
     state.path = [];
     state.goal = '';
+    delete state.trail;
     if (!a.trip) return stop(mode === 'duty' || night ? 'blocked' : 'home');
     const { offer } = a.trip;
     if (npc.moving || (offer.activity === 'service' && !serving)) return stop('waiting');
@@ -328,9 +383,23 @@ export function residentStep(
       state.bed = home.id;
       return stop('sleep');
     }
-    return stop(serving ? 'working' : 'break');
+    return stop(serving ? (fishing(plan, npc.wanderDirection) ? npc.wanderDirection : 'working') : 'break');
   }
-  const portal = npc.spaceId === goal.spaceId ? null : door(plan, npc.spaceId === 0, lookup);
+  // Inside a building, local activities do not depend on the street being
+  // available. Before leaving, validate both ends of the entire commute.
+  const travelling = !npc.spaceId || npc.spaceId !== goal.spaceId;
+  const homeDoor = travelling ? door(home, home.position.spaceId, !npc.spaceId, lookup) : null;
+  const dutyDoor = travelling && home.duty ? door(home.duty, plan.post.spaceId, !npc.spaceId, lookup) : null;
+  if (travelling && (!homeDoor || home.ferry === null || (home.duty !== undefined && !dutyDoor))) {
+    delete a.decision;
+    a.thought = 'I cannot get through the door.';
+    return stop('blocked');
+  }
+  const interior = npc.spaceId || goal.spaceId;
+  const doorLeg =
+    npc.spaceId === goal.spaceId ? null : interior === home.position.spaceId ? homeDoor : dutyDoor;
+  const ferry = home.ferry && crossing(home.ferry, npc, doorLeg?.from ?? goal);
+  const portal = ferry || doorLeg;
   if (!portal && npc.spaceId !== goal.spaceId) return stop('blocked');
   const target = portal?.from ?? goal;
   const key = [target.spaceId, target.x, target.y].join('/');
@@ -338,6 +407,7 @@ export function residentStep(
     state.path = [];
     state.retry = 0;
     state.goal = key;
+    delete state.trail;
   }
   if (tick < state.retry) return stop('blocked');
   const map = collision(npc.spaceId);
@@ -348,11 +418,19 @@ export function residentStep(
       return stop('blocked');
     state.path = [];
     state.goal = '';
+    delete state.trail;
     return { ...stop('walking'), ...portal.to };
   }
+  const leg =
+    plan.role === 'delve_quartermaster' &&
+    !npc.spaceId &&
+    home.ferry &&
+    (ferry === home.ferry.inbound || (!ferry && dutyDoor && doorLeg === dutyDoor))
+      ? delveWaypoint(state, npc, target, !!ferry)
+      : target;
   if (!state.path.length) {
     if (!canPlan()) return stop('waiting');
-    state.path = route(map, npc, target);
+    state.path = route(map, npc, leg);
   }
   const waypoint = state.path[0];
   const next = waypoint && advance(map, npc, waypoint);
@@ -388,7 +466,7 @@ export function residentAttending(
     npc &&
     npc.health &&
     !npc.moving &&
-    npc.wanderDirection === 'working' &&
+    (npc.wanderDirection === 'working' || fishing(p, npc.wanderDirection)) &&
     present(npc, p.post) &&
     onShift(p, Number(calendarTick % BigInt(day))) &&
     ![...ctx.db.active_dialogue.by_npc.filter(npcId)].length
@@ -437,8 +515,8 @@ export function tickResidents(
   const owned = new Set<bigint>();
   let planned = false;
   const roster = residentRoster(registry, hooks.cover);
-  if (roster.length < harbourHomes.length) {
-    for (const [role] of harbourHomes)
+  if (roster.length < villageHomes.length) {
+    for (const role of villageHomes.map(([id]) => id.replace(/^npc:(willow_)?/, '')))
       if (!roster.some((p) => p.role === role) && ctx.db.resident_routine.role.find(role))
         ctx.db.resident_routine.role.delete(role);
   }
