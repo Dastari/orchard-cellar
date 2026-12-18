@@ -2,8 +2,16 @@ import { AUTHORITY_TICKS_PER_DAY as day, dayProgressAtClockTime, type ContentReg
 import { townKey, validateTownPackage, type TownPackage } from '@orchard/sim/living/towns';
 import type { WorldReducerContext } from './index.js';
 import { site, present } from './resident-route.js';
-import { residentRoster, newRoutine, residentStep, type tickResidents } from './residents.js';
+import {
+  residentRoster,
+  newRoutine,
+  residentStep,
+  residentHooksForPlan,
+  type ResidentHooks,
+  type tickResidents,
+} from './residents.js';
 
+import { activitySites } from './resident-autonomy.js';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
 const night = Math.round(dayProgressAtClockTime(22) * day);
 type Context = WorldReducerContext;
@@ -74,7 +82,7 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
         ...(old ? { legacyRole: old.role } : {}),
       };
       const household = townKey(town.id, 'household', person.household);
-      return { actor, member, household, home };
+      return { actor, member, household, home, sites: activitySites(interior.furniture, home.position) };
     });
     const jobs = town.shifts
       .map((job) => {
@@ -99,21 +107,22 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
           const worker = j.workers.find((id) => !(onBreak && id === j.job.resident) && available(BigInt(id)));
           return { ...j, worker };
         });
-      return people.map(({ actor, member, household, home }) => {
+      return people.map(({ actor, member, household, home, sites }) => {
         const assignment = selected.find((j) => j.worker === actor.runtimeId);
         const job = assignment?.job;
-        // Movement only consumes times and positions. Its legacy role union is narrower than authored roles.
-        const plan = {
+        const plan: MovementPlan = {
           id: member.id,
           definition: actor.id,
           facing: actor.facing,
           home,
           role: job?.role ?? '',
+          stationRole: job?.role ?? '',
+          sites,
           post: assignment?.post ?? home.position,
           start: job?.start ?? -1,
           end: job?.end ?? -1,
           pause: job?.resident === actor.runtimeId ? Math.floor((job.start + job.end) / 2) : -375,
-        } as MovementPlan;
+        };
         return { member, household, plan, job: assignment?.key ?? null };
       });
     }
@@ -233,9 +242,16 @@ function closePayroll(
 // The default roster preserves existing hours and homes until a reviewed
 // package replaces it. Candidate runs pass a compiled package explicitly.
 export function tickTownResidents(
-  ...args: [...Parameters<typeof tickResidents>, ReturnType<typeof compileTownRoster>?]
+  ctx: Context,
+  registry: ContentRegistry,
+  authority: bigint,
+  calendar: bigint,
+  collision: Parameters<typeof tickResidents>[4],
+  write: Parameters<typeof tickResidents>[5],
+  islandAvailable: boolean,
+  compiled?: ReturnType<typeof compileTownRoster>,
+  hooks: ResidentHooks = {},
 ) {
-  const [ctx, registry, authority, calendar, collision, write, islandAvailable, compiled] = args;
   const time = Number(calendar % BigInt(day));
   const owned = new Set<bigint>();
   const paused = (id: bigint) => {
@@ -259,7 +275,7 @@ export function tickTownResidents(
     : [
         {
           compiled: null,
-          rows: residentRoster(registry).map((plan) => ({
+          rows: residentRoster(registry, hooks.cover).map((plan) => ({
             member: {
               town: 'willowharbour',
               id: plan.id,
@@ -273,6 +289,7 @@ export function tickTownResidents(
       ];
   let planned = false;
   for (const group of groups) {
+    const members = group.rows.map(({ member }) => member);
     for (const { member, plan } of group.rows) {
       if (owned.has(member.id)) throw new Error('Duplicate resident writer');
       owned.add(member.id);
@@ -289,8 +306,11 @@ export function tickTownResidents(
             time >= plan.start &&
             time < plan.end &&
             !(time >= plan.pause && time < plan.pause + 375)
-          : npc.wanderDirection === 'break' ||
-            !!(plan.home && ['sleep', 'home'].includes(npc.wanderDirection) && present(npc, plan.home.position));
+          : !!(
+              plan.home &&
+              ['sleep', 'home'].includes(npc.wanderDirection) &&
+              present(npc, plan.home.position)
+            );
       if (
         old &&
         plan.home &&
@@ -303,7 +323,9 @@ export function tickTownResidents(
         (authority + member.id) % 20n !== 0n
       )
         continue;
-      const state = old ? JSON.parse(old.state) : newRoutine(member.id);
+      const state: ReturnType<typeof newRoutine> = old ? JSON.parse(old.state) : newRoutine(member.id);
+      // A restart or interruption cannot accrue an unattended activity.
+      if (elapsed > 20 || (elapsed > 1 && !stable)) state.person.current = null;
       const next = residentStep(
         plan,
         npc,
@@ -319,6 +341,7 @@ export function tickTownResidents(
           return true;
         },
         Math.min(20, elapsed),
+        residentHooksForPlan(ctx, hooks, plan, members),
       );
       store.save(
         {
