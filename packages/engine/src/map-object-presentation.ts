@@ -32,6 +32,7 @@ import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
+import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
@@ -227,7 +228,12 @@ export function enqueueMapObjects(
           const receivesGlobal = options.contentRegistry === undefined ? true
             : boundMapAppearance(options.contentRegistry, placement.assetName, placement.visual.name, object.state)?.appearance.lighting.receivesGlobal ?? true;
           const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
-          options.context.drawImage(
+          const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
+            ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
+          if (seaSize) {
+            drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
+              -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
+          } else options.context.drawImage(
             source.image,
             source.x,
             source.y,
