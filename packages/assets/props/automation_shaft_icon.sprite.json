@@ -1,0 +1,53 @@
+{
+  "name": "automation_shaft_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "......yyyy......",
+        ".....yBCCAy.....",
+        "yyyyyyAzzzyyyyyy",
+        "IIIIIy8s88yIIIII",
+        "BBBBBy3rs2yBBBBB",
+        "zzzzzy3rs2yzzzzz",
+        "AAAAAy3rp2yAAAAA",
+        "yyyyyyAzzzyyyyyy",
+        ".....yCBBAy.....",
+        "......yyyy......",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

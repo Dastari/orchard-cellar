@@ -1,0 +1,53 @@
+{
+  "name": "automation_merger_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..05yzzzzzzy50..",
+        "..05yAAAAAAy50..",
+        "0005y76BB67y5000",
+        "5555yz7667zy5555",
+        "yyyyyzz77zzyyyyy",
+        "zA7zzAAyyABszABz",
+        "zA67zByppyBrsABz",
+        "zAB67yps7pyzrsBz",
+        "zAB67yp72pyzrsBz",
+        "zA67zAyppyBrsABz",
+        "zA7zzAByyABszABz",
+        "yyyyyzz77zzyyyyy",
+        "5555yz7667zy5555",
+        "0005y76BB67y5000",
+        "..05yAAAAAAy50..",
+        "..05yzzzzzzy50.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

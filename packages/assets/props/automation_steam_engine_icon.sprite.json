@@ -1,0 +1,53 @@
+{
+  "name": "automation_steam_engine_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...yyyy.........",
+        "...zzzz.........",
+        "...yCAy00000....",
+        "...yCAy06660....",
+        "...yCAy00000....",
+        "...CCBByyBy.....",
+        "...hih0000y.....",
+        "...CgBg11B0.....",
+        "...g011Bz8B0....",
+        "..B0Bz0780ysy...",
+        "..A0BB08p0y7s...",
+        "..z0B1g00.ysy...",
+        "..yy011Bz1yyy...",
+        "...C30BBBB3C....",
+        "...yy20000yy....",
+        "...yy.....yy...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}
