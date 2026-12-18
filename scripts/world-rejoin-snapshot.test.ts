@@ -5,6 +5,7 @@ import {
   OBSERVER_EFFECT_STATISTICS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
+  PRE_INDUSTRY_REJOIN_EXCLUSIONS,
   REQUIRED_REJOIN_TABLES,
   WORLD_REJOIN_EXCLUSIONS,
   RETIRED_CHEST_ACCESSORS,
@@ -247,6 +248,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownActiveDialogue', 'ownActiveHearthStash', 'ownCombatState',
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
+      'activeRailway', 'ownWorkshop',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -335,6 +337,16 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(before, actorDrift)).toEqual([
       expect.objectContaining({ code: 'row_mismatch', table: 'owner:contentHead' }),
     ]);
+  });
+
+  it('accepts the exact pre-industry list and rejects partial additions', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_INDUSTRY_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('ecadf8d88b80c640e52149ed7b417ba7789187312e808811e37520dea9699de7');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -1) }))
+      .toThrow('invalid_world_rejoin_snapshot');
   });
 
   it('accepts the exact exclusion list from before the shared inn notice', () => {

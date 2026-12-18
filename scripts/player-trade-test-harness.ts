@@ -131,6 +131,7 @@ export function tradeHarness() {
     player_trade_session: { ...trades, by_requester: trades.by(row => row.requester), by_recipient: trades.by(row => row.recipient) },
     membership: members, player_wallet: wallets, player_position: positions, player_public: publicPlayers,
     inventory_cursor: cursors, inventory_overflow: overflow, world_clock: clock,
+    connection_presence_v2: { by_identity: { filter: () => [] } },
     inventory_overflow_retry: absent, player_survival: absent, connection_notice: absent,
     active_hearth_stash: absent, inventory_protocol: absent, player_defense_input: absent, player_combat_state: absent,
   };
@@ -138,7 +139,8 @@ export function tradeHarness() {
   const noop = () => {};
   const dependencies = { ...sim, ...auth, ...cells, SenderError: Error, contentRegistry: () => registry,
     updateEquippedForIdentity: noop, refreshPlayerQuests: noop, recordPlayerStatistic: noop,
-    deleteSessionChatNoticesForConnection: noop, interruptMagic: noop, clearBowCharge: noop, cancelFishingCastFor: noop,
+    deleteSessionChatNoticesForConnection: noop, interruptMagic: noop, leaveRailSeat: noop,
+    clearBowCharge: noop, cancelFishingCastFor: noop,
   };
   const api = new Function(...Object.keys(dependencies), program)(...Object.values(dependencies)) as Api;
   const alice = Identity.fromString('a'.repeat(64)), bob = Identity.fromString('b'.repeat(64)), outsider = Identity.fromString('c'.repeat(64));
