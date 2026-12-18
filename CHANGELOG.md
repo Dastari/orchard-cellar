@@ -4,9 +4,17 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Root 0.89.2 / Game 0.61.1 / World 0.38.1 / Sim 0.40.1 / Engine 0.33.1 — Conveyor, lighting and shoreline fixes
 
+### Large map drafts (Studio 0.21.2)
+
+- Studio compresses large map drafts so the published island and local edits fit in browser storage and reopen offline (BUG-097).
+
 ### Connected belt placement
 
 - Preview every belt and the total wood cost while dragging. Release to build the whole run once. A blocked, unaffordable or cancelled run spends nothing (BUG-102).
+
+### Firebolt release
+
+- Keep the ash staff and wand in the same hand as Firebolt leaves the caster (BUG-103).
 
 ### Wooden Boat boarding (Assets 0.30.1)
 

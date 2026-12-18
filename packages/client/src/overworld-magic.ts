@@ -7,6 +7,7 @@ import type { MagicCast } from '@orchard/world-bindings/types';
 // measured hand and tip together to replace the default casting pose. The
 // projectile detaches at release, even if the actor walks or leaves the frame.
 export type MagicAnchor = Point & { hand?: Point; tip?: Point };
+const followThroughTicks = 3;
 const styles = {
   fire: defaults('fire'),
   rain: defaults('rain'),
@@ -50,6 +51,7 @@ export function magicScene(
   const frames: {
     frame: MagicFrame;
     hand: Point;
+    tip: Point;
     aim: Point;
     light?: Point;
     focus: string;
@@ -68,14 +70,21 @@ export function magicScene(
       lift = charging ? Math.min(1, age / 6) : 1;
     const staff = c.focus === 'ash_staff',
       scroll = c.focus === 'wisp_scroll';
-    const hand = base.hand ?? {
+    const launchHand = base.hand ?? {
       x: base.x + side * 5,
       y: base.y - 7 - lift * 3,
     };
-    const origin = base.tip ?? {
+    const focusTip = (hand: Point) => ({
       x: hand.x + side * (scroll ? 1 : 3 + lift * 4),
       y: hand.y - (scroll ? 3 : staff ? 15 : 8),
-    };
+    });
+    // The replicated cast fixes the flight path. Only the painted focus follows
+    // the current pose during Firebolt's brief follow-through.
+    const origin = base.tip ?? focusTip(launchHand);
+    const pose =
+      spell === 'fire' && !charging && Number(tick - c.release) < followThroughTicks ? actor : undefined;
+    const hand = pose?.hand ?? launchHand;
+    const tip = pose?.hand ? (pose.tip ?? focusTip(hand)) : origin;
     const aim = point(c.aimX / U, c.aimY / U);
     if (spell === 'fire') aim.y -= 7;
     const progress = charging
@@ -93,6 +102,7 @@ export function magicScene(
     if (spell === 'wisp' && !actor) continue;
     frames.push({
       hand,
+      tip,
       aim,
       focus: c.focus,
       light: spell === 'wisp' && !charging && actor ? wispPoint(actor) : undefined,
@@ -123,22 +133,22 @@ export function drawMagic(
   ctx.scale(scale, scale);
   ctx.translate(-cameraX, -cameraY);
   let remaining = 180;
-  for (const { frame, light, hand, aim, focus } of scene) {
-    const { origin, spell, release } = frame;
-    if (!release || Number(tick) - release < 3) {
+  for (const { frame, light, hand, tip, aim, focus } of scene) {
+    const { spell, release } = frame;
+    if (!release || Number(tick) - release < followThroughTicks) {
       ctx.fillStyle = '#6c392a';
       if (focus === 'wisp_scroll') {
         ctx.fillStyle = '#ffe5a0';
         ctx.fillRect(Math.round(hand.x) - 3, Math.round(hand.y) - 4, 7, 6);
       } else {
         for (let i = focus === 'ash_staff' ? -10 : 0; i <= 16; i++) {
-          const x = Math.round(hand.x + ((origin.x - hand.x) * i) / 16),
-            y = Math.round(hand.y + ((origin.y - hand.y) * i) / 16);
+          const x = Math.round(hand.x + ((tip.x - hand.x) * i) / 16),
+            y = Math.round(hand.y + ((tip.y - hand.y) * i) / 16);
           ctx.fillRect(x, y, 2, 2);
         }
       }
       ctx.fillStyle = ramps[spell][2];
-      ctx.fillRect(Math.round(origin.x) - 1, Math.round(origin.y) - 1, 3, 3);
+      ctx.fillRect(Math.round(tip.x) - 1, Math.round(tip.y) - 1, 3, 3);
       if (!release && spell !== 'wisp') {
         const r = spell === 'rain' ? 24 : 7;
         for (let i = -r; i <= r; i += 3)

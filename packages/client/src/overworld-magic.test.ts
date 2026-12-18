@@ -76,3 +76,45 @@ it('replays only confirmed rain cells and follows each wisp owner independently'
     { x: 80, y: 13 },
   ]);
 });
+
+it.each([
+  ['ash_staff', 15],
+  ['ash_wand', 8],
+] as const)('keeps %s on the remote hand while Firebolt travels independently', (focus, rise) => {
+  const row = {
+    ...cast,
+    focus,
+    x: 64 * U,
+    y: 52 * U,
+    aimX: 110 * U,
+    aimY: 52 * U,
+    impact: 20n,
+  };
+  const hand = { x: 59, y: 40 };
+  const players = new Map([['caster', { x: 64, y: 52, hand }]]);
+  const render = (tick: bigint) => magicScene([row], 1, tick, players, () => 0)[0]!;
+  for (const tick of [16n, 17n, 18n]) {
+    const stationary = render(tick);
+    expect(stationary.hand).toEqual(hand);
+    expect(stationary.tip).toEqual({ x: 66, y: 40 - rise });
+    const moved = {
+      x: 115,
+      y: 67,
+      hand: { x: 110, y: 55 },
+      tip: { x: 117, y: 55 - rise },
+    };
+    const following = magicScene([row], 1, tick, new Map([['caster', moved]]), () => 0)[0]!;
+    expect(following.hand).toEqual(moved.hand);
+    expect(following.tip).toEqual(moved.tip);
+    const absent = magicScene([row], 1, tick, new Map(), () => 0)[0]!;
+    expect(absent.hand).toEqual({ x: 69, y: 42 });
+    expect(stationary.frame).toEqual(absent.frame);
+    expect(following.frame).toEqual(absent.frame);
+    const ctx = createCanvas(144, 80).getContext('2d');
+    drawMagic(ctx as unknown as CanvasRenderingContext2D, [following], tick, 0, 0, 1);
+    expect(ctx.getImageData(moved.tip.x, moved.tip.y, 1, 1).data[3]).toBe(255);
+  }
+  const mirrored = { ...row, aimX: 18 * U };
+  expect(magicScene([mirrored], 1, 16n, players, () => 0)[0]!.tip).toEqual({ x: 52, y: 40 - rise });
+  expect(render(20n).frame.head).toEqual({ x: 110, y: 45 });
+});
