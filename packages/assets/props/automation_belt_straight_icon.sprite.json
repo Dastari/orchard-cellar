@@ -1,0 +1,53 @@
+{
+  "name": "automation_belt_straight_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "0000000000000000",
+        "5555555555555555",
+        "yyyyyyyyyyyyyyyy",
+        "zABszABzzABszABz",
+        "zABrsABzzABrsABz",
+        "zABzrsBzzABzrsBz",
+        "zABzrsBzzABzrsBz",
+        "zABrsABzzABrsABz",
+        "zABszABzzABszABz",
+        "yyyyyyyyyyyyyyyy",
+        "5555555555555555",
+        "0000000000000000",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

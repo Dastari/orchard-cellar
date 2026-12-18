@@ -1,0 +1,53 @@
+{
+  "name": "automation_belt_corner_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".00000000000000.",
+        ".05555555555555.",
+        ".05yyyyyyyyyyyy.",
+        ".05yzzyyABszABz.",
+        ".05yzyppyBrsABz.",
+        ".05yyps7pyzrsBz.",
+        ".05yyp72pyzrsBz.",
+        ".05yByppyBrsABz.",
+        ".05yAAyyABszABz.",
+        ".05yzz77zzyyyyy.",
+        ".05yz7667zy5555.",
+        ".05y76BB67y5000.",
+        ".05yAAAAAAy50...",
+        ".05yzzzzzzy50...",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

@@ -1,11 +1,15 @@
 {
   "name": "@orchard/sim",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "private": true,
   "type": "module",
   "exports": {
     "./living/freight": "./src/living/freight.ts",
     ".": "./src/index.ts",
+    "./railway": "./src/railway/index.ts",
+    "./automation": "./src/automation/index.ts",
+    "./industrial-layout": "./src/industrial-layout.ts",
+    "./industrial-transfer": "./src/industrial-transfer.ts",
     "./living/ledger": "./src/living/ledger.ts",
     "./living/production": "./src/living/production.ts",
     "./pixel-magic": "./src/pixel-magic.ts",

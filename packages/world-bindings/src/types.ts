@@ -46,6 +46,9 @@ export const ActivePlaceable = __t.object("ActivePlaceable", {
 });
 export type ActivePlaceable = __Infer<typeof ActivePlaceable>;
 
+export const ActiveRailway = __t.object("ActiveRailway", {});
+export type ActiveRailway = __Infer<typeof ActiveRailway>;
+
 export const AdminInventoryStackInput = __t.object("AdminInventoryStackInput", {
   itemKind: __t.string(),
   quantity: __t.u16(),
@@ -945,6 +948,9 @@ export type OwnVillageOrders = __Infer<typeof OwnVillageOrders>;
 export const OwnWallet = __t.object("OwnWallet", {});
 export type OwnWallet = __Infer<typeof OwnWallet>;
 
+export const OwnWorkshop = __t.object("OwnWorkshop", {});
+export type OwnWorkshop = __Infer<typeof OwnWorkshop>;
+
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),
   placeableId: __t.u64(),
@@ -1382,6 +1388,33 @@ export const QuestWorldItem = __t.object("QuestWorldItem", {
 });
 export type QuestWorldItem = __Infer<typeof QuestWorldItem>;
 
+export const RailNetwork = __t.object("RailNetwork", {
+  spaceId: __t.u16(),
+  revision: __t.u32(),
+  active: __t.bool(),
+  stateJson: __t.string(),
+});
+export type RailNetwork = __Infer<typeof RailNetwork>;
+
+export const RailReceipt = __t.object("RailReceipt", {
+  id: __t.string(),
+  commandJson: __t.string(),
+});
+export type RailReceipt = __Infer<typeof RailReceipt>;
+
+export const RailRider = __t.object("RailRider", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+});
+export type RailRider = __Infer<typeof RailRider>;
+
+export const RailSnapshot = __t.object("RailSnapshot", {
+  spaceId: __t.u16(),
+  revision: __t.u32(),
+  snapshotJson: __t.string(),
+});
+export type RailSnapshot = __Infer<typeof RailSnapshot>;
+
 export const ResidentRoutine = __t.object("ResidentRoutine", {
   role: __t.string(),
   npcId: __t.u64(),
@@ -1644,6 +1677,23 @@ export const WillowCart = __t.object("WillowCart", {
   quantity: __t.u32(),
 });
 export type WillowCart = __Infer<typeof WillowCart>;
+
+export const Workshop = __t.object("Workshop", {
+  spaceId: __t.u16(),
+  stateJson: __t.string(),
+  automated: __t.bool(),
+  lastTick: __t.u64(),
+  sleeping: __t.bool(),
+  receipt: __t.string(),
+});
+export type Workshop = __Infer<typeof Workshop>;
+
+export const WorkshopSnapshot = __t.object("WorkshopSnapshot", {
+  spaceId: __t.u16(),
+  stateJson: __t.string(),
+  automated: __t.bool(),
+});
+export type WorkshopSnapshot = __Infer<typeof WorkshopSnapshot>;
 
 export const WorldAdminAudit = __t.object("WorldAdminAudit", {
   id: __t.u64(),

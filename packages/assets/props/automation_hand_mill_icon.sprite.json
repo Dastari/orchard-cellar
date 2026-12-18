@@ -1,0 +1,53 @@
+{
+  "name": "automation_hand_mill_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........11....",
+        "..........16....",
+        "..........16....",
+        "......yyy711....",
+        "...BBJJ7yyyBy...",
+        "...BBBByyyBBy...",
+        "...BBBBByBBBy...",
+        "...AAAyyyyAAy...",
+        "..yyAAAAAAAyyy..",
+        "..A0C300003yss..",
+        "..A0530JJ03yss..",
+        "..z05302203yAy..",
+        "...0000000000...",
+        "...C333333330...",
+        "...yyy2222yy0...",
+        "...yyy....yy...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

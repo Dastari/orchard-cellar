@@ -1,0 +1,53 @@
+{
+  "name": "automation_boiler_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...yyyy.........",
+        "...zzzz.........",
+        "...yCAy.........",
+        "...y0ppJJJ0.....",
+        "...0ppykJJy0....",
+        "...575yJkJyp....",
+        "...BBBBJJJBA....",
+        "...5755555MM....",
+        "...5755555MM....",
+        "..B5755555ysy...",
+        "..ABBBBBBBy7s...",
+        "..zMMyyyyyysy...",
+        "..yMM00000yyy...",
+        "...00yyyyy00....",
+        "...yy22222yy....",
+        "...yy.....yy...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,43 @@
+.railway-ui {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  z-index: 5;
+  pointer-events: auto;
+  color: #fff2cc;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  text-align: right;
+}
+.railway-ui > div {
+  width: min(270px, 80vw);
+  max-height: 55vh;
+  overflow: auto;
+  text-align: left;
+  background: #292521f5;
+  border: 2px solid #ac8656;
+  padding: 8px;
+}
+.railway-ui :is(button, select, input) {
+  background: #46392e;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #af9166;
+  border-radius: 4px;
+  margin: 2px;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+.railway-ui button:hover {
+  background: #6d5338;
+}
+.railway-ui input[type="number"] {
+  width: 4em;
+  cursor: text;
+}
+.railway-ui output {
+  display: block;
+  color: #ffb59b;
+  overflow-wrap: anywhere;
+}

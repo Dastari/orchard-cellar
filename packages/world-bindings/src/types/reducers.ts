@@ -141,6 +141,7 @@ import PurchaseResidenceExpansionReducer from "../purchase_residence_expansion_r
 import PurchaseSkillNodeReducer from "../purchase_skill_node_reducer";
 import QuickMoveAllMenuItemsReducer from "../quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "../quick_move_menu_item_reducer";
+import RailwayActionReducer from "../railway_action_reducer";
 import RemoveHomesteadBuildableReducer from "../remove_homestead_buildable_reducer";
 import RemoveHomesteadMemberReducer from "../remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "../remove_party_member_reducer";
@@ -189,6 +190,7 @@ import TravelHearthFerryReducer from "../travel_hearth_ferry_reducer";
 import UnlockHearthLegendaryRecipeReducer from "../unlock_hearth_legendary_recipe_reducer";
 import UsePortalReducer from "../use_portal_reducer";
 import UseSelectedReducer from "../use_selected_reducer";
+import WorkshopActionReducer from "../workshop_action_reducer";
 
 export type AbandonQuestParams = __Infer<typeof AbandonQuestReducer>;
 export type AbandonRogueRunParams = __Infer<typeof AbandonRogueRunReducer>;
@@ -325,6 +327,7 @@ export type PurchaseResidenceExpansionParams = __Infer<typeof PurchaseResidenceE
 export type PurchaseSkillNodeParams = __Infer<typeof PurchaseSkillNodeReducer>;
 export type QuickMoveAllMenuItemsParams = __Infer<typeof QuickMoveAllMenuItemsReducer>;
 export type QuickMoveMenuItemParams = __Infer<typeof QuickMoveMenuItemReducer>;
+export type RailwayActionParams = __Infer<typeof RailwayActionReducer>;
 export type RemoveHomesteadBuildableParams = __Infer<typeof RemoveHomesteadBuildableReducer>;
 export type RemoveHomesteadMemberParams = __Infer<typeof RemoveHomesteadMemberReducer>;
 export type RemovePartyMemberParams = __Infer<typeof RemovePartyMemberReducer>;
@@ -373,4 +376,5 @@ export type TravelHearthFerryParams = __Infer<typeof TravelHearthFerryReducer>;
 export type UnlockHearthLegendaryRecipeParams = __Infer<typeof UnlockHearthLegendaryRecipeReducer>;
 export type UsePortalParams = __Infer<typeof UsePortalReducer>;
 export type UseSelectedParams = __Infer<typeof UseSelectedReducer>;
+export type WorkshopActionParams = __Infer<typeof WorkshopActionReducer>;
 

@@ -1,0 +1,53 @@
+{
+  "name": "automation_mill_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        "..01111111110...",
+        "..01111111110...",
+        "....1000001.....",
+        ".....44444......",
+        ".....13331......",
+        "...000BB0000....",
+        "...00B11BBC0....",
+        "..y0B0sp01yyy...",
+        "..B0B07p01ysy...",
+        "..A051001By7s...",
+        "..z00B11Byysy...",
+        "..y053BB3yyyy...",
+        "...000000000....",
+        "...yy22222yy....",
+        "...yy.....yy...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

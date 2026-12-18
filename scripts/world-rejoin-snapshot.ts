@@ -50,23 +50,31 @@ export const PRE_LIVING_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'observer statistics', reason: 'connections_opened, world_entries, and time_played are changed by the read-only reconnect act itself' },
 ] as const);
 
-/** The exclusion list a snapshot captured before the container-cell release carries: the current list without the
+/** The exclusion list a snapshot captured before the container-cell release carries: the pre-Living World list without the
  * entries introduced with it, in the same order and byte-identical otherwise. */
 export const PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS = Object.freeze(
   PRE_LIVING_REJOIN_EXCLUSIONS.filter((exclusion) => !('introducedWith' in exclusion)),
 );
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_INDUSTRY_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_LIVING_REJOIN_EXCLUSIONS,
   { accessor: 'ownInnBoard', reason: 'shared town notice and revision can change with other players; personal wallet and inventory remain exact' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_INDUSTRY_REJOIN_EXCLUSIONS,
+  { accessor: 'activeRailway', reason: 'viewer-specific moving trains and seats change on disconnect and during travel' },
+  { accessor: 'ownWorkshop', reason: 'current-space machine state advances on occupied ticks, including automatic processing and freight' },
+] as const);
+
+const knownExclusions = [
+  WORLD_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+] as const;
+
 /** Accept only exact lists emitted by current or previous release tooling. */
 function acceptedRejoinExclusions(exclusions: unknown): boolean {
   const serialized = JSON.stringify(exclusions);
-  return serialized === JSON.stringify(WORLD_REJOIN_EXCLUSIONS)
-    || serialized === JSON.stringify(PRE_LIVING_REJOIN_EXCLUSIONS)
-    || serialized === JSON.stringify(PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS);
+  return knownExclusions.some(list => serialized === JSON.stringify(list));
 }
 
 export type RejoinCoverageCategory =
@@ -148,8 +156,7 @@ export interface WorldRejoinSnapshot {
   readonly formatVersion: typeof WORLD_REJOIN_SNAPSHOT_VERSION;
   readonly database: string;
   readonly capturedAt: string;
-  /** The capturing tooling's list: the current one, or the pre-container-cell one for a snapshot from before it. */
-  readonly exclusions: typeof WORLD_REJOIN_EXCLUSIONS | typeof PRE_LIVING_REJOIN_EXCLUSIONS | typeof PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS;
+  readonly exclusions: typeof knownExclusions[number];
   readonly identities: readonly WorldRejoinIdentitySnapshot[];
 }
 

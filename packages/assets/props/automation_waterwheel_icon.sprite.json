@@ -1,0 +1,53 @@
+{
+  "name": "automation_waterwheel_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".....00.........",
+        "...7.44.7.......",
+        "..74055047......",
+        "..4511115400000.",
+        ".70161161073330.",
+        "07511sp1157B330.",
+        "07511pp11510130.",
+        "..0161161B02IIII",
+        "..7511115710pzzz",
+        "..47055074yByyyy",
+        ".....44..222220.",
+        ".....00.........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

@@ -1020,6 +1020,22 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.combatDefense({action, aimX, aimY, sequence}));
   }
   travelHearthFerry(fromDock:string,toDock:string):Promise<void> {return this.reducer(connection=>connection.reducers.travelHearthFerry({fromDock,toDock}));}
+  industryRows(spaceId: number) {
+    if (!this.connection || !this.gameplayReady) return null;
+    const railway = this.connection.db.activeRailway.iter().next().value;
+    const workshop = this.connection.db.ownWorkshop.iter().next().value;
+    if (railway?.spaceId !== spaceId && workshop?.spaceId !== spaceId) return null;
+    return {
+      railway: railway?.spaceId === spaceId ? railway : undefined,
+      workshop: workshop?.spaceId === spaceId ? workshop : undefined,
+    };
+  }
+  railwayAction(commandJson: string) {
+    return this.reducer(connection => connection.reducers.railwayAction({commandJson}));
+  }
+  workshopAction(commandJson: string) {
+    return this.reducer(connection => connection.reducers.workshopAction({commandJson}));
+  }
   get innBoard() {
     if (!this.connection || !this.identity || !this.gameplayReady) return null;
     const position = this.connection.db.playerPosition.identity.find(this.identity);
@@ -1473,7 +1489,7 @@ export class OverworldConnection {
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
       tables.ownInventoryCursor,
-      tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,
+      tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownActiveDialogue,

@@ -1,0 +1,287 @@
+{
+  "rail_straight": {
+    "asset": "rail_straight",
+    "icon": "rail_icon_straight",
+    "contact": [
+      8,
+      8
+    ],
+    "groups": {
+      "we": 1,
+      "ns": 1
+    }
+  },
+  "rail_corner": {
+    "asset": "rail_corner",
+    "icon": "rail_icon_corner",
+    "contact": [
+      8,
+      8
+    ],
+    "groups": {
+      "ws": 1,
+      "nw": 1,
+      "en": 1,
+      "se": 1
+    }
+  },
+  "rail_switch": {
+    "asset": "rail_switch",
+    "icon": "rail_icon_switch",
+    "contact": [
+      8,
+      8
+    ],
+    "groups": {
+      "wes_through": 1,
+      "wes_branch": 1,
+      "wen_through": 1,
+      "wen_branch": 1,
+      "nsw_through": 1,
+      "nsw_branch": 1,
+      "nse_through": 1,
+      "nse_branch": 1,
+      "ewn_through": 1,
+      "ewn_branch": 1,
+      "ews_through": 1,
+      "ews_branch": 1,
+      "sne_through": 1,
+      "sne_branch": 1,
+      "snw_through": 1,
+      "snw_branch": 1
+    }
+  },
+  "buffer_stop": {
+    "asset": "rail_buffer_stop",
+    "icon": "rail_icon_buffer_stop",
+    "contact": [
+      8,
+      16
+    ],
+    "groups": {
+      "n": 1,
+      "e": 1,
+      "s": 1,
+      "w": 1
+    }
+  },
+  "station": {
+    "asset": "rail_station",
+    "icon": "rail_icon_station",
+    "contact": [
+      8,
+      16
+    ],
+    "groups": {
+      "n": 1,
+      "e": 1,
+      "s": 1,
+      "w": 1
+    }
+  },
+  "signal": {
+    "asset": "rail_signal",
+    "icon": "rail_icon_signal",
+    "contact": [
+      8,
+      16
+    ],
+    "groups": {
+      "n_stop": 1,
+      "n_go": 1,
+      "e_stop": 1,
+      "e_go": 1,
+      "s_stop": 1,
+      "s_go": 1,
+      "w_stop": 1,
+      "w_go": 1
+    }
+  },
+  "locomotive": {
+    "asset": "rail_locomotive",
+    "icon": "rail_icon_locomotive",
+    "contact": [
+      12,
+      24
+    ],
+    "groups": {
+      "n": 4,
+      "front_n": 4,
+      "e": 4,
+      "front_e": 4,
+      "s": 4,
+      "front_s": 4,
+      "w": 4,
+      "front_w": 4
+    },
+    "seat": {
+      "e": [
+        -4,
+        -2
+      ],
+      "w": [
+        4,
+        -2
+      ],
+      "n": [
+        0,
+        -3
+      ],
+      "s": [
+        0,
+        -3
+      ]
+    },
+    "foreground": "front_{direction}",
+    "riderAnchorOffset": [
+      0,
+      6
+    ]
+  },
+  "minecart": {
+    "asset": "rail_minecart",
+    "icon": "rail_icon_minecart",
+    "contact": [
+      10,
+      15
+    ],
+    "groups": {
+      "n": 4,
+      "front_n": 4,
+      "loaded_n": 4,
+      "e": 4,
+      "front_e": 4,
+      "loaded_e": 4,
+      "s": 4,
+      "front_s": 4,
+      "loaded_s": 4,
+      "w": 4,
+      "front_w": 4,
+      "loaded_w": 4
+    },
+    "seat": {
+      "n": [
+        0,
+        2
+      ],
+      "e": [
+        0,
+        0
+      ],
+      "s": [
+        0,
+        2
+      ],
+      "w": [
+        0,
+        0
+      ]
+    },
+    "foreground": "front_{direction}",
+    "riderAnchorOffset": [
+      0,
+      6
+    ]
+  },
+  "passenger_car": {
+    "asset": "rail_passenger_car",
+    "icon": "rail_icon_passenger_car",
+    "contact": [
+      10,
+      15
+    ],
+    "groups": {
+      "n": 4,
+      "front_n": 4,
+      "e": 4,
+      "front_e": 4,
+      "s": 4,
+      "front_s": 4,
+      "w": 4,
+      "front_w": 4
+    },
+    "seat": {
+      "n": [
+        0,
+        2
+      ],
+      "e": [
+        0,
+        0
+      ],
+      "s": [
+        0,
+        2
+      ],
+      "w": [
+        0,
+        0
+      ]
+    },
+    "foreground": "front_{direction}",
+    "riderAnchorOffset": [
+      0,
+      6
+    ],
+    "pairedSeats": {
+      "n": [
+        [
+          -3,
+          -3
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "e": [
+        [
+          -4,
+          0
+        ],
+        [
+          4,
+          0
+        ]
+      ],
+      "s": [
+        [
+          -3,
+          -3
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "w": [
+        [
+          -4,
+          0
+        ],
+        [
+          4,
+          0
+        ]
+      ]
+    }
+  },
+  "freight_car": {
+    "asset": "rail_freight_car",
+    "icon": "rail_icon_freight_car",
+    "contact": [
+      10,
+      15
+    ],
+    "groups": {
+      "n": 4,
+      "loaded_n": 4,
+      "e": 4,
+      "loaded_e": 4,
+      "s": 4,
+      "loaded_s": 4,
+      "w": 4,
+      "loaded_w": 4
+    }
+  }
+}

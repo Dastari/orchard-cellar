@@ -169,6 +169,7 @@ import PurchaseResidenceExpansionReducer from "./purchase_residence_expansion_re
 import PurchaseSkillNodeReducer from "./purchase_skill_node_reducer";
 import QuickMoveAllMenuItemsReducer from "./quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "./quick_move_menu_item_reducer";
+import RailwayActionReducer from "./railway_action_reducer";
 import RemoveHomesteadBuildableReducer from "./remove_homestead_buildable_reducer";
 import RemoveHomesteadMemberReducer from "./remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "./remove_party_member_reducer";
@@ -217,6 +218,7 @@ import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
+import WorkshopActionReducer from "./workshop_action_reducer";
 
 // Import all procedure arg schemas
 import * as AdminAuditPageProcedure from "./admin_audit_page_procedure";
@@ -255,6 +257,7 @@ import * as VerifyLiveMapChunkHistoryProcedure from "./verify_live_map_chunk_his
 import ActiveFarmSkillNodesRow from "./active_farm_skill_nodes_table";
 import ActiveFarmUpgradesRow from "./active_farm_upgrades_table";
 import ActiveFishingCastsRow from "./active_fishing_casts_table";
+import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
@@ -324,6 +327,7 @@ import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
+import OwnWorkshopRow from "./own_workshop_table";
 import PlayerAppearanceRow from "./player_appearance_table";
 import PlayerJumpStateRow from "./player_jump_state_table";
 import PlayerPartyRow from "./player_party_table";
@@ -1020,6 +1024,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, ActiveFishingCastsRow),
+  activeRailway: __table({
+    name: 'active_railway',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, ActiveRailwayRow),
   liveMapHead: __table({
     name: 'live_map_head',
     indexes: [
@@ -1454,6 +1465,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnWalletRow),
+  ownWorkshop: __table({
+    name: 'own_workshop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnWorkshopRow),
   runtimeContentDefinitions: __table({
     name: 'runtime_content_definitions',
     indexes: [
@@ -1614,6 +1632,7 @@ const reducersSchema = __reducers(
   __reducerSchema("purchase_skill_node", PurchaseSkillNodeReducer),
   __reducerSchema("quick_move_all_menu_items", QuickMoveAllMenuItemsReducer),
   __reducerSchema("quick_move_menu_item", QuickMoveMenuItemReducer),
+  __reducerSchema("railway_action", RailwayActionReducer),
   __reducerSchema("remove_homestead_buildable", RemoveHomesteadBuildableReducer),
   __reducerSchema("remove_homestead_member", RemoveHomesteadMemberReducer),
   __reducerSchema("remove_party_member", RemovePartyMemberReducer),
@@ -1662,6 +1681,7 @@ const reducersSchema = __reducers(
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
+  __reducerSchema("workshop_action", WorkshopActionReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */

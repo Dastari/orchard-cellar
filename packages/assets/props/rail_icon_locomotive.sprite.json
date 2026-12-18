@@ -1,0 +1,69 @@
+{
+  "name": "rail_icon_locomotive",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "........mm......",
+        "................",
+        ".........ll.....",
+        "....000.000.....",
+        "....hhh.000.....",
+        "....900..c0.....",
+        "....900cg00.....",
+        "....999cffc0....",
+        "....777bff0b....",
+        "....777bffb0....",
+        "....h3h3h330....",
+        "....0c0c0110....",
+        "....n3n3n33.....",
+        "......nnn.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#353446",
+    "3": "#77869a",
+    "7": "#91533b",
+    "9": "#e39c65",
+    "b": "#bd762e",
+    "c": "#ffba41",
+    "f": "#327064",
+    "g": "#60ae89",
+    "h": "#8f3439",
+    "l": "#d8edefbe",
+    "m": "#ffffff80",
+    "n": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "sourcePath": "art/custom/rail_industrial.palette.json",
+  "importedFrom": "rail_industrial.palette.json",
+  "approved": true,
+  "tags": [
+    "rail.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "bakedShadowColor": "#00000064"
+}

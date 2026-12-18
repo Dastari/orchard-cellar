@@ -48,7 +48,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
->;
+> & { passengerAt?: (local: boolean, x: number, y: number) => boolean };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayPlayers(input: Inputs): void {
@@ -66,6 +66,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
   if (!debugEntitiesHidden) for (const player of snapshot.players) {
     const id = player.identity.toHexString();
     const local = id === snapshot.identityHex;
+    if (input.passengerAt?.(local, player.x, player.y)) continue;
     const seated=seatedFurnitureForPlayer(player,snapshot.placeables,snapshot.content.registry);
     const offline = worldPlayerIsOffline(local, snapshot.profiles.get(id)?.online);
     const display = local ? null : remoteDisplay.get(id) ?? null;

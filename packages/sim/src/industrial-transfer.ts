@@ -1,0 +1,177 @@
+import { accepts, command, key, rotate, type Site, type Works } from './automation/index.js';
+import { add, siteError } from './automation/model.js';
+import { maxStackFor, type ContainerSnapshot } from './item-containers.js';
+import { planRun, type RunRequest, type SiteBlock, type SiteTile } from './industrial-layout.js';
+import {
+  Railway,
+  toward,
+  key as railKey,
+  type RailWorld,
+  type RailwayState,
+  type Stock,
+  type Transfer,
+} from './railway/index.js';
+
+/** Return the entire paid run or a rejection at the first unavailable tile.
+ * Only the caller commits the resulting inventory and workshop pair. */
+export function buildBelts(
+  works: Works,
+  expected: number,
+  inventory: ContainerSnapshot,
+  site: Site,
+  request: RunRequest,
+  check: (t: SiteTile) => SiteBlock | null,
+) {
+  if (expected !== works.revision) return { ok: false as const, reason: 'stale', tile: request.start };
+  const result = planRun(request, check);
+  if (!result.ok) return result;
+  for (const piece of result.pieces) {
+    const placement = command(works, works.revision, site, inventory, {
+      op: 'place',
+      plan: {
+        spaceId: piece.spaceId,
+        tileX: piece.tileX,
+        tileY: piece.tileY,
+        kind: piece.shape === 'corner' ? 'belt_corner' : 'belt_straight',
+        direction: piece.output,
+      },
+    });
+    if (!placement.ok) return { ok: false as const, reason: placement.error, tile: piece };
+    ({ works, inventory } = placement);
+  }
+  return { ok: true as const, works, inventory };
+}
+
+/** Resolve all new links, including changes to neighbouring switches, on a
+ * private network. The authority must fund pieceCount before committing it. */
+export function previewTracks(
+  current: Railway,
+  actor: string,
+  request: RunRequest,
+  check: (t: SiteTile) => SiteBlock | null,
+) {
+  const run = planRun(request, check);
+  if (!run.ok) return run;
+  const network = { ...current.state.network };
+  const staged = new Railway(current.world, { ...current.state, network });
+  const changed = new Set<string>();
+  for (const piece of run.pieces) {
+    const plan = staged.preview(actor, piece);
+    if (!plan.ok) return { ok: false as const, reason: plan.reason, tile: piece };
+    for (const track of plan.changes) {
+      const id = railKey(track);
+      network[id] = track;
+      changed.add(id);
+    }
+  }
+  return { ok: true as const, pieceCount: run.pieces.length, changes: [...changed].map((id) => network[id]!) };
+}
+
+/** The train, receipt and workshop stock must be saved in one transaction.
+ * A loader faces the freight car. A receiving hopper faces away to feed its belt.
+ * A bin can receive cargo without forwarding it. No intermediate inventory exists. */
+export function transferFreight(
+  state: RailwayState,
+  world: RailWorld,
+  works: Works,
+  site: Site,
+  expectedRevision: number,
+  request: Transfer,
+) {
+  const actor = site.actor;
+  if (!site.automated || actor !== works.owner || !site.loaded(request.port.spaceId)) return null;
+  // Railway.transfer updates only the addressed car and receipt map.
+  const railway = new Railway(world, {
+    network: state.network,
+    receipts: { ...state.receipts },
+    trains: state.trains.map((t) =>
+      t.id !== request.train
+        ? t
+        : {
+            ...t,
+            cars: t.cars.map((c, i) => (i !== request.car ? c : { ...c, cargo: { ...c.cargo } })),
+          },
+    ),
+  });
+  const m = works.machines.find((machine) => key(machine) === key(request.port));
+  if (!m || siteError(actor, m, site)) return null;
+  const bin: Stock = { slots: 32, stacks: [] };
+  const ok = railway.transfer(actor, request, (port, flow) => {
+    if (!m.enabled || works.revision !== expectedRevision) return null;
+    if (flow === 'load') {
+      if (m.kind !== 'loader' || port.direction !== m.direction) return null;
+    } else {
+      if (m.kind !== 'bin' && !(m.kind === 'hopper' && rotate(port.direction, 2) === m.direction)) return null;
+      if (!accepts(m, request.stack)) return null;
+    }
+    // Machine buffers count units. Rail cars count inventory slots.
+    for (const item of m.input) {
+      const limit = maxStackFor(item.kind);
+      if (!limit || limit <= 1) return null;
+      for (let count = item.count; count > 0; count -= limit) {
+        bin.stacks.push({ kind: item.kind, count: Math.min(limit, count) });
+      }
+    }
+    return bin;
+  });
+  if (!ok) return null;
+  if (Object.hasOwn(state.receipts, '$' + request.id)) return { works, state, duplicate: true };
+  const updated = { ...m, input: [] as typeof m.input };
+  for (const stack of bin.stacks) add(updated.input, stack.kind, stack.count);
+  return {
+    duplicate: false,
+    state: railway.state,
+    works: {
+      ...works,
+      revision: works.revision + 1,
+      machines: works.machines.map((x) => (x === m ? updated : x)),
+    },
+  };
+}
+
+/** Consume the arrival events in the same transaction as the tick. Move at most
+ * one stack per wagon, in consist order. If no port accepts it the train retains
+ * its load. Only the estate owner's equipment can participate. */
+export function serviceFreightStops(
+  rail: Railway,
+  arrivals: ReturnType<Railway['tick']>,
+  works: Works,
+  site: Site,
+) {
+  if (!site.automated || site.actor !== works.owner) return works;
+  for (const { train, flow } of arrivals) {
+    const vehicle = rail.state.trains.find((t) => t.id === train && t.owner === works.owner);
+    if (!vehicle || !vehicle.wait) continue;
+    for (const [car, wagon] of vehicle.cars.entries()) {
+      if (wagon.kind !== 'freight_car') continue;
+      for (const machine of works.machines) {
+        if (flow === 'load' ? machine.kind !== 'loader' : machine.kind !== 'hopper' && machine.kind !== 'bin')
+          continue;
+        const direction = toward(machine, wagon.at);
+        if (!direction) continue;
+        const source = flow === 'load' ? machine.input[0] : wagon.cargo.stacks[0];
+        if (!source) continue;
+        const capacity = flow === 'load' ? 32 : 32 - machine.input.reduce((n, s) => n + s.count, 0);
+        const count = Math.min(source.count, maxStackFor(source.kind) ?? 0, capacity);
+        if (!count) continue;
+        // The arrival edge is the durable replay fence. This reserved ID
+        // cannot be sent by a player and is discarded before persistence.
+        const id = 'arrival/automatic';
+        const { spaceId, tileX, tileY } = machine;
+        const next = transferFreight(rail.state, rail.world, works, site, works.revision, {
+          train,
+          car,
+          id,
+          flow,
+          port: { spaceId, tileX, tileY, direction },
+          stack: { kind: source.kind, count },
+        });
+        if (!next || next.duplicate) continue;
+        works = next.works;
+        rail.state.trains = next.state.trains;
+        break;
+      }
+    }
+  }
+  return works;
+}
