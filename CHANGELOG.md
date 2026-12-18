@@ -2,7 +2,13 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Root 0.89.2 / Assets 0.30.1 — Wooden Boat boarding
+## Root 0.89.2 / Game 0.61.1 / World 0.38.1 / Sim 0.40.1 / Assets 0.30.1 — Workshop and boarding fixes
+
+### Connected belt placement
+
+- Preview every belt and the total wood cost while dragging. Release to build the whole run once. A blocked, unaffordable or cancelled run spends nothing (BUG-102).
+
+### Wooden Boat boarding
 
 - Board a Wooden Boat from the same three-tile range used to launch it (BUG-104).
 

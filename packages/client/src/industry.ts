@@ -1,5 +1,10 @@
-import { TILE_SIZE_FIXED, tileTargetIsBlocked, tileTargetWithinFixedReach, type CollisionMap } from '@orchard/sim';
-import { estateSiteCheck } from '@orchard/sim/industrial-layout';
+import {
+  TILE_SIZE_FIXED,
+  tileTargetIsBlocked,
+  tileTargetWithinFixedReach,
+  type CollisionMap,
+} from '@orchard/sim';
+import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import { footprint, type Command, type Works, type Tile } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
@@ -17,7 +22,19 @@ import {
   type WorkshopCamera,
 } from './workshop-render.js';
 
-export function workshopWire(action: Command, revision: number) {
+export function workshopWire(action: Command | BeltRun, revision: number) {
+  if (action.op === 'belts') {
+    const { start, end, firstAxis } = action;
+    return JSON.stringify({
+      revision,
+      op: action.op,
+      tileX: start.tileX,
+      tileY: start.tileY,
+      endX: end.tileX,
+      endY: end.tileY,
+      firstAxis,
+    });
+  }
   if (action.op === 'place') {
     const { kind, direction, tileX, tileY } = action.plan;
     return JSON.stringify({ revision, op: action.op, kind, direction, tileX, tileY });
@@ -75,7 +92,15 @@ export function industryHud(network: OverworldConnection) {
       });
     },
   );
+  let beltPointer: number | null = null;
+  function cancel(pointerId = beltPointer) {
+    if (beltPointer === null || pointerId !== beltPointer) return;
+    beltPointer = null;
+    control.cancel();
+    if (current) panel?.refresh();
+  }
   function clear() {
+    cancel();
     if (!scope) return;
     rail.clear();
     control.choose(null);
@@ -275,10 +300,31 @@ export function industryHud(network: OverworldConnection) {
         workshop: current?.works,
       });
     }
+    if (!menu.open || !workshop || !canBuild || rail.active || rail.riding(id)) cancel();
     menu.hidden = !workshop || !canBuild || rail.riding(id);
     summary.textContent = workshop?.automated ? 'Workshop' : 'Workshop · hand mill';
   }
-  function pointer(screenX: number, screenY: number, zoom: number, click: boolean) {
+  function pointer(
+    screenX: number,
+    screenY: number,
+    zoom: number,
+    phase: 'down' | 'move' | 'up',
+    pointerId: number,
+  ) {
+    if (beltPointer !== null && beltPointer !== pointerId) return true;
+    const click = phase === 'down';
+    if (phase === 'up') {
+      if (beltPointer !== pointerId) return false;
+      if (!camera || host.hidden || menu.hidden || !menu.open || rail.active || !current) {
+        cancel();
+        return false;
+      }
+      beltPointer = null;
+      const { x, y } = pointerInFrame(screenX, screenY, zoom, camera.scale);
+      control.release(workshopBuildTile(camera, x, y, current.works));
+      panel?.refresh();
+      return true;
+    }
     if (host.hidden || !camera) return false;
     const { x, y } = pointerInFrame(screenX, screenY, zoom, camera.scale);
     if (rail.active) {
@@ -290,7 +336,10 @@ export function industryHud(network: OverworldConnection) {
     const p = control.part ? workshopBuildTile(camera, x, y, current.works) : workshopTile(camera, x, y);
     const changed = !control.target || key(control.target) !== key(p);
     control.hover(p);
-    if (click) control.activate(p);
+    if (click) {
+      if (control.part === 'belt_straight') beltPointer = pointerId;
+      control.press(p);
+    }
     if (changed || click) panel.refresh();
     return true;
   }
@@ -321,10 +370,12 @@ export function industryHud(network: OverworldConnection) {
     clear,
     draw,
     pointer,
+    cancel,
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),
     riding: () => !!actor && rail.riding(actor),
     leave: () => {
+      if (beltPointer !== null) return;
       if (current) control.hover(null);
       rail.hover(NaN, NaN, { x: 0, y: 0 });
     },
