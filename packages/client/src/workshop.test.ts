@@ -122,6 +122,7 @@ describe('Workshop controls', () => {
     const ui = new Workshop(
       () => state,
       (c, revision) => {
+        if (c.op === 'belts') throw new Error('Unexpected belt run');
         const result = command(state.works, revision, site, bag, c);
         if (!result.ok) throw Error(result.error);
         bag = result.inventory;

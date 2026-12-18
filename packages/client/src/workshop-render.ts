@@ -50,8 +50,8 @@ export function workshopBuildTile(camera: WorkshopCamera, x: number, y: number, 
 }
 
 type Grid = ReadonlyMap<string, Machine>;
-export function workshopFrame(p: Plan, grid: Grid) {
-  if (p.kind === 'belt_corner' && incomingSide(p, grid) === rotate(p.direction, -1))
+export function workshopFrame(p: Plan, grid: Grid, input?: Plan['direction']) {
+  if (p.kind === 'belt_corner' && (input ?? incomingSide(p, grid)) === rotate(p.direction, -1))
     return mapping.belt_corner[`${p.direction}_left`];
   return mapping[p.kind][p.direction];
 }
@@ -117,8 +117,8 @@ export function drawWorkshop(
   const y = (v: number) => Math.round(v * scale) - Math.round(camera.cameraY * scale);
   const machines = works.machines.filter((m) => m.spaceId === spaceId).sort((a, b) => a.tileY - b.tileY);
   const grid = new Map(machines.map((m) => [key(m), m]));
-  const draw = (p: Plan, running: boolean) => {
-    const row = workshopFrame(p, grid);
+  const draw = (p: Plan, running: boolean, input?: Plan['direction']) => {
+    const row = workshopFrame(p, grid, input);
     sprite(
       ctx,
       art[row.asset],
@@ -144,7 +144,16 @@ export function drawWorkshop(
   }
   if (ghost && ghost.plan.spaceId === spaceId) {
     ctx.globalAlpha *= 0.65;
-    draw(ghost.plan, false);
+    if (ghost.pieces) {
+      for (const piece of ghost.pieces) {
+        const plan: Plan = {
+          ...piece,
+          kind: piece.shape === 'corner' ? 'belt_corner' : 'belt_straight',
+          direction: piece.output,
+        };
+        draw(plan, false, piece.input);
+      }
+    } else draw(ghost.plan, false);
     for (const tile of ghost.tiles) mark(tile, ghost.error ? '#ff8f5e' : '#b4e07c');
     const ports = outputs(ghost.plan);
     if (ghost.plan.kind !== 'waterwheel') ports.push(incomingSide(ghost.plan, grid));
