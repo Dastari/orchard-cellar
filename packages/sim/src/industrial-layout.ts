@@ -85,6 +85,9 @@ export interface RunRequest {
   input?: Side;
   output?: Side;
 }
+export const workshopLimit = 128;
+export type BeltRun = Pick<RunRequest, 'start' | 'end' | 'firstAxis'> & { op: 'belts' };
+
 export type RunPlan =
   | { ok: true; pieces: RunPiece[]; straight: number; corners: number }
   | { ok: false; reason: SiteBlock | 'invalid' | 'turn'; tile: SiteTile };
