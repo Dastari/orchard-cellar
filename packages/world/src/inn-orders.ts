@@ -1,4 +1,18 @@
 import {
+  activateEconomy,
+  consumeMeal,
+  haul,
+  kitchenShift,
+  quoteSupplies,
+  supplyOrder,
+  wholesale,
+  workFarm,
+  type Economy,
+  type EconomyAttendance,
+  type Meal,
+} from './economy.js';
+export { shortageEvents, type EconomyAttendance } from './economy.js';
+import {
   AUTHORITY_HZ,
   runtimeHearthFerryNetwork,
   TILE_SIZE_FIXED,
@@ -35,6 +49,7 @@ export function innAttendance(registry: ContentRegistry, position: Position): At
 }
 
 export interface InnState {
+  economy?: Economy;
   revision: number;
   fish: DeliveryLedger;
   farm: ProductionState;
@@ -47,8 +62,20 @@ export function openInn(registry: ContentRegistry): InnState {
   const fish = createDeliveryLedger(
     town,
     [
-      { id: 'landing', item: 'raw_fish', units: 6, capacity: 6, blocked: false },
-      { id: 'kitchen', item: 'raw_fish', units: 0, capacity: 3, blocked: false },
+      {
+        id: 'landing',
+        item: 'raw_fish',
+        units: 6,
+        capacity: 6,
+        blocked: false,
+      },
+      {
+        id: 'kitchen',
+        item: 'raw_fish',
+        units: 0,
+        capacity: 3,
+        blocked: false,
+      },
     ],
     [{ id: 'inn', bronze: 500, carryLimit: 0 }],
   );
@@ -64,7 +91,15 @@ export function openInn(registry: ContentRegistry): InnState {
     capacity: 8,
     seeds: { carrot: 0, potato: 0 },
   });
-  return { revision: 0, fish, farm, cooked: 0, served: 0, fireStart: null, last: null };
+  return {
+    revision: 0,
+    fish,
+    farm,
+    cooked: 0,
+    served: 0,
+    fireStart: null,
+    last: null,
+  };
 }
 
 function requireCondition(value: unknown, reason: string): asserts value {
@@ -77,7 +112,9 @@ function compact(ledger: DeliveryLedger) {
   ledger.requests = [];
   ledger.jobs = ledger.jobs.filter((j) => j.phase !== 'settled' && j.phase !== 'cancelled');
   ledger.accounts = ledger.accounts.filter(
-    (a) => !a.id.startsWith('porter/') || ledger.jobs.some((j) => j.worker === a.id),
+    (a) =>
+      (!a.id.startsWith('porter/') && !a.id.startsWith('resident/')) ||
+      ledger.jobs.some((j) => j.worker === a.id),
   );
 }
 function review(s: InnState, registry: ContentRegistry, tick: number) {
@@ -127,6 +164,7 @@ function review(s: InnState, registry: ContentRegistry, tick: number) {
   }
   s.farm.history = [];
   s.fish.requests = [];
+  if (s.economy) quoteSupplies(s, tick);
 }
 
 // Server-only cart contract. Read the key after claim. Keep it with the cart
@@ -168,7 +206,14 @@ export function transferInnLot(
   const j = ledger.jobs[0]!;
   const kind = action === 'dispatch' ? 'pickup' : action === 'receipt' ? 'deliver' : 'return';
   requireCondition(
-    j.phase === ({ pickup: 'assigned', deliver: 'carrying', return: 'returning' } as const)[kind],
+    j.phase ===
+      (
+        {
+          pickup: 'assigned',
+          deliver: 'carrying',
+          return: 'returning',
+        } as const
+      )[kind],
     'Wrong delivery stage',
   );
   requireCondition(
@@ -192,6 +237,7 @@ export function transferInnLot(
     if (ledger === s.fish) s.fireStart = tick;
   }
   compact(ledger);
+  if (s.economy) quoteSupplies(s, tick);
   return result.receipt;
 }
 
@@ -220,12 +266,18 @@ export function runInn(
   const worker = 'porter/' + actor;
   const ledger = action.startsWith('lunch/') ? s.farm.ledger : s.fish;
   const job = ledger.jobs[0];
+  if (action.startsWith('supply/')) {
+    pay = supplyOrder(s, action.slice(7), tick, at, debit);
+    review(s, registry, tick);
+    return { state: s, pay };
+  }
   switch (action) {
     case 'check':
       // A read with no elapsed transition must not invalidate other players' commands.
       if (
         input.revision &&
         input.fireStart === s.fireStart &&
+        JSON.stringify(input.economy?.orders) === JSON.stringify(s.economy?.orders) &&
         JSON.stringify(input.fish.jobs) === JSON.stringify(s.fish.jobs) &&
         JSON.stringify(input.farm.ledger.jobs) === JSON.stringify(s.farm.ledger.jobs)
       )
@@ -330,7 +382,11 @@ export function runInn(
             kind: 'harvest',
             crop,
           });
-        s.farm = production.apply(s.farm, tick, { ...base, kind: 'seal', quantity: 4 });
+        s.farm = production.apply(s.farm, tick, {
+          ...base,
+          kind: 'seal',
+          quantity: 4,
+        });
       } else {
         if (action === 'cook') s.farm.policy.knowledge.farm = ctx.learned ? ['pantry_lunch'] : [];
         s.farm = production.apply(s.farm, tick, {
@@ -382,6 +438,18 @@ export function innBoard(s: InnState, actor: string) {
           : s.fish.bins[0]!.units < 3
             ? 'Landing needs fish'
             : '',
+    ...(s.economy?.orders ?? []).map(
+      (o) =>
+        o.business +
+        ' buying ' +
+        o.quantity +
+        ' ' +
+        o.item +
+        ' · ' +
+        o.budgetBronze +
+        ' bronze until tick ' +
+        o.deadline,
+    ),
     'Farm lunch · 10 bronze · ' + line(s.farm.ledger),
     s.farm.ledger.bins
       .filter((b) => !b.id.endsWith('_seeds'))
@@ -413,4 +481,77 @@ export function innBoard(s: InnState, actor: string) {
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+interface EconomyCommand {
+  town: string;
+  revision: number;
+  tick: number;
+}
+
+function beginEconomy(registry: ContentRegistry, input: InnState, cmd: EconomyCommand) {
+  requireCondition(
+    cmd.town === town &&
+      input.fish.town === town &&
+      input.farm.ledger.town === town &&
+      input.farm.policy.town === town &&
+      (!input.economy || input.economy.merchant.town === town),
+    'Wrong town',
+  );
+  requireCondition(
+    input.revision === cmd.revision && Number.isSafeInteger(cmd.revision + 1),
+    'Order changed',
+  );
+  const state: InnState = JSON.parse(JSON.stringify(input));
+  state.revision++;
+  review(state, registry, cmd.tick);
+  activateEconomy(state);
+  return state;
+}
+
+/** Persist the returned snapshot in inn_supply. One authoritative attendance
+ * sample per tick. No offline work is inferred from elapsed wall time. */
+export function advanceEconomy(
+  registry: ContentRegistry,
+  input: InnState,
+  cmd: EconomyCommand & EconomyAttendance,
+) {
+  const { tick } = cmd;
+  const s = beginEconomy(registry, input, cmd);
+  if (s.economy!.lastTick === tick) return input;
+  s.economy!.lastTick = tick;
+  wholesale(s, tick);
+  if (cmd.farm) workFarm(s, registry, tick, cmd.farm);
+  if (cmd.kitchen) kitchenShift(s, cmd.kitchen);
+  if (cmd.carrier) haul(s, tick, cmd.carrier);
+  review(s, registry, tick);
+  // Clock-only polls should not invalidate a player's displayed revision.
+  if (input.economy) {
+    const comparable = {
+      ...s,
+      revision: input.revision,
+      economy: { ...s.economy!, lastTick: input.economy.lastTick },
+      fish: { ...s.fish, tick: input.fish.tick },
+      farm: { ...s.farm, ledger: { ...s.farm.ledger, tick: input.farm.ledger.tick } },
+    };
+    if (JSON.stringify(comparable) === JSON.stringify(input)) return input;
+  }
+  return s;
+}
+
+/** Commit state and apply restoreCenti to this resident together. Stale
+ * revisions fail before any food or bronze is moved. */
+export function purchaseHouseholdMeal(
+  registry: ContentRegistry,
+  input: InnState,
+  cmd: EconomyCommand & {
+    household: string;
+    item: Meal;
+    maxBronze: number;
+  },
+) {
+  const s = beginEconomy(registry, input, cmd);
+  const receipt = consumeMeal(s, registry, cmd.tick, cmd.household, cmd.item, cmd.maxBronze);
+  review(s, registry, cmd.tick);
+  return { state: s, receipt };
 }
