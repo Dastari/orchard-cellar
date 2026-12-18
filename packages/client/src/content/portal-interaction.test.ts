@@ -106,3 +106,11 @@ it('labels every village building entrance and exit from its active authored nam
     }
   }
 });
+
+it('shows the cliff approach and underground return without accepting stale landings', () => {
+  const enter = portalRow('hearth_lobby_enter');
+  const leave = portalRow('hearth_lobby_exit');
+  expect(authoredSpacePortalPrompt(base, enter)).toEqual({ authored: true, prompt: 'ENTER CLIFFSIDE DELVE LOBBY' });
+  expect(authoredSpacePortalPrompt(base, leave)).toEqual({ authored: true, prompt: 'LEAVE CLIFFSIDE DELVE LOBBY' });
+  expect(authoredSpacePortalPrompt(base, { ...leave, toTileY: leave.toTileY - 1 }).prompt).toBeNull();
+});

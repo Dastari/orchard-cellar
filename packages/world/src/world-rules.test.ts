@@ -304,7 +304,7 @@ describe('overworld authority rules', () => {
     const lobby=bootstrapContentRows().find(row=>row.id==='space:delve_lobby')!;
     const rows = bootstrapContentRows().filter(row=>row.id!=='space:delve_lobby').map(
       row => row.id !== 'space:debug_flat' ? row : {...row,json:JSON.stringify({
-        ...JSON.parse(String(lobby.json)),id:'space:debug_flat',spaceId:DEBUG_SPACE_ID,
+        ...JSON.parse(String(lobby.json)),portals:[],id:'space:debug_flat',spaceId:DEBUG_SPACE_ID,
       })},
     );
     const registry = buildContentRegistry(rows).registry;
