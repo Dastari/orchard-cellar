@@ -1,0 +1,67 @@
+{
+  "name": "rail_icon_passenger_car",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..c.............",
+        "..0.............",
+        ".0000000000000..",
+        ".0088888888880..",
+        ".0000000000000..",
+        ".04999eee99940..",
+        ".02888ece888d0..",
+        ".02666eee66620..",
+        ".0110nnnnn0110n.",
+        ".0110nnnnn0110..",
+        "..00nnnnnnn00...",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#353446",
+    "2": "#50546b",
+    "4": "#b4c5cd",
+    "6": "#653739",
+    "8": "#b86f50",
+    "9": "#e39c65",
+    "c": "#ffba41",
+    "d": "#fff4b0",
+    "e": "#244545",
+    "n": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "sourcePath": "art/custom/rail_industrial.palette.json",
+  "importedFrom": "rail_industrial.palette.json",
+  "approved": true,
+  "tags": [
+    "rail.icon"
+  ],
+  "placement": {
+    "layer": "ui",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "bakedShadowColor": "#00000064"
+}
