@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
   bootstrapContentRegistry,
-  activeHearthInteriors,
   hearthInteriorCollision,
   hearthInteriorNativePlacements,
   hearthFurnitureCells,
@@ -12,13 +11,19 @@ import {
   mapDocumentSemanticHash,
   type MapDocumentV3,
 } from "../packages/sim/src/index.js";
-import { harbourHomes as homes } from "../packages/sim/src/living/harbour.js";
+import {
+  villageHomes,
+  villageHousing,
+} from "../packages/sim/src/living/harbour.js";
 import {
   innFixture,
   overnightRoute,
   walkInterior,
 } from "../packages/sim/src/living/towns.js";
-import { rehearseOvernight } from "../packages/sim/src/living/overnight.js";
+import {
+  rehearseOvernight,
+  type OvernightSave,
+} from "../packages/sim/src/living/overnight.js";
 import { createIslandWalker } from "./native-island-validation.js";
 import { harbourPath } from "./harbour-supper.js";
 
@@ -26,29 +31,17 @@ export function harbourHomes() {
   const registry = bootstrapContentRegistry();
   const plan = innFixture(registry);
   const town = plan.towns[0]!;
-  const assignments = homes.map(([role, site, anchors]) => {
-    const actor = registry.npcs.get("npc:willow_" + role)!;
-    return { actor, site, runtimeId: actor.runtimeId, anchors };
-  });
-  const interiors = activeHearthInteriors(registry);
+  const { assignments, interiors, ownsStorage } = villageHousing(registry);
+  if (assignments.length !== villageHomes.length)
+    throw Error("Incomplete village housing");
   const inventory = assignments.map(
-    ({ actor, site, runtimeId, anchors: [bx, by, sx, sy] }) => {
-      const i = interiors.find((i) => i.kind === site)!;
+    ({ actor, site, runtimeId, household, interior: i, bed, storage }) => {
       const { spaceId } = i;
       const space = [...registry.spaces.values()].find(
         (s) => s.spaceId === spaceId,
       )!;
       const enter = space.portals!.find((p) => p.toSpace === space.id)!,
         exit = space.portals!.find((p) => p.fromSpace === space.id)!;
-      const bed = i.furniture.find(
-        (f) => f.tileX === bx && f.tileY === by && f.kind.endsWith("_bed"),
-      )!;
-      const storage = i.furniture.find(
-        (f) =>
-          f.tileX === sx &&
-          f.tileY === sy &&
-          /_(cupboard|wardrobe)$/.test(f.kind),
-      )!;
       const collision = hearthInteriorCollision(registry, spaceId)!;
       walkInterior(collision, i.arrival, {
         tileX: storage.tileX,
@@ -56,7 +49,7 @@ export function harbourHomes() {
       });
       if (actor.home.spaceId === spaceId)
         walkInterior(collision, i.arrival, actor.home);
-      if (site !== "inn") {
+      if (!town.routes.some((route) => route.to === site)) {
         const from = site + "-door";
         town.sites.push(
           {
@@ -78,10 +71,10 @@ export function harbourHomes() {
       const prior = town.residents.find((r) => r.runtimeId === runtimeId);
       const room = prior?.room ?? actor.id;
       if (!prior) {
-        town.households.push(actor.id);
+        town.households.push(household);
         town.residents.push({
           runtimeId,
-          household: actor.id,
+          household,
           room,
           walletBronze: 0,
         });
@@ -89,6 +82,7 @@ export function harbourHomes() {
       }
       return {
         name: actor.displayName,
+        household,
         runtimeId,
         site,
         spaceId,
@@ -135,13 +129,30 @@ export function harbourHomes() {
         throw Error(i.kind + " overlapping bases " + index);
     });
   }
-  const owners = new Map(
-    inventory.map((a) => [a.spaceId + "/" + a.storage, a.runtimeId]),
-  );
-  if (owners.size !== inventory.length) throw Error("Shared personal storage");
-  const ownsStorage = (runtimeId: string, spaceId: number, fixtureId: string) =>
-    owners.get(spaceId + "/" + fixtureId) === runtimeId;
   return { registry, plan, inventory, interiors, ownsStorage };
+}
+
+// Only the exact pre-rental rehearsal may cross the plan-key boundary.
+// Previously rejected commands for unknown residents must never become valid.
+export function restoreHarbourNight(saved: OvernightSave, until: number) {
+  const { registry, plan } = harbourHomes();
+  if (saved.planKey === JSON.stringify(plan))
+    return rehearseOvernight(registry, plan, [], until, saved);
+  const prior = structuredClone(plan);
+  prior.contentHash = "e951e7a9"; // d09b83e6
+  const town = prior.towns[0]!;
+  town.rooms.length = town.residents.length = town.households.length = 12;
+  if (
+    saved.planKey !== JSON.stringify(prior) ||
+    saved.commands.some(
+      (c) => !town.residents.some((r) => r.runtimeId === c.runtimeId),
+    )
+  )
+    throw Error("Stale overnight plan");
+  return rehearseOvernight(registry, plan, [], until, {
+    ...saved,
+    planKey: JSON.stringify(plan),
+  });
 }
 
 export function housingReport(document: MapDocumentV3) {
