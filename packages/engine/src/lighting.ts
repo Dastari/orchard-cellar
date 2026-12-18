@@ -420,10 +420,13 @@ export class TileLightmap {
     const margin = 2;
     // Clamped to the terrain's own tiles (a chunk render window's, S4c).
     const bounds = terrainTileBounds(terrain);
-    const minTileX = Math.max(bounds.minX, Math.floor(cameraX / 16) - margin);
-    const minTileY = Math.max(bounds.minY, Math.floor(cameraY / 16) - margin);
-    const maxTileX = Math.min(bounds.maxX, Math.ceil((cameraX + viewportWidth / scale) / 16) + margin);
-    const maxTileY = Math.min(bounds.maxY, Math.ceil((cameraY + viewportHeight / scale) / 16) + margin);
+    // Cover the full sub-tile camera range with one allocation. Rounding the
+    // far edge independently used to shrink and regrow both canvases in motion.
+    const originX = Math.floor(cameraX / 16), originY = Math.floor(cameraY / 16);
+    const minTileX = Math.max(bounds.minX, originX - margin);
+    const minTileY = Math.max(bounds.minY, originY - margin);
+    const maxTileX = Math.min(bounds.maxX, originX + Math.ceil(viewportWidth / scale / 16) + margin + 1);
+    const maxTileY = Math.min(bounds.maxY, originY + Math.ceil(viewportHeight / scale / 16) + margin + 1);
     const tileWidth = Math.max(1, maxTileX - minTileX + 1);
     const tileHeight = Math.max(1, maxTileY - minTileY + 1);
     const width = tileWidth * LIGHTMAP_TEXELS_PER_TILE;
@@ -433,8 +436,11 @@ export class TileLightmap {
     const occlusionWindowChanged = minTileX !== this.lastMinTileX || minTileY !== this.lastMinTileY
       || occlusionMap !== this.lastOcclusionMap;
     if (occlusionWindowChanged) this.occlusionLayers.clear();
-    const rebuild = minTileX !== this.lastMinTileX || minTileY !== this.lastMinTileY
-      || signature !== this.lastLightSignature || occlusionMap !== this.lastOcclusionMap
+    // An empty local field has identical samples at every world position.
+    // A resize still invalidates the signature, and losing the last source
+    // must clear any previous illumination before reusing this field.
+    const rebuild = (lights.length !== 0 && occlusionWindowChanged)
+      || signature !== this.lastLightSignature
       || lightingModel !== this.lastLightingModel || retainReceiverFields !== this.retainedReceiverFields;
     this.boundsResizeMsValue = performance.now() - boundsStartedAt;
     if (rebuild) {
@@ -665,6 +671,12 @@ export class TileLightmap {
     const x = lightmapCoordinate(worldX, this.preparedMinTileX, LIGHT_TEXELS_PER_TILE);
     const y = lightmapCoordinate(projectedWorldY, this.preparedMinTileY, LIGHT_TEXELS_PER_TILE);
     if (x < 0 || y < 0 || x >= width || y >= height) return { r: 0, g: 0, b: 0 };
+    // Ground raster samples land on texel centres. Interpolate only for
+    // off-centre samples such as moving actors and fractional projections.
+    if (Number.isInteger(x) && Number.isInteger(y)) {
+      const offset = (y * width + x) * 4;
+      return { r: buffer[offset]!, g: buffer[offset + 1]!, b: buffer[offset + 2]! };
+    }
     const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(width - 1, x0 + 1), y1 = Math.min(height - 1, y0 + 1);
     const fx = x - x0, fy = y - y0;
     const channel = (c: number) => Math.round(
