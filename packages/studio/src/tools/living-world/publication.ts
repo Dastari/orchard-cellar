@@ -1,30 +1,28 @@
 import type { ContentRegistry } from '@orchard/sim';
-import { decode, rehearse, timeline, validate, type Draft, type DraftTown } from './model.js';
+import type { ProductionTown } from '@orchard/sim/living/towns';
+import { decode, rehearse, timeline, validate, type Draft } from './model.js';
 
-export interface TownPackage {
-  version: 1;
-  contentHash: string;
-  town: DraftTown;
-  /** null means create only. Never infer a revision from the current server head. */
-  expectedRevision: number | null;
-}
-
+export type TownPackage = Draft & { expectedRevision: number | null };
 export interface TownHead {
   revision: number;
-  town: DraftTown;
+  town: ProductionTown;
 }
 
-/** Implement inside the approved server transaction after permission checks.
- * Read the target and sibling towns in that transaction, then persist only
- * the returned town with compare-and-swap. Never trust a client rehearsal. */
 export function verifyTownPackage(
   registry: ContentRegistry,
   target: string,
   input: TownPackage,
   head: TownHead | null,
-  siblings: DraftTown[],
+  siblings: ProductionTown[],
 ) {
-  if (input.town.id !== target || (head && head.town.id !== target)) throw Error('Wrong town');
+  if (
+    input.version !== 2 ||
+    !Array.isArray(input.towns) ||
+    input.towns.length !== 1 ||
+    input.towns[0]?.id !== target ||
+    (head && head.town.id !== target)
+  )
+    throw Error('Wrong town or package version');
   if (
     (head?.revision ?? null) !== input.expectedRevision ||
     (head && (!Number.isSafeInteger(head.revision) || head.revision < 0))
@@ -32,42 +30,44 @@ export function verifyTownPackage(
     throw Error('Stale town revision');
   const plan = decode(
     JSON.stringify({
-      version: input.version,
+      version: 2,
       contentHash: input.contentHash,
-      towns: [input.town],
+      towns: [...input.towns, ...siblings],
     }),
   );
-  plan.towns.push(...siblings);
-  const notes = rehearse(registry, plan, 0, 1, true);
-  const town = plan.towns[0]!;
-  for (const service of town.services) {
-    for (const span of timeline(town, service)) {
-      if (!span.worker) notes.push('Service gap · ' + service.id + ' · ' + span.start + '–' + span.end);
+  return { town: plan.towns[0]!, plan, notes: reviewNotes(registry, plan) };
+}
+
+function reviewNotes(registry: ContentRegistry, plan: Draft) {
+  return plan.towns.flatMap((t, i) => {
+    const lines = rehearse(registry, plan, i, 1, true);
+    for (const service of t.services) {
+      for (const span of timeline(t, service)) {
+        if (!span.worker) lines.push('Service gap · ' + service.id + ' · ' + span.start + '–' + span.end);
+      }
     }
-  }
-  return { town, notes };
+    return [t.id, ...lines];
+  });
 }
 
 export function reviewTown(registry: ContentRegistry, draft: Draft, index: number, base: TownHead | null) {
   validate(registry, draft);
   const town = draft.towns[index]!;
   const proposal: TownPackage = {
-    version: 1,
-    contentHash: draft.contentHash,
-    town,
-    expectedRevision: base?.revision ?? null,
+    ...draft,
+    towns: [town],
+    expectedRevision:
+      draft.expectedRevision === undefined ? (base?.revision ?? null) : draft.expectedRevision,
   };
-  const { notes } = verifyTownPackage(
-    registry,
-    town.id,
-    proposal,
-    base,
-    draft.towns.filter((t) => t !== town),
-  );
+  if (base && (base.town.id !== town.id || base.revision !== proposal.expectedRevision))
+    throw Error('Stale town revision');
+  const raw = JSON.stringify(proposal);
+  decode(raw);
+  const notes = reviewNotes(registry, draft);
   const changes = Object.entries(town).flatMap(([field, value]) => {
-    const before = base?.town[field as keyof DraftTown];
+    const before = base?.town[field as keyof ProductionTown];
     if (JSON.stringify(before) === JSON.stringify(value)) return [];
     return [field + ' · ' + (base ? JSON.stringify(before) + ' → ' : '') + JSON.stringify(value)];
   });
-  return { raw: JSON.stringify(proposal), notes, changes };
+  return { raw, notes, changes };
 }
