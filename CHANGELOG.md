@@ -12,6 +12,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - Preview every belt and the total wood cost while dragging. Release to build the whole run once. A blocked, unaffordable or cancelled run spends nothing (BUG-102).
 
+### Firebolt release
+
+- Keep the ash staff and wand in the same hand as Firebolt leaves the caster (BUG-103).
+
 ### Dynamic lighting
 
 - Index map emitters and animated shadow sources, reuse moving camera buffers and project light once per ground plane to reduce stationary and moving frame spikes (BUG-105).
