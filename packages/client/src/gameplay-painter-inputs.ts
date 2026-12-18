@@ -118,7 +118,7 @@ export interface GameplayPainterInputs {
   readonly remoteDisplay: Map<string, SampledRemote>;
   readonly previousRemoteDisplay: Map<string, SampledRemote>;
   readonly renderedLocal: { readonly x: number; readonly y: number; } | null;
-  readonly renderedPlayerAnchors: Map<string, { readonly x: number; readonly y: number; }>;
+  readonly renderedPlayerAnchors: Map<string, import('./gameplay-residents.js').PlayerAnchor>;
   readonly equippedLightRow: (snapshot: OverworldView) => PlayerCellRow | null;
   readonly selectedItem: (snapshot: OverworldView) => string;
   readonly lightPreviewKind: "lantern" | "torch" | null;

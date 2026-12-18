@@ -20,6 +20,9 @@ export interface Resident {
   eyes: 'dark' | 'green' | 'blue';
   hair: (typeof hair)[number][0] | 'bun' | 'bald';
   beard: 'none' | 'short' | 'moustache';
+  /** Profession heads retain their authored features and headwear. */
+  professionHead?: 'npc_cf_chef_chloe' | 'npc_cf_lumberjack_jack' | 'npc_cf_bartender_bruno' | 'npc_cf_farmer_buba' | 'npc_cf_miner_mike'
+    | 'npc_cf_desert_person_03' | 'npc_cf_desert_person_04';
   wardrobe: Record<'work' | 'sleep' | 'travel', Clothes>;
 }
 
@@ -178,6 +181,21 @@ const swing = {
   },
 } as const;
 
+// Grip pixels sampled from player_cf_hands. Where the far arm is hidden,
+// follow its swing through the silhouette instead of switching hands.
+const grips = {
+  idle: {
+    down: [[27,35],[27,36],[26,36],[26,36],[27,36],[27,35]],
+    right: [[35,35],[35,36],[36,36],[36,36],[35,36],[35,35]],
+    up: [[35,35],[35,36],[36,35],[36,35],[35,36],[35,35]],
+  },
+  walk: {
+    down: [[27,33],[26,34],[26,36],[27,33],[27,34],[27,36]],
+    right: [[31,34],[32,34],[31,36],[30,34],[29,34],[30,36]],
+    up: [[36,33],[35,34],[35,35],[35,33],[35,34],[35,35]],
+  },
+} as const;
+
 const skin: Record<string, string> = {
   '#d29f70': '#874937',
   '#e9bc95': '#ad6242',
@@ -279,7 +297,8 @@ function compose(
   if (crown < 0) return;
   const dx = base.rows[crown]!.search(/[^.]/) - (dir === 'right' ? 13 : 12);
   const dy = crown - 15;
-  let origin = point(32 + dx, 34 + dy);
+  const grip = motion === 'idle' || motion === 'walk' ? grips[motion][dir][index]! : undefined;
+  let origin = grip ? point(grip[0], grip[1]) : point(32 + dx, 34 + dy);
   let tip: Point | undefined;
   let prop: Layer | undefined;
   const active = motion === 'idle' || motion === 'walk' ? dress.hand : held[motion];
@@ -297,13 +316,13 @@ function compose(
     const palette = read(icon)?.sourcePalette;
     if (!palette) return;
     const carrying = motion === 'hold_walk' || motion === 'hold_idle';
-    const x = carrying ? (dir === 'right' ? 39 : 31) : dir === 'right' ? 36 : 25;
-    const y = carrying ? 34 : 36 + dy;
+    const x = carrying ? (dir === 'right' ? 39 : 31) : grip![0];
+    const y = carrying ? (dir === 'up' ? 31 : 34) : grip![1];
     origin = point(x, y);
     prop = { rows: [...rows], palette, x: x - Math.floor(rows[0].length / 2), y: y - rows.length + 2 };
     if (active !== 'item:apple') tip = point(x, prop.y);
   }
-  const behind = dir === 'up' && slot === 2;
+  const behind = dir === 'up';
   if (active && behind) paint(prop);
   paint(base, true);
   paint(dress.legs ? part('wearable_cf_plate_legs') : garment(pants, clothes.pants));
@@ -312,13 +331,14 @@ function compose(
   if (shoe) paint(garment(shoes, shoe));
   if (dress.head === 'item:helm') paint(part('wearable_cf_plate_helmet'));
   else {
-    if (person.hair === 'bun') {
-      const head = layer(read, 'npc_cf_bartender_katy', 'idle_' + dir, 0, 16 + dx, 8 + dy);
+    if (person.professionHead || person.hair === 'bun') {
+      const inset = person.professionHead?.startsWith('npc_cf_desert_') ? 8 : 0;
+      const head = layer(read, person.professionHead ?? 'npc_cf_bartender_katy', 'idle_' + dir, 0, 16 + dx, 8 + inset + dy);
       if (!head) return;
-      paint({ ...head, rows: head.rows.slice(0, 25) }, true);
+      paint({ ...head, rows: head.rows.slice(0, 25 - inset) }, true);
     } else if (person.hair !== 'bald') paint(garment(hair, person.hair), true);
     const dot = (x: number, y: number, c: string) => pixels.set((8 + dy + y) * 64 + mirror(16 + dx + x), c);
-    if (dir !== 'up') {
+    if (dir !== 'up' && !person.professionHead) {
       for (const x of dir === 'right' ? [16] : [13, 17]) dot(x, 22, eyes[person.eyes]);
       if (person.beard !== 'none') {
         const colour = person.hair === 'hair_4_ginger' ? '#a04417' : '#39232a';
@@ -390,4 +410,20 @@ export function paintResident(
     );
   }
   context.fillStyle = colour;
+}
+
+/** Validate legacy wire strings before the strict rig lookup. */
+export function playerResident(id: string, appearance: {
+  hairKind: string; shirtKind: string; pantsKind: string; shoesKind: string;
+}): Resident | undefined {
+  const cut = hair.find(([key]) => key === appearance.hairKind)?.[0];
+  const shirt = shirts.find(([key]) => key === appearance.shirtKind)?.[0];
+  const legs = pants.find(([key]) => key === appearance.pantsKind)?.[0];
+  const feet = shoes.find(([key]) => key === appearance.shoesKind)?.[0];
+  if (!cut || !shirt || !legs || !feet) return;
+  const clothes = { shirt, pants: legs, shoes: feet };
+  return {
+    id, hair: cut, skin: 'natural', eyes: 'dark', beard: 'none',
+    wardrobe: { work: clothes, travel: clothes, sleep: clothes },
+  };
 }

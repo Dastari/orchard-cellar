@@ -131,7 +131,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
   }
   const nameplates: Array<{ x: number; y: number; name: string; offline?: boolean }> = [];
   const questMarkerAnchors: Array<{ x: number; y: number; kind: 'offer' | 'complete' }> = [];
-  const renderedPlayerAnchors = new Map<string, { readonly x: number; readonly y: number }>();
+  const renderedPlayerAnchors = new Map<string, import('./gameplay-residents.js').PlayerAnchor>();
   const targetableEntities: TargetableWorldEntity[] = [];
   const pointLights: PointLight[] = [];
   const projectedLight = (light: PointLight, terrainSampleY?: number,terrainSampleX?:number): PointLight =>
