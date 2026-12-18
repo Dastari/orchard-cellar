@@ -1,0 +1,1072 @@
+{
+  "hand_mill": {
+    "east": {
+      "asset": "automation_hand_mill",
+      "icon": "automation_hand_mill_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_hand_mill",
+      "icon": "automation_hand_mill_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_hand_mill",
+      "icon": "automation_hand_mill_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_hand_mill",
+      "icon": "automation_hand_mill_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "waterwheel": {
+    "east": {
+      "asset": "automation_waterwheel_east",
+      "icon": "automation_waterwheel_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        24,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_waterwheel_south",
+      "icon": "automation_waterwheel_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        40
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -1
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_waterwheel_west",
+      "icon": "automation_waterwheel_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_waterwheel_north",
+      "icon": "automation_waterwheel_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  },
+  "boiler": {
+    "east": {
+      "asset": "automation_boiler",
+      "icon": "automation_boiler_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_boiler",
+      "icon": "automation_boiler_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_boiler",
+      "icon": "automation_boiler_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_boiler",
+      "icon": "automation_boiler_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "steam_engine": {
+    "east": {
+      "asset": "automation_steam_engine",
+      "icon": "automation_steam_engine_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_steam_engine",
+      "icon": "automation_steam_engine_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_steam_engine",
+      "icon": "automation_steam_engine_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_steam_engine",
+      "icon": "automation_steam_engine_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "shaft": {
+    "east": {
+      "asset": "automation_shaft",
+      "icon": "automation_shaft_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_shaft",
+      "icon": "automation_shaft_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_shaft",
+      "icon": "automation_shaft_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_shaft",
+      "icon": "automation_shaft_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "gearbox": {
+    "east": {
+      "asset": "automation_gearbox",
+      "icon": "automation_gearbox_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_gearbox",
+      "icon": "automation_gearbox_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_gearbox",
+      "icon": "automation_gearbox_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_gearbox",
+      "icon": "automation_gearbox_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "mill": {
+    "east": {
+      "asset": "automation_mill",
+      "icon": "automation_mill_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_mill",
+      "icon": "automation_mill_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_mill",
+      "icon": "automation_mill_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_mill",
+      "icon": "automation_mill_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "press": {
+    "east": {
+      "asset": "automation_press",
+      "icon": "automation_press_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_press",
+      "icon": "automation_press_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_press",
+      "icon": "automation_press_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_press",
+      "icon": "automation_press_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "belt_straight": {
+    "east": {
+      "asset": "automation_belt_straight",
+      "icon": "automation_belt_straight_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_belt_straight",
+      "icon": "automation_belt_straight_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_belt_straight",
+      "icon": "automation_belt_straight_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_belt_straight",
+      "icon": "automation_belt_straight_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "belt_corner": {
+    "east": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "east_left": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_east_left",
+      "run": "run_east_left",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south_left": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_south_left",
+      "run": "run_south_left",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west_left": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_west_left",
+      "run": "run_west_left",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north_left": {
+      "asset": "automation_belt_corner",
+      "icon": "automation_belt_corner_icon",
+      "idle": "idle_north_left",
+      "run": "run_north_left",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "splitter": {
+    "east": {
+      "asset": "automation_splitter",
+      "icon": "automation_splitter_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_splitter",
+      "icon": "automation_splitter_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_splitter",
+      "icon": "automation_splitter_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_splitter",
+      "icon": "automation_splitter_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "merger": {
+    "east": {
+      "asset": "automation_merger",
+      "icon": "automation_merger_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_merger",
+      "icon": "automation_merger_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_merger",
+      "icon": "automation_merger_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_merger",
+      "icon": "automation_merger_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        8
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "hopper": {
+    "east": {
+      "asset": "automation_hopper",
+      "icon": "automation_hopper_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_hopper",
+      "icon": "automation_hopper_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_hopper",
+      "icon": "automation_hopper_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_hopper",
+      "icon": "automation_hopper_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "bin": {
+    "east": {
+      "asset": "automation_bin",
+      "icon": "automation_bin_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_bin",
+      "icon": "automation_bin_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_bin",
+      "icon": "automation_bin_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_bin",
+      "icon": "automation_bin_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "loader": {
+    "east": {
+      "asset": "automation_loader",
+      "icon": "automation_loader_icon",
+      "idle": "idle_east",
+      "run": "run_east",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "south": {
+      "asset": "automation_loader",
+      "icon": "automation_loader_icon",
+      "idle": "idle_south",
+      "run": "run_south",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "west": {
+      "asset": "automation_loader",
+      "icon": "automation_loader_icon",
+      "idle": "idle_west",
+      "run": "run_west",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "north": {
+      "asset": "automation_loader",
+      "icon": "automation_loader_icon",
+      "idle": "idle_north",
+      "run": "run_north",
+      "rootCenter": [
+        8,
+        24
+      ],
+      "footprint": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}

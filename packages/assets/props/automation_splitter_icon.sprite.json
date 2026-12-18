@@ -1,0 +1,53 @@
+{
+  "name": "automation_splitter_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...05yzzzzzzy50.",
+        "...05yBBBBBBy50.",
+        ".0005yAAssAAy50.",
+        ".5555yzsrrszy50.",
+        ".yyyyysrzzrsy50.",
+        ".zA7zzBByyBBy50.",
+        ".zA67zAyppyAy50.",
+        ".zAB67yps7pyy50.",
+        ".zAB67yp72pyy50.",
+        ".zA67zAyppyAy50.",
+        ".zA7zzBByyBBy50.",
+        ".yyyyysrzzrsy50.",
+        ".5555yzsrrszy50.",
+        ".0005yAAssAAy50.",
+        "...05yBBBBBBy50.",
+        "...05yzzzzzzy50."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

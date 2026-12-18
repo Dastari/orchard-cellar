@@ -1,0 +1,53 @@
+{
+  "name": "automation_gearbox_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....yyssyy.....",
+        ".yyy0yAssAyyyyy.",
+        ".yi0iys77syiiiy.",
+        ".y0BByyyyyyiiiy.",
+        ".0gB10001Bg0ggy.",
+        "yyB10s7p0100yyyy",
+        "ByB1072p00BBysAy",
+        "AzB10ppp0B00y7ss",
+        "AzgB1000B0s7y7ss",
+        "zy0BB110B072ysAy",
+        "yyg0gBB0B0ppyyyy",
+        ".ygg00000B000B0.",
+        ".ygggyyyyyyBB00.",
+        ".yyyyys77sy00yy.",
+        ".0yAyyAssAyyAy0.",
+        "..yyyyyssyyyyy.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "fps": 8,
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}
