@@ -1127,8 +1127,8 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "b",
-      "88pk;ekhr",
-      "2b9aec!farm_hay_stack;2bcaec!farm_hay_stack;2b9dec!farm_hay_stack;2bcdec!farm_hay_stack;2b9gec!farm_hay_stack;2bcgec!farm_hay_stack;o99jc8!farm_hay_bale;o9cjc8!farm_hay_bale;4xnaga!workbench;4xnhga!workbench;12ld78!barrel;12od78!barrel;12lj78!barrel;12oj78!barrel;xlme;0yd8;0yj8",
+      "88pk;ekhr;b3k7;g7g8",
+      "2b9aec!farm_hay_stack;2bcaec!farm_hay_stack;2b9dec!farm_hay_stack;2bcdec!farm_hay_stack;2b9gec!farm_hay_stack;2bcgec!farm_hay_stack;o99jc8!farm_hay_bale;o9cjc8!farm_hay_bale;4xnaga!workbench;4xnhga!workbench;12ld78!barrel;12od78!barrel;12lj78!barrel;12oj78!barrel;xlme;0yd8;0yj8;wkc4;g0e3;elj3;s6b3;53h4;o8h5;dye6",
       "g9gb"
     ],
     "hearthInteriorFloors": [],
@@ -1183,8 +1183,8 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "c",
-      "65bb;k5qb;6ibo;kiqo;e8hr;b9la;bmln;d8dc",
-      "4x97ga!workbench;g065;xl9a;0yb5;53l5;h3l6;5zp5;s6pb;4x9kga!workbench;xl7n;0ybi;ftnm;fhnl;o8lm;o8pm;g0ki;s6qi",
+      "65bb;k5qb;6ibo;kiqo;e8hr;b9la;bmln;d8dc;jbsh;hbih",
+      "4x97ga!workbench;g065;xl9a;0yb5;53l5;h3l6;5zp5;s6pb;4x9kga!workbench;xl7n;0ybi;ftnm;fhnl;o8lm;o8pm;g0ki;s6qi;wkre;g0od;eljd;0ysd;53le;xllf;dyog",
       "h9hb"
     ],
     "hearthInteriorFloors": [],
@@ -1421,8 +1421,8 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "g",
-      "65qb;6ico;kiqo;e8hr;b9la;bmln;d8dc",
-      "g065;kf95;g0l5;kfo5;53e8;127878!barrel;129878!barrel;12n878!barrel;12p878!barrel;0yj5;g06i;g09i;127l78!barrel;12al78!barrel;127n78!barrel;53li;h3lj;58nm;s6qi;0yko"
+      "65qb;6ico;kiqo;e8hr;b9la;bmln;d8dc;jbsh;hbih",
+      "g065;kf95;g0l5;kfo5;53e8;127878!barrel;129878!barrel;12n878!barrel;12p878!barrel;0yj5;g06i;g09i;127l78!barrel;12al78!barrel;127n78!barrel;53li;h3lj;58nm;s6qi;0yko;wkre;g0od;eljd;tvsd;53le;qtlf;dyog"
     ],
     "hearthInteriorFloors": [],
     "hearthInteriorWindows": [
@@ -1563,8 +1563,8 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "u",
-      "65bb;k5qb;6ibo;kiqo;e8hr;b9la;bmln;d8dc",
-      "5z65;5z85;5za5;ft9a;5388;h389;0yb5;5zk5;5zm5;5zo5;ftna;53m8;h3m9;0yq5;537i;h37j;g0ai;s66o;58ki;v8nm;g8pl;ktml;rhqi;s6qo"
+      "65bb;k5qb;6ibo;kiqo;e8hr;b9la;bmln;d8dc;3bch;dbeh",
+      "5z65;5z85;5za5;ft9a;5388;h389;0yb5;5zk5;5zm5;5zo5;ftna;53m8;h3m9;0yq5;537i;h37j;g0ai;s66o;58ki;v8nm;g8pl;ktml;rhqi;s6qo;wk4e;g06d;elbd;5z3d;539e;qt9f;dy6g"
     ],
     "hearthInteriorFloors": [],
     "hearthInteriorWindows": [
@@ -1636,8 +1636,8 @@
     ],
     "hearthInterior": [
       "i",
-      "65ab;d5hb;l5qb;6iqo;e8hr;b9la;bmln;d8dc",
-      "wk66;g085;dy68;0ya5;538a;h38b;wkl6;g0o5;dyl8;0yn5;53oa;h3ob;z3f5;elg5;53e8;qf6i;g0oi;s66o;s6qo;ft9n;fh9l;o87m;o8bm;ftnn;fhnl;o8lm;o8pm;0yci;0yki"
+      "65ab;d5hb;l5qb;6iqo;e8hr;b9la;bmln;d8dc;3bch;dbeh;jbsh;hbih",
+      "wk66;g085;dy68;0ya5;538a;h38b;wkl6;g0o5;dyl8;0yn5;53oa;h3ob;z3f5;elg5;53e8;qf6i;g0oi;s66o;s6qo;ft9n;fh9l;o87m;o8bm;ftnn;fhnl;o8lm;o8pm;0yci;0yki;wk4e;g06d;elbd;0y3d;539e;h39f;dy6g;wkre;g0od;eljd;5zsd;ktle;g8lf;dyog"
     ],
     "hearthInteriorFloors": [
       {
@@ -1783,8 +1783,8 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "s",
-      "65cb;k5qb;6iqo;e8hr;b9la;bmln;d8dc",
-      "g065;53a8;0yc5;53l5;h3l6;g0o5;xlma;qf6i;qfni;ru9la8!anvil;4xmlga!workbench;126n78!barrel;12pn78!barrel;0ydi;0yji",
+      "65cb;k5qb;6iqo;e8hr;b9la;bmln;d8dc;3bch;dbeh",
+      "g065;53a8;0yc5;53l5;h3l6;g0o5;xlma;qf6i;qfni;ru9la8!anvil;4xmlga!workbench;126n78!barrel;12pn78!barrel;0ydi;0yji;wk4e;g06d;elbd;rh3d;kt9e;o89f;dy6g",
       "999b"
     ],
     "hearthInteriorFloors": [

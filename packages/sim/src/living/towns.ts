@@ -174,7 +174,7 @@ export function innFixture(registry: ContentRegistry): TownPlan {
   const portals = registry.spaces.get('space:willow_inn')?.portals;
   const enter = portals?.find(p => p.portalKind === 'willow_inn_enter');
   const exit = portals?.find(p => p.portalKind === 'willow_inn_exit');
-  const beds = inn?.furniture.filter(f => f.kind.endsWith('_bed')).sort((a,b) => a.tileX - b.tileX);
+  const beds = inn?.furniture.filter(f => f.kind.endsWith('_bed') && f.tileY === 6).sort((a,b) => a.tileX - b.tileX);
   if (!inn || !enter || !exit || beds?.length !== 2) throw new Error('Inn layout changed');
   const network = runtimeHearthFerryNetwork(registry);
   const harbour = network?.byId.get('willowharbour');

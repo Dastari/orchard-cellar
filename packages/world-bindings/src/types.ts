@@ -1354,6 +1354,15 @@ export const QuestWorldItem = __t.object("QuestWorldItem", {
 });
 export type QuestWorldItem = __Infer<typeof QuestWorldItem>;
 
+export const ResidentRoutine = __t.object("ResidentRoutine", {
+  role: __t.string(),
+  npcId: __t.u64(),
+  lastTick: __t.u64(),
+  calendarTick: __t.u64(),
+  state: __t.string(),
+});
+export type ResidentRoutine = __Infer<typeof ResidentRoutine>;
+
 export const RogueEnemyProfile = __t.object("RogueEnemyProfile", {
   npcId: __t.u64(),
   runId: __t.u64(),
