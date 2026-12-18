@@ -21,9 +21,12 @@ describe('retained receiver uploads', () => {
     const context = { save: vi.fn(), restore: vi.fn(), drawImage: vi.fn() } as unknown as CanvasRenderingContext2D;
     const renderer = new WorldLightingRenderer(terrain), local = new TileLightmap();
     const sky = celestialLightingAtCalendar({ clockHours: 12, continuousDay: 3.5, lunarProgress: 0, lunarIllumination: 1 });
+    const project = vi.spyOn(renderer.mapper, 'projectionAtLevel');
     for (let i = 0; i < 600; i++) {
       renderer.begin(sky, [], [], local, 0, 0, 100, 100, 1);
       renderer.compositeGround(context, 1);
+      // One projection for a whole ground raster, plus draw/window transforms.
+      if (i === 0) expect(project.mock.calls.length).toBeLessThan(10);
     }
     expect(allocations).toBe(1); expect(create).toHaveBeenCalledOnce(); expect(upload).toHaveBeenCalledOnce();
     expect(renderer.scene.diagnostics.staticCoverageBuilds).toBe(1);
