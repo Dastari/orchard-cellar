@@ -284,10 +284,15 @@ function boundMapAppearance(registry: ContentRegistry, assetName: string, visual
   const declared = Object.fromEntries(Object.entries(state).filter(([key]) => binding.definition.components.states?.[key] !== undefined));
   return { ...binding, appearance: resolveObjectDefinitionAppearance(binding.definition, { ...binding.state, ...declared }) };
 }
+function isLavaAsset(asset: LoadedAsset): boolean {
+  return asset.name === 'tile_cf_volcano_design_sheet' || asset.name === 'tile_cf_cinder_geology'
+    || asset.name === 'prop_cf_cinder_lavafall_flow' || asset.name === 'prop_cf_cinder_flow_lavafall';
+}
+
 /** Lava art carries exact selected-frame emission masks. Explicit content
  * lights still take precedence. Sparse ground seeds keep a broad field bounded. */
 function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):(ResolvedObjectLight & {offsetX?:number})|null {
-  if(asset.name!=='tile_cf_volcano_design_sheet'&&asset.name!=='tile_cf_cinder_geology'&&asset.name!=='prop_cf_cinder_lavafall_flow'&&asset.name!=='prop_cf_cinder_flow_lavafall')return null;
+  if (!isLavaAsset(asset)) return null;
   const spans=emissiveFrameSpans(asset,frame);if(!spans?.length)return null;
   let weightedX=0,weightedY=0,pixels=0;
   for(let i=0;i<spans.length;i+=3){const count=spans[i+2]!;weightedX+=(spans[i+1]!+count/2)*count;weightedY+=(spans[i]!+.5)*count;pixels+=count;}
@@ -299,40 +304,116 @@ function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):(Res
 }
 /** Lights follow the same loaded native placements as the map renderer. */
 export interface MapObjectPointLight extends PointLight {readonly terrainContactX:number}
-export function mapObjectPointLights(records:MapObjectRecords|null,registry:ContentRegistry,authorityTick:bigint,materializedStreetlamps=false):MapObjectPointLight[]{
-  if(records===null)return [];
-  const lights:MapObjectPointLight[]=[];
-  for(const object of records.objects){
-    if(!object.enabled)continue;
-    const prefab=mapObjectPrefab(records,object);
-    if(!prefab)continue;
-    for(const originalPlacement of prefab.placements){
-      const mapAppearance=resolveObjectAppearance(originalPlacement,prefab.presentation,object.state);
-      const placement=mapAppearance.placement;
-      const binding=boundMapAppearance(registry,placement.assetName,placement.visual.name,object.state);
-      const asset=loadedAsset(placement.assetName);if(!asset)continue;
-      const frame=visualFrame(asset,placement.visual,Number(authorityTick%1_000_000n)*50);if(!frame)continue;
-      const native=binding?.appearance.light==null?nativeLavaLight(asset,frame,object.layer==='ground'):null;
-      const component=binding?.appearance.light??native;
-      if(!component)continue;
-      if(binding?.appearance.light==null&&object.layer==='ground'&&(object.tileX%4!==0||object.tileY%4!==0))continue;
-      const lamp=placement.assetName==='prop_cf_hearth_streetlamp';
-      if(lamp&&materializedStreetlamps)continue;
-      const lit=!lamp||streetlampState('{}',authorityTick).lit;
-      if(!lit)continue;
-      const authored=resolveObjectLight(component,{lit});
-      let seed=0n;
-      for(const character of `${object.id}/${placement.id}`)seed=(seed*31n+BigInt(character.charCodeAt(0)))&0xffffffffffffffffn;
-      const light=placeablePointLight({id:seed,kind:binding?.definition.id??'native.lava',tileX:0,tileY:0},authorityTick,authored);
-      if(!light)continue;
-      const delta=transformedDelta(placement.tileX,placement.tileY,prefab,object);
-      const x=(object.tileX+delta.tileX)*16+8,y=(object.tileY+delta.tileY+1)*16;
-      const rotate=(x:number,y:number,turns:number):readonly[number,number]=>turns===0?[x,y]:turns===1?[-y,x]:turns===2?[-x,-y]:[y,-x];
-      const [px,py]=rotate((native?.offsetX??0)*(placement.flipX?-1:1),authored.offsetY??0,placement.quarterTurns);
-      const scale=(object.scale??1)*mapAppearance.scalePermille/1000;
-      const [dx,dy]=rotate(px*(object.flipX?-scale:scale),py*scale,object.quarterTurns);
-      lights.push({...light,worldX:x+dx,worldY:y+dy,receiverDirectionWorldY:y,terrainContactX:x});
+interface AnimatedVisual {
+  readonly asset: LoadedAsset;
+  readonly visual: MapStampVisual;
+}
+interface MapEmitter extends AnimatedVisual {
+  readonly component: (ResolvedObjectAppearance['light'] & { offsetX?: number }) | null;
+  readonly ground: boolean;
+  readonly lamp: boolean;
+  readonly seed: bigint;
+  readonly kind: string;
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+  readonly placement: MapPrefabDocumentV2['placements'][number];
+  readonly object: MapObjectInstance;
+}
+interface MapLightingIndex {
+  readonly registry: ContentRegistry;
+  readonly readiness: number;
+  readonly emitters: MapEmitter[];
+  readonly animations: AnimatedVisual[];
+  readonly casters: {
+    readonly object: MapObjectInstance;
+    readonly prefab: MapPrefabDocumentV2;
+    readonly animations: AnimatedVisual[];
+  }[];
+}
+let lightingIndexes = new WeakMap<MapObjectRecords, MapLightingIndex>();
+
+// Resolve the immutable part of each placement once per loaded window. Keep
+// animation clocks, flicker and materialized streetlamp ownership live.
+function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry): MapLightingIndex {
+  const readiness = mapObjectAssetReadinessRevision();
+  const previous = lightingIndexes.get(records);
+  if (previous?.registry === registry && previous.readiness === readiness) return previous;
+
+  const index: MapLightingIndex = { registry, readiness, emitters: [], animations: [], casters: [] };
+  const prefabs = new Map<string, MapPrefabDocumentV2>();
+  for (const object of records.objects) {
+    if (!object.enabled) continue;
+    let prefab = prefabs.get(object.prefabId);
+    if (prefab?.revision !== object.prefabRevision) {
+      prefab = mapObjectPrefab(records, object) ?? undefined;
+      if (!prefab) continue;
+      prefabs.set(object.prefabId, prefab);
     }
+    const ground = object.layer === 'ground';
+    const firstAnimation = index.animations.length;
+    for (const original of prefab.placements) {
+      const { placement, scalePermille } = resolveObjectAppearance(original, prefab.presentation, object.state);
+      const { visual, assetName } = placement;
+      const asset = loadedAsset(assetName);
+      if (!asset) continue;
+      const binding = boundMapAppearance(registry, assetName, visual.name, object.state);
+      const appearance = binding?.appearance;
+      if (!ground && placement.layer !== 'ground' && visual.kind === 'animation') {
+        const components = binding?.definition.components;
+        const explicit = components?.lighting !== undefined || components?.overrides?.some(o => o.lighting !== undefined);
+        const excluded = explicit ? appearance?.lighting.castsShadow === 'none' && !appearance.lighting.occludesLight
+          : appearance?.light != null && !appearance.lighting.occludesLight;
+        if (!excluded) index.animations.push({ asset, visual });
+      }
+      let component = appearance?.light ?? null;
+      if (!component && (!isLavaAsset(asset) || (ground && (object.tileX % 4 !== 0 || object.tileY % 4 !== 0)))) continue;
+      if (visual.kind !== 'animation') {
+        const frame = visualFrame(asset, visual, 0);
+        if (!frame) continue;
+        component ??= nativeLavaLight(asset, frame, ground);
+        if (!component) continue;
+      }
+      let seed = 0n;
+      for (const character of `${object.id}/${placement.id}`) seed = (seed * 31n + BigInt(character.charCodeAt(0))) & 0xffffffffffffffffn;
+      const delta = transformedDelta(placement.tileX, placement.tileY, prefab, object);
+      index.emitters.push({
+        asset, visual, component, ground, lamp: assetName === 'prop_cf_hearth_streetlamp',
+        seed, kind: binding?.definition.id ?? 'native.lava', placement, object,
+        x: (object.tileX + delta.tileX) * 16 + 8, y: (object.tileY + delta.tileY + 1) * 16,
+        scale: (object.scale ?? 1) * scalePermille / 1000,
+      });
+    }
+    if (!ground) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
+  }
+  lightingIndexes.set(records, index);
+  return index;
+}
+
+function rotateLight(x: number, y: number, turns: number): readonly [number, number] {
+  return turns === 0 ? [x, y] : turns === 1 ? [-y, x] : turns === 2 ? [-x, -y] : [y, -x];
+}
+
+export function mapObjectPointLights(records: MapObjectRecords | null, registry: ContentRegistry, authorityTick: bigint, materializedStreetlamps = false): MapObjectPointLight[] {
+  if (!records) return [];
+  const lights: MapObjectPointLight[] = [];
+  const timeMs = Number(authorityTick % 1_000_000n) * 50;
+  for (const source of mapLightingIndex(records, registry).emitters) {
+    if (source.lamp && (materializedStreetlamps || !streetlampState('{}', authorityTick).lit)) continue;
+    const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
+    let component = source.component;
+    if (visual.kind === 'animation') {
+      const frame = visualFrame(asset, visual, timeMs);
+      if (!frame) continue;
+      component ??= nativeLavaLight(asset, frame, source.ground);
+    }
+    if (!component) continue;
+    const authored = resolveObjectLight(component, { lit: true });
+    const light = placeablePointLight({ id: seed, kind, tileX: 0, tileY: 0 }, authorityTick, authored);
+    if (!light) continue;
+    const [px, py] = rotateLight((component.offsetX ?? 0) * (placement.flipX ? -1 : 1), authored.offsetY ?? 0, placement.quarterTurns);
+    const [dx, dy] = rotateLight(px * (object.flipX ? -scale : scale), py * scale, object.quarterTurns);
+    lights.push({ ...light, worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: y, terrainContactX: x });
   }
   return lights;
 }
@@ -352,6 +433,7 @@ let retainedMapShadows=new WeakMap<MapObjectRecords,RetainedMapShadows>();
 /** Release retained lighting data when switching to Basic or tearing down the world. */
 export function clearMapObjectShadowCaches():void{
   mapShadowMaskCache.clear();
+  lightingIndexes = new WeakMap();
   retainedMapShadows=new WeakMap();
 }
 
@@ -367,14 +449,8 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
     retainedMapShadows.set(records,retained);
   }
   const result:LightTrunkOccluder[]=[];
-  for(const object of records.objects){
-    if(!object.enabled||object.layer==='ground')continue;
-    const prefab=mapObjectPrefab(records,object);
-    if(!prefab)continue;
-    const frameKey=prefab.placements.map(p=>resolveObjectAppearance(p,prefab.presentation,object.state).placement).filter(p=>p.visual.kind==='animation').map(p=>{
-      const asset=loadedAsset(p.assetName),frame=asset?visualFrame(asset,p.visual,timeMs):null;
-      return frame?`${frame.x},${frame.y},${frame.width},${frame.height}`:'missing';
-    }).join(':');
+  for (const { object, prefab, animations } of mapLightingIndex(records, registry).casters) {
+    const frameKey = animations.length === 0 ? '' : animations.map(animation => shadowFrameKey(animation, timeMs)).join(':');
     const previous=retained.objects.get(object);
     if(previous?.frameKey===frameKey){result.push(...previous.casters);continue;}
     const objectStart=result.length;
@@ -431,28 +507,16 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
   return result;
 }
 
+function shadowFrameKey({ asset, visual }: AnimatedVisual, timeMs: number): string {
+  const frame = visualFrame(asset, visual, timeMs);
+  return frame ? `${frame.x},${frame.y},${frame.width},${frame.height}` : 'missing';
+}
+
 /** Retained masks advance only when image availability or a selected animation
  * frame changes. The owning caller also keys record/terrain revisions. */
 export function mapObjectLightFrameKey(records:MapObjectRecords|null,registry:ContentRegistry,timeMs:number):string{
   const parts=[String(mapObjectAssetReadinessRevision())];
   if(!records)return parts[0]!;
-  for(const object of records.objects){
-    if(!object.enabled||object.layer==='ground')continue;
-    const prefab=mapObjectPrefab(records,object);
-    if(!prefab)continue;
-    for(const originalPlacement of prefab.placements){
-      const mapAppearance=resolveObjectAppearance(originalPlacement,prefab.presentation,object.state);
-      const placement=mapAppearance.placement;
-      const binding=boundMapAppearance(registry,placement.assetName,placement.visual.name,object.state);
-      const appearance=binding?.appearance;
-      const explicitLighting=binding?.definition.components.lighting!==undefined||binding?.definition.components.overrides?.some(o=>o.lighting!==undefined)===true;
-      if(placement.layer==='ground'||(explicitLighting ? appearance?.lighting.castsShadow==='none'&&!appearance.lighting.occludesLight
-        : appearance?.light != null && !appearance.lighting.occludesLight))continue;
-      const asset=loadedAsset(placement.assetName);
-      if(!asset||placement.visual.kind!=='animation')continue;
-      const frame=visualFrame(asset,placement.visual,timeMs);
-      parts.push(frame?`${frame.x},${frame.y},${frame.width},${frame.height}`:'missing');
-    }
-  }
+  for (const animation of mapLightingIndex(records, registry).animations) parts.push(shadowFrameKey(animation, timeMs));
   return parts.join(':');
 }
