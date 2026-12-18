@@ -1,6 +1,7 @@
 import {
   FIXED_UNITS_PER_PIXEL as pixel,
   movementPositionAllowed,
+  playerHitboxBounds,
   PLAYER_HITBOX_FOOT_OFFSET as foot,
   SIM_STEPS_PER_AUTHORITY_TICK,
   TILE_SIZE_FIXED as tile,
@@ -28,22 +29,53 @@ export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_S
   return { x: p.x, y: p.y };
 }
 
+// Each search sees one collision snapshot. Lazily narrow the obstacle list
+// for nearby edges, never retaining geometry (or reachability) between calls.
+function edgeMaps(map: CollisionMap) {
+  const maps = new Map<string, CollisionMap>();
+  const span = 4 * tile;
+  return (to: Point) => {
+    if (!map.obstacles?.length) return map;
+    const x = Math.floor(to.x / span) * span;
+    const y = Math.floor(to.y / span) * span;
+    const key = x + '/' + y;
+    let local = maps.get(key);
+    if (!local) {
+      // Even off-grid seeds travel at most two tiles, monotonically in
+      // each axis. Include the whole swept footprint and both endpoints
+      // so escape from existing overlaps still uses every relevant depth.
+      const { left, top } = playerHitboxBounds({ x: x - 2 * tile, y: y - 2 * tile });
+      const { right, bottom } = playerHitboxBounds({ x: x + span + 2 * tile, y: y + span + 2 * tile });
+      const obstacles = map.obstacles.filter(
+        (o) => o.right >= left && o.left <= right && o.bottom >= top && o.top <= bottom,
+      );
+      local = { ...map, obstacles };
+      maps.set(key, local);
+    }
+    return local;
+  };
+}
+
 // Bounded best-first search. Only the remaining turns survive the reducer.
 // Seed nearby grid points so a legacy wanderer or interrupted walker can join
 // the route without snapping to a tile centre.
 export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
   interface Node extends Point {
     parent: Node | null;
-    cost: number;
+    key: string;
   }
-  const open: Node[] = [];
+  const edgeMap = edgeMaps(map);
+  const open = new Map<number, Node[]>();
   const seen = new Set<string>();
+  let best = Infinity;
   function add(parent: Node | null, p: Point) {
     const key = p.x + '/' + p.y;
-    if (seen.has(key) || !advance(map, parent ?? from, p, (2 * tile) / pixel)) return;
-    seen.add(key);
+    if (seen.has(key)) return;
     const cost = Math.abs(goal.x - p.x) + Math.abs(goal.y - p.y);
-    open.push({ x: p.x, y: p.y, parent, cost });
+    let bucket = open.get(cost);
+    if (!bucket) open.set(cost, (bucket = []));
+    bucket.push({ x: p.x, y: p.y, parent, key });
+    best = Math.min(best, cost);
   }
   const x = Math.floor(from.x / tile),
     y = Math.floor((from.y - foot) / tile);
@@ -56,10 +88,19 @@ export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
     [0, 1],
   ] as const;
   if (!same(from, start)) for (const [dx, dy] of offsets) add(null, site(0, x + dx, y + dy));
-  for (let count = 0; open.length && count < 768; count++) {
-    let best = open.length - 1;
-    for (let i = 0; i < open.length; i++) if (open[i]!.cost < open[best]!.cost) best = i;
-    const n = open.splice(best, 1)[0]!;
+  // Check edges only when selected. A blocked approach must leave the
+  // same tile available from other directions. At most five seeds plus
+  // four edges per expanded centre, even when many approaches fail.
+  while (open.size && seen.size < 768) {
+    const bucket = open.get(best)!;
+    const n = bucket.pop()!;
+    if (!bucket.length) {
+      open.delete(best);
+      best = Infinity;
+      for (const cost of open.keys()) best = Math.min(best, cost);
+    }
+    if (seen.has(n.key) || !advance(edgeMap(n), n.parent ?? from, n, (2 * tile) / pixel)) continue;
+    seen.add(n.key);
     if (same(n, goal)) {
       const path: Point[] = [];
       for (let p: Node | null = n; p; p = p.parent) {
