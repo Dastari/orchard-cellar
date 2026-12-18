@@ -138,6 +138,7 @@ import PurchaseResidenceExpansionReducer from "../purchase_residence_expansion_r
 import PurchaseSkillNodeReducer from "../purchase_skill_node_reducer";
 import QuickMoveAllMenuItemsReducer from "../quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "../quick_move_menu_item_reducer";
+import RailwayActionReducer from "../railway_action_reducer";
 import RemoveHomesteadBuildableReducer from "../remove_homestead_buildable_reducer";
 import RemoveHomesteadMemberReducer from "../remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "../remove_party_member_reducer";
@@ -319,6 +320,7 @@ export type PurchaseResidenceExpansionParams = __Infer<typeof PurchaseResidenceE
 export type PurchaseSkillNodeParams = __Infer<typeof PurchaseSkillNodeReducer>;
 export type QuickMoveAllMenuItemsParams = __Infer<typeof QuickMoveAllMenuItemsReducer>;
 export type QuickMoveMenuItemParams = __Infer<typeof QuickMoveMenuItemReducer>;
+export type RailwayActionParams = __Infer<typeof RailwayActionReducer>;
 export type RemoveHomesteadBuildableParams = __Infer<typeof RemoveHomesteadBuildableReducer>;
 export type RemoveHomesteadMemberParams = __Infer<typeof RemoveHomesteadMemberReducer>;
 export type RemovePartyMemberParams = __Infer<typeof RemovePartyMemberReducer>;

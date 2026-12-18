@@ -1,3 +1,11 @@
+import {
+  Railway,
+  allowed as railAllowed,
+  key as railKey,
+  type Tile as RailTile,
+  type RailwayState,
+} from '../../sim/src/railway/index.js';
+import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -3114,7 +3122,16 @@ const object_environment_head = table({ name: 'object_environment_head', public:
   id: t.u8().primaryKey(), atTick: t.u64(), calendarOffset: t.i64(), weatherMode: t.string(),
 });
 
+const rail_network = table(
+  { name: 'rail_network' },
+  { spaceId: t.u16().primaryKey(), revision: t.u32(), active: t.bool(), stateJson: t.string() },
+);
+const rail_receipt = table({ name: 'rail_receipt' }, { id: t.string().primaryKey(), commandJson: t.string() });
+const rail_rider = table({ name: 'rail_rider' }, { identity: t.identity().primaryKey(), spaceId: t.u16() });
 const spacetimedb = schema({
+  rail_network,
+  rail_receipt,
+  rail_rider,
   object_environment_epoch,
   object_environment_head,
   object_lifecycle_state,
@@ -3842,6 +3859,7 @@ function teleportPlayer(
   nextX: number,
   nextY: number,
 ): void {
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) leaveRailSeat(ctx, position.identity);
   ctx.db.player_seat.identity.delete(position.identity);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? position.authorityTick;
   const defense = ctx.db.player_combat_state.identity.find(position.identity);
@@ -3988,6 +4006,7 @@ function usePortalRow(
   portal: NonNullable<ReturnType<WorldReducerContext['db']['space_portal']['id']['find']>>,
   requireRange: boolean,
 ): void {
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID && ctx.db.rail_rider.identity.find(position.identity)) throw new SenderError('disembark_first');
   const sourceHomestead = homesteadForSpace(ctx, portal.fromSpace);
   const destinationHomestead = homesteadForSpace(ctx, portal.toSpace);
   const source = activeSpaceDefinition(ctx, portal.fromSpace, sourceHomestead);
@@ -14245,6 +14264,11 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);
+  const disconnectedId = ctx.connectionId;
+  if (![...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)].some(p =>
+    !p.connectionId.isEqual(disconnectedId) && ctx.db.connection_notice.connectionId.find(p.connectionId))) {
+    leaveRailSeat(ctx, ctx.sender);
+  }
   const disconnectedTrade = tradeForPlayer(ctx, ctx.sender);
   if (disconnectedTrade !== null) cancelPlayerTrade(ctx, disconnectedTrade);
   returnInventoryCursorToStorage(ctx, ctx.sender);
@@ -18525,6 +18549,8 @@ export const removeHomesteadMember = spacetimedb.reducer(
     const id = homesteadMemberId(home.spaceId, identity.toHexString());
     if (ctx.db.homestead_guest.id.find(id) === null) throw new SenderError('homestead_member_not_found');
     ctx.db.homestead_guest.id.delete(id);
+    const seat = ctx.db.rail_rider.identity.find(identity);
+    if (seat && homesteadForSpace(ctx, seat.spaceId)?.spaceId === home.spaceId) leaveRailSeat(ctx, identity);
     if (!kick) return;
     const target = ctx.db.player_position.identity.find(identity);
     if (target === null) return;
@@ -18813,6 +18839,7 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { activ
 });
 
 function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void {
+  if (ctx.db.rail_rider?.identity.find(identity)) throw new SenderError('disembark_first');
   if(ctx.db.player_seat.identity.find(identity)!==null)throw new SenderError('stand_before_action');
   const state = ctx.db.player_combat_state.identity.find(identity);
   if (state !== null && (state.kind === 'block' || tick < state.readyTick)) throw new SenderError('combat_recovery');
@@ -18971,6 +18998,7 @@ export const setInput = spacetimedb.reducer(
     }
     const defense = ctx.db.player_combat_state.identity.find(ctx.sender);
     const exclusiveDefense = defense?.kind === 'dodge' || defense?.kind === 'block';
+    if (ctx.db.rail_rider?.identity.find(ctx.sender)) return;
     const wasSeated=ctx.db.player_seat.identity.find(ctx.sender)!==null;
     const seatReleased=wasSeated&&direction!=='idle'&&standHearthSeat(ctx,ctx.sender);
     const suppressPreviousRun=exclusiveDefense||wasSeated;
@@ -19511,6 +19539,7 @@ function requireChestPlacementTile(
   tileX: number,
   tileY: number,
 ): void {
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, [{ tileX, tileY }]);
   if (position.spaceId === TOPSIDE_SPACE_ID && activeWildlifeFeedReservedAt(ctx, tileX, tileY)) {
     throw new SenderError('chest_tile_blocked');
   }
@@ -19535,6 +19564,7 @@ function requirePlaceablePlacementTile(
   tileY: number,
   reference?: { readonly kind: string; readonly definitionId?: string },
 ): void {
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, [{ tileX, tileY }]);
   if (position.spaceId === TOPSIDE_SPACE_ID && activeWildlifeFeedReservedAt(ctx, tileX, tileY)) {
     throw new SenderError('placement_blocked');
   }
@@ -19549,6 +19579,7 @@ function requirePlaceablePlacementTile(
   if (result !== 'ok') throw new SenderError('placement_blocked');
   if (reference === undefined) return;
   const cells = runtimeObjectFootprintTiles(contentRegistry(ctx), { ...reference, tileX, tileY }, 'placement');
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, cells);
   const collision = collisionForSpace(ctx, position.spaceId);
   if (cells.length === 0 || cells.some(tile => tile.tileX < 0 || tile.tileY < 0
     || tile.tileX >= collision.width || tile.tileY >= collision.height
@@ -19913,7 +19944,9 @@ function requireHomesteadBuildPlacement(
   requirePlaceablePlacementTile(ctx, position, tileX, tileY);
   const collision = collisionForSpace(ctx, position.spaceId);
   const tent = homesteadTentFootprint(HOMESTEAD_TENT_TILE.tileX, HOMESTEAD_TENT_TILE.tileY, true);
-  for (const tile of homesteadBuildFootprintTiles(build, tileX, tileY)) {
+  const buildCells = homesteadBuildFootprintTiles(build, tileX, tileY);
+  if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, buildCells);
+  for (const tile of buildCells) {
     if (!homesteadPlayableTile(tile.tileX, tile.tileY, definition.sizeTiles)) {
       throw new SenderError('placement_outside_homestead');
     }
@@ -24828,6 +24861,7 @@ function applyFarmToolUse(
     const soil = ctx.db.world_soil.id.find(id);
     const cropRow = ctx.db.world_crop.id.find(id);
     const uprootingCrop = farmMode === 'cultivate' && soil !== null && cropRow !== null;
+    if (position.spaceId >= FIRST_HOMESTEAD_SPACE_ID) requireNoRail(ctx, position.spaceId, [{ tileX, tileY }]);
     const farmCollision = collisionForSpace(ctx, position.spaceId);
     const occupied = tilePlacementResult(
       position.x,
@@ -25288,6 +25322,7 @@ function expirePresenceLeases(
       ...ctx.db.connection_presence_v2.by_identity.filter(presence.identity),
     ].length > 0;
     if (stillOnline) continue;
+    leaveRailSeat(ctx, presence.identity);
     const profile = ctx.db.player_public.identity.find(presence.identity);
     if (profile !== null) {
       if (ctx.db.character_profile.identity.find(presence.identity)?.nameChosen === true) {
@@ -25699,6 +25734,15 @@ export const stepWorld = spacetimedb.reducer(
       }
     }
     tickStageTiming(telemetryTimingSample, 'collision');
+    // Simulate only occupied spaces, before collecting the movement snapshots.
+    if (authorityTick * AUTHORITY_TICK_MICROS % 100_000n === 0n) {
+      const spaces = new Set<number>();
+      for (const presence of activePresences) {
+        const player = ctx.db.player_position.identity.find(presence.identity);
+        if (player && player.spaceId >= FIRST_HOMESTEAD_SPACE_ID) spaces.add(player.spaceId);
+      }
+      stepRailways(ctx, spaces);
+    }
     const onlinePlayerByIdentity = new Map<string, PlayerPositionRow>();
     for (const presence of activePresences) {
       let player = ctx.db.player_position.identity.find(presence.identity);
@@ -25811,7 +25855,7 @@ export const stepWorld = spacetimedb.reducer(
 
     tickStageTiming(telemetryTimingSample, 'movement');
     for (const row of onlinePlayers) {
-      if(ctx.db.player_seat.identity.find(row.identity)!==null)continue;
+      if (ctx.db.player_seat.identity.find(row.identity) !== null || ctx.db.rail_rider.identity.find(row.identity)) continue;
       const collision = collisionBySpace.get(row.spaceId);
       if (collision === undefined) continue;
       const input = ctx.db.player_input.identity.find(row.identity);
@@ -26891,3 +26935,305 @@ export const auditChunkAuthority = spacetimedb.procedure(
     }));
   },
 );
+
+function requireNoRail(
+  ctx: WorldReducerContext,
+  spaceId: number,
+  cells: readonly { tileX: number; tileY: number }[],
+) {
+  const row = ctx.db.rail_network.spaceId.find(spaceId);
+  if (!row) return;
+  const state: RailwayState = JSON.parse(row.stateJson);
+  if (cells.some(({ tileX, tileY }) => state.network[railKey({ spaceId, tileX, tileY })]))
+    throw new SenderError('rail_occupied');
+}
+function railMember(member: MembershipPolicyRow | null) {
+  return (
+    member !== null &&
+    membershipRejection({
+      role: member.role,
+      blocked: member.blocked,
+      revoked: member.revokedAt !== undefined,
+    }) === null
+  );
+}
+export const activeRailway = spacetimedb.view(
+  { name: 'active_railway', public: true },
+  t.array(t.object('RailSnapshot', { spaceId: t.u16(), revision: t.u32(), snapshotJson: t.string() })),
+  (ctx) => {
+    const position = ctx.db.player_position.identity.find(ctx.sender);
+    if (!position || !railMember(ctx.db.membership.identity.find(ctx.sender))) return [];
+    const { spaceId } = position,
+      home = homesteadForSpace(ctx, spaceId);
+    if (
+      !home ||
+      (spaceId !== home.spaceId && (home.residenceSpaceId === undefined || spaceId !== home.residenceSpaceId + 1))
+    )
+      return [];
+    const viewer = ctx.sender.toHexString();
+    const guest = ctx.db.homestead_guest.id.find(homesteadMemberId(home.spaceId, viewer));
+    if (!home.owner.isEqual(ctx.sender) && (!guest || !isHomesteadMemberRole(guest.role))) return [];
+    const row = ctx.db.rail_network.spaceId.find(spaceId);
+    return [
+      {
+        spaceId,
+        revision: row?.revision ?? 0,
+        snapshotJson: JSON.stringify(
+          row ? railSnapshot(JSON.parse(row.stateJson), viewer) : { rails: [], cars: [], trains: [] },
+        ),
+      },
+    ];
+  },
+);
+
+function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: string) {
+  const home = homesteadForSpace(ctx, spaceId);
+  if (!home) return null;
+  const definition = activeSpaceDefinition(ctx, spaceId, home);
+  const plot = spaceId === home.spaceId && definition?.generator === 'homestead';
+  const mine =
+    home.residenceSpaceId !== undefined &&
+    spaceId === home.residenceSpaceId + 1 &&
+    definition?.generator === 'cellar';
+  if (!plot && !mine) return null;
+  const state: RailwayState = stateJson ? JSON.parse(stateJson) : { network: {}, trains: [], receipts: {} };
+  const role = (actor: string) => {
+    const identity = Identity.fromString(actor);
+    return railMember(ctx.db.membership.identity.find(identity)) ? homesteadRoleFor(ctx, home, identity) : null;
+  };
+  const loaded = (p: RailTile) =>
+    p.spaceId === spaceId &&
+    (plot
+      ? homesteadPlayableTile(p.tileX, p.tileY, definition?.sizeTiles)
+      : p.tileX > 0 &&
+        p.tileY > 0 &&
+        p.tileX < CELLAR_SIZE_TILES - 1 &&
+        p.tileY < CELLAR_SIZE_TILES - 1 &&
+        cellarTileIsDug(ctx, spaceId, p.tileX, p.tileY));
+  const travel = (actor: string, p: RailTile) => loaded(p) && role(actor) !== null;
+  const collision = collisionForSpace(ctx, spaceId);
+  const reserved = new Set<string>();
+  for (const source of new Set([
+    spaceId,
+    home.spaceId,
+    ...(home.residenceSpaceId === undefined ? [] : [home.residenceSpaceId, home.residenceSpaceId + 1]),
+    TOPSIDE_SPACE_ID,
+  ])) {
+    for (const portal of ctx.db.space_portal.by_from_space.filter(source)) {
+      if (portal.fromSpace === spaceId) reserved.add(portal.fromTileX + ':' + portal.fromTileY);
+      if (portal.toSpace === spaceId) reserved.add(portal.toTileX + ':' + portal.toTileY);
+    }
+  }
+  for (const row of ctx.db.world_soil.by_chunk.filter(spaceId)) reserved.add(row.tileX + ':' + row.tileY);
+  if (plot) {
+    const tent = homesteadTentFootprint(HOMESTEAD_TENT_TILE.tileX, HOMESTEAD_TENT_TILE.tileY, true);
+    for (let x = tent.minX; x <= tent.maxX; x++)
+      for (let y = tent.minY; y <= tent.maxY; y++) reserved.add(x + ':' + y);
+  }
+  for (const row of ctx.db.crop_patch.by_chunk.filter(spaceId)) reserved.add(row.tileX + ':' + row.tileY);
+  for (const row of ctx.db.world_placeable.by_chunk.filter(spaceId)) {
+    if (row.carriedBy !== undefined) continue;
+    reserved.add(row.tileX + ':' + row.tileY);
+    for (const cell of runtimeObjectFootprintTiles(contentRegistry(ctx), row, 'placement')) {
+      reserved.add(cell.tileX + ':' + cell.tileY);
+    }
+  }
+  const pedestrians = [...ctx.db.player_position.by_chunk.filter(spaceId)].filter(other =>
+    ctx.db.player_public.identity.find(other.identity)?.online && !ctx.db.rail_rider.identity.find(other.identity));
+  const npcs = [...ctx.db.world_npc.by_chunk.filter(spaceId)].filter(npc => npc.health > 0);
+  const clear = (p: RailTile, ignoreSender = false) => {
+    if (!loaded(p) || reserved.has(p.tileX + ':' + p.tileY) || tileTargetIsBlocked(collision, p)) return false;
+    const bounds = tileTargetBounds(p);
+
+    for (const other of pedestrians) {
+      if (ignoreSender && other.identity.isEqual(ctx.sender)) continue;
+      if (boundsOverlap(bounds, playerHitboxBounds(other))) return false;
+    }
+    for (const npc of npcs) if (boundsOverlap(bounds, playerHitboxBounds(npc))) return false;
+    return true;
+  };
+  const rail = new Railway(
+    {
+      loaded,
+      clear,
+      travel,
+      canBoard: (actor, _, p) => travel(actor, p),
+      canStand: (actor, p) => travel(actor, p) && clear(p),
+      land: (actor, p) =>
+        !loaded(p)
+          ? null
+          : plot
+            ? { kind: 'plot', role: role(actor) }
+            : { kind: 'mine', authorized: homesteadRoleAtLeast(role(actor), 'builder') },
+      waterSource: (p) => state.network[railKey(p)]?.fixture === 'station',
+    },
+    state,
+  );
+  return { rail, collision, portClear: (p: RailTile) => clear(p, true) };
+}
+
+function railPosition(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number) {
+  const x = Math.round(tileX * TILE_SIZE_FIXED),
+    y = Math.round(tileY * TILE_SIZE_FIXED);
+  if (position.x === x && position.y === y && !position.moving) return;
+  ctx.db.player_position.identity.update({
+    ...position,
+    x,
+    y,
+    chunkX: chunkAt(x),
+    chunkY: chunkAt(y),
+    moving: false,
+    actionKind: 'none',
+    authorityTick: ctx.db.world_clock.id.find(0)!.authorityTick,
+  });
+}
+function syncRailSeats(ctx: WorldReducerContext, rail: Railway) {
+  for (const car of rail.visuals().cars)
+    for (const seat of car.seats) {
+      if (!seat.rider) continue;
+      const identity = Identity.fromString(seat.rider);
+      const player = ctx.db.player_position.identity.find(identity);
+      if (player?.spaceId === car.spaceId) railPosition(ctx, player, seat.x, seat.y);
+    }
+}
+function leaveRailSeat(ctx: WorldReducerContext, identity: Identity) {
+  const rider = ctx.db.rail_rider.identity.find(identity);
+  if (!rider) return;
+  const row = ctx.db.rail_network.spaceId.find(rider.spaceId);
+  if (row) {
+    const state: RailwayState = JSON.parse(row.stateJson);
+    for (const train of state.trains)
+      for (const car of train.cars) {
+        const index = car.seats.indexOf(identity.toHexString());
+        if (index < 0) continue;
+        car.seats[index] = null;
+        if (train.owner === identity.toHexString() && !train.schedule.length) train.running = false;
+      }
+    ctx.db.rail_network.spaceId.update({ ...row, stateJson: JSON.stringify(state) });
+  }
+  ctx.db.rail_rider.identity.delete(identity);
+  resetHearthSeatMovement(ctx, identity);
+}
+
+export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (ctx, { commandJson }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  const q = parseRailCommand(commandJson);
+  if (!q) throw new SenderError('rail_invalid');
+  const actor = ctx.sender.toHexString(),
+    id = actor + ':' + q.id;
+  const row = ctx.db.rail_network.spaceId.find(q.spaceId);
+  const status = receiptStatus(ctx.db.rail_receipt.id.find(id)?.commandJson, commandJson, row?.revision ?? 0, q);
+  if (status === 'replay') return;
+  if (status !== 'new') throw new SenderError('rail_' + status);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (
+    !position ||
+    position.spaceId !== q.spaceId ||
+    mountedNpcFor(ctx, ctx.sender) ||
+    handsOccupiedFor(ctx, ctx.sender) ||
+    ctx.db.player_seat.identity.find(ctx.sender) ||
+    (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0
+  )
+    throw new SenderError('rail_unavailable');
+  const { spaceId } = position;
+  const home = homesteadForSpace(ctx, spaceId);
+  if (!home || homesteadRoleFor(ctx, home, ctx.sender) === null) throw new SenderError('rail_access');
+  const riding = ctx.db.rail_rider.identity.find(ctx.sender) !== null;
+  if (!['board', 'disembark', 'brake'].includes(q.op)) {
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    if (!homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder'))
+      throw new SenderError('rail_builder_required');
+    if (!riding) requireWorldModificationAuthorized(ctx, position);
+    else if (effectiveSpaceAdminBoolean(ctx, spaceId, 'buildAllowed') === false)
+      throw new SenderError('space_build_disabled');
+  }
+  if (q.op === 'board') {
+    const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+    requireCombatActionReady(ctx, ctx.sender, tick);
+    if (
+      (ctx.db.player_jump_state.identity.find(ctx.sender)?.untilTick ?? 0n) >= tick ||
+      ctx.db.bow_charge.identity.find(ctx.sender)
+    )
+      throw new SenderError('rail_unavailable');
+  }
+  const server = serverRailway(ctx, spaceId, row?.stateJson);
+  if (!server) throw new SenderError('rail_space');
+  const { rail, collision } = server;
+  const from = {
+    spaceId,
+    tileX: Math.floor(position.x / TILE_SIZE_FIXED),
+    tileY: Math.floor(position.y / TILE_SIZE_FIXED),
+  };
+  const ok = applyRailCommand(
+    rail,
+    {
+      actor,
+      from,
+      riding,
+      portClear: server.portClear,
+      reach: (p) =>
+        p.spaceId === spaceId &&
+        tileTargetWithinFixedReach(position.x, position.y, p, 4 * TILE_SIZE_FIXED) &&
+        !combatSegmentObstructed(
+          position,
+          { x: (p.tileX + 0.5) * TILE_SIZE_FIXED, y: (p.tileY + 0.5) * TILE_SIZE_FIXED },
+          collision,
+        ),
+      take: (item, count) => removePlayerCarriedItem(ctx, item, count),
+      give: (item, count) => insertPlayerCarriedItem(ctx, item, count),
+      land: (p) => railPosition(ctx, position, p.tileX + 0.5, p.tileY + 0.5),
+    },
+    q,
+  );
+  if (!ok) throw new SenderError('rail_rejected');
+  if (q.op === 'board') {
+    ctx.db.rail_rider.insert({ identity: ctx.sender, spaceId });
+    resetHearthSeatMovement(ctx, ctx.sender);
+    cancelFishingCastFor(ctx, ctx.sender);
+    syncRailSeats(ctx, rail);
+  }
+  if (q.op === 'disembark') {
+    ctx.db.rail_rider.identity.delete(ctx.sender);
+    resetHearthSeatMovement(ctx, ctx.sender);
+  }
+  const next = {
+    spaceId,
+    active: rail.state.trains.some((t) => t.running || t.next !== null || t.status !== 'parked'),
+    revision: q.revision + 1,
+    stateJson: JSON.stringify(rail.state),
+  };
+  if (row) ctx.db.rail_network.spaceId.update(next);
+  else ctx.db.rail_network.insert(next);
+  ctx.db.rail_receipt.insert({ id, commandJson });
+});
+
+function stepRailways(ctx: WorldReducerContext, spaces: Set<number>) {
+  for (const spaceId of spaces) {
+    const row = ctx.db.rail_network.spaceId.find(spaceId);
+    if (!row) continue;
+    if (!row.active) continue;
+    const server = serverRailway(ctx, spaceId, row.stateJson);
+    if (!server) continue;
+    const { rail } = server;
+    // Revalidate the train owner separately from guest passengers.
+    for (const train of rail.state.trains) {
+      if (!railAllowed(rail.world, train.owner, train.cars[0]!.at)) {
+        train.running = false;
+        train.speed = 0;
+        train.next = null;
+        train.progress = 0;
+        train.status = 'parked';
+      }
+    }
+    rail.tick();
+    const stateJson = JSON.stringify(rail.state);
+    if (stateJson !== row.stateJson) {
+      ctx.db.rail_network.spaceId.update({
+        ...row,
+        stateJson,
+        active: rail.state.trains.some((t) => t.running || t.next !== null || t.status !== 'parked'),
+      });
+      syncRailSeats(ctx, rail);
+    }
+  }
+}
