@@ -18,7 +18,10 @@ import {
 } from '@orchard/sim/automation';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 
-export const workshopLimit = 128;
+import { workshopLimit, type BeltRun } from '@orchard/sim/industrial-layout';
+import { buildBelts } from '@orchard/sim/industrial-transfer';
+
+export { workshopLimit };
 
 /** One private row per authoritative claim and space. Retain empty rows as replay fences. */
 export interface WorkshopRow {
@@ -83,8 +86,25 @@ export function parseWorkshopCommand(json: string, spaceId: number) {
   const { revision, op, id, kind, tileX, tileY, direction, count } = v;
   const fields = (...names: string[]) =>
     requireValid(Object.keys(v).every((k) => ['revision', 'op', ...names].includes(k)));
-  let action: Command;
-  if (op === 'place') {
+  let action: Command | BeltRun;
+  if (op === 'belts') {
+    fields('tileX', 'tileY', 'endX', 'endY', 'firstAxis');
+    const { endX, endY, firstAxis } = v;
+    requireValid(
+      coordinate(tileX) &&
+        coordinate(tileY) &&
+        coordinate(endX) &&
+        coordinate(endY) &&
+        (firstAxis === 'x' || firstAxis === 'y'),
+      'Invalid belt run',
+    );
+    action = {
+      op,
+      start: { spaceId, tileX, tileY },
+      end: { spaceId, tileX: endX, tileY: endY },
+      firstAxis,
+    };
+  } else if (op === 'place') {
     fields('kind', 'tileX', 'tileY', 'direction');
     requireValid(
       member(parts, kind) && member(directions, direction) && coordinate(tileX) && coordinate(tileY),
@@ -246,13 +266,24 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
   // Revision fences all older receipts, including after dismantling the last machine.
   if (store.row?.receipt === receipt) return { duplicate: true, works };
   requireValid(request.revision === works.revision, 'Workshop changed, refresh and retry');
-  requireValid(
-    request.action.op !== 'place' || works.machines.length < workshopLimit,
-    'Workshop limit reached',
-  );
+  const { action, revision } = request;
+  const count =
+    action.op === 'belts'
+      ? 1 + Math.abs(action.start.tileX - action.end.tileX) + Math.abs(action.start.tileY - action.end.tileY)
+      : action.op === 'place'
+        ? 1
+        : 0;
+  requireValid(works.machines.length + count <= workshopLimit, 'Workshop limit reached');
   const bag = store.loadCarried();
-  const result = command(works, request.revision, site, bag, request.action);
-  if (!result.ok) throw new Error('Workshop ' + request.action.op + ' failed: ' + result.error);
+  // Each staged placement checks the scoped site, reach, occupancy and carried stock.
+  const result =
+    action.op === 'belts'
+      ? buildBelts(works, revision, bag, site, action, () => null)
+      : command(works, revision, site, bag, action);
+  if (!result.ok) {
+    const reason = 'reason' in result ? result.reason : result.error;
+    throw new Error('Workshop ' + action.op + ' failed: ' + reason);
+  }
   store.commit(
     workshopRow(result.works, store.tick, receipt),
     result.works,

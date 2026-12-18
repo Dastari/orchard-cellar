@@ -1,3 +1,4 @@
+import { planRun, workshopLimit, type BeltRun, type RunPiece } from '@orchard/sim/industrial-layout';
 import {
   directions,
   footprint,
@@ -25,6 +26,8 @@ export interface WorkshopSnapshot {
 }
 
 export const reasons: Record<string, string> = {
+  limit: 'Workshop limit reached.',
+  stale: 'Workshop changed. Start a new run.',
   invalid: 'Invalid installation.',
   unloaded: 'Area has not loaded.',
   outside: 'Keep the entire footprint inside your plot or cellar.',
@@ -124,14 +127,22 @@ export function placement(snapshot: WorkshopSnapshot, plan: Plan, auto = true) {
   return { ...best, error, reason: error ? (reasons[error] ?? error) : null };
 }
 
-export type WorkshopPreview = ReturnType<typeof placement>;
-export type WorkshopSend = (command: Command, revision: number) => void;
+export type WorkshopPreview = ReturnType<typeof placement> & {
+  run?: BeltRun;
+  pieces?: RunPiece[];
+};
+export type WorkshopSend = (command: Command | BeltRun, revision: number) => void;
 
 /** UI state only. Read the current authority snapshot again on every action. */
 export class Workshop {
   part: Part | null = null;
   direction: Direction = 'east';
   target: Tile | null = null;
+  private drag: {
+    start: Tile;
+    revision: number;
+    firstAxis?: 'x' | 'y';
+  } | null = null;
   private manual = false;
   private selection: number | null = null;
   private owner: string | null = null;
@@ -144,6 +155,7 @@ export class Workshop {
     return works.owner === this.owner ? works.machines.find((m) => m.id === this.selection) : undefined;
   }
   choose(part: Part | null) {
+    this.drag = null;
     this.part = part;
     this.selection = null;
     this.manual = false;
@@ -154,9 +166,72 @@ export class Workshop {
   }
   hover(tile: Tile | null) {
     this.target = tile;
+    if (tile && this.drag && !this.drag.firstAxis) {
+      const { start } = this.drag;
+      const dx = Math.abs(tile.tileX - start.tileX),
+        dy = Math.abs(tile.tileY - start.tileY);
+      if (dx || dy) this.drag.firstAxis = dx >= dy ? 'x' : 'y';
+    }
     return this.ghost;
   }
-  private plan(snapshot: WorkshopSnapshot) {
+  press(tile: Tile) {
+    if (this.part !== 'belt_straight') return this.activate(tile);
+    this.target = tile;
+    this.drag = { start: tile, revision: this.read().works.revision };
+    return true;
+  }
+  cancel() {
+    this.drag = null;
+    this.target = null;
+  }
+  release(tile: Tile) {
+    if (!this.drag) return false;
+    const { revision } = this.drag;
+    const ghost = this.hover(tile);
+    this.drag = null;
+    if (!ghost || ghost.error || revision !== this.read().works.revision) return false;
+    this.send(ghost.run ?? { op: 'place', plan: ghost.plan }, revision);
+    return true;
+  }
+  private plan(snapshot: WorkshopSnapshot): WorkshopPreview | null {
+    if (this.drag && this.target && key(this.drag.start) !== key(this.target)) {
+      const { start, firstAxis, revision } = this.drag;
+      const run: BeltRun = {
+        op: 'belts',
+        start,
+        end: this.target,
+        firstAxis: firstAxis ?? 'x',
+      };
+      const route = planRun(run, () => null);
+      if (!route.ok) return null;
+      const { pieces } = route;
+      const previews = pieces.map(({ spaceId, tileX, tileY, shape, output }) =>
+        preview(snapshot.works, snapshot.site, {
+          spaceId,
+          tileX,
+          tileY,
+          kind: shape === 'corner' ? 'belt_corner' : 'belt_straight',
+          direction: output,
+        }),
+      );
+      const count = previews.reduce((n, p) => n + p.cost[0]!.count, 0);
+      const error =
+        revision !== snapshot.works.revision
+          ? 'stale'
+          : snapshot.works.machines.length + pieces.length > workshopLimit
+            ? 'limit'
+            : (previews.find((p) => p.error)?.error ??
+              (snapshot.available && snapshot.available('wood') < count ? 'materials' : null));
+      return {
+        ...previews.at(-1)!,
+        run,
+        pieces,
+        tiles: pieces,
+        cost: [{ kind: 'wood', count }],
+        error,
+        reason: error ? (reasons[error] ?? error) : null,
+      };
+    }
     return this.part && this.target
       ? placement(snapshot, { ...this.target, kind: this.part, direction: this.direction }, !this.manual)
       : null;
