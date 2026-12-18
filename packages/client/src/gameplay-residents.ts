@@ -13,6 +13,7 @@ import {
   type Motion,
   type Resident,
   type Sheet,
+  type Tier,
 } from '@orchard/ui/resident-kit';
 import type { OverworldView } from './net/overworld-connection.js';
 
@@ -42,6 +43,14 @@ function profession(
 const villagers = new Map(
   [
     ...residents.filter((person) => person.id.startsWith('npc:')),
+    profession('npc:delve_quartermaster', 'npc_cf_miner_mike', 'farmer_orange', 'farmer_black'),
+    profession('npc:farmer_bob', 'npc_cf_farmer_bob', 'farmer_green', 'farmer_black'),
+    profession('npc:fisherman_fin', 'npc_cf_fisherman_fin', 'farmer_orange', 'farmer_green'),
+    profession('npc:willow_archivist', 'npc_cf_witch', 'farmer_purple', 'farmer_black'),
+    profession('npc:willow_harbour_guide', 'npc_cf_desert_person_01', 'farmer_blue', 'farmer_white_brown'),
+    profession('npc:willow_resident_farmer', 'npc_cf_desert_trader_02', 'farmer_red', 'farmer_white_brown'),
+    profession('npc:willow_resident_orchard', 'npc_cf_desert_person_02', 'farmer_green', 'farmer_red'),
+    profession('npc:willow_storekeeper', 'npc_cf_desert_trader_01', 'farmer_orange', 'farmer_white_brown'),
     profession('npc:willow_furnisher', 'npc_cf_desert_person_03', 'farmer_red', 'farmer_black'),
     profession('npc:willow_resident_reader', 'npc_cf_desert_person_04', 'farmer_purple', 'farmer_blue'),
     profession('npc:marlow', 'npc_cf_bartender_bruno', 'farmer_white_brown', 'farmer_black'),
@@ -53,14 +62,69 @@ const villagers = new Map(
 );
 
 export function npcLook(definition: NpcContentDefinition | null, activity: string): Look | undefined {
-  if (!definition || definition.ai.kind !== 'stationary') return;
+  if (!definition || (definition.ai.kind !== 'stationary' && definition.ai.kind !== 'fishing_cycle')) return;
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== (person.professionHead ?? 'npc_cf_bartender_katy')) return;
-  const outfit = activity === 'sleep' ? 'sleep' : activity === 'travel' || activity === 'walking' ? 'travel' : 'work';
-  return { person, dress: { outfit } };
+  const outfit =
+    activity === 'sleep' || activity === 'lying'
+      ? 'sleep'
+      : activity === 'travel' || activity === 'walking'
+        ? 'travel'
+        : 'work';
+  const pose =
+    activity === 'sleep' || activity === 'lying'
+      ? 'sleep'
+      : activity === 'sitting' || activity === 'break'
+        ? 'sit'
+        : activity === 'eating' || activity === 'eat'
+          ? 'eat'
+          : activity === 'working'
+            ? 'work'
+            : undefined;
+  const tool = /_(smith|carpenter|furnisher)$/.test(person.id)
+    ? 'hammer'
+    : /_(cook|innkeeper)$/.test(person.id)
+      ? 'spoon'
+      : /_(farmer|orchard|gardener|bob)$/.test(person.id)
+        ? 'trowel'
+        : 'ledger';
+  return { person, dress: { outfit, pose, tool } };
 }
 
-const armour = /^hearth_(common|uncommon|rare|epic|legendary)_(head|body|legs|feet)$/;
+const armour = /^hearth_(common|uncommon|rare|epic|legendary)_(head|body|legs|feet|hands)$/;
+function applyEquipment(dress: Dress, slot: string, kind: string) {
+  const match = armour.exec(kind);
+  if (!match || match[2] !== slot) return;
+  const tier = match[1] as Tier;
+  const tiers = (dress.tiers ??= {});
+  if (slot === 'head') {
+    dress.head = 'item:helm';
+    tiers.head = tier;
+  }
+  if (slot === 'body') {
+    dress.body = 'item:tunic';
+    tiers.body = tier;
+  }
+  if (slot === 'legs') {
+    dress.legs = 'item:pants';
+    tiers.legs = tier;
+  }
+  if (slot === 'feet') {
+    dress.feet = 'item:boots';
+    tiers.feet = tier;
+  }
+  if (slot === 'hands') {
+    dress.hands = 'item:gloves';
+    tiers.hands = tier;
+  }
+}
+
+// Optional public projection on PlayerAppearance. Legacy rows lack these
+// fields. Only cosmetic item kinds are needed, never private inventory cells.
+type PublicLook = {
+  hat?: string;
+  gear?: Partial<Record<'head' | 'body' | 'legs' | 'feet' | 'hands', string>>;
+};
 export function playerLook(
   snapshot: Pick<OverworldView, 'appearances' | 'identityHex' | 'playerCells'>,
   id: string,
@@ -70,27 +134,44 @@ export function playerLook(
   const person = appearance && playerResident(id, appearance);
   if (!person) return;
   const dress: Dress = { outfit: 'work' };
+  const projected: PublicLook = appearance as PublicLook;
+  if (projected.hat === 'straw') dress.head = 'straw';
   // Only the owner subscribes to equipment cells. Never leak their kit onto a remote avatar.
   if (snapshot.identityHex === id) {
     for (const cell of snapshot.playerCells.container('equipment')) {
       const slot = EQUIPMENT_SLOTS[cell.index]?.id;
-      if (!slot || !cell.quantity || armour.exec(cell.itemKind)?.[2] !== slot) continue;
-      if (slot === 'head') dress.head = 'item:helm';
-      if (slot === 'body') dress.body = 'item:tunic';
-      if (slot === 'legs') dress.legs = 'item:pants';
-      if (slot === 'feet') dress.feet = 'item:boots';
+      if (slot && cell.quantity) applyEquipment(dress, slot, cell.itemKind);
     }
+  } else if (projected.gear) {
+    for (const [slot, kind] of Object.entries(projected.gear)) applyEquipment(dress, slot, kind);
   }
   if (held === 'apple') dress.hand = 'item:apple';
   if (held === 'iron_axe') dress.hand = 'item:iron_axe';
-  if (held === 'sword' || /^hearth_(common|uncommon|rare|epic|legendary)_sword$/.test(held))
+  if (
+    /^(?:(?:hearth_(?:common|uncommon|rare|epic|legendary)|copper|silver|gold|stone|wooden)_)?sword$/.test(
+      held,
+    )
+  ) {
     dress.hand = 'item:sword';
+    dress.weaponIcon = held.startsWith('hearth_')
+      ? 'icon_gear_' + held
+      : 'icon_weapon_' + (held === 'sword' ? 'iron_sword' : held);
+  }
+  if (/^(?:(?:hearth_(?:common|uncommon|rare|epic|legendary)|copper|iron|silver|gold)_)?bow$/.test(held)) {
+    dress.hand = 'item:bow';
+    dress.weaponIcon = 'icon_weapon_' + (held === 'bow' ? 'wooden_bow' : held);
+  }
   return { person, dress };
 }
 
 type Point = { x: number; y: number };
 export type PlayerAnchor = Point & { hand?: Point; tip?: Point };
-type Cell = { revision: number; image: HTMLCanvasElement; origin: readonly number[]; tip?: readonly number[] };
+type Cell = {
+  revision: number;
+  image: HTMLCanvasElement;
+  origin: readonly number[];
+  tip?: readonly number[];
+};
 
 // The indexed sheets are immutable for this client build. Cache only drawn
 // frames, never the product of wardrobe options. 256 x 64 x 64 RGBA = 4 MiB.
@@ -122,6 +203,7 @@ function cell(look: Look, motion: Motion, facing: Direction, index: number, port
   const side = actionToolFlipsForDirection(facing) ? 'left' : characterSheetFacing(facing);
   const clothes = person.wardrobe[dress.outfit];
   const key = [
+    person.professionHead && person.id,
     person.professionHead,
     person.skin,
     person.eyes,
@@ -130,6 +212,15 @@ function cell(look: Look, motion: Motion, facing: Direction, index: number, port
     clothes.shirt,
     clothes.pants,
     clothes.shoes,
+    dress.pose,
+    dress.tool,
+    dress.hands,
+    dress.weaponIcon,
+    dress.tiers?.head,
+    dress.tiers?.body,
+    dress.tiers?.legs,
+    dress.tiers?.feet,
+    dress.tiers?.hands,
     dress.head,
     dress.body,
     dress.legs,
@@ -173,7 +264,14 @@ export function drawResidentPortrait(
   rect: Point & { width: number; height: number },
 ) {
   const face =
-    look && cell({ person: look.person, dress: { ...look.dress, hand: undefined } }, 'idle', 'down', 0, true);
+    look &&
+    cell(
+      { person: look.person, dress: { ...look.dress, hand: undefined, pose: undefined } },
+      'idle',
+      'down',
+      0,
+      true,
+    );
   if (!face) return false;
   const size = Math.min(rect.width, rect.height);
   context.imageSmoothingEnabled = false;
@@ -207,10 +305,11 @@ export function drawWorldResident(
 ) {
   if (!look) return;
   let motion: Motion = moving ? 'walk' : 'idle';
-  let index = clock % 6;
+  let index = !moving && look.dress.pose === 'sit' ? Math.floor(clock / 3) % 2 : clock % 6;
   if (actionFrame != null) {
     if (action === 'swing_axe' && look.dress.hand === 'item:iron_axe') motion = action;
     else if (action === 'swing_sword' && look.dress.hand === 'item:sword') motion = action;
+    else if (action === 'ranged_weapon' && look.dress.hand === 'item:bow') motion = action;
     else return;
     index = actionFrame;
   } else if (look.dress.hand === 'item:apple') {
