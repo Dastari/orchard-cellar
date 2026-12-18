@@ -1,6 +1,7 @@
 import {
   activateEconomy,
   consumeMeal,
+  consumeTea,
   haul,
   kitchenShift,
   quoteSupplies,
@@ -50,6 +51,7 @@ export function innAttendance(registry: ContentRegistry, position: Position): At
 
 export interface InnState {
   economy?: Economy;
+  tea?: number;
   revision: number;
   fish: DeliveryLedger;
   farm: ProductionState;
@@ -338,6 +340,12 @@ export function runInn(
         )?.wage ?? 0;
       break;
     }
+    case 'stock/tea': {
+      requireCondition(at('kitchen') && (s.tea ?? 0) < 12, 'Tea shelf full or out of reach');
+      debit('orchard_tea', 1);
+      s.tea = (s.tea ?? 0) + 1;
+      break;
+    }
     case 'stock': {
       const bin = s.fish.bins[0]!;
       const held = job?.phase === 'carrying' || job?.phase === 'returning' ? 3 : 0;
@@ -418,6 +426,7 @@ export function innBoard(s: InnState, actor: string) {
   const last = s.last;
   return [
     'Nell’s supper · 30 bronze · ' + line(s.fish),
+    'Orchard tea ' + (s.tea ?? 0) + '/12',
     'Landing ' +
       s.fish.bins[0]!.units +
       '/6 raw fish · kitchen ' +
@@ -532,7 +541,10 @@ export function advanceEconomy(
       revision: input.revision,
       economy: { ...s.economy!, lastTick: input.economy.lastTick },
       fish: { ...s.fish, tick: input.fish.tick },
-      farm: { ...s.farm, ledger: { ...s.farm.ledger, tick: input.farm.ledger.tick } },
+      farm: {
+        ...s.farm,
+        ledger: { ...s.farm.ledger, tick: input.farm.ledger.tick },
+      },
     };
     if (JSON.stringify(comparable) === JSON.stringify(input)) return input;
   }
@@ -554,4 +566,15 @@ export function purchaseHouseholdMeal(
   const receipt = consumeMeal(s, registry, cmd.tick, cmd.household, cmd.item, cmd.maxBronze);
   review(s, registry, cmd.tick);
   return { state: s, receipt };
+}
+
+export function purchaseHouseholdDrink(
+  registry: ContentRegistry,
+  input: InnState,
+  cmd: EconomyCommand & { household: string },
+) {
+  const state = beginEconomy(registry, input, cmd);
+  const receipt = consumeTea(state, cmd.household);
+  review(state, registry, cmd.tick);
+  return { state, receipt };
 }
