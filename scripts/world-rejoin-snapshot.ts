@@ -24,7 +24,7 @@ export const OBSERVER_EFFECT_STATISTICS = Object.freeze([
 /** These rows are deliberately not continuity evidence: connecting creates or
  * clears them, or they represent an in-flight/session-only UI interaction. An entry tagged `introducedWith` names a
  * view that release added; a snapshot captured before it (by the previous release's tooling) lacks exactly those. */
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_LIVING_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'activeFarmSkillNodes', reason: 'derived estate presentation; durable personal ranks are covered by ownPlayerSkillNodes' },
   { accessor: 'activeFarmUpgrades', reason: 'derived estate presentation; durable owned upgrades are covered by ownHomesteadUpgrades' },
   { accessor: 'connectionPresenceV2', reason: 'transport presence lease; connecting necessarily replaces it' },
@@ -53,13 +53,19 @@ export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
 /** The exclusion list a snapshot captured before the container-cell release carries: the current list without the
  * entries introduced with it, in the same order and byte-identical otherwise. */
 export const PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS = Object.freeze(
-  WORLD_REJOIN_EXCLUSIONS.filter((exclusion) => !('introducedWith' in exclusion)),
+  PRE_LIVING_REJOIN_EXCLUSIONS.filter((exclusion) => !('introducedWith' in exclusion)),
 );
 
-/** Only the current list, or the pre-container-cell list (older tooling across the upgrade), is accepted. */
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_LIVING_REJOIN_EXCLUSIONS,
+  { accessor: 'ownInnBoard', reason: 'shared town notice and revision can change with other players; personal wallet and inventory remain exact' },
+] as const);
+
+/** Accept only exact lists emitted by current or previous release tooling. */
 function acceptedRejoinExclusions(exclusions: unknown): boolean {
   const serialized = JSON.stringify(exclusions);
   return serialized === JSON.stringify(WORLD_REJOIN_EXCLUSIONS)
+    || serialized === JSON.stringify(PRE_LIVING_REJOIN_EXCLUSIONS)
     || serialized === JSON.stringify(PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS);
 }
 
@@ -143,7 +149,7 @@ export interface WorldRejoinSnapshot {
   readonly database: string;
   readonly capturedAt: string;
   /** The capturing tooling's list: the current one, or the pre-container-cell one for a snapshot from before it. */
-  readonly exclusions: typeof WORLD_REJOIN_EXCLUSIONS | typeof PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS;
+  readonly exclusions: typeof WORLD_REJOIN_EXCLUSIONS | typeof PRE_LIVING_REJOIN_EXCLUSIONS | typeof PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS;
   readonly identities: readonly WorldRejoinIdentitySnapshot[];
 }
 
