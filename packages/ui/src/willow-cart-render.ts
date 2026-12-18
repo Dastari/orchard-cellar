@@ -9,6 +9,7 @@ type Frame = {
   hitch: number;
   load: number;
   unload: number;
+  empty?: boolean;
   pickup: Point;
   drop: Point;
 };
@@ -137,6 +138,7 @@ export function paintCart(ctx: Paint, f: Frame, art: Horse) {
       (f.drop[1] - y) * f.unload -
       8 * Math.sin(Math.PI * lift);
   function cargo() {
+    if (f.empty) return;
     const spread = 5 * lift;
     crate(cx - spread, cy - 11 + 5 * lift);
     crate(cx + spread, cy);

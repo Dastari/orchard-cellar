@@ -1,5 +1,7 @@
 import { innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
 import { residentStreetRows, tickResidents } from './residents.js';
+import { moveFreight, reserveFreight, vehicleAt } from './freight.js';
+import { freightFrame, parked } from '@orchard/sim/living/freight';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -2032,6 +2034,13 @@ const world_tree = table(
   },
 );
 
+const willow_cart = table({ name: 'willow_cart', public: true }, {
+  id: t.u8().primaryKey(), motion: t.string(), item: t.string(), quantity: t.u32(),
+});
+const freight_lot = table({ name: 'freight_lot' }, {
+  id: t.string().primaryKey(), ledger: t.string(),
+});
+
 const world_clock = table(
   { name: 'world_clock', public: true },
   {
@@ -3202,6 +3211,8 @@ const spacetimedb = schema({
   chat_migration,
   world_speech,
   world_tree,
+  willow_cart,
+  freight_lot,
   world_clock,
   world_environment,
   world_campfire_state,
@@ -18477,6 +18488,22 @@ export const usePortal = spacetimedb.reducer(
   },
 );
 
+export const donateWillowApples = spacetimedb.reducer({}, (ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (!position || position.spaceId !== TOPSIDE_SPACE_ID || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
+    throw new SenderError('player_not_ready');
+  requireWorldModificationAuthorized(ctx, position);
+  if (mountedNpcFor(ctx, ctx.sender) || handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  const pickup = { x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED };
+  if (Math.hypot(position.x - pickup.x, position.y - pickup.y) > 2 * TILE_SIZE_FIXED
+    || combatSegmentObstructed(position, pickup, collisionForSpace(ctx, TOPSIDE_SPACE_ID))) throw new SenderError('target_out_of_reach');
+  const lotId = 'willow-apples/' + ctx.db.world_clock.id.find(0)!.authorityTick;
+  reserveFreight(ctx, { townId: 'willowharbour', jobId: lotId + '/packing', lotId, fromId: 'stable', toId: 'packing' },
+    'apple', 2, (item, count) => removePlayerCarriedItem(ctx, item, count));
+});
+
 /** The gate is a property of the homestead, not a client-side animation.
  * Owners may toggle it from inside; guests can leave through the exit portal
  * regardless of state but cannot change admission policy. */
@@ -25807,13 +25834,17 @@ export const stepWorld = spacetimedb.reducer(
     // Static-world S3a: the topside runtime the collision stage resolves (undefined while
     // topside is unoccupied) also supplies this tick's combat policy, with no second dispatch.
     let topsideLiveMapRuntime: LiveIslandCollisionRuntime | null | undefined;
+    const freight = vehicleAt(ctx);
+    if (freight && freight.stage !== 'idle' && !playersBySpace.has(TOPSIDE_SPACE_ID)) playersBySpace.set(TOPSIDE_SPACE_ID, []);
     for (const spaceId of playersBySpace.keys()) {
       const projectiles = [...ctx.db.world_projectile.by_chunk.filter(spaceId)];
       projectilesBySpace.set(spaceId, projectiles);
       // Only entities near an online player (plus active projectile sweeps) can
       // consume collision this tick. Exact composite-index probes avoid
       // materializing all ~6k island resources at 20 Hz.
-      const chunkScope = tickCollisionChunkScope(playersBySpace.get(spaceId) ?? [], projectiles);
+      const [cx, cy] = freightFrame(freight ?? parked).cart;
+      const chunkScope = tickCollisionChunkScope(playersBySpace.get(spaceId) ?? [], spaceId === TOPSIDE_SPACE_ID && freight?.stage !== 'idle'
+        ? [...projectiles, {chunkX: chunkAt(cx * FIXED_UNITS_PER_PIXEL), chunkY: chunkAt(cy * FIXED_UNITS_PER_PIXEL)}] : projectiles);
       const resources: WorldResourceRow[] = [];
       const chests: WorldChestRow[] = [];
       const combatTargets: WorldCombatTargetRow[] = [];
@@ -25845,7 +25876,9 @@ export const stepWorld = spacetimedb.reducer(
         combatTargets,
         chunkScope: new Set(chunkScope.keys()),
       }, liveMapRuntime);
-      collisionBySpace.set(spaceId, collision);
+      collisionBySpace.set(spaceId, spaceId === TOPSIDE_SPACE_ID
+        ? moveFreight(ctx, freight, Number(authorityTick), collision, liveMapRuntime, playersBySpace.get(spaceId) ?? [], npcs)
+        : collision);
       const waterCollision = waterCollisionForSpace(
         ctx,
         spaceId,

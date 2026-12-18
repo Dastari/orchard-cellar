@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./willow-cart-render": "./src/willow-cart-render.ts",
     "./resident-kit": "./src/resident-kit.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
