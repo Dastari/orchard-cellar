@@ -1,0 +1,128 @@
+import { expect, it } from 'vitest';
+import {
+  playerHitboxBounds,
+  bootstrapContentRegistry,
+  hearthInteriorCollision,
+  runtimeSpacePortalPlans,
+} from '@orchard/sim';
+import { newRoutine, residentAttending, residentRoster, residentStep } from './residents.js';
+import { present } from './resident-route.js';
+
+const registry = bootstrapContentRegistry();
+const roster = residentRoster(registry);
+const mara = roster.find((row) => row.role === 'innkeeper')!;
+const fern = roster.find((row) => row.role === 'resident_gardener')!;
+const actor = {
+  ...mara.post,
+  id: mara.id,
+  health: 100,
+  facing: 'down',
+  moving: false,
+  wanderDirection: 'working',
+};
+const collision = (space: number) => hearthInteriorCollision(registry, space);
+const portals = runtimeSpacePortalPlans(registry);
+const lookup = (id: number) => {
+  const row = portals.find((p) => p.runtimeId === id);
+  return row ? { ...row, fromSpace: row.fromSpaceId, toSpace: row.toSpaceId } : null;
+};
+
+it('Mara holds her position during dialogue and cannot simultaneously supply labour', () => {
+  const state = newRoutine(mara.id);
+  const paused = residentStep(mara, actor, state, mara.end, mara.end, true, lookup, collision, () => true);
+  expect(present(paused, actor)).toBe(true);
+  expect(paused.wanderDirection).toBe('idle');
+  expect(state.bed).toBe('');
+  const resumed = residentStep(
+    mara,
+    { ...actor, ...paused },
+    state,
+    mara.end + 1,
+    mara.end + 1,
+    false,
+    lookup,
+    collision,
+    () => true,
+  );
+  expect(resumed.moving).toBe(true);
+  let talking = false;
+  const npc = { ...actor };
+  const ctx = {
+    db: {
+      world_npc: { id: { find: () => npc } },
+      active_dialogue: { by_npc: { filter: () => (talking ? [{}] : []) } },
+    },
+  } as unknown as Parameters<typeof residentAttending>[0];
+  const attending = () => residentAttending(ctx, registry, mara.id, BigInt(mara.start));
+  expect(attending()).toBe(true);
+  talking = true;
+  expect(attending()).toBe(false);
+  talking = false;
+  npc.x++;
+  expect(attending()).toBe(false);
+  npc.x--;
+  npc.health = 0;
+  expect(attending()).toBe(false);
+});
+
+it('does not cross missing doors, enter an unavailable map or claim a missing bed', () => {
+  const npc = { ...actor, id: fern.id, ...fern.home!.position };
+  for (const portal of [lookup, () => null]) {
+    const state = newRoutine(fern.id);
+    let current = { ...npc };
+    for (let i = 0; i < 300; i++) {
+      current = {
+        ...current,
+        ...residentStep(
+          fern,
+          current,
+          state,
+          fern.start + i,
+          i,
+          false,
+          portal,
+          (space) => (space === 0 ? null : collision(space)),
+          () => true,
+        ),
+      };
+    }
+    expect(current.spaceId).toBe(fern.home!.position.spaceId);
+    expect(current.wanderDirection).toBe('blocked');
+    expect(state.bed).toBe('');
+  }
+  const state = newRoutine(mara.id);
+  expect(
+    residentStep({ ...mara, home: null }, actor, state, mara.start, 1, false, lookup, collision, () => true)
+      .wanderDirection,
+  ).toBe('idle');
+  expect(state.bed).toBe('');
+});
+
+it('rechecks saved routes against new obstacles and cannot work through an urgent break', () => {
+  const state = newRoutine(mara.id);
+  state.person.levels.hydration = 0;
+  const first = residentStep(mara, actor, state, mara.start, 1, false, lookup, collision, () => true);
+  expect(first.moving).toBe(true);
+  const box = playerHitboxBounds(first);
+  const barrier =
+    first.facing === 'down'
+      ? { ...box, top: box.bottom + 1, bottom: box.bottom + 2 }
+      : first.facing === 'up'
+        ? { ...box, top: box.top - 2, bottom: box.top - 1 }
+        : first.facing === 'right'
+          ? { ...box, left: box.right + 1, right: box.right + 2 }
+          : { ...box, left: box.left - 2, right: box.left - 1 };
+  const blocked = residentStep(
+    mara,
+    { ...actor, ...first },
+    JSON.parse(JSON.stringify(state)),
+    mara.start + 1,
+    2,
+    false,
+    lookup,
+    (space) => ({ ...collision(space)!, obstacles: [...collision(space)!.obstacles!, barrier] }),
+    () => true,
+  );
+  expect(blocked.wanderDirection).toBe('blocked');
+  expect(present(first, blocked)).toBe(true);
+});

@@ -1,3 +1,4 @@
+import { residentStreetRows, tickResidents } from './residents.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -2813,6 +2814,10 @@ const ship_hold = table(
   },
 );
 
+const resident_routine = table({ name: 'resident_routine' }, {
+  role: t.string().primaryKey(), npcId: t.u64(), lastTick: t.u64(), calendarTick: t.u64(), state: t.string(),
+});
+
 const world_npc = table(
   {
     name: 'world_npc',
@@ -3246,6 +3251,7 @@ const spacetimedb = schema({
   active_placeable,
   player_seat,
   active_dialogue,
+  resident_routine,
   world_npc,
   ship_hold,
   world_wildlife_profile,
@@ -26327,7 +26333,24 @@ export const stepWorld = spacetimedb.reducer(
     );
     const automatedLandmarks = runtimeLandmarkCampfirePlans(contentRegistry(ctx));
     const npcLifecycleHandlers = tickLifecycleHandlers;
+    const residentMaps = new Map<number, CollisionMap>();
+    const residents = tickResidents(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
+      if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
+      let map = residentMaps.get(space);
+      if (!map) {
+        const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry) : undefined;
+        const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
+        map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+        residentMaps.set(space, map);
+      }
+      return runtimeActorCollision(activeContentRegistry, map, { kind: 'definition', definitionId }, authorityTick);
+    }, row => {
+      updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) });
+      recordTickRowTouch(updateCounters, 'npcUpdates');
+      updateCounters.nonWildlifeNpcUpdates += 1;
+    }, tickLiveMapRuntime !== null);
     for (const snapshotNpc of occupiedNpcs) {
+      if (residents.has(snapshotNpc.id)) continue;
       const npc = ctx.db.world_npc.id.find(snapshotNpc.id);
       if (npc === null) continue;
       if (ctx.db.outdoor_enemy_profile.npcId.find(npc.id) !== null) continue;
