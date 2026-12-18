@@ -7,11 +7,12 @@ import {
   type Wellbeing,
 } from './needs.js';
 
-const routines = {
+export const routines = {
   meal: ['satiety', 350],
   drink: ['hydration', 400],
   sleep: ['energy', 0],
   fish: ['enjoyment', 150],
+  read: ['enjoyment', 150],
   service: ['purpose', 100],
   visit: ['belonging', 200],
   wash: ['hygiene', 400],
@@ -84,7 +85,40 @@ export function stepResident(state: Resident, input: DecisionContext) {
   }
   const activity = active?.offer.activity;
   const wellbeing = settleNeeds(state, input, activity === 'sleep', activity === 'service', recovery);
-  const { levels, urgent } = wellbeing;
+  const { winner, incumbent, hold, candidates, rejected } = chooseOpportunity(
+    { ...wellbeing, seed: state.seed, tick },
+    input,
+    running?.offer,
+  );
+  const { urgent } = wellbeing;
+  const current = !winner
+    ? null
+    : winner === incumbent
+      ? running
+      : { offer: winner.offer, endTick: tick + winner.offer.durationTicks };
+  const resident: Resident = { ...wellbeing, tick, seed: state.seed, current };
+  const reason = !winner ? 'wait' : hold ? 'continue' : urgent.length ? 'urgent' : 'highest score';
+  return {
+    resident,
+    reason,
+    completed: completed?.id ?? null,
+    interrupted: running && current !== running ? running.offer.id : null,
+    candidates,
+    rejected,
+  };
+}
+
+function compareId(a: { id: string }, b: { id: string }) {
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/** Score destinations without starting their attendance clocks. */
+export function chooseOpportunity(
+  state: Omit<Resident, 'current'>,
+  input: DecisionContext,
+  continuing?: Opportunity,
+) {
+  const { levels, urgent, tick } = state;
   const rejected: { id: string; reason: string }[] = [];
   const candidates = [];
   const ids = new Set<string>();
@@ -118,33 +152,21 @@ export function stepResident(state: Resident, input: DecisionContext) {
       10 * ((offer.social ?? 0) + (offer.wages ?? 0) + (offer.fit ?? 0)) +
       5 * (offer.novelty ?? 0) -
       100 * (offer.cost ?? 0);
-    candidates.push({ offer, need, goal, points, rank: tieRank(state.seed, input.day, id) });
+    candidates.push({
+      offer,
+      need,
+      goal,
+      points,
+      rank: tieRank(state.seed, input.day, id),
+    });
   }
   candidates.sort((a, b) => b.points - a.points || a.rank - b.rank || compareId(a.offer, b.offer));
   rejected.sort(compareId);
   const incumbent = candidates.find(
-    (c) => c.offer.id === running?.offer.id && c.offer.activity === running.offer.activity,
+    (c) => c.offer.id === continuing?.id && c.offer.activity === continuing.activity,
   );
   const best = candidates[0];
   const hold = incumbent && best && best.points < incumbent.points + 1200;
   const winner = hold ? incumbent : best;
-  const current = !winner
-    ? null
-    : winner === incumbent
-      ? running
-      : { offer: winner.offer, endTick: tick + winner.offer.durationTicks };
-  const resident: Resident = { ...wellbeing, tick, seed: state.seed, current };
-  const reason = !winner ? 'wait' : hold ? 'continue' : urgent.length ? 'urgent' : 'highest score';
-  return {
-    resident,
-    reason,
-    completed: completed?.id ?? null,
-    interrupted: running && current !== running ? running.offer.id : null,
-    candidates,
-    rejected,
-  };
-}
-
-function compareId(a: { id: string }, b: { id: string }) {
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return { winner, incumbent, hold, candidates, rejected };
 }

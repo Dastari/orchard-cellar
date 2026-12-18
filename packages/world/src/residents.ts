@@ -1,4 +1,14 @@
 import {
+  activitySites,
+  chooseTrip,
+  createAutonomy,
+  failed,
+  settleAttendance,
+  type Autonomy,
+  type ResidentHooks,
+} from './resident-autonomy.js';
+export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
+import {
   activeHearthInteriors,
   AUTHORITY_TICKS_PER_DAY as day,
   dayProgressAtClockTime,
@@ -11,7 +21,7 @@ import {
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
 import { harbourHomes, kitchenHours } from '../../sim/src/living/harbour.js';
-import { createResident, stepResident, type Opportunity, type Resident } from '../../sim/src/living/intentions.js';
+import { createResident, type Resident } from '../../sim/src/living/intentions.js';
 import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
 import type { WorldReducerContext } from './index.js';
 
@@ -24,8 +34,21 @@ type Portal = {
   toTileX: number;
   toTileY: number;
 };
-type Actor = Site & { id: bigint; health: number; moving: boolean; wanderDirection: string; facing: string };
-type State = { person: Resident; goal: string; path: Point[]; retry: number; bed: string };
+type Actor = Site & {
+  id: bigint;
+  health: number;
+  moving: boolean;
+  wanderDirection: string;
+  facing: string;
+};
+type State = {
+  person: Resident;
+  goal: string;
+  path: Point[];
+  retry: number;
+  bed: string;
+  autonomy?: Autonomy;
+};
 const plans = new WeakMap<ContentRegistry, ReturnType<typeof buildRoster>>();
 function buildRoster(registry: ContentRegistry) {
   const interiors = activeHearthInteriors(registry);
@@ -42,15 +65,22 @@ function buildRoster(registry: ContentRegistry) {
     const post = site(actor.home.spaceId, actor.home.tileX, actor.home.tileY);
     const home =
       interior && bed && enter && exit && (!post.spaceId || post.spaceId === interior.spaceId)
-        ? { position: site(interior.spaceId, x, y + 1), id: interior.spaceId + '/' + bed.id, enter, exit }
+        ? {
+            position: site(interior.spaceId, x, y + 1),
+            id: interior.spaceId + '/' + bed.id,
+            enter,
+            exit,
+          }
         : null;
     return [
       {
         role,
+        stationRole: role,
         id: BigInt(actor.runtimeId),
         definition: actor.id,
         post,
         home,
+        sites: home && interior ? activitySites(interior.furniture, home.position) : null,
         facing: actor.facing,
         start: at(start),
         end: at(end),
@@ -59,13 +89,25 @@ function buildRoster(registry: ContentRegistry) {
     ];
   });
 }
-export function residentRoster(registry: ContentRegistry) {
+export function residentRoster(registry: ContentRegistry, cover?: ResidentHooks['cover']) {
   let rows = plans.get(registry);
   if (!rows) {
     rows = buildRoster(registry);
     plans.set(registry, rows);
   }
-  return rows;
+  if (!cover || cover.worker === cover.forNpc) return rows;
+  const owner = rows.find((p) => p.id === cover.forNpc);
+  const worker = rows.find((p) => p.id === cover.worker);
+  if (!owner?.home || !worker?.home || owner.post.spaceId !== worker.post.spaceId) return rows;
+  // Keep the worker's own identity, save key and home. Only transfer the duty.
+  const { post, facing, start, end, stationRole } = owner;
+  return rows.map((p) =>
+    p === owner
+      ? { ...p, start: day + 600, end: day + 600, pause: day }
+      : p === worker
+        ? { ...p, post, facing, start, end, stationRole, pause: day }
+        : p,
+  );
 }
 type Plan = ReturnType<typeof buildRoster>[number];
 // Prefetch dynamic rows only near current outdoor walkers and exit landings.
@@ -91,14 +133,14 @@ export function residentStreetRows(ctx: WorldReducerContext, registry: ContentRe
     chests.push(...ctx.db.world_chest.by_chunk.filter([0, x, y]));
     combatTargets.push(...ctx.db.world_combat_target.by_chunk.filter([0, x, y]));
   }
-  return { resources, chests, combatTargets, chunkScope: new Set(scope.keys()) };
+  return {
+    resources,
+    chests,
+    combatTargets,
+    chunkScope: new Set(scope.keys()),
+  };
 }
 
-const relief: Opportunity[] = (['meal', 'drink', 'toilet', 'wash', 'visit', 'fish', 'rest'] as const).map(
-  (activity) => ({ id: activity, activity, durationTicks: 60 }),
-);
-const service: Opportunity[] = [{ id: 'shift', activity: 'service', durationTicks: 120, commitment: 100 }];
-const sleep: Opportunity[] = [{ id: 'bed', activity: 'sleep', durationTicks: day }];
 const onShift = (p: Plan, time: number) =>
   time >= p.start && time < p.end && !(time >= p.pause && time < p.pause + 375);
 
@@ -126,7 +168,28 @@ function door(plan: Plan, outside: boolean, lookup: (id: number) => Portal | nul
 }
 
 export function newRoutine(id: bigint): State {
-  return { person: createResident(Number(id)), goal: '', path: [], retry: 0, bed: '' };
+  return {
+    person: createResident(Number(id)),
+    goal: '',
+    path: [],
+    retry: 0,
+    bed: '',
+    autonomy: createAutonomy(Number(id)),
+  };
+}
+
+/** Safe to derive from legacy routine JSON without starting any actions. */
+export function residentCue(state: State) {
+  const a = state.autonomy;
+  return {
+    mood: state.person.mood,
+    happiness: Math.round(state.person.happiness),
+    action: state.person.current?.offer.activity ?? (a?.trip ? 'walking' : 'waiting'),
+    reason: a?.reason ?? '',
+    line: a?.thought || 'I am deciding what to do next.',
+    destination: a?.trip?.destination,
+    lastMemory: a?.memories.at(-1)?.cause,
+  };
 }
 
 export function residentStep(
@@ -140,6 +203,7 @@ export function residentStep(
   collision: (space: number) => CollisionMap | null,
   canPlan: () => boolean,
   elapsed = 1,
+  hooks: ResidentHooks = {},
 ) {
   const stop = (activity: string) => ({
     x: npc.x,
@@ -154,65 +218,114 @@ export function residentStep(
   const invalid =
     !home || !npc.health || (npc.spaceId !== plan.post.spaceId && npc.spaceId !== home.position.spaceId);
   const night = time >= at(22);
-  const resting = home && present(npc, home.position);
-  const serving = onShift(plan, time) && present(npc, plan.post);
-  const offHours = time >= plan.end || time < plan.start - 600;
-  const offers =
-    paused || invalid || npc.moving
-      ? []
-      : resting && (night || state.person.urgent.includes('energy'))
-        ? sleep
-        : serving
-          ? service
-          : resting || npc.wanderDirection === 'break'
-            ? relief
-            : [];
-  // Settle skipped stationary ticks without inventing travel or replaying downtime.
-  for (let i = 1; i < elapsed; i++) {
-    const previous = state.person.current?.offer;
-    state.person = stepResident(state.person, {
-      offers: previous ? [previous] : [],
-      day: Math.floor((tick - i) / day),
-    }).resident;
+  const p = state.person;
+  const a = (state.autonomy ??= createAutonomy(p.seed));
+  const pause = time >= plan.pause && time < plan.pause + 375;
+  const mode = night
+    ? 'night'
+    : pause
+      ? 'pause'
+      : time >= plan.start - 600 && time < plan.end
+        ? 'duty'
+        : 'home';
+  const disabled = paused || invalid || !home || !plan.sites;
+  const trip = a.trip;
+  const activity = trip?.offer.activity;
+  const partner = activity === 'visit' ? hooks.companion?.(npc.id) : undefined;
+  const separated =
+    activity === 'visit' &&
+    trip &&
+    (!partner ||
+      String(partner.id) !== trip.counterpart ||
+      partner.spaceId !== trip.destination.spaceId ||
+      Math.abs(partner.x - trip.destination.x) + Math.abs(partner.y - trip.destination.y) !== tile);
+  const mapHere = trip && present(npc, trip.destination) ? collision(npc.spaceId) : null;
+  // An old route can outlive a furniture edit or reassignment. Verify its anchor
+  // against the current catalog before the final tick can debit any inventory.
+  const stale =
+    trip &&
+    activity &&
+    activity !== 'visit' &&
+    (activity === 'service'
+      ? !present(trip.destination, plan.post)
+      : activity === 'fish' || !plan.sites?.[activity].some((point) => present(point, trip.destination)));
+  const obstructed =
+    stale || (trip && present(npc, trip.destination) && (!mapHere || positionCollides(npc, mapHere)));
+  if (
+    disabled ||
+    separated ||
+    obstructed ||
+    !trip ||
+    npc.moving ||
+    !present(npc, trip.destination) ||
+    p.current?.offer.id !== trip.offer.id ||
+    (activity === 'service' && (!onShift(plan, time) || !present(npc, plan.post)))
+  )
+    p.current = null;
+  if (trip && (separated || obstructed))
+    failed(a, p, trip.offer.activity, separated ? 'My neighbour left' : 'Destination blocked');
+  for (let i = Math.max(1, elapsed) - 1; i >= 0; i--)
+    settleAttendance(p, a, npc.id, tick - i, hooks, npc.spaceId === 0);
+  const coverage = (attending: boolean) => {
+    const previous = a.station;
+    if (
+      previous &&
+      (!attending || previous.role !== plan.stationRole || !present(previous.post, plan.post))
+    ) {
+      hooks.staffing?.({ npcId: npc.id, tick, attending: false, ...previous });
+      delete a.station;
+    }
+    if (attending && !a.station) {
+      a.station = { role: plan.stationRole, post: plan.post };
+      hooks.staffing?.({ npcId: npc.id, tick, attending: true, ...a.station });
+    }
+    a.attending = attending;
+  };
+  if (disabled || !home || !plan.sites) {
+    coverage(false);
+    delete a.decision;
+    a.thought = paused ? 'I am taking a moment.' : 'I cannot follow my routine.';
+    return stop('idle');
   }
-  state.person = stepResident(state.person, { offers, day: Math.floor(tick / day) }).resident;
-  if (paused || invalid || !home) return stop('idle');
-  if (npc.spaceId === 0 && !door(plan, true, lookup)) return stop('blocked');
-  const exhausted = state.person.urgent.includes('energy');
-  const off = offHours || exhausted;
-  const urgent = state.person.urgent.length > 0 && !night && !exhausted;
-  const takingBreak = !off && (urgent || (time >= plan.pause && time < plan.pause + 375));
-  let goal = off ? home.position : plan.post;
-  if (takingBreak) {
-    const map = collision(plan.post.spaceId);
-    const next =
-      map &&
-      (
-        [
-          [0, 2],
-          [2, 0],
-          [-2, 0],
-          [0, -2],
-        ] as const
-      )
-        .map(([dx, dy]) => ({ ...plan.post, x: plan.post.x + dx * tile, y: plan.post.y + dy * tile }))
-        .find((p) => !positionCollides(p, map));
-    if (next) goal = next;
+  if (npc.spaceId === 0 && !door(plan, true, lookup)) {
+    coverage(false);
+    p.current = null;
+    delete a.decision;
+    a.thought = 'I cannot get through the door.';
+    return stop('blocked');
   }
+  const decision = [mode, plan.stationRole, ...p.urgent, !!hooks.raining, !!hooks.hot].join('/');
+  if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
+    a.decision = decision;
+    a.reconsider = p.tick + 120;
+    const chosen = chooseTrip(p, a, mode, plan.post, plan.sites, npc, hooks, collision);
+    if (
+      !chosen ||
+      !a.trip ||
+      chosen.offer.id !== a.trip.offer.id ||
+      !present(chosen.destination, a.trip.destination) ||
+      chosen.counterpart !== a.trip.counterpart
+    )
+      p.current = null;
+    if (chosen) a.trip = chosen;
+    else delete a.trip;
+  }
+  const goal = a.trip?.destination ?? home.position;
+  const serving =
+    a.trip?.offer.activity === 'service' && onShift(plan, time) && present(npc, goal) && !npc.moving;
+  coverage(serving);
   if (present(npc, goal)) {
     state.path = [];
     state.goal = '';
-    if (off) {
+    if (!a.trip) return stop(mode === 'duty' || night ? 'blocked' : 'home');
+    const { offer } = a.trip;
+    if (npc.moving || (offer.activity === 'service' && !serving)) return stop('waiting');
+    p.current ??= { offer, endTick: p.tick + offer.durationTicks };
+    if (offer.activity === 'sleep') {
       state.bed = home.id;
-      return stop(night || exhausted ? 'sleep' : 'home');
+      return stop('sleep');
     }
-    return stop(
-      takingBreak
-        ? 'break'
-        : serving && !npc.moving && state.person.current?.offer.activity === 'service'
-          ? 'working'
-          : 'waiting',
-    );
+    return stop(serving ? 'working' : 'break');
   }
   const portal = npc.spaceId === goal.spaceId ? null : door(plan, npc.spaceId === 0, lookup);
   if (!portal && npc.spaceId !== goal.spaceId) return stop('blocked');
@@ -228,7 +341,8 @@ export function residentStep(
   if (!map) return stop('blocked');
   if (portal && present(npc, portal.from)) {
     const dest = collision(portal.to.spaceId);
-    if (!dest || positionCollides(portal.from, map) || positionCollides(portal.to, dest)) return stop('blocked');
+    if (!dest || positionCollides(portal.from, map) || positionCollides(portal.to, dest))
+      return stop('blocked');
     state.path = [];
     state.goal = '';
     return { ...stop('walking'), ...portal.to };
@@ -242,6 +356,12 @@ export function residentStep(
   if (!next || !waypoint) {
     state.path = [];
     state.retry = tick + 60;
+    if (a.trip) {
+      const id = a.trip.offer.activity;
+      const approach = (a.approach ??= {});
+      approach[id] = (approach[id] ?? 0) + 1;
+      failed(a, p, id, 'Route blocked');
+    }
     return stop('blocked');
   }
   if (same(next, waypoint)) state.path.shift();
@@ -256,8 +376,9 @@ export function residentAttending(
   registry: ContentRegistry,
   npcId: bigint,
   calendarTick: bigint,
+  cover?: ResidentHooks['cover'],
 ) {
-  const p = residentRoster(registry).find((p) => p.id === npcId);
+  const p = residentRoster(registry, cover).find((p) => p.id === npcId);
   const npc = ctx.db.world_npc.id.find(npcId);
   return !!(
     p?.home &&
@@ -279,10 +400,11 @@ export function tickResidents(
   collision: (space: number, definition: string) => CollisionMap | null,
   write: (npc: NonNullable<ReturnType<WorldReducerContext['db']['world_npc']['id']['find']>>) => void,
   islandAvailable: boolean,
+  hooks: ResidentHooks = {},
 ) {
   const owned = new Set<bigint>();
   let planned = false;
-  const roster = residentRoster(registry);
+  const roster = residentRoster(registry, hooks.cover);
   if (roster.length < harbourHomes.length) {
     for (const [role] of harbourHomes)
       if (!roster.some((p) => p.role === role) && ctx.db.resident_routine.role.find(role))
@@ -293,6 +415,11 @@ export function tickResidents(
     const npc = ctx.db.world_npc.id.find(plan.id);
     const old = ctx.db.resident_routine.role.find(plan.role);
     if (!npc) {
+      if (old && hooks.staffing) {
+        const station = (JSON.parse(old.state) as State).autonomy?.station;
+        if (station)
+          hooks.staffing({ npcId: old.npcId, tick: Number(authority), attending: false, ...station });
+      }
       if (old) ctx.db.resident_routine.role.delete(plan.role);
       continue;
     }
@@ -301,12 +428,16 @@ export function tickResidents(
       [...ctx.db.active_dialogue.by_npc.filter(plan.id)].length > 0 ||
       npc.rider !== undefined;
     const elapsed = old?.npcId === plan.id ? Number(authority - old.lastTick) : 1;
+    if (elapsed <= 0) continue;
     const time = Number(calendar % BigInt(day));
     const stable =
       npc.wanderDirection === 'working'
         ? present(npc, plan.post) && onShift(plan, time)
-        : npc.wanderDirection === 'break' ||
-          !!(plan.home && ['sleep', 'home'].includes(npc.wanderDirection) && present(npc, plan.home.position));
+        : !!(
+            plan.home &&
+            ['sleep', 'home'].includes(npc.wanderDirection) &&
+            present(npc, plan.home.position)
+          );
     if (
       old?.npcId === plan.id &&
       plan.home &&
@@ -314,7 +445,6 @@ export function tickResidents(
       !paused &&
       !npc.moving &&
       stable &&
-      elapsed > 0 &&
       elapsed < 20 &&
       old.calendarTick + BigInt(elapsed) === calendar &&
       ![0, plan.start - 600, plan.start, plan.pause, plan.pause + 375, plan.end, at(22)].includes(time) &&
@@ -322,6 +452,8 @@ export function tickResidents(
     )
       continue;
     const state: State = old?.npcId === plan.id ? JSON.parse(old.state) : newRoutine(plan.id);
+    // Only our own bounded stationary skips can contribute attended time.
+    if (elapsed > 20 || (elapsed > 1 && !stable)) state.person.current = null;
     const next = residentStep(
       plan,
       npc,
@@ -337,6 +469,26 @@ export function tickResidents(
         return true;
       },
       Math.min(20, elapsed),
+      {
+        ...hooks,
+        companion:
+          hooks.companion ??
+          ((id) => {
+            for (const other of roster) {
+              if (other.id === id) continue;
+              const peer = ctx.db.world_npc.id.find(other.id);
+              if (
+                peer &&
+                peer.health &&
+                !peer.moving &&
+                ['break', 'home'].includes(peer.wanderDirection) &&
+                (peer.spaceId === plan.post.spaceId || peer.spaceId === plan.home?.position.spaceId) &&
+                ![...ctx.db.active_dialogue.by_npc.filter(peer.id)].length
+              )
+                return peer;
+            }
+          }),
+      },
     );
     const row = {
       role: plan.role,
