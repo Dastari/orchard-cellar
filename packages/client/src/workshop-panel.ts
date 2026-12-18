@@ -78,13 +78,14 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt) {
     const warning =
       ghost?.reason ?? (m?.status === 'jammed' ? 'Jammed · clear output or check the next inlet.' : null);
     status.classList.toggle('warning', !!warning);
-    status.textContent =
-      warning ??
-      (part
-        ? label(part) + ' · ' + stock(cost(part))
-        : m
-          ? label(m.kind) + ' · ' + label(m.status)
-          : 'Select a machine on the ground.');
+    status.textContent = ghost?.pieces
+      ? [ghost.pieces.length + ' belts', stock(ghost.cost), warning].filter(Boolean).join(' · ')
+      : (warning ??
+        (part
+          ? label(part) + ' · ' + stock(cost(part))
+          : m
+            ? label(m.kind) + ' · ' + label(m.status)
+            : 'Select a machine on the ground.'));
     detail.textContent = m
       ? [
           label(m.direction) + ' · Power ' + m.power + ' · Steam ' + m.steam,

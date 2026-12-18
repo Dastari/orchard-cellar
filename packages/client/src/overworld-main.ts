@@ -7347,7 +7347,7 @@ canvas.addEventListener('pointermove', (event) => {
   const [x, y] = pointerUiPosition(event);
   const [canvasX, canvasY] = pointerCanvasPosition(event);
   worldPointer = { x: canvasX, y: canvasY };
-  industry.pointer(canvasX, canvasY, latestRenderedZoom, false);
+  industry.pointer(canvasX, canvasY, latestRenderedZoom, 'move', event.pointerId);
   refreshHoveredInteractionTile();
   if (interfaceHidden) return;
   overworldUi.systemCursorMove({ x, y });
@@ -7374,7 +7374,11 @@ canvas.addEventListener('pointerleave', (event) => {
   clearPointerPresentation();
 });
 const industryPointers = new Set<number>();
-canvas.addEventListener('pointercancel', (event) => industryPointers.delete(event.pointerId));
+function cancelIndustryPointer(event: PointerEvent) {
+  if (industryPointers.delete(event.pointerId)) industry.cancel(event.pointerId);
+}
+canvas.addEventListener('pointercancel', cancelIndustryPointer);
+canvas.addEventListener('lostpointercapture', cancelIndustryPointer);
 canvas.addEventListener('pointerdown', (event) => {
   // Scoped pointer misses can synchronously blur native editing. Preserve the
   // gesture's original dismissal ownership before any dispatch or text sync.
@@ -7486,7 +7490,7 @@ canvas.addEventListener('pointerdown', (event) => {
   if (wasChatOpen) { chatOverlay.blurInput(); event.preventDefault(); return; }
   const worldPointerAvailable = interfaceHidden
     || (overworldUi.openWindow === null && !chatOverlay.isOpen);
-  if (event.button === 0 && worldPointerAvailable && !touchControlsBlocked() && industry.pointer(canvasX, canvasY, latestRenderedZoom, true)) {
+  if (event.button === 0 && worldPointerAvailable && !touchControlsBlocked() && industry.pointer(canvasX, canvasY, latestRenderedZoom, 'down', event.pointerId)) {
     industryPointers.add(event.pointerId);
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -7750,7 +7754,16 @@ function performWorldPointerAction(
 }
 
 canvas.addEventListener('pointerup', (event) => {
-  if (industryPointers.delete(event.pointerId)) { event.preventDefault(); return; }
+  if (industryPointers.delete(event.pointerId)) {
+    const [x, y] = pointerCanvasPosition(event);
+    const bounds = canvas.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX >= bounds.right || event.clientY < bounds.top ||
+        event.clientY >= bounds.bottom || (!interfaceHidden && (overworldUi.openWindow !== null || chatOverlay.isOpen)) ||
+        touchControlsBlocked()) industry.cancel(event.pointerId);
+    else industry.pointer(x, y, latestRenderedZoom, 'up', event.pointerId);
+    event.preventDefault();
+    return;
+  }
   if (!interfaceHidden && (overworldUi.blockingUpdatePromptVisible || delveRewards.active || overworldUi.retainedConfirmationActive)) {
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     event.preventDefault(); return;
