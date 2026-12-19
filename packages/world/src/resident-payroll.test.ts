@@ -187,3 +187,20 @@ it('preserves freight holds and kitchen cash when no full round can be warranted
     expect(s.fish.jobs[0]!.wage).toBe(30);
   }
 });
+
+it('saves fractional attendance without expiring the board or duplicating credit on replay', () => {
+  const post = posts.find((p) => p.role === 'innkeeper')!;
+  const attend = (s: InnState, tick: number) =>
+    advanceEconomy(registry, s, {
+      town,
+      revision: s.revision,
+      tick,
+      payroll: { calendar: BigInt(tick), workers: new Map([[post.role, post.id]]) },
+    });
+  const initial = attend(openInn(registry), post.start);
+  const next = attend(restart(initial), post.start + hz);
+  expect(next.economy!.payroll!.employers.find((e) => e.role === post.role)!.credits[0]!.samples).toBe(2);
+  expect(next.revision).toBe(initial.revision);
+  expect(attend(restart(next), post.start + hz)).toEqual(next);
+  expect(total(next)).toBe(550);
+});

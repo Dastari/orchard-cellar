@@ -249,3 +249,19 @@ it('resumes work during care shortages and retries when the household can buy tr
   r.until(() => r.actor.wanderDirection === 'working');
   expect(r.state.person.levels.health).toBe(90);
 });
+
+it('samples the occupied room and protects the occupant from outdoor winter weather', () => {
+  const rooms = new Set<number>();
+  const w = run({
+    raining: true,
+    cold: true,
+    climate: (actor) => {
+      rooms.add(actor.spaceId);
+      return { season: 'winter', temperatureC: 20, sheltered: true, cold: false, hot: false, raining: false };
+    },
+  });
+  w.state.person.levels.warmth = 620;
+  for (let i = 0; i < 100; i++) w.step();
+  expect([...rooms]).toEqual([mara.post.spaceId]);
+  expect(w.state.person.levels.warmth).toBeGreaterThan(620);
+});

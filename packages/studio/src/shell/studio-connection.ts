@@ -1,3 +1,4 @@
+import type { TownAction } from '../tools/living-world/activation.js';
 import { localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bindings';
 import type { Identity } from 'spacetimedb';
@@ -166,6 +167,8 @@ export interface StudioLiveAdapter {
    * connected adapters without generated W5 bindings remain fail-closed. */
   readonly adminWorld?: AdminWorldApi;
   readonly worldPlaytest?: WorldPlaytestAdapter;
+  readTownActivation?(): Promise<string>;
+  setTownActivation?(action: TownAction): Promise<void>;
   stageTown?(target: string, raw: string): Promise<void>;
   readStagedTown?(target: string): Promise<string>;
   publishMap?(document: MapDocumentV3, documentJson: string, expectedRevision: number): Promise<void>;
@@ -801,6 +804,16 @@ export class StudioConnection implements StudioLiveAdapter {
     if (!this.#scopes.includes('actors') || !this.#scopes.includes('items_economy'))
       throw new Error('studio_town_scope_required');
     return this.#connection;
+  }
+
+  async readTownActivation(): Promise<string> {
+    if (this.#role !== 'owner' && this.#role !== 'admin') throw new Error('town_operator_required');
+    return this.#townConnection().procedures.readTownActivation({});
+  }
+
+  async setTownActivation(action: TownAction): Promise<void> {
+    if (this.#role !== 'owner' && this.#role !== 'admin') throw new Error('town_operator_required');
+    await this.#townConnection().reducers.setTownActivation(action);
   }
 
   async stageTown(target: string, raw: string): Promise<void> {

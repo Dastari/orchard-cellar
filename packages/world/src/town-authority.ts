@@ -142,7 +142,13 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
         return { member, household, plan, job: assignment?.key ?? null };
       });
     }
-    return { town, jobs, roster, revision: JSON.stringify(town) };
+    return {
+      town,
+      jobs,
+      roster,
+      revision: JSON.stringify(town),
+      streets: people.map(({ member, home }) => ({ id: member.id, home })),
+    };
   });
 }
 
@@ -424,7 +430,11 @@ export function tickTownResidents(
 ) {
   const defaults = !compiled || mode === 'additional';
   if (compiled && defaults) checkAdditionalTowns(registry, compiled);
-  const weather: ResidentHooks = { raining: !!hooks.raining, hot: !!hooks.hot };
+  const weather: ResidentHooks = {
+    raining: !!hooks.raining,
+    hot: !!hooks.hot,
+    ...(hooks.climate && { climate: hooks.climate }),
+  };
   const time = Number(calendar % BigInt(day));
   const owned = new Set<bigint>();
   function load(member: Member) {
@@ -468,7 +478,7 @@ export function tickTownResidents(
     const { held, state } = snapshots.get(id)!;
     return (
       !held &&
-      !needsRelief(state.person, hooks, id) &&
+      !needsRelief(state.person, hooks, id, state.autonomy) &&
       (state.autonomy?.retry.service ?? 0) <= state.person.tick
     );
   };

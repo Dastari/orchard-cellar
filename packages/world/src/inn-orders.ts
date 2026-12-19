@@ -1,3 +1,4 @@
+import { residentPayrollStatus, settleResidentShifts } from './resident-payroll.js';
 import { sellFruit, teaCapacity, teaNotice, workTea, type TeaSupply } from './tea-supply.js';
 import {
   activateEconomy,
@@ -433,6 +434,7 @@ export function innBoard(s: InnState, actor: string) {
   return [
     'Nell’s supper · 30 bronze · ' + line(s.fish),
     teaNotice(s),
+    residentPayrollStatus(s),
     'Landing ' +
       s.fish.bins[0]!.units +
       '/6 raw fish · kitchen ' +
@@ -542,6 +544,7 @@ export function advanceEconomy(
     workTea(s, registry, tick);
   }
   if (cmd.carrier) haul(s, tick, cmd.carrier);
+  if (cmd.payroll) settleResidentShifts(s, registry, cmd.payroll);
   review(s, registry, tick);
   // Clock-only polls should not invalidate a player's displayed revision.
   if (input.economy) {
@@ -556,6 +559,12 @@ export function advanceEconomy(
       },
     };
     if (JSON.stringify(comparable) === JSON.stringify(input)) return input;
+    // Fractional attendance must persist without expiring an open board.
+    // Opening warrants and actual payments still change account balances.
+    if (cmd.payroll && input.economy.payroll) {
+      comparable.economy.payroll = input.economy.payroll;
+      if (JSON.stringify(comparable) === JSON.stringify(input)) s.revision = input.revision;
+    }
   }
   return s;
 }

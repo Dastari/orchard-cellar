@@ -228,9 +228,13 @@ it('runs the actual town scheduler with all tenants and finite inn stock', () =>
   expect(moods).toContain('low');
   expect(moods).toContain('bright');
   expect(state.economy!.households.some((h) => h.meals > 0 && h.spent > 0)).toBe(true);
-  expect(state.economy!.households.every((h) => !h.drinks && h.spent <= h.earned)).toBe(true);
+  expect(state.economy!.households.every((h) => h.spent <= h.earned)).toBe(true);
+  expect(state.economy!.households.some((h) => h.drinks && h.spent > 0)).toBe(true);
+  expect(state.teaSupply!.apple).toBeLessThan(48);
+  expect(state.teaSupply!.pear).toBeLessThan(48);
+  expect(state.economy!.payroll!.employers).toHaveLength(13);
   expect(rows.size).toBe(16);
   expect(slept.size).toBe(16);
   for (const p of plans.filter((p) => p.start < 4000))
-    expect(served.has(p.id), p.role + ' failed to resume work during a tea shortage').toBe(true);
+    expect(served.has(p.id), p.role + ' failed to resume work after sleeping').toBe(true);
 }, 180000);

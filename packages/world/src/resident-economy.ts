@@ -1,3 +1,5 @@
+import { residentCare } from './resident-care.js';
+import { sampleResidentShifts } from './resident-payroll.js';
 import type { AuthoredNpcTickPlan } from './behaviour/npc.js';
 import { chunkAt } from './world-rules.js';
 import {
@@ -82,20 +84,8 @@ export function tickResidentEconomy(
   islandAvailable: boolean,
   raining: boolean,
   compiled?: Scheduler[7],
+  climate?: ResidentHooks['climate'],
 ) {
-  // Compiled rosters already own their payroll and household IDs.
-  if (compiled)
-    return tickTownResidents(
-      ctx,
-      registry,
-      authority,
-      calendar,
-      collision,
-      write,
-      islandAvailable,
-      compiled,
-      { raining },
-    );
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
   const row = table.town.find(town);
@@ -111,6 +101,16 @@ export function tickResidentEconomy(
   let sample = !state.economy || tick % AUTHORITY_HZ === 0;
   const hooks: ResidentHooks = {
     raining,
+    ...(climate && { climate }),
+    ...residentCare(
+      registry,
+      () => state,
+      (next) => {
+        state = next;
+      },
+      (id) => member(id)?.household,
+      (id) => ctx.db.world_npc.id.find(id),
+    ),
     staffing: () => {
       sample = true;
     },
@@ -183,11 +183,14 @@ export function tickResidentEconomy(
     collision,
     write,
     islandAvailable,
-    undefined,
+    compiled,
     hooks,
+    'additional',
   );
   if (sample && state.economy?.lastTick !== tick) {
     const attendance: EconomyAttendance = {};
+    const payroll = sampleResidentShifts(ctx, scheduled, calendar, islandAvailable);
+    if (payroll.workers.size) attendance.payroll = payroll;
     for (const p of residentRoster(scheduled)) {
       if (!['cook', 'resident_farmer', 'resident_reader'].includes(p.role)) continue;
       // Pay the worker who reached the counter. A freight lot stays with its assigned carrier.

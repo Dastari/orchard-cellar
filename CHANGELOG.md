@@ -2,6 +2,13 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.91.0 / Game 0.63.0 / World 0.40.0 / Sim 0.42.0 — Village services
+
+- Willowharbour funds attendance pay for thirteen more posts. Workers can earn relief wages, and production and hauling keep their existing payments.
+- Cooks can brew orchard tea from merchant fruit. Residents can pay for bedside care. Weather, local terrain and shelter affect warmth and thirst.
+- Studio 0.23.0 and world bindings 0.27.0 let an authorized operator start, pause or resume one additional reviewed town. A private table retains its revision. Saving a draft or staging a revision leaves the schedule alone.
+- Assets 0.32.0 includes the offline Yarrow Fold candidate. Its buildings and residents require separate map and content review before activation.
+
 ## Root 0.90.0 / Game 0.62.0 / World 0.39.0 / Sim 0.41.0 / Engine 0.34.0 — Village routines and shared work
 
 - All 16 residents can travel between their posts and assigned homes, including ferry crossings and the public Delve lobby entrance. Private cupboards are reserved for their tenants.

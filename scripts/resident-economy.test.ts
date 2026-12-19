@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import {
+  AUTHORITY_HZ,
   bootstrapContentRegistry,
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
@@ -108,6 +109,7 @@ function coins(s: InnState) {
     ...s.farm.ledger.accounts,
     ...s.economy!.merchant.accounts,
     ...s.economy!.households,
+    ...(s.economy!.payroll?.employers ?? []),
   ].reduce((sum, a) => sum + a.bronze, 0);
 }
 const player = {
@@ -124,7 +126,13 @@ it('migrates a legacy inn and walks from the landing through the inn door for on
   for (let i = reader.start; i < reader.end; i++) w.tick(i);
   const s = w.state();
   expect(s.last).toMatchObject({ worker: 'resident/' + reader.definition, wage: 30, quantity: 3 });
-  expect(s.economy!.households.find((h) => h.id === reader.definition)?.earned).toBe(30);
+  // Ellis also covers an absent inn worker. Only the delivery pays 30.
+  const relief = s
+    .economy!.payroll!.employers.flatMap((e) => e.credits)
+    .filter((c) => c.household === reader.definition)
+    .reduce((n, c) => n + c.paid, 0);
+  expect(relief).toBeGreaterThan(0);
+  expect(s.economy!.households.find((h) => h.id === reader.definition)?.earned).toBe(30 + relief);
   expect(s.farm.plots).toHaveLength(2);
   expect(s.economy!.orders.length).toBeGreaterThan(0);
   expect(
@@ -134,7 +142,8 @@ it('migrates a legacy inn and walks from the landing through the inn door for on
       s.economy!.merchant.bins.find((b) => b.item === 'raw_fish')!.units,
   ).toBe(12);
   expect(coins(s)).toBe(550);
-  expect(w.writes()).toBeLessThan(20);
+  expect(s.revision).toBeLessThan(20);
+  expect(w.writes()).toBeLessThan(20 + Math.ceil((reader.end - reader.start) / AUTHORITY_HZ));
   w.tick(reader.end - 1);
   expect(w.state()).toEqual(s);
   const restart = world(s);
@@ -151,7 +160,12 @@ it('leaves a player assignment intact and cannot pay anyone held in dialogue', (
   expect(s.fish.jobs[0]).toEqual(claimed.fish.jobs[0]);
   expect(s.economy!.households).toEqual([]);
   expect(coins(s)).toBe(550);
-  expect(w.writes()).toBe(1);
+  // An unblocked worker can cover a vacancy, accruing fractional attendance.
+  expect(s.revision).toBeLessThanOrEqual(claimed.revision + 2);
+  expect(w.writes()).toBeLessThanOrEqual(2 + Math.ceil(1000 / AUTHORITY_HZ));
+  expect(
+    s.economy!.payroll?.employers.flatMap((e) => e.credits).some((c) => c.household === farmer.definition),
+  ).not.toBe(true);
 }, 30000);
 
 it.each(['satiety', 'hydration'] as const)(

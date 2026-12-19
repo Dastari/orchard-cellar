@@ -14,6 +14,8 @@ import {
 import { settleNeeds, type Need } from '../../sim/src/living/needs.js';
 import { site, type Site } from './resident-route.js';
 
+import type { ResidentClimate } from './resident-climate.js';
+
 type Activity = Opportunity['activity'];
 export type ResidentPurchase = {
   npcId: bigint;
@@ -26,6 +28,9 @@ export interface ResidentHooks {
   cover?: { worker: bigint; forNpc: bigint };
   raining?: boolean;
   hot?: boolean;
+  cold?: boolean;
+  sheltered?: boolean;
+  climate?: (actor: Site) => ResidentClimate;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
   canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
   consume?: (
@@ -209,6 +214,8 @@ export function settleAttendance(
       events: { health },
       raining: outside && !!hooks.raining,
       hot: outside && !!hooks.hot,
+      cold: outside && !!hooks.cold,
+      ...(hooks.sheltered === undefined ? {} : { sheltered: hooks.sheltered }),
       experiences: 50 + (latest?.valence ?? 0),
       relationships: 50 + (a.relationships.at(-1)?.affection ?? 0) / 2,
       goals: 50 + a.desires.filter((g) => g.status === 'fulfilled').length * 15,
@@ -326,6 +333,7 @@ export function chooseTrip(
     destinations[id]?.length &&
     (id !== 'care' || careAvailable(p, hooks, npc.id, a)) &&
     ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id) ?? true));
+  const exposed = hooks.raining || hooks.cold;
   const mustSleep = mode === 'night' || p.urgent.includes('energy');
   const choices: Activity[] = mustSleep
     ? ['sleep']
@@ -338,8 +346,7 @@ export function chooseTrip(
     if (!available(id)) continue;
     const level = p.levels[routines[id][0]];
     if (!mustSleep && !needed(id) && id !== 'service') {
-      if (mode === 'duty' && !(hooks.raining && post.spaceId === 0 && id === 'shelter' && level < 500))
-        continue;
+      if (mode === 'duty' && !(exposed && post.spaceId === 0 && id === 'shelter' && level < 500)) continue;
       if (level >= (id === 'rest' && mode === 'pause' ? 1001 : id === 'visit' ? 900 : 700)) continue;
     }
     const friend = a.relationships.find((r) => r.id === String(partner?.id));
@@ -347,7 +354,7 @@ export function chooseTrip(
       id,
       activity: id,
       durationTicks: id === 'sleep' ? day : id === 'service' ? 120 : 60,
-      commitment: id === 'service' ? 100 : id === 'shelter' && hooks.raining ? 100 : 0,
+      commitment: id === 'service' ? 100 : id === 'shelter' && exposed ? 100 : 0,
       fit:
         id === 'service'
           ? a.traits.diligence
@@ -358,9 +365,9 @@ export function chooseTrip(
               : 0,
       social: id === 'visit' ? Math.min(100, p.happiness / 2 + (friend?.affection ?? 0)) : 0,
       cost:
-        id === 'service' && hooks.raining && post.spaceId === 0 && p.levels.warmth < 500
+        id === 'service' && exposed && post.spaceId === 0 && p.levels.warmth < 500
           ? 20
-          : id === 'visit' && hooks.raining && partner?.spaceId === 0
+          : id === 'visit' && exposed && partner?.spaceId === 0
             ? 20
             : 0,
       novelty: id === 'rest' ? 100 - p.mood : 0,
@@ -388,7 +395,12 @@ export function chooseTrip(
     failed(a, p, offer.activity, 'Cannot reach ' + offer.activity);
     return;
   }
-  a.reason = offer.activity === 'shelter' && hooks.raining ? 'I need to get out of the rain.' : reason;
+  a.reason =
+    offer.activity === 'shelter' && exposed
+      ? hooks.raining
+        ? 'I need to get out of the rain.'
+        : 'I need somewhere warm.'
+      : reason;
   a.thought = 'I want to ' + phrases[offer.activity] + '. ' + a.reason;
   return {
     offer,
