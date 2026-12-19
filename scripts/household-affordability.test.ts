@@ -219,6 +219,12 @@ it('sustains autonomous purchases, needs and staffing across a cold restart', ()
       expect(r.satiety, r.role).toBeGreaterThan(0);
       expect(r.hydration, r.role).toBeGreaterThan(0);
     }
+  // The archived commute previously required 152 neighbour purchases,
+  // 145 for four working households. Count cumulative receipts only once.
+  if (fixture) {
+    const sponsored = history.at(-1)!.reduce((sum, r) => sum + r.sponsored, 0);
+    expect(sponsored).toBeLessThan(100);
+  }
   for (const [i, r] of history.at(-1)!.entries()) {
     const before = history.at(-3)![i]!;
     expect(r.earned, r.role).toBeGreaterThan(before.earned);
