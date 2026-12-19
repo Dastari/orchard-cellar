@@ -10,7 +10,6 @@ import { uiFlex, uiScrollArea } from './layout.js';
 import { uiButton, type UiButtonOptions } from './button.js';
 import { uiText } from './text.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import { selectAtlasFrame } from '../../sprite.js';
 import { uiSlot } from './inventory.js';
 import { uiGlyphButton, uiWindow, uiWindowDivider } from './window.js';
 import { UI_GAME_BOOK_CHAPTERS, uiLiveBookBar, type UiGameBookChapter } from './character-book.js';
@@ -182,16 +181,16 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const rebuildList = () => {
     for (const row of [...list.children]) row.dispose();
     for (const node of model.nodes.filter(node => node.track === track)) {
-      const content = new UiElement({ kind: 'skill-row-label', style: { width: 'grow', height: 'grow' },
+      const icon = uiSlot({ label: node.name, stack: { itemKind: node.id, quantity: 1 }, artwork: options.artwork,
+        layout: { position: 'absolute', inset: { left: 0, top: 0 } } });
+      icon.focusable = false;
+      icon.pointerMode = 'passthrough';
+      const content = new UiElement({ kind: 'skill-row-label', style: { width: 'grow', height: 'grow' }, children: [icon],
+        onArrange(element) { icon.setStyle({ visible: !!options.artwork && element.rect.width >= 134 }); },
         paint(element, { context, art }) {
           if (!art) return;
           const r = element.rect, props = element.parent!.props;
-          const asset = options.artwork?.[node.id];
-          const icon = asset && (selectAtlasFrame(asset.metadata, 'base', 0) ?? selectAtlasFrame(asset.metadata, 'idle', 0));
-          const inset = asset && icon && r.width >= 134 ? 24 : 2;
-          if (asset && icon && inset === 24) {
-            context.drawImage(asset.image, icon.x, icon.y, icon.width, icon.height, r.x + 2, r.y + 8, 16, 16);
-          }
+          const inset = options.artwork && r.width >= 134 ? 32 : 2;
           const line = (text: string, y: number, color: string) => drawPixelText(context, art.pixel,
             fitPixelText(text, r.width - inset - 2, 1, art.pixel.font), r.x + inset, r.y + y, { color });
           line(node.name, 5, '#301d29');
@@ -277,7 +276,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       panes.setStyle({ direction: portrait ? 'column' : 'row' });
       detailScroll.setStyle({ shrink: 0,
         width: portrait ? 'grow' : uiFixed(Math.min(272, Math.max(130, Math.round((width - 56) * .37)))),
-        height: portrait ? uiFixed(Math.round((height - 84) * .46)) : 'grow' });
+        height: portrait ? uiFixed(Math.min(260, Math.round((height - 84) * .46))) : 'grow' });
     },
     onKeyCapture(event) {
       if (options.onKey?.(event.key, event.repeat === true)) return true;

@@ -258,6 +258,10 @@ it.each([[320, 568], [390, 844], [667, 375], [844, 390]])(
     gesture('skills.view');
     const list = f.node('skills.list');
     const first = list.children[0]!;
+    if (width === 390 && height === 844) {
+      expect(list.children.filter(row => row.clip.height === row.rect.height).length).toBeGreaterThanOrEqual(10);
+      expect(f.node('skills.reset').clip).toEqual(f.node('skills.reset').rect);
+    }
     expect(first.rect.height).toBeGreaterThanOrEqual(40);
     gesture(first.id, -80);
     expect(list.scroll.y).toBeGreaterThan(0);

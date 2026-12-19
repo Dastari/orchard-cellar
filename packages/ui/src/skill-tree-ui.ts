@@ -45,7 +45,8 @@ export interface SkillTreeNavigation {
 
 export function skillWindowRect(width: number, height: number): UiRect {
   const w = Math.max(0, Math.min(960, width - 12));
-  const h = Math.max(0, Math.min(600, height - 12));
+  // In a single column the tree and details share the available height.
+  const h = Math.max(0, Math.min(w < 480 ? 840 : 600, height - 12));
   return { x: Math.round((width - w) / 2), y: Math.round((height - h) / 2), width: w, height: h };
 }
 
