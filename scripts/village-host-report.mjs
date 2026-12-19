@@ -15,7 +15,7 @@ export function parse(lines) {
   const ticks = [],
     publication = {};
   let tick;
-  for (const { ts, message, level } of lines) {
+  for (const { ts, message, level, function: reducer } of lines) {
     assert(level !== 'Panic', 'host panic');
     if (message.startsWith('profile.begin ')) {
       assert(!tick);
@@ -27,8 +27,9 @@ export function parse(lines) {
     const match = /Timing span "(?:profile|step_world)\.(\w+)": ([\d.]+)(ns|µs|ms|s)$/.exec(message);
     if (match) {
       const [, key, value, unit] = match;
-      const target = ['prepare', 'chunks', 'commit'].includes(key) ? publication : tick;
-      if (target) target[key] = Number(value) * { ns: 1e-6, µs: 0.001, ms: 1, s: 1000 }[unit];
+      if (!tick && reducer && reducer !== 'publish_live_map_with_chunks') continue;
+      const target = tick ?? publication;
+      target[key] = (target[key] ?? 0) + Number(value) * { ns: 1e-6, µs: 0.001, ms: 1, s: 1000 }[unit];
       if (key === 'prepare') publication.start = ts / 1000 - publication.prepare;
       if (key === 'commit') publication.end = ts / 1000;
     }

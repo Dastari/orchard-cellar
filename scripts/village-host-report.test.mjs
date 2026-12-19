@@ -51,3 +51,18 @@ test('scheduler warnings measure lateness independently of tick timings', () => 
     { at: Date.parse('2026-12-19T01:09:20.311Z'), delay: 108 },
   ]);
 });
+
+test('per-chunk measurements sum separately for publication and cold runtime, excluding staging', () => {
+  const copy = (reducer) => ({
+    ts: 11000, function: reducer, message: 'Timing span "profile.channelCopy": 250µs',
+  });
+  const tick = fixture(1, 10000);
+  const { publication, ticks } = parse([
+    copy('stage_world_chunk_blob'),
+    copy('publish_live_map_with_chunks'),
+    copy('publish_live_map_with_chunks'),
+    tick[0], copy('step_world'), ...tick.slice(1),
+  ]);
+  assert.equal(publication.channelCopy, 0.5);
+  assert.equal(ticks[0].channelCopy, 0.25);
+});

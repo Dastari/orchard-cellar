@@ -73,4 +73,33 @@ return;
 }`,
   pub,
 );
+const snapshot = 'function commitLiveMapSnapshot(';
+span('plan', 'const existing =', 'const revision = currentRevision', snapshot);
+span('head', 'const { document: canonical', 'afterHead?.();', snapshot);
+span('history', 'const history = ctx.db.live_map_revision.insert', 'insertLegacyAdminAudit', snapshot);
+span('shadow', 'commitWorldChunkShadow(ctx, chunks);', 'requireServableChunkPublication', pub);
+span('validate', 'document = parseMapDocumentV3(', 'return document;', 'function validatedLiveMapDocument(');
 writeFileSync(file, src);
+
+function instrumentModule(path, spans) {
+  src = readFileSync(path, 'utf8');
+  for (const [label, begin, end] of spans) span(label, begin, end, 'export function');
+  writeFileSync(path, src);
+}
+instrumentModule('packages/world/src/live-map-chunk-history.ts', [
+  ['rebuild', 'const document = rebuildWorldChunkDocument', 'const head = liveMapHeadSource'],
+  ['historyHash', 'const head = liveMapHeadSource', 'if (document.id'],
+]);
+instrumentModule('packages/world/src/content/chunk-authority-runtime.ts', [
+  ['blobRead', 'const bytes = readBlob(head.contentHash);', 'if (bytes === undefined)'],
+  ['verify', 'chunk = verifyRuntimeChunk(', '} catch (error)'],
+  ['collisionCopy', 'const bad = builder.add(', 'if (bad !== undefined)'],
+  ['decode', 'const heads = new Map', 'const complete = issues.length'],
+  ['compose', 'const composition = builder.compose', 'const { ground, water }'],
+  ['digest', 'const digestIssue = chunkResourceDigestIssue', 'if (digestIssue'],
+]);
+
+instrumentModule('packages/sim/src/world-chunk.ts', [
+  ['chunkHash', 'const digest = sha256(bytes.subarray(40));', 'const contentHash = hexDigest'],
+  ['channelCopy', 'let offset = PREFIX_SIZE + jsonLength;', 'const header = { ...raw }'],
+]);
