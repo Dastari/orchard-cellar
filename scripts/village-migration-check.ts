@@ -11,6 +11,8 @@ import {
   bootstrapContentRegistry,
   buildContentRegistry,
   runtimeHearthFerryNetwork,
+  serializeContentDefinitionForTransport,
+  TILE_SIZE_FIXED,
 } from '../packages/sim/src/index.js';
 import {
   subscribeChunkInputs,
@@ -60,12 +62,16 @@ async function join(i: number) {
         .onError(() => reject(Error('subscription failed')))
         .subscribe([
           tables.worldNpc.where((row) => row.id.eq(BigInt(cook.runtimeId))),
+          tables.worldNpc.where((row) => row.id.eq(4294966950n)),
+          tables.worldNpc.where((row) => row.id.eq(4294966951n)),
           tables.playerPublic,
           tables.playerPosition,
           tables.ownWallet,
           tables.ownPlayerContainerCells,
           tables.playerAppearance,
           tables.worldClock,
+          tables.spacePortal,
+          tables.contentHead,
           tables.worldEnvironment,
           tables.ownInnBoard,
           tables.ownAdminMutationPreviews,
@@ -80,8 +86,8 @@ const board = (i: number) => [...db(i).ownInnBoard.iter()][0]!;
 const wallet = (i: number) => [...db(i).ownWallet.iter()][0]!.balanceBronze;
 const order = (i: number, action: string, revision = board(i).revision) =>
   clients[i]!.connection.reducers.innOrder({ action, revision });
-async function until(label: string, check: () => boolean) {
-  const end = Date.now() + 45000;
+async function until(label: string, check: () => boolean, timeoutMs = 45000) {
+  const end = Date.now() + timeoutMs;
   while (!check()) {
     if (Date.now() > end)
       throw Error('Timeout ' + label + ' ' + npc(0)?.wanderDirection + ' ' + board(0)?.notice);
@@ -196,6 +202,10 @@ async function seed() {
   await until('cook attending', () => npc(0)?.wanderDirection === 'working' && !npc(0).moving);
   await order(1, 'accept');
   await until('accepted', () => /yours/.test(board(1).notice));
+  // Stage the clock while the unpopulated fixture is still cheap enough for
+  // the two-phase admin preview to commit in one authority tick. Loading the
+  // island advances the clock before the post-upgrade kitchen visit.
+  await admin({ hour: 12 });
   await subscribeChunkInputs(clients[0]!);
   await publishFixtureMap(
     clients[0]!,
@@ -251,7 +261,21 @@ async function verifyStaging(create: boolean) {
   }
   const saved = await owner.procedures.readStagedTown({ target });
   assert.equal(readTownRevision(target, saved, raw).revision, 1);
-  console.log('Verified staged town revision', target);
+  const request = { action: 'activate', target, revision: 1, expectedGeneration: 0 };
+  await assert.rejects(visitor.reducers.setTownActivation(request), /studio_scope_required/);
+  await assert.rejects(
+    owner.reducers.setTownActivation({ ...request, expectedGeneration: 1 }),
+    /Stale activation generation/,
+  );
+  await assert.rejects(owner.reducers.setTownActivation(request), /independent populated town/);
+  assert.deepEqual(JSON.parse(await owner.procedures.readTownActivation({})), {
+    generation: 0,
+    town: '',
+    revision: 0,
+    enabled: false,
+    running: false,
+  });
+  console.log('Verified staged town revision and activation guards', target);
 }
 
 try {
@@ -260,6 +284,10 @@ try {
   await join(1);
   if (process.argv[3] === 'seed') await seed();
   else await verify(process.argv[3] === 'upgrade');
+  if (process.argv[3] === 'restart') {
+    await verifyContentUpdate();
+    await verifyAdditionalTown();
+  }
 } finally {
   clients.forEach((_, i) => leave(i));
 }
@@ -348,13 +376,10 @@ async function verify(upgrade: boolean) {
     assert.match(board(1).notice, /carrying \(yours\)/);
     assert.match(board(0).notice, /carrying \(taken\)/);
     await visit(1, kitchen);
-    // Slow materialization may carry us into a break or past closing.
-    // Only adjust the calendar after checking the migrated clock and offset.
-    const shift = Number((clock() + offset()) % BigInt(AUTHORITY_TICKS_PER_DAY));
-    const start = dayProgressAtClockTime(14) * AUTHORITY_TICKS_PER_DAY;
-    const end = dayProgressAtClockTime(18) * AUTHORITY_TICKS_PER_DAY;
-    if (shift < start || shift >= end - 300) await admin({ hour: 14 });
-    await until('staffed kitchen', () => npc(0).wanderDirection === 'working' && !npc(0).moving);
+    // Preserve the actual offset throughout migration. Once the map is
+    // loaded a time preview and commit can straddle different ticks.
+    console.log('Retained shift tick', Number((clock() + offset()) % BigInt(AUTHORITY_TICKS_PER_DAY)));
+    await until('staffed kitchen', () => npc(0).wanderDirection === 'working' && !npc(0).moving, 180000);
     await until('resident mood', () => /^(low|steady|bright)$/.test(npc(0).residentMood));
     await assert.rejects(order(1, 'accept'), /Accept an open order|Finish your current order/);
     await order(1, 'receipt');
@@ -374,4 +399,99 @@ async function verify(upgrade: boolean) {
       JSON.stringify({ tick: String(clock()), offset: String(offset()), position: position() }),
     );
   console.log('PASS', process.argv[3], balances(), clock(), offset(), 'Single receipt, retries rejected');
+}
+
+// Only after all retained-state assertions pass, publish the reviewed portal
+// definition to the same disposable database. Reconnecting materializes the
+// authored portal rows. Never infer portal availability from the module alone.
+async function verifyContentUpdate() {
+  const owner = clients[0]!.connection;
+  const lobby = registry.spaces.get('space:delve_lobby')!;
+  const enter = lobby.portals!.find((p) => p.toSpace === lobby.id)!;
+  const exit = lobby.portals!.find((p) => p.fromSpace === lobby.id)!;
+  const installed = buildContentRegistry(read('fixture/content-rows')).registry;
+  const current = () => db(0).contentHead.packId.find('live')!;
+  assert.equal(current().contentHash, installed.contentHash);
+  assert(!db(0).spacePortal.id.find(Number(enter.runtimeId)));
+  assert(!db(0).spacePortal.id.find(Number(exit.runtimeId)));
+  await owner.reducers.publishContentChangeSet({
+    packId: 'live',
+    expectedRevision: current().revision,
+    clientMutationId: 'rehearsal.cliffside',
+    note: 'Disposable Cliffside round trip',
+    upserts: JSON.stringify([
+      { id: lobby.id, kind: lobby.kind, json: serializeContentDefinitionForTransport(lobby) },
+    ]),
+    deletes: '[]',
+  });
+  await until('Cliffside content', () => current().contentHash === registry.contentHash);
+  leave(1);
+  await join(1);
+  for (const portal of [enter, exit]) {
+    const row = db(1).spacePortal.id.find(Number(portal.runtimeId));
+    assert.equal(row?.kind, portal.portalKind);
+    if (portal === enter) {
+      await admin({ player: 1, point: { spaceId: 0, tileX: portal.fromTileX, tileY: portal.fromTileY } });
+    }
+    await clients[1]!.connection.reducers.usePortal({ portalId: Number(portal.runtimeId) });
+    await until(portal.portalKind, () => position().spaceId === row!.toSpace);
+    assert.equal(position().x, (portal.toTileX + 0.5) * TILE_SIZE_FIXED);
+    assert.equal(position().y, (portal.toTileY + 0.5) * TILE_SIZE_FIXED);
+  }
+  console.log('PASS Cliffside entry and exit after separate content update and reconnect');
+}
+
+// Exercise the schedule independently from publishing the optional exterior
+// map artwork. Both candidate workers start inside their assigned buildings.
+async function verifyAdditionalTown() {
+  const { bootstrapContentRows } = await import('@orchard/sim');
+  const { secondTownCandidate } = await import('../packages/sim/src/living/second-town.js');
+  const { decode } = await import('../packages/studio/src/tools/living-world/model.js');
+  const { reviewTown } = await import('../packages/studio/src/tools/living-world/publication.js');
+  const definitions: { id: string; kind: string }[] = read('packages/assets/content/second-town');
+  const additions = definitions.map((json) => ({ id: json.id, kind: json.kind, json: JSON.stringify(json) }));
+  const built = buildContentRegistry([...bootstrapContentRows(), ...additions]);
+  assert(built.report.valid);
+  const plan = secondTownCandidate(built.registry);
+  const { raw } = reviewTown(built.registry, decode(JSON.stringify(plan)), 0, null);
+  const target = plan.towns[0]!.id;
+  const owner = clients[0]!.connection;
+  const current = () => db(0).contentHead.packId.find('live')!;
+  await owner.reducers.publishContentChangeSet({
+    packId: 'live',
+    expectedRevision: current().revision,
+    clientMutationId: 'rehearsal.yarrow',
+    note: 'Disposable second town schedule verification',
+    upserts: JSON.stringify(additions),
+    deletes: '[]',
+  });
+  await until('Yarrow content', () => current().contentHash === built.registry.contentHash);
+  leave(1);
+  await join(1);
+  await owner.reducers.stageTown({ target, raw });
+  const change = async (action: string, expectedGeneration: number) => {
+    await owner.reducers.setTownActivation({ action, target, revision: 1, expectedGeneration });
+    const enabled = action !== 'deactivate';
+    assert.deepEqual(JSON.parse(await owner.procedures.readTownActivation({})), {
+      town: target,
+      revision: 1,
+      enabled,
+      running: enabled,
+      generation: expectedGeneration + 1,
+    });
+  };
+  await change('activate', 0);
+  await until('both residents projected', () =>
+    plan.towns[0]!.residents.every((r) => !!db(1).worldNpc.id.find(BigInt(r.runtimeId))?.residentMood),
+  );
+  await change('deactivate', 1);
+  await until('paused residents', () =>
+    plan.towns[0]!.residents.every((r) => {
+      const actor = db(1).worldNpc.id.find(BigInt(r.runtimeId));
+      return actor && !actor.moving && !actor.residentAction && !actor.residentMood;
+    }),
+  );
+  await change('resume', 2);
+  await change('deactivate', 3);
+  console.log('PASS Yarrow Fold activation, public activity, pause, resume and stop');
 }

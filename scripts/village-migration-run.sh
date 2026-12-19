@@ -32,7 +32,7 @@ for dep in "$deps"/*; do
   [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
 done
 baseline=96639660e48794ddd7b8de0e6d1f39462aada578
-candidate=00b36557cae7f6f0b2d4abd02fc16b29cc0915c1
+candidate=a4896adc8524cb7e2350b9c3f0234ecc7538f282
 for name in world sim lifecycle-authoring world-bindings studio engine ui; do
   ln -s "$work/packages/$name" node_modules/@orchard/
 done
