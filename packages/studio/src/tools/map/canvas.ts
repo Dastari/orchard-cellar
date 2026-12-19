@@ -135,6 +135,8 @@ interface MapCanvasState {
   autoPublishEnabled: boolean;
   paletteOffset: number;
   contextGesture?: {x:number;y:number;moved:boolean};
+  panMode?: boolean;
+  moreControls?: boolean;
   contextMenu?: {x:number;y:number};
   propertyEditors?: Map<string,{source:string;editor:CanvasTextEditor}>;
   paletteDrag?: { prefabId: string; point: {x:number;y:number}; active: boolean };
@@ -1454,17 +1456,34 @@ function mapKitPalette(state:MapCanvasState,context:StudioCanvasToolContext):UiE
   children.push(kit.input({id:'map-object-search',label:'Search palette',placeholder:'Search palette',editor:state.search,
     onChange:()=>{state.paletteOffset=0;context.invalidate();}}));
   if(state.interaction.editingTool()==='objects') {
-    const samples:Partial<Record<MapObjectFilter,string>>={plants:'tree_cf_oak_mature',fences:'prop_cf_fence_horizontal',buildings:'building_cf_farmhouse',prefabs:'prop_cf_chest'};
-    children.push(kit.frame({id:'map-filter-frame',style:'thin',layout:{width:'grow',shrink:0,padding:4},children:[
-      kit.flex({direction:'row',gap:2,height:uiFixed(24)},MAP_OBJECT_FILTERS.map(filter=>{
-        const asset=samples[filter]?previewAsset(state,context,samples[filter]!):undefined;
-        const frame=asset&&(selectAtlasFrame(asset.metadata,'base',0)??selectAtlasFrame(asset.metadata,'idle',0));
-        return kit.tooltip(filter[0]!.toUpperCase()+filter.slice(1),kit.button({id:`map-filter-${filter}`,label:'',ariaLabel:`Filter ${filter}`,
-          tone:state.objectFilter===filter?'success':'primary',layout:{width:uiFixed(24),height:uiFixed(24),padding:2},
-          children:[asset&&frame?kit.image(asset.image,frame,{label:filter,fit:'contain',layout:{width:'grow',height:'grow'}})
-            :kit.icon({cf:filter==='all'?'backpack':'gift'},{layout:{width:'grow',height:'grow'}})],
-          onPress:()=>{state.objectFilter=filter;state.paletteOffset=0;context.invalidate();}}),{width:uiFixed(24),height:uiFixed(24)});
-      }))]}));
+    const applyFilter = (filter: MapObjectFilter) => {
+      state.objectFilter = filter;
+      state.paletteOffset = 0;
+      context.invalidate();
+    };
+    if (compactMapControls(context) && context.controlsBounds.width < 332) {
+      children.push(kit.select({
+        id: 'map-object-filter', label: 'Object category', value: state.objectFilter,
+        options: MAP_OBJECT_FILTERS.map(value => ({ value, label: value[0]!.toUpperCase() + value.slice(1) })),
+        layout: { width: 'grow', minWidth: uiFixed(0), shrink: 0 },
+        onChange: value => {
+          const filter = MAP_OBJECT_FILTERS.find(option => option === value);
+          if (filter) applyFilter(filter);
+        },
+      }));
+    } else {
+      const samples:Partial<Record<MapObjectFilter,string>>={plants:'tree_cf_oak_mature',fences:'prop_cf_fence_horizontal',buildings:'building_cf_farmhouse',prefabs:'prop_cf_chest'};
+      children.push(kit.frame({id:'map-filter-frame',style:'thin',layout:{width:'grow',shrink:0,padding:4},children:[
+        kit.flex({direction:'row',gap:2,height:uiFixed(24)},MAP_OBJECT_FILTERS.map(filter=>{
+          const asset=samples[filter]?previewAsset(state,context,samples[filter]!):undefined;
+          const frame=asset&&(selectAtlasFrame(asset.metadata,'base',0)??selectAtlasFrame(asset.metadata,'idle',0));
+          return kit.tooltip(filter[0]!.toUpperCase()+filter.slice(1),kit.button({id:`map-filter-${filter}`,label:'',ariaLabel:`Filter ${filter}`,
+            tone:state.objectFilter===filter?'success':'primary',layout:{width:uiFixed(24),height:uiFixed(24),padding:2},
+            children:[asset&&frame?kit.image(asset.image,frame,{label:filter,fit:'contain',layout:{width:'grow',height:'grow'}})
+              :kit.icon({cf:filter==='all'?'backpack':'gift'},{layout:{width:'grow',height:'grow'}})],
+            onPress:()=>applyFilter(filter)}),{width:uiFixed(24),height:uiFixed(24)});
+        }))]}));
+    }
   }
   const result=mapKitPaletteChoices(state,context,state.search.snapshot().value);
   if(result.choices.length===0)children.push(kit.text(result.empty,{id:'map-palette-empty'}));
@@ -1476,7 +1495,7 @@ function mapKitPalette(state:MapCanvasState,context:StudioCanvasToolContext):UiE
     onArrange:element=>{const next=mapPaletteColumns(element.contentRect.width);if(next!==columns){columns=next;element.setProps({items:rows()},false);}},
     render:row=>kit.grid({columns,columnWidth:uiFixed(46),rowHeight:uiFixed(46),gap:0,width:'grow',height:uiFixed(46)},row.map(choice=>{
       const control=kit.button({id:choice.id,label:'',ariaLabel:choice.label,disabled:choice.disabled,size:'md',
-        layout:{width:uiFixed(40),height:uiFixed(40),padding:4},onPress:choice.apply,
+        layout:{width:uiFixed(40),height:uiFixed(40),padding:4},onPress:()=>{state.panMode=false;choice.apply();},
         ...(choice.prefabId?{drag:paletteObjectDrag(choice.prefabId,state,context)}:{}),
         children:[kit.deferredImage(()=>choice.preview?.(),{label:choice.label})]});
       return kit.tooltip(choice.label,kit.stack({width:uiFixed(46),height:uiFixed(46),padding:2},[
@@ -1515,7 +1534,7 @@ function appendLeftDrawer(state: MapCanvasState, context: StudioCanvasToolContex
       ...(active?[kit.selectionReticle({inset:2,outset:1})]:[])]),{width:uiFixed(toolSize),height:uiFixed(toolSize)});
   const tool=state.interaction.editingTool();
   const choose=(value:NonNullable<ReturnType<MapEditorController['editingTool']>>)=>{
-    resetLiveSpawn(state);state.interaction.selectEditingTool(value);state.paletteOffset=0;context.invalidate();
+    state.panMode=false;resetLiveSpawn(state);state.interaction.selectEditingTool(value);state.paletteOffset=0;context.invalidate();
   };
   const selectedName=tool==='objects'
     ? state.interaction.allObjectChoices().find(prefab=>prefab.id===interactionSnapshot.selectedPrefabId)?.title??state.model.document().prefabs.find(prefab=>prefab.id===interactionSnapshot.selectedPrefabId)?.title??'Select an object'
@@ -1527,7 +1546,7 @@ function appendLeftDrawer(state: MapCanvasState, context: StudioCanvasToolContex
       command('tool-raise','Raise terrain','raise',()=>choose('raise'),tool==='raise'&&!interactionSnapshot.eyedropperActive),
       command('tool-lower','Lower terrain','lower',()=>choose('lower'),tool==='lower'&&!interactionSnapshot.eyedropperActive),
       command('tool-fill','Flood fill terrain','fill',()=>choose('fill'),tool==='fill'&&!interactionSnapshot.eyedropperActive),
-      command('eyedropper','Sample selected object or terrain (I)','eyedropper',()=>{state.interaction.toggleEyedropper();context.invalidate();},interactionSnapshot.eyedropperActive),
+      command('eyedropper','Sample selected object or terrain (I)','eyedropper',()=>{state.panMode=false;state.interaction.toggleEyedropper();context.invalidate();},interactionSnapshot.eyedropperActive),
     ]),
   ],mapKitPalette(state,context),[
     kit.text(selectedName,{id:'map-selected-material',maxLines:1,layout:{width:'grow',minWidth:uiFixed(0)}}),
@@ -1553,9 +1572,11 @@ function appendMapOverlayPanel(
   parts: MapCanvasParts, context: StudioCanvasToolContext,
   id: string, children: readonly UiElement[],
 ): void {
+  const compact = compactMapControls(context);
+  const top = compact ? (id === 'more' ? 32 : 4) : 40;
   parts.kit.overlays?.append(kit.frame({ id: `map-${id}-panel`, style: 'thin', blockInput: true,
-    layout: { position: 'absolute', inset: { left: 8, right: 8, top: uiFixed(40) },
-      height: uiFixed(Math.max(80, Math.min(280, context.workspaceBounds.height / 2 - 48))),
+    layout: { position: 'absolute', inset: { left: compact ? 0 : 8, right: compact ? 0 : 8, top: uiFixed(top) },
+      height: uiFixed(Math.max(0, Math.min(280, context.workspaceBounds.height / 2 - top - 4))),
       overflow: 'scroll-y', gap: 8 }, children,
   }));
 }
@@ -1599,7 +1620,7 @@ function armLiveSpawn(state: MapCanvasState, context: StudioCanvasToolContext, m
   if (state.liveSpawnMode) { resetLiveSpawn(state); context.invalidate(); return; }
   const definitionId = selectedLiveSpawnDefinition(state);
   if (!currentLiveSpawnAvailability(state, context, mapId).allowed || definitionId === null) return;
-  state.resizeMode = false; cancelMapResize(state); state.liveSpawnMode = true;
+  state.moreControls = false; state.panMode = false; state.resizeMode = false; cancelMapResize(state); state.liveSpawnMode = true;
   state.liveSpawnDefinitionId = definitionId;
   state.liveSpawnPrefabId = state.interaction.snapshot().selectedPrefabId;
   context.invalidate();
@@ -1616,27 +1637,72 @@ function mapPublishButton(state:MapCanvasState,context:StudioCanvasToolContext):
     {width:'grow',minWidth:uiFixed(0),shrink:0});
 }
 
+function compactMapControls(context: StudioCanvasToolContext): boolean {
+  return context.workspaceBounds.width < 800 || context.workspaceBounds.height < 520
+    || (typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches);
+}
+
 function appendWorldOverlayControls(
   state: MapCanvasState, context: StudioCanvasToolContext, parts: MapCanvasParts,
 ): void {
   const snapshot = state.interaction.snapshot();
   if(snapshot.terrainAuthoringFeedback)parts.kit.overlays?.append(kit.text(snapshot.terrainAuthoringFeedback,{id:'map-tool-feedback',maxLines:3,layout:{position:'absolute',inset:{left:8,bottom:8},width:uiFixed(260)}}));
-  parts.kit.overlays?.append(kit.flex({ direction:'row',wrap:true,gap:4,position:'absolute',inset:{left:8,right:8,top:8} },[
+  const compact = compactMapControls(context);
+  if (compact) {
+    const view = snapshot.viewport;
+    const zoom = (delta: number) => {
+      state.interaction.wheel({ x: view.x + view.width / 2, y: view.y + view.height / 2 }, delta);
+      context.invalidate();
+    };
+    const cameraButton = (id: string, label: string, ariaLabel: string, onPress: () => void, active = false) =>
+      kit.button({ id, label, ariaLabel, onPress, tone: active ? 'success' : 'primary',
+        layout: { width: label.length === 1 ? uiFixed(22) : 'grow', minWidth: uiFixed(0), padding: 2 } });
+    parts.kit.overlays?.append(kit.flex({ direction: 'row', gap: 2, position: 'absolute',
+      inset: { left: 0, right: 0, top: 4 }, maxWidth: uiFixed(160) }, [
+      cameraButton('map-pan', 'Pan', 'Pan map', () => {
+        state.panMode = !state.panMode;
+        state.moreControls = false;
+        context.invalidate();
+      }, state.panMode),
+      cameraButton('map-zoom-out', '-', 'Zoom out', () => zoom(150)),
+      cameraButton('map-zoom-in', '+', 'Zoom in', () => zoom(-150)),
+      cameraButton('map-more', '...', 'More map controls', () => {
+        state.moreControls = !state.moreControls;
+        context.invalidate();
+      }, state.moreControls),
+    ]));
+    if (!state.moreControls) return;
+  }
+  const elevation = [
     kit.tooltip('Edit lower height level ([)',kit.iconButton({fantasy:'arrow_down_white_medium'},{id:'map-height-down',label:'Lower active height',disabled:snapshot.activeElevation<=-8,
       onPress:()=>{state.interaction.adjustActiveElevation(-1);context.invalidate();}})),
-    kit.text(`Height ${snapshot.activeElevation}`,{id:'map-current-height',layout:{width:uiFixed(64)}}),
+    kit.text(compact ? String(snapshot.activeElevation) : `Height ${snapshot.activeElevation}`,{id:'map-current-height',layout:{width:uiFixed(compact ? 20 : 64)}}),
     kit.tooltip('Edit higher height level (])',kit.iconButton({fantasy:'arrow_up_white_medium'},{id:'map-height-up',label:'Raise active height',disabled:snapshot.activeElevation>=8,
       onPress:()=>{state.interaction.adjustActiveElevation(1);context.invalidate();}})),
-    kit.tooltip('Undo',kit.iconButton({fantasy:'arrow_left_white_medium'},{id:'map-undo',label:'Undo',disabled:!state.model.canUndo(),onPress:()=>{state.interaction.undo();context.invalidate();}})),
-    kit.tooltip('Redo',kit.iconButton({fantasy:'arrow_right_white_medium'},{id:'map-redo',label:'Redo',disabled:!state.model.canRedo(),onPress:()=>{state.interaction.redo();context.invalidate();}})),
+  ];
+  const actions = [
     kit.tooltip('Frame map (F)',kit.iconButton({fantasy:'book_green'},{id:'map-frame-map',label:'Frame map',onPress:()=>{state.interaction.frameMap();context.invalidate();}})),
     kit.tooltip('Export map',kit.iconButton({fantasy:'save'},{id:'map-export',label:'Export map',onPress:()=>exportMapDraft(state,context)})),
-    kit.tooltip('Resize map',kit.iconButton({fantasy:'wrench'},{id:'map-resize-mode',label:state.model.resizeAvailability().reason??'Resize map',disabled:!state.model.resizeAvailability().allowed,onPress:()=>{state.resizeMode=!state.resizeMode;cancelMapResize(state);context.invalidate();}})),
+    kit.tooltip('Resize map',kit.iconButton({fantasy:'wrench'},{id:'map-resize-mode',label:state.model.resizeAvailability().reason??'Resize map',disabled:!state.model.resizeAvailability().allowed,onPress:()=>{state.moreControls=false;state.resizeMode=!state.resizeMode;cancelMapResize(state);context.invalidate();}})),
     kit.tooltip('Place functional live entity',kit.iconButton({fantasy:'gift'},{id:'map-live-spawn-mode',label:state.liveSpawnMode?'Cancel functional live entity spawn (Escape)':'Spawn selected object as a functional live entity',tone:state.liveSpawnMode?'success':'primary',disabled:!currentLiveSpawnAvailability(state,context,studioMapId(context.route.path)).allowed,onPress:()=>armLiveSpawn(state,context,studioMapId(context.route.path))})),
     ...(state.interaction.canReturnToView() ? [
       kit.tooltip('Return to working view (Shift+F)',kit.iconButton({fantasy:'arrow_left_green_large'},{id:'map-return-view',label:'Return to working view',tone:'success',onPress:()=>{state.interaction.returnToView();context.invalidate();}})),
     ] : []),
-  ]));
+  ];
+  const history = [
+    kit.tooltip('Undo',kit.iconButton({fantasy:'arrow_left_white_medium'},{id:'map-undo',label:'Undo',disabled:!state.model.canUndo(),onPress:()=>{state.interaction.undo();context.invalidate();}})),
+    kit.tooltip('Redo',kit.iconButton({fantasy:'arrow_right_white_medium'},{id:'map-redo',label:'Redo',disabled:!state.model.canRedo(),onPress:()=>{state.interaction.redo();context.invalidate();}})),
+  ];
+  if (compact) {
+    appendMapOverlayPanel(parts, context, 'more', [
+      kit.flex({ direction: 'row', wrap: true, width: 'grow', gap: 4, shrink: 0 }, [
+        ...history, ...actions, kit.flex({ direction: 'row', gap: 4, align: 'center', shrink: 0 }, elevation),
+      ]),
+    ]);
+  } else {
+    const controls = [...elevation, ...history, ...actions];
+    parts.kit.overlays?.append(kit.flex({ direction:'row',wrap:true,gap:4,position:'absolute',inset:{left:8,right:8,top:8} },controls));
+  }
 }
 
 function appendResizeOverlay(
@@ -1648,12 +1714,12 @@ function appendResizeOverlay(
     appendMapOverlayPanel(parts, context, 'resize-edges', [kit.text('Resize map', { role: 'header' }),
       ...(['west', 'east', 'north', 'south'] as const).map(edge => {
         const dimension = edge === 'west' || edge === 'east' ? document.width : document.height;
-        return kit.flex({ direction: 'row', gap: 4, width: 'grow', shrink: 0 }, [
+        return kit.flex({ direction: context.workspaceBounds.width < 400 ? 'column' : 'row', gap: 4, width: 'grow', shrink: 0 }, [
           mapOverlayAction(`resize-${edge}-shrink`, `Crop ${edge}`, () => requestMapResize(state, context, edge, false),
             { tone: 'danger', disabled: dimension <= 1 }),
           mapOverlayAction(`resize-${edge}-grow`, `Grow ${edge}`, () => requestMapResize(state, context, edge, true)),
         ]);
-      }), mapOverlayAction('resize-cancel', 'Cancel map resize (Escape)', () => { cancelMapResize(state); context.invalidate(); }),
+      }), mapOverlayAction('resize-cancel', 'Cancel map resize (Escape)', () => { state.resizeMode = false; cancelMapResize(state); context.invalidate(); }),
     ]);
     return;
   }
@@ -2198,6 +2264,9 @@ export function buildMapCanvasTool(context: StudioCanvasToolContext): StudioCanv
     spaceDragPan: true,
     pointerDown: (input) => {
       state.contextMenu=undefined;
+      if (state.panMode && compactMapControls(context) && input.button === 0 && state.resizeImpact === null) {
+        return state.interaction.pointerDown(input.point, input.button, true);
+      }
       if(input.button===2)state.contextGesture={...input.point,moved:false};
       if (state.editingAnchorId !== null) {
         cancelAnchorLabelEdit(state);

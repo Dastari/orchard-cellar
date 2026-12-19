@@ -2,15 +2,16 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Root 0.92.0 / Game 0.64.0 / World 0.41.0 / Sim 0.43.0 — Magic progression and mobile controls
+## Root 0.92.0 / Game 0.64.1 / World 0.41.1 / Sim 0.43.0 — Magic progression and mobile controls
 
 - Earn Magic experience with Firebolt, Summon Rain and Wisp Light. Twelve perks change how the spells work. World bindings 0.28.0 include the private record of daily spell practice.
 - UI 0.59.0 adds a larger skill tree and a scrollable list with ranks and prerequisites. On touchscreens, open Skills or Quests from Menu. Rotating the screen keeps the selected skill.
 - UI 0.59.1 lets you swipe through Studio tools in UI Lab and browse districts in portrait or landscape.
 - Use touch controls for cargo, crafting, trade, conversations, job offers, spells, workshops and railways.
-- Studio 0.24.0 brings shared frames and controls to the editor, simplifies navigation on phones and improves map, tile, object and town editing.
-- Engine 0.34.1 reuses lighting and sprite work. The client avoids repeated chunk scans. Press F3 to inspect frame pacing.
-- The server reuses validated collision data and reduces map publication work. Willowharbour households earn fractional wages for attendance and need fewer sponsored purchases.
+- Studio 0.24.1 brings shared frames and controls to the editor, simplifies navigation on phones and improves map, tile, object and town editing.
+- Engine 0.34.2 skips lighting for offscreen sprites and keeps their shadows. The client avoids repeated chunk scans. Press F3 to inspect frame pacing.
+- On phones, pan and zoom the map, open More for history and resizing, and scroll narrow palettes. In the game, workshop and rail controls clear the hotbar and you can donate apples by tapping near Bramble.
+- The server reuses compiled behaviours and validated collision data and reduces map publication work. Willowharbour households earn fractional wages for attendance and need fewer sponsored purchases.
 - Assets 0.33.0 and Tools 0.27.0 include the 13 Magic icons and their generator.
 
 ## Root 0.91.0 / Game 0.63.0 / World 0.40.0 / Sim 0.42.0 — Village services
