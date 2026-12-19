@@ -9,6 +9,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - UI 0.59.3 enlarges the skill navigation targets on phones, wraps long replies and lets you swipe through Studio tools in UI Lab and browse districts in portrait or landscape.
 - UI 0.59.4 lets you scroll Settings and Help by touch, keeps the selected tab when switching input devices and gives phone controls more space.
 - UI 0.59.5 shows touch instructions in Help and explains how to earn Magic experience.
+- UI 0.59.6 separates skill branches on short screens and positions names under their icons when space allows. Phone previews now use the current Magic and Help windows.
 - Use touch controls for cargo, crafting, trade, conversations, job offers, spells, workshops and railways.
 - Game 0.64.3 refits the game after a rotation while typing and points touch players to the purse for cargo and the hammer for building.
 - Studio 0.24.2 brings shared frames and controls to the editor, simplifies navigation on phones and improves map, tile, object and town editing. Scroll through character controls and outfits separately and read full equipment names.

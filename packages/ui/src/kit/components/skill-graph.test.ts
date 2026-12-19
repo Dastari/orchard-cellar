@@ -1,7 +1,7 @@
 import {expect,it,vi} from 'vitest';
 import {skillNodesForTrack} from '@orchard/sim';
 import {UiRoot} from '../runtime/root.js';
-import {uiSkillGraph} from './skill-graph.js';
+import {skillCaptionRects,uiSkillGraph} from './skill-graph.js';
 it('uses arranged skill cells for keyboard selection, pan, zoom and centering',()=>{
  const root=new UiRoot({scale:1});root.resize(640,400);const select=vi.fn(),graph=uiSkillGraph({nodes:skillNodesForTrack('explorer'),ranks:{},onSelect:select});root.mount(graph);root.arrange();
  const cell=graph.children.find(n=>n.clip.width===n.rect.width&&n.clip.height===n.rect.height)!;expect(cell).toBeDefined();root.focus.set(cell,'keyboard');root.key({key:'Enter'});expect(select).toHaveBeenCalledWith(cell.id.slice(6));expect(cell.props['selected']).toBe(true);
@@ -45,4 +45,25 @@ it('keeps dense branches distinct at minimum zoom and refits untouched trees on 
   }
  }
  root.dispose();
+});
+
+it('centres tier labels under the correct icon without interrupting another branch', () => {
+ const bounds = { x: 0, y: 0, width: 320, height: 180 };
+ const slots = [12, 121].flatMap(y => [42, 142, 242].map(x => ({ x, y, width: 28, height: 31 })));
+ const links = [56, 156, 256].map(x => ({ top: { x, y: 27 }, bottom: { x, y: 136 } }));
+ const widths = slots.map(() => 80);
+ const labels = skillCaptionRects(bounds, slots, links, widths);
+ expect(labels.slice(0, 3)).toEqual([16, 116, 216].map(x => ({ x, y: 48, width: 80, height: 8 })));
+ const crossing = { top: { x: 82, y: 4 }, bottom: { x: 82, y: 100 } };
+ expect(skillCaptionRects(bounds, slots, [...links, crossing], widths)[0]).toBeNull();
+});
+
+it('fits the middle column name between tiers when a short screen leaves no side space', () => {
+ const slots = [10, 61].flatMap(y => [42, 105, 168].map(x => ({ x, y, width: 28, height: 31 })));
+ const labels = skillCaptionRects({ x: 0, y: 0, width: 240, height: 120 }, slots, [], slots.map(() => 78));
+ // Three 78px names cannot fit in this row. Do not overlap the first.
+ expect(labels[1]).toBeNull();
+ const wider = slots.map(slot => ({ ...slot, x: slot.x + 80 }));
+ const names = skillCaptionRects({ x: 0, y: 0, width: 400, height: 120 }, wider, [], slots.map(() => 78));
+ expect(names[1]).toEqual({ x: 160, y: 46, width: 78, height: 8 });
 });

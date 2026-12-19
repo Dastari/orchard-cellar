@@ -28,15 +28,39 @@ export const SKILL_LINK_INKS = Object.freeze({ owned: '#3e8948', open: '#b86f50'
 type SkillLink = { top: UiPoint; bottom: UiPoint };
 export function skillCaptionRects(bounds: UiRect, slots: readonly UiRect[], links: readonly SkillLink[], widths: readonly number[]) {
  const occupied = [...slots];
+ // In tall trees, a name between two columns can look like it belongs
+ // to either icon. Prefer a centred caption when the tiers leave room.
+ const tiers = [...new Set(slots.map(slot => slot.y))].sort((a, b) => a - b);
+ const tierSpace = tiers.some((y, i) => i > 0 && y - tiers[i - 1]! >= 58);
  return slots.map((slot, index) => {
   const width = widths[index]!;
-  const y = Math.round(slot.y + (slot.height - 8) / 2);
-  for (const x of [slot.x + slot.width + 6, slot.x - width - 6]) {
+  const middle = Math.round(slot.y + (slot.height - 8) / 2);
+  const positions = [
+   { x: slot.x + slot.width + 6, y: middle },
+   { x: slot.x - width - 6, y: middle },
+  ];
+  const center = slot.x + slot.width / 2;
+  if (center < bounds.x + bounds.width / 2) positions.reverse();
+  const fromSlot = (point: UiPoint) => point.x === center && point.y === slot.y + 15;
+  const branches = links.filter(link => fromSlot(link.top) && link.bottom.y > link.top.y);
+  if (tiers.length > 1 && branches.length <= 1) {
+   const below = { x: Math.round(center - width / 2), y: slot.y + slot.height + 5 };
+   if (tierSpace) positions.unshift(below);
+   else positions.push(below);
+  }
+  if (tiers.length > 1 && !branches.length && links.some(link => fromSlot(link.bottom))) {
+   // At the foot of a fork, keep the caption below the incoming diagonals.
+   positions.push({ x: slot.x + slot.width + 6, y: middle + 6 });
+  }
+  for (const { x, y } of positions) {
    if (x < bounds.x + 4 || x + width > bounds.x + bounds.width - 4 ||
        y < bounds.y + 4 || y + 8 > bounds.y + bounds.height - 4) continue;
    if (occupied.some(r => x < r.x + r.width + 4 && x + width + 4 > r.x &&
        y < r.y + r.height + 4 && y + 12 > r.y)) continue;
    if (links.some(({ top, bottom }) => {
+    // A short break in this slot's own stem lets the name sit directly
+    // below its icon. Never mask an unrelated connector or a fork.
+    if (y > slot.y + slot.height && fromSlot(top)) return false;
     if (bottom.y < y - 4 || top.y > y + 12) return false;
     const span = bottom.y - top.y;
     const at = (h: number) => top.x + (bottom.x - top.x) * (h - top.y) / span;
@@ -75,20 +99,24 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
   onArrange(element) {
    const { width, height } = element.contentRect;
    const spanX = Math.max(1, bounds.maxX - bounds.minX), spanY = Math.max(1, bounds.maxY - bounds.minY);
-   if (fit) zoom = Math.max(minimumZoom, Math.min(1.2, (width - 48) / spanX, (height - 48) / spanY));
+   const fitZoom = Math.max(minimumZoom, Math.min(1.2, (width - 48) / spanX, (height - 48) / spanY));
+   if (fit) zoom = fitZoom;
+   // On short screens, use spare width for the branch names. Keep the
+   // spacing ratio stable as the player drags or zooms the tree.
+   const spread = Math.max(1, Math.min(2, (width - 48) / (spanX * fitZoom)));
    zoom = Math.max(zoom, minimumZoom);
    const key = `${width}:${height}:${zoom}:${pan.x}:${pan.y}`;
    if (layoutKey === key) return;
    layoutKey = key;
    // If a tree cannot fit, keep its starting node within reach at neutral pan.
-   const origin = (mid: number, start: number, extent: number) => {
-    const limit = Math.max(0, extent / 2 - 22) / zoom;
+   const origin = (mid: number, start: number, extent: number, scale: number) => {
+    const limit = Math.max(0, extent / 2 - 22) / scale;
     return Math.max(start - limit, Math.min(start + limit, mid));
    };
-   const cx = origin((bounds.minX + bounds.maxX) / 2, root?.position[0] ?? nodes[0]?.position[0] ?? 0, width);
-   const cy = origin((bounds.minY + bounds.maxY) / 2, root?.position[1] ?? nodes[0]?.position[1] ?? 0, height);
+   const cx = origin((bounds.minX + bounds.maxX) / 2, root?.position[0] ?? nodes[0]?.position[0] ?? 0, width, zoom * spread);
+   const cy = origin((bounds.minY + bounds.maxY) / 2, root?.position[1] ?? nodes[0]?.position[1] ?? 0, height, zoom);
    for (const node of nodes) {
-    const x = width / 2 + pan.x + (node.position[0] - cx) * zoom - 14;
+    const x = width / 2 + pan.x + (node.position[0] - cx) * zoom * spread - 14;
     const y = height / 2 + pan.y + (node.position[1] - cy) * zoom - 15;
     cells.get(node.id)?.setStyle({ inset: { left: uiOffset(x), top: uiOffset(y) } });
    }
@@ -148,6 +176,10 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
     if (!caption) return;
     const node = nodes[index]!;
     const color = selected === node.id ? '#792d23' : skillNodeIsImplemented(node) ? '#3f2832' : '#835748';
+    if (caption.y > cells.get(node.id)!.rect.y + 30) {
+     context.fillStyle = '#ffe1b5';
+     context.fillRect(caption.x - 2, caption.y - 2, caption.width + 4, 12);
+    }
     drawPixelText(context, art.pixel, node.name, caption.x, caption.y, { color });
    });
   },

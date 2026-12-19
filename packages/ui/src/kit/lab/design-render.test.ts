@@ -15,18 +15,12 @@ import { UI_LAB_SPECIMENS, uiLabVariants, type UiLabMocks } from './registry.js'
 import { UI_LAB_ITEM_KINDS } from './inventory-mock.js';
 import { uiTestArt, uiTestAsset } from './testing/art.js';
 import type { LoadedAsset } from '../../assets.js';
-import { DESIGN_SHEETS } from './design-sheets.js';
+import { DESIGN_SHEETS, DESIGN_VIEWPORTS } from './design-sheets.js';
 
 const enabled = process.env['DESIGN_RENDER'] === '1';
 const filter = process.env['DESIGN_RENDER_FILTER'] ?? '';
 const outDir = process.env['DESIGN_RENDER_OUT'] ?? new URL('../../../../../output/ui-design/renders/', import.meta.url).pathname;
 
-export const DESIGN_VIEWPORTS = {
-  desktop: { width: 960, height: 540, pixel: 2 },
-  laptop: { width: 683, height: 384, pixel: 2 },
-  phone: { width: 390, height: 797, pixel: 2 },
-  'phone-landscape': { width: 844, height: 390, pixel: 2 },
-} as const;
 export type DesignViewport = keyof typeof DESIGN_VIEWPORTS;
 
 let art: UiKitArt;

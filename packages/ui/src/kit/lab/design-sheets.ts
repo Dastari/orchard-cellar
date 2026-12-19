@@ -2,7 +2,8 @@
 // logical viewport so the owner can review compositions at real game scale.
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, SKILL_NODE_DEFINITIONS, itemDefinition } from '@orchard/sim';
 import { uiBookWindow, type UiBookChapter } from '../components/book-window.js';
-import { uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow, uiSkillDetail, uiSkillPage } from '../components/character-book.js';
+import { skillWindowRect } from '../../skill-tree-ui.js';
+import { uiGameBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow, uiSkillDetail, uiSkillPage } from '../components/character-book.js';
 import type { UiFactory } from '../components/index.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
@@ -29,7 +30,13 @@ import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
 import { uiLabGameOptions } from './game-mock.js';
 
-export type DesignSheetViewport = 'desktop' | 'laptop' | 'phone' | 'phone-landscape';
+export const DESIGN_VIEWPORTS = {
+  desktop: { width: 960, height: 540, pixel: 2 },
+  laptop: { width: 683, height: 384, pixel: 2 },
+  phone: { width: 390, height: 797, pixel: 2 },
+  'phone-landscape': { width: 844, height: 390, pixel: 2 },
+} as const;
+export type DesignSheetViewport = keyof typeof DESIGN_VIEWPORTS;
 export interface DesignSheet {
   readonly id: string;
   readonly viewports: readonly DesignSheetViewport[];
@@ -401,14 +408,29 @@ function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false): UiElemen
   return ui.flex({ width: 'grow', height: 'grow' }, [hudSheet(ui, mocks, 'phone').setStyle({ position: 'absolute', inset: { left: 0, top: 0, right: 0, bottom: 0 } }),
     place(uiTouchPad({ knob: { x: .35, y: -.2 } }), { left: 14, bottom: 176 }), place(actions, { right: 8, bottom: 168 })]);
 }
-function helpBook(ui: UiFactory, viewport: DesignSheetViewport): UiElement {
-  const chapter = (id: string, label: string, icon: string, topics: readonly string[], body: string): UiBookChapter => ({ id, label, icon,
-    left: () => ui.flex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [uiPageHeading(label), ...topics.map((topic, index) => uiPageRow({ label: topic, selected: index === 0, onPress: () => {} }))]),
-    right: () => ui.flex({ direction: 'column', gap: 4, alignSelf: 'stretch' }, [uiPageHeading(topics[0]!), ui.text(body, { wrap: true, layout: { width: 'grow' } })]) });
-  const chapters = [chapter('basics', 'Basics', 'chapter.quests', ['Moving about', 'Actions', 'Windows', 'Saving'],
-    'WASD or the arrow keys move you in eight directions. On touch screens, drag the pad on the left.\n\nHold Shift to sprint at 125% speed; sprinting spends vigour.\n\nNumber keys 1 to 0 pick a hotbar slot.'),
-    chapter('farming', 'Farming', 'chapter.skills', ['Planting', 'Watering', 'Harvest'], ''), chapter('cellar', 'Cellar', 'chapter.statistics', ['Pressing', 'Ageing', 'Selling'], '')];
-  return centred(ui, uiBookWindow({ id: 'design.help', chapters, active: 'basics', onChapter: () => {}, onClose: () => {}, page: viewport === 'phone' ? { width: 160, height: 280 } : { width: 200, height: 232 } }));
+function helpBook(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
+  const { width, height } = DESIGN_VIEWPORTS[viewport];
+  const view = ui.helpBook({ art: mocks.art });
+  view.setBookPage(uiGameBookPage(width, height), viewport.startsWith('phone'));
+  return view;
+}
+
+function skillWindow(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
+  const { width, height } = DESIGN_VIEWPORTS[viewport];
+  const bounds = skillWindowRect(width, height);
+  const artwork = Object.fromEntries(SKILL_NODE_DEFINITIONS.flatMap(node => {
+    const asset = mocks.assets?.get(node.iconAsset);
+    return asset ? [[node.id, asset]] : [];
+  }));
+  return centred(ui, ui.skills({
+    track: 'magic', artwork, purchase: () => {}, reset: () => {}, onClose: () => {},
+    layout: { width: uiFixed(bounds.width), height: uiFixed(bounds.height) },
+    model: {
+      nodes: SKILL_NODE_DEFINITIONS, balanceBronze: 12345n,
+      tracks: [{ track: 'magic', experience: 1200n, spentPoints: 1, bonusPoints: 3, respecCount: 0 }],
+      ranks: [{ nodeId: 'magic_fire_mastery', rank: 1 }],
+    },
+  }));
 }
 
 /** Cream text with the plum outline used for anything written straight onto the world. */
@@ -454,7 +476,8 @@ function gameCrafting(ui: UiFactory, mocks: UiLabMocks, open: boolean): UiElemen
 }
 
 export const DESIGN_SHEETS: readonly DesignSheet[] = [
-  ...['character', 'skills', 'quests', 'statistics'].map((chapter): DesignSheet => ({ id: `book-${chapter}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => characterBook(ui, mocks, chapter, viewport) })),
+  { id: 'book-skills', viewports: ['desktop', 'phone', 'phone-landscape'], build: skillWindow },
+  ...['character', 'quests', 'statistics'].map((chapter): DesignSheet => ({ id: `book-${chapter}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => characterBook(ui, mocks, chapter, viewport) })),
   { id: 'dialogue', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, dialogueWindow(mocks)) },
   { id: 'merchant-buy', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, merchantWindow(ui, mocks, 'buy')) },
   { id: 'merchant-sell', viewports: ['desktop'], build: (ui, mocks) => centred(ui, merchantWindow(ui, mocks, 'sell')) },
@@ -473,7 +496,7 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'b4-build', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, buildPalette(ui, mocks)) },
   { id: 'b4-online-target', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 24, align: 'center' }, [onlinePlayers(ui), targetFrame(ui, mocks)])) },
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },
-  { id: 'b4-help', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => helpBook(ui, viewport) },
+  { id: 'b4-help', viewports: ['desktop', 'phone', 'phone-landscape'], build: helpBook },
   { id: 'game-crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false) },
   { id: 'game-crafting-open', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, true) },
   { id: 'tooltips', viewports: ['desktop'], build: (ui, mocks) => tooltipSheet(ui, mocks) },
