@@ -2,7 +2,8 @@ import { AUTHORITY_HZ, type ContentRegistry } from '@orchard/sim';
 import { spendable } from '@orchard/sim/living/production';
 import type { InnContext, InnState } from './inn-orders.js';
 
-const fruitCapacity = 48;
+export const missingFruit = 'Deliver missing fruit at the ferry landing';
+export const fruitCapacity = 48;
 const kettle = 4;
 export const teaCapacity = 12;
 export const steepTicks = 30 * AUTHORITY_HZ;
@@ -79,7 +80,7 @@ export function workTea(s: InnState, registry: ContentRegistry, tick: number) {
   if (runs < 1) {
     lot.shortage =
       lot.apple < apple || lot.pear < pear
-        ? 'Deliver missing fruit at the ferry landing'
+        ? missingFruit
         : Math.min(space, kettle) < cups
           ? 'No room for a recipe batch'
           : 'Inn needs bronze for fruit';
