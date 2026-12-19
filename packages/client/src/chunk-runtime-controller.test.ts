@@ -27,7 +27,7 @@ function harness(options:{authority?:ChunkRuntimeMode|undefined;buildMode?:Chunk
  const callbacks:Array<()=>void>=[];const events={onInsert:(fn:()=>void)=>callbacks.push(fn),onUpdate:(fn:()=>void)=>callbacks.push(fn),onDelete:(fn:()=>void)=>callbacks.push(fn)};
  let shadow:{revision:number;contentHash:string;manifestJson:string}|undefined;let heads:Array<{cx:number;cy:number;spaceId:bigint;revision:number;contentHash:string}>=[];
  const unsubscribe=vi.fn();let applied=()=>{};
- const builder={onApplied:(fn:()=>void)=>{applied=fn;return builder;},onError:()=>builder,subscribe:()=>{queueMicrotask(()=>applied());return {unsubscribe};}};
+ const builder={onApplied:(fn:()=>void)=>{applied=fn;return builder;},onError:()=>builder,subscribe:()=>{queueMicrotask(applied);return {unsubscribe};}};
  const connection={db:{worldChunkShadow:{...events,spaceId:{find:(id:bigint)=>id===0n&&shadow?{...shadow,spaceId:0n}:undefined}},
   worldChunkHead:{...events,iter:()=>heads}},subscriptionBuilder:()=>builder} as unknown as DbConnection;
  const blobs=new Map<string,Uint8Array>(),held=new Map<string,Promise<void>>();const failing=new Set<string>();
@@ -420,7 +420,8 @@ describe('spawn readiness (static world S4f)',()=>{
   const controller=new ChunkRuntimeController({buildMode:'on',authority:()=>'on',fetchBlob:async()=>new Uint8Array(),cache:null});
   try{
    controller.update(connection,0n,view,source);
-   pending.shift()!();
+   pending.shift()!(); // manifest
+   pending.shift()!(); // heads
    await vi.waitFor(()=>expect(controller.status.state).toBe('awaiting_publication'));
    controller.update(connection,7n,view,source);// a cave: its subscription has not applied
    await vi.waitFor(()=>expect(controller.status.state).toBe('subscribing'));
@@ -428,7 +429,9 @@ describe('spawn readiness (static world S4f)',()=>{
    await new Promise(resolve=>setTimeout(resolve,10));
    expect(controller.status.state).toBe('subscribing');
    // The superseded cave subscription applying late changes nothing; topside's own does.
-   pending.shift()!();await new Promise(resolve=>setTimeout(resolve,10));
+   pending.shift()!();pending.shift()!(); // obsolete cave manifest and heads
+   pending.pop()!(); // current heads alone cannot establish publication absence
+   await new Promise(resolve=>setTimeout(resolve,10));
    expect(controller.status.state).toBe('subscribing');
    pending.shift()!();
    await vi.waitFor(()=>expect(controller.status.state).toBe('awaiting_publication'));
@@ -454,4 +457,21 @@ describe('database blob fallback (static world S7b, review of #297)',()=>{
    expect(h.controller.sample(5,5)).toMatchObject({ready:true});
   }finally{h.controller.dispose();}
  });
+});
+
+it('ignores settled duplicate positions but still reacts to stationary publication and source changes',async()=>{
+ const h=harness({authority:'on'});
+ try{
+  h.publish(1,revision(0));h.controller.update(h.connection,0n,view,source);
+  await vi.waitFor(()=>expect(h.controller.status.state).toBe('on'));
+  const scans=vi.spyOn(h.connection.db.worldChunkHead,'iter');
+  for(let i=0;i<100;i++)h.controller.update(h.connection,0n,[...view],{...source});
+  await Promise.resolve();
+  expect(scans).not.toHaveBeenCalled();
+  h.publish(2,revision(1));
+  await vi.waitFor(()=>expect(h.controller.status.servingRevision).toBe('0:2'));
+  expect(h.controller.sample(5,5)?.solidBlocked).toBe(true);
+  h.controller.update(h.connection,0n,view,{contentHash:'other'});
+  await vi.waitFor(()=>expect(h.controller.status.staleReasons).toEqual(['content']));
+ }finally{h.controller.dispose();}
 });
