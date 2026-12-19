@@ -1,3 +1,4 @@
+import { workInputs, careNotice } from './village-inputs.js';
 import { residentPayrollStatus, settleResidentShifts } from './resident-payroll.js';
 import { sellFruit, teaCapacity, teaNotice, workTea, type TeaSupply } from './tea-supply.js';
 import {
@@ -434,6 +435,7 @@ export function innBoard(s: InnState, actor: string) {
   return [
     'Nell’s supper · 30 bronze · ' + line(s.fish),
     teaNotice(s),
+    careNotice(s),
     residentPayrollStatus(s),
     'Landing ' +
       s.fish.bins[0]!.units +
@@ -537,6 +539,7 @@ export function advanceEconomy(
   const s = beginEconomy(registry, input, cmd);
   if (s.economy!.lastTick === tick) return input;
   s.economy!.lastTick = tick;
+  workInputs(s, registry, tick, cmd);
   wholesale(s, tick);
   if (cmd.farm) workFarm(s, registry, tick, cmd.farm);
   if (cmd.kitchen) {
