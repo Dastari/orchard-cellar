@@ -52,7 +52,7 @@ export function uiGameMenu(options: UiGameMenuOptions): UiGameMenuElement {
     },
   }));
   const frame = uiWindow({ id: 'game.menu', title: 'MENU', closeLabel: 'Resume', onClose: () => options.onAction('resume'),
-    layout: { direction: 'column', gap: 2, width: uiFixed(150) }, children: buttons });
+    layout: { direction: 'column', gap: 4, width: uiFixed(150) }, children: buttons });
   if (options.layout) frame.setStyle(options.layout);
   const updateGameMenu = (next: UiGameMenuModel) => {
     model = next;

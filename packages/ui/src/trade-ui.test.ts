@@ -330,3 +330,15 @@ describe('what you carry is the shared player inventory pane (BUG-067)', () => {
     h.ui.dispose();
   });
 });
+
+it('keeps both offers, the backpack and final hotbar slot reachable with a long partner name', () => {
+  const h = setup({ ...model(), recipientName: 'Alexandria Applewood', walletBronze: 123456789123456n });
+  for (const width of [480, 323, 640]) {
+    h.ui.resize(width, 240);
+    for (const id of ['trade.accept', cell('backpack', 4), cell('hotbar', 9)]) {
+      const node = h.reveal(id);
+      expect(node.clip, `${width} / ${id}`).toEqual(node.rect);
+    }
+  }
+  h.ui.dispose();
+});

@@ -107,7 +107,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             return;
         }
         for (const [index, choice] of next.choices.entries()) {
-            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, label: choice.label, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), layout: { width: 'grow' } });
+            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker ? 24 : 8, label: choice.label, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), layout: { width: 'grow' } });
             button.label = choice.label;
             // A quest marker stands at the choice's right end.
             const marker = choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
@@ -121,14 +121,14 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             options.onClose();
             return true;
         }
-        if (code === 'Enter' || code === ' ') {
+        if (code === 'Enter' || code === ' ' || code === 'Space') {
             if (finishSpeech()) return true;
             if (!model.choices.length) options.onClose();
             else if (model.choices.length === 1) choose(model.choices[0]!.id);
             else return false;
             return true;
         }
-        const match = /^(?:Digit)?([1-9])$/.exec(code);
+        const match = /^(?:Digit|Numpad)?([1-9])$/.exec(code);
         if (!match) return false;
         if (visible < glyphCount) return true;
         const choice = model.choices[Number(match[1]) - 1];

@@ -12,7 +12,7 @@ it('uses current choices for numbered and focused activation and preserves close
     expect(choose).toHaveBeenCalledWith('shop');
     frame.updateDialogue({ ...model, id: 'quest', choices: [{ id: 'accept', label: 'Accept quest' }] });
     root.arrange();
-    frame.handleDialogueKey('Digit2');
+    frame.handleDialogueKey('Numpad2');
     expect(choose).toHaveBeenCalledTimes(1);
     const button = root.entries().find(e => e.element.id === 'dialogue:accept')!.element;
     root.focus.set(button, 'keyboard');

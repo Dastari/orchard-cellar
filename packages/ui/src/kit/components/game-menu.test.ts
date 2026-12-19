@@ -12,6 +12,7 @@ it('uses current update state and gates admin, delve and unsupported actions', (
   menu.updateGameMenu({ canAdministerWorld: true, delveActive: true, pwaUpdateStatus: 'current' }); root.arrange();
   const update = find('update')!;
   root.focus.set(update, 'keyboard'); root.key({ key: 'Enter' }); expect(onAction).toHaveBeenLastCalledWith('check-update');
+  root.key({ key: 'Enter', repeat: true }); expect(onAction).toHaveBeenCalledTimes(1);
   menu.updateGameMenu({ pwaUpdateStatus: 'checking', fullscreenAvailable: false }); root.arrange();
   expect(update.disabled).toBe(true);
   onAction.mockClear(); root.focus.set(update, 'keyboard'); root.key({ key: 'Enter' }); expect(onAction).not.toHaveBeenCalled();

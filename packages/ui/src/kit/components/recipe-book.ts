@@ -7,7 +7,7 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import { paintUiSkin, uiSkinFrame, uiElementUpperCase } from './art.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { uiFrame } from './frame.js';
-import { uiFlex } from './layout.js';
+import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
 import { uiInput } from './input.js';
@@ -74,41 +74,59 @@ export interface UiRecipeBookElement extends UiElement {
   updateRecipeBook(recipes: readonly UiRecipeBookEntry[]): void;
 }
 export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement {
-  let page = 0, query = options.query ?? '', recipes = options.recipes, selected = options.selected ?? options.recipes[0]?.id ?? null;
+  let query = options.query ?? '', recipes = options.recipes, selected = options.selected ?? options.recipes[0]?.id ?? null;
   const selectedId = () => selected;
   const visible = () => recipes.filter(entry => entry.name.toLowerCase().includes(query.trim().toLowerCase()));
+  let page = Math.max(0, Math.floor(visible().findIndex(entry => entry.id === selected) / ROWS_PER_PAGE));
   // Selection is the book's own state; choosing a line only turns the right-hand page.
-  const choose = (id: string) => { selected = id; refresh(); options.onSelect(id); };
+  const choose = (id: string) => {
+    selected = id;
+    list.invalidateRoot?.(false);
+    refreshDetail(recipes.find(entry => entry.id === id) ?? null);
+    options.onSelect(id);
+  };
   const rowOptions = { ...options, onSelect: choose };
   const list = uiFlex({ direction: 'column', gap: 0, height: uiFixed(ROWS_PER_PAGE * 16), shrink: 0 }, []);
   const pager = uiText('', { align: 'center', layout: { width: 'grow' } });
-  const right = uiFlex({ direction: 'column', gap: 4, width: uiFixed(128), shrink: 0 }, []);
+  const right = uiScrollArea({ label: 'Recipe details', gap: 4, width: uiFixed(128), height: uiFixed(164), padding: { right: 12 }, shrink: 0 });
   const detail = (entry: UiRecipeBookEntry | null): UiElement[] => entry ? [
-    uiFlex({ direction: 'row', gap: 6, align: 'center' }, [
+    uiFlex({ direction: 'row', gap: 6, align: 'center', shrink: 0 }, [
       uiSlot({ label: entry.name, stack: entry.output, artwork: options.artwork }),
-      uiFlex({ direction: 'column', gap: 2, width: uiFixed(94) }, [
+      uiFlex({ direction: 'column', gap: 2, width: uiFixed(82) }, [
         // The recipe's name is a heading (approved in caps), though it wraps.
         uiText(entry.name, { wrap: true, maxLines: 2, textCase: 'upper' }),
         uiText(entry.output.quantity > 1 ? `Makes ${entry.output.quantity}` : 'Makes 1', { role: 'caption' }),
       ]),
     ]),
-    uiText('NEEDS', { role: 'label' }),
+    uiText('NEEDS', { role: 'label', layout: { shrink: 0 } }),
     ...entry.ingredients.map(ingredient => ingredientRow(ingredient, options)),
-    ...((entry.status === 'locked' || entry.status === 'station') ? [uiText(entry.reason ?? (entry.station ? `Use a ${entry.station}` : 'Not available yet'), { wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink: '#9e2835' })]
+    ...((entry.status === 'locked' || entry.status === 'station') ? [uiText(entry.reason ?? (entry.station ? `Use a ${entry.station}` : 'Not available yet'), { wrap: true, layout: { alignSelf: 'stretch', shrink: 0 } }).setProps({ ink: '#9e2835' })]
       : entry.station ? [uiText(`Use a ${entry.station}`, { wrap: true })] : []),
-    uiFlex({ direction: 'row', justify: 'end', alignSelf: 'stretch' }, [
+    uiFlex({ direction: 'row', shrink: 0, justify: 'end', alignSelf: 'stretch' }, [
       uiButton({ id: options.id ? `${options.id}.place` : undefined, label: 'Place in grid', tone: 'primary', size: 'md', disabled: entry.status === 'locked' || entry.status === 'station', onPress: () => options.onPlace(entry.id) }),
     ]),
   ] : [uiText('Choose a recipe to see what it needs.', { wrap: true, textCase: 'as-authored' })];
-  let shown = '';
+  // Retain the placement button across identical snapshots and the focused row across selections.
+  let shown = '', detailId: string | undefined;
+  const refreshDetail = (entry: UiRecipeBookEntry | null) => {
+    const key = JSON.stringify(entry);
+    if (key === shown) return;
+    if (entry?.id !== detailId) right.scroll.y = 0;
+    detailId = entry?.id;
+    shown = key;
+    const previous = [...right.children];
+    right.replaceChildren(detail(entry));
+    for (const child of previous) child.dispose();
+  };
   const refresh = () => {
     const rows = visible(), pages = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE)); page = Math.min(page, pages - 1);
     for (const child of [...list.children]) child.dispose();
-    list.replaceChildren(rows.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE).map(entry => recipeRow(entry, () => entry.id === selectedId(), rowOptions)));
+    const current = rows.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
+    if (!current.some(entry => entry.id === selected)) selected = current[0]?.id ?? null;
+    list.replaceChildren(current.length ? current.map(entry => recipeRow(entry, () => entry.id === selectedId(), rowOptions))
+      : [uiText(query.trim() ? 'No matches' : 'No recipes', { align: 'center' })]);
     pager.setProps({ text: `${page + 1} / ${pages}` });
-    // The detail page only rebuilds when its recipe or that recipe's needs change, keeping button presses alive.
-    const entry = recipes.find(recipe => recipe.id === selectedId()) ?? null, key = JSON.stringify(entry);
-    if (key !== shown) { shown = key; const previous = [...right.children]; right.replaceChildren(detail(entry)); for (const child of previous) child.dispose(); }
+    refreshDetail(current.find(recipe => recipe.id === selected) ?? null);
   };
   const search = uiInput({ id: options.id ? `${options.id}.search` : undefined, label: 'Search recipes', placeholder: 'Search', value: query, maxLength: 24, clearable: true, leading: uiGlyph('glyph.search'),
     onChange(value) { query = value; page = 0; refresh(); options.onQuery?.(value); } });

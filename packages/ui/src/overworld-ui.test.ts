@@ -506,10 +506,10 @@ describe('overworld retained UI layout', () => {
     expect(layout.weatherButton.height).toBe(22);
     expect(layout.windDirectionButton).toMatchObject({ height: 22 });
     expect(layout.windDirectionButton.y + layout.windDirectionButton.height).toBeLessThan(layout.developerWindow.y + layout.developerWindow.height);
-    expect(layout.hotbar.x).toBe(90);
+    expect(layout.hotbar.x).toBe(76);
     expect(layout.hotbar.y + layout.hotbar.height).toBe(264);
-    expect(layout.vitals).toEqual({ x: 90, y: 200, width: 72, height: 29 });
-    expect(layout.targetVitals).toEqual({ x: 318, y: 200, width: 72, height: 29 });
+    expect(layout.vitals).toEqual({ x: 76, y: 200, width: 72, height: 29 });
+    expect(layout.targetVitals).toEqual({ x: 304, y: 200, width: 72, height: 29 });
     expect(layout.vitals.x).toBe(layout.hotbar.x);
     expect(layout.targetVitals.x + layout.targetVitals.width).toBe(layout.hotbar.x + layout.hotbar.width);
     expect(layout.vitals.y + layout.vitals.height).toBe(layout.hotbar.y - 4);

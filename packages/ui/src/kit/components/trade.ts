@@ -23,6 +23,7 @@ export interface UiTradeOptions {
   readonly artwork?: Readonly<Record<string, LoadedAsset>>; readonly layout?: UiStyle;
 }
 export interface UiTradeElement extends UiElement {
+  setTradeViewport(width: number): void;
   updateTrade(model: TradeUiModel): void;
   /** Called before host teardown/focus clearing. This never submits unfinished money. */
   deactivateTrade(): void;
@@ -118,6 +119,7 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
     return control;
   };
   const cancel = () => { if (live) options.callbacks.cancel(model.session.id); };
+  let panes: UiElement | undefined;
   const content = uiFlex({ direction: 'column', gap: 8, align: 'center' });
   // Trade must wait for authority, so the wooden close asks to cancel and the window stays up on rejection.
   const close = guarded(uiWindowClose({ id: 'trade.close', label: 'Cancel trade', onPress: cancel })); cancelButtons.push(close);
@@ -263,7 +265,7 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
         ownTick = uiGlyph('glyph.check', { label: 'Accepted' }); otherTick = uiGlyph('glyph.check', { label: 'Accepted' });
         const tickSlot = (tick: UiElement) => uiFlex({ width: uiFixed(16), height: uiFixed(16), shrink: 0 }, [tick]);
         // The wallet is a readout like the merchant's YOU HAVE line, not a paragraph, so it stays in caps.
-        wallet = uiText('', { role: 'caption', wrap: true, textCase: 'upper', layout: { width: uiFixed(110) } }); otherMoney = uiCurrency({ bronze: 0 });
+        wallet = uiText('', { role: 'caption', wrap: true, textCase: 'upper', layout: { width: uiFixed(200) } }); otherMoney = uiCurrency({ bronze: 0 });
         status = uiText('', { wrap: true, align: 'center', layout: { width: uiFixed(200) } });
         const ownGrid = wrapSlots(uiInventoryGrid({ id: 'trade.own', container: 'trade-own', count: 6, columns: 3, gap: 2, fixedColumns: true, layout: { width: 'fit' },
           artwork, iconAnimation, stack: index => offer(model.identityHex, index) ?? null,
@@ -280,18 +282,20 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
           uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', height: uiFixed(16) }, [label, uiFlex({ grow: 1 }, []), tickSlot(tick)]), grid, ...money]);
         // The offers, coins, status and buttons sit to the left of what you carry, as a chest sits beside the backpack,
         // so the window keeps the inventory window's height (the hotbar is its footer).
-        content.append(uiFlex({ id: 'trade.scroll', direction: 'row', gap: 16, align: 'start' }, [
+        panes = uiFlex({ id: 'trade.scroll', direction: 'row', gap: 12, align: 'center', shrink: 0 }, [
           uiFlex({ direction: 'column', gap: 2, shrink: 0, align: 'center' }, [
             uiFlex({ direction: 'row', gap: 12, align: 'start' }, [column(ownLabel, ownTick, ownGrid, []), column(otherLabel, otherTick, otherGrid, [])]),
             uiFlex({ direction: 'row', gap: 2, align: 'center' }, moneyFields()),
-            uiFlex({ direction: 'row', gap: 4, align: 'center', height: uiFixed(16), alignSelf: 'stretch' }, [wallet, uiFlex({ grow: 1 }, []), uiText('COINS', { role: 'caption' }), otherMoney]),
+            wallet,
+            uiFlex({ direction: 'row', gap: 4, align: 'center', shrink: 0, alignSelf: 'stretch' }, [uiText('THEIRS', { role: 'caption' }), otherMoney]),
             status,
             uiFlex({ direction: 'row', gap: 4, justify: 'center', shrink: 0 }, [
               button({ id: 'trade.cancel', label: 'Cancel', tone: 'danger', onPress: cancel }), accept,
             ]),
           ]),
           uiTooltip('Click an item to offer it; right-click offers one.', carriedHost, { shrink: 0 }),
-        ]));
+        ]);
+        content.append(panes);
       }
       rebuilding = false;
     }
@@ -301,17 +305,22 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
     base.setWindowTitle(model.session.state === 'requested' ? 'TRADE REQUEST' : `TRADE WITH ${other.toUpperCase()}`);
     requestLabel?.setProps({ text: own() ? `Waiting for ${model.recipientName} to answer.` : `${model.requesterName} wants to trade with you.` });
     ownLabel?.setProps({ text: 'YOUR OFFER' }); ownLabel?.setProps({ label: ownAccepted() ? 'YOUR OFFER, ACCEPTED' : 'YOUR OFFER' });
-    otherLabel?.setProps({ text: `${other.toUpperCase()}'S OFFER` });
+    otherLabel?.setProps({ text: 'THEIR OFFER', label: `${other}'s offer` });
     ownTick?.setStyle({ visible: ownAccepted() }); otherTick?.setStyle({ visible: otherAccepted() });
     wallet?.setProps({ text: `You have ${uiPurseLabel(model.walletBronze)}` });
     if (otherMoney) { const bronze = own() ? model.session.recipientBronze : model.session.requesterBronze; otherMoney.setProps({ bronze }); otherMoney.label = uiCurrencyLabel(bronze); }
     status?.setProps({ text: ownAccepted() && otherAccepted() ? 'Both of you accepted. Completing the trade.'
-      : ownAccepted() ? `Waiting for ${other} to accept. Changing an offer clears both ticks.`
+      : ownAccepted() ? `Waiting for ${other} to accept. Changes clear both ticks.`
       : otherAccepted() ? `${other} has accepted. Accept to trade, or change an offer to clear both ticks.`
-      : `${other} is still deciding. Changing an offer clears both ticks.` });
+      : `${other} is deciding. Changes clear both ticks.` });
     accept?.setProps({ label: ownAccepted() ? 'Unaccept' : 'Accept' });
     frame.invalidate();
   };
   updateTrade(model);
-  return Object.assign(frame, { updateTrade, deactivateTrade() { live = false; allowBlurCommit = false; } });
+  // Keep both panes reachable through the window's vertical scroll on narrow screens.
+  const setTradeViewport = (width: number) => {
+    // 220 for offers (including large coin amounts), 12 gap, 172 backpack, 48 frame, 8 margin.
+    panes?.setStyle({ direction: width < 460 ? 'column' : 'row' });
+  };
+  return Object.assign(frame, { updateTrade, setTradeViewport, deactivateTrade() { live = false; allowBlurCommit = false; } });
 }

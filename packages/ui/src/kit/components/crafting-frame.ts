@@ -108,7 +108,9 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
   function setRecipeBook(next: boolean): void { if (next === open) return; open = next; rebuild(); }
   const updateCrafting = (next: UiCraftingSnapshot): void => {
     const changed = snapshot.recipes.length !== next.recipes.length || snapshot.recipes.some((row, index) => { const other = next.recipes[index]!;
-      return row.id !== other.id || row.label !== other.label || row.status !== other.status || JSON.stringify(row.ingredients) !== JSON.stringify(other.ingredients); });
+      return row.id !== other.id || row.label !== other.label || row.status !== other.status
+        || row.reason !== other.reason || row.detail !== other.detail || row.output?.quantity !== other.output?.quantity
+        || row.output?.itemKind !== other.output?.itemKind || JSON.stringify(row.ingredients) !== JSON.stringify(other.ingredients); });
     snapshot = next; if (next.selected) selected = next.selected;
     for (const grid of grids) grid.invalidate();
     for (const result of results) { result.setDisabled(!next.output || Boolean(next.requirement)); result.invalidate(); }
