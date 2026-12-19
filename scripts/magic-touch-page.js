@@ -4,11 +4,20 @@ import {
   CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
   MAIN_HAND_INVENTORY_SLOT,
   runtimeProgression,
+  FIXED_UNITS_PER_PIXEL as U,
+  TILE_SIZE_FIXED,
 } from "@orchard/sim";
 import { DbConnection, tables } from "@orchard/world-bindings";
 import { loadUiKitArt } from "@orchard/ui/game";
 import { SkillTreeUi, skillWindowRect } from "../packages/ui/src/skill-tree-ui";
 import { loadGameplayUiSkin } from "../packages/ui/src/skin";
+
+import {
+  spellBar,
+  drawMagic,
+  magicScene,
+} from "../packages/client/src/overworld-magic";
+import { entityTargetAtWorldPoint } from "../packages/client/src/entity-targeting";
 
 const registry = bootstrapContentRegistry();
 const [art, skin] = await Promise.all([
@@ -34,10 +43,11 @@ await reducers.acknowledgeInventoryProtocol({
   version: CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
 });
 await reducers.heartbeat({ active: true });
-const canvas = document.querySelector("canvas");
+const canvas = document.querySelector("#skills");
+const field = document.querySelector("#field");
 let touches = 0,
   acknowledged = 0;
-canvas.addEventListener("pointerdown", (event) => {
+document.addEventListener("pointerdown", (event) => {
   if (event.isTrusted && event.pointerType === "touch") touches++;
 });
 const tree = new SkillTreeUi(
@@ -51,7 +61,7 @@ const tree = new SkillTreeUi(
       throw Error("Unexpected reset");
     },
   },
-  { artwork: skin.skillIcons },
+  { artwork: skin.skillIcons, onClose: showField },
 );
 tree.root.bindCanvas(canvas);
 tree.setBounds(
@@ -80,19 +90,173 @@ await new Promise((resolve, reject) =>
       tables.ownPlayerSkillTracks,
       tables.ownPlayerSkillNodes,
       tables.worldClock,
+      tables.magicCast,
+      tables.ownPlayerContainerCells,
+      tables.playerPosition,
+      tables.worldNpc,
+      tables.worldCrop,
+      tables.worldSoil,
     ]),
 );
 update();
 const element = (id) =>
   tree.root.entries().find((entry) => entry.element.id === id)?.element;
 const tick = () => db.worldClock.id.find(0).authorityTick;
+// The fixture owns the transition between book and flat test field, plus
+// inventory selection. Only the production spell bar issues cast commands.
+const actor = () => db.playerPosition.identity.find(connection.identity);
+const casts = () =>
+  [...db.magicCast.iter()].filter((c) => c.owner.toHexString() === identity);
+const crops = [...db.worldCrop.iter()]
+  .filter((c) => c.owner.toHexString() === identity)
+  .sort((a, b) => a.tileX - b.tileX);
+const enemy = () =>
+  [...db.worldNpc.iter()].find(
+    (n) => n.kind === "slime_small_red" && n.homeX === 676.5 * TILE_SIZE_FIXED,
+  );
+const commands = [];
+let item = "",
+  pointer;
+async function select(slot) {
+  await reducers.selectHotbar({ slot });
+  item = [...db.ownPlayerContainerCells.iter()].find((row) =>
+    slot === 0
+      ? row.container === "hotbar" && row.index === 0
+      : row.container === "equipment" && row.index === 3,
+  )?.itemKind;
+}
+const bar = spellBar(async (spell) => {
+  const npc = enemy();
+  let target = 0n,
+    x = pointer?.x ?? 0,
+    y = pointer?.y ?? 0;
+  if (spell === "fire") {
+    const hit =
+      npc &&
+      entityTargetAtWorldPoint(x / U, y / U, [
+        {
+          target: { kind: "npc", id: npc.id },
+          x: npc.x / U,
+          y: npc.y / U,
+          halfWidth: 8,
+          height: 16,
+        },
+      ]);
+    if (!hit) throw Error("Firebolt missed its touch target");
+    target = hit.id;
+    x = npc.x;
+    y = npc.y;
+  }
+  await reducers.castSpell({ spell, x, y, target, observed: tick() });
+  if (spell === "learn") {
+    const before = tick();
+    await select(MAIN_HAND_INVENTORY_SLOT);
+    while (tick() <= before)
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+  }
+  commands.push(spell);
+});
+
+// Flat geometry with an actor-centred camera. Target markers are projected
+// from subscribed rows, and taps use the inverse transform, not scripted aim.
+const scale = 3;
+const camera = () => ({
+  x: actor().x / U - field.width / scale / 2,
+  y: actor().y / U - field.height / scale / 2,
+});
+function marker(spell) {
+  const view = camera();
+  const x =
+    spell === "rain" ? (crops[0].tileX + 0.5) * TILE_SIZE_FIXED : enemy().x;
+  const y =
+    spell === "rain"
+      ? (crops[0].tileY + 0.5) * TILE_SIZE_FIXED
+      : enemy().y - 8 * U;
+  return { x: (x / U - view.x) * scale, y: (y / U - view.y) * scale };
+}
+field.addEventListener("pointerdown", (event) => {
+  if (!event.isTrusted || event.pointerType !== "touch") return;
+  const view = camera();
+  pointer = {
+    x: Math.round((view.x + event.offsetX / scale) * U),
+    y: Math.round((view.y + event.offsetY / scale) * U),
+  };
+  if (bar.target()) event.preventDefault();
+});
+function render() {
+  if (field.hidden) return;
+  bar.update(item, false);
+  const ctx = field.getContext("2d"),
+    view = camera(),
+    player = actor();
+  ctx.clearRect(0, 0, field.width, field.height);
+  const spell = player.x / TILE_SIZE_FIXED > 600 ? "fire" : "rain";
+  if (spell === "rain" || enemy()) {
+    const point = marker(spell);
+    ctx.fillStyle = spell === "rain" ? "#6f9a53" : "#b44743";
+    ctx.fillRect(point.x - 20, point.y - 20, 40, 40);
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      spell === "rain" ? "Crop" : "Ember Slime",
+      point.x,
+      point.y + 35,
+    );
+  }
+  const anchors = new Map([[identity, { x: player.x / U, y: player.y / U }]]);
+  drawMagic(
+    ctx,
+    magicScene(casts(), player.spaceId, tick(), anchors, () => 0),
+    tick(),
+    view.x,
+    view.y,
+    scale,
+  );
+  window.requestAnimationFrame(render);
+}
+async function showField() {
+  await select(
+    [...db.ownPlayerContainerCells.iter()].some(
+      (r) => r.itemKind === "aether_primer",
+    )
+      ? 0
+      : MAIN_HAND_INVENTORY_SLOT,
+  );
+  field.width = canvas.clientWidth;
+  field.height = canvas.clientHeight;
+  canvas.style.visibility = "hidden";
+  field.hidden = false;
+  render();
+}
+function showBook() {
+  field.hidden = true;
+  canvas.style.visibility = "visible";
+  bar.update(item, true);
+  tree.focus();
+  tree.setBounds(
+    skillWindowRect(canvas.clientWidth, canvas.clientHeight),
+    canvas.clientWidth,
+    canvas.clientHeight,
+  );
+}
 window.magic = {
+  marker,
+  showBook,
+
   rect: (id) => element(id)?.rect,
   state() {
     const progress = [...db.ownPlayerSkillTracks.iter()].find(
       (row) => row.track === "magic",
     );
+    const light = casts().find((c) => c.spell === "wisp" && c.release);
     return {
+      commands,
+      duration: light ? Number(light.expires - light.impact) : 0,
+      ready: casts().every(
+        (c) => tick() >= c.release + (c.spell === "wisp" ? 40n : 5n),
+      ),
+      watered: crops.filter((c) => db.worldSoil.id.find(c.id).watered).length,
+      enemyHealth: enemy()?.health,
       touches,
       acknowledged,
       xp: Number(progress.experience),
@@ -106,17 +270,6 @@ window.magic = {
           (row) => row.nodeId === "magic_wisp_mastery",
         )?.rank ?? 0,
     };
-  },
-  async practice() {
-    const cast = (spell) =>
-      reducers.castSpell({ spell, x: 0, y: 0, target: 0n, observed: tick() });
-    await reducers.selectHotbar({ slot: 0 });
-    await cast("learn");
-    const before = tick();
-    await reducers.selectHotbar({ slot: MAIN_HAND_INVENTORY_SLOT });
-    while (tick() <= before)
-      await new Promise((resolve) => window.setTimeout(resolve, 50));
-    await cast("wisp");
   },
   close: () => connection.disconnect(),
 };

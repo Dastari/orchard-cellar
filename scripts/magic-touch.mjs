@@ -33,6 +33,7 @@ const result = await build({
     },
   },
 });
+const css = result.output.find((item) => item.fileName.endsWith(".css")).source;
 const bundle = result.output.find((item) => item.type === "chunk").code;
 const browser = await chromium.launch({
   channel: "chrome",
@@ -76,7 +77,7 @@ try {
               "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:" +
               port,
           },
-          body: '<!doctype html><style>body{margin:0;background:#37474b}canvas{width:100vw;height:100vh}</style><canvas></canvas><script type=module src="/app.js"></script>',
+          body: `<!doctype html><style>body{margin:0;background:#37474b}canvas{position:absolute;inset:0;width:100vw;height:100vh;touch-action:none}${css}</style><canvas id="skills"></canvas><canvas id="field" hidden></canvas><script type=module src="/app.js"></script>`,
         });
       if (path === "/app.js")
         return route.fulfill({ contentType: "text/javascript", body: bundle });
@@ -112,6 +113,12 @@ try {
       rect.y + rect.height / 2,
     );
   };
+  async function showBook() {
+    await page.evaluate(() => window.magic.showBook());
+    await page.waitForFunction(
+      () => window.magic.rect("skills.learn")?.width > 0,
+    );
+  }
   async function open() {
     await page.goto(origin);
     await page.waitForFunction(() => window.magic !== undefined);
@@ -130,12 +137,48 @@ try {
   assert.equal((await state()).status, "locked");
   await capture("magic-locked");
   assert.equal((await state()).disabled, true);
-  await page.evaluate(() => window.magic.practice());
+  const spell = async (name) => {
+    const button = page.locator(`[data-spell="${name}"]`);
+    await button.waitFor();
+    const bounds = await button.boundingBox();
+    assert(bounds.width >= 44 && bounds.height >= 44);
+    const { touches, commands } = await state();
+    const targeted = name === "rain" || name === "fire";
+    await button.tap();
+    if (targeted) {
+      await page.waitForFunction(
+        (name) =>
+          window.document
+            .querySelector(`[data-spell="${name}"]`)
+            .getAttribute("aria-pressed") === "true",
+        name,
+      );
+      const { x, y } = await page.evaluate(
+        (name) => window.magic.marker(name),
+        name,
+      );
+      await page.touchscreen.tap(x, y);
+    }
+    await page.waitForFunction(
+      (count) => window.magic.state().commands.length > count,
+      commands.length,
+    );
+    const after = await state();
+    assert.equal(after.touches, touches + (targeted ? 2 : 1));
+    assert.deepEqual(after.commands, [...commands, name]);
+  };
+  await tap("game.skills.close");
+  await spell("learn");
+  await capture("magic-spells");
+  await spell("wisp");
   await page.waitForFunction(() => window.magic.state().xp === 100);
+  assert.equal((await state()).duration, 200);
+  await capture("magic-wisp");
+  await showBook();
   assert.equal((await state()).status, "available");
   assert.equal((await state()).disabled, false);
   console.log(
-    "PASS SDK fixture Wisp Light cast takes Magic from 80 to 100 XP and unlocks Learn",
+    "PASS trusted primer and Wisp Light taps take Magic from 80 to 100 XP and unlock Learn",
   );
   await capture("magic-available");
   await tap("skills.learn");
@@ -144,10 +187,10 @@ try {
       window.magic.state().acknowledged === 1 &&
       window.magic.state().rank === 1,
   );
-  assert.equal((await state()).touches, 3);
+  assert.equal((await state()).touches, 6);
   assert.equal((await state()).learn, "Mastered");
   console.log(
-    "PASS 844x390 trusted taps on Magic, Wisp Light and Learn and one acknowledged purchase",
+    "PASS 844x390 six trusted taps including one acknowledged mastery purchase",
   );
   await page.evaluate(() => window.magic.close());
   await page.setViewportSize({ width: 390, height: 844 });
@@ -160,8 +203,50 @@ try {
   assert.equal((await state()).learn, "Mastered");
   assert.equal((await state()).disabled, true);
   await capture("magic-reconnected");
-  assert.deepEqual(errors, []);
   console.log("PASS 390x844 portrait reconnect with persisted XP and mastery");
+  await tap("game.skills.close");
+  await page.waitForFunction(() => window.magic.state().ready);
+  await spell("wisp");
+  await page.waitForFunction(() => window.magic.state().duration === 400);
+  assert.equal((await state()).xp, 100);
+  await capture("magic-wisp-trained");
+  console.log("PASS portrait Wisp Light lasts 400 ticks with no duplicate XP");
+  await showBook();
+  await tap("skill:magic_rain_mastery");
+  for (let count = 1; count <= 3; count++) {
+    await tap("skills.learn");
+    await page.waitForFunction(
+      (n) => window.magic.state().acknowledged === n,
+      count,
+    );
+  }
+  await tap("game.skills.close");
+  await page.waitForFunction(() => window.magic.state().ready);
+  await spell("rain");
+  await page.waitForFunction(
+    () => window.magic.state().watered === 2 && window.magic.state().xp === 110,
+  );
+  await capture("magic-rain");
+  console.log(
+    "PASS portrait Summon Rain and crop taps water two tiles for 10 XP",
+  );
+  await showBook();
+  await tap("skill:magic_fire_mastery");
+  await tap("skills.learn");
+  await page.waitForFunction(() => window.magic.state().spent === 5);
+  await page.evaluate(() => window.magic.close());
+  await page.goto(origin);
+  await page.waitForFunction(() => window.magic !== undefined);
+  await tap("game.skills.close");
+  const initialHealth = (await state()).enemyHealth;
+  await spell("fire");
+  await page.waitForFunction(() => window.magic.state().xp === 120);
+  assert.equal((await state()).enemyHealth, initialHealth - 16);
+  await capture("magic-fire");
+  console.log(
+    "PASS portrait Firebolt and Ember Slime taps deal 16 damage for 10 XP",
+  );
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }
