@@ -41,6 +41,8 @@ export function uiButton(options: UiButtonOptions): UiElement {
     paint(element, { context, art, now, reducedMotion }) { if (art) paintUiSkin(context, art.skin.cursor, `kit_loading_spinner.idle.${reducedMotion ? 0 : Math.floor(now * 12 / 1000) % 8}`, element.rect); } }) : options.leading;
   const adorn = (child: UiElement, side: 'left' | 'right') => new UiElement({ kind: 'button-adornment', style: { position: 'absolute', inset: { [side]: 0, top: 0, bottom: 0 }, width: uiFixed(16), display: 'stack' }, children: [child.setStyle({ width: 'grow', height: 'grow' })] });
   const left = leading ? 20 : 0, right = options.trailing ? 20 : 0;
+  const margin = left || right ? 5 : 6;
+  const start = left ? 24 : margin, end = right ? 24 : margin;
   return new UiElement({ id: options.id, kind: 'button', label: options.ariaLabel ?? options.label, focusable: true,
     disabled: options.disabled || options.loading, pointerMode: 'capture', props: { tone, buttonSurface: true, focusChrome: true, label: options.label },
     style: { height: uiFixed(metrics.controlHeight), padding: metrics.padding, display: 'stack', ...options.layout }, children: [...(options.children ?? []), ...(leading ? [adorn(leading, 'left')] : []), ...(options.trailing ? [adorn(options.trailing, 'right')] : [])],
@@ -81,8 +83,11 @@ export function uiButton(options: UiButtonOptions): UiElement {
       else paintUiSkin(context, art.skin.button, `${tone}.${size === 'sm' && options.label ? 'md' : size}.${shape}.${state}`, element.rect);
       const ink = resolveUiTextContrast(tone, 'label', `button_${state}`).color, r = element.rect;
       const label = String(element.props['label']);
-      const text = fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, Math.max(0, r.width - 12 - 2 * Math.max(left, right)), 1, art.pixel.font);
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, art.pixel.font)) / 2),
+      const text = fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, Math.max(0, r.width - start - end), 1, art.pixel.font);
+      // Keep labels centered unless an icon needs that space on one side.
+      const spare = r.width - measurePixelText(text, 1, art.pixel.font);
+      const offset = Math.max(start, Math.min(Math.floor(spare / 2), spare - end));
+      drawPixelText(context, art.pixel, text, r.x + offset,
         r.y + Math.floor((r.height - 7) / 2) + (pressed ? 1 : 0), { color: ink });
       if ((focused || hovered) && !element.disabled && !art.missingArt) {
         paintUiSkin(context, art.skin.button, `outline.${size === 'sm' && options.label ? 'md' : size}.${shape}.${state}.${focused ? 'white' : 'gold'}`, r);

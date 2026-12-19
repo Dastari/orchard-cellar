@@ -1,3 +1,6 @@
+import { createCanvas } from '@napi-rs/canvas';
+import { uiTestArt } from '../lab/testing/art.js';
+import * as pixelUi from '../../pixel-ui.js';
 import { describe, expect, it, vi } from 'vitest';
 import { contentFieldErrors, type ContentFieldSchemaGraph } from '@orchard/sim';
 import { UiRoot } from '../runtime/root.js';
@@ -27,6 +30,45 @@ function setup() {
   const onApply = vi.fn(); const node = uiSchemaForm({ id: 'form', graph, schema: 'root', state, onApply }); return { state, node, onApply };
 }
 describe('schema form editing', () => {
+  it('wraps action names in narrow inspectors and restores the single-line button on resize', async () => {
+    const state = new UiSchemaFormState({});
+    const graph: ContentFieldSchemaGraph = { roots: {}, nodes: {
+      root: { type: 'object', fields: { animation: { schema: 'string', optional: true } } },
+      string: { type: 'string' },
+    } };
+    const form = uiSchemaForm({ id: 'icon', graph, schema: 'root', state, onApply: vi.fn() });
+    const root = new UiRoot({ art: await uiTestArt(), scale: 2 });
+    const draw = vi.spyOn(pixelUi, 'drawPixelText');
+    try {
+      root.mount(form);
+      const add = all(form).find(node => node.id === 'icon:animation:add')!;
+      const apply = all(form).find(node => node.id === 'icon:apply')!;
+      // The 320px Studio shell leaves 168 CSS pixels for the inspector form.
+      for (const width of [168, 480, 168]) {
+        root.resize(width, 400); root.arrange();
+        const canvas = createCanvas(width, 400);
+        draw.mockClear();
+        root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D);
+        const labels = draw.mock.calls.map(call => call[2]).filter(Boolean);
+        expect(labels).toEqual(width === 168
+          ? ['Add', 'Animation', 'Apply', 'changes']
+          : ['Add Animation', 'Apply changes']);
+        expect(add.label).toBe('Add Animation');
+        for (const button of [add, apply]) {
+          expect(button.clip).toEqual(button.rect);
+          expect(button.rect.height).toBe(width === 168 ? 34 : 24);
+        }
+      }
+      const point = { x: add.rect.x + add.rect.width / 2, y: add.rect.y + add.rect.height - 7 };
+      for (const type of ['down', 'up'] as const) root.pointer({ type, point, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 });
+      root.arrange();
+      expect(state.get(['animation'])).toBe('');
+      const remove = all(form).find(node => node.id === 'icon:animation:remove')!;
+      root.focus.set(remove);
+      root.key({ key: 'Enter' });
+      expect(state.get(['animation'])).toBeUndefined();
+    } finally { draw.mockRestore(); root.dispose(); }
+  });
   it('adds, reorders and removes array entries without losing unfinished numeric edits', () => {
     const { state, node, onApply } = setup();
     (all(node).find(entry => entry.id === 'form:amounts.0')!.props['editor'] as CanvasTextEditor).setValue('9');
