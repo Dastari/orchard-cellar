@@ -217,16 +217,20 @@ function keyOrderRestorer(orders: WorldChunkDocumentKeyOrders): { readonly apply
   // Tens of thousands of cells share a small collection of field sets. Index
   // each path once per manifest, retaining ambiguous sets as an error.
   const uniqueOrders = new Map<string, Map<string, readonly string[] | null>>();
+  // Records often arrive in long runs with the same encoded fields. Only
+  // reuse a lookup after comparing all keys, and never skip a per-row choice.
+  const previous = new Map<string, { keys: readonly string[]; order: readonly string[] }>();
   const orderFor = (path: string, keys: readonly string[]): readonly string[] => {
     const variants = orders.keyOrders[path] ?? [];
     const choices = orders.keyOrderChoices[path];
-    const set = keySet(keys);
     if (choices !== undefined) {
       const instance = used.get(path) ?? 0;
       used.set(path, instance + 1);
       const order = variants[choices[instance] ?? -1];
-      if (order !== undefined && keySet(order) === set) return order;
+      if (order !== undefined && keySet(order) === keySet(keys)) return order;
     } else {
+      const last = previous.get(path);
+      if (last && last.keys.length === keys.length && keys.every((key, i) => last.keys[i] === key)) return last.order;
       let index = uniqueOrders.get(path);
       if (!index) {
         index = new Map();
@@ -236,8 +240,11 @@ function keyOrderRestorer(orders: WorldChunkDocumentKeyOrders): { readonly apply
         }
         uniqueOrders.set(path, index);
       }
-      const order = index.get(set);
-      if (order) return order;
+      const order = index.get(keySet(keys));
+      if (order) {
+        previous.set(path, { keys, order });
+        return order;
+      }
     }
     throw new Error(`chunk_document_key_order_missing: ${path}`);
   };
@@ -249,7 +256,10 @@ function keyOrderRestorer(orders: WorldChunkDocumentKeyOrders): { readonly apply
     // The cells map itself is ordered like normalizeMapDocumentV3 (localeCompare of `x,y`).
     const order = path === 'cells' ? [...keys].sort((left, right) => left.localeCompare(right)) : orderFor(path, keys);
     const result: Record<string, ChunkJson> = {};
-    for (const key of order) result[key] = visit(value[key]!, childClass(path, key));
+    for (const key of order) {
+      const field = value[key]!;
+      result[key] = field !== null && typeof field === 'object' ? visit(field, childClass(path, key)) : field;
+    }
     return result;
   };
   return {
@@ -300,7 +310,9 @@ export function rebuildWorldChunkDocument(manifest: WorldChunkManifest, readBlob
     worldChunkBaseBiomes(chunk, biomePalette.length); // bounds the recorded biomes by the palette
     const tile = (local: number): string => `${chunk.cx * WORLD_CHUNK_SIZE + local % WORLD_CHUNK_SIZE},${chunk.cy * WORLD_CHUNK_SIZE + Math.floor(local / WORLD_CHUNK_SIZE)}`;
     const { palette, cells: flat } = chunk.documentCells;
-    for (let index = 0; index < flat.length; index += 2) cells[tile(flat[index]!)] = { ...palette[flat[index + 1]!]! };
+    // Part overrides replace the entry below. The order restorer allocates
+    // an independent deep copy per cell, even for shared palette entries.
+    for (let index = 0; index < flat.length; index += 2) cells[tile(flat[index]!)] = palette[flat[index + 1]!]!;
     for (const [local, parts] of Object.entries(chunk.cellParts ?? {})) {
       const key = tile(Number(local));
       cells[key] = { ...(cells[key] ?? {}), parts };

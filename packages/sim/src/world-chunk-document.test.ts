@@ -106,6 +106,26 @@ function publish(document: MapDocumentV3, extension = true): Published {
 }
 
 describe('world chunk document round trip (static-world S7a)', () => {
+  it('restores independent cells from one palette entry even with a per-tile part', () => {
+    const source = liveDocument();
+    const repeated = source.cells['5,1']!;
+    const live = { ...source, cells: {
+      ...source.cells,
+      '8,1': repeated,
+      '9,1': { ...repeated, parts: source.cells['7,1']!.parts! },
+    } };
+    const { manifest, blobs } = publish(live);
+    const rebuilt = rebuildWorldChunkDocument(manifest, hash => blobs.get(hash));
+    expect(serializeMapDocumentV3(rebuilt)).toBe(serializeMapDocumentV3(live));
+    const a = rebuilt.cells['5,1']!;
+    const b = rebuilt.cells['8,1']!;
+    expect(b).toEqual(a);
+    expect(b).not.toBe(a);
+    expect(b.terrainOverride).not.toBe(a.terrainOverride);
+    expect(b.parts).toBeUndefined();
+    expect(rebuilt.cells['9,1']!.parts).toEqual(source.cells['7,1']!.parts);
+  });
+
   it('rebuilds the live document, key order included, from the chunks and manifest alone', () => {
     const live = liveDocument();
     const { manifest, blobs } = publish(live);
