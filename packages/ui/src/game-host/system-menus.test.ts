@@ -129,3 +129,23 @@ it('writes real scale, presentation and backend preferences and projects their c
     expect(dispatchEvent).toHaveBeenCalledTimes(3);
   } finally { vi.stubGlobal('localStorage', undefined); vi.stubGlobal('window', undefined); }
 });
+
+it.each([[320, 568], [568, 320], [390, 844], [844, 390]])(
+  'opens Skills and Quests directly with a finger at %ix%i and keeps desktop unchanged', (width, height) => {
+    const f = fixture({ width, height, touchControls: true });
+    for (const action of ['skills', 'quests'] as const) {
+      f.ui.openWindow = 'system';
+      const id = 'game-menu.' + action;
+      const control = element(f.root, id);
+      expect(control.clip.height).toBe(36);
+      const input = { pointerId: 2, pointerType: 'touch', isPrimary: true, button: 0, point: point(f.root, id) };
+      f.runtime.pointer({ ...input, type: 'down' });
+      expect(f.ui.openWindow).toBe('system');
+      f.runtime.pointer({ ...input, type: 'up' });
+      expect(f.ui.openWindow).toBe(action);
+    }
+    f.update({ touchControls: false });
+    f.ui.openWindow = 'system';
+    f.root.arrange();
+    expect(f.root.entries().some(e => ['game-menu.skills', 'game-menu.quests'].includes(e.element.id))).toBe(false);
+  });

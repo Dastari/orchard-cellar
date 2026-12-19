@@ -1370,6 +1370,8 @@ export class OverworldUi {
       action: action => {
         switch (action) {
           case 'resume': this.openWindow = null; break;
+          case 'skills': this.handleKeyDown('KeyK', false); break;
+          case 'quests': this.openWindow = 'quests'; break;
           case 'settings': case 'help': case 'developer': case 'outdoor-rewards': case 'character': this.openWindow = action; break;
           case 'fullscreen': if (this.model.fullscreenAvailable !== false) this.callbacks.toggleFullscreen(); break;
           case 'check-update': if (this.model.pwaUpdateStatus !== 'checking' && this.model.pwaUpdateStatus !== 'updating') this.callbacks.checkForClientUpdate(); break;

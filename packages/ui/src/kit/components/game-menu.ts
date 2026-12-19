@@ -10,9 +10,10 @@ function menuUpdateLabel(status: PwaUpdateStatus): string {
   return ({ available: 'Update now', checking: 'Checking', updating: 'Updating', current: 'Check for update', error: 'Retry update', unsupported: 'Update unavailable' } as const)[status] ?? pwaUpdateLabel(status);
 }
 
-export type UiGameMenuAction = 'resume' | 'character' | 'settings' | 'help' | 'developer' | 'fullscreen'
+export type UiGameMenuAction = 'resume' | 'skills' | 'quests' | 'character' | 'settings' | 'help' | 'developer' | 'fullscreen'
   | 'check-update' | 'apply-update' | 'exit-delve' | 'sign-out' | 'quit' | 'outdoor-rewards';
 export interface UiGameMenuModel {
+  readonly touchControls?: boolean;
   readonly outdoorRewardCount?: number;
   readonly canAdministerWorld?: boolean;
   readonly fullscreen?: boolean;
@@ -35,6 +36,8 @@ export function uiGameMenu(options: UiGameMenuOptions): UiGameMenuElement {
   const definitions: readonly { id: string; label: () => string; tone: () => UiMenuTone;
     action: () => UiGameMenuAction; visible?: () => boolean; disabled?: () => boolean }[] = [
     { id: 'resume', label: () => 'Resume', tone: () => 'success', action: () => 'resume' },
+    { id: 'skills', label: () => 'Skills', tone: () => 'primary', action: () => 'skills', visible: () => model.touchControls === true },
+    { id: 'quests', label: () => 'Quests', tone: () => 'primary', action: () => 'quests', visible: () => model.touchControls === true },
     { id: 'settings', label: () => 'Settings', tone: () => 'primary', action: () => 'settings' },
     { id: 'help', label: () => 'Help', tone: () => 'primary', action: () => 'help' },
     { id: 'developer', label: () => 'Developer', tone: () => 'primary', action: () => 'developer', visible: () => model.canAdministerWorld === true },
@@ -57,7 +60,7 @@ export function uiGameMenu(options: UiGameMenuOptions): UiGameMenuElement {
   const updateGameMenu = (next: UiGameMenuModel) => {
     model = next;
     definitions.forEach((definition, index) => {
-      buttons[index]!.setStyle({ visible: definition.visible?.() ?? true });
+      buttons[index]!.setStyle({ visible: definition.visible?.() ?? true, height: uiFixed(model.touchControls ? 36 : 20) });
       buttons[index]!.setProps({ label: definition.label(), tone: definition.tone() }).setDisabled(definition.disabled?.() ?? false);
     });
   };

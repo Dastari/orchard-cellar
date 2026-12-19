@@ -72,9 +72,10 @@ export function uiChoiceButton(options: { readonly id?: string; readonly index?:
       const r = element.rect, state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle', drop = hooks.pressed() ? 1 : 0;
       paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted' : tone}.md.chamfered.${state}`, r);
       const ink = tone === 'primary' ? INK : '#fff6e0';
+      const labelY = r.y + Math.floor((r.height - 8) / 2) + drop;
       let x = r.x + 8;
-      if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, r.y + 6 + drop, { color: tone === 'primary' ? MUTED : ink }); x += 16; }
-      drawPixelText(context, art.pixel, fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, r.x + r.width - x - (options.trailingSpace ?? 8), 1, art.pixel.font), x, r.y + 6 + drop, { color: ink });
+      if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, labelY, { color: tone === 'primary' ? MUTED : ink }); x += 16; }
+      drawPixelText(context, art.pixel, fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, r.x + r.width - x - (options.trailingSpace ?? 8), 1, art.pixel.font), x, labelY, { color: ink });
       if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
     } });
   return node;
