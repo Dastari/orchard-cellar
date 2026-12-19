@@ -40,6 +40,9 @@ export interface Circumstances {
   events?: Partial<Needs>;
   raining?: boolean;
   hot?: boolean;
+  cold?: boolean;
+  /** Omit for legacy callers. True only while physically under cover. */
+  sheltered?: boolean;
 }
 
 const bound = (value: number, max: number) => Math.max(0, Math.min(max, value));
@@ -60,13 +63,24 @@ export function settleNeeds(
     rates.satiety += 10;
     rates.enjoyment += 10;
   }
-  if (context.hot) rates.hydration += 30;
-  if (context.raining) rates.warmth += 80;
+  if (context.sheltered) {
+    rates.warmth = -150;
+  } else {
+    if (context.hot) rates.hydration += 30;
+    if (context.raining) rates.warmth += 80;
+    if (context.cold) rates.warmth += 100;
+  }
   for (const key of needs) {
-    const rate = sleeping ? (key === 'energy' ? 125 : 0) : -rates[key];
+    const rate =
+      sleeping && !(key === 'warmth' && context.sheltered !== undefined)
+        ? key === 'energy'
+          ? 125
+          : 0
+        : -rates[key];
     const numerator = remainder[key] + rate;
     const change = Math.trunc(numerator / hourTicks);
-    const value = levels[key] + change + (context.events?.[key] ?? 0) + (recovery[key] ?? 0);
+    const earned = key === 'warmth' && context.sheltered === false ? 0 : (recovery[key] ?? 0);
+    const value = levels[key] + change + (context.events?.[key] ?? 0) + earned;
     levels[key] = bound(value, 1000);
     remainder[key] =
       (value <= 0 && numerator < 0) || (value >= 1000 && numerator > 0) ? 0 : numerator % hourTicks;
