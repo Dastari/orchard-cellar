@@ -20,7 +20,14 @@ type Employer = {
   funded: boolean;
   credits: Credit[];
 };
-export type ResidentPayroll = { lastSlot: number; employers: Employer[] };
+export type ResidentPayroll = {
+  lastSlot: number;
+  employers: Employer[];
+  // Absent on opening-warrant saves. Establish a baseline without treating
+  // the existing till as sales or issuing a second opening grant.
+  capital?: Record<'inn' | 'merchant' | 'farm', number>;
+  nextPost?: number;
+};
 // Transient server observation only. No bigint or runtime context in the save.
 export type ShiftSample = { calendar: bigint; workers: Map<string, bigint> };
 
@@ -79,6 +86,57 @@ function open(s: InnState, roles: string[]): ResidentPayroll {
   return { lastSlot: -1, employers };
 }
 
+// Close the previous trading period once, before the new day's attendance.
+// Meals, tea, care and wholesale transactions credit these tills. Measure
+// raw balances so releasing a delivery hold or expiring a bid earns nothing.
+// Carry undistributed surplus forward in the till, exposed to operating costs.
+function renew(s: InnState, payroll: ResidentPayroll) {
+  const e = s.economy!;
+  const businesses = [
+    ['inn', s.fish, 12 + 8], // kitchen shift and a four-cup kettle
+    ['farm', s.farm.ledger, 12], // next production shift
+    ['merchant', e.merchant, 8], // replacement fruit
+  ] as const;
+  const capital = (payroll.capital ??= {
+    inn: s.fish.accounts[0]!.bronze,
+    farm: s.farm.ledger.accounts.find((a) => a.id === 'farm')!.bronze,
+    merchant: e.merchant.accounts[0]!.bronze,
+  });
+  const tills = businesses.map(([id, ledger, reserve]) => {
+    const account = ledger.accounts.find((a) => a.id === id)!;
+    capital[id] = Math.min(capital[id], account.bronze);
+    const purchases = e.orders.reduce((n, o) => n + (o.business === id ? o.budgetBronze : 0), 0);
+    const free = spendable(ledger, id) - purchases - reserve;
+    return {
+      account,
+      available: Math.max(0, Math.min(free, account.bronze - capital[id])),
+    };
+  });
+
+  // Pool only enough for complete shifts. A short day resumes at the first
+  // unfunded post, including across restarts. Unworked warrants stay put.
+  const posts = payroll.employers;
+  const start = payroll.nextPost ?? 0;
+  for (let offset = 0; offset < posts.length; offset++) {
+    const index = (start + offset) % posts.length;
+    const post = posts[index]!;
+    let need = wage - post.bronze;
+    if (need <= 0) continue;
+    if (tills.reduce((sum, t) => sum + t.available, 0) < need) {
+      payroll.nextPost = index;
+      break;
+    }
+    for (const till of tills) {
+      const amount = Math.min(need, till.available);
+      if (!amount) continue;
+      transfer(till.account, post, amount);
+      till.available -= amount;
+      need -= amount;
+    }
+    payroll.nextPost = (index + 1) % posts.length;
+  }
+}
+
 // Called on advanceEconomy's private copy before review. One observation per
 // calendar second even when staffing changes trigger additional polls. Missing
 // slots never earn credit. Keep fractional progress with the actual worker.
@@ -97,6 +155,7 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
     roster.posts.map((p) => p.role),
   ));
   if (Math.floor(slot / slotsPerDay) > Math.floor(payroll.lastSlot / slotsPerDay)) {
+    renew(s, payroll);
     for (const employer of payroll.employers) {
       employer.credits = [];
       employer.funded = employer.bronze >= wage;
