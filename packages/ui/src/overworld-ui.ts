@@ -1593,7 +1593,7 @@ export class OverworldUi {
     const recipeId = this.currentRecipeId();
     const pattern = this.selectedCraftingRecipeId === null ? null
       : craftingRecipeStacks(this.selectedCraftingRecipeId, this.model.knownRecipeIds ?? [], registry);
-    this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition,
+    this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition, touchControls: this.model.touchControls,
       aliases: { backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting',
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
       registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, progress: this.model.activeFrameProgress,

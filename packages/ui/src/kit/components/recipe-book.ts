@@ -28,6 +28,7 @@ export interface UiRecipeBookOptions {
   readonly artwork?: UiSlotOptions['artwork']; readonly query?: string;
   readonly onSelect: (id: string) => void; readonly onPlace: (id: string) => void;
   readonly onQuery?: (query: string) => void; readonly onClose?: () => void;
+  readonly compactHeight?: number;
   readonly layout?: UiStyle;
 }
 const INK = '#3f2832', MUTED = '#9e5f45', GOOD = '#265c42', BAD = '#9e2835';
@@ -143,7 +144,12 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
   const close = options.onClose ? uiBookTabClose({ label: 'Close recipe book', onPress: options.onClose }) : null;
   close?.setStyle({ position: 'absolute', inset: { right: 24, top: 0 } });
   // Two 128px leaves either side of a 24px spine, inside the book's 16px margins.
-  const book = uiFrame({ id: options.id, style: 'book', padding: 16, layout: { direction: 'row', gap: 24, width: uiFixed(312), height: uiFixed(196), ...options.layout }, children: [left, right] });
+  // On narrow phones use one scrolling parchment so neither page hangs off the right edge.
+  const book = options.compactHeight !== undefined
+    ? uiFrame({ id: options.id, style: 'parchment', padding: 16,
+      layout: { direction: 'column', overflow: 'scroll-y', gap: 8, width: uiFixed(180), height: uiFixed(options.compactHeight) },
+      children: [left, right] })
+    : uiFrame({ id: options.id, style: 'book', padding: 16, layout: { direction: 'row', gap: 24, width: uiFixed(312), height: uiFixed(196), ...options.layout }, children: [left, right] });
   book.setProps({ label: 'Recipe book' });
   // The tab rises 16px above the cover; its foot tucks behind the book's top edge.
   // Chrome offsets resolve against the content box, so the cover sits in a padded column and the tab stays unclipped.

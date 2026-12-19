@@ -177,11 +177,12 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
   // What you carry is the shared player inventory pane (owner 2026-09-28, BUG-067) and the window's hotbar row: the
   // same layout, capacity, filter, empty cells and slots as every other window. Offering is this window's own action.
   const backpackFilter = new UiInventoryFilter();
+  let offerOne = false;
   const offerFrom = (container: TradeCarriedContainer, index: number, secondary: boolean) => {
     if (!live) return;
     const row = carriedRow(container, index), free = Array.from({ length: 6 }, (_, i) => i).find(i => !offer(model.identityHex, i));
     if (!row || row.itemKind === 'empty' || row.quantity <= 0 || !tradeItemIsOfferable(model.contentRegistry, row.itemKind) || free === undefined) return;
-    options.callbacks.offerItem(model.session.id, { container, index }, free, secondary ? 1 : row.quantity);
+    options.callbacks.offerItem(model.session.id, { container, index }, free, secondary || offerOne ? 1 : row.quantity);
   };
   const refreshInventory = () => {
     if (!carriedHost) return;
@@ -274,6 +275,11 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
         const otherGrid = wrapSlots(uiInventoryGrid({ id: 'trade.other', container: 'trade-other', count: 6, columns: 3, gap: 2, fixedColumns: true, layout: { width: 'fit' },
           artwork, iconAnimation, stack: index => offer(otherHex(), index) ?? null,
         }), otherHex, false);
+        offerOne = false;
+        const quantity = button({ id: 'trade.quantity', label: 'Offer stack', size: 'sm', onPress: () => {
+          offerOne = !offerOne;
+          quantity.setProps({ label: offerOne ? 'Offer one' : 'Offer stack', tone: offerOne ? 'success' : 'neutral' });
+        } });
         carriedHost = uiFlex({ shrink: 0 }); inventoryStructure = '';
         accept = button({ id: 'trade.accept', label: 'Accept', ariaLabel: 'Accept trade', tone: 'success', onPress: () => {
           if (live) options.callbacks.setAccepted(model.session.id, !ownAccepted(), model.session.revision);
@@ -293,7 +299,8 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
               button({ id: 'trade.cancel', label: 'Cancel', tone: 'danger', onPress: cancel }), accept,
             ]),
           ]),
-          uiTooltip('Click an item to offer it; right-click offers one.', carriedHost, { shrink: 0 }),
+          uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [quantity,
+            uiTooltip('Tap an item to offer it. Right-click always offers one.', carriedHost, { shrink: 0 })]),
         ]);
         content.append(panes);
       }
