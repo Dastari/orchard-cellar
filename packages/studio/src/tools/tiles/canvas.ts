@@ -22,6 +22,7 @@ interface TilesCanvasState {
   selectedFixture: string | null;
   mutationSequence: number;
   tab: string;
+  confirmDiscard: boolean;
   art: StudioAssetPreview;
 }
 
@@ -62,7 +63,7 @@ function createState(context: StudioCanvasToolContext): TilesCanvasState {
       maxLength: Math.max(MAX_CONTENT_DEFINITION_BYTES * 4, ...tilesets.map(definition => JSON.stringify(definition, null, 2).length)),
       multiline: true,
     }),
-    selectedAudition: null, selectedFixture: null, mutationSequence: 0, tab: 'fixtures', art:new StudioAssetPreview(context.invalidate) };
+    selectedAudition: null, selectedFixture: null, mutationSequence: 0, tab: 'fixtures', confirmDiscard:false, art:new StudioAssetPreview(context.invalidate) };
 }
 
 export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCanvasToolSurface {
@@ -89,16 +90,30 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
   const report=(title:string,error:unknown)=>{context.controller.notifications.push('error',title,error instanceof Error?error.message:String(error));context.invalidate();};
   const button=(id:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>ui.button({id:`tiles-${id}`,label,disabled,tone,layout:{width:'grow'},onPress:()=>{try{onPress();}catch(error){report(label,error);}}});
   const choose=(offset:number)=>{
-    if (state.tilesets.length === 0) return;
+    if (state.tilesets.length === 0 || pending || snapshot.dirty) return;
     const index=state.tilesets.findIndex(({id})=>id===state.model.snapshot().definition.id),next=state.tilesets[(index+offset+state.tilesets.length)%state.tilesets.length]!;
-    state.model=modelFor(context,next,state.definitions);state.syncedJson=JSON.stringify(next,null,2);state.json.setValue(state.syncedJson);state.selectedAudition=null;context.invalidate();
+    state.model=modelFor(context,next,state.definitions);state.syncedJson=JSON.stringify(next,null,2);state.json.setValue(state.syncedJson);state.selectedAudition=null;state.selectedFixture=null;context.invalidate();
   };
   const readOnly=snapshot.access==='read_only';
+  const locked = readOnly || pending;
   const controls=ui.flex({width:'grow',gap:8},[
-    ui.text('Tile family'),
-    ui.select({id:'tiles-family',label:'Tile family',value:snapshot.definition.id,
+    ui.select({id:'tiles-family',label:'Tile family',disabled:pending || snapshot.dirty,value:snapshot.definition.id,
       options:state.tilesets.map(entry=>({value:entry.id,label:entry.familyId.replaceAll('_',' ').replace(/^./u,char=>char.toUpperCase())})),
       onChange:value=>choose(state.tilesets.findIndex(entry=>entry.id===value)-state.tilesets.findIndex(entry=>entry.id===snapshot.definition.id))}),
+    ...(pending ? [button('review','Review JSON',()=>{state.tab='json';context.invalidate();})] : []),
+    ...(pending || snapshot.dirty ? [
+      button('discard',state.confirmDiscard?'Confirm discard':'Discard edits',()=>{
+        if (!state.confirmDiscard) { state.confirmDiscard=true; context.invalidate(); return; }
+        const source = state.tilesets.find(entry=>entry.id===snapshot.definition.id);
+        if (!source) throw new Error('Original family unavailable');
+        state.model=modelFor(context,source,state.definitions);
+        state.syncedJson=JSON.stringify(source,null,2);
+        state.json.setValue(state.syncedJson);
+        state.confirmDiscard=false;
+        context.invalidate();
+      },false,'danger'),
+      ...(state.confirmDiscard?[button('keep','Keep edits',()=>{state.confirmDiscard=false;context.invalidate();})]:[]),
+    ] : []),
     ...(snapshot.conflict ? [
       ui.text(`Conflict · live revision ${snapshot.headRevision}`),
       button('rebase','Rebase',()=>{state.model.rebase();context.invalidate();},readOnly),
@@ -107,25 +122,25 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
       state.mutationSequence++;void state.model.publish(`tiles.canvas.${state.mutationSequence}`,'Tileset edit')
         .then(()=>context.controller.notifications.publishSubmitted('Tileset', snapshot.definition.id))
         .catch((error:unknown)=>report('Tileset publish failed',error)).finally(context.invalidate);
-    },!snapshot.canPublish,'success'),
+    },pending || !snapshot.canPublish,'success'),
     ui.tooltip(`${snapshot.validation.errors.length} errors · ${snapshot.validation.warnings.length} warnings`,
       ui.text(snapshot.validation.errors.length ? `${snapshot.validation.errors.length} errors` : snapshot.validation.warnings.length ? `${snapshot.validation.warnings.length} warnings` : 'Ready',{id:'tiles-validation'})),
   ]);
   const audition=ui.list({id:'tiles-auditions',label:'Frame auditions',items:snapshot.auditions,key:entry=>entry.key,rowHeight:uiFixed(48),layout:{width:'grow',height:'grow'},
     render:entry=>ui.flex({direction:'row',width:'grow',height:'grow',gap:8},[
       ui.flex({width:uiFixed(48),height:'grow',shrink:0},[state.art.image(entry.assetId,entry.frames[0]??0)]),
-      button(`audition-${entry.key}`,entry.key.replaceAll('_',' '),()=>{state.selectedAudition=entry.key;context.invalidate();},false,state.selectedAudition===entry.key?'success':'primary'),
+      button(`audition-${entry.key}`,entry.key.replaceAll('_',' '),()=>{state.selectedFixture=null;state.selectedAudition=entry.key;context.invalidate();},false,state.selectedAudition===entry.key?'success':'primary'),
     ]),
   });
-  const fixtureColumns=Math.max(1,Math.min(4,Math.floor((context.workspaceBounds?.width??context.bounds.width)/2/160)));
+  const fixtureColumns=Math.max(1,Math.min(4,Math.floor((context.workspaceBounds?.width??context.bounds.width)/480)));
   const fixtures=ui.scrollArea({id:'tiles-fixtures',width:'grow',height:'grow',padding:8},[
-    ui.grid({columns:fixtureColumns,gap:8,rowHeight:uiFixed(104),width:'grow'},snapshot.fixtures.map(fixture=>{
+    ui.grid({columns:fixtureColumns,gap:8,rowHeight:uiFixed(84),width:'grow'},snapshot.fixtures.map(fixture=>{
       const card=button(`fixture-${fixture.id}`,fixture.id.replaceAll('_',' '),()=>{state.selectedFixture=fixture.id;state.selectedAudition=null;context.invalidate();},false,state.selectedFixture===fixture.id?'success':'neutral');
       card.setStyle({width:'grow',height:'grow'});
       const label=card.label;card.setProps({label:''});card.label=label;
       card.replaceChildren([ui.flex({width:'grow',height:'grow',gap:4},[
         ui.stack({width:'grow',height:'grow'},fixture.layers.filter(layer=>layer.assetId).map(layer=>state.art.image(layer.assetId!,layer.frame??0,2))),
-        ui.text(fixture.id.replaceAll('_',' '),{wrap:false,align:'center',layout:{width:'grow',shrink:0}}),
+        ui.text(fixture.id.replaceAll('_',' '),{wrap:true,align:'center',layout:{width:'grow',shrink:0}}),
       ])]);
       return ui.tooltip(`${fixture.id.replaceAll('_',' ')} · ${fixture.layers.length} layers · ${fixture.tileX}, ${fixture.tileY}`,card,{width:'grow',height:'grow'});
     })),
@@ -144,15 +159,35 @@ export function buildTilesCanvasTool(context: StudioCanvasToolContext): StudioCa
   ]);
   const selected=snapshot.auditions.find(entry=>entry.key===state.selectedAudition);
   const fixture=snapshot.fixtures.find(entry=>entry.id===state.selectedFixture);
-  const inspector=ui.flex({width:'grow',gap:8},[
+  const role=snapshot.definition.roleFrames.find(entry=>entry.group===selected?.group && entry.role===selected.role);
+  // Keep the original bank available even after its last assignment changes.
+  const frames = role ? [...new Set([
+    ...snapshot.auditions.filter(entry=>entry.assetId===role.assetId).flatMap(entry=>entry.frames),
+    ...state.tilesets.flatMap(family=>family.roleFrames.filter(entry=>entry.assetId===role.assetId).map(entry=>entry.frame)),
+  ])].sort((a,b)=>a-b) : [];
+  const inspector=ui.flex({width:'grow',height:'fit',shrink:0,gap:6},[
     ui.text('Projection'),
-    ui.select({id:'tiles-projection',label:'Projection',value:snapshot.definition.projectionStyle,options:['raised','interior'].map(value=>({value,label:value.replace(/^./u,char=>char.toUpperCase())})),onChange:value=>{if(!readOnly){state.model.setProjection(value as 'raised'|'interior',snapshot.definition.baseDatum,snapshot.definition.faceClearanceRows);context.invalidate();}}}),
+    ui.select({id:'tiles-projection',label:'Projection',layout:{shrink:0},disabled:locked,value:snapshot.definition.projectionStyle,options:['raised','interior'].map(value=>({value,label:value.replace(/^./u,char=>char.toUpperCase())})),onChange:value=>{if(!locked){state.model.setProjection(value as 'raised'|'interior',snapshot.definition.baseDatum,snapshot.definition.faceClearanceRows);context.invalidate();}}}),
     ui.text(`Datum ${snapshot.definition.baseDatum}`),
-    ui.flex({direction:'row',width:'grow',gap:4},[
-      button('datum-down','-',()=>{state.model.setProjection(snapshot.definition.projectionStyle,snapshot.definition.baseDatum-1,snapshot.definition.faceClearanceRows);context.invalidate();},readOnly),
-      button('datum-up','+',()=>{state.model.setProjection(snapshot.definition.projectionStyle,snapshot.definition.baseDatum+1,snapshot.definition.faceClearanceRows);context.invalidate();},readOnly),
+    ui.flex({direction:'row',width:'grow',gap:4,shrink:0},[
+      button('datum-down','-',()=>{state.model.setProjection(snapshot.definition.projectionStyle,snapshot.definition.baseDatum-1,snapshot.definition.faceClearanceRows);context.invalidate();},locked),
+      button('datum-up','+',()=>{state.model.setProjection(snapshot.definition.projectionStyle,snapshot.definition.baseDatum+1,snapshot.definition.faceClearanceRows);context.invalidate();},locked),
     ]),
-    ...(selected?[ui.text(selected.key.replaceAll('_',' ')),ui.flex({width:'grow',height:uiFixed(96)},[state.art.image(selected.assetId,selected.frames[0]??0,4)]),ui.tooltip(selected.assetId,ui.text(`${selected.frames.length} frames`))]:[]),
+    ...(selected ? [
+      ui.separator(), ui.text(selected.key.replaceAll('_',' '),{wrap:true}),
+      ...(role ? [ui.select({id:'tiles-role-frame',label:'Role frame',layout:{shrink:0},value:String(role.frame),disabled:locked,
+        options:frames.map(frame=>({value:String(frame),label:`Frame ${frame}`})),
+        onChange:value=>{
+          if (locked || Number(value)===role.frame) return;
+          try { state.model.setRoleFrame(role.group,role.role,role.assetId,Number(value)); context.invalidate(); }
+          catch(error) { report('Change role frame',error); }
+        },
+      })] : []),
+      ui.tooltip(selected.assetId,ui.grid({columns:Math.min(3,Math.max(1,selected.frames.length)),gap:4,
+        width:'grow',rowHeight:uiFixed(72)},selected.frames.map(frame=>ui.flex({width:'grow',height:'grow'},[
+          state.art.image(selected.assetId,frame,3), ...(role ? [] : [ui.text(String(frame),{align:'center'})]),
+        ]))),{width:'grow',height:uiFixed(76*Math.ceil(selected.frames.length/3)),shrink:0}),
+    ] : []),
     ...(fixture?[ui.separator(),ui.text(fixture.id.replaceAll('_',' ')),...fixture.layers.filter(layer=>layer.assetId).map(layer=>ui.tooltip(layer.assetId!,ui.flex({width:'grow',gap:4},[
       ui.text(layer.semanticRole,{wrap:true}),ui.flex({width:'grow',height:uiFixed(48)},[state.art.image(layer.assetId!,layer.frame??0,2)]),
     ])))]:[]),
