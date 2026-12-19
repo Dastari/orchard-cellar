@@ -5,26 +5,42 @@ export interface HelpIllustration {
 export interface HelpTopic {
   readonly title: string;
   readonly entries: readonly string[];
+  readonly touchEntries?: readonly string[];
   readonly illustrations?: readonly HelpIllustration[];
 }
 
 /** Player instructions only. Patterns and ingredient lists belong in the recipe book. */
 export const HELP_TOPICS: readonly HelpTopic[] = [
-  { title: 'MOVEMENT', entries: [
+  { title: 'MOVEMENT', touchEntries: [
+    'Drag the thumb pad to move. Lift to stop.',
+    'Pinch the world with two fingers to zoom.',
+    'Tap a hotbar slot to select an item.',
+    'Tap the gear, then Settings to swap sides or raise the controls.',
+  ], entries: [
     'WASD or arrows: move in eight directions. On touch devices, drag the left thumb pad.',
     'Hold Shift while moving to sprint. Sprinting spends Vigour; pause to recover when you run low.',
     '1-0: select a hotbar slot; 0 is the tenth slot.',
     '- / + or the world mouse wheel: change world zoom. Shift - / + changes interface scale.',
     'Use Settings to adjust sound, display and touch controls. The menu offers full screen on supported browsers.',
   ] },
-  { title: 'ACTIONS', entries: [
+  { title: 'ACTIONS', touchEntries: [
+    'Tap E to talk, open a chest or use a nearby station. Check the action hint first.',
+    'Face your target and tap F to swing a tool or weapon.',
+    'Tap a player or NPC to select them. Tap empty ground to clear your selection.',
+  ], entries: [
     'E: use a nearby interaction, such as a chest, NPC, workbench, horse, doorway or pickup.',
     'F: swing an axe, sword, pickaxe or hoe toward where you face. Other selected items use their highlighted target.',
     'The touch E and F buttons perform the same actions. Read the nearby action hint when several interactions are available.',
     'Left-click a player or NPC to select them; click empty ground to clear the selection.',
     'Q: drop the selected hotbar item. Tools, food and placeables have different uses; their descriptions explain them.',
   ] },
-  { title: 'WINDOWS', entries: [
+  { title: 'WINDOWS', touchEntries: [
+    'On small screens, tap YOU and swipe up to find the purse.',
+    'Tap the purse for Inventory or the wrench for Crafting.',
+    'Tap your portrait for Character.',
+    'Tap the gear for Skills, Quests, Settings and Help.',
+    'Swipe up to read more. Tap the close button to go back.',
+  ], entries: [
     'I: inventory. C: crafting. P: Character. K: Skills. L: Quest Log. O: Expedition Rewards.',
     'Hold Tab to show online players; release it to close the list. The player-list button keeps the list open for interaction.',
     'Enter or / opens chat. N: toggle nameplates. Z: hide or restore the interface.',
@@ -32,27 +48,45 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Scroll a page with the wheel or its scrollbar. Page Up and Page Down move by a page; Home and End move to its ends.',
     'Stone-tinted players with a pulsing lightning nameplate are offline and cannot interact.',
   ] },
-  { title: 'CHAT AND COMMANDS', entries: [
+  { title: 'CHAT AND COMMANDS', touchEntries: [
+    'Tap the speech bubble to show or hide chat. Green means unread messages.',
+    'Type a message for general chat. Start with /say for nearby speech or /shout to reach farther.',
+    'Use /w followed by a name and message to whisper. Use /r to reply.',
+  ], entries: [
     'Plain messages go to general chat. /say makes a nearby speech bubble; /shout or /yell carries a bubble farther.',
     '/whisper, /tell or /w followed by a player name sends a private message. /reply or /r answers the last incoming whisper.',
     'Tab completes chat predictions; Up and Down choose between them. Tab used inside chat belongs to chat, not the player list.',
     'The speech-bubble button collapses chat and turns green for unread messages.',
     '/baltop shows the leading player balances privately in your chat.',
   ] },
-  { title: 'HELP BOOK', entries: [
+  { title: 'HELP BOOK', touchEntries: [
+    'Tap a chapter tab, then a topic on the left. Read on the right.',
+    'Swipe either page to scroll it. Close the book to return to the menu.',
+    'For recipes, tap the book in Crafting.',
+  ], entries: [
     'Choose a chapter tab, then a topic on the left page. The right page explains that topic and shows relevant tools or machines.',
     'Up and Down choose topics. Left and Right, or Q and E, turn to the previous or next topic. Scroll long pages to read the rest.',
     'Escape or the close button returns to the menu. This guide covers the activities available now.',
     'Recipe patterns live in the separate recipe book opened from crafting. This guide explains activities without listing recipes.',
   ] },
-  { title: 'INVENTORY', entries: [
+  { title: 'INVENTORY', touchEntries: [
+    'Tap the purse to open Inventory.',
+    'In Stack mode, tap a stack, then its new slot.',
+    'Split takes half a stack or puts down one item.',
+    'Move sends a stack to the other container.',
+    'On a boat, use Move to load or unload the Cargo hold.',
+  ], entries: [
     'Click a stack to hold it, then click a valid slot to place or swap it. Right-click takes half a stack or places one held item.',
     'A held stack stays on the cursor after mouse release. Left-drag over slots splits it evenly; right-drag places one in each.',
     'Shift-click moves a stack between the available containers. Double-click gathers matching items; double Shift-click moves matching stacks.',
     'Hover a slot and press 1-0 to swap it with that hotbar slot. Q drops one item; Control-Q drops the stack.',
     'Use the filter to find carried items and the sort button to tidy them. A backpack adds carried storage; equipment slots accept their matching item types.',
   ], illustrations: [{ itemKind: 'backpack', caption: 'A backpack expands your carried storage.' }, { itemKind: 'chest', caption: 'Placed chests hold goods separately from your pack.' }] },
-  { title: 'CRAFTING', entries: [
+  { title: 'CRAFTING', touchEntries: [
+    'Tap the wrench to craft or tap E by a workbench.',
+    'Tap the book and choose a pattern to fill an empty grid from your pack.',
+    'Tap the result to craft. Check below the grid for missing materials, skills or stations.',
+  ], entries: [
     'Press C to open the crafting grid, or use a placed workbench with E. The small book button opens your recipe guide.',
     'Choose a known pattern in the recipe book to fill an empty grid from carried materials. You can also arrange items yourself.',
     'A recipe book teaches and records patterns; carrying a book is not permission to craft. Ordinary patterns work even before they appear in your guide.',
@@ -109,7 +143,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings, furniture and stations need room and suitable ground.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
-  { title: 'FARMING', entries: [
+  { title: 'FARMING', touchEntries: [
+    'Select a hoe and tap grass to till a plot.',
+    'Plant seeds, then water the soil. Rain helps. Winter pauses most crops.',
+    'Harvest ripe crops to cook, preserve, sell or fill orders.',
+  ], entries: [
     'Select a hoe and target grass to till a plot. Right-click tilled soil to restore grass when the plot is clear.',
     'Plant suitable seeds on your prepared soil, then water it with the watering can. Read seed descriptions and shops for what you can grow.',
     'Watch your crops as they grow and harvest them when ready. Rain helps water plots; winter pauses ordinary crop growth.',
@@ -126,7 +164,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Use a pickaxe on a rock or ore vein. Ore veins take repeated work; harder deposits need a suitable mining tool.',
     'Mining yields stone, ore or fragments. The recipe guide shows available material patterns; furnaces process supported ore.',
     'Surface deposits become depleted and later return elsewhere, so explore for new places to mine.',
-    'In your homestead cellar, select a pickaxe and left-click an exposed wall to excavate it. Clear walls to expand your useful underground space.',
+    'In your homestead cellar, select a pickaxe and target an exposed wall to excavate it. Clear walls to expand your useful underground space.',
     'Successful mining develops your Farming track, which includes the mining profession.',
   ], illustrations: [{ itemKind: 'pickaxe', caption: 'Mine surface deposits and excavate your cellar.' }] },
   { title: 'FISHING', entries: [
@@ -147,14 +185,22 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Daylight changes through the seasons. Wind moves trees, grass and leaves; clouds and rain can make the world darker.',
     'Carry a light for dark places. Equip a lantern or torch in the Off Hand slot and press F to switch it on or off.',
   ], illustrations: [{ itemKind: 'torch', caption: 'Carry light for nights, interiors and cellars.' }] },
-  { title: 'HORSES AND TRAVEL', entries: [
+  { title: 'HORSES AND TRAVEL', touchEntries: [
+    'Tap E near a horse to ride. Tap SPACE to jump short freshwater gaps.',
+    'Dismount to use tools or enter buildings and caves.',
+    'Tap E at gates, doors and ferries. Check your destination before travelling.',
+  ], entries: [
     'Use a horse to ride; only one player can mount it at a time. Riding is faster than walking.',
     'Space: jump while mounted. Horses can cross short freshwater gaps but cannot jump unsafe landings, cliffs, waterfalls or ocean.',
     'Tools and dropping items are unavailable while mounted. Dismount before entering tents, interiors, caves or underground spaces.',
     'Use nearby doors, gates, portals and travel interactions with E. Read a ferry or doorway prompt before choosing a destination.',
     'Press E at a fence gate to open or close it. Keep paths and entrances clear when placing things.',
   ] },
-  { title: 'DIALOGUE AND TRADE', entries: [
+  { title: 'DIALOGUE AND TRADE', touchEntries: [
+    'Tap E near a villager, then tap a reply.',
+    'In shops, choose Buy or Sell, an item and a quantity. Check the price before confirming.',
+    'In a player trade, review both offers. Changes require both players to confirm again.',
+  ], entries: [
     'Press E near an NPC to talk. Read responses and choose with their buttons or the numbered conversation keys.',
     'In a shop, switch between Buy and Sell, choose an item and quantity, then confirm. Check the price and your available goods before committing.',
     'Shift-click quantity controls to change ten at once; Control-click jumps to the minimum or maximum.',
@@ -162,7 +208,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Nearby players can trade goods and coins through a trade window. Review both offers before confirming; changing an offer requires confirmation again.',
   ] },
   { title: 'QUESTS AND ORDERS', entries: [
-    'Talk to NPCs to find quests and useful requests. L opens your Quest Log with objectives, progress and rewards.',
+    'Talk to NPCs to find quests and useful requests. Open your Quest Log to see objectives, progress and rewards.',
     'Select a quest to inspect it, track it on screen or abandon it. Some quests become available after earlier tasks.',
     'Village orders are repeatable requests for useful farm and cellar goods. Deliver the requested goods to the appropriate merchant.',
     'Delivering a variety of goods reaches milestones that can teach special meal patterns. Read your progress and objectives to see what remains.',
@@ -175,19 +221,40 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Character shows your vitals, attributes and equipment. Gear and learned skills can affect your abilities; their descriptions explain their benefits.',
     'Losing all Health knocks you out. You keep your items, so recover and prepare before returning to danger.',
   ] },
-  { title: 'SKILLS AND EQUIPMENT', entries: [
-    'Doing activities and completing quests develops Farming, Explorer and Combat experience. Each track has its own levels and skill points.',
+  { title: 'SKILLS AND EQUIPMENT', touchEntries: [
+    'Tap the gear, then Skills. Choose Farming, Explorer, Combat or Magic.',
+    'Tap a skill in the tree or tap List to browse by name.',
+    'Swipe up in the details to check the cost and requirements. Tap Learn to spend points.',
+    'Tap your portrait to check gear and attributes.',
+  ], entries: [
+    'Farming, Explorer, Combat and Magic each have their own levels and skill points.',
     'K opens Skills. Choose a track and read a node\'s effects, prerequisites and cost before learning a rank.',
     'P opens Character for appearance, equipment, attributes, vitals and experience. Equip gear only in its matching slot.',
     'Skills and equipment can improve gathering, travel, combat and estate work. Read any preview labels rather than assuming an unavailable effect is active.',
     'Records and your quest progress show what you have achieved; progression comes from doing things rather than waiting.',
   ] },
-  { title: 'COMBAT AND EXPEDITIONS', entries: [
+  { title: 'COMBAT AND EXPEDITIONS', touchEntries: [
+    'Tap F to swing a melee weapon. With a bow and arrows, hold on your target and release to shoot.',
+    'Tap R to dodge. Hold the shield button to block.',
+    'Clearing a camp earns Combat experience. Make room in your pack for rewards.',
+  ], entries: [
     'Hostile creatures live in danger regions and expeditions. There is no player-versus-player combat; prepare tools, weapons and provisions before entering danger.',
     'Select a melee weapon and use F to swing where you face. Hold the left mouse button with a bow to draw, then release toward your target.',
     'Bows need arrows in carried storage. Keep enough ammunition and check weapon durability before setting out.',
     'Clearing an outdoor camp grants Combat experience and saves its material rewards until collected. Press O to collect them; make pack space and retry if needed.',
     'Read enemy movement and attack warnings, avoid getting surrounded and recover between fights.',
+  ] },
+  { title: 'MAGIC', entries: [
+    'Select Spark of Aether · Primer and choose Read primer to learn three spells.',
+    'Select an Ash Wand or Ash Staff to show your spells.',
+    'Choose Firebolt, then target an enemy. For Summon Rain, target dry crops.',
+    'Wisp Light needs no target. Choose Cancel to interrupt a charge.',
+    'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a focus. Practice has daily limits.',
+  ], touchEntries: [
+    'Select Spark of Aether · Primer on the hotbar. Tap Read primer.',
+    'Select an Ash Wand or Ash Staff. Tap Firebolt, then an enemy. Tap Summon Rain, then dry crops.',
+    'Tap Wisp Light for light or Cancel to stop charging.',
+    'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a focus. Practice has daily limits.',
   ] },
   { title: 'DELVES', entries: [
     'A Delve is a private run entered through its travel prompt. Confirm when you are ready, then clear rooms, choose a boon and pick the next door.',

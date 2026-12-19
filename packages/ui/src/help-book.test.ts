@@ -53,6 +53,40 @@ describe('production help book retained adapter', () => {
     expect(help).not.toContain('C / V');
   });
 
+  it('switches the open guide to touch instructions and back without changing topic', () => {
+    const { guide } = fixture(320, 568);
+    const resize = (touch: boolean) => guide.setBounds({ x: 0, y: 0, width: 320, height: 568 }, 320, 568, touch);
+    const body = () => {
+      const page = node(guide, 'game.help.page');
+      return guide.root.entries().filter(({ element }) => element.kind === 'text' && element.isDescendantOf(page))
+        .map(({ element }) => element.label).join(' ');
+    };
+    resize(true);
+    expect(body()).toContain('Pinch');
+    const directory = process.env['ORCHARD_QUEST_HELP_EVIDENCE'];
+    for (const { topic } of topics) {
+      expect(guide.topic).toBe(topic);
+      const text = body();
+      expect(text).not.toMatch(/WASD|Shift|mouse|click|keyboard|Page Down|Escape|Tab completes|[KLP] opens/i);
+      if (topic === 'inventory') expect(text).toMatch(/Stack.*Split.*Move.*Cargo hold/);
+      if (topic === 'skills-and-equipment') expect(text).toMatch(/Skills.*Magic.*List.*Learn/);
+      if (topic === 'magic') expect(text).toMatch(/Read primer.*Firebolt.*Summon Rain.*Wisp Light.*daily limits/);
+      if (directory && ['movement', 'inventory', 'skills-and-equipment', 'magic'].includes(topic)) {
+        mkdirSync(directory, { recursive: true });
+        const image = canvas(320, 568);
+        guide.draw(image.getContext('2d') as unknown as CanvasRenderingContext2D);
+        writeFileSync(`${directory}/touch-${topic}.png`, image.toBuffer('image/png'));
+      }
+      guide.root.key({ key: 'ArrowRight' });
+    }
+    guide.reset();
+    guide.root.key({ key: 'ArrowRight' });
+    expect(body()).toContain('Tap E');
+    resize(false);
+    expect(guide.topic).toBe('actions');
+    expect(body()).toContain('Left-click');
+  });
+
   it('places every unchanged topic in exactly one chapter of its own book', () => {
     const { guide } = fixture(); expect(guide.root.scale).toBe(1);
     expect(node(guide, 'game.help').label).toBe('ORCHARD GUIDE');
