@@ -205,21 +205,18 @@ export function spellBar(send: (spell: Command) => void) {
         for (const cmd of commands) {
           const button = document.createElement('button');
           const shortcut = document.createElement('span');
-          if (cmd === 'learn') {
-            shortcut.textContent = ' [Shift+1]';
-            button.append('Read primer', shortcut);
-          } else if (cmd === 'cancel') {
-            button.textContent = 'Cancel';
-          } else {
-            shortcut.textContent = actions.indexOf(cmd) + 1 + ' ';
-            button.append(shortcut, spells[cmd].name + ' · ' + spells[cmd].cost / 100);
+          const key = 'Shift+' + (cmd === 'learn' ? 1 : actions.indexOf(cmd) + 1);
+          const label = cmd === 'learn' ? 'Read primer' : cmd === 'cancel' ? 'Cancel' : spells[cmd].name;
+          shortcut.textContent = key;
+          button.append(label);
+          if (cmd !== 'learn' && cmd !== 'cancel') {
+            const cost = document.createElement('small');
+            cost.textContent = spells[cmd].cost / 100 + ' mana';
+            button.append(cost);
           }
-          button.title =
-            cmd === 'learn'
-              ? 'Learn all three spells'
-              : cmd === 'cancel'
-                ? 'Interrupt charge'
-                : 'Shift+' + (actions.indexOf(cmd) + 1) + ' · ' + spells[cmd].name;
+          button.append(shortcut);
+          button.setAttribute('aria-keyshortcuts', key);
+          button.title = cmd === 'learn' ? 'Learn all three spells' : cmd === 'cancel' ? 'Interrupt charge' : label;
           button.onclick = () => choose(cmd);
           button.dataset.spell = cmd;
           bar.append(button);

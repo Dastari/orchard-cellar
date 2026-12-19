@@ -169,6 +169,37 @@ try {
   };
   await tap("game.skills.close");
   await spell("learn");
+  const originalViewport = page.viewportSize();
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const keys = await page
+      .locator(".spell-bar button")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const rect = button.getBoundingClientRect();
+          const fits =
+            rect.width >= 44 &&
+            rect.height >= 44 &&
+            rect.left >= 0 &&
+            rect.right <= window.innerWidth &&
+            rect.top >= 0 &&
+            rect.bottom <= window.innerHeight &&
+            button.scrollWidth <= button.clientWidth;
+          return fits && button.getAttribute("aria-keyshortcuts");
+        }),
+      );
+    assert.deepEqual(
+      keys,
+      ["Shift+1", "Shift+2", "Shift+3", "Shift+4"],
+      "Spell controls at " + width,
+    );
+    if (width === 320) await capture("magic-spells-phone");
+  }
+  await page.setViewportSize(originalViewport);
   await capture("magic-spells");
   await spell("wisp");
   await page.waitForFunction(() => window.magic.state().xp === 100);

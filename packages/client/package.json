@@ -1,6 +1,6 @@
 {
   "name": "@orchard/client",
-  "version": "0.64.7",
+  "version": "0.64.8",
   "private": true,
   "type": "module",
   "scripts": {
