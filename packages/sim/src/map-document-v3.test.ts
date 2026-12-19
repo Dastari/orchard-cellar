@@ -515,6 +515,22 @@ describe('liveMapHeadSource (static world S7b)', () => {
     expect(JSON.stringify(document)).toBe(before);
   });
 
+  it('writes exactly the reference wire bytes for normalized mixed terrain and ordered parts', () => {
+    const cells = {
+      '9,1': { biome: 'plains', collision: 'inherit' },
+      '10,1': { biome: 'water', parts: [{ slot: 'path', exact: { frame: 5, flipX: true } }] },
+      '3,2': { feature: 'none', surface: 'stone', collisionReason: '', elevation: 1, ledge: true },
+    } as const;
+    for (const base of [fixture(), createLiveIslandMapDocument()]) {
+      const input = { ...base, cells };
+      const canonical = normalizeMapDocumentV3({ ...input, revision: 28 });
+      const head = liveMapHeadSource(input, 28);
+      expect(head.documentJson).toBe(JSON.stringify(normalizeMapDocumentV3(canonical)));
+      expect(head.contentHash).toBe(mapDocumentV3Hash(canonical));
+      expect(head.document.cells['10,1']?.parts).not.toBe(cells['10,1'].parts);
+    }
+  });
+
   it('is the head a publication commits: the canonical document at the new revision, its transport JSON and hash', () => {
     const document = migrateMapDocumentV2(createEmptyMapDocument({ id: 'head-source', title: 'Head source', width: 8, height: 8 }));
     const head = liveMapHeadSource(document, 7);

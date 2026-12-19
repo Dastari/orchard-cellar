@@ -543,9 +543,10 @@ export function liveMapHeadSource(document: MapDocumentV3, revision: number): {
   readonly document: MapDocumentV3; readonly documentJson: string; readonly contentHash: string;
 } {
   const canonical = normalizeMapDocumentV3({ ...document, revision });
-  // Both wire formats previously normalized canonical independently. Share
-  // that pass while preserving the exact compact and pretty-printed bytes.
-  const wire = normalizeMapDocumentV3(canonical);
+  // Both wire formats use the same normalized header and object lists. The
+  // first pass already owns the sorted, canonical cells. Reuse them without
+  // allocating and sorting another island's worth of terrain.
+  const wire = { ...normalizeMapDocumentV3({ ...canonical, cells: {} }), cells: canonical.cells };
   return { document: canonical, documentJson: JSON.stringify(wire), contentHash: hashMapText(`${JSON.stringify(wire, null, 2)}\n`) };
 }
 

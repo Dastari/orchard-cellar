@@ -214,21 +214,32 @@ export function normalizedMapDocumentSemanticHash(document: object): string {
 /** Restores the captured key order of every object (the inverse of worldChunkDocumentKeyOrders). */
 function keyOrderRestorer(orders: WorldChunkDocumentKeyOrders): { readonly apply: (root: JsonObject) => ChunkJson; readonly finish: () => void } {
   const used = new Map<string, number>();
+  // Tens of thousands of cells share a small collection of field sets. Index
+  // each path once per manifest, retaining ambiguous sets as an error.
+  const uniqueOrders = new Map<string, Map<string, readonly string[] | null>>();
   const orderFor = (path: string, keys: readonly string[]): readonly string[] => {
     const variants = orders.keyOrders[path] ?? [];
     const choices = orders.keyOrderChoices[path];
     const set = keySet(keys);
-    let order: readonly string[] | undefined;
     if (choices !== undefined) {
       const instance = used.get(path) ?? 0;
       used.set(path, instance + 1);
-      order = variants[choices[instance] ?? -1];
+      const order = variants[choices[instance] ?? -1];
+      if (order !== undefined && keySet(order) === set) return order;
     } else {
-      const matches = variants.filter(variant => keySet(variant) === set);
-      if (matches.length === 1) order = matches[0];
+      let index = uniqueOrders.get(path);
+      if (!index) {
+        index = new Map();
+        for (const variant of variants) {
+          const signature = keySet(variant);
+          index.set(signature, index.has(signature) ? null : variant);
+        }
+        uniqueOrders.set(path, index);
+      }
+      const order = index.get(set);
+      if (order) return order;
     }
-    if (order === undefined || keySet(order) !== set) throw new Error(`chunk_document_key_order_missing: ${path}`);
-    return order;
+    throw new Error(`chunk_document_key_order_missing: ${path}`);
   };
   const visit = (value: ChunkJson, path: string): ChunkJson => {
     if (Array.isArray(value)) return value.map(item => visit(item, `${path}[]`));

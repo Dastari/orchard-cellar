@@ -661,10 +661,13 @@ export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): Worl
     if (offset + length * size > bytes.length) throw new TypeError('Truncated chunk channel');
     // Copy into owned storage even when the input is a Node Buffer or the
     // channel starts at an odd offset. The wire representation is little-endian.
-    const array = size === 1 ? new Uint8Array(length) : new Int16Array(length);
+    let array: ChunkArray;
     if (size === 1 || littleEndian) {
-      new Uint8Array(array.buffer).set(bytes.subarray(offset, offset + length * size));
+      const source = new Uint8Array(bytes.buffer, bytes.byteOffset + offset, length * size);
+      const owned = new Uint8Array(source);
+      array = size === 1 ? owned : new Int16Array(owned.buffer);
     } else {
+      array = new Int16Array(length);
       for (let index = 0; index < length; index++) array[index] = view.getInt16(offset + index * 2, true);
     }
     arrays[entry['name']] = array;

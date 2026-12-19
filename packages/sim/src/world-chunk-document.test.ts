@@ -122,6 +122,26 @@ describe('world chunk document round trip (static-world S7a)', () => {
     expect(Object.keys(authored.keyOrderChoices).sort()).toEqual(['prefabs[].placements[]', 'transitions[]']);
   });
 
+  it('requires explicit choices for ambiguous shapes and scopes field order to one archive', () => {
+    const { manifest, blobs } = publish(liveDocument());
+    const read = (hash: string) => blobs.get(hash);
+    const authored = manifest.metadata['authoredDocument'] as {
+      keyOrders: Record<string, string[][]>; keyOrderChoices: Record<string, number[]>;
+    };
+    const changed = (patch: Record<string, ChunkJson>) => ({
+      ...manifest, metadata: { ...manifest.metadata, authoredDocument: { ...authored, ...patch } },
+    });
+    const missingChoices = { ...authored.keyOrderChoices };
+    delete missingChoices['transitions[]'];
+    expect(() => rebuildWorldChunkDocument(changed({ keyOrderChoices: missingChoices }), read))
+      .toThrow('chunk_document_key_order_missing: transitions[]');
+    const orders = authored.keyOrders['scenery[]']!;
+    const ambiguous = { ...authored.keyOrders, 'scenery[]': [...orders, ...orders, ...orders] };
+    expect(() => rebuildWorldChunkDocument(changed({ keyOrders: ambiguous }), read))
+      .toThrow('chunk_document_key_order_missing: scenery[]');
+    expect(rebuildWorldChunkDocument(manifest, read).scenery[0]?.id).toBe('bench-1');
+  });
+
   it('verifies the full text, not only the 32-bit semantic hash, which folds astral characters together', () => {
     const live = { ...liveDocument(), title: '\u{1F600}' };
     const { manifest, blobs } = publish(live);
