@@ -176,10 +176,10 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   }});
   const fields=(name:string,lines:readonly string[])=>kit.flex({width:'grow',gap:4},lines.map((line,index)=>text(`${name}:${index}`,line)));
   const controls=kit.flex({width:'grow',gap:4},[
-    kit.input({id:id('query'),label:'Search definitions',placeholder:'Search definitions',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
+    kit.input({id:id('query'),label:'Search definitions',placeholder:'Search',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
     kit.input({id:id('note'),label:'Publish note',placeholder:'Publish note',editor:state.note}),
     button('new',`New ${kind}`,()=>{if (!review.canLeave()) return;createDefinition(state,kind);context.invalidate();},access==='read_only','success'),
-    kit.checkbox({id:id('retired'),label:'Include retired',value:state.includeRetired,onChange:value=>{state.includeRetired=value;state.browserTable=undefined;context.invalidate();}}),
+    kit.checkbox({id:id('retired'),label:'Retired',value:state.includeRetired,onChange:value=>{state.includeRetired=value;state.browserTable=undefined;context.invalidate();}}),
     button('undo','Undo',()=>{if (!review.canLeave()) return;state.model.undo();context.invalidate();},!snapshot.canUndo),
     button('redo','Redo',()=>{if (!review.canLeave()) return;state.model.redo();context.invalidate();},!snapshot.canRedo),
     button('rebase','Rebase',()=>{if (pending) throw new Error('Apply or clear pending edits before rebasing.'); state.model.rebase();context.invalidate();},!snapshot.conflict),

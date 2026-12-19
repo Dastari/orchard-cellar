@@ -32,6 +32,19 @@ describe('Studio library drawers', () => {
     root.dispose();
   });
 
+  it('fits the Name column and resize handle in a compact library', () => {
+    const root = new UiRoot({ scale: 1 });
+    root.resize(108, 250);
+    const table = ui.table({ id: 'definitions', label: 'Definitions', rows: ['Wren', 'Mara'], key: String,
+      columns: [{ id: 'name', label: 'Name', value: String }] });
+    root.mount(studioLibraryDrawer([], table, []));
+    root.arrange();
+    expect(table.children[0]!.rect.width).toBeLessThanOrEqual(table.contentRect.width);
+    const resize = root.entries().find(e => e.element.id === 'definitions:resize:name')!.element;
+    expect(resize.clip).toEqual(resize.rect);
+    root.dispose();
+  });
+
   it('keeps icon actions named, keyboard operable and inside the drawer', () => {
     const press = vi.fn(); const action = ui.button({ id: 'undo', label: 'Undo edit', onPress: press });
     const root = new UiRoot({ scale: 1 }); root.resize(119, 240);

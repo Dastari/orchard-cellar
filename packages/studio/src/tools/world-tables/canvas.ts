@@ -153,7 +153,7 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
   const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,layout:{width:'grow',shrink:0},onPress:()=>{
     try{onPress();}catch(error){report(context,`${label} failed`,error);}
   }});
-  const input=(name:string,label:string,editor:CanvasTextEditor)=>kit.input({id:id(name),label,placeholder:label,editor,onChange:()=>{if(name==='query')state.browserTable=undefined;context.invalidate();}});
+  const input=(name:string,label:string,editor:CanvasTextEditor)=>kit.input({id:id(name),label,placeholder:name==='query'?'Search':name==='note'?'Publish note':label,editor,onChange:()=>{if(name==='query')state.browserTable=undefined;context.invalidate();}});
   const packMode=context.route.tool.id==='pack-studio';
   const kinds=packMode?([undefined,...WORLD_TABLE_KINDS] as const):WORLD_TABLE_KINDS;
   const controls=kit.flex({width:'grow',gap:4},[
@@ -262,7 +262,7 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
   ]});
   const [kindPicker, queryInput, noteInput, undo, redo, rebase, publish] = controls.children;
   const drawer = studioLibraryDrawer([kindPicker!, queryInput!,
-    kit.checkbox({id:id('retired'), label:'Include retired', value:state.includeRetired, onChange:value=>{
+    kit.checkbox({id:id('retired'), label:'Retired', value:state.includeRetired, onChange:value=>{
       state.includeRetired=value;
       state.browserTable=undefined;
       context.invalidate();

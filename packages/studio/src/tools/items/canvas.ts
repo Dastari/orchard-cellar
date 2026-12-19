@@ -6,7 +6,7 @@ import { studioDefinitionFields } from '../../shell/definition-fields.js';
 import { studioDefinitionPreview, studioDefinitionPreviewLifecycle } from '../../shell/definition-preview.js';
 import type { ItemDefinitionId, SupportedContentDefinition } from '@orchard/sim';
 import lifecycleSourceBundle from '@orchard/lifecycle-authoring/source' with { type: 'json' };
-import { CanvasTextEditor, ui as kit, type UiControlSize, type UiElement, type UiTone, type UiTableState } from '@orchard/ui/studio';
+import { CanvasTextEditor, ui as kit, uiFixed, type UiControlSize, type UiElement, type UiTone, type UiTableState } from '@orchard/ui/studio';
 import {
   STUDIO_LIFECYCLE_TRIGGER_ORDER,
   type LifecycleDraftStorage,
@@ -252,7 +252,7 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
       state.kind=kind as ItemsToolContentKind;state.selectedId=state.model.definitions(state.kind,state.query.snapshot().value)[0]?.id??null;
       state.syncedId=null;state.browserTable=undefined;context.invalidate();
     }}),
-    kit.input({id:id('query'),label:'Search definitions',size:'sm',placeholder:'Search definitions',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
+    kit.input({id:id('query'),label:'Search definitions',size:'sm',placeholder:'Search',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
     kit.input({id:id('note'),label:'Publish note',placeholder:'Publish note',editor:state.note}),
     button('rebase','Rebase content',()=>{
     try { if (!review.canLeave()) return; state.model.rebase('safe'); state.model.persistDraft(); context.invalidate(); } catch (error) { report(context, 'Content rebase blocked', error); }
@@ -381,8 +381,16 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
     {id:'lifecycle',label:'Lifecycle',content:kit.text('Edit and test callbacks in the workspace.',{wrap:true})},
   ]});
   const [kindPicker, queryInput, noteInput, rebase, clear, publish] = controls.children;
-  // Compact library headers leave room for the full-size publication footer at short viewport heights.
-  const drawer = studioLibraryDrawer([kindPicker!, queryInput!, button('new-item','New item',()=>{createDefinition('item');context.invalidate();},access==='read_only','primary','sm'), button('new-recipe','New recipe',()=>{createDefinition('recipe');context.invalidate();},access==='read_only','primary','sm')], browser, [
+  const createActions = kit.flex({ direction: 'row', width: 'grow', gap: 4, shrink: 0 },
+    (['item', 'recipe'] as const).map(kind => kit.button({
+      id: id('new-' + kind), label: kind === 'item' ? '+Item' : '+Recipe', ariaLabel: 'New ' + kind,
+      size: 'sm', tone: 'primary', disabled: access === 'read_only', layout: { grow: kind === 'item' ? 4 : 5, basis: uiFixed(0) },
+      onPress: () => {
+        try { createDefinition(kind); context.invalidate(); }
+        catch (error) { report(context, 'New ' + kind + ' failed', error); }
+      },
+    })));
+  const drawer = studioLibraryDrawer([kindPicker!, queryInput!, createActions], browser, [
     studioActionBar([studioIconAction(rebase!, {lucide:'cloudConnect'}), studioIconAction(clear!, {lucide:'trash'})]),
     noteInput!, publish!,
   ]);
