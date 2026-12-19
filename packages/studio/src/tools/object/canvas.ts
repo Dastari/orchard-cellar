@@ -1,4 +1,4 @@
-import { studioIconAction, studioLibraryDrawer } from '../../shell/workspace-controls.js';
+import { studioActionBar, studioIconAction, studioLibraryDrawer } from '../../shell/workspace-controls.js';
 import { StudioAssetPreview } from '../../shell/asset-preview.js';
 import { buildAssetPalette, filterAssetPalette, type AssetPaletteItem } from './asset-palette.js';
 import {
@@ -116,33 +116,46 @@ export function buildObjectCanvasTool(context:StudioCanvasToolContext):StudioCan
       button('prefab-stamp','Place asset',()=>{if(!asset)return;const ordinal=state.nextPlacement++;model.stamp({id:`piece-${ordinal}`,assetId:asset.assetId,assetName:asset.assetName,visual:asset.visual,tileX:3+ordinal,tileY:4,elevation:0,layer:model.activeLayer(),quarterTurns:0,flipX:false});model.select(`piece-${ordinal}`);context.invalidate();},!asset,'success'),
       ui.select({id:'object-prefab-layer',label:'Target layer',value:model.activeLayer(),options:OBJECT_STUDIO_LAYERS.map(layer=>({value:layer,label:layer.replace(/^./u,char=>char.toUpperCase())})),onChange:layer=>{model.selectLayer(layer as typeof OBJECT_STUDIO_LAYERS[number]);context.invalidate();}}),
     );
-    const row = (...children: UiElement[]) => ui.flex({direction:'row', width:'grow', gap:4}, children);
-    inspector = ui.flex({width:'grow',gap:6},[
-      row(button('prefab-undo','Undo',()=>{model.undo();context.invalidate();},!model.canUndo()),
-        button('prefab-redo','Redo',()=>{model.redo();context.invalidate();},!model.canRedo())),
-      ui.checkbox({id:'object-prefab-multi',label:'Multi',value:state.multi,
-        onChange:value=>{state.multi=value===true;context.invalidate();}}),
+    const nudge = (id: string, label: string, dx: number, dy: number, icon: 'arrow_left_white_medium' | 'arrow_up_white_medium' | 'arrow_down_white_medium' | 'arrow_right_white_medium') =>
+      studioIconAction(button(id, label, () => { model.move(selected!, dx, dy); context.invalidate(); }), { fantasy: icon });
+    const shortInspector = (context.inspectorBounds?.height ?? Infinity) <= 180;
+    const inspectorItems: UiElement[] = [
+      studioActionBar([
+        studioIconAction(button('prefab-undo', 'Undo', () => { model.undo(); context.invalidate(); }, !model.canUndo()), { lucide: 'undo' }),
+        studioIconAction(button('prefab-redo', 'Redo', () => { model.redo(); context.invalidate(); }, !model.canRedo()), { lucide: 'redo' }),
+      ]),
+      ui.checkbox({ id: 'object-prefab-multi', label: 'Multi', value: state.multi, layout: { shrink: 0 },
+        onChange: value => { state.multi = value === true; context.invalidate(); } }),
       ...(selection.length > 1 ? [
-        ui.text(`${selection.length} selected`),
-        button('prefab-group','Group selection',()=>{
-          model.group(`group_${prefab.revision+1}`,`Group ${prefab.objects.length+1}`);
-          state.multi=false;
+        ui.text(`${selection.length} selected`, { wrap: true, layout: { width: 'grow', shrink: 0 } }),
+        button('prefab-group', 'Group', () => {
+          model.group(`group_${prefab.revision + 1}`, `Group ${prefab.objects.length + 1}`);
+          state.multi = false;
           context.invalidate();
-        },selection.some(id=>prefab.objects.some(entry=>entry.id===id))),
-        button('prefab-clear','Clear selection',()=>{model.marquee([]);context.invalidate();}),
+        }, selection.some(id => prefab.objects.some(entry => entry.id === id))),
+        button('prefab-clear', 'Clear', () => { model.marquee([]); context.invalidate(); }),
       ] : selected ? [
-        ui.text(group?.label ?? prefab.placements.find(piece=>piece.id===selected)?.assetName.replace(/^(?:building|item|prop|tile)_cf_/u,'').replaceAll('_',' ') ?? selected,{wrap:true}),
-        ui.flex({direction:'row',wrap:true,width:'grow',gap:0},[
-          studioIconAction(button('prefab-left','Move left',()=>{model.move(selected,-1,0);context.invalidate();}),{fantasy:'arrow_left_white_medium'}),
-          studioIconAction(button('prefab-up','Move up',()=>{model.move(selected,0,-1);context.invalidate();}),{fantasy:'arrow_up_white_medium'}),
-          studioIconAction(button('prefab-down','Move down',()=>{model.move(selected,0,1);context.invalidate();}),{fantasy:'arrow_down_white_medium'}),
-          studioIconAction(button('prefab-right','Move right',()=>{model.move(selected,1,0);context.invalidate();}),{fantasy:'arrow_right_white_medium'}),
+        ui.text(group?.label ?? prefab.placements.find(piece => piece.id === selected)?.assetName.replace(/^(?:building|item|prop|tile)_cf_/u, '').replaceAll('_', ' ') ?? selected, { wrap: true, layout: { width: 'grow', shrink: 0 } }),
+        ui.flex({ width: uiFixed(72), gap: 0, shrink: 0 }, [
+          ui.flex({ direction: 'row', width: uiFixed(72), justify: 'center', gap: 0, shrink: 0 }, [
+            nudge('prefab-up', 'Move up', 0, -1, 'arrow_up_white_medium'),
+          ]),
+          ui.flex({ direction: 'row', width: uiFixed(72), gap: 0, shrink: 0 }, [
+            nudge('prefab-left', 'Move left', -1, 0, 'arrow_left_white_medium'),
+            nudge('prefab-down', 'Move down', 0, 1, 'arrow_down_white_medium'),
+            nudge('prefab-right', 'Move right', 1, 0, 'arrow_right_white_medium'),
+          ]),
         ]),
-        row(button('prefab-rotate','Rotate',()=>{model.transform(selected,'rotate_clockwise');context.invalidate();}),
-          button('prefab-flip','Flip',()=>{model.transform(selected,'flip_horizontal');context.invalidate();})),
-        ...(group ? [button('prefab-ungroup','Ungroup',()=>{model.explode(group.id);context.invalidate();})] : []),
+        studioActionBar([
+          studioIconAction(button('prefab-rotate', 'Rotate', () => { model.transform(selected, 'rotate_clockwise'); context.invalidate(); }), { lucide: 'rotate' }),
+          studioIconAction(button('prefab-flip', 'Flip', () => { model.transform(selected, 'flip_horizontal'); context.invalidate(); }), { lucide: 'flip' }),
+        ]),
+        ...(group ? [button('prefab-ungroup', 'Ungroup', () => { model.explode(group.id); context.invalidate(); })] : []),
       ] : []),
-    ]);
+    ];
+    inspector = shortInspector
+      ? ui.scrollArea({ id: 'object-prefab-inspector-scroll', width: 'grow', height: 'grow', padding: 0, gap: 6 }, inspectorItems).setProps({ scrollbarVisible: false })
+      : ui.flex({ width: 'grow', gap: 6, shrink: 0 }, inspectorItems);
     const pieces=prefab.placements.filter(piece=>model.layerVisible(piece.layer));
     const scene=ui.stack({width:uiFixed(prefab.width*16),height:uiFixed(prefab.height*16),shrink:0},[
       ui.viewport({id:'object-prefab-grid',label:'Prefab spatial grid',background:context.controller.gridVisible()?'checkerboard':'none',render:()=>{}}),
@@ -176,9 +189,9 @@ export function buildObjectCanvasTool(context:StudioCanvasToolContext):StudioCan
       button('behaviour-publish','Publish behaviour',()=>{state.mutationSequence++;void state.behaviour.publish(`object.canvas.${state.mutationSequence}`,'Canvas object behaviour')
         .then(()=>context.controller.notifications.publishSubmitted('Behaviour', snapshot.definition.id)).catch((error:unknown)=>report('Behaviour publish failed',error)).finally(context.invalidate);},pending || !snapshot.canPublish,'success'));
     const selected=snapshot.nodes.find(node=>node.id===state.graphNodeId);
-    inspector=ui.flex({width:'grow',gap:4},[
-      ui.text(selected?`${selected.kind.toUpperCase()}\n${selected.label}\nORDER ${selected.order}`:'SELECT A GRAPH NODE',{id:'object-behaviour-details'}),
-      button('behaviour-remove','Remove node',()=>{if(!selected||selected.kind==='trigger')return;state.behaviour.removeNode(selected.id);syncJson();state.graphNodeId=null;context.invalidate();},!selected||selected.kind==='trigger'||locked,'danger'),
+    inspector=ui.flex({width:'grow',gap:4,shrink:0},[
+      ui.text(selected?`${selected.kind.toUpperCase()}\n${selected.label}\nORDER ${selected.order}`:'SELECT A GRAPH NODE',{id:'object-behaviour-details',wrap:true,layout:{width:'grow',shrink:0}}),
+      button('behaviour-remove','Remove',()=>{if(!selected||selected.kind==='trigger')return;state.behaviour.removeNode(selected.id);syncJson();state.graphNodeId=null;context.invalidate();},!selected||selected.kind==='trigger'||locked,'danger'),
     ]);
     workspace=ui.tabs({id:'object-behaviour-tabs',label:'Behaviour editor',value:state.behaviourTab,onChange:tab=>{state.behaviourTab=tab;context.invalidate();},tabs:[
       {id:'graph',label:'Graph',content:ui.list({id:'object-behaviour-graph',label:'Trigger, conditions and effects',items:snapshot.nodes,key:node=>node.id,rowHeight:uiFixed(40),layout:{width:'grow',height:'grow'},render:node=>button(`behaviour-node-${node.id}`,`${node.kind.toUpperCase()} · ${node.label}`,()=>{state.graphNodeId=node.id;context.invalidate();},false,node.kind==='trigger'?'primary':node.kind==='condition'?'info':'success')})},
