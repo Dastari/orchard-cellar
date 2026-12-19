@@ -31,7 +31,7 @@ export function verifiedChunkHistoryDocument(revision: ChunkHistoryRevision, man
   if (document.id !== revision.mapId || document.revision !== revision.revision || head.contentHash !== revision.contentHash) {
     throw new Error('chunk_history_document_mismatch');
   }
-  if (legacyDocument !== undefined && normalizedMapDocumentSha256(document) !== normalizedMapDocumentSha256(JSON.parse(legacyDocument) as object)) {
+  if (legacyDocument !== undefined && JSON.stringify(document) !== JSON.stringify(JSON.parse(legacyDocument))) {
     throw new Error('chunk_history_legacy_document_mismatch');
   }
   return document;

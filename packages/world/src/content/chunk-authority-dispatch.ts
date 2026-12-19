@@ -40,6 +40,24 @@ export interface LiveMapRowView {
   readonly contentHash: string;
 }
 
+/**
+ * Only scheduled ticks may populate this from committed state. Every map write
+ * (including restore) appends history atomically. Backfill only clears archival
+ * bodies. A different map's publication harmlessly invalidates this too.
+ * Never retain the multi-megabyte document or a reducer context.
+ */
+export class TickMapHead {
+  #cached?: { history: bigint; documents: bigint; head: LiveMapRowView | null };
+
+  read(history: bigint, documents: bigint, load: () => LiveMapRowView | null): LiveMapRowView | null {
+    if (this.#cached?.history === history && this.#cached.documents === documents) return this.#cached.head;
+    const row = load();
+    const head = row === null ? null : { revision: row.revision, contentHash: row.contentHash };
+    this.#cached = { history, documents, head };
+    return head;
+  }
+}
+
 /** Everything the dispatcher reads for one call. Lazy members are read only when needed. */
 export interface ChunkAuthoritySource {
   /** `world_chunk_shadow` for topside, or null when nothing is published. */

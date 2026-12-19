@@ -37,8 +37,8 @@ span('economy', 'const residents = tickResidentEconomy', 'const authoredDuty =')
 span('environment', 'recordObjectEnvironment(ctx);', 'const tickLifecycleHandlers');
 span('handlers', 'const tickLifecycleHandlers', 'const telemetryTimingSample');
 span('maintenance', 'runOneHertzTickMaintenance(ctx,', 'const wildlifeRegistry');
-span('seedOnce', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);', 'const installedWorld =');
-span('seedRuntime', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);', 'seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
+span('seedOnce', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);', 'const installedWorld =');
+span('seedRuntime', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);', 'seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
 span(
   'generate',
   'const generated = runtime.generatedResources();',
