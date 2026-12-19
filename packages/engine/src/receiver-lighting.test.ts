@@ -119,6 +119,27 @@ describe('retained static and moving receiver coverage', () => {
     }
   });
 
+  it('matches a full caster scan across signed row boundaries, moving actors and static swaps', () => {
+    const indexed = new CelestialReceiverScene(4), full = new CelestialReceiverScene(4);
+    const trees = Array.from({ length: 24 }, (_, i) => ({
+      ...fixed[0]!, owner: i, worldX: 100.25, worldY: (i - 12) * 32 + 0.125,
+    }));
+    const daylight = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 12, lunarProgress: 0, lunarIllumination: 0 });
+    for (const [i, light] of [sky, sky, daylight, daylight].entries()) {
+      const statics = i === 3 ? trees.slice(4) : trees;
+      const actor = { ...moving, worldX: 101, worldY: i * 32 - 0.25 };
+      indexed.prepareSplit(light, statics, [actor], i === 3 ? 2 : 1);
+      // Moving casters are always sampled directly, without spatial culling.
+      full.prepareSplit(light, [], [...statics, actor], 1);
+      for (const heightSubunits of [-4, 0, 8]) for (const row of [-11, -1, 0, 1, 12]) {
+        for (const offset of [-16, -0.25, 0, 0.25]) for (const owner of [undefined, row + 12, 'player']) {
+          const point = { worldX: 100, worldY: row * 32 + offset, heightSubunits, receiver: 'south' as const, owner };
+          expect(indexed.sample(point)).toEqual(full.sample(point));
+        }
+      }
+    }
+  });
+
   it('prepares a new sun angle across frames, then crossfades it in quantized merges', () => {
     let now = 0;
     const scene = new CelestialReceiverScene(4, undefined, undefined, { budgetMs: 0, fadeMs: 800, fadeSteps: 4, clock: () => now });

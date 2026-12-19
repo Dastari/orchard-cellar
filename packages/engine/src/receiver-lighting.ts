@@ -74,8 +74,36 @@ interface CoveragePlane extends ReceiverCoverageBounds {
 }
 interface PreparedPlane {
   readonly fixed: PreparedCaster[]; readonly moving: PreparedCaster[];
+  uprightRows?: Map<number, PreparedCaster[]> | null;
   movingRevision: number;
 }
+
+const ROW_HEIGHT = 32;
+const EMPTY_ROW: readonly PreparedCaster[] = [];
+
+// Upright receivers sample one pixel and have no contact term. Index the
+// union of both projected masks with a pixel of padding for fractional feet.
+// The rows retire with their prepared height on a sky angle or static swap.
+function uprightRows(casters: readonly PreparedCaster[]): Map<number, PreparedCaster[]> | null {
+  const rows = new Map<number, PreparedCaster[]>();
+  for (const item of casters) {
+    const { sun, moon, caster } = item;
+    if (!sun && !moon) continue;
+    const top = Math.min(sun?.top ?? Infinity, moon?.top ?? Infinity);
+    const bottom = Math.max(sun ? sun.top + sun.height : -Infinity, moon ? moon.top + moon.height : -Infinity);
+    const first = Math.floor((caster.worldY + top - 1) / ROW_HEIGHT);
+    const last = Math.floor((caster.worldY + bottom + 1) / ROW_HEIGHT);
+    // Fall back to the full scan for unusually large or invalid geometry.
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last - first >= 32) return null;
+    for (let row = first; row <= last; row++) {
+      const bucket = rows.get(row);
+      if (bucket) bucket.push(item);
+      else rows.set(row, [item]);
+    }
+  }
+  return rows;
+}
+
 interface CachedRaster {
   readonly signature: readonly number[]; readonly raster: ReceiverLightRaster;
   plane: CoveragePlane | null; planeVersion: number; skyRevision: number;
@@ -358,8 +386,13 @@ export class CelestialReceiverScene {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     let sun = 0, moon = 0, contact = 0;
     const plane = this.atHeight(receiver.heightSubunits);
+    let fixed: readonly PreparedCaster[] = plane.fixed;
+    if (receiver.receiver !== 'flat' && fixed.length >= 16) {
+      if (plane.uprightRows === undefined) plane.uprightRows = uprightRows(fixed);
+      if (plane.uprightRows) fixed = plane.uprightRows.get(Math.floor(receiver.worldY / ROW_HEIGHT)) ?? EMPTY_ROW;
+    }
     // Exact owner exclusion and sample-before-max ordering remain authoritative.
-    for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) for (const item of cohortIndex === 0 ? plane.fixed : plane.moving) {
+    for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) for (const item of cohortIndex === 0 ? fixed : plane.moving) {
       if (item.caster.owner === receiver.owner) continue;
       sun = Math.max(sun, sampleDirectionalMask(item.sun, item.caster, receiver.worldX, receiver.worldY));
       moon = Math.max(moon, sampleDirectionalMask(item.moon, item.caster, receiver.worldX, receiver.worldY));
