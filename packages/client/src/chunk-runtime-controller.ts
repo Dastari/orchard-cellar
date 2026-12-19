@@ -360,7 +360,7 @@ export class ChunkRuntimeController {
   #readManifest(input: ChunkInput) {
     const row = input.connection.db.worldChunkShadow.spaceId.find(input.spaceId);
     if (!row) return undefined;
-    // Keep one validated publication. Always re-read regional heads, even at the same revision.
+    // Keep one validated publication.
     if (this.#parsed?.json !== row.manifestJson) {
       const manifest = validateRuntimeManifest(JSON.parse(row.manifestJson));
       const hashes = new Map(manifest.chunks.map(head => [chunkKey(head.cx, head.cy), head.contentHash]));
@@ -370,6 +370,12 @@ export class ChunkRuntimeController {
     if (manifest.spaceId !== Number(input.spaceId)) throw new Error('chunk_manifest_space_mismatch');
     const reasons: ChunkStaleReason[] = [];
     if (row.contentHash !== input.source.contentHash) reasons.push('content');
+    const revision = `${input.spaceId}:${row.revision}`;
+    // In on mode the serving store follows its immutable manifest directly. Only
+    // replacement candidates and shadow diagnostics consume regional heads.
+    if (this.status.mode === 'on' && revision === this.#active?.revision) {
+      return { manifest, reasons, heads: EMPTY_KEYS, headsConsistent: true, revision };
+    }
     const heads = new Set<string>();
     let headsConsistent = true;
     for (const head of input.connection.db.worldChunkHead.iter()) {
@@ -378,7 +384,7 @@ export class ChunkRuntimeController {
       if (head.revision !== row.revision || hashes.get(key) !== head.contentHash) headsConsistent = false;
       heads.add(key);
     }
-    return { manifest, reasons, heads, headsConsistent, revision: `${input.spaceId}:${row.revision}` };
+    return { manifest, reasons, heads, headsConsistent, revision };
   }
   #pinnedHeadsPublished(buffer: ChunkBuffer, heads: ReadonlySet<string>): boolean {
     return buffer.loader.store.pinnedKeys.every(key => heads.has(key));
