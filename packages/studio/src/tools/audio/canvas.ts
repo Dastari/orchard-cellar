@@ -27,7 +27,8 @@ export function buildAudioCanvasTool(context: StudioCanvasToolContext): StudioCa
   };
   const peak = Math.max(0, Math.min(1, status?.meter ?? 0));
   const title = (cue: string) => cue.replaceAll('_', ' ').replace(/^ui\b/u, 'UI').replace(/^./u,char=>char.toUpperCase());
-  const matches = (cue: string) => title(cue).toLowerCase().includes(state.query.snapshot().value.toLowerCase().trim());
+  const term = state.query.snapshot().value.toLowerCase().trim().replaceAll('_', ' ');
+  const matches = (cue: string) => title(cue).toLowerCase().includes(term);
   const controls = ui.flex({ width: 'grow', gap: 8 }, [
     ui.input({id:'audio-query',label:'Find a sound',placeholder:'Find a sound',editor:state.query,onChange:context.invalidate}),
     ui.select({id:'audio-category',label:'Library',value:state.category,options:[
@@ -36,6 +37,11 @@ export function buildAudioCanvasTool(context: StudioCanvasToolContext): StudioCa
   ]);
   const songs = AUDIO_PREVIEW_SONGS.filter(matches);
   const effects = AUDIO_PREVIEW_SFX.filter(matches);
+  const reset = ui.button({ id: 'audio-reset', label: 'Show all sounds', onPress: () => {
+    state.query.setValue('');
+    state.category = 'all';
+    context.invalidate();
+  } });
   const library = ui.flex({width:'grow',height:'grow',gap:8},[
     ...(state.category==='effects'||songs.length===0?[]:[
       ui.text('Music'),
@@ -50,10 +56,10 @@ export function buildAudioCanvasTool(context: StudioCanvasToolContext): StudioCa
         rowHeight:uiFixed(24),layout:{width:'grow',height:'grow'},
         render:cue=>ui.button({id:`audio-sfx-${cue}`,label:title(cue),leading:ui.icon({cf:'sound'}),layout:{width:'grow'},onPress:()=>play(()=>model.playSfx(cue))})}),
     ]),
-    ...((state.category==='effects'?effects.length:state.category==='music'?songs.length:songs.length+effects.length)===0?[ui.text('No sounds match your search.')]:[]),
+    ...((state.category==='effects'?effects.length:state.category==='music'?songs.length:songs.length+effects.length)===0?[ui.text('No sounds match your search.'), reset]:[]),
   ]);
   const workspace = ui.flex({ width: 'grow', height: 'grow', gap: 8, padding: 8 }, [
-    controls.setStyle({direction:'row',wrap:true}),
+    controls.setStyle({direction:context.bounds.width < 680 ? 'column' : 'row',shrink:0}),
     library,
     ui.separator(),
     ui.flex({direction:'row',width:'grow',gap:8,align:'center'},[

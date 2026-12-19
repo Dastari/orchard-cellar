@@ -25,6 +25,7 @@ export type AdminObjectMutationDraft = StripEnvelope<AdminEntityMutation>;
 
 export interface ObjectManagerSnapshot {
   readonly rows: readonly AdminEntityRecord[];
+  readonly queryText: string;
   readonly nextCursor: string | null;
   readonly worldVersion: string;
   readonly rowsScanned: number;
@@ -54,6 +55,7 @@ export class ObjectManagerModel {
   readonly #selected = new Set<string>();
   #reason = '';
   #loading = false;
+  #selectionRevision = 0;
   #pending: ObjectManagerSnapshot['pending'] = Object.freeze([]);
   #lastResult: AdminObjectMutationResult | null = null;
 
@@ -64,7 +66,7 @@ export class ObjectManagerModel {
   ) {}
 
   snapshot(): ObjectManagerSnapshot {
-    return Object.freeze({ rows: this.#rows, nextCursor: this.#nextCursor,
+    return Object.freeze({ rows: this.#rows, queryText: this.#query.text, nextCursor: this.#nextCursor,
       worldVersion: this.#worldVersion, rowsScanned: this.#rowsScanned,
       selected: new Set(this.#selected), reason: this.#reason, loading: this.#loading,
       pending: this.#pending, lastResult: this.#lastResult });
@@ -72,14 +74,18 @@ export class ObjectManagerModel {
 
   setReason(value: string): void { this.#reason = value; this.#pending = Object.freeze([]); }
   setQuery(query: Partial<Omit<AdminEntityQuery, 'cursor'>>): void {
+    this.clearSelection();
+    this.#rows = [];
+    this.#nextCursor = null;
+    this.#rowsScanned = 0;
     this.#query = Object.freeze({ ...this.#query, ...query, cursor: null });
-    this.#pending = Object.freeze([]);
   }
   toggle(entityId: string): void {
+    this.#selectionRevision++;
     if (this.#selected.has(entityId)) this.#selected.delete(entityId); else this.#selected.add(entityId);
     this.#pending = Object.freeze([]);
   }
-  clearSelection(): void { this.#selected.clear(); this.#pending = Object.freeze([]); }
+  clearSelection(): void { this.#selectionRevision++; this.#selected.clear(); this.#pending = Object.freeze([]); }
 
   async load(reset = true): Promise<void> {
     this.#loading = true;
@@ -87,7 +93,7 @@ export class ObjectManagerModel {
       const page = await this.api.listEntities({ ...this.#query, cursor: reset ? null : this.#nextCursor });
       this.#rows = Object.freeze(reset ? [...page.rows] : [...this.#rows, ...page.rows]);
       this.#nextCursor = page.nextCursor; this.#worldVersion = page.worldVersion;
-      this.#rowsScanned += page.rowsScanned;
+      this.#rowsScanned = (reset ? 0 : this.#rowsScanned) + page.rowsScanned;
     } finally { this.#loading = false; }
   }
 
@@ -106,6 +112,7 @@ export class ObjectManagerModel {
   async previewSelected(operation: 'repair_entity' | 'despawn_entity', spillContents = true): Promise<readonly AdminMutationPreview[]> {
     if (!objectMutationEnabled(this.role)) throw new Error('admin_role_forbidden');
     const reason = normalizeAdminReason(this.#reason);
+    const revision = ++this.#selectionRevision;
     const pending: Array<ObjectManagerSnapshot['pending'][number]> = [];
     for (const entityId of [...this.#selected].sort()) {
       const row = this.#rows.find((candidate) => candidate.entityId === entityId);
@@ -113,6 +120,7 @@ export class ObjectManagerModel {
       const mutation = { operation, entityId, ...(operation === 'despawn_entity' ? { spillContents } : {}),
         reason, clientMutationId: this.createMutationId(), dryRun: true } as AdminEntityMutation;
       const result = await this.api.mutate(mutation, row.version, null);
+      if (revision !== this.#selectionRevision) return [];
       pending.push({ mutation, preview: result.preview, fingerprint: result.previewFingerprint,
         baseVersion: result.preview.baseVersion });
     }
@@ -128,7 +136,7 @@ export class ObjectManagerModel {
         pending.baseVersion, pending.fingerprint));
     }
     this.#lastResult = results[results.length - 1] ?? null;
-    this.#pending = Object.freeze([]);
+    this.clearSelection();
     await this.load(true);
     return Object.freeze(results);
   }
