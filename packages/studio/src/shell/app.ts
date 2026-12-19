@@ -136,7 +136,8 @@ export class StudioShellApp {
   #uiPointerOwner: number | null = null;
   #pendingFocusId: string | null = null;
   #pendingFocusSource: 'keyboard' | 'pointer' = 'keyboard';
-  #palette: ReturnType<typeof ui.dialog> | null = null;
+  #shellLayout = '';
+  #palette: ReturnType<typeof studioCommandDialog> | null = null;
   constructor(private readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController,
     private readonly canvasTools: StudioCanvasToolRegistry = defaultStudioCanvasToolRegistry) {}
 
@@ -196,11 +197,20 @@ export class StudioShellApp {
     this.#root.resize(width,height,dpr);
     const compact = width < 640;
     const short = height < (compact ? 600 : 520);
-    const route = this.controller.activeRoute(), key = JSON.stringify([short, compact, route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
-    if (key !== this.#shellKey) { this.#shellKey = key; this.buildShell(compact, short); this.#dirtyTools = true; }
+    const route = this.controller.activeRoute(), key = JSON.stringify([route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
+    const layout = JSON.stringify([short, compact]);
+    // Keep the native editor and its selection alive while a phone keyboard
+    // or rotation changes breakpoints. Route and session changes still win.
+    if (key !== this.#shellKey || (layout !== this.#shellLayout && !this.#palette?.dialog.visible)) {
+      this.#shellKey = key;
+      this.#shellLayout = layout;
+      this.buildShell(compact, short);
+      this.#dirtyTools = true;
+    }
+    if (this.#palette?.dialog.visible) this.#palette.resize(width, this.#root.focus.current?.id);
     const notice = this.#notices.sync(this.#root, this.controller.notifications);
     this.#root.arrange();
-    if (this.#dirtyTools && this.#uiPointerOwner === null && !this.#root.entries().some(({element}) => element.kind === 'popover' && element.visible)) { this.#dirtyTools = false; this.buildTools(); this.#root.arrange(); }
+    if (this.#dirtyTools && !this.#palette?.dialog.visible && this.#uiPointerOwner === null && !this.#root.entries().some(({element}) => element.kind === 'popover' && element.visible)) { this.#dirtyTools = false; this.buildTools(); this.#root.arrange(); }
     if (this.#pendingFocusId) { const target = this.#root.entries().find(({ element }) => element.id === this.#pendingFocusId)?.element;
       if (target) this.#root.focus.set(target,this.#pendingFocusSource); this.#pendingFocusId = null; this.#pendingFocusSource = 'keyboard'; }
     const context = this.canvas.getContext('2d', { alpha: false }); if (!context) throw new Error('studio_shell_canvas_context_unavailable');
@@ -210,7 +220,7 @@ export class StudioShellApp {
     this.canvas.dataset['canvasFrameCount'] = String(++this.#drawCount); this.canvas.dataset['canvasLastFrameMs'] = (performance.now()-start).toFixed(2);
     this.canvas.dataset['canvasLeftDrawerWidth'] = String(this.#drawerWidths.left); this.canvas.dataset['canvasRightDrawerWidth'] = String(this.#drawerWidths.right);
     this.canvas.dataset['canvasSplit'] = this.#layoutState.splitOpen ? this.#layoutState.direction : 'closed'; this.canvas.dataset['canvasSplitRatio'] = this.#layoutState.ratio.toFixed(3);
-    this.canvas.dataset['canvasSecondaryRoute'] = this.#layoutState.secondaryPath ?? ''; this.canvas.dataset['canvasPalette'] = this.#palette?.visible ? 'open' : 'closed';
+    this.canvas.dataset['canvasSecondaryRoute'] = this.#layoutState.secondaryPath ?? ''; this.canvas.dataset['canvasPalette'] = this.#palette?.dialog.visible ? 'open' : 'closed';
     this.canvas.dataset['canvasWorkspaceView'] = this.#workspaceView;
     this.canvas.setAttribute('aria-label', `Orchard Studio${this.#root.focus.current ? `: ${this.#root.focus.current.label}` : ''}`);
     if (notice) this.canvas.setAttribute('aria-description', notice);
@@ -361,7 +371,7 @@ export class StudioShellApp {
     if(this.#kitLab)return;const editing=this.#root.focus.current?.props['editor'] instanceof CanvasTextEditor;
     const shortcut=this.#shortcuts.actionFor(event);
     if(shortcut==='palette.open'||shortcut==='search.everywhere'){event.preventDefault();this.openPalette();return;}
-    if (this.#palette?.visible) {
+    if (this.#palette?.dialog.visible) {
       if (this.#root.key(event)) event.preventDefault();
       return;
     }
@@ -372,17 +382,17 @@ export class StudioShellApp {
     if(this.#surface?.input?.keyDown?.({key:event.key,repeat:event.repeat,...studioCanvasActionActivation(event)})){event.preventDefault();this.render();}
   };
   private openPalette(focusSearch = true):void {
-    if (this.#palette?.visible) return;
-    this.#palette?.dispose();
-    const { dialog, query } = studioCommandDialog(this.controller.palette, id => {
+    if (this.#palette?.dialog.visible) return;
+    this.#palette?.dialog.dispose();
+    this.#palette = studioCommandDialog(this.controller.palette, id => {
       const path = this.controller.routeForCommand(id);
       if (path) {
         this.controller.queueAuthorCommand(id);
         this.navigate(path);
       }
     }, this.canvas.clientWidth);
-    this.#palette = dialog;
-    this.#root.mount(this.#palette);this.#palette.open(this.#root.focus.current??undefined);
+    const { dialog, query } = this.#palette;
+    this.#root.mount(dialog);dialog.open(this.#root.focus.current??undefined);
     if (focusSearch) query.requestFocus();
     this.schedule();
   }

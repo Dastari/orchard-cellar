@@ -71,3 +71,40 @@ it.each([[320, 568], [844, 390], [740, 320]])('scrolls to the final command and 
   expect(dialog.visible).toBe(false);
   root.dispose();
 });
+
+it('retains a filtered search and reflows its results across keyboard and rotation resizes', () => {
+  const palette = new StudioCommandPalette();
+  palette.setCommands([
+    { id: 'tool.open:residents', label: 'Open Resident appearance' },
+    { id: 'tool.open:items', label: 'Open Items' },
+  ]);
+  const run = vi.fn();
+  const root = new UiRoot({ scale: 2 });
+  root.resize(375, 667);
+  const { dialog, query, resize } = studioCommandDialog(palette, run, 375);
+  root.mount(dialog);
+  dialog.open();
+  root.arrange();
+  query.requestFocus();
+  root.arrange();
+  for (const key of 'res') root.key({ key });
+  for (const [width, height] of [[375, 350], [667, 375], [375, 667]] as const) {
+    root.resize(width, height);
+    resize(width);
+    root.arrange();
+    expect(root.focus.current).toBe(query);
+    expect(query.props['value']).toBe('res');
+    const results = root.entries().filter(({ element }) => element.id.startsWith('studio-command-tool'));
+    expect(results).toHaveLength(1);
+    expect(results[0]!.element.children.length > 0).toBe(width === 375);
+  }
+  const result = root.entries().find(({ element }) => element.id === 'studio-command-tool.open:residents')!.element;
+  root.focus.set(result);
+  root.resize(667, 375);
+  resize(667, root.focus.current?.id);
+  root.arrange();
+  expect(root.focus.current?.id).toBe(result.id);
+  root.key({ key: 'Enter' });
+  expect(run).toHaveBeenCalledExactlyOnceWith('tool.open:residents');
+  root.dispose();
+});

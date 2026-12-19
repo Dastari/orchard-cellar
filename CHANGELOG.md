@@ -11,6 +11,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - UI 0.59.5 shows touch instructions in Help and explains how to earn Magic experience.
 - Use touch controls for cargo, crafting, trade, conversations, job offers, spells, workshops and railways.
 - Studio 0.24.2 brings shared frames and controls to the editor, simplifies navigation on phones and improves map, tile, object and town editing. Scroll through character controls and outfits separately and read full equipment names.
+- Studio 0.24.3 keeps command search open and reflows results when the phone keyboard opens or the screen rotates.
 - Engine 0.34.3 skips lighting for offscreen sprites, keeps their shadows and reduces directional lighting work. The client avoids repeated chunk scans and batches cache metadata reads. Press F3 to inspect frame pacing.
 - Engine 0.34.4 reuses the geometry of visible static scenery while continuing to update animated objects and streetlamps.
 - Engine 0.34.5 reuses lighting buffers as the camera moves across terraces and avoids per-sprite allocations.

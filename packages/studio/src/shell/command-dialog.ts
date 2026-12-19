@@ -36,5 +36,13 @@ export function studioCommandDialog(palette: StudioCommandPalette, run: (id: str
     query, list,
   ] });
   search('');
-  return { dialog, query };
+  const resize = (width: number, focusedId?: string) => {
+    if (width === viewportWidth) return;
+    viewportWidth = width;
+    const offset = list.scroll.y;
+    search(String(query.props['value'] ?? ''));
+    list.scroll.y = offset;
+    results.children.find(child => child.id === focusedId)?.requestFocus();
+  };
+  return { dialog, query, resize };
 }
