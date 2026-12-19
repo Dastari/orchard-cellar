@@ -176,13 +176,20 @@ export function spellBar(send: (spell: Command) => void) {
   bar.className = 'spell-bar';
   document.body.append(bar);
   let mode = '',
-    armed: Spell | undefined;
+    armed: { spell: Spell } | undefined;
   function choose(spell: Command) {
-    if (spell === 'fire' || spell === 'rain') armed = armed === spell ? undefined : spell;
+    if (spell === 'fire' || spell === 'rain') armed = armed?.spell === spell ? undefined : { spell };
     else {
       armed = undefined;
       send(spell);
     }
+  }
+  function target() {
+    if (!armed) return false;
+    const cmd = armed.spell;
+    armed = undefined;
+    send(cmd);
+    return true;
   }
   const actions: Command[] = ['fire', 'rain', 'wisp', 'cancel'];
   return {
@@ -224,7 +231,7 @@ export function spellBar(send: (spell: Command) => void) {
       }
       if (mode)
         for (const b of bar.querySelectorAll('button')) {
-          const selected = b.dataset.spell === armed;
+          const selected = b.dataset.spell === armed?.spell;
           if (b.getAttribute('aria-pressed') === String(selected)) continue;
           b.setAttribute('aria-pressed', String(selected));
         }
@@ -239,12 +246,14 @@ export function spellBar(send: (spell: Command) => void) {
       }
       return true;
     },
-    target() {
-      if (!armed) return false;
-      const cmd = armed;
-      armed = undefined;
-      send(cmd);
-      return true;
+    // The gesture belongs to this particular arming, even if a different
+    // finger changes the spell or reopens the same bar before release.
+    get pendingTarget() {
+      const request = armed;
+      return request && (() => {
+        if (armed === request) target();
+      });
     },
+    target,
   };
 }

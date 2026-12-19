@@ -9,6 +9,7 @@ import {
 } from "@orchard/sim";
 import { DbConnection, tables } from "@orchard/world-bindings";
 import { loadUiKitArt } from "@orchard/ui/game";
+import { WorldTouchInput } from "../packages/client/src/world-touch-input";
 import { SkillTreeUi, skillWindowRect } from "../packages/ui/src/skill-tree-ui";
 import { loadGameplayUiSkin } from "../packages/ui/src/skin";
 
@@ -174,15 +175,50 @@ function marker(spell) {
       : enemy().y - 8 * U;
   return { x: (x / U - view.x) * scale, y: (y / U - view.y) * scale };
 }
-field.addEventListener("pointerdown", (event) => {
-  if (!event.isTrusted || event.pointerType !== "touch") return;
-  const view = camera();
-  pointer = {
-    x: Math.round((view.x + event.offsetX / scale) * U),
-    y: Math.round((view.y + event.offsetY / scale) * U),
-  };
-  if (bar.target()) event.preventDefault();
+let toolActions = 0,
+  zoomChanges = 0;
+const touch = new WorldTouchInput({
+  canAct: () => !field.hidden,
+  getZoom: () => scale,
+  zoomTo: () => {
+    zoomChanges++;
+  },
+  aim(point) {
+    const view = camera();
+    pointer = {
+      x: Math.round((view.x + point.x / scale) * U),
+      y: Math.round((view.y + point.y / scale) * U),
+    };
+  },
+  tap: () => {
+    toolActions++;
+  },
+  hold: () => {
+    toolActions++;
+  },
+  releaseHold: () => {},
 });
+for (const type of [
+  "pointerdown",
+  "pointermove",
+  "pointerup",
+  "pointercancel",
+]) {
+  field.addEventListener(type, (event) => {
+    if (!event.isTrusted || event.pointerType !== "touch") return;
+    const point = {
+      pointerId: event.pointerId,
+      x: event.offsetX,
+      y: event.offsetY,
+    };
+    if (type === "pointerdown") {
+      touch.pointerDown(point, bar.pendingTarget);
+      field.setPointerCapture(event.pointerId);
+    } else if (type === "pointermove") touch.pointerMove(point);
+    else touch.pointerUp(point, type === "pointercancel");
+    event.preventDefault();
+  });
+}
 function render() {
   if (field.hidden) return;
   bar.update(item, false);
@@ -258,6 +294,8 @@ window.magic = {
       watered: crops.filter((c) => db.worldSoil.id.find(c.id).watered).length,
       enemyHealth: enemy()?.health,
       touches,
+      toolActions,
+      zoomChanges,
       acknowledged,
       xp: Number(progress.experience),
       spent: progress.spentPoints,

@@ -26,6 +26,7 @@ export class WorldTouchInput {
   private primary: WorldTouchPoint | null = null;
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private tapAllowed = false;
+  private tapOverride: WorldTouchCallbacks['tap'] | undefined;
   private pinchDistance = 1;
   private pinchZoom = 1;
 
@@ -34,18 +35,20 @@ export class WorldTouchInput {
   ownsPointer(id: number): boolean { return this.points.has(id); }
   get pinching(): boolean { return this.phase === 'pinch'; }
 
-  pointerDown(point: WorldTouchPoint): void {
+  /** An armed target accepts a tap only. A hold must never start the selected tool. */
+  pointerDown(point: WorldTouchPoint, tapOverride?: WorldTouchCallbacks['tap']): void {
     this.points.set(point.pointerId, point);
     if (this.points.size === 1) {
       this.primary = point;
       this.phase = 'pending';
       this.tapAllowed = true;
       this.callbacks.aim(point);
+      this.tapOverride = tapOverride;
       this.holdTimer = setTimeout(() => {
         this.holdTimer = null;
         const current = this.primary === null ? undefined : this.points.get(this.primary.pointerId);
         if (this.phase !== 'pending' || !this.tapAllowed || current === undefined) return;
-        if (!this.callbacks.canAct()) { this.phase = 'consumed'; return; }
+        if (this.tapOverride || !this.callbacks.canAct()) { this.phase = 'consumed'; return; }
         this.phase = 'held';
         this.callbacks.hold(current);
       }, WORLD_TOUCH_HOLD_MS);
@@ -82,10 +85,13 @@ export class WorldTouchInput {
     this.clearTimer();
     if (point.pointerId === this.primary?.pointerId) {
       if (this.phase === 'held') this.callbacks.releaseHold(cancelled || !this.callbacks.canAct());
-      else if (this.phase === 'pending' && this.tapAllowed && !cancelled && this.callbacks.canAct()) this.callbacks.tap(point);
+      else if (this.phase === 'pending' && this.tapAllowed && !cancelled && this.callbacks.canAct()) {
+        (this.tapOverride ?? this.callbacks.tap)(point);
+      }
     }
     this.phase = 'consumed';
     this.tapAllowed = false;
+    this.tapOverride = undefined;
     if (this.points.size === 0) this.primary = null;
     return true;
   }
@@ -94,6 +100,7 @@ export class WorldTouchInput {
     this.clearTimer();
     if (this.phase === 'held') this.callbacks.releaseHold(true);
     this.points.clear();
+    this.tapOverride = undefined;
     this.primary = null;
     this.phase = 'consumed';
     this.tapAllowed = false;

@@ -143,6 +143,7 @@ try {
     const bounds = await button.boundingBox();
     assert(bounds.width >= 44 && bounds.height >= 44);
     const { touches, commands } = await state();
+    let extraTouches = 0;
     const targeted = name === "rain" || name === "fire";
     await button.tap();
     if (targeted) {
@@ -157,6 +158,39 @@ try {
         (name) => window.magic.marker(name),
         name,
       );
+      if (name === "rain") {
+        const session = await page.context().newCDPSession(page);
+        const dispatch = (type, ...touchPoints) =>
+          session.send("Input.dispatchTouchEvent", { type, touchPoints });
+        const p = { x, y, id: 1 };
+        const q = { x: x + 30, y, id: 2 };
+        const before = await state();
+        try {
+          await dispatch("touchStart", p, q);
+          await dispatch("touchMove", p, { ...q, x: x + 58 });
+          await dispatch("touchEnd");
+          await dispatch("touchStart", p);
+          await dispatch("touchMove", { ...p, y: y + 24 });
+          await dispatch("touchEnd");
+          await dispatch("touchStart", p);
+          await dispatch("touchCancel");
+          await dispatch("touchStart", p);
+          await page.waitForTimeout(350);
+          await dispatch("touchEnd");
+        } finally {
+          await session.detach();
+        }
+        const observed = await state();
+        extraTouches = 5;
+        assert.equal(observed.touches, before.touches + extraTouches);
+        assert(observed.zoomChanges > before.zoomChanges);
+        assert.equal(observed.toolActions, 0);
+        assert.deepEqual(observed.commands, commands);
+        assert.equal(await button.getAttribute("aria-pressed"), "true");
+        console.log(
+          "PASS pinch, drag, cancellation and hold preserve Rain targeting without using tools",
+        );
+      }
       await page.touchscreen.tap(x, y);
     }
     await page.waitForFunction(
@@ -164,7 +198,7 @@ try {
       commands.length,
     );
     const after = await state();
-    assert.equal(after.touches, touches + (targeted ? 2 : 1));
+    assert.equal(after.touches, touches + extraTouches + (targeted ? 2 : 1));
     assert.deepEqual(after.commands, [...commands, name]);
   };
   await tap("game.skills.close");
