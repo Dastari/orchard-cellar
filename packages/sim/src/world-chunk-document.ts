@@ -1,3 +1,4 @@
+import { hashMapText } from './map-text-hash.js';
 import {
   WORLD_CHUNK_DOCUMENT_SCHEMA, WORLD_CHUNK_SIZE, canonicalChunkJson, decodePublicationChunk, worldChunkHash,
   type ChunkJson, type WorldChunkDocumentCells, type WorldChunkManifest, type WorldChunkRecord,
@@ -207,12 +208,7 @@ export function normalizedMapDocumentSha256(document: object): string {
  * document already in serialized (normalized) form: the same FNV-1a over the same
  * text. It equals `mapDocumentV3Hash` only for normalized documents. */
 export function normalizedMapDocumentSemanticHash(document: object): string {
-  let hash = 2_166_136_261;
-  for (const character of `${JSON.stringify({ ...document, revision: 0 }, null, 2)}\n`) {
-    hash ^= character.charCodeAt(0);
-    hash = Math.imul(hash, 16_777_619) >>> 0;
-  }
-  return hash.toString(16).padStart(8, '0');
+  return hashMapText(`${JSON.stringify({ ...document, revision: 0 }, null, 2)}\n`);
 }
 
 /** Restores the captured key order of every object (the inverse of worldChunkDocumentKeyOrders). */

@@ -184,6 +184,7 @@ export interface WorldChunkManifest {
 }
 const MAGIC = new Uint8Array([79, 67, 67, 72, 78, 75, 1, 0]);
 const PREFIX_SIZE = 44;
+const littleEndian = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 const MAX_BYTES = 32 * 1024 * 1024;
 const CELL_COUNT = WORLD_CHUNK_STRIDE ** 2;
 const encoder = new TextEncoder();
@@ -650,8 +651,14 @@ export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): Worl
     const length = entry['length'];
     const size = entry['type'] === 'i16' ? 2 : 1;
     if (offset + length * size > bytes.length) throw new TypeError('Truncated chunk channel');
-    const array = size === 1 ? Uint8Array.from(bytes.subarray(offset, offset + length)) : new Int16Array(length);
-    if (size === 2) for (let index = 0; index < length; index++) array[index] = view.getInt16(offset + index * 2, true);
+    // Copy into owned storage even when the input is a Node Buffer or the
+    // channel starts at an odd offset. The wire representation is little-endian.
+    const array = size === 1 ? new Uint8Array(length) : new Int16Array(length);
+    if (size === 1 || littleEndian) {
+      new Uint8Array(array.buffer).set(bytes.subarray(offset, offset + length * size));
+    } else {
+      for (let index = 0; index < length; index++) array[index] = view.getInt16(offset + index * 2, true);
+    }
     arrays[entry['name']] = array;
     offset += length * size;
   }
