@@ -40,7 +40,7 @@ describe('authored mount authority integration', () => {
     expect(guard).toBeLessThan(tick.indexOf('if (npc.rider !== undefined)', guard));
     expect(tick).toContain('runtimeStarterHorseDefinition(activeContentRegistry)');
     expect(tick).toContain('npc.id === starterHorseRuntimeId');
-    expect(tick).toContain('collision, starterHorseMount.wander');
+    expect(tick).toContain("movement('ground', actor), starterHorseMount.wander");
   });
 
   it('contains no compiled starter identity, name, home or wildlife profile', () => {

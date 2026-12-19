@@ -3,7 +3,9 @@ import {bootstrapContentRegistry,createLiveIslandMapDocument,createMapPrefabDocu
 import {clearLiveMapShadowCaches,liveMapObjectLightOccluders,liveMapObjectLightFrameKey,preloadLiveMapObjectAssets} from './live-map-runtime.js';
 import type {TerrainArray} from './terrain.js';
 const frames=[{x:0,y:0,width:16,height:32,durationTicks:1},{x:16,y:0,width:16,height:32,durationTicks:1}];
-const masks=vi.hoisted(()=>[new Uint8Array(512).fill(1),new Uint8Array(512).fill(1)]);
+// Colour-only frames intentionally share a cached shadow. Sway changes
+// the actual silhouette by one pixel without changing the sprite bounds.
+const masks=vi.hoisted(()=>[new Uint8Array(512).fill(1),new Uint8Array(512).fill(1).fill(0,0,1)]);
 vi.mock('@orchard/ui',async original=>({...await original<typeof import('@orchard/ui')>(),loadGeneratedAsset:async()=>({
   metadata:{image:'fixture.png',animations:{sway:frames},states:{base:frames[0]}},anchor:[8,31]})}));
 vi.mock('./light-occlusion.js',async original=>({...await original<typeof import('./light-occlusion.js')>(),
