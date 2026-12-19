@@ -35,7 +35,7 @@ import { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, effectsResult,
 import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
-import { ChunkAuthorityDispatcher, type ChunkAuthoritySource } from './content/chunk-authority-dispatch.js';
+import { ChunkAuthorityDispatcher, TickMapHead, type ChunkAuthoritySource } from './content/chunk-authority-dispatch.js';
 import { chunkAuthorityAuditClock, chunkAuthoritySnapshotContext, runChunkAuthorityAudit, snapshotChunkAuthorityTables } from './content/chunk-authority-audit.js';
 import { LIVE_ISLAND_OUTSIDE_MAP_BIOME, type LiveIslandCollisionRuntime, type LiveIslandStaticView } from './content/chunk-authority-runtime.js';
 import { composeLiveIslandCollision, runtimeSuppressesGeneratedResource } from './content/live-island-composition.js';
@@ -13346,6 +13346,7 @@ const LIVE_MAP_ALLOWED_BEHAVIORS = new Set([
 
 
 const chunkAuthorityDispatcher = new ChunkAuthorityDispatcher();
+const tickMapHead = new TickMapHead();
 
 /**
  * The live-island runtime: the pinned chunk publication (static world S3-final: the only source; the
@@ -13358,12 +13359,16 @@ const chunkAuthorityDispatcher = new ChunkAuthorityDispatcher();
  * the world seed is not installed or upgraded, and combat regions are empty. Clients follow the same
  * row and publication and show "world updating" meanwhile. Absent flags mean `on`.
  */
-function liveIslandCollisionRuntime(ctx: WorldReducerContext): LiveIslandCollisionRuntime | null {
+function liveIslandCollisionRuntime(ctx: WorldReducerContext, tickHead?: TickMapHead): LiveIslandCollisionRuntime | null {
   if (chunkAuthorityMode(ctx) === 'off') {
     chunkAuthorityDispatcher.release();
     return null;
   }
-  return chunkAuthorityDispatcher.select(chunkAuthoritySource(ctx));
+  const source = chunkAuthoritySource(ctx);
+  return chunkAuthorityDispatcher.select(tickHead === undefined ? source : {
+    ...source,
+    liveMap: () => tickHead.read(ctx.db.live_map_revision.count(), ctx.db.live_map_document.count(), source.liveMap),
+  });
 }
 
 /** Static-world S3a: the live-island combat policy (hostile/sanctuary regions) from the
@@ -25632,7 +25637,7 @@ export const stepWorld = spacetimedb.reducer(
     let obstacleCount = 0;
     // The dispatcher reads the published head and registry. Neither changes
     // inside this reducer. Reuse even a null selection until the next tick.
-    const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);
+    const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);
     seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);
     const installedWorld = ctx.db.world_seed.id.find(0);
     // S3-final: upgraded only once the island serves (see clientConnected).
