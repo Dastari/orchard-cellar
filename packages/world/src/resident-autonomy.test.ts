@@ -279,3 +279,22 @@ it('works when no companion is available and prioritizes a drink over visiting',
   thirsty.step();
   expect(thirsty.state.autonomy!.trip?.offer.activity).toBe('drink');
 });
+
+it('returns to work between missed visits without forgetting the need or resetting the wait on reload', () => {
+  let here = true;
+  const r = run({ companion: () => (here ? { ...nell.post, id: nell.id } : undefined) });
+  r.state.person.levels.belonging = 100;
+  r.until(() => r.state.person.current?.offer.activity === 'visit');
+  here = false;
+  r.step();
+  const missed = r.state.person.tick;
+  here = true;
+  r.until(() => r.actor.wanderDirection === 'working');
+  r.resume();
+  while (r.state.person.tick < missed + 1200) r.step();
+  expect(r.actor.wanderDirection).toBe('working');
+  expect(r.state.person.urgent).toContain('belonging');
+  expect(r.state.autonomy!.relationships).toHaveLength(0);
+  r.until(() => r.state.autonomy!.trip?.offer.activity === 'visit');
+  r.until(() => r.state.autonomy!.relationships.length === 1);
+});
