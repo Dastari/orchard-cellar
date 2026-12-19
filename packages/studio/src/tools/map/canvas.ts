@@ -1620,7 +1620,7 @@ function appendWorldOverlayControls(
 ): void {
   const snapshot = state.interaction.snapshot();
   if(snapshot.terrainAuthoringFeedback)parts.kit.overlays?.append(kit.text(snapshot.terrainAuthoringFeedback,{id:'map-tool-feedback',maxLines:3,layout:{position:'absolute',inset:{left:8,bottom:8},width:uiFixed(260)}}));
-  parts.kit.overlays?.append(kit.flex({ direction:'row',gap:4,position:'absolute',inset:{left:8,top:8},height:uiFixed(24) },[
+  parts.kit.overlays?.append(kit.flex({ direction:'row',wrap:true,gap:4,position:'absolute',inset:{left:8,right:8,top:8} },[
     kit.tooltip('Edit lower height level ([)',kit.iconButton({fantasy:'arrow_down_white_medium'},{id:'map-height-down',label:'Lower active height',disabled:snapshot.activeElevation<=-8,
       onPress:()=>{state.interaction.adjustActiveElevation(-1);context.invalidate();}})),
     kit.text(`Height ${snapshot.activeElevation}`,{id:'map-current-height',layout:{width:uiFixed(64)}}),
@@ -1628,11 +1628,13 @@ function appendWorldOverlayControls(
       onPress:()=>{state.interaction.adjustActiveElevation(1);context.invalidate();}})),
     kit.tooltip('Undo',kit.iconButton({fantasy:'arrow_left_white_medium'},{id:'map-undo',label:'Undo',disabled:!state.model.canUndo(),onPress:()=>{state.interaction.undo();context.invalidate();}})),
     kit.tooltip('Redo',kit.iconButton({fantasy:'arrow_right_white_medium'},{id:'map-redo',label:'Redo',disabled:!state.model.canRedo(),onPress:()=>{state.interaction.redo();context.invalidate();}})),
-    kit.tooltip('Frame map',kit.iconButton({fantasy:'book_green'},{id:'map-frame-map',label:'Frame map',onPress:()=>{state.interaction.frameMap();context.invalidate();}})),
+    kit.tooltip('Frame map (F)',kit.iconButton({fantasy:'book_green'},{id:'map-frame-map',label:'Frame map',onPress:()=>{state.interaction.frameMap();context.invalidate();}})),
     kit.tooltip('Export map',kit.iconButton({fantasy:'save'},{id:'map-export',label:'Export map',onPress:()=>exportMapDraft(state,context)})),
     kit.tooltip('Resize map',kit.iconButton({fantasy:'wrench'},{id:'map-resize-mode',label:state.model.resizeAvailability().reason??'Resize map',disabled:!state.model.resizeAvailability().allowed,onPress:()=>{state.resizeMode=!state.resizeMode;cancelMapResize(state);context.invalidate();}})),
     kit.tooltip('Place functional live entity',kit.iconButton({fantasy:'gift'},{id:'map-live-spawn-mode',label:state.liveSpawnMode?'Cancel functional live entity spawn (Escape)':'Spawn selected object as a functional live entity',tone:state.liveSpawnMode?'success':'primary',disabled:!currentLiveSpawnAvailability(state,context,studioMapId(context.route.path)).allowed,onPress:()=>armLiveSpawn(state,context,studioMapId(context.route.path))})),
-
+    ...(state.interaction.canReturnToView() ? [
+      kit.tooltip('Return to working view (Shift+F)',kit.iconButton({fantasy:'arrow_left_green_large'},{id:'map-return-view',label:'Return to working view',tone:'success',onPress:()=>{state.interaction.returnToView();context.invalidate();}})),
+    ] : []),
   ]));
 }
 
@@ -1869,12 +1871,12 @@ function appendRightDrawer(state: MapCanvasState, context: StudioCanvasToolConte
   // Scrolling now belongs to the retained drawer, not the map's wheel router.
   state.selectionBounds = {x:0,y:0,width:0,height:0}; state.layerBounds = {x:0,y:0,width:0,height:0};
   state.selectionRowCount = 0;
-  children.push(kit.checkbox({ id: 'map-group-selection-mode', label: 'Group selection', value: state.model.groupSelectionMode(),
+  children.push(kit.checkbox({ id: 'map-group-selection-mode', label: 'Multi', value: state.model.groupSelectionMode(),
     onChange: value => { state.model.setGroupSelectionMode(value === true); context.invalidate(); } }));
   const groupCount = state.model.selectedObjectIds().length;
   if (groupCount > 1) {
     children.push(kit.text(`${groupCount} authored props selected`, { id: 'map-group-count' }));
-    children.push(kit.text('Shift-click to toggle props. Turn Group selection off to drag. Arrow keys move; Ctrl/Cmd+D duplicates one tile right.', { maxLines: 4 }));
+    children.push(kit.text('Shift-click to toggle props. Turn Multi off to drag. Arrows move. Ctrl/Cmd+D duplicates.', { maxLines: 4 }));
     for (const [id, label, x, y] of [['left', 'Move left', -1, 0], ['right', 'Move right', 1, 0], ['up', 'Move up', 0, -1], ['down', 'Move down', 0, 1]] as const) {
       action(`group-${id}`, label, () => { state.interaction.nudgeSelected(x, y); context.invalidate(); }, { disabled: state.model.publishing() });
     }
