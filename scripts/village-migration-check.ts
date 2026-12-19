@@ -394,7 +394,21 @@ async function verify(upgrade: boolean) {
   }
   await until('receipt', () => /Last receipt .*3 raw_fish · 30 bronze to you/.test(board(1).notice));
   await assert.rejects(order(1, 'receipt', seed.carried), /Order changed/);
-  await assert.rejects(order(1, 'receipt'), /No open order/);
+  // A board tick can race the retry. Require the current-revision rejection
+  // even when a stale request reaches the server first.
+  for (let attempt = 0; ; attempt++) {
+    const seen = board(1).revision;
+    const result = await order(1, 'receipt', seen).then(
+      () => assert.fail('Duplicate receipt accepted'),
+      (error: unknown) => String(error),
+    );
+    if (attempt < 5 && result.includes('Order changed')) {
+      await until('fresh order revision', () => board(1).revision !== seen);
+      continue;
+    }
+    assert.match(result, /No open order/);
+    break;
+  }
   assert.deepEqual(balances(), expected);
   if (upgrade)
     writeFileSync(
