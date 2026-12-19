@@ -4,7 +4,9 @@ import type { UiPoint, UiRect } from '../geometry.js';
 import { containsPoint } from '../geometry.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { CanvasTextEditor } from '../kit/runtime/text-editor.js';
-import { UiElement, type UiElementKey } from '../kit/runtime/element.js';
+import { uiButton } from '../kit/components/button.js';
+import { uiFlex } from '../kit/components/layout.js';
+import { UiElement, type UiElementPointer, type UiElementKey } from '../kit/runtime/element.js';
 import type { UiInventorySlotRef } from '../kit/runtime/inventory.js';
 import { UiSlotController, type UiSlotGestures } from '../kit/components/slot-controller.js';
 import { uiContentFrame, type UiContentFrameElement } from '../kit/components/content-frame.js';
@@ -16,6 +18,7 @@ import { uiSlotArt } from '../kit/components/slot-art.js';
 import { uiHeldStack, uiSlotDropTarget, type UiSlotOptions } from '../kit/components/inventory.js';
 
 export interface InventoryMenuSnapshot {
+  readonly touchControls?: boolean;
   readonly width: number; readonly height: number;
   readonly definition: FrameContentDefinition;
   readonly aliases: FrameContainerAliases;
@@ -61,10 +64,21 @@ export interface InventoryMenuAuthority {
   artwork?(): NonNullable<UiSlotOptions['artwork']>;
 }
 
+/** Touch modifiers apply only to slot presses. A swipe cancels the same gesture as a normal tap. */
+class MenuSlotController extends UiSlotController {
+  mode: 'Stack' | 'Split' | 'Move' = 'Stack';
+
+  override pointer(event: UiElementPointer, ref: UiInventorySlotRef): boolean {
+    if (event.pointerType !== 'touch' || this.mode === 'Stack') return super.pointer(event, ref);
+    return super.pointer({ ...event, button: this.mode === 'Split' ? 2 : 0, shiftKey: this.mode === 'Move' }, ref);
+  }
+}
+
 /** One stable unbound root; neither this adapter nor its controller owns stacks. */
 export class InventoryMenus {
   readonly root: UiRoot;
-  readonly controller: UiSlotController;
+  readonly controller: MenuSlotController;
+  private touchControls = false;
   private frame: UiContentFrameElement | UiCraftingFrameElement | null = null;
   private snapshot: InventoryMenuSnapshot | null = null;
   private definition: FrameContentDefinition | null = null;
@@ -85,7 +99,7 @@ export class InventoryMenus {
 
   constructor(art: UiKitArt | undefined, private readonly authority: InventoryMenuAuthority) {
     this.root = new UiRoot({ art, scale: 1, label: 'Inventory menu' });
-    this.controller = new UiSlotController(authority.gestures, {
+    this.controller = new MenuSlotController(authority.gestures, {
       displayedCursor: () => authority.displayedCursor(), contains: point => this.contains(point),
     });
     this.heldRoot = new UiRoot({ art, scale: 1, label: 'Held stack' });
@@ -138,6 +152,8 @@ export class InventoryMenus {
       // A closed window forgets its refused-drop flashes.
       this.controller.clearRefusals();
       if (this.entityFilter.editor.snapshot().value) { this.entityFilter.editor.setValue(''); this.entityFilter.refresh(); }
+      this.controller.mode = 'Stack';
+      if (this.touchControls) this.definition = null;
       this.snapshot = null; this.rules = null;
       this.root.tree.setStyle({ visible: false });
       return;
@@ -148,7 +164,7 @@ export class InventoryMenus {
     if (this.filter.editor.snapshot().value !== snapshot.filter) {
       this.filter.editor.setValue(snapshot.filter); this.filter.refresh();
     }
-    if (this.definition !== snapshot.definition || this.entityCapacity !== snapshot.entityCapacity
+    if (this.touchControls !== !!snapshot.touchControls || this.definition !== snapshot.definition || this.entityCapacity !== snapshot.entityCapacity
       || snapshot.backpackCapacity > this.backpackCells) this.build(snapshot);
     // The slots' rules and membership come from the frame, the content and the backpack's capacity. Only a change
     // there makes the slots re-check their drop verdicts; an ordinary frame re-checks nothing.
@@ -183,7 +199,18 @@ export class InventoryMenus {
       itemLabel: item => this.authority.label(item),
       capacity: () => container === 'backpack' ? this.snapshot?.backpackCapacity ?? 0 : Infinity,
     });
+    this.touchControls = !!snapshot.touchControls;
+    this.controller.mode = 'Stack';
+    const modes = ['Stack', 'Split', 'Move'] as const;
+    const actions = this.touchControls ? modes.map(mode => uiButton({
+      id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'success' : 'neutral',
+      onPress: () => {
+        this.controller.mode = mode;
+        actions.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'success' : 'neutral' }));
+      },
+    })) : [];
     const options = {
+      slotActions: actions.length ? uiFlex({ direction: 'row', gap: 4, shrink: 0 }, actions) : undefined,
       definition: snapshot.definition, aliases: snapshot.aliases, registry: snapshot.registry,
       // The backpack pane lists every cell the bag opens and scrolls over them (Uncapped Storage step 5).
       capacities: { backpack: snapshot.backpackCapacity, ...(snapshot.entityCapacity === undefined ? {} : { entity: snapshot.entityCapacity }) },

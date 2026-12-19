@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_wisp_recovery",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............1..",
+        "..1111......131.",
+        ".1333311...1371.",
+        ".15377331.137731",
+        "..1035753111301.",
+        ".1333035016611..",
+        "..15773014641...",
+        "...1035064421...",
+        "..13350644421...",
+        "...10016464461..",
+        "....11466666641.",
+        ".....1244455531.",
+        "...1.1033333301.",
+        "..131.11000011..",
+        "...1....1111....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2bb9a1",
+    "1": "#36213e",
+    "2": "#6535ac",
+    "3": "#77ffce",
+    "4": "#a264ef",
+    "5": "#a3f5ff",
+    "6": "#dfb6ff",
+    "7": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    48,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_recovery",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

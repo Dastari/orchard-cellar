@@ -1,5 +1,6 @@
+import { hashMapText } from './map-text-hash.js';
 import {
-  WORLD_CHUNK_DOCUMENT_SCHEMA, WORLD_CHUNK_SIZE, canonicalChunkJson, decodeWorldChunk, worldChunkHash,
+  WORLD_CHUNK_DOCUMENT_SCHEMA, WORLD_CHUNK_SIZE, canonicalChunkJson, decodePublicationChunk, worldChunkHash,
   type ChunkJson, type WorldChunkDocumentCells, type WorldChunkManifest, type WorldChunkRecord,
 } from './world-chunk.js';
 import type { MapDocumentV3 } from './map-document-v3.js';
@@ -207,32 +208,45 @@ export function normalizedMapDocumentSha256(document: object): string {
  * document already in serialized (normalized) form: the same FNV-1a over the same
  * text. It equals `mapDocumentV3Hash` only for normalized documents. */
 export function normalizedMapDocumentSemanticHash(document: object): string {
-  let hash = 2_166_136_261;
-  for (const character of `${JSON.stringify({ ...document, revision: 0 }, null, 2)}\n`) {
-    hash ^= character.charCodeAt(0);
-    hash = Math.imul(hash, 16_777_619) >>> 0;
-  }
-  return hash.toString(16).padStart(8, '0');
+  return hashMapText(`${JSON.stringify({ ...document, revision: 0 }, null, 2)}\n`);
 }
 
 /** Restores the captured key order of every object (the inverse of worldChunkDocumentKeyOrders). */
 function keyOrderRestorer(orders: WorldChunkDocumentKeyOrders): { readonly apply: (root: JsonObject) => ChunkJson; readonly finish: () => void } {
   const used = new Map<string, number>();
+  // Tens of thousands of cells share a small collection of field sets. Index
+  // each path once per manifest, retaining ambiguous sets as an error.
+  const uniqueOrders = new Map<string, Map<string, readonly string[] | null>>();
+  // Records often arrive in long runs with the same encoded fields. Only
+  // reuse a lookup after comparing all keys, and never skip a per-row choice.
+  const previous = new Map<string, { keys: readonly string[]; order: readonly string[] }>();
   const orderFor = (path: string, keys: readonly string[]): readonly string[] => {
     const variants = orders.keyOrders[path] ?? [];
     const choices = orders.keyOrderChoices[path];
-    const set = keySet(keys);
-    let order: readonly string[] | undefined;
     if (choices !== undefined) {
       const instance = used.get(path) ?? 0;
       used.set(path, instance + 1);
-      order = variants[choices[instance] ?? -1];
+      const order = variants[choices[instance] ?? -1];
+      if (order !== undefined && keySet(order) === keySet(keys)) return order;
     } else {
-      const matches = variants.filter(variant => keySet(variant) === set);
-      if (matches.length === 1) order = matches[0];
+      const last = previous.get(path);
+      if (last && last.keys.length === keys.length && keys.every((key, i) => last.keys[i] === key)) return last.order;
+      let index = uniqueOrders.get(path);
+      if (!index) {
+        index = new Map();
+        for (const variant of variants) {
+          const signature = keySet(variant);
+          index.set(signature, index.has(signature) ? null : variant);
+        }
+        uniqueOrders.set(path, index);
+      }
+      const order = index.get(keySet(keys));
+      if (order) {
+        previous.set(path, { keys, order });
+        return order;
+      }
     }
-    if (order === undefined || keySet(order) !== set) throw new Error(`chunk_document_key_order_missing: ${path}`);
-    return order;
+    throw new Error(`chunk_document_key_order_missing: ${path}`);
   };
   const visit = (value: ChunkJson, path: string): ChunkJson => {
     if (Array.isArray(value)) return value.map(item => visit(item, `${path}[]`));
@@ -242,7 +256,10 @@ function keyOrderRestorer(orders: WorldChunkDocumentKeyOrders): { readonly apply
     // The cells map itself is ordered like normalizeMapDocumentV3 (localeCompare of `x,y`).
     const order = path === 'cells' ? [...keys].sort((left, right) => left.localeCompare(right)) : orderFor(path, keys);
     const result: Record<string, ChunkJson> = {};
-    for (const key of order) result[key] = visit(value[key]!, childClass(path, key));
+    for (const key of order) {
+      const field = value[key]!;
+      result[key] = field !== null && typeof field === 'object' ? visit(field, childClass(path, key)) : field;
+    }
     return result;
   };
   return {
@@ -285,7 +302,7 @@ export function rebuildWorldChunkDocument(manifest: WorldChunkManifest, readBlob
   for (const head of manifest.chunks) {
     const bytes = readBlob(head.contentHash);
     if (bytes === undefined) throw new Error('chunk_document_blob_missing');
-    const chunk = decodeWorldChunk(bytes, head.contentHash);
+    const chunk = decodePublicationChunk(bytes, head.contentHash, readBlob);
     if (chunk.cx !== head.cx || chunk.cy !== head.cy || chunk.spaceId !== manifest.spaceId) throw new Error('chunk_document_head_mismatch');
     if (chunk.documentSchema === undefined || chunk.documentCells === undefined) throw new Error('chunk_document_extension_missing');
     // Only version 1 is readable here; the codec lets later versions through for runtimes.
@@ -293,7 +310,9 @@ export function rebuildWorldChunkDocument(manifest: WorldChunkManifest, readBlob
     worldChunkBaseBiomes(chunk, biomePalette.length); // bounds the recorded biomes by the palette
     const tile = (local: number): string => `${chunk.cx * WORLD_CHUNK_SIZE + local % WORLD_CHUNK_SIZE},${chunk.cy * WORLD_CHUNK_SIZE + Math.floor(local / WORLD_CHUNK_SIZE)}`;
     const { palette, cells: flat } = chunk.documentCells;
-    for (let index = 0; index < flat.length; index += 2) cells[tile(flat[index]!)] = { ...palette[flat[index + 1]!]! };
+    // Part overrides replace the entry below. The order restorer allocates
+    // an independent deep copy per cell, even for shared palette entries.
+    for (let index = 0; index < flat.length; index += 2) cells[tile(flat[index]!)] = palette[flat[index + 1]!]!;
     for (const [local, parts] of Object.entries(chunk.cellParts ?? {})) {
       const key = tile(Number(local));
       cells[key] = { ...(cells[key] ?? {}), parts };

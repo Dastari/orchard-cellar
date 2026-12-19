@@ -8,7 +8,7 @@ it('reveals tracker selections, navigates quests and applies actions to current 
  expect(frame.select('missing')).toBe(false);expect(frame.select('quest29')).toBe(true);frame.focusQuests();root.arrange();const list=root.entries().map(e=>e.element).find(e=>e.label==='Quests'&&e.kind==='scroll-area')!;expect(list.scroll.y).toBeGreaterThan(0);
  expect(root.focus.current?.id).toBe('quests.row.quest29');root.key({key:'ArrowUp'});root.arrange();expect(frame.selectedQuest).toBe('quest28');expect(root.focus.current?.id).toBe('quests.row.quest28');
  const press=(label:string)=>{const button=root.entries().map(e=>e.element).find(e=>e.kind==='button'&&e.props['label']===label)!;root.focus.set(button,'keyboard');root.key({key:'Enter'});};press('Pin');expect(setPinned).toHaveBeenCalledWith('quest28',true);
- frame.updateQuests(entries.map(entry=>({...entry,pinned:true})));root.arrange();press('Unpin');expect(setPinned).toHaveBeenLastCalledWith('quest28',false);press('Abandon');expect(drop).toHaveBeenCalledWith('quest28');
+ frame.updateQuests(entries.map(entry=>({...entry,pinned:true})));root.arrange();press('Unpin');expect(setPinned).toHaveBeenLastCalledWith('quest28',false);press('Abandon');root.arrange();expect(drop).not.toHaveBeenCalled();press('Abandon');root.arrange();expect(drop).toHaveBeenCalledWith('quest28');
  root.focus.set(root.entries().find(e=>e.element.id==='book.tab.statistics')!.element);root.key({key:'Enter'});expect(navigate).toHaveBeenCalledWith('statistics');
  frame.updateQuests([]);root.arrange();expect(frame.selectedQuest).toBeNull();expect(root.entries().some(e=>e.element.label==='No active quests')).toBe(true);root.dispose();
 });

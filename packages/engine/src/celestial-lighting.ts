@@ -27,7 +27,15 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const colorMix = (a: RgbColor, b: RgbColor, t: number): RgbColor => ({ r: mix(a.r, b.r, t), g: mix(a.g, b.g, t), b: mix(a.b, b.b, t) });
 const scaleColor = (color: RgbColor, weight: number): RgbColor => ({ r: Math.round(color.r * weight), g: Math.round(color.g * weight), b: Math.round(color.b * weight) });
 export function maximumLight(...colors: readonly RgbColor[]): RgbColor {
-  return { r: Math.max(...colors.map((c) => c.r)), g: Math.max(...colors.map((c) => c.g)), b: Math.max(...colors.map((c) => c.b)) };
+  // Thousands of receivers resolve each frame. Avoid three temporary
+  // channel arrays per sample while retaining Math.max's empty-input result.
+  let r = -Infinity, g = -Infinity, b = -Infinity;
+  for (const color of colors) {
+    r = Math.max(r, color.r);
+    g = Math.max(g, color.g);
+    b = Math.max(b, color.b);
+  }
+  return { r, g, b };
 }
 
 export function seasonalLightingAtDay(continuousDay: number) {

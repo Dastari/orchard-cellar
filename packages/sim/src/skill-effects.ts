@@ -114,15 +114,7 @@ export function runtimeSkillCapabilities(
   registry: ContentRegistry,
   ranks: Readonly<Record<string, number>>,
 ): RuntimeSkillCapabilities {
-  const ownedRanks = validOwnedRanks(registry, ranks);
-  const capabilityRanks = new Map<SkillNodeCapability, number>();
-  for (const node of activeImplementedNodes(registry)) {
-    const rank = ownedRanks.get(node.id) ?? 0;
-    if (rank === 0) continue;
-    for (const capability of node.capabilities ?? []) {
-      capabilityRanks.set(capability, Math.max(capabilityRanks.get(capability) ?? 0, rank));
-    }
-  }
+  const capabilityRanks = trainedSkillCapabilities(registry, ranks);
   if (capabilityRanks.size === 0) return EMPTY_CAPABILITIES;
   const rank = (capability: SkillNodeCapability): number => capabilityRanks.get(capability) ?? 0;
   return Object.freeze({
@@ -192,14 +184,7 @@ export interface FarmingSkillEffects {
 export function farmingSkillEffects(
   registry: ContentRegistry, ranks: Readonly<Record<string, number>>,
 ): FarmingSkillEffects {
-  const owned = validOwnedRanks(registry, ranks);
-  const capabilities = new Map<SkillNodeCapability, number>();
-  for (const node of activeImplementedNodes(registry)) {
-    const rank = owned.get(node.id) ?? 0;
-    for (const capability of node.capabilities ?? []) {
-      capabilities.set(capability, Math.max(capabilities.get(capability) ?? 0, rank));
-    }
-  }
+  const capabilities = trainedSkillCapabilities(registry, ranks);
   const rank = (key: SkillNodeCapability) => capabilities.get(key) ?? 0;
   return {
     greenThumb: rank('farming_green_thumb'), seedSaver: rank('farming_seed_saver'),
@@ -209,4 +194,19 @@ export function farmingSkillEffects(
     harvestFestival: rank('farming_harvest_festival') > 0,
     soilWhisperer: rank('farming_soil_whisperer') > 0,
   };
+}
+
+export function trainedSkillCapabilities(
+  registry: ContentRegistry, ranks: Readonly<Record<string, number>>,
+): ReadonlyMap<SkillNodeCapability, number> {
+  const owned = validOwnedRanks(registry, ranks);
+  const capabilities = new Map<SkillNodeCapability, number>();
+  for (const node of activeImplementedNodes(registry)) {
+    const rank = owned.get(node.id) ?? 0;
+    if (rank === 0) continue;
+    for (const capability of node.capabilities ?? []) {
+      capabilities.set(capability, Math.max(capabilities.get(capability) ?? 0, rank));
+    }
+  }
+  return capabilities;
 }

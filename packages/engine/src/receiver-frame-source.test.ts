@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ReceiverFrameCache, RECEIVER_TINT_PAGE_BYTES, withWorldReceiverLight } from './receiver-frame-source.js';
+import { receiverFrameSource, ReceiverFrameCache, RECEIVER_TINT_PAGE_BYTES, withWorldReceiverLight } from './receiver-frame-source.js';
+import { groundSpriteSource, hasGroundSpriteSource, withGroundSpriteSource } from './ground-light-source.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import type { AssetFrameSource, LoadedAsset } from '@orchard/ui';
 
@@ -19,7 +20,70 @@ function canvasFactory() {
 const source: AssetFrameSource = { image: {} as CanvasImageSource, x: 0, y: 0, width: 16, height: 16 };
 const color = (i: number) => ({ r: i & 255, g: (i >> 8) & 255, b: 127 });
 
+it('restores nested upright and flat scopes on the same context after a draw throws', () => {
+  canvasFactory();
+  const context = {} as CanvasRenderingContext2D;
+  const outer = new ReceiverFrameCache(), inner = new ReceiverFrameCache();
+  const first = outer.source(source, color(1)), second = inner.source(source, color(2));
+  const check = (expected: AssetFrameSource) => {
+    expect(receiverFrameSource(context, source)).toBe(expected);
+    expect(groundSpriteSource(context, source, 0, 0)).toBe(expected);
+    expect(hasGroundSpriteSource(context)).toBe(expected !== source);
+  };
+  withWorldReceiverLight(context, outer, color(1), () => withGroundSpriteSource(context, () => first, () => {
+    check(first);
+    expect(() => withWorldReceiverLight(context, inner, color(2), () => withGroundSpriteSource(context, () => second, () => {
+      check(second);
+      throw new Error('draw failed');
+    }))).toThrow('draw failed');
+    check(first);
+  }));
+  check(source);
+});
+
 describe('bounded shelf-packed receiver tint pages', () => {
+  it('retains hot gameplay tints while recycling only the cold page under moving light', () => {
+    const { created } = canvasFactory();
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 2, 'compact');
+    const tile = { ...source, width: 128, height: 128 };
+    const hot = cache.source(tile, color(1));
+    const cold = cache.source(tile, color(2));
+    expect(cache.source(tile, color(1))).toBe(hot);
+    expect(cache.source(tile, color(3)).image).toBe(cold.image);
+    expect(cache.source(tile, color(1))).toBe(hot);
+    expect(cache.source(tile, color(2))).not.toBe(cold);
+    expect(cache.bytes).toBe(2 * 128 * 128 * 4);
+    expect(created).toHaveLength(2);
+    cache.reset();
+    expect(cache.bytes).toBe(0);
+  });
+
+  it('does not wrap a wide sprite onto a narrower shelf even with vertical space', () => {
+    canvasFactory();
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 256, 'compact');
+    const small = cache.source(source, color(1));
+    const wide = cache.source({ ...source, width: 192 }, color(2));
+    expect(wide.image).not.toBe(small.image);
+    expect((wide.image as HTMLCanvasElement).width).toBe(192);
+    expect(cache.bytes).toBe((128 + 192) * 128 * 4);
+  });
+
+  it('makes room for a full-size sprite without exceeding the gameplay byte budget', () => {
+    const { created, loseContext } = canvasFactory();
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 256, 'compact');
+    const large = { ...source, width: 512, height: 2048 };
+    cache.source(source, color(1));
+    cache.source(large, color(2));
+    expect(created[0]!.width).toBe(0);
+    expect(cache.bytes).toBe(RECEIVER_TINT_PAGE_BYTES);
+    cache.source(source, color(3));
+    expect(created[1]!.width).toBe(0);
+    expect(cache.bytes).toBe(128 * 128 * 4);
+    loseContext();
+    expect(() => cache.source(source, color(3))).toThrow('receiver_frame_surface_unavailable');
+    expect(cache.bytes).toBe(0);
+  });
+
   it('shares a page while keeping emissive rectangles and clip scopes separate', () => {
     const { calls } = canvasFactory(); const cache = new ReceiverFrameCache();
     const dim = cache.source(source, color(1));

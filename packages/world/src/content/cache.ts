@@ -56,3 +56,27 @@ export function contentRegistryForRows(
 export function invalidateContentRegistryCache(): void {
   moduleContentRegistryCache = null;
 }
+
+function buildBehaviourDefinitions(registry: ContentRegistry) {
+  return Object.freeze(Object.fromEntries([...registry.definitions].map(([id, definition]) => [
+    id,
+    Object.freeze({
+      id,
+      kind: definition.kind,
+      tags: Object.freeze('tags' in definition && Array.isArray(definition.tags) ? [...definition.tags] : []),
+    }),
+  ])));
+}
+
+const behaviourDefinitionsCache = new WeakMap<ContentRegistry, ReturnType<typeof buildBehaviourDefinitions>>();
+
+/** Share only immutable definition data. The snapshot's revision and engine version
+ * still come from the transaction's head, including after a rollback. */
+export function behaviourDefinitions(registry: ContentRegistry) {
+  let definitions = behaviourDefinitionsCache.get(registry);
+  if (definitions === undefined) {
+    definitions = buildBehaviourDefinitions(registry);
+    behaviourDefinitionsCache.set(registry, definitions);
+  }
+  return definitions;
+}

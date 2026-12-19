@@ -1,7 +1,7 @@
 import { renderOperationCounters, type AssetFrameSource } from '@orchard/ui';
 import type { RgbColor } from './lighting.js';
 import { LightingNumericKey } from './lighting-numeric-key.js';
-import { webglFrameSource } from './webgl/hooks.js';
+import { webglWorldBackend } from './webgl/hooks.js';
 
 export const RECEIVER_TINT_PAGE_WIDTH = 512;
 export const RECEIVER_TINT_PAGE_HEIGHT = 2048;
@@ -20,6 +20,7 @@ interface Slot { readonly page: TintPage; readonly x: number; readonly y: number
 /** Exact-RGB frames share bounded tint pages. A generation rollover invalidates
  * the whole page; callers must draw returned scratch rectangles immediately. */
 export class ReceiverFrameCache {
+  private retainedBytes = 0;
   private readonly entries = new Map<number, TintEntry[]>();
   private readonly pages: TintPage[] = [];
   private readonly key = new LightingNumericKey();
@@ -30,11 +31,11 @@ export class ReceiverFrameCache {
   builds = 0;
   reuses = 0;
   /** surfaceLimit now caps pages; budgets below one full page permit only white passthrough. */
-  constructor(readonly budgetBytes = 4 * 1024 * 1024, readonly surfaceLimit = 256) {
+  constructor(readonly budgetBytes = 4 * 1024 * 1024, readonly surfaceLimit = 256, private readonly layout: 'full' | 'compact' = 'full') {
     if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 0
       || !Number.isSafeInteger(surfaceLimit) || surfaceLimit < 1) throw new Error('Invalid receiver cache budget');
   }
-  get bytes(): number { return this.pages.length * RECEIVER_TINT_PAGE_BYTES; }
+  get bytes(): number { return this.retainedBytes; }
   get surfaces(): number { return this.pages.length; }
   get allocations(): number { return this.allocationsValue; }
   /** Results are immediate-draw scratch sources. Consumers must not retain or
@@ -73,36 +74,53 @@ export class ReceiverFrameCache {
       const slot = this.fit(page, width, height);
       if (slot !== null) { this.requireContext(page); return slot; }
     }
-    if (this.pages.length < Math.min(this.surfaceLimit, Math.floor(this.budgetBytes / RECEIVER_TINT_PAGE_BYTES))) {
+    // Drawing a new tint after a world draw can force a snapshot of the
+    // entire source canvas. Keep those writes local and evict cold pages
+    // independently, even when a moving light produces new RGBs every frame.
+    const pageWidth = this.layout === 'compact' ? Math.max(128, width) : RECEIVER_TINT_PAGE_WIDTH;
+    const pageHeight = this.layout === 'compact' ? Math.max(128, height) : RECEIVER_TINT_PAGE_HEIGHT;
+    const bytes = pageWidth * pageHeight * 4;
+    let recycled: TintPage | undefined;
+    while (this.pages.length >= this.surfaceLimit || this.bytes + bytes > this.budgetBytes) {
+      let oldest = this.pages[0]!;
+      for (const candidate of this.pages) if (candidate.used < oldest.used) oldest = candidate;
+      this.requireContext(oldest);
+      if (oldest.canvas.width === pageWidth && oldest.canvas.height === pageHeight) {
+        recycled = oldest;
+        break;
+      }
+      this.release(oldest);
+    }
+    if (!recycled) {
       let canvas: HTMLCanvasElement | undefined;
       try {
         canvas = document.createElement('canvas'); this.allocationsValue++;
-        canvas.width = RECEIVER_TINT_PAGE_WIDTH; canvas.height = RECEIVER_TINT_PAGE_HEIGHT;
+        canvas.width = pageWidth; canvas.height = pageHeight;
         const context = canvas.getContext('2d');
         if (context === null || context.isContextLost?.()) throw new Error('Canvas unavailable');
         const page = { canvas, context, entries: [], x: 0, y: 0, rowHeight: 0, generation: 0, used: 0 };
+        this.retainedBytes += bytes;
         this.pages.push(page); return this.fit(page, width, height)!;
       } catch (error) {
         if (canvas !== undefined) canvas.width = canvas.height = 0;
         throw new Error('receiver_frame_surface_unavailable', { cause: error });
       }
     }
-    let page = this.pages[0];
-    if (page === undefined) throw new Error('receiver_frame_budget_exceeded');
-    for (const candidate of this.pages) if (candidate.used < page.used) page = candidate;
-    this.requireContext(page); this.evict(page);
+    const page = recycled;
+    this.evict(page);
     try {
       page.context.setTransform(1, 0, 0, 1, 0, 0);
-      page.context.clearRect(0, 0, RECEIVER_TINT_PAGE_WIDTH, RECEIVER_TINT_PAGE_HEIGHT);
+      page.context.clearRect(0, 0, pageWidth, pageHeight);
     } catch (error) { this.release(page); throw new Error('receiver_frame_surface_unavailable', { cause: error }); }
     page.x = page.y = page.rowHeight = 0; page.generation++;
     this.reuses++; renderOperationCounters.tintSurfaceReuses++;
     return this.fit(page, width, height)!;
   }
   private fit(page: TintPage, width: number, height: number): Slot | null {
+    if (width > page.canvas.width) return null;
     let x = page.x, y = page.y, rowHeight = page.rowHeight;
-    if (x + width > RECEIVER_TINT_PAGE_WIDTH) { x = 0; y += rowHeight; rowHeight = 0; }
-    if (y + height > RECEIVER_TINT_PAGE_HEIGHT) return null;
+    if (x + width > page.canvas.width) { x = 0; y += rowHeight; rowHeight = 0; }
+    if (y + height > page.canvas.height) return null;
     page.x = x + width; page.y = y; page.rowHeight = Math.max(rowHeight, height);
     return { page, x, y };
   }
@@ -139,27 +157,39 @@ export class ReceiverFrameCache {
     page.entries.length = 0;
   }
   private release(page: TintPage): void {
+    this.retainedBytes -= page.canvas.width * page.canvas.height * 4;
     this.evict(page); page.canvas.width = page.canvas.height = 0;
     const index = this.pages.indexOf(page);
     if (index >= 0) this.pages.splice(index, 1);
   }
   reset(): void {
     for (const page of this.pages) { page.canvas.width = page.canvas.height = 0; page.entries.length = 0; }
+    this.retainedBytes = 0;
     this.pages.length = 0; this.entries.clear(); this.identities = new WeakMap(); this.sequence = 0; this.clock = 0;
     this.builds = 0; this.reuses = 0; this.allocationsValue = 0;
   }
 }
 
-const receivers = new WeakMap<CanvasRenderingContext2D, { cache: ReceiverFrameCache; color: RgbColor }>();
+// One weakly held slot per context avoids allocating a scope and churning
+// the WeakMap for each sprite. Restore both references on every exit.
+const receivers = new WeakMap<CanvasRenderingContext2D, { cache: ReceiverFrameCache | undefined; color: RgbColor | undefined }>();
 export function withWorldReceiverLight(context: CanvasRenderingContext2D, cache: ReceiverFrameCache, color: RgbColor, draw: () => void): void {
-  const previous = receivers.get(context);
-  receivers.set(context, { cache, color });
+  let slot = receivers.get(context);
+  if (slot === undefined) {
+    slot = { cache: undefined, color: undefined };
+    receivers.set(context, slot);
+  }
+  const previousCache = slot.cache, previousColor = slot.color;
+  slot.cache = cache;
+  slot.color = color;
   try { draw(); } finally {
-    if (previous === undefined) receivers.delete(context); else receivers.set(context, previous);
+    slot.cache = previousCache;
+    slot.color = previousColor;
   }
 }
 export function receiverFrameSource(context: CanvasRenderingContext2D, source: AssetFrameSource): AssetFrameSource {
   const receiver = receivers.get(context);
-  return receiver === undefined ? source : webglFrameSource(context, source, { receiverRgb: receiver.color })
+  if (receiver?.cache === undefined || receiver.color === undefined) return source;
+  return webglWorldBackend(context)?.associateSource(source, { receiverRgb: receiver.color })
     ?? receiver.cache.source(source, receiver.color);
 }

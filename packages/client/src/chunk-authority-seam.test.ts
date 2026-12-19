@@ -167,16 +167,16 @@ describe('BUG-053: the chunk runtime follows the server chunkAuthority row', () 
     const h = controllerFor('on');
     try {
       h.applyAuthority();
-      const terrain = h.subscriptions.find(({ queries }) => !queries.includes(CHUNK_AUTHORITY_QUERY))!;
+      const terrain = h.subscriptions.find(({ queries }) => queries[0]?.includes('world_chunk_shadow'))!;
       terrain.fail();
       h.authoritySubscription()!.fail();
       expect(h.mode()).toBe('shadow');
       h.controller.retry();
       expect(h.subscriptions.filter(({ queries }) => queries.includes(CHUNK_AUTHORITY_QUERY))).toHaveLength(2);
-      expect(h.subscriptions.filter(({ queries }) => !queries.includes(CHUNK_AUTHORITY_QUERY))).toHaveLength(2);
+      expect(h.subscriptions.filter(({ queries }) => queries[0]?.includes('world_chunk_shadow'))).toHaveLength(2);
       terrain.fail(); // An obsolete terrain callback must not fail its replacement.
       h.controller.retry();
-      expect(h.subscriptions.filter(({ queries }) => !queries.includes(CHUNK_AUTHORITY_QUERY))).toHaveLength(2);
+      expect(h.subscriptions.filter(({ queries }) => queries[0]?.includes('world_chunk_shadow'))).toHaveLength(2);
     } finally { h.controller.dispose(); }
   });
 
@@ -279,4 +279,33 @@ describe('BUG-053: the chunk runtime follows the server chunkAuthority row', () 
     expect(text.match(/spaceAdminFlagChunkAuthority\(/gu)).toHaveLength(1);
     expect(text).not.toMatch(/FROM space_admin_flag/u);
   });
+});
+
+it('keeps one publication across crossings, retries only failed heads and rebinds both on reconnect', () => {
+  const h = controllerFor('on');
+  const next = world();
+  const terrain = (w: ReturnType<typeof world>) => w.subscriptions.filter(s => !s.queries.includes(CHUNK_AUTHORITY_QUERY));
+  try {
+    const [publication, firstHeads] = terrain(h);
+    const moved = [64, 0, 192, 128] as const;
+    h.controller.update(h.connection, 0n, moved, { contentHash: 'content' });
+    expect(terrain(h)).toHaveLength(3);
+    expect(publication!.unsubscribe).not.toHaveBeenCalled();
+    expect(firstHeads!.unsubscribe).toHaveBeenCalledOnce();
+    const current = terrain(h)[2]!;
+    expect(current.queries).toHaveLength(1);
+    expect(current.queries[0]).toContain('world_chunk_head');
+    current.fail();
+    h.controller.retry();
+    expect(terrain(h).map(s => s.queries[0])).toEqual([
+      publication!.queries[0], firstHeads!.queries[0], current.queries[0], current.queries[0],
+    ]);
+    h.controller.update(next.connection, 0n, moved, { contentHash: 'content' });
+    expect(publication!.unsubscribe).toHaveBeenCalledOnce();
+    expect(terrain(next)).toHaveLength(2);
+    publication!.fail();
+    h.controller.retry();
+    expect(terrain(next)).toHaveLength(2);
+  } finally { h.controller.dispose(); }
+  expect(terrain(next).every(s => s.ended)).toBe(true);
 });

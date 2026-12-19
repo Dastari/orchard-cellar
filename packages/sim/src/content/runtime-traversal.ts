@@ -74,7 +74,18 @@ export function runtimeTraversalProjection(
   tick: bigint,
   geometry: CollisionMap = legacy,
 ): RuntimeTraversalProjection {
-  const policy = runtimeTraversalPolicy(registry);
+  return projectTraversal(registry, runtimeTraversalPolicy(registry), legacy, channels, actor, tick, geometry);
+}
+
+function projectTraversal(
+  registry: ContentRegistry,
+  policy: WorldRulesContentDefinition | null,
+  legacy: CollisionMap,
+  channels: MediumCollisionChannels | undefined,
+  actor: RuntimeTraversalActor,
+  tick: bigint,
+  geometry: CollisionMap,
+): RuntimeTraversalProjection {
   if (policy === null) return { collision: legacy, candidate: null, differences: [], compatibility: 'legacy_policy' };
   if (channels === undefined) return { collision: legacy, candidate: null, differences: [], compatibility: 'legacy_channels' };
   const abilities = runtimeTraversalAbilities(registry, policy, actor, tick);
@@ -117,9 +128,38 @@ export function runtimeTraversalProjection(
   return result;
 }
 
+function needsProjection(policy: WorldRulesContentDefinition | null, channels: MediumCollisionChannels | undefined,
+  legacy: CollisionMap, geometry: CollisionMap): boolean {
+  if (policy === null || channels === undefined) return false;
+  // Collision-only callers never read the shadow candidate. Avoid a full
+  // terrain scan on cold maps. Keep mismatched dimensions on the validating
+  // path, which also handles legacy actors without authored grants.
+  return policy.mode !== 'shadow' || legacy.width !== channels.width || legacy.height !== channels.height
+    || geometry.width !== channels.width || geometry.height !== channels.height;
+}
+
 /** Shared entrypoint for movement, AI, placement and projectiles. */
 export function runtimeActorCollision(registry: ContentRegistry, legacy: CollisionMap, actor: RuntimeTraversalActor, tick: bigint, geometry: CollisionMap = legacy): CollisionMap {
-  return runtimeTraversalProjection(registry, legacy, geometry.traversalChannels ?? legacy.traversalChannels, actor, tick, geometry).collision;
+  const policy = runtimeTraversalPolicy(registry);
+  const channels = geometry.traversalChannels ?? legacy.traversalChannels;
+  if (!needsProjection(policy, channels, legacy, geometry)) return legacy;
+  return projectTraversal(registry, policy, legacy, channels, actor, tick, geometry).collision;
+}
+
+/** One space and tick. Resolve actor grants and combine solid footprints only
+ * when the requested movement plane actually consumes them. */
+export function movementPlanes(registry: ContentRegistry, ground: CollisionMap, water: CollisionMap, tick: bigint) {
+  if (ground.width !== water.width || ground.height !== water.height) throw new RangeError('traversal_collision_size_mismatch');
+  const policy = runtimeTraversalPolicy(registry);
+  let geometry: CollisionMap | undefined;
+  return (medium: 'ground' | 'water', actor: () => RuntimeTraversalActor): CollisionMap => {
+    const legacy = medium === 'water' ? water : ground;
+    // traversalSolidGeometry inherits the ground channels, even for boats.
+    const channels = ground.traversalChannels ?? legacy.traversalChannels;
+    if (!needsProjection(policy, channels, legacy, ground)) return legacy;
+    geometry ??= traversalSolidGeometry(ground, water);
+    return projectTraversal(registry, policy, legacy, channels, actor(), tick, geometry).collision;
+  };
 }
 
 const solidGeometryCache = new WeakMap<CollisionMap, WeakMap<CollisionMap, CollisionMap>>();

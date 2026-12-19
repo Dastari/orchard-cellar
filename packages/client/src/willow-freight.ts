@@ -3,12 +3,23 @@ import {
   occupiedFreight,
   type Freight,
 } from "@orchard/sim/living/freight";
-import { tileTargetBounds, type CollisionMap } from "@orchard/sim";
+import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, tileTargetBounds, type CollisionMap } from "@orchard/sim";
 import { paintCart } from "@orchard/ui/willow-cart-render";
 import bramble from "../../assets/characters/horse_cf_bramble.sprite.json";
 
+export function nearWillowCart(spaceId: number, position?: { x: number; y: number }) {
+  return spaceId === TOPSIDE_SPACE_ID && !!position &&
+    Math.hypot(position.x / TILE_SIZE_FIXED - 109.5, position.y / TILE_SIZE_FIXED - 445.5) <= 2;
+}
+
 type Row = { motion: string; item: string; quantity: number };
-export function freightView(row: Row | null) {
+const donationHints = {
+  keyboard: "BRAMBLE  [SHIFT+J] DONATE 2 APPLES",
+  touch: "BRAMBLE  APPROACH TO DONATE",
+  "touch-ready": "BRAMBLE  TAP DONATE 2 APPLES",
+};
+
+export function freightView(row: Row | null, hint: keyof typeof donationHints = "keyboard") {
   if (!row) return null;
   const vehicle: Freight = JSON.parse(row.motion);
   const frame = freightFrame(vehicle);
@@ -21,7 +32,7 @@ export function freightView(row: Row | null) {
         ? "PACKING"
         : frame.phase + " TO " + vehicle.state.job.toId;
   const name = idle
-    ? "BRAMBLE  [SHIFT+J] DONATE 2 APPLES"
+    ? donationHints[hint]
     : (
         "BRAMBLE  " +
         status +

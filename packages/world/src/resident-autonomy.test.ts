@@ -265,3 +265,17 @@ it('samples the occupied room and protects the occupant from outdoor winter weat
   expect([...rooms]).toEqual([mara.post.spaceId]);
   expect(w.state.person.levels.warmth).toBeGreaterThan(620);
 });
+
+it('works when no companion is available and prioritizes a drink over visiting', () => {
+  const alone = run();
+  alone.state.person.levels.belonging = 0;
+  alone.step();
+  expect(alone.actor.wanderDirection).toBe('working');
+  const thirsty = run({
+    companion: () => ({ ...nell.post, id: nell.id }),
+    consume: () => ({ consumed: true, receipt: 'paid' }),
+  });
+  Object.assign(thirsty.state.person.levels, { belonging: 0, hydration: 100 });
+  thirsty.step();
+  expect(thirsty.state.autonomy!.trip?.offer.activity).toBe('drink');
+});

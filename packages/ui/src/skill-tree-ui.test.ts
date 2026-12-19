@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { BOOTSTRAP_PROGRESSION, SKILL_NODE_DEFINITIONS, skillNodesForTrack, type SkillNodeDefinition } from '@orchard/sim';
+import { skillCaptionRects } from './kit/components/skill-graph.js';
 import { SkillTreeUi, type SkillTreeModel } from './skill-tree-ui.js';
 import { uiTestArt, uiTestAsset } from './kit/lab/testing/art.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -18,7 +19,7 @@ const frame = (width: number, height: number) => ({ x: 6, y: 6, width: Math.min(
 function fixture(width = 800, height = 500, initial = model()) {
   const purchase = vi.fn(), reset = vi.fn(), prioritize = vi.fn(), navigate = vi.fn(), close = vi.fn();
   const ui = new SkillTreeUi(art, { purchase, reset, prioritize }, { onNavigate: navigate, onClose: close,
-    artwork: { measured_stride: uiTestAsset('icon_skill_measured_stride') } }); views.push(ui);
+    artwork: Object.fromEntries(initial.nodes.map(node => [node.id, uiTestAsset(node.iconAsset)])) }); views.push(ui);
   ui.update(initial); ui.setBounds(frame(width, height), width, height); ui.focus();
   const node = (id: string) => { ui.root.arrange(); const found = ui.root.entries().find(entry => entry.element.id === id)?.element; expect(found, id).toBeDefined(); return found!; };
   const press = (id: string) => { expect(ui.root.focus.set(node(id)), id).toBe(true); ui.root.key({ key: 'Enter' }); ui.root.arrange(); };
@@ -122,7 +123,7 @@ describe('production retained skills adapter', () => {
   });
   it.each([1,2,3])('renders the real shared host at scale%s with fractional DPR and long details', scale => {
     for (const [width,height] of [[320,180],[800,500]]) {
-      const f = fixture(width!,height!); f.ui.update({ ...model(), nodes: model().nodes.map(node => node.id === 'measured_stride' ? { ...node, name: 'An authored skill name '.repeat(3), description: 'A long authored detail '.repeat(30) } : node) }); f.press('skill:measured_stride');
+      const f = fixture(width!,height!); f.ui.update({ ...model(), nodes: model().nodes.map(node => node.id === 'measured_stride' ? { ...node, name: 'An authored skill name '.repeat(3), description: 'A long authored detail '.repeat(90) } : node) }); f.press('skill:measured_stride');
       vi.stubGlobal('document', { createElement: () => createCanvas(1,1) }); const canvas = createCanvas(Math.round(width!*scale*1.25),Math.round(height!*scale*1.25)), context=canvas.getContext('2d'); context.scale(scale*1.25,scale*1.25); f.ui.draw(context as unknown as CanvasRenderingContext2D);
       expect(f.node('skills.details').scroll.maxY).toBeGreaterThan(0);
       for (const {element} of f.ui.root.entries()) if(element.kind==='text') expect(UI_TEXT_METRICS[element.props['role'] as keyof typeof UI_TEXT_METRICS].font).toBe('body');
@@ -133,3 +134,165 @@ describe('production retained skills adapter', () => {
     const nodes=skillNodesForTrack('farming'); for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)expect(Math.abs(nodes[i]!.position[0]-nodes[j]!.position[0])*.35>=28||Math.abs(nodes[i]!.position[1]-nodes[j]!.position[1])*.35>=31).toBe(true);
   });
 });
+
+it.each([[320,180],[390,650],[480,270],[640,360],[800,500],[1280,720]])('renders a navigable skill window at %ix%i', (width, height) => {
+  const f = fixture(width, height);
+  f.press('skill:measured_stride');
+  const canvas = createCanvas(width * 2, height * 2);
+  const context = canvas.getContext('2d');
+  context.scale(2,2);
+  vi.stubGlobal('document', { createElement: () => createCanvas(1,1) });
+  f.ui.draw(context as unknown as CanvasRenderingContext2D);
+  const graph = f.node('skills.graph').rect, details = f.node('skills.details').rect;
+  expect(graph.width).toBeGreaterThan(100);
+  expect(graph.height).toBeGreaterThan(60);
+  expect(graph.x + graph.width <= details.x || graph.y + graph.height <= details.y).toBe(true);
+  expect(f.node('game.skills').rect.width).toBe(Math.min(960, width - 12));
+  for (const id of ['game.skills','skills.graph','skills.details','skills.center','book.tab.statistics','game.skills.close']) {
+    const element = f.node(id);
+    expect(element.clip, id).toEqual(element.rect);
+  }
+});
+
+it('cycles every registered track on compact screens and exposes all tabs on wide screens', async () => {
+  const { SKILL_TRACKS } = await import('@orchard/sim/skill-trees');
+  const f = fixture(320, 180);
+  const visited = new Set();
+  for (let step = 0; step < SKILL_TRACKS.length; step++) {
+    f.press('skills.next');
+    visited.add(f.ui.selectedTrack);
+  }
+  expect(visited).toEqual(new Set(SKILL_TRACKS));
+  f.ui.setBounds(frame(800, 500), 800, 500);
+  for (const track of SKILL_TRACKS) {
+    const tab = f.node('skills.track.' + track);
+    expect(tab.clip).toEqual(tab.rect);
+    f.press(tab.id);
+    expect(f.ui.selectedTrack).toBe(track);
+    expect(tab.props['selected']).toBe(true);
+  }
+});
+
+it('pages long details and moves between a selected node and Learn without traversing every branch', () => {
+  const f = fixture(320, 180);
+  f.press('skill:measured_stride');
+  const root = f.ui.root;
+  root.key({ key: 'PageDown' }); root.arrange();
+  expect(f.node('skills.details').scroll.y).toBeGreaterThan(0);
+  root.key({ key: 'PageUp' }); root.arrange();
+  expect(f.node('skills.details').scroll.y).toBe(0);
+  root.key({ key: 'Tab' }); root.arrange();
+  expect(root.focus.current?.id).toBe('skills.learn');
+  root.key({ key: 'Tab', shiftKey: true }); root.arrange();
+  expect(root.focus.current?.id).toBe('skill:measured_stride');
+  root.key({ key: 'Tab' }); root.arrange();
+  expect(root.focus.current?.id).toBe('skill:keen_senses');
+  expect(f.purchase).not.toHaveBeenCalled();
+});
+
+it('names a required parent without suggesting a later skill can bypass it', () => {
+  const initial = model();
+  const nodes = initial.nodes.map(node => node.id === 'measured_stride'
+    ? { ...node, prerequisites: ['trailblazer'], connects: ['trailblazer', 'keen_senses'] } : node);
+  const f = fixture(640, 360, { ...initial, nodes });
+  f.press('skill:measured_stride');
+  expect(f.node('skills.learn').disabled).toBe(true);
+  const labels = f.ui.root.entries().map(entry => entry.element.label).join('\n');
+  expect(labels).toContain('Requires: Trailblazer');
+  expect(labels).not.toContain('Learn a linked skill');
+});
+
+it('presents all three spell paths and sends only the selected Magic purchase', () => {
+  const f = fixture(960, 540);
+  f.press('skills.track.magic');
+  f.press('skill:magic_fire_mastery');
+  expect(f.node('skills.learn').disabled).toBe(true);
+  f.ui.update({
+    ...model(),
+    tracks: [{ track: 'magic', experience: 10000n, spentPoints: 0, bonusPoints: 1, respecCount: 0 }],
+  });
+  expect(f.ui.root.focus.current?.id).toBe('skill:magic_fire_mastery');
+  expect(f.node('skills.learn').disabled).toBe(false);
+  for (const spell of ['rain', 'wisp']) {
+    f.press('skill:magic_' + spell + '_mastery');
+    expect(f.node('skills.learn').disabled).toBe(false);
+  }
+  f.paint();
+  f.press('skills.learn');
+  expect(f.purchase).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+});
+
+it('names skills only in open space clear of adjacent nodes, links and other labels', () => {
+  const bounds = { x: 0, y: 0, width: 200, height: 100 };
+  const slot = (x: number) => ({ x, y: 20, width: 28, height: 31 });
+  const link = { top: { x: 32, y: 35 }, bottom: { x: 142, y: 35 } };
+  const fork = { ...link, bottom: { x: 142, y: 140 } };
+  expect(skillCaptionRects(bounds, [slot(18)], [fork], [40])[0]?.x).toBe(52);
+  expect(skillCaptionRects(bounds, [slot(18), slot(128)], [link], [40, 34])).toEqual([
+    null, { x: 162, y: 32, width: 34, height: 8 },
+  ]);
+  expect(skillCaptionRects(bounds, [slot(18), slot(128)], [], [50, 55])[1]).toBeNull();
+  expect(skillCaptionRects(bounds, [slot(18), slot(60)], [], [50, 55])[0]).toBeNull();
+});
+
+it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [915, 430], [932, 430]])(
+  'browses, scrolls, inspects and learns Magic with touch alone at %ix%i', (width, height) => {
+    const f = fixture(width, height, { ...model(), tracks: [{ ...model().tracks[0]!, track: 'magic' }] });
+    const root = f.ui.root;
+    const gesture = (id: string, dy = 0) => {
+      const { clip } = f.node(id);
+      expect(clip.width, id).toBeGreaterThan(0);
+      expect(clip.height, id).toBeGreaterThan(0);
+      const x = clip.x + clip.width / 2, y = clip.y + clip.height / 2;
+      const input = { pointerId: 3, button: 0, pointerType: 'touch', isPrimary: true };
+      root.pointer({ ...input, type: 'down', point: { x, y } });
+      if (dy) root.pointer({ ...input, type: 'move', point: { x, y: y + dy } });
+      root.pointer({ ...input, type: 'up', point: { x, y: y + dy } });
+      root.arrange();
+    };
+    for (const id of ['skills.zoom-in', 'skills.zoom-out', 'book.tab.statistics',
+      ...(width < 480 ? ['skills.previous', 'skills.next'] : ['skills.track.magic'])]) {
+      const button = f.node(id);
+      expect(button.clip, id).toEqual(button.rect);
+      expect(button.clip.height, id).toBeGreaterThanOrEqual(height === 320 && id.startsWith('skills.zoom') ? 28 : 36);
+      expect(button.clip.width, id).toBeGreaterThanOrEqual(width === 320 ? 30 : 36);
+    }
+    if (width < 480) {
+      gesture('skills.next');
+      gesture('skills.next');
+    } else gesture('skills.track.magic');
+    expect(f.ui.selectedTrack).toBe('magic');
+    if (width >= 568) {
+      const cells = f.node('skills.graph').children;
+      expect(cells).toHaveLength(13);
+      for (const cell of cells) expect(cell.clip, cell.id).toEqual(cell.rect);
+    }
+    gesture('skills.view');
+    const list = f.node('skills.list');
+    const first = list.children[0]!;
+    if (width === 390 && height === 844) {
+      expect(list.children.filter(row => row.clip.height === row.rect.height).length).toBeGreaterThanOrEqual(10);
+      expect(f.node('skills.reset').clip).toEqual(f.node('skills.reset').rect);
+    }
+    expect(first.rect.height).toBeGreaterThanOrEqual(40);
+    gesture(first.id, -80);
+    expect(list.scroll.y).toBeGreaterThan(0);
+    expect(list.children.some(row => row.props['selected'])).toBe(false);
+    gesture('skills.list', 110);
+    const target = f.node('skill-row:magic_wisp_mastery');
+    for (let step = 0; step < 12 && target.rect.y + target.rect.height > list.clip.y + list.clip.height; step++) {
+      gesture('skills.list', -60);
+    }
+    expect(target.clip).toEqual(target.rect);
+    gesture(target.id);
+    expect(target.props['selected']).toBe(true);
+    f.paint();
+    expect(f.purchase).not.toHaveBeenCalled();
+    gesture('skills.learn');
+    expect(f.purchase).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+    gesture('skills.view');
+    expect(f.node('skill:magic_wisp_mastery').props['selected']).toBe(true);
+    expect(f.node('game.skills.close').clip).toMatchObject({ width: 36, height: 32 });
+    gesture('game.skills.close');
+    expect(f.close).toHaveBeenCalledOnce();
+  });

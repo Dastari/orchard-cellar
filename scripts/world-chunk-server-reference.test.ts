@@ -17,6 +17,7 @@ describe('world chunk server oracle mirror guard', () => {
     const edits: readonly (readonly [string, string, string])[] = [
       ['collisionForSpace:ground-composition', "'ground',\n    placeables,", "'ground',\n    [],"],
       ['waterCollisionForSpace:water-composition', "'water', [], instanceForSpace(ctx, spaceId)", "'water', [], null"],
+      ['liveMapCollisionForSpace', 'composeLiveIslandCollision(base, runtime, medium, chunkScope)', 'composeLiveIslandCollision(base, runtime, medium)'],
       ['placedLiveIslandResources', 'tileX: placement.tileX, tileY: placement.tileY', 'tileX: placement.originTileX, tileY: placement.tileY'],
       ['reconcileGeneratedSurvivalResources:placed', 'const { placements, desired } = placedLiveIslandResources(ctx, liveMapRuntime);',
         'const { placements, desired } = placedLiveIslandResources(ctx, null);'],

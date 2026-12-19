@@ -127,6 +127,14 @@ export function snap(x: number, y: number, camera: Camera, spaceId: number): Til
     tileY: Math.floor((y + Math.round(camera.y)) / 16),
   };
 }
+export function railwayToolHint(tool: Tool) {
+  if (tool === 'inspect') return 'Select a car or toggle a switch or signal.';
+  if (fixtures.includes(tool as Fixture))
+    return 'Cost per tile · ' + (tool === 'track' ? '1 iron bar' : '2 iron bars') + ' + 1 wood';
+  const placement = tool.endsWith('_car') ? 'Place behind selected train' : 'Place on track';
+  return 'Cost · ' + (tool === 'locomotive' ? 8 : 3) + ' iron bars · ' + placement;
+}
+
 function button(name: string, run: () => void) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -134,13 +142,18 @@ function button(name: string, run: () => void) {
   b.onclick = run;
   return b;
 }
+function field(name: string, input: HTMLInputElement | HTMLSelectElement) {
+  const label = document.createElement('label');
+  label.append(name, input);
+  return label;
+}
 function select<T extends string>(name: string, values: T[], initial: T, set: (v: T) => void) {
   const input = document.createElement('select');
   input.setAttribute('aria-label', name);
   for (const value of values) input.add(new Option(label(value), value));
   input.value = initial;
   input.onchange = () => set(input.value as T);
-  return input;
+  return field(name, input);
 }
 function numberInput(name: string, value: number, set: (n: number) => void) {
   const input = document.createElement('input');
@@ -149,7 +162,7 @@ function numberInput(name: string, value: number, set: (n: number) => void) {
   input.value = String(value);
   input.setAttribute('aria-label', name);
   input.oninput = () => set(input.valueAsNumber);
-  return input;
+  return field(name, input);
 }
 
 export class RailwayClient {
@@ -170,6 +183,7 @@ export class RailwayClient {
   private freight: 'none' | 'load' | 'unload' = 'none';
   private station = '';
   private root = document.createElement('section');
+  private toggle = document.createElement('button');
   private panel = document.createElement('div');
   private message = document.createElement('output');
   private signature = '';
@@ -184,17 +198,24 @@ export class RailwayClient {
     this.root.className = 'railway-ui';
     this.root.hidden = true;
     this.root.setAttribute('aria-label', 'Railway');
-    this.root.append(
-      button('Railway', () => {
-        this.opened = !this.opened;
-        this.point = undefined;
-        this.refresh();
-      }),
-      this.panel,
-    );
+    this.toggle.type = 'button';
+    this.toggle.onclick = () => {
+      if (this.active) return this.closePanel();
+      this.opened = true;
+      this.refresh();
+      this.panel.querySelector<HTMLElement>('select,button')?.focus();
+    };
+    this.root.onkeydown = (event) => {
+      if (event.key === 'Escape') this.closePanel();
+    };
+    this.panel.setAttribute('role', 'group');
+    this.panel.setAttribute('aria-label', 'Railway controls');
+    this.message.setAttribute('aria-atomic', 'true');
+    this.root.append(this.toggle, this.panel);
     host.append(this.root);
   }
   closePanel() {
+    if (this.panel.contains(document.activeElement)) this.toggle.focus();
     this.opened = false;
     this.point = undefined;
     this.refresh();
@@ -370,6 +391,8 @@ export class RailwayClient {
   }
   private refresh() {
     this.panel.hidden = !this.active;
+    this.toggle.setAttribute('aria-expanded', String(this.active));
+    this.toggle.textContent = this.active ? 'Close railway ×' : 'Railway';
     if (!this.active || !this.snapshot) return;
     const { actor, spaceId } = this.snapshot;
     const state = this.rail!;
@@ -397,8 +420,22 @@ export class RailwayClient {
     ]);
     if (signature === this.signature) return;
     this.signature = signature;
-    const panel = this.panel;
-    panel.replaceChildren();
+    const focused = document.activeElement;
+    const restore =
+      this.panel.contains(focused) && focused instanceof HTMLElement
+        ? (focused.getAttribute('aria-label') ?? focused.textContent)
+        : null;
+    const scroll = this.panel.scrollTop;
+    this.panel.replaceChildren();
+    const group = (name: string) => {
+      const section = document.createElement('fieldset');
+      const title = document.createElement('legend');
+      title.textContent = name;
+      section.append(title);
+      this.panel.append(section);
+      return section;
+    };
+    let panel = group(riding ? 'Passenger' : 'Railway');
     function line(text: string) {
       const row = document.createElement('div');
       row.textContent = text;
@@ -415,17 +452,12 @@ export class RailwayClient {
       );
       if (this.tool === 'minecart' || this.tool === 'locomotive')
         panel.append(select('Facing', [...directions], this.facing, (v) => (this.facing = v)));
-      if (this.tool === 'inspect') line('Select a car or toggle a switch or signal.');
-      else if (fixtures.includes(this.tool as Fixture))
-        line('Per tile · ' + (this.tool === 'track' ? 1 : 2) + ' iron bar + 1 wood');
-      else
-        line(
-          (this.tool === 'locomotive' ? 8 : 3) +
-            ' iron bars · ' +
-            (this.tool.endsWith('_car') ? 'Place behind selected train' : 'Place on track'),
-        );
+      const hint = railwayToolHint(this.tool);
+      panel.querySelector('select')!.setAttribute('aria-description', hint);
+      line(hint);
     }
     if (t && car) {
+      panel = group('Train controls');
       const train = t.id;
       const index = this.index;
       line(label(car.kind) + ' · ' + train + ' · ' + t.status);
@@ -443,6 +475,7 @@ export class RailwayClient {
             button(op === 'go' && car.kind === 'minecart' ? 'Push' : label(op), () => this.issue({ op, train })),
           );
         if (car.kind === 'freight_car' && !riding) {
+          panel = group('Freight');
           line('Stand beside wagon · carried goods');
           panel.append(
             select(
@@ -515,7 +548,8 @@ export class RailwayClient {
           line('Fuel ' + t.fuel + ' · Water ' + t.water);
           for (const op of ['coal', 'water'] as const)
             panel.append(button(op === 'coal' ? 'Add coal' : 'Refill water', () => this.issue({ op, train })));
-          line('Stations · dwell in ticks (10 per second)');
+          panel = group('Schedule');
+          line('10 dwell ticks = 1 second');
           const schedule = (stops: Stop[]) => this.issue({ op: 'schedule', train, stops });
           t.schedule.forEach((stop, i) =>
             panel.append(
@@ -526,7 +560,7 @@ export class RailwayClient {
                   stop.dwell +
                   (stop.freight ? ' · ' + label(stop.freight) : '') +
                   (stop.reverse ? ' ↩' : '') +
-                  ' ×',
+                  ' · Remove stop',
                 () => schedule(t.schedule.filter((_, j) => j !== i)),
               ),
             ),
@@ -536,6 +570,7 @@ export class RailwayClient {
             if (!choices.includes(this.station)) this.station = choices[0]!;
             const reverse = document.createElement('input');
             reverse.type = 'checkbox';
+            reverse.setAttribute('aria-label', 'Reverse at stop');
             reverse.checked = this.reverse;
             reverse.onchange = () => (this.reverse = reverse.checked);
             const caption = document.createElement('label');
@@ -569,6 +604,12 @@ export class RailwayClient {
         }
       }
     }
-    panel.append(this.message);
+    this.panel.append(this.message);
+    this.panel.scrollTop = scroll;
+    if (restore !== null) {
+      const controls = this.panel.querySelectorAll<HTMLElement>('button, select, input');
+      const match = [...controls].find((el) => (el.getAttribute('aria-label') ?? el.textContent) === restore);
+      (match ?? controls[0] ?? this.toggle).focus({ preventScroll: !!match });
+    }
   }
 }

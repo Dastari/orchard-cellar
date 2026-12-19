@@ -5,7 +5,7 @@ import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import type { SkillNodeCapability, SkillNodePassives } from './content/world-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 
-export const SKILL_TRACKS = ['combat', 'explorer', 'farming'] as const;
+export const SKILL_TRACKS = ['combat', 'explorer', 'farming', 'magic'] as const;
 export type SkillTrack = (typeof SKILL_TRACKS)[number];
 
 export const SKILL_LEVEL_CAP = BOOTSTRAP_PROGRESSION.levelCap;

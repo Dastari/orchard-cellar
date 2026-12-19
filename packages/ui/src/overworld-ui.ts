@@ -38,7 +38,7 @@ import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE
 import { recipeDefinition } from '@orchard/sim/recipes';
 import type { LoadedAsset } from './assets.js';
 import { isolatedAtlasFrameImage } from './atlas-frame-image.js';
-import { drawOutlinedPixelText, drawPixelText, drawPixelTextInRect, measurePixelText, type PixelUi } from './pixel-ui.js';
+import { drawOutlinedPixelText, drawPixelText, drawPixelTextInRect, fitPixelText, measurePixelText, type PixelUi } from './pixel-ui.js';
 import { craftingRecipeBookEntries, craftingRecipeStacks } from './recipe-book.js';
 import { containsPoint, type UiPoint, type UiRect } from './geometry.js';
 import { UiInputRouter } from './input-router.js';
@@ -78,7 +78,7 @@ import {
 import { widget, type WidgetNode } from './widget.js';
 import { CharacterScreen, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
 import type { UiGameBookChapter } from './kit/components/character-book.js';
-import { SkillTreeUi, type SkillTreeModel } from './skill-tree-ui.js';
+import { SkillTreeUi, skillWindowRect, type SkillTreeModel } from './skill-tree-ui.js';
 import type { SkillPointNotice } from './skill-point-notice.js';
 import { StatisticsScreen, type StatisticsScreenModel } from './statistics-screen.js';
 import { type ProgressionTab } from './progression-tabs.js';
@@ -752,12 +752,15 @@ export function overworldItemArtwork(
 }
 
 export function overworldUiLayout(width: number, height: number, options: OverworldUiLayoutOptions = {}): OverworldUiLayout {
-  const compactHotbar = width < 420;
+  // Leave room for the shortcut at left and the purse at right, including their gutters.
+  const purseReserve = 94 + 6 + 4;
+  const compactHotbar = width < HOTBAR_SLOT_COUNT * SLOT_WIDTH + 36 + purseReserve;
   const hotbarColumns = compactHotbar ? Math.min(5, HOTBAR_SLOT_COUNT) : HOTBAR_SLOT_COUNT;
   const hotbarRows = Math.ceil(HOTBAR_SLOT_COUNT / hotbarColumns);
   const hotbarWidth = hotbarColumns * SLOT_WIDTH;
   const hotbarHeight = hotbarRows * SLOT_HEIGHT;
-  const hotbar = { x: Math.round((width - hotbarWidth) / 2), y: height - hotbarHeight - 6, width: hotbarWidth, height: hotbarHeight };
+  const hotbarX = Math.max(36, Math.min(Math.round((width - hotbarWidth) / 2), width - hotbarWidth - purseReserve));
+  const hotbar = { x: hotbarX, y: height - hotbarHeight - 6, width: hotbarWidth, height: hotbarHeight };
   const vitals = {
     x: hotbar.x, y: hotbar.y - HUD_RESOURCE_FRAME_HEIGHT - 4,
     width: HUD_RESOURCE_FRAME_WIDTH, height: HUD_RESOURCE_FRAME_HEIGHT,
@@ -773,7 +776,7 @@ export function overworldUiLayout(width: number, height: number, options: Overwo
     width: status.width,
     height: 18,
   };
-  const currencyWidth = Math.min(112, Math.max(94, width - hotbar.x - hotbar.width - 6));
+  const currencyWidth = Math.min(112, Math.max(94, width - hotbar.x - hotbar.width - 10));
   const currency = {
     x: width - currencyWidth - 6,
     y: height - 32,
@@ -1367,6 +1370,8 @@ export class OverworldUi {
       action: action => {
         switch (action) {
           case 'resume': this.openWindow = null; break;
+          case 'skills': this.handleKeyDown('KeyK', false); break;
+          case 'quests': this.openWindow = 'quests'; break;
           case 'settings': case 'help': case 'developer': case 'outdoor-rewards': case 'character': this.openWindow = action; break;
           case 'fullscreen': if (this.model.fullscreenAvailable !== false) this.callbacks.toggleFullscreen(); break;
           case 'check-update': if (this.model.pwaUpdateStatus !== 'checking' && this.model.pwaUpdateStatus !== 'updating') this.callbacks.checkForClientUpdate(); break;
@@ -1521,7 +1526,7 @@ export class OverworldUi {
       view.setBounds(window === 'quests'
         ? { x: (this.model.width - width) / 2, y: (this.model.height - height) / 2, width, height }
         : { x: 4, y: 4, width: Math.max(0, this.model.width - 8), height: Math.max(0, this.model.height - 8) },
-      this.model.width, this.model.height);
+      this.model.width, this.model.height, this.model.touchControls === true);
     }
   }
 
@@ -1590,7 +1595,7 @@ export class OverworldUi {
     const recipeId = this.currentRecipeId();
     const pattern = this.selectedCraftingRecipeId === null ? null
       : craftingRecipeStacks(this.selectedCraftingRecipeId, this.model.knownRecipeIds ?? [], registry);
-    this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition,
+    this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition, touchControls: this.model.touchControls,
       aliases: { backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting',
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
       registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, progress: this.model.activeFrameProgress,
@@ -1747,6 +1752,7 @@ export class OverworldUi {
     timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
   };
   private layout = overworldUiLayout(480, 270);
+  private layoutInputs?: OverworldUiLayoutOptions & { width: number; height: number };
   private pointer: UiPoint = { x: -100, y: -100 };
   /** The hovered HUD slot as a selected-slot value: a hotbar index or `MAIN_HAND_SELECTED_SLOT`. */
   private hoveredSlot: number | null = null;
@@ -2436,10 +2442,12 @@ export class OverworldUi {
       const watchStatus = hasEquippedWatch(model.inventory, model.contentRegistry)
         ? watchStatusLabel(model.timeLabel, model.dateLabel, model.moonPhase)
         : '';
+      const skillAction = model.touchControls ? 'Tap the notice to open Skills.' : 'Press K to open that skill tree.';
       const skillStatus = model.skillPointNotice === null || model.skillPointNotice === undefined
         ? ''
-        : `${model.skillPointNotice.points} new ${model.skillPointNotice.track} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. Press K to open that skill tree.`;
-      this.watchStatusOutput.textContent = [watchStatus, skillStatus].filter(Boolean).join(' ');
+        : `${model.skillPointNotice.points} new ${model.skillPointNotice.track} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. ${skillAction}`;
+      const status = [watchStatus, skillStatus].filter(Boolean).join(' ');
+      if (this.watchStatusOutput.textContent !== status) this.watchStatusOutput.textContent = status;
     }
     this.syncPwaUpdatePrompt(previousUpdateStatus);
     this.questLog?.update(model.quests ?? []);
@@ -2450,14 +2458,22 @@ export class OverworldUi {
     }
     const pack = model.shipHold && model.contentRegistry
       ? contentFrameDefinitionForSurface(model.contentRegistry.frames, 'inventory') : null;
-    this.layout = overworldUiLayout(model.width, model.height, {
-      ...(pack && model.shipHold ? { shipFrame: this.aboardFrame(pack, model.shipHold) } : {}),
-      touchControls: model.touchControls === true,
-      canAdministerWorld: model.canAdministerWorld,
-      pwaUpdateVisible: model.pwaUpdateStatus !== undefined && model.pwaUpdateStatus !== 'unsupported',
-      delveActive: model.delveActive === true,
-      ...(model.contentRegistry === undefined ? {} : { contentRegistry: model.contentRegistry }),
-    });
+    // Building every authored frame is expensive. Registry snapshots and the
+    // ship frame are stable until content or cargo geometry changes.
+    const { width, height, contentRegistry, canAdministerWorld } = model;
+    const shipFrame = pack && model.shipHold ? this.aboardFrame(pack, model.shipHold) : undefined;
+    const touchControls = model.touchControls === true, delveActive = model.delveActive === true;
+    const pwaUpdateVisible = model.pwaUpdateStatus !== undefined && model.pwaUpdateStatus !== 'unsupported';
+    const previous = this.layoutInputs;
+    if (!previous || previous.width !== width || previous.height !== height
+      || previous.contentRegistry !== contentRegistry || previous.shipFrame !== shipFrame
+      || previous.touchControls !== touchControls || previous.canAdministerWorld !== canAdministerWorld
+      || previous.pwaUpdateVisible !== pwaUpdateVisible || previous.delveActive !== delveActive) {
+      const inputs = { width, height, canAdministerWorld, touchControls, delveActive, pwaUpdateVisible,
+        ...(shipFrame && { shipFrame }), ...(contentRegistry && { contentRegistry }) };
+      this.layout = overworldUiLayout(width, height, inputs);
+      this.layoutInputs = inputs;
+    }
     this.root.setBounds({ x: 0, y: 0, width: model.width, height: model.height });
     this.syncZoneChrome();
     this.syncMinimapChrome();
@@ -3324,7 +3340,8 @@ export class OverworldUi {
     if (this.openWindowValue === 'system') return this.layout.systemWindow;
     if (this.openWindowValue === 'settings') return this.layout.settingsWindow;
     if (this.openWindowValue === 'developer') return this.layout.developerWindow;
-    if (this.openWindowValue === 'character' || this.openWindowValue === 'skills'
+    if (this.openWindowValue === 'skills') return skillWindowRect(this.model.width, this.model.height);
+    if (this.openWindowValue === 'character'
       || this.openWindowValue === 'statistics' || this.openWindowValue === 'quests'||this.openWindowValue==='outdoor-rewards'||this.openWindowValue==='ferry') return this.layout.progressionWindow;
     return this.layout.window;
   }
@@ -3654,7 +3671,7 @@ export class OverworldUi {
       false, HUD_RESOURCE_FRAME_SCALE, true,
     );
     drawOutlinedPixelText(
-      context, this.fonts, fitLabel(target.displayName.toUpperCase(), 18),
+      context, this.fonts, fitPixelText(target.displayName.toUpperCase(), this.layout.targetVitals.width - 2, 1, this.fonts.font),
       this.layout.targetVitals.x + this.layout.targetVitals.width,
       this.layout.targetVitals.y - 2,
       { align: 'right', color: '#fff1cf', outlineColor: '#3f2832' },
@@ -3731,14 +3748,14 @@ export class OverworldUi {
       const height=lines.length*10+12;
       const rect = equipmentTooltipRect(this.model.width, this.touchInventoryTooltipRect(), width, height);
       drawUiSkinAsset(context,this.skin.frameThin,rect);
-      lines.slice(0, Math.max(0, Math.floor((rect.height - 12) / 10))).forEach((line,index)=>drawLabel(context,this.fonts,line,rect.x+8,rect.y+6+index*10,{color:'#5f3b24'}));
+      lines.slice(0, Math.max(0, Math.floor((rect.height - 12) / 10))).forEach((line,index)=>drawLabel(context,this.fonts,fitPixelText(line, rect.width - 16, 1, this.fonts.font),rect.x+8,rect.y+6+index*10,{color:'#5f3b24'}));
       return;
     }
     const width = Math.min(this.model.width - 12, Math.max(104, measurePixelText(text) + 16));
     const base = this.touchInventoryTooltipRect();
     const rect = { ...base, x: Math.round((this.model.width - width) / 2), width };
     drawUiLabelPlate(context, this.skin, rect);
-    drawLabel(context, this.fonts, fitLabel(text, Math.max(4, Math.floor((rect.width - 16) / 6))), rect.x + rect.width / 2, rect.y + 4, { align: 'center', color: '#5f3b24' });
+    drawLabel(context, this.fonts, fitPixelText(text, rect.width - 16, 1, this.fonts.font), rect.x + rect.width / 2, rect.y + 4, { align: 'center', color: '#5f3b24' });
   }
 
   /** Touch users cannot hover away from an item. Keep its label below the
@@ -3765,7 +3782,7 @@ export class OverworldUi {
     const asset = kind === 'failure' ? this.skin.buttonDeny
       : kind === 'success' ? this.skin.buttonConfirm : this.skin.button;
     drawUiSkinAsset(context, asset, rect, 'idle');
-    drawLabel(context, this.fonts, fitLabel(text, Math.max(4, Math.floor((rect.width - 16) / 6))), rect.x + rect.width / 2, rect.y + 4, {
+    drawLabel(context, this.fonts, fitPixelText(text, rect.width - 16, 1, this.fonts.font), rect.x + rect.width / 2, rect.y + 4, {
       align: 'center', color: kind === 'info' ? '#5f3b24' : '#fff1cf',
     });
   }

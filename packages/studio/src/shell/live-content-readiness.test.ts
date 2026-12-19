@@ -63,3 +63,35 @@ describe('Studio verified live-content readiness', () => {
     expect(stale).toMatchObject({ mode: 'unavailable', definitions: null });
   });
 });
+
+it('reuses verified content across repaints but detects changed rows, heads and connection state', () => {
+  const source = bootstrapContentRows();
+  const revision = 3n;
+  const rows = source.map(row => ({
+    ...row, json: String(row.json), slug: row.id.split(':')[1]!, revision,
+    hash: contentDefinitionRowsHash([row]), ...metadata,
+  }));
+  const head = { packId: 'live', revision, contentHash: contentDefinitionRowsHash(source),
+    definitionCount: rows.length, engineVersion: 1, clientMutationId: 'repaint', ...metadata };
+  const view = liveView({ contentHead: head, contentDefinitions: rows });
+  let current = view;
+  const live = { ...adapter(view), view: () => current };
+  const first = studioLiveContentSnapshot(live);
+  expect(first.mode).toBe('ready');
+  expect(studioLiveContentSnapshot(live)).toBe(first);
+  current = { ...view, contentDefinitions: rows.map(row => ({ ...row })) };
+  expect(studioLiveContentSnapshot(live)).toBe(first);
+  current = { ...view, synchronizing: true };
+  expect(studioLiveContentSnapshot(live)).toMatchObject({ mode: 'loading', definitions: null });
+  current = { ...view, connected: false };
+  expect(studioLiveContentSnapshot(live)).toMatchObject({ mode: 'unavailable', definitions: null });
+  current = { ...view, contentHead: { ...head, contentHash: '00000000' } };
+  expect(studioLiveContentSnapshot(live).mode).toBe('unavailable');
+  current = { ...view, contentHead: { ...head, revision: 4n } };
+  expect(studioLiveContentSnapshot(live).contentKey).toBe(`4:${head.contentHash}`);
+  const row = rows.at(-1)!;
+  row.json = '{}';
+  expect(studioLiveContentSnapshot(live)).toMatchObject({ mode: 'unavailable', definitions: null });
+  rows.pop();
+  expect(studioLiveContentSnapshot(live).mode).toBe('loading');
+});

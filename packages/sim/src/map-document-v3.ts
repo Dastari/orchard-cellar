@@ -1,3 +1,4 @@
+import { hashMapText } from './map-text-hash.js';
 import { LIVE_ISLAND_MAP_ID } from './live-island-map-id.js';
 import {parseMapEntityStates,type MapEntityStateEdit} from './map-entity-state.js';
 import {parseObjectPropertyState,type ObjectPropertyState} from './object-presentation.js';
@@ -7,6 +8,8 @@ export type {MapResourcePlacement} from './map-resource-placement.js';
 import { parseCombatRegions, type CombatRegion } from './combat-regions.js';
 import { MAP_BIOME_IDS, type MapBiomeId } from './biomes.js';
 import {
+  canonicalCell,
+  validateMapDocumentValue,
   mapCellKey,
   normalizeMapDocument,
   parseMapDocument,
@@ -374,19 +377,26 @@ function parseLayer(value: unknown): MapContentLayerDefinition | null {
 }
 
 export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
-  const terrain = normalizeMapDocument(terrainDocumentForMapV3Unnormalized(document)) as MapDocumentV2 & {resourcePlacements?:readonly MapResourcePlacement[]};
+  // Canonicalize terrain and biome together below, including biome-only cells.
+  const terrain = normalizeMapDocument({ ...document, schemaVersion: 2, cells: {} }) as MapDocumentV2 & {resourcePlacements?:readonly MapResourcePlacement[]};
   delete terrain.resourcePlacements;
   delete (terrain as MapDocumentV2 & {entityStates?:unknown}).entityStates;
   const entityStates=parseMapEntityStates(document.entityStates??[]);
   const resourcePlacements=parseMapResourcePlacements(document.resourcePlacements??[],document.width,document.height);
   const base={...document};delete base.resourcePlacements;delete base.entityStates;
-  const cells = Object.fromEntries(Object.entries(document.cells)
-    .map(([key, cell]) => [key, {
-      ...(terrain.cells[key] ?? {}),
-      ...(cell.biome === undefined || (!mapDocumentUsesSurvivalIslandBase(document) && cell.biome === document.baseBiome) ? {} : { biome: cell.biome }),
-    }] as const)
-    .filter(([, cell]) => Object.keys(cell).length > 0)
-    .sort(([left], [right]) => left.localeCompare(right)));
+  const entries: [string, MapDocumentV3CellOverride][] = [];
+  const generated = mapDocumentUsesSurvivalIslandBase(document);
+  for (const key of Object.keys(document.cells).sort((a, b) => a.localeCompare(b))) {
+    const source = document.cells[key]!;
+    const cell: MapCellOverride & { biome?: MapBiomeId } = canonicalCell(source);
+    if (source.biome !== undefined && (generated || source.biome !== document.baseBiome)) {
+      cell.biome = source.biome;
+      entries.push([key, cell]);
+    } else if (Object.keys(cell).length > 0) {
+      entries.push([key, cell]);
+    }
+  }
+  const cells = Object.fromEntries(entries);
   const suppliedLayers = new Map(document.layers.map((layer) => [layer.id, layer] as const));
   const layers = DEFAULT_MAP_CONTENT_LAYERS.map((fallback) => suppliedLayers.get(fallback.id) ?? fallback);
   return {
@@ -409,16 +419,6 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
     generatedSuppressions: [...new Set(document.generatedSuppressions)].sort(),
     ...(document.combatRegions === undefined ? {} : {combatRegions:parseCombatRegions(document.combatRegions,document.width,document.height)}),
   };
-}
-
-/** Internal conversion used while normalization is already in progress. */
-function terrainDocumentForMapV3Unnormalized(document: MapDocumentV3): MapDocumentV2 {
-  const cells = Object.fromEntries(Object.entries(document.cells).map(([key, cell]) => {
-    const terrain = { ...cell };
-    delete (terrain as { biome?: MapBiomeId }).biome;
-    return [key, terrain] as const;
-  }));
-  return { ...document, schemaVersion: 2, cells };
 }
 
 export function serializeMapDocumentV3(document: MapDocumentV3): string {
@@ -451,31 +451,18 @@ export function parseMapDocumentV3(
     || candidate['generatedSuppressions'].some((id) => typeof id !== 'string' || !INSTANCE_ID.test(id))) {
     throw new TypeError('Map V3 layers are invalid');
   }
-  const terrainSource = JSON.stringify({
-    ...candidate,
-    schemaVersion: 2,
-    cells: Object.fromEntries(Object.entries(record(candidate['cells']) ?? {}).map(([key, value]) => {
-      const cell = record(value);
-      if (cell === null) return [key, value];
-      const terrain = { ...cell };
-      delete terrain['biome'];
-      return [key, terrain];
-    })),
-  });
-  const terrain = parseMapDocument(terrainSource);
-  const sourceCells = record(candidate['cells']);
-  if (sourceCells === null) throw new TypeError('Map V3 cells are invalid');
-  const cells: Record<string, MapDocumentV3CellOverride> = {};
-  for (const [key, value] of Object.entries(sourceCells)) {
+  // Keep the original terrain cells for the single V3 normalization pass.
+  // Normalize the V2 header first so omitted defaults keep their wire order.
+  const validated = validateMapDocumentValue({ ...candidate, schemaVersion: 2 });
+  const terrain = normalizeMapDocument({ ...validated, cells: {} });
+  const cells = validated.cells;
+  if (record(cells) === null) throw new TypeError('Map V3 cells are invalid');
+  for (const value of Object.values(cells)) {
     const cell = record(value);
     if (cell === null
       || !(cell['biome'] === undefined || MAP_BIOME_IDS.includes(cell['biome'] as MapBiomeId))) {
       throw new TypeError('Map V3 biome override is invalid');
     }
-    cells[key] = {
-      ...(terrain.cells[key] ?? {}),
-      ...(cell['biome'] === undefined ? {} : { biome: cell['biome'] as MapBiomeId }),
-    };
   }
   const layers = candidate['layers'].map(parseLayer);
   const objects = candidate['objects'].map((object) => parseObjectInstance(object, terrain.width, terrain.height));
@@ -516,17 +503,17 @@ export function parseMapDocumentV3(
   const objectIds = objects.map((object) => object!.id);
   const landmarkIds = hydratedLandmarks.map((landmark) => landmark!.id);
   const anchorIds = terrain.anchors.map((anchor) => anchor.id);
-  const prefabIds = prefabs.map((prefab) => prefab.id);
+  const prefabById = new Map(prefabs.map(prefab => [prefab.id, prefab]));
   if (new Set(layerIds).size !== layerIds.length
     || new Set(objectIds).size !== objectIds.length
     || new Set(landmarkIds).size !== landmarkIds.length
     || new Set([...objectIds, ...landmarkIds, ...anchorIds]).size
       !== objectIds.length + landmarkIds.length + anchorIds.length
-    || new Set(prefabIds).size !== prefabIds.length
-    || objects.some((object) => !prefabIds.includes(object!.prefabId))) {
+    || prefabById.size !== prefabs.length
+    || objects.some((object) => !prefabById.has(object!.prefabId))) {
     throw new TypeError('Map V3 ids and prefab references must be unique and complete');
   }
-  for(const object of objects)if(object?.state)parseObjectPropertyState(object.state,prefabs.find(p=>p.id===object.prefabId)?.presentation?.properties??{});
+  for(const object of objects)if(object?.state)parseObjectPropertyState(object.state,prefabById.get(object.prefabId)?.presentation?.properties??{});
   return normalizeMapDocumentV3({
     ...terrain,
     schemaVersion: MAP_DOCUMENT_V3_SCHEMA_VERSION,
@@ -546,12 +533,7 @@ export function parseMapDocumentV3(
 }
 
 export function mapDocumentV3Hash(document: MapDocumentV3): string {
-  let hash = 2_166_136_261;
-  for (const character of serializeMapDocumentV3(document)) {
-    hash ^= character.charCodeAt(0);
-    hash = Math.imul(hash, 16_777_619) >>> 0;
-  }
-  return hash.toString(16).padStart(8, '0');
+  return hashMapText(serializeMapDocumentV3(document));
 }
 
 /** The live map head a publication at `revision` commits: its canonical document, transport JSON and
@@ -561,7 +543,11 @@ export function liveMapHeadSource(document: MapDocumentV3, revision: number): {
   readonly document: MapDocumentV3; readonly documentJson: string; readonly contentHash: string;
 } {
   const canonical = normalizeMapDocumentV3({ ...document, revision });
-  return { document: canonical, documentJson: serializeMapDocumentV3ForTransport(canonical), contentHash: mapDocumentV3Hash(canonical) };
+  // Both wire formats use the same normalized header and object lists. The
+  // first pass already owns the sorted, canonical cells. Reuse them without
+  // allocating and sorting another island's worth of terrain.
+  const wire = { ...normalizeMapDocumentV3({ ...canonical, cells: {} }), cells: canonical.cells };
+  return { document: canonical, documentJson: JSON.stringify(wire), contentHash: hashMapText(`${JSON.stringify(wire, null, 2)}\n`) };
 }
 
 export type MapDocumentV3EditCommand =

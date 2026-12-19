@@ -2,6 +2,28 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.92.0 / Game 0.64.3 / World 0.41.3 / Sim 0.43.3 — Magic progression and mobile controls
+
+- Earn Magic experience with Firebolt, Summon Rain and Wisp Light. Twelve perks change how the spells work. World bindings 0.28.0 include the private record of daily spell practice.
+- UI 0.59.0 adds a larger skill tree and a scrollable list with ranks and prerequisites. On touchscreens, open Skills or Quests from Menu. Rotating the screen keeps the selected skill.
+- UI 0.59.3 enlarges the skill navigation targets on phones, wraps long replies and lets you swipe through Studio tools in UI Lab and browse districts in portrait or landscape.
+- UI 0.59.4 lets you scroll Settings and Help by touch, keeps the selected tab when switching input devices and gives phone controls more space.
+- UI 0.59.5 shows touch instructions in Help and explains how to earn Magic experience.
+- UI 0.59.6 separates skill branches on short screens and positions names under their icons when space allows. Phone previews now use the current Magic and Help windows.
+- Use touch controls for cargo, crafting, trade, conversations, job offers, spells, workshops and railways.
+- Game 0.64.3 refits the game after a rotation while typing and points touch players to the purse for cargo and the hammer for building.
+- Studio 0.24.2 brings shared frames and controls to the editor, simplifies navigation on phones and improves map, tile, object and town editing. Scroll through character controls and outfits separately and read full equipment names.
+- Studio 0.24.3 keeps command search open and reflows results when the phone keyboard opens or the screen rotates.
+- Engine 0.34.3 skips lighting for offscreen sprites, keeps their shadows and reduces directional lighting work. The client avoids repeated chunk scans and batches cache metadata reads. Press F3 to inspect frame pacing.
+- Engine 0.34.4 reuses the geometry of visible static scenery while continuing to update animated objects and streetlamps.
+- Engine 0.34.5 reuses lighting buffers as the camera moves across terraces and avoids per-sprite allocations.
+- Sim 0.43.2 reuses sorted terrain during map publication and indexes field orders for faster archive reconstruction.
+- Sim 0.43.3 skips unused terrain scans when movement uses legacy collision. Traversal comparisons remain available to diagnostics.
+- Map loading now indexes prefab references and sorts terrain once. Publishing reuses the previous map during validation and placement checks.
+- On phones, pan and zoom the map, open More for history and resizing, and scroll narrow palettes. In the game, workshop and rail controls clear the hotbar and you can donate apples by tapping near Bramble.
+- The server reuses compiled behaviours and validated collision data and avoids reparsing identical map copies during publication. Willowharbour households earn fractional wages for attendance and need fewer sponsored purchases.
+- Assets 0.33.0 and Tools 0.27.0 include the 13 Magic icons and their generator.
+
 ## Root 0.91.0 / Game 0.63.0 / World 0.40.0 / Sim 0.42.0 — Village services
 
 - Willowharbour funds attendance pay for thirteen more posts. Workers can earn relief wages, and production and hauling keep their existing payments.

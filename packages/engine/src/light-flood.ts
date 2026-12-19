@@ -78,7 +78,6 @@ export class QuantizedLightFlood {
   private readonly bandLuma = new Uint8Array(LIGHT_BANDS + 1);
   private southFacePixels: Uint8Array | null = null;
   private southFaceRgbPixels: Uint8ClampedArray | null = null;
-  private southFaceWidth = 0;
   private southFaceSourceX = 0;
   private southFaceSourceY = 0;
   private epoch = 0;
@@ -114,7 +113,6 @@ export class QuantizedLightFlood {
       ? southFacePixels : null;
     this.southFaceRgbPixels = southFaceRgbPixels !== null && southFaceRgbPixels.length >= cellCount * 4
       ? southFaceRgbPixels : null;
-    this.southFaceWidth = width;
     this.visitedTexels = 0;
 
     const [offsetX, offsetY] = facingOffset(light.facing);
@@ -136,8 +134,8 @@ export class QuantizedLightFlood {
     const maxY = Math.min(height - 1, Math.ceil(centerY + reach));
     if (!this.regionHasOcclusion(occlusion, occlusionPrefix, width, minX, minY, maxX, maxY)) {
       this.applyOpen(
-        pixels, haloPixels, width, centerX, centerY,
-        minX, minY, maxX, maxY, radiusCost, initialStrength, light,
+        pixels, width, centerX, centerY,
+        minX, minY, maxX, maxY, radiusCost, initialStrength,
       );
       return;
     }
@@ -164,15 +162,15 @@ export class QuantizedLightFlood {
     );
     if ((hasDirectionalBlockers || hasTrunkBlockers) && !hasSoftAttenuators) {
       this.applyOpen(
-        pixels, haloPixels, width, centerX, centerY,
-        minX, minY, maxX, maxY, radiusCost, initialStrength, light,
+        pixels, width, centerX, centerY,
+        minX, minY, maxX, maxY, radiusCost, initialStrength,
         hasDirectionalBlockers, receiverOwners, occlusion, relitReceiverOwners, trunkOwners,
       );
       return;
     }
     this.offerFractionalSeeds(
-      pixels, haloPixels, width, height, centerX, centerY,
-      radiusCost, initialStrength, light, occlusion,
+      pixels, width, height, centerX, centerY,
+      radiusCost, initialStrength, occlusion,
     );
     while (this.strongestBucket > 0) {
       const index = this.pop();
@@ -180,7 +178,7 @@ export class QuantizedLightFlood {
       const x = index % width;
       const y = Math.floor(index / width);
       if (hasDirectionalBlockers && this.visibleEpoch[index] !== this.epoch) continue;
-      this.writeLight(pixels, haloPixels, index, light, strength);
+      this.writeLight(pixels, index, x, y, strength);
       this.visitedTexels += 1;
       for (let neighbor = 0; neighbor < NEIGHBOR_X.length; neighbor += 1) {
         const nextX = x + (NEIGHBOR_X[neighbor] ?? 0);
@@ -198,7 +196,7 @@ export class QuantizedLightFlood {
         if (this.isOpaqueBlocker(blocker)
           && hasDirectionalBlockers && this.visibleEpoch[nextIndex] !== this.epoch) continue;
         if (this.isOpaqueBlocker(blocker)) {
-          this.offerTerminal(pixels, haloPixels, nextIndex, light, nextStrength);
+          this.offerTerminal(pixels, nextIndex, nextX, nextY, nextStrength);
         } else {
           this.offer(nextIndex, nextStrength);
         }
@@ -208,14 +206,12 @@ export class QuantizedLightFlood {
 
   private offerFractionalSeeds(
     pixels: Uint8ClampedArray,
-    haloPixels: Uint8ClampedArray | null,
     width: number,
     height: number,
     centerX: number,
     centerY: number,
     radiusCost: number,
     initialStrength: number,
-    light: FloodLight,
     occlusion: Uint8Array,
   ): void {
     const left = Math.floor(centerX);
@@ -232,7 +228,7 @@ export class QuantizedLightFlood {
       const index = y * width + x;
       const blocker = occlusion[index] ?? LIGHT_OPEN;
       if (this.isOpaqueBlocker(blocker)) {
-        this.offerTerminal(pixels, haloPixels, index, light, strength);
+        this.offerTerminal(pixels, index, x, y, strength);
       } else {
         this.offer(index, blocker === LIGHT_SOFT_ATTENUATOR
           ? Math.floor(strength * SOFT_ATTENUATION_PER_MILLE / 1000)
@@ -440,7 +436,6 @@ export class QuantizedLightFlood {
 
   private applyOpen(
     pixels: Uint8ClampedArray,
-    haloPixels: Uint8ClampedArray | null,
     width: number,
     centerX: number,
     centerY: number,
@@ -450,7 +445,6 @@ export class QuantizedLightFlood {
     maxY: number,
     radiusCost: number,
     initialStrength: number,
-    light: FloodLight,
     visibilityRequired = false,
     receiverOwners: Uint16Array | null = null,
     occlusion: Uint8Array | null = null,
@@ -490,7 +484,7 @@ export class QuantizedLightFlood {
           band = Math.round(band * (1000 - (this.trunkShadowOpacity[index] ?? 0)) / 1000);
           if (band === 0) continue;
         }
-        this.writeBand(pixels, haloPixels, index, light, band);
+        this.writeBand(pixels, index, x, y, band);
         this.visitedTexels += 1;
       }
     }
@@ -681,15 +675,15 @@ export class QuantizedLightFlood {
 
   private offerTerminal(
     pixels: Uint8ClampedArray,
-    haloPixels: Uint8ClampedArray | null,
     index: number,
-    light: FloodLight,
+    x: number,
+    y: number,
     strength: number,
   ): void {
     if (this.bestEpoch[index] === this.epoch && (this.bestStrength[index] ?? 0) >= strength) return;
     this.bestEpoch[index] = this.epoch;
     this.bestStrength[index] = strength;
-    this.writeLight(pixels, haloPixels, index, light, strength);
+    this.writeLight(pixels, index, x, y, strength);
     this.visitedTexels += 1;
   }
 
@@ -721,21 +715,21 @@ export class QuantizedLightFlood {
 
   private writeLight(
     pixels: Uint8ClampedArray,
-    haloPixels: Uint8ClampedArray | null,
     index: number,
-    light: FloodLight,
+    x: number,
+    y: number,
     strength: number,
   ): void {
     const band = quantizedBand(strength);
     if (band <= 0) return;
-    this.writeBand(pixels, haloPixels, index, light, band);
+    this.writeBand(pixels, index, x, y, band);
   }
 
   private writeBand(
     pixels: Uint8ClampedArray,
-    _haloPixels: Uint8ClampedArray | null,
     index: number,
-    _light: FloodLight,
+    x: number,
+    y: number,
     band: number,
   ): void {
     const offset = index * 4;
@@ -746,14 +740,22 @@ export class QuantizedLightFlood {
     if (green > pixels[offset + 1]!) pixels[offset + 1] = green;
     if (blue > pixels[offset + 2]!) pixels[offset + 2] = blue;
     if (this.southFacePixels !== null || this.southFaceRgbPixels !== null) {
-      const x = index % this.southFaceWidth;
-      const y = Math.floor(index / this.southFaceWidth);
       const dx = this.southFaceSourceX - x;
       const dy = this.southFaceSourceY - y;
-      const distance = Math.hypot(dx, dy);
-      const gate = distance < 0.25 ? 1 : Math.max(0, Math.min(1, (dy / distance + 0.35) / 0.7));
-      const luma = Math.round((this.bandLuma[band] ?? 0) * gate);
-      if (this.southFacePixels !== null && luma > (this.southFacePixels[index] ?? 0)) this.southFacePixels[index] = luma;
+      // Inside this cone |dy| / distance >= 1 / sqrt(1 + 2.5²) > 0.35,
+      // so the gate is saturated. Preserve the near-source exception and
+      // original rounding throughout the transition.
+      let gate = 1;
+      if (Math.abs(dy) >= 0.25 && Math.abs(dx) <= 2.5 * Math.abs(dy)) {
+        if (dy < 0) return;
+      } else {
+        const distance = Math.hypot(dx, dy);
+        if (distance >= 0.25) gate = Math.max(0, Math.min(1, (dy / distance + 0.35) / 0.7));
+      }
+      if (this.southFacePixels !== null) {
+        const luma = Math.round((this.bandLuma[band] ?? 0) * gate);
+        if (luma > (this.southFacePixels[index] ?? 0)) this.southFacePixels[index] = luma;
+      }
       if (this.southFaceRgbPixels !== null) {
         this.southFaceRgbPixels[offset] = Math.max(this.southFaceRgbPixels[offset]!, Math.round(red * gate));
         this.southFaceRgbPixels[offset + 1] = Math.max(this.southFaceRgbPixels[offset + 1]!, Math.round(green * gate));

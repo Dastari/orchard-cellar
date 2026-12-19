@@ -86,6 +86,10 @@ it('opens issuer replies alongside dialogue and rebinds only the current board a
     const find = (name: string) => body.all().filter((n) => n.textContent === name);
     refresh();
     expect(body.children[0]?.open).toBe(true);
+    body.children[0]!.open = false;
+    refresh();
+    expect(body.children[0]?.open).toBe(false);
+    body.children[0]!.open = true;
     expect(find('Accept job')).toHaveLength(1);
     await find('Decline')[0]?.onclick?.();
     expect(network.innOrder).not.toHaveBeenCalled();

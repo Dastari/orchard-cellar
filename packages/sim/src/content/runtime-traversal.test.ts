@@ -4,7 +4,7 @@ import { compareTraversalCollision } from '../traversal.js';
 import { bootstrapContentRows } from './bootstrap-registry.js';
 import { parseContentDefinition } from './definitions.js';
 import { buildContentRegistry } from './registry.js';
-import { runtimeTraversalAbilities, runtimeTraversalPolicy, runtimeTraversalProjection } from './runtime-traversal.js';
+import { movementPlanes, runtimeActorCollision, runtimeTraversalAbilities, runtimeTraversalPolicy, runtimeTraversalProjection, traversalSolidGeometry } from './runtime-traversal.js';
 import { contentDefinitionRowsHash } from './payload-hash.js';
 import { definitionSlug } from './definition-id.js';
 import { parseWorldRulesDefinition } from './world-rules-definition.js';
@@ -22,6 +22,41 @@ const legacy = { width: 2, height: 1, blocked: cellFlags([true, false]) };
 const channels = { width: 2, height: 1, medium: [0, 1], solidBlocked: [0, 0] };
 
 describe('runtime authored traversal', () => {
+  it('leaves legacy and shadow actors, effects and obstacle lists unread for both planes', () => {
+    const ground = { ...legacy, traversalChannels: channels, get obstacles(): never { throw Error('obstacles'); } };
+    const water = { ...legacy, blocked: cellFlags([false, true]) };
+    const unread = (): never => { throw Error('actor'); };
+    for (const rows of [[], [policyRow()]]) {
+      const movement = movementPlanes(buildContentRegistry(rows).registry, ground, water, 0n);
+      expect(movement('ground', unread)).toBe(ground);
+      expect(movement('water', unread)).toBe(water);
+    }
+    const active = movementPlanes(buildContentRegistry([policyRow('active')]).registry, legacy, water, 0n);
+    expect(active('water', unread)).toBe(water);
+  });
+
+  it('preserves active collision, actor changes, obstacle unions and size errors', () => {
+    const registry = buildContentRegistry([policyRow('active')]).registry;
+    const wall = { left: 1, top: 2, right: 3, bottom: 4 };
+    const ground = { ...legacy, traversalChannels: channels, obstacles: [wall] };
+    const water = { ...legacy, obstacles: [{ ...wall, right: 5 }] };
+    const movement = movementPlanes(registry, ground, water, 1n);
+    const active = movement('water', () => ({ kind: 'player' }));
+    expect(active.blocked).toEqual(cellFlags([false, true]));
+    expect(active.obstacles).toEqual([wall, ...water.obstacles]);
+    const geometry = traversalSolidGeometry(ground, water);
+    for (const medium of ['ground', 'water'] as const) {
+      for (const actor of [{ kind: 'player' }, { kind: 'definition', definitionId: 'npc:missing' }] as const) {
+        const expected = runtimeActorCollision(registry, medium === 'ground' ? ground : water, actor, 1n, geometry);
+        expect(movement(medium, () => actor)).toBe(expected);
+      }
+    }
+    const shadow = buildContentRegistry([policyRow()]).registry;
+    expect(() => movementPlanes(shadow, ground, { ...water, width: 4 }, 1n)).toThrow('traversal_collision_size_mismatch');
+    const malformed = movementPlanes(shadow, { ...ground, traversalChannels: { ...channels, width: 3 } }, water, 1n);
+    expect(() => malformed('water', () => ({ kind: 'player' }))).toThrow();
+  });
+
   it('parses policy, rejects invalid inputs and rebuilds a valid registry', () => {
     const row = rawPolicy();
     expect(parseContentDefinition('world_rules', row)).toEqual(row);
@@ -70,6 +105,22 @@ describe('runtime authored traversal', () => {
     expect(switched.collision).toBe(switched.candidate);
     expect(runtimeTraversalProjection(active, legacy, channels, { kind: 'projectile' }, 0n).collision.blocked)
       .toEqual(cellFlags([false, false]));
+  });
+
+  it('skips terrain reads for shadow movement and keeps diagnostics, size checks and active masks', () => {
+    let reads = 0;
+    const observed = { ...channels, get medium() { reads++; return channels.medium; } };
+    const map = { ...legacy, traversalChannels: observed };
+    const registry = buildContentRegistry([policyRow()]).registry;
+    const actor = { kind: 'player' } as const;
+    expect(runtimeActorCollision(registry, map, actor, 0n)).toBe(map);
+    expect(reads).toBe(0);
+    expect(runtimeTraversalProjection(registry, map, observed, actor, 0n).differences).toHaveLength(2);
+    expect(reads).toBeGreaterThan(0);
+    expect(() => runtimeActorCollision(registry, { ...map, width: 3 }, actor, 0n, map))
+      .toThrow('traversal_collision_size_mismatch');
+    const active = buildContentRegistry([policyRow('active')]).registry;
+    expect(runtimeActorCollision(active, map, actor, 0n).blocked).toEqual(cellFlags([false, true]));
   });
 
   it('compares shadow differences on first read, with the same result and cache (static world S4f)', () => {

@@ -325,9 +325,12 @@ export function planPlaceableCollisionEffect(
   return planPlaceableStateEffect(registry, row, { setState: { [when.state]: value } });
 }
 
+type ContentHandlerBase = BehaviourHandlerRegistry | ((content: CachedContentRegistry) => BehaviourHandlerRegistry);
+
 interface ObjectGraphRegistryCache {
   readonly contentKey: string;
-  readonly base: BehaviourHandlerRegistry;
+  readonly base: ContentHandlerBase;
+  readonly content: CachedContentRegistry;
   readonly registry: BehaviourHandlerRegistry;
 }
 
@@ -338,15 +341,18 @@ let objectGraphCache: ObjectGraphRegistryCache | null = null;
  * migration bridge, so an applicable authored graph wins; a graph whose
  * conditions continue still falls through to the legacy handler. */
 export function objectGraphRegistryForContent(
-  base: BehaviourHandlerRegistry,
+  base: ContentHandlerBase,
   content: CachedContentRegistry,
   engineVersion: number,
 ): BehaviourHandlerRegistry {
   const contentKey = `${content.key}:${engineVersion}`;
-  if (objectGraphCache?.contentKey === contentKey && objectGraphCache.base === base) {
+  if (objectGraphCache?.contentKey === contentKey && objectGraphCache.base === base && objectGraphCache.content === content) {
     return objectGraphCache.registry;
   }
-  const codeOwnedItemEvents = new Set(base.registrations.flatMap((registration) => (
+  // Only a stable, content-only factory belongs here. Bind transaction handlers
+  // after this cache so neither the key nor the compiled registry retains a ctx.
+  const compiled = typeof base === 'function' ? base(content) : base;
+  const codeOwnedItemEvents = new Set(compiled.registrations.flatMap((registration) => (
     registration.source === 'selectedItem'
       && registration.match.kind === 'definition'
       ? [`${registration.match.definitionId}\0${registration.eventType}`]
@@ -363,8 +369,8 @@ export function objectGraphRegistryForContent(
           `${definition.id}\0${registration.eventType}`,
         ))),
   ];
-  const registry = createHandlerRegistry([...base.registrations, ...authored]);
-  objectGraphCache = Object.freeze({ contentKey, base, registry });
+  const registry = createHandlerRegistry([...compiled.registrations, ...authored]);
+  objectGraphCache = Object.freeze({ contentKey, content, base, registry });
   return registry;
 }
 

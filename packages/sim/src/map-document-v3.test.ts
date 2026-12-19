@@ -1,3 +1,4 @@
+import { hashMapText } from './map-text-hash.js';
 import { describe, expect, it } from 'vitest';
 import {
   liveMapHeadSource,
@@ -34,6 +35,32 @@ function fixture() {
 }
 
 describe('MapDocumentV3', () => {
+  it('orders authored parts and biomes after terrain while stripping inherited defaults', () => {
+    const cells = {
+      '3,1': { biome: 'water', ledge: true, parts: [{ exact: { frame: 3 }, slot: 'path' }],
+        cliffFamily: 'stone_1', collisionReason: '', collision: 'inherit', feature: 'none', elevation: 0 },
+      '2,1': { feature: 'none', ledge: false, ignored: 2 },
+      '1,1': { surface: 'grass', elevation: 1 },
+    };
+    const document = parseMapDocumentV3(JSON.stringify({ ...fixture(), cells }));
+    expect(JSON.stringify(document.cells)).toBe(JSON.stringify({
+      '1,1': { elevation: 1, surface: 'grass' },
+      '3,1': { elevation: 0, cliffFamily: 'stone_1', parts: [{ slot: 'path', exact: { frame: 3 } }],
+        ledge: true, biome: 'water' },
+    }));
+    expect(parseMapDocumentV3(serializeMapDocumentV3(document))).toEqual(document);
+  });
+
+  it('still rejects invalid stacks, overlapping contour definitions and duplicate prefab ids', () => {
+    const parse = (cell: unknown) => parseMapDocumentV3(JSON.stringify({ ...fixture(), cells: { '1,1': cell } }));
+    expect(() => parse({ parts: [{ slot: 'path' }] })).toThrow('Map cell parts are invalid');
+    expect(() => parse({ terrainOverride: { contourLevel: 1, frameIndex: 2 },
+      parts: [{ slot: 'contour:1', exact: { frame: 3 } }] })).toThrow('both a terrain override and a contour part');
+    const prefab = createMapPrefabDocument({ id: 'marker', title: 'Marker' });
+    expect(() => parseMapDocumentV3(JSON.stringify({ ...fixture(), prefabs: [prefab, prefab] })))
+      .toThrow('prefab references must be unique and complete');
+  });
+
   it('round-trips registry-authored landmark group ids outside the original island groups', () => {
     const decorations = generateSurvivalLandmarkDecorations([{
       id: 'moonlit_orchard', label: 'Moonlit Orchard', runtimeIdBase: '8000000000',
@@ -469,6 +496,41 @@ it('preserves explicit plains over generated island biomes and makes repeated ma
 });
 
 describe('liveMapHeadSource (static world S7b)', () => {
+  it('retains the original character iteration for non-BMP titles and unmatched surrogates', () => {
+    for (const text of ['🍎 Orchard', 'a\ud800x\udc00', 'x\ud800', '🍎🍏']) {
+      let hash = 2_166_136_261;
+      for (const character of text) hash = Math.imul(hash ^ character.charCodeAt(0), 16_777_619) >>> 0;
+      expect(hashMapText(text)).toBe(hash.toString(16).padStart(8, '0'));
+    }
+  });
+
+  it('keeps biome-only cells and canonical terrain order without mutating input', () => {
+    const document = { ...fixture(), baseBiome: 'plains' as const, cells: {
+      '2,2': { biome: 'water' as const }, '1,1': { biome: 'plains' as const, elevation: 3 },
+      '0,0': { collision: 'inherit' as const },
+    } };
+    const before = JSON.stringify(document);
+    expect(JSON.stringify(parseMapDocumentV3(before).cells)).toBe('{"1,1":{"elevation":3},"2,2":{"biome":"water"}}');
+    expect(JSON.stringify(normalizeMapDocumentV3(document).cells)).toBe('{"1,1":{"elevation":3},"2,2":{"biome":"water"}}');
+    expect(JSON.stringify(document)).toBe(before);
+  });
+
+  it('writes exactly the reference wire bytes for normalized mixed terrain and ordered parts', () => {
+    const cells = {
+      '9,1': { biome: 'plains', collision: 'inherit' },
+      '10,1': { biome: 'water', parts: [{ slot: 'path', exact: { frame: 5, flipX: true } }] },
+      '3,2': { feature: 'none', surface: 'stone', collisionReason: '', elevation: 1, ledge: true },
+    } as const;
+    for (const base of [fixture(), createLiveIslandMapDocument()]) {
+      const input = { ...base, cells };
+      const canonical = normalizeMapDocumentV3({ ...input, revision: 28 });
+      const head = liveMapHeadSource(input, 28);
+      expect(head.documentJson).toBe(JSON.stringify(normalizeMapDocumentV3(canonical)));
+      expect(head.contentHash).toBe(mapDocumentV3Hash(canonical));
+      expect(head.document.cells['10,1']?.parts).not.toBe(cells['10,1'].parts);
+    }
+  });
+
   it('is the head a publication commits: the canonical document at the new revision, its transport JSON and hash', () => {
     const document = migrateMapDocumentV2(createEmptyMapDocument({ id: 'head-source', title: 'Head source', width: 8, height: 8 }));
     const head = liveMapHeadSource(document, 7);

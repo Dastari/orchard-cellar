@@ -359,6 +359,7 @@ export class GameHud {
     this.model = model; this.sync();
   }
   resize(width: number, height: number): void {
+    if (width === this.width && height === this.height) return;
     this.width = Math.max(0, width); this.height = Math.max(0, height);
     for (const root of Object.values(this.roots)) root.resize(width, height);
     this.sync();

@@ -204,3 +204,41 @@ it('saves fractional attendance without expiring the board or duplicating credit
   expect(attend(restart(next), post.start + hz)).toEqual(next);
   expect(total(next)).toBe(550);
 });
+
+it('keeps fractional work with the actual worker across days and restarts', () => {
+  const post = posts.find((p) => p.role === 'smith')!;
+  const relief = workers.get('harbour_guide')!;
+  function attend(s: InnState, d: number, id: bigint, count: number) {
+    for (let i = 0; i < count; i++)
+      settleResidentShifts(s, registry, {
+        calendar: BigInt(d * day + post.start + i * hz),
+        workers: new Map([[post.role, id]]),
+      });
+  }
+  const s = start();
+  // Thirty observed seconds are less than one coin. A substitute cannot
+  // collect the first worker's remainder, even on the very next shift.
+  attend(s, 0, post.id, 30);
+  attend(s, 1, relief, 30);
+  const restored = restart(s);
+  for (const state of [s, restored]) {
+    const earned = () => state.economy!.households.find((h) => h.id === household('smith'))?.earned;
+    expect(earned()).toBeUndefined();
+    expect(state.economy!.households.find((h) => h.id === household('harbour_guide'))).toBeUndefined();
+    attend(state, 2, post.id, 30);
+    expect(earned()).toBe(1);
+    expect(total(state)).toBe(550);
+  }
+  expect(restored).toEqual(s);
+});
+
+it('pays a full split shift from one warrant without requiring attendance during the break', () => {
+  const post = posts.find((p) => p.role === 'marlow')!;
+  const s = start();
+  for (let t = post.start; t < post.end; t += hz) {
+    if (t >= post.pause && t < post.pause + day / 4) continue;
+    settleResidentShifts(s, registry, { calendar: BigInt(t), workers: new Map([[post.role, post.id]]) });
+  }
+  expect(s.economy!.households.find((h) => h.id === household(post.role))!.earned).toBe(8);
+  expect(total(s)).toBe(550);
+});

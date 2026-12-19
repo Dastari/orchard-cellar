@@ -1488,3 +1488,16 @@ it('places an animated Cinderwake shore piece from Exact with its clip and layer
     assetName: 'tile_cf_cinder_coast_foam', visual,
   });
 });
+
+it('returns from repeated map framing to the working view once', () => {
+  const { controller } = harness();
+  expect(controller.canReturnToView()).toBe(false);
+  controller.wheel({ x: 400, y: 210 }, -120);
+  const working = controller.snapshot().camera;
+  controller.keyDown('f');
+  expect(controller.snapshot().camera).not.toEqual(working);
+  controller.keyDown('Home');
+  expect(controller.keyDown('F', false, true)).toBe(true);
+  expect(controller.snapshot().camera).toEqual(working);
+  expect(controller.canReturnToView()).toBe(false);
+});

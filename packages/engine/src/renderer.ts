@@ -128,6 +128,9 @@ export interface WorldDepthItem {
   readonly sortPlane?: number;
   readonly sortDepth?: number;
   readonly sortIdentity?: WorldItemIdentity;
+  /** Optional screen-space test for the gameplay painter, after terrain
+   * projection is known. Does not affect ordering or caster registration. */
+  readonly visibleAtProjection?: (projection: number) => boolean;
   readonly draw: () => void;
 }
 

@@ -1,0 +1,65 @@
+{
+  "name": "icon_skill_magic_rain_tempo",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......2....22...",
+        ".....242..2442..",
+        "....2432.24532..",
+        "...2432.2453022.",
+        "..2302.245302242",
+        "..212.2453022432",
+        "..22.2453022432.",
+        ".24224533022302.",
+        "..244533002302..",
+        ".245533002212...",
+        "245333002242....",
+        "243300222432....",
+        ".23002.2302.....",
+        "..212.2122......",
+        "...2...2........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#286eda",
+    "1": "#354191",
+    "2": "#36213e",
+    "3": "#38c4fa",
+    "4": "#a3f5ff",
+    "5": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    32,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_rain_tempo",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

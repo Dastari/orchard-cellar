@@ -262,9 +262,9 @@ export class TileEditorModel {
     if (!(TILESET_ROLE_GROUPS as readonly string[]).includes(group)) throw new Error('invalid_tileset_role_group');
     const required = TILESET_REQUIRED_ROLES[group] as readonly string[];
     if (!required.includes(role)) throw new Error(`invalid_tileset_role:${group}:${role}`);
-    const roleFrames = this.#definition.roleFrames
-      .filter((entry) => entry.group !== group || entry.role !== role);
-    roleFrames.push({ group, role, assetId, frame });
+    const roleFrames = [...this.#definition.roleFrames];
+    const index = roleFrames.findIndex(entry => entry.group === group && entry.role === role);
+    roleFrames[index < 0 ? roleFrames.length : index] = { group, role, assetId, frame };
     const unavailableRoleGroups = group === 'edge' ? this.#definition.unavailableRoleGroups
       : this.#definition.unavailableRoleGroups.filter((entry) => entry.group !== group);
     const assetIds = [...new Set([...this.#definition.assetIds, assetId])].sort((left, right) => left.localeCompare(right));

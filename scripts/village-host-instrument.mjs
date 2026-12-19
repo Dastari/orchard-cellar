@@ -34,11 +34,15 @@ span(
   'if (spaceId === TOPSIDE_SPACE_ID) topsideLiveMapRuntime',
 );
 span('economy', 'const residents = tickResidentEconomy', 'const authoredDuty =');
+span('encounters', 'stepOutdoorEncounters(ctx, authorityTick', 'stepHearthResourceRespawns(ctx, authorityTick');
+span('respawns', 'stepHearthResourceRespawns(ctx, authorityTick', 'const occupiedNpcs =');
+span('ambient', 'for (const snapshotNpc of occupiedNpcs)', 'stepTraversalHazards(ctx, authorityTick');
+span('hazards', 'stepTraversalHazards(ctx, authorityTick', "tickStageTiming(telemetryTimingSample, 'npc', true);");
 span('environment', 'recordObjectEnvironment(ctx);', 'const tickLifecycleHandlers');
 span('handlers', 'const tickLifecycleHandlers', 'const telemetryTimingSample');
 span('maintenance', 'runOneHertzTickMaintenance(ctx,', 'const wildlifeRegistry');
-span('seedOnce', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);', 'const installedWorld =');
-span('seedRuntime', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);', 'seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
+span('seedOnce', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);', 'const installedWorld =');
+span('seedRuntime', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);', 'seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
 span(
   'generate',
   'const generated = runtime.generatedResources();',
@@ -61,9 +65,9 @@ console.info('profile.end '+authorityTick+' '+calendarTick+' '+activePresenceCou
 // to eleven seconds before the shared 18:00 shift end at atomic publication.
 // The following ticks run at normal speed.
 const pub = 'export const publishLiveMapWithChunks =';
-span('prepare', 'const document = preparedLiveMapPublication', 'if (document !== null)', pub);
+span('prepare', 'const prepared = preparedLiveMapPublication', 'if (prepared !== null)', pub);
 span('chunks', 'requireSameChunkAssetRevision', 'committed = true;', pub);
-span('commit', 'if (document !== null) commitLiveMapSnapshot', 'if (committed) return;', pub);
+span('commit', 'if (prepared !== null) commitLiveMapSnapshot', 'if (committed) return;', pub);
 patch(
   'if (committed) return;',
   `if (committed) {
@@ -73,4 +77,33 @@ return;
 }`,
   pub,
 );
+const snapshot = 'function commitLiveMapSnapshot(';
+span('plan', 'const existing =', 'const revision = currentRevision', snapshot);
+span('head', 'const { document: canonical', 'afterHead?.();', snapshot);
+span('history', 'const history = ctx.db.live_map_revision.insert', 'insertLegacyAdminAudit', snapshot);
+span('shadow', 'commitWorldChunkShadow(ctx, chunks);', 'requireServableChunkPublication', pub);
+span('validate', 'document = parseMapDocumentV3(', 'return document;', 'function validatedLiveMapDocument(');
 writeFileSync(file, src);
+
+function instrumentModule(path, spans) {
+  src = readFileSync(path, 'utf8');
+  for (const [label, begin, end] of spans) span(label, begin, end, 'export function');
+  writeFileSync(path, src);
+}
+instrumentModule('packages/world/src/live-map-chunk-history.ts', [
+  ['rebuild', 'const document = rebuildWorldChunkDocument', 'if (document.id'],
+  ['historyCompare', 'if (stored.documentJson !== head.documentJson', '\n  }\n  return { ...head, verifyArchive };'],
+]);
+instrumentModule('packages/world/src/content/chunk-authority-runtime.ts', [
+  ['blobRead', 'const bytes = readBlob(head.contentHash);', 'if (bytes === undefined)'],
+  ['verify', 'chunk = verifyRuntimeChunk(', '} catch (error)'],
+  ['collisionCopy', 'const bad = builder.add(', 'if (bad !== undefined)'],
+  ['decode', 'const heads = new Map', 'const complete = issues.length'],
+  ['compose', 'const composition = builder.compose', 'const { ground, water }'],
+  ['digest', 'const digestIssue = chunkResourceDigestIssue', 'if (digestIssue'],
+]);
+
+instrumentModule('packages/sim/src/world-chunk.ts', [
+  ['chunkHash', 'const digest = sha256(bytes.subarray(40));', 'const contentHash = hexDigest'],
+  ['channelCopy', 'let offset = PREFIX_SIZE + jsonLength;', 'const header = { ...raw }'],
+]);

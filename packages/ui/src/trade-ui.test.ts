@@ -1,3 +1,4 @@
+import { touchMenu } from './game-host/touch-menu.fixture.js';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, bootstrapContentRows, buildContentRegistry, BACKPACK_SLOT_COUNT } from '@orchard/sim';
 import { TradeUi, tradeItemDisplayName, tradeItemIsOfferable, type TradeUiCallbacks, type TradeUiModel } from './trade-ui.js';
@@ -329,4 +330,29 @@ describe('what you carry is the shared player inventory pane (BUG-067)', () => {
     expect(h.handlers.offerItem).toHaveBeenCalledExactlyOnceWith('trade', backpack(2), 0, 3);
     h.ui.dispose();
   });
+});
+
+it('keeps both offers, the backpack and final hotbar slot reachable with a long partner name', () => {
+  const h = setup({ ...model(), recipientName: 'Alexandria Applewood', walletBronze: 123456789123456n });
+  for (const width of [480, 323, 640]) {
+    h.ui.resize(width, 240);
+    for (const id of ['trade.accept', cell('backpack', 4), cell('hotbar', 9)]) {
+      const node = h.reveal(id);
+      expect(node.clip, `${width} / ${id}`).toEqual(node.rect);
+    }
+  }
+  h.ui.dispose();
+});
+
+it.each([[240, 400], [400, 240], [320, 568], [568, 320]])('offers one and reaches acceptance by touch at %sx%s', (width, height) => {
+  const h = setup();
+  try {
+    h.ui.resize(width, height);
+    const tap = touchMenu(h.ui.root);
+    tap('trade.quantity');
+    tap(cell('hotbar', 0));
+    expect(h.handlers.offerItem).toHaveBeenCalledExactlyOnceWith('trade', hotbar(0), 0, 1);
+    tap('trade.accept');
+    expect(h.handlers.setAccepted).toHaveBeenCalledExactlyOnceWith('trade', true, 0n);
+  } finally { h.ui.dispose(); }
 });

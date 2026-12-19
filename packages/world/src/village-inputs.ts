@@ -1,3 +1,4 @@
+import { tendProvisions } from './resident-provisions.js';
 import { AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
 import { gap, type EconomyAttendance } from './economy.js';
 import type { InnState } from './inn-orders.js';
@@ -42,6 +43,7 @@ export function workInputs(
   }
   const orchard = attendance.payroll?.workers.has('resident_orchard');
   const garden = attendance.payroll?.workers.has('resident_gardener');
+  if (garden || attendance.farm) tendProvisions(e, registry, tick);
   if (!orchard && !garden && !attendance.farm) return;
   function pick(source: Source, duration: number, yieldCount: number, space: number) {
     if (![duration, yieldCount].every((n) => Number.isSafeInteger(n) && n > 0) || space < yieldCount)

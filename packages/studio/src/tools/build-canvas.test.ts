@@ -53,15 +53,16 @@ describe('canvas-native Build and asset tools', () => {
  pressKit(s,'map-height-up');s=buildMapCanvasTool(c);expect(kitElement(s,'map-current-height')?.label).toBe('Height 1');
  });
 
-  it('keeps six pixel tools on one row and footer chrome inside the narrow drawer',()=>{
+  it.each([[192, 1], [112, 2]] as const)('fits all map tools and footer actions in a %i pixel drawer', (width, rows) => {
     const c=context('/build/map/terrain-lab');let s=buildMapCanvasTool(c);pressKit(s,'map-tool-terrain');s=buildMapCanvasTool(c);
-    const root=new UiRoot({scale:1});root.resize(192,360);root.mount(s.kit!.controls!);root.arrange();
+    const root=new UiRoot({scale:1});root.resize(width,360);root.mount(s.kit!.controls!);root.arrange();
     const tools=['objects','terrain','raise','lower','fill'].map(name=>kitElement(s,'map-tool-'+name)!);
     tools.push(kitElement(s,'map-eyedropper')!);
-    expect(new Set(tools.map(tool=>tool.rect.y)).size).toBe(1);
+    expect(new Set(tools.map(tool=>tool.rect.y)).size).toBe(rows);
+    for (const tool of tools) expect(tool.clip, tool.id).toEqual(tool.rect);
     expect(tools.every(tool=>tool.children.some(child=>child.kind==='deferred-image'&&typeof child.props['url']==='string'))).toBe(true);
     for(const id of ['map-auto-generation','map-publish']){
-      const button=kitElement(s,id)!;expect(button.rect.width).toBeLessThanOrEqual(192);
+      const button=kitElement(s,id)!;expect(button.rect.width).toBeLessThanOrEqual(width);
       expect(button.clip.width).toBe(button.rect.width);expect(button.clip.height).toBe(button.rect.height);
     }
     expect(kitElement(s,'map-publish')!.rect.y).toBeGreaterThan(kitElement(s,'map-auto-generation')!.rect.y);

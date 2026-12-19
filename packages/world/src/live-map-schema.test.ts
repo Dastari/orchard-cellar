@@ -112,7 +112,7 @@ describe('revisioned live map authority', () => {
     // Studio materializer runs too.
     const composition = readFileSync(new URL('./content/live-island-composition.ts', import.meta.url), 'utf8');
     expect(source.slice(source.indexOf('function liveMapCollisionForSpace'), source.indexOf('function validatedLiveMapDocument')))
-      .toContain('composeLiveIslandCollision(base, runtime, medium)');
+      .toContain('composeLiveIslandCollision(base, runtime, medium, chunkScope)');
     expect(source.slice(source.indexOf('function liveMapRuntimeGeneratedResourceSuppressed')))
       .toContain('return runtimeSuppressesGeneratedResource(runtime, resourceId);');
     const collision = composition.slice(composition.indexOf('export function composeLiveIslandCollision'), composition.indexOf('export function runtimeSuppressesGeneratedResource'));

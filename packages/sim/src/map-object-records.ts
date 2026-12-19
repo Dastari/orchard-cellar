@@ -59,13 +59,30 @@ export function authoredMapContentPainterTie(
   return `live-map:${rank}:${kind}:${id}${partId === undefined ? '' : `:${partId}`}`;
 }
 
+// A map revision replaces the immutable prefab list. Chunk windows and editor
+// selections sharing it can share the lookup without retaining the document.
+const prefabIndexes = new WeakMap<MapPrefabRecords['prefabs'], Map<string, Map<number, MapPrefabDocumentV2>>>();
+
 export function mapObjectPrefab(
   document: MapPrefabRecords,
   object: MapObjectInstance,
 ): MapPrefabDocumentV2 | null {
-  return document.prefabs.find((prefab) => (
-    prefab.id === object.prefabId && prefab.revision === object.prefabRevision
-  )) ?? null;
+  const { prefabs } = document;
+  let index = prefabIndexes.get(prefabs);
+  if (!index) {
+    index = new Map();
+    for (const prefab of prefabs) {
+      let revisions = index.get(prefab.id);
+      if (!revisions) {
+        revisions = new Map();
+        index.set(prefab.id, revisions);
+      }
+      // Match the former first-hit lookup even for duplicate imported rows.
+      if (!revisions.has(prefab.revision)) revisions.set(prefab.revision, prefab);
+    }
+    prefabIndexes.set(prefabs, index);
+  }
+  return index.get(object.prefabId)?.get(object.prefabRevision) ?? null;
 }
 
 export function mapObjectCollisionCells(

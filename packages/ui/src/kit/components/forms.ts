@@ -50,7 +50,7 @@ export function uiSwitch(options: UiChoiceOptions & { readonly value?: boolean; 
       if (!art) return; elapsed = now - started; const r = element.rect, tone = options.tone ?? 'neutral';
       if (options.bare) {
         const frame = reducedMotion || elapsed >= 150 ? element.props['value'] ? 3 : 0 : toggleFrameIndex(Boolean(element.props['value']), elapsed);
-        paintUiSkin(context, art.skin.toggle, `toggle_switch.${options.coloured ? 'colored' : 'neutral'}.${frame}`, { x: r.x + 1, y: r.y + 1, width: 30, height: 14 }); return;
+        paintUiSkin(context, art.skin.toggle, `toggle_switch.${options.coloured ? 'colored' : 'neutral'}.${frame}`, { x: r.x + 1, y: r.y + Math.floor((r.height - 14) / 2), width: 30, height: 14 }); return;
       }
       paintUiSkin(context, art.skin.button, `${element.props['value'] ? tone : 'muted'}.md.pill.idle`, r);
       const frame = reducedMotion || elapsed >= 150 ? element.props['value'] ? 3 : 0 : toggleFrameIndex(Boolean(element.props['value']), elapsed);

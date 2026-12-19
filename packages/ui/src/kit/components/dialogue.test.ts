@@ -12,7 +12,7 @@ it('uses current choices for numbered and focused activation and preserves close
     expect(choose).toHaveBeenCalledWith('shop');
     frame.updateDialogue({ ...model, id: 'quest', choices: [{ id: 'accept', label: 'Accept quest' }] });
     root.arrange();
-    frame.handleDialogueKey('Digit2');
+    frame.handleDialogueKey('Numpad2');
     expect(choose).toHaveBeenCalledTimes(1);
     const button = root.entries().find(e => e.element.id === 'dialogue:accept')!.element;
     root.focus.set(button, 'keyboard');
@@ -56,4 +56,34 @@ it('requires separate presses to reveal and dismiss a line without replies', () 
     expect(onClose).toHaveBeenCalledOnce();
     expect(choose).not.toHaveBeenCalled();
     frame.dispose();
+});
+
+it('wraps long touch replies to their measured width and reflows on rotation', () => {
+    const root = new UiRoot({ scale: 1 });
+    const choose = vi.fn();
+    const label = 'Show me what you have for sale in the northern shop.';
+    const frame = uiDialogue({ touch: true, choose, onClose: vi.fn(), model: {
+        id: 'store', speaker: 'Orrin', body: 'Welcome.', choices: [
+            { id: 'shop', label }, { id: 'exit', label: 'Leave' },
+        ],
+    } });
+    root.resize(139, 312);
+    root.mount(frame);
+    root.arrange();
+    const reply = root.entries().find(e => e.element.id === 'dialogue:shop')!.element;
+    const leave = root.entries().find(e => e.element.id === 'dialogue:exit')!.element;
+    expect(reply.label).toBe(label);
+    const narrowHeight = reply.rect.height;
+    expect(narrowHeight).toBeGreaterThan(50);
+    expect(leave.rect.y).toBeGreaterThanOrEqual(reply.rect.y + narrowHeight);
+    root.resize(500, 190);
+    root.arrange();
+    expect(reply.rect.height).toBeLessThan(narrowHeight);
+    expect(reply.rect.height).toBeGreaterThanOrEqual(32);
+    const point = { x: reply.rect.x + 12, y: reply.rect.y + 15 };
+    for (const type of ['down', 'up'] as const) {
+        root.pointer({ type, point, pointerType: 'touch', pointerId: 12, button: 0 });
+    }
+    expect(choose).toHaveBeenCalledExactlyOnceWith('shop');
+    root.dispose();
 });

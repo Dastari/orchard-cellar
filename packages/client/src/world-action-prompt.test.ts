@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { worldActionPrompt } from './world-action-prompt.js';
+import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
 
 it.each(['[F] EAT APPLE', '[F] PLACE TORCH', '[F] TILL SOIL', '[F] REPAIR TOOL'])('keeps picking available beside %s', hint => {
   expect(worldActionPrompt('[E] PICK APPLE', hint)).toBe(`[E] PICK APPLE  ${hint}`);
@@ -24,4 +24,20 @@ it('preserves a contextual secondary action without duplicating E', () => {
 it('does not repeat a tree status when the contextual prompt already includes it', () => {
   expect(worldActionPrompt('FRUIT RIPENING - 1:01', 'FRUIT RIPENING - 1:01  [F] EQUIP TORCH'))
     .toBe('FRUIT RIPENING - 1:01  [F] EQUIP TORCH');
+});
+
+it('names the hammer and taps for building and furnishing while retaining nearby actions', () => {
+  expect(buildModePrompt(true, false, null)).toBe('TAP HAMMER TO EXIT  TAP TO BUILD  [F] CARRY / PLACE');
+  expect(buildModePrompt(true, false, '[E] OPEN CHEST')).toBe('TAP HAMMER TO EXIT  [E] OPEN CHEST');
+  expect(buildModePrompt(true, true, '[E] SIT')).toBe('TAP HAMMER TO EXIT  TAP TO PLACE / PICK UP / MOVE');
+  for (const hint of Object.values(buildGuidance(true))) {
+    expect(hint).toContain('TAP');
+    expect(hint).not.toMatch(/CLICK|\[B\]/);
+  }
+});
+
+it('keeps desktop keyboard and mouse build instructions', () => {
+  expect(buildModePrompt(false, false, null)).toBe('[B] EXIT BUILD MODE  [CLICK] BUILD  [F] CARRY / PLACE');
+  expect(buildModePrompt(false, false, '[E] OPEN CHEST')).toBe('[B] EXIT BUILD MODE  [E] OPEN CHEST');
+  expect(buildModePrompt(false, true, null)).toBe('[B] EXIT FURNISHING  [CLICK] PLACE / PICK UP / MOVE');
 });

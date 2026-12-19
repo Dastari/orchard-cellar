@@ -654,6 +654,12 @@ export const MagicCast = __t.object("MagicCast", {
 });
 export type MagicCast = __Infer<typeof MagicCast>;
 
+export const MagicPractice = __t.object("MagicPractice", {
+  id: __t.string(),
+  day: __t.u64(),
+});
+export type MagicPractice = __Infer<typeof MagicPractice>;
+
 export const Membership = __t.object("Membership", {
   identity: __t.identity(),
   role: __t.string(),

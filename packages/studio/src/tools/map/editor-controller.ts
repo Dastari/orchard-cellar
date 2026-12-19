@@ -929,6 +929,18 @@ export class MapEditorController {
     return true;
   }
 
+  #previousView: MapEditorCameraSnapshot | null = null;
+
+  canReturnToView(): boolean { return this.#previousView !== null; }
+
+  returnToView(): boolean {
+    if (!this.#previousView) return false;
+    this.#camera = this.#previousView;
+    this.#previousView = null;
+    this.clampCamera();
+    return true;
+  }
+
   frameMap(): void {
     const document = this.model.document();
     const framed = editorFrameMapCamera(
@@ -936,6 +948,8 @@ export class MapEditorController {
       document.height * TILE_SIZE_PIXELS,
       this.localViewport(),
     );
+    if (this.#framed && (this.#camera.x !== framed.cameraX || this.#camera.y !== framed.cameraY
+      || this.#camera.zoom !== framed.zoom)) this.#previousView = this.#camera;
     this.#camera = Object.freeze({ x: framed.cameraX, y: framed.cameraY, zoom: framed.zoom });
   }
 
@@ -1809,6 +1823,7 @@ export class MapEditorController {
       this.model.clearSelection();
       return true;
     }
+    if (!shortcut && !alt && shift && key.toLowerCase() === 'f') return this.returnToView();
     if (key === 'Home' || key.toLocaleLowerCase() === 'f') {
       this.frameMap();
       return true;
@@ -2149,7 +2164,7 @@ export class MapEditorController {
     return true;
   }
 
-  private selectionCursorActive(): boolean {
+  selectionCursorActive(): boolean {
     if (this.#editingTool !== null && this.#editingTool !== 'objects') return false;
     if (this.#eyedropperActive || this.#selectedPrefabId !== null || this.#selectedBiome !== null
       || this.#selectedAnchorKind !== null) return false;

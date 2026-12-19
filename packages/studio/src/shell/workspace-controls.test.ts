@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ui, UiRoot, uiFixed } from '@orchard/ui/studio';
-import { studioActionBar, studioIconAction, studioLibraryDrawer, studioWorkspaceToolbar } from './workspace-controls.js';
+import { studioStackOperationControls, studioDrawerContent, studioActionBar, studioIconAction, studioLibraryDrawer, studioWorkspaceToolbar } from './workspace-controls.js';
 
 describe('Studio library drawers', () => {
   it.each([240, 320, 400])('keeps publication reachable at %i logical pixels high', height => {
@@ -15,6 +15,36 @@ describe('Studio library drawers', () => {
     expect(library.children[0]!.children.length).toBeLessThan(25);
     root.dispose();
   });
+  it('scrolls a tall header to focused actions without moving publication or the library', () => {
+    const root = new UiRoot({ scale: 1 });
+    root.resize(119, 210);
+    const actions = Array.from({ length: 6 }, (_, i) => ui.button({ label: 'Create ' + i }));
+    const library = ui.flex({ width: 'grow' });
+    const publish = ui.button({ label: 'Publish' });
+    root.mount(studioLibraryDrawer(actions, library, [ui.input({ label: 'Note' }), publish]));
+    root.arrange();
+    const before = { ...publish.rect };
+    const last = actions.at(-1)!;
+    root.focus.set(last); root.arrange();
+    expect(last.clip).toEqual(last.rect);
+    expect(library.clip.height).toBeGreaterThanOrEqual(80);
+    expect(publish.clip).toEqual(before);
+    root.dispose();
+  });
+
+  it('fits the Name column and resize handle in a compact library', () => {
+    const root = new UiRoot({ scale: 1 });
+    root.resize(108, 250);
+    const table = ui.table({ id: 'definitions', label: 'Definitions', rows: ['Wren', 'Mara'], key: String,
+      columns: [{ id: 'name', label: 'Name', value: String }] });
+    root.mount(studioLibraryDrawer([], table, []));
+    root.arrange();
+    expect(table.children[0]!.rect.width).toBeLessThanOrEqual(table.contentRect.width);
+    const resize = root.entries().find(e => e.element.id === 'definitions:resize:name')!.element;
+    expect(resize.clip).toEqual(resize.rect);
+    root.dispose();
+  });
+
   it('keeps icon actions named, keyboard operable and inside the drawer', () => {
     const press = vi.fn(); const action = ui.button({ id: 'undo', label: 'Undo edit', onPress: press });
     const root = new UiRoot({ scale: 1 }); root.resize(119, 240);
@@ -25,7 +55,7 @@ describe('Studio library drawers', () => {
 });
 
 describe('Studio workspace toolbar', () => {
-  const options = () => ({ view: 'both' as const, onView: vi.fn(), onCommands: vi.fn(), splitOpen: false,
+  const options = () => ({ title: 'World tables', readOnly: true, view: 'both' as const, onView: vi.fn(), onCommands: vi.fn(), splitOpen: false,
     onSplit: vi.fn(), onSave: vi.fn(), onRestore: vi.fn(), onReset: vi.fn() });
 
   it.each([[1280, 720], [1440, 900], [720, 540]])('keeps controls and publication reachable at %ix%i', (width, height) => {
@@ -43,6 +73,20 @@ describe('Studio workspace toolbar', () => {
       expect(element.rect.y + element.rect.height).toBeLessThanOrEqual(height! / 2);
     }
     expect(library.rect.height).toBeGreaterThan(48);
+    root.dispose();
+  });
+
+  it.each([640, 667, 844])('fits three touch targets in one landscape row at %i pixels', width => {
+    const root = new UiRoot({ scale: 2 });
+    root.resize(width, 320);
+    root.mount(studioWorkspaceToolbar({ ...options(), compact: true, readOnly: false }));
+    root.arrange();
+    for (const id of ['studio-workspace-view', 'studio-workspace-commands', 'studio-workspace-layouts']) {
+      const element = root.entries().find(entry => entry.element.id === id)!.element;
+      expect(element.clip).toEqual(element.rect);
+      expect(element.rect.height).toBeGreaterThanOrEqual(22);
+      expect(element.rect.y + element.rect.height).toBeLessThanOrEqual(40);
+    }
     root.dispose();
   });
 
@@ -87,4 +131,79 @@ describe('Studio workspace toolbar', () => {
     expect(root.entries().find(({ element }) => element.id === 'workbench.workspace.content')!.element.rect.width).toBe(320);
     root.dispose();
   });
+});
+
+it('preserves an editing area and reveals the current route on a short rail', () => {
+  const root = new UiRoot({ scale: 2 });
+  root.resize(720, 540);
+  root.mount(ui.workbench({
+    navigation: Array.from({ length: 20 }, (_, i) => ({ id: String(i), label: 'Tool ' + i,
+      selected: i === 16, icon: { lucide: 'undo' as const }, onPress: vi.fn() })),
+    minWorkspaceWidth: uiFixed(160), activeDrawer: 'controls', workspace: ui.text('Preview'),
+    controls: { title: '', content: ui.text('Library') },
+    inspector: { title: 'Inspector', content: ui.text('Details') },
+  }));
+  root.arrange();
+  const find = (id: string) => root.entries().find(entry => entry.element.id === 'workbench.' + id)?.element;
+  expect(find('inspector')?.visible).toBeFalsy();
+  expect(find('controls')?.visible).toBe(true);
+  const selected = find('nav.16')!;
+  expect(selected.clip).toEqual(selected.rect);
+  root.resize(1440, 900); root.arrange();
+  expect(find('inspector')?.visible).toBe(true);
+  root.dispose();
+});
+
+it('swipes a short library to publication without activating the touched button', () => {
+  const root = new UiRoot({ scale: 2 });
+  root.resize(250, 264);
+  const create = vi.fn();
+  const action = ui.button({ label: 'Create', onPress: create });
+  const publish = ui.button({ label: 'Publish' });
+  const drawer = studioDrawerContent(studioLibraryDrawer([action], ui.flex({}), [publish]), true);
+  root.tree.setProps({ touchScroll: true });
+  root.mount(drawer);
+  root.arrange();
+  expect(action.clip).toEqual(action.rect);
+  expect(publish.clip.height).toBe(0);
+  const touch = (type: 'down' | 'move' | 'up', y: number) => root.pointer({
+    type, point: { x: 20, y }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+  });
+  touch('down', 12);
+  touch('move', -160);
+  touch('up', -160);
+  root.arrange();
+  expect(create).not.toHaveBeenCalled();
+  expect(publish.clip).toEqual(publish.rect);
+  root.dispose();
+});
+
+it('keeps mobile operation filters and results in one touch scroll area', () => {
+  const root = new UiRoot({ scale: 2 });
+  root.resize(240, 280);
+  root.tree.setProps({ touchScroll: true });
+  const find = vi.fn();
+  const button = ui.button({ label: 'Find members', onPress: find });
+  const controls = ui.flex({ width: 'grow' }, [button]);
+  const result = ui.button({ label: 'Ada Orchard' });
+  const workspace = ui.scrollArea({ width: 'grow', height: 'grow' }, [
+    ui.flex({ height: uiFixed(128), shrink: 0 }), result,
+  ]);
+  const surface = studioStackOperationControls({ kit: { controls, workspace } });
+  expect(surface.kit?.controls).toBeUndefined();
+  root.mount(surface.kit!.workspace!);
+  root.arrange();
+  expect(button.clip).toEqual(button.rect);
+  expect(result.clip.height).toBeLessThan(result.rect.height);
+  const touch = (type: 'down' | 'move' | 'up', y: number) => root.pointer({
+    type, point: { x: 10, y }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+  });
+  touch('down', 10);
+  touch('move', -60);
+  touch('up', -60);
+  root.arrange();
+  expect(find).not.toHaveBeenCalled();
+  expect(result.clip).toEqual(result.rect);
+  expect(result.clip.width).toBeGreaterThan(0);
+  root.dispose();
 });

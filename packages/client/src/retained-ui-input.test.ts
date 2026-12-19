@@ -1,3 +1,9 @@
+import { createCanvas } from '@napi-rs/canvas';
+import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
+import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
+import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../../ui/src/overworld-ui.js';
+import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
+import type { UiSkin } from '../../ui/src/skin.js';
 import { TouchControls, touchControlLayout } from '../../ui/src/touch-controls.js';
 import type { UiKitArt } from '../../ui/src/kit/components/art.js';
 import { readFileSync } from 'node:fs';
@@ -26,10 +32,10 @@ findPointerDown(mainSource);
 if(!pointerDownBody)throw Error('Missing actual canvas pointerdown listener');
 const productionPointerDown=ts.transpileModule(pointerDownBody,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 
-function pointer(type: string, id = 1, x = 10, y = 10): PointerEvent {
+function pointer(type: string, id = 1, x = 10, y = 10, altKey = true): PointerEvent {
   return Object.assign(new Event(type, { cancelable: true }), {
     pointerId: id, clientX: x, clientY: y, pointerType: 'touch', isPrimary: true,
-    button: 0, shiftKey: false, altKey: true, ctrlKey: false, metaKey: false,
+    button: 0, shiftKey: false, altKey, ctrlKey: false, metaKey: false,
   }) as PointerEvent;
 }
 
@@ -296,4 +302,209 @@ it.each(['quest-tracker','hud-hotbarVitals'])('gives %s the compact overlap befo
   expect(controls.direction).toBe('idle');target.dispatchEvent(pointer('pointerup',2,stick.x,stick.y-20));
   expect(captures.size).toBe(0);expect(world).not.toHaveBeenCalled();expect(refresh).not.toHaveBeenCalled();
  }finally{adapter.dispose();runtime.dispose();controls.dispose();foreground.dispose();}
+});
+
+function viewportFixture(width: number, height: number, touch: boolean) {
+  const safeAreaInsets = width > height
+    ? { top: 0, right: 47, bottom: 21, left: 47 }
+    : { top: 47, right: 0, bottom: 34, left: 0 };
+  const visualViewport = { offsetTop: 0, height };
+  const scope = { renderer: { cssWidth: width, cssHeight: height }, safeAreaInsets, desiredUiScale: 2,
+    touchControls: { available: touch }, fittedUiScale, insetCanvasViewport, chatOverlay: { isOpen: true },
+    window: { visualViewport, innerHeight: height } };
+  const handlers = mainSource.statements.filter(node => ts.isFunctionDeclaration(node)
+    && ['hudBottomInset', 'hudViewportCss', 'touchControlViewport', 'softwareKeyboardInset'].includes(node.name?.text ?? ''))
+    .map(node => node.getText(mainSource)).join('\n');
+  const source = ts.transpileModule(handlers, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const api: { touchControlViewport(): [number, number]; softwareKeyboardInset(scale: number): number } =
+    new Function(...Object.keys(scope), `${source}\nreturn { touchControlViewport, softwareKeyboardInset };`)(...Object.values(scope));
+  return { ...api, ...scope };
+}
+
+it('keeps the touch HUD above the home indicator without adding a desktop gutter', () => {
+  expect(viewportFixture(844, 390, true).touchControlViewport()).toEqual([750, 369]);
+  expect(viewportFixture(844, 390, false).touchControlViewport()).toEqual([750, 390]);
+  expect(viewportFixture(390, 844, true).touchControlViewport()).toEqual([390, 763]);
+});
+
+it('reserves only the keyboard height still covering the inset HUD while canvas resize is deferred', () => {
+  const f = viewportFixture(390, 844, true);
+  f.window.visualViewport.height = 800;
+  expect(f.softwareKeyboardInset(1)).toBe(0);
+  f.window.visualViewport.height = 500;
+  expect(f.softwareKeyboardInset(1)).toBe(310);
+  f.window.innerHeight = 500;
+  expect(f.softwareKeyboardInset(2)).toBe(155);
+  f.renderer.cssHeight = 500;
+  expect(f.softwareKeyboardInset(1)).toBe(0);
+});
+
+it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 844, true]])(
+  'navigates by touch at %ix%i and after rotation (notch=%s)', async (screenWidth, screenHeight, notch) => {
+  const viewport = () => notch ? viewportFixture(screenWidth, screenHeight, true).touchControlViewport() : [screenWidth, screenHeight] as const;
+  let [width, height] = viewport();
+  const art = await uiTestArt(), registry = bootstrapContentRegistry();
+  const purchaseSkillNode = vi.fn(), action = vi.fn(), world = vi.fn();
+  const callbacks = new Proxy({ purchaseSkillNode }, {
+    get: (source, key) => Reflect.get(source, key) ?? (() => {}),
+  }) as unknown as OverworldUiCallbacks;
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1), querySelector: () => null });
+  const ui = new OverworldUi({} as UiSkin, art.pixel, { avatar: art.pixel.panel, missing: art.pixel.panel }, callbacks);
+  const attributes = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+  const vitals = { playerId: 'self', health: 300, maxHealth: 1000, mana: 400, maxMana: 1000, vigour: 500, maxVigour: 1000 };
+  const model: OverworldUiModel = {
+    width, height, connected: true, playerCount: 1, selectedSlot: 0, touchControls: true, vitals,
+    inventory: [], hasBackpack: true, audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
+    dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
+    quests: [{ id: 'first', title: 'First steps', summary: 'Meet the villagers', state: 'active', pinned: false, objectives: [], rewards: [] }],
+    contentRegistry: registry, character: { ...vitals, displayName: 'Mara', appearanceCatalog: runtimePlayerAppearanceCatalog(registry)!,
+      appearance: { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' },
+      baseAttributes: attributes, resolvedAttributes: attributes, tracks: [], effects: [], equipment: [] },
+    skills: { nodes: SKILL_NODE_DEFINITIONS, tracks: [{ track: 'magic', experience: 10000n, spentPoints: 0, bonusPoints: 1, respecCount: 0 }], ranks: [], balanceBronze: 100n },
+  };
+  ui.update(model);
+  const runtime = new GameUiRuntime(), controls = new TouchControls(art, action, true);
+  const hud = ui.enableRetainedHud(art, surface => runtime.focus(`hud-${surface}`));
+  for (const surface of ['zoneMinimap', 'hotbarVitals', 'targetEffects'] as const) {
+    runtime.register({ id: `hud-${surface}`, root: hud[surface], priority: 50, blocking: () => false,
+      active: () => ui.openWindow === null && ui.retainedHudVisible(surface) });
+  }
+  const blocked = () => ui.openWindow !== null;
+  runtime.register({ id: 'touch-controls', root: controls.root, priority: 25, blocking: () => false, active: () => controls.visible && !blocked() });
+  const system = ui.enableRetainedSystem(art), inventory = ui.enableRetainedInventory(art);
+  const { skills, character } = ui.enableRetainedCharacter(art), { quests } = ui.enableRetainedReading(art);
+  const modal = (id: string, root: UiRoot, active: () => boolean) => runtime.register({ id, root, priority: 500, active, blocking: () => true });
+  modal('system-menus', system, () => ui.retainedSystemActive);
+  modal('inventory-menus', inventory, () => ui.retainedInventoryActive);
+  modal('character-skills', skills, () => ui.openWindow === 'skills' && ui.retainedCharacterActive);
+  modal('character-character', character, () => ui.openWindow === 'character' && ui.retainedCharacterActive);
+  modal('reading-quests', quests, () => ui.openWindow === 'quests');
+  const target = new EventTarget(), captures = new Set<number>();
+  const canvas = Object.assign(new EventTarget(), {
+    focus() {}, setPointerCapture: (id: number) => captures.add(id), hasPointerCapture: (id: number) => captures.has(id),
+    releasePointerCapture: (id: number) => captures.delete(id),
+  });
+  const adapter = new RetainedUiPointers(canvas as unknown as HTMLCanvasElement, target as unknown as Window,
+    runtime, e => ({ x: e.clientX, y: e.clientY }), () => {}, () => {});
+  const syncTouchControls = () => { controls.setBounds(width, height); controls.setBlocked(blocked()); };
+  const rotate = () => {
+    [screenWidth, screenHeight] = [screenHeight, screenWidth];
+    [width, height] = viewport();
+    ui.update({ ...model, width, height });
+    syncTouchControls();
+    runtime.reconcile();
+  };
+  let id = 0;
+  // Only use visible coordinates. Focusing a node would scroll it into view without a touch.
+  const gesture = (root: UiRoot, name: string, dy = 0) => {
+    root.arrange();
+    root.drawInContext(createCanvas(width, height).getContext('2d') as unknown as CanvasRenderingContext2D);
+    const node = root.entries().find(e => e.element.id === name || e.element.label === name)?.element;
+    expect(node, name).toBeDefined();
+    const { clip } = node!;
+    expect(clip.width * clip.height, name).toBeGreaterThan(0);
+    const x = clip.x + clip.width / 2, y = clip.y + clip.height / 2;
+    const event = pointer('pointerdown', ++id, x, y, false);
+    const refresh = vi.fn();
+    target.dispatchEvent(event);
+    const deps = { event, retainedUi: runtime, syncRetainedText() {}, chatOverlay: { isOpen: false }, audio: { unlock: async () => {} },
+      touchControls: controls, syncTouchControls, touchControlsBlocked: blocked, pointerUiPosition: () => [x, y], pointerCanvasPosition: () => [x, y],
+      worldTouchInput: { pinching: false, pointerDown: world }, interfaceHidden: false, overworldUi: ui, retainedPointers: adapter,
+      terrainInspectorPointerDown: () => false, characterNamePrompt: { isActive: false }, npcInteractionUi: { active: false },
+      debugCollision: false, refreshHoveredInteractionTile: refresh, canvas, performWorldPointerAction: world };
+    new Function(...Object.keys(deps), `let worldPointer=null;${productionPointerDown}`)(...Object.values(deps));
+    if (root === hud.hotbarVitals) expect(refresh, name).not.toHaveBeenCalled();
+    expect(event.defaultPrevented, name).toBe(true);
+    expect(captures.has(id), name).toBe(true);
+    if (dy) target.dispatchEvent(pointer('pointermove', id, x, y + dy, false));
+    target.dispatchEvent(pointer('pointerup', id, x, y + dy, false));
+    expect(captures.size).toBe(0);
+    expect(action).not.toHaveBeenCalled();
+    expect(world).not.toHaveBeenCalled();
+  };
+  try {
+    gesture(hud.hotbarVitals, 'game.hud.system');
+    gesture(system, 'game-menu.skills');
+    expect(ui.openWindow).toBe('skills');
+    if (width < 480) { gesture(skills, 'skills.next'); gesture(skills, 'skills.next'); }
+    else gesture(skills, 'skills.track.magic');
+    gesture(skills, 'skills.view');
+    skills.arrange();
+    const row = skills.entries().find(e => e.element.id === 'skill-row:magic_wisp_mastery')!.element;
+    for (let i = 0; i < 12 && row.clip.height < row.rect.height; i++) { gesture(skills, 'skills.list', -60); skills.arrange(); }
+    gesture(skills, 'skill-row:magic_wisp_mastery');
+    expect(purchaseSkillNode).not.toHaveBeenCalled();
+    gesture(skills, 'skills.learn');
+    expect(purchaseSkillNode).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+    rotate();
+    gesture(skills, 'game.skills.close');
+    expect(ui.openWindow).toBeNull();
+    gesture(hud.hotbarVitals, 'game.hud.system');
+    gesture(system, 'game-menu.quests');
+    expect(ui.openWindow).toBe('quests');
+    rotate();
+    gesture(quests, 'Close book');
+    expect(ui.openWindow).toBeNull();
+    gesture(hud.hotbarVitals, 'game.hud.character');
+    expect(ui.openWindow).toBe('character');
+    rotate();
+    gesture(character, 'Close book');
+    expect(ui.openWindow).toBeNull();
+    gesture(hud.hotbarVitals, 'game.hud.purse');
+    expect(ui.openWindow).toBe('inventory');
+    rotate();
+    gesture(inventory, 'frame:pack.close');
+    expect(ui.openWindow).toBeNull();
+    gesture(hud.hotbarVitals, 'game.hud.system');
+    gesture(system, 'game-menu.settings');
+    rotate();
+    gesture(system, 'settings.back');
+    expect(ui.openWindow).toBe('system');
+    gesture(system, 'game-menu.resume');
+    expect(ui.openWindow).toBeNull();
+  } finally {
+    adapter.dispose(); runtime.dispose(); controls.dispose();
+    ui.disposeRetainedSystem(); ui.disposeRetainedReading(); ui.disposeRetainedCharacter(); ui.disposeRetainedInventory(); ui.disposeRetainedHud();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(['input', 'textarea'])('fits rotation with a focused %s, defers keyboard resizes and catches up on blur (BUG-110)', kind => {
+  const handlers = mainSource.statements.filter(node => ts.isFunctionDeclaration(node)
+    && ['resizeForViewportChange', 'handleRetainedTextBlur'].includes(node.name?.text ?? ''))
+    .map(node => node.getText(mainSource)).join('\n');
+  class Input { value = 'draft message'; }
+  class TextArea { value = 'draft message'; }
+  const field = kind === 'textarea' ? new TextArea() : new Input();
+  const document = { activeElement: field as TextArea | null };
+  const host = { width: 390, height: 844 };
+  const renderer = { cssWidth: host.width, cssHeight: host.height };
+  const resize = vi.fn(() => { renderer.cssWidth = host.width; renderer.cssHeight = host.height; });
+  const worldTouchInput = { reset: vi.fn() };
+  const scope = { document, HTMLInputElement: Input, HTMLTextAreaElement: TextArea, canvas: {},
+    canvasHostViewport: () => host, renderer, resize, worldTouchInput };
+  const source = ts.transpileModule(handlers, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const events: { change(): void; blur(): void } = new Function(...Object.keys(scope), `let nativeChatOwner = false;
+    ${source}
+    return { change: resizeForViewportChange, blur: handleRetainedTextBlur };`)(...Object.values(scope));
+
+  events.change(); // Only the visual viewport shrinks as the keyboard opens.
+  expect(resize).not.toHaveBeenCalled();
+  expect(worldTouchInput.reset).not.toHaveBeenCalled();
+  Object.assign(host, { width: 844, height: 390 });
+  events.change();
+  expect(renderer).toEqual({ cssWidth: 844, cssHeight: 390 });
+  expect(document.activeElement).toBe(field);
+  expect(field.value).toBe('draft message');
+  expect(worldTouchInput.reset).toHaveBeenCalledOnce();
+
+  host.height = 320; // A keyboard may also shrink the layout viewport.
+  events.change();
+  expect(resize).toHaveBeenCalledOnce();
+  document.activeElement = null;
+  events.blur();
+  expect(renderer.cssHeight).toBe(320);
+  expect(resize).toHaveBeenCalledTimes(2);
+  events.blur();
+  expect(resize).toHaveBeenCalledTimes(2);
 });

@@ -7,7 +7,7 @@ import type { UiTone } from '../tokens.js';
 import { uiWindow } from './window.js';
 import { uiChoiceButton, uiPortraitWell } from './social.js';
 import { uiFlex, uiStack } from './layout.js';
-import { uiRichText } from './text.js';
+import { uiRichText, uiText } from './text.js';
 import { uiSprite } from './media.js';
 import { uiTooltip } from './tooltip.js';
 export interface UiDialogueChoice {
@@ -26,6 +26,9 @@ export interface UiDialogueModel {
 export interface UiDialogueOptions {
     readonly model: UiDialogueModel;
     /** Live NPCs reveal speech on frame updates. Static previews show the complete node. */
+    readonly touch?: boolean;
+    /** Show every reply in full in narrow previews and on touchscreens. */
+    readonly wrapChoices?: boolean;
     readonly typewriter?: boolean;
     readonly choose: (id: string) => void;
     readonly onClose: () => void;
@@ -46,7 +49,10 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     let model = options.model, choiceKey = '', speechKey = '';
     let started = 0, glyphCount = 0, visible = 0;
     const speech = uiFlex({ width: 'grow', grow: 1, basis: uiFixed(160) });
-    const choices = uiFlex({ width: 'grow', gap: 2 });
+    const height = uiFixed(options.touch ? 32 : 20);
+    const wrap = options.wrapChoices ?? options.touch ?? false;
+    const rowLayout: UiStyle = { width: 'grow', shrink: 0, ...(wrap ? { minHeight: height } : { height }) };
+    const choices = uiFlex({ width: 'grow', gap: options.touch ? 4 : 2, shrink: 0 });
     // Dialogue is a conversation, not a menu (owner item 10): the speech and the numbered replies keep their
     // authored case inside the caps window.
     const body = uiFlex({ direction: 'column', gap: 8, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
@@ -101,19 +107,25 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
         if (typing || !next.choices.length) {
             choices.append(uiChoiceButton({
                 id: typing ? 'dialogue.reveal' : 'dialogue.end',
-                label: typing ? 'Show full text  [Enter]' : 'End conversation',
-                onPress: typing ? finishSpeech : options.onClose, layout: { width: 'grow' },
+                label: typing ? (options.touch ? 'Show full text' : 'Show full text  [Enter]') : 'End conversation',
+                onPress: typing ? finishSpeech : options.onClose, wrap, layout: rowLayout,
             }));
             return;
         }
         for (const [index, choice] of next.choices.entries()) {
-            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, label: choice.label, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), layout: { width: 'grow' } });
+            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker ? 24 : 8, label: choice.label, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap, layout: rowLayout });
             button.label = choice.label;
             // A quest marker stands at the choice's right end.
             const marker = choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
-                layout: { position: 'absolute', inset: { right: 4, top: 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
-            const row = marker ? uiStack({ width: 'grow', height: uiFixed(20), shrink: 0 }, [button, marker]) : button;
-            choices.append(uiTooltip([choice.label, choice.tooltip].filter(Boolean).join('\n'), row, { width: 'grow', height: uiFixed(20), shrink: 0 }));
+                layout: { position: 'absolute', inset: { right: 4, top: options.touch ? 8 : 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
+            const row = marker ? uiStack(rowLayout, [button, marker]) : button;
+            if (options.touch) {
+                choices.append(row);
+                if (choice.tooltip)
+                    choices.append(uiText(choice.tooltip, { wrap: true, layout: { width: 'grow', shrink: 0 } }));
+                continue;
+            }
+            choices.append(uiTooltip([choice.label, choice.tooltip].filter(Boolean).join('\n'), row, rowLayout));
         }
     };
     const handleDialogueKey = (code: string) => {
@@ -121,14 +133,14 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             options.onClose();
             return true;
         }
-        if (code === 'Enter' || code === ' ') {
+        if (code === 'Enter' || code === ' ' || code === 'Space') {
             if (finishSpeech()) return true;
             if (!model.choices.length) options.onClose();
             else if (model.choices.length === 1) choose(model.choices[0]!.id);
             else return false;
             return true;
         }
-        const match = /^(?:Digit)?([1-9])$/.exec(code);
+        const match = /^(?:Digit|Numpad)?([1-9])$/.exec(code);
         if (!match) return false;
         if (visible < glyphCount) return true;
         const choice = model.choices[Number(match[1]) - 1];

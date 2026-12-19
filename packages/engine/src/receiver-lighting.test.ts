@@ -13,6 +13,33 @@ const fixed: DirectionalCaster[] = [{ owner: 'tree', worldX: 100, worldY: 100, b
 const moving: DirectionalCaster = { ...fixed[0]!, owner: 'player', worldX: 120, heightSubunits: 5 };
 
 describe('retained static and moving receiver coverage', () => {
+  it('skips only irrelevant direct shadows and preserves changing local RGB, contacts and sky', () => {
+    const scene = new CelestialReceiverScene(4);
+    const sample = vi.spyOn(scene, 'sample');
+    const dark = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 0, lunarProgress: 0.5, lunarIllumination: 0 });
+    const point = { worldX: 100, worldY: 100, heightSubunits: 0, receiver: 'south' as const };
+    const local = { r: 217, g: 25, b: 0 };
+    scene.prepare(dark, fixed);
+    for (const receiver of ['south', 'omni'] as const) {
+      for (const r of [0, 217]) {
+        const light = { ...local, r };
+        expect(scene.sampleCombined({ ...point, receiver }, light)).toEqual(
+          resolveReceiverLight(dark, receiver, 1, 1, light).combined);
+      }
+    }
+    expect(sample).not.toHaveBeenCalled();
+    const flat = { ...point, receiver: 'flat' as const };
+    expect(scene.sampleCombined(flat, local)).toEqual(scene.sample(flat, local).combined);
+    expect(sample).toHaveBeenCalledTimes(2);
+    const day = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 12, lunarProgress: 0, lunarIllumination: 0 });
+    scene.prepare(day, fixed);
+    expect(scene.sampleCombined(point, local)).toEqual(scene.sample(point, local).combined);
+    expect(sample).toHaveBeenCalledTimes(4);
+    scene.prepare(dark, fixed);
+    scene.reset();
+    expect(() => scene.sampleCombined(point, local)).toThrow('celestial_scene_not_prepared');
+  });
+
   it('keeps the static plane and its bytes untouched over 600 walking frames inside one retained window', () => {
     const scene = new CelestialReceiverScene(4);
     const actor = [moving];
@@ -89,6 +116,27 @@ describe('retained static and moving receiver coverage', () => {
         contact = Math.max(contact, contactCoverage(caster, x, y, 0));
       }
       expect(scene.sample({ worldX: x, worldY: y, heightSubunits: 0, receiver: 'flat', owner })).toEqual(resolveReceiverLight(sky, 'flat', 1 - sun, 1 - moon, undefined, contact));
+    }
+  });
+
+  it('matches a full caster scan across signed row boundaries, moving actors and static swaps', () => {
+    const indexed = new CelestialReceiverScene(4), full = new CelestialReceiverScene(4);
+    const trees = Array.from({ length: 24 }, (_, i) => ({
+      ...fixed[0]!, owner: i, worldX: 100.25, worldY: (i - 12) * 32 + 0.125,
+    }));
+    const daylight = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 12, lunarProgress: 0, lunarIllumination: 0 });
+    for (const [i, light] of [sky, sky, daylight, daylight].entries()) {
+      const statics = i === 3 ? trees.slice(4) : trees;
+      const actor = { ...moving, worldX: 101, worldY: i * 32 - 0.25 };
+      indexed.prepareSplit(light, statics, [actor], i === 3 ? 2 : 1);
+      // Moving casters are always sampled directly, without spatial culling.
+      full.prepareSplit(light, [], [...statics, actor], 1);
+      for (const heightSubunits of [-4, 0, 8]) for (const row of [-11, -1, 0, 1, 12]) {
+        for (const offset of [-16, -0.25, 0, 0.25]) for (const owner of [undefined, row + 12, 'player']) {
+          const point = { worldX: 100, worldY: row * 32 + offset, heightSubunits, receiver: 'south' as const, owner };
+          expect(indexed.sample(point)).toEqual(full.sample(point));
+        }
+      }
     }
   });
 

@@ -1,5 +1,7 @@
+import { npcConnections } from '../npcs/connections.js';
+import { changeRows, definitionReview } from '../items/definition-review.js';
 import { contentDraftPublisher } from '../content-draft.js';
-import { consumeStudioDefinition } from '../../shell/content-navigation.js';
+import { consumeStudioDefinition, openStudioDefinition } from '../../shell/content-navigation.js';
 import { studioActionBar, studioIconAction, studioLibraryDrawer } from '../../shell/workspace-controls.js';
 import { studioSelectionEditor } from '../../shell/selection-editor.js';
 import { studioDefinitionPreview, studioDefinitionPreviewLifecycle } from '../../shell/definition-preview.js';
@@ -26,7 +28,7 @@ interface NarrativeCanvasState {
   readonly model: NarrativeWorkspaceModel;
   readonly query: CanvasTextEditor;
   readonly note: CanvasTextEditor;
-  readonly definition: CanvasTextEditor;
+  definition: CanvasTextEditor;
   readonly fixture: CanvasTextEditor;
   selectedId: string | null;
   syncedId: string | null;
@@ -143,10 +145,11 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   state.model.receiveHistory(view === undefined ? [] : itemsHistoryFromConnection(view));
 
   const kind = routeKind(context.route.path);
+  const review = definitionReview(context, state, () => state.syncedJson, `${context.route.tool.id}:discard-edits`);
   const requested = consumeStudioDefinition(context.controller, requestedKind => requestedKind === kind);
-  if (requested) { state.selectedId = requested; state.syncedId = null; state.query.setValue(''); state.includeRetired = true; }
+  if (requested && review.canLeave()) { state.selectedId = requested; state.syncedId = null; state.query.setValue(''); state.includeRetired = true; }
   const entries = state.model.browser(kind, state.query.snapshot().value, state.includeRetired);
-  if (state.selectedId === null || !entries.some(({ id }) => id === state.selectedId)) {
+  if (!review.pending() && (state.selectedId === null || !entries.some(({ id }) => id === state.selectedId))) {
     state.selectedId = entries[0]?.id ?? null;
     state.syncedId = null;
     state.play = null;
@@ -168,24 +171,25 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   const snapshot = state.model.snapshot(), prefix=`${context.route.tool.id}-narrative:`;
   const id=(name:string)=>`${prefix}${name}`;
   const text=(name:string,value:string)=>kit.text(value,{id:id(name),wrap:true,layout:{width:'grow'}});
-  const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,layout:{width:'grow',shrink:0},onPress:()=>{
+  const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,size:'md',layout:{width:'grow',shrink:0},onPress:()=>{
     try{onPress();}catch(error){report(context,`${label} failed`,error);}
   }});
   const fields=(name:string,lines:readonly string[])=>kit.flex({width:'grow',gap:4},lines.map((line,index)=>text(`${name}:${index}`,line)));
   const controls=kit.flex({width:'grow',gap:4},[
-    kit.input({id:id('query'),label:'Search definitions',placeholder:'Search definitions',editor:state.query,onChange:()=>context.invalidate()}),
-    kit.input({id:id('note'),label:'Publish note',placeholder:'Publish note',editor:state.note}),
-    button('new',`New ${kind}`,()=>{createDefinition(state,kind);context.invalidate();},access==='read_only','success'),
+    kit.input({id:id('query'),label:'Search definitions',size:'sm',placeholder:'Search',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
+    kit.input({id:id('note'),label:'Publish note',size:'sm',placeholder:'Publish note',editor:state.note}),
+    button('new',`New ${kind === 'npc' ? 'NPC' : kind}`,()=>{if (!review.canLeave()) return;createDefinition(state,kind);context.invalidate();},access==='read_only','success'),
     kit.checkbox({id:id('retired'),label:'Retired',value:state.includeRetired,onChange:value=>{state.includeRetired=value;state.browserTable=undefined;context.invalidate();}}),
-    button('undo','Undo',()=>{state.model.undo();context.invalidate();},!snapshot.canUndo),
-    button('redo','Redo',()=>{state.model.redo();context.invalidate();},!snapshot.canRedo),
+    button('undo','Undo',()=>{if (!review.canLeave()) return;state.model.undo();context.invalidate();},!snapshot.canUndo),
+    button('redo','Redo',()=>{if (!review.canLeave()) return;state.model.redo();context.invalidate();},!snapshot.canRedo),
     button('rebase','Rebase',()=>{if (pending) throw new Error('Apply or clear pending edits before rebasing.'); state.model.rebase();context.invalidate();},!snapshot.conflict),
     button('publish','Publish',()=>{
+      if (!review.canLeave()) return;
       state.mutationSequence++;
       void state.model.publish(`narrative.canvas.${state.mutationSequence}`,state.note.snapshot().value)
         .then(()=>context.controller.notifications.publishSubmitted('Narrative'))
         .catch((error:unknown)=>report(context,'Narrative publish failed',error)).finally(context.invalidate);
-    },!snapshot.canPublish,'success'),
+    },review.pending() || !snapshot.canPublish,'success'),
     text('status',`${kind.toUpperCase()} · ${access.toUpperCase()} · HEAD ${snapshot.headRevision} · ${snapshot.diffs.length} CHANGES · ${snapshot.validation.errors.length} ERRORS${snapshot.conflict?' · CONFLICT':''}`),
     kit.list({id:id('history'),label:'Revision history',items:state.model.history(),key:revision=>String(revision.revision),layout:{width:'grow',height:uiFixed(120),shrink:0},
       render:revision=>text(`history:${revision.revision}`,`R${revision.revision} ${revision.note||'UNTITLED'}`),
@@ -196,18 +200,19 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     }),
   ]);
   const selectDefinition=(definitionId:string)=>{
+    if (!review.canLeave()) return;
     const entry=entries.find(entry=>entry.id===definitionId);if(!entry)return;
     state.selectedId=entry.id;state.syncedId=null;
     context.controller.selection.select({kind:'definition',definitionKind:entry.kind,id:entry.id});context.invalidate();
   };
   const browser=kit.table({id:id('browser-table'),label:`${kind} definitions`,rows:entries,key:entry=>entry.id,
-    columns:[{id:'name',label:'Name',value:entry=>entry.label}],
+    columns:[{id:'name',label:'Name',value:entry=>entry.retired ? `${entry.label} · Retired` : entry.label}],
     selected:state.selectedId?[state.selectedId]:[],state:state.browserTable,onStateChange:next=>{state.browserTable=next;},onSelect:keys=>{if(keys[0])selectDefinition(keys[0]);},layout:{width:'grow',height:'grow'},
   });
   const editor=kit.scrollArea({width:'grow',height:'grow',gap:4},[
     text('editor-title',selected?definitionLabel(selected):'NO SELECTION'),
     ...(selected?[
-      kit.textArea({id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
+      kit.textArea({onChange:()=>context.invalidate(),id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
       button('apply-json','Apply JSON',()=>{applyDefinition();context.invalidate();},access==='read_only','success'),
     ]:[]),
   ]);
@@ -216,10 +221,17 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   let dialoguePreview:UiElement|undefined;
   if(selected?.kind==='npc'){
     const npc=state.model.npcPreview(selected.id);
-    preview.push(fields('npc-preview',[
-      npc.definition.displayName,`PORTRAIT ${npc.portraitAsset}`,`HOME ${selected.home.spaceId}:${selected.home.tileX},${selected.home.tileY}`,
-      `DIALOGUE ${npc.dialogue?.nodes.length??0} NODES`,`QUESTS ${npc.quests.length}`,`SHOP ${npc.shop?.offers.length??0} OFFERS`,...(selected.barks??[]).map(bark=>`BARK “${bark}”`),
+    preview.push(fields('npc-preview', [
+      npc.definition.displayName,
+      `Home · ${selected.home.spaceId} (${selected.home.tileX}, ${selected.home.tileY})`,
+      `Portrait · ${npc.portraitAsset}`,
     ]));
+    preview.push(...npcConnections(npc, id('connections'), target => {
+      if (!review.canLeave()) return;
+      openStudioDefinition(context.controller, target);
+      context.invalidate();
+    }));
+    if (selected.barks?.length) preview.push(fields('barks', selected.barks.map(bark => `“${bark}”`)));
   }else if(selected?.kind==='dialogue'){
     const graph=state.model.dialoguePreview(selected.id);
     testing.push(kit.list({id:id('graph'),label:'Dialogue graph',items:[...graph.nodes.map(node=>({id:`node:${node.id}`,node,label:`${node.id} · ${node.speaker}: ${node.body}`})),
@@ -229,7 +241,7 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     }));
     const current=graph.nodes.find(node=>node.id===state.play?.currentNodeId);
     if(current && state.play){
-      dialoguePreview=kit.dialogue({model:{id:current.id,speaker:current.speaker,body:current.body,choices:state.model.availableChoices(state.play).map(choice=>({id:choice.id,label:choice.label,tone:choice.tone==='accept'?'success':choice.tone==='decline'?'danger':'neutral'}))},
+      dialoguePreview=kit.dialogue({touch:true,wrapChoices:true,model:{id:current.id,speaker:current.speaker,body:current.body,choices:state.model.availableChoices(state.play).map(choice=>({id:choice.id,label:choice.label,tone:choice.tone==='accept'?'success':choice.tone==='decline'?'danger':'neutral'}))},
         choose:choiceId=>{state.play=state.model.chooseDialogue(state.play!,choiceId);context.invalidate();},
         onClose:()=>{state.play={...state.play!,currentNodeId:null};context.invalidate();}});
       preview.push(text('dialogue-current',current.speaker));
@@ -262,15 +274,24 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   const inspector=studioSelectionEditor({id:id('tabs'),label:'Narrative editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[
     {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
     {id:'editor',label:'JSON',content:editor},
-    {id:'history',label:'History',content:kit.scrollArea({width:'grow',height:'grow',gap:8},[controls.children[8]!,controls.children[9]!])},
+    {id:'history',label:'History',content:kit.scrollArea({width:'grow',height:'grow',gap:8},[
+      controls.children[8]!,
+      ...changeRows(id('changes'), snapshot.diffs, target => {
+        if (!review.canLeave()) return;
+        state.tab = 'fields';
+        openStudioDefinition(context.controller, target);
+        context.invalidate();
+      }),
+      controls.children[9]!,
+    ])},
     ...(testing.length ? [{id:'testing',label:kind==='dialogue'?'Nodes & testing':'Testing',content:kit.scrollArea({width:'grow',height:'grow',gap:8},testing)}] : []),
     ...(selected?.kind === 'npc' ? [{id:'links',label:'Connections',content:kit.scrollArea({width:'grow',height:'grow',gap:8},preview)}] : []),
 
   ]});
   const [queryInput, noteInput, create, retired, undo, redo, rebase, publish] = controls.children;
-  const drawer = studioLibraryDrawer([queryInput!, studioActionBar([
-    studioIconAction(create!, {lucide:'copy'}), studioIconAction(undo!, {lucide:'undo'}),
+  const drawer = studioLibraryDrawer([queryInput!, create!, studioActionBar([
+    studioIconAction(undo!, {lucide:'undo'}),
     studioIconAction(redo!, {lucide:'redo'}), studioIconAction(rebase!, {lucide:'cloudConnect'}),
   ])], browser, [retired!, noteInput!, publish!]);
-  return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:selected?.kind === 'npc' ? studioDefinitionPreview(context,selected) : dialoguePreview ?? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},preview),inspector}};
+  return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:selected?.kind === 'npc' ? studioDefinitionPreview(context,selected) : dialoguePreview ?? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},preview),inspector:review.inspector(inspector)}};
 }

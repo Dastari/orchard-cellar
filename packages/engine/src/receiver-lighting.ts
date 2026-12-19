@@ -5,7 +5,7 @@ import { directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, s
 import type { RgbColor } from './lighting.js';
 import type { LightingReceiver, LightingReceiverClass, ReceiverLightContributions } from './lighting-types.js';
 import { LightingIdentities, LightingNumericKey } from './lighting-numeric-key.js';
-import { RawReceiverFields, type RawReceiverField } from './receiver-raw-field.js';
+import { RawReceiverFields, type LocalLightSource, type RawReceiverField } from './receiver-raw-field.js';
 import { blitReceiverCoverage, contactCoverage, copyReceiverCoverage, createReceiverCoverage, type PreparedCaster, type ReceiverCoverageBounds, type ReceiverCoverageChannels } from './receiver-coverage.js';
 
 const BLACK: RgbColor = { r: 0, g: 0, b: 0 };
@@ -66,6 +66,7 @@ interface CoveragePlane extends ReceiverCoverageBounds {
   /** Static plus moving coverage, allocated only for raw GPU fields. */
   working: ReceiverCoverageChannels | null;
   workingVersion: number;
+  uploadVersion: number;
   movingRevision: number;
   readonly spare: ReceiverCoverageChannels[];
   usedFrame: number;
@@ -73,8 +74,36 @@ interface CoveragePlane extends ReceiverCoverageBounds {
 }
 interface PreparedPlane {
   readonly fixed: PreparedCaster[]; readonly moving: PreparedCaster[];
+  uprightRows?: Map<number, PreparedCaster[]> | null;
   movingRevision: number;
 }
+
+const ROW_HEIGHT = 32;
+const EMPTY_ROW: readonly PreparedCaster[] = [];
+
+// Upright receivers sample one pixel and have no contact term. Index the
+// union of both projected masks with a pixel of padding for fractional feet.
+// The rows retire with their prepared height on a sky angle or static swap.
+function uprightRows(casters: readonly PreparedCaster[]): Map<number, PreparedCaster[]> | null {
+  const rows = new Map<number, PreparedCaster[]>();
+  for (const item of casters) {
+    const { sun, moon, caster } = item;
+    if (!sun && !moon) continue;
+    const top = Math.min(sun?.top ?? Infinity, moon?.top ?? Infinity);
+    const bottom = Math.max(sun ? sun.top + sun.height : -Infinity, moon ? moon.top + moon.height : -Infinity);
+    const first = Math.floor((caster.worldY + top - 1) / ROW_HEIGHT);
+    const last = Math.floor((caster.worldY + bottom + 1) / ROW_HEIGHT);
+    // Fall back to the full scan for unusually large or invalid geometry.
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last - first >= 32) return null;
+    for (let row = first; row <= last; row++) {
+      const bucket = rows.get(row);
+      if (bucket) bucket.push(item);
+      else rows.set(row, [item]);
+    }
+  }
+  return rows;
+}
+
 interface CachedRaster {
   readonly signature: readonly number[]; readonly raster: ReceiverLightRaster;
   plane: CoveragePlane | null; planeVersion: number; skyRevision: number;
@@ -121,6 +150,7 @@ export class CelestialReceiverScene {
   private staticGeneration = 0;
   private movingRevision = 0;
   private localVersion = 0;
+  private uprightDiffuse: RgbColor | null = null;
   private skySignature: readonly number[] = [];
   private movingSignature: number[] = [];
   private readonly activeMasks = new Set<DirectionalShadowMask | null>();
@@ -132,8 +162,8 @@ export class CelestialReceiverScene {
   private readonly coverageFields = new Map<number, CoveragePlane[]>();
   private coverageBytes = 0;
   private coverageCount = 0;
-  private readonly stampPools = new Map<number, ActorShadowStamp[]>();
-  readonly diagnostics = { staticCoverageBuilds: 0, movingCoverageBlits: 0, movingCastersBlitted: 0, rgbMerges: 0, numericKeyLookups: 0, skyRgbRevision: 0, staticCasters: 0,
+  private readonly stampPools = new Map<number, { stamps: ActorShadowStamp[]; scene: number; fixed: number; local: number }>();
+  readonly diagnostics = { stampLayouts: 0, staticCoverageBuilds: 0, movingCoverageBlits: 0, movingCastersBlitted: 0, rgbMerges: 0, numericKeyLookups: 0, skyRgbRevision: 0, staticCasters: 0,
     geometrySwaps: 0, geometryPreparedCasters: 0, geometryBlittedCasters: 0, geometryFadeSteps: 0 };
   constructor(readonly pixelsPerHeightSubunit: number, readonly cache = new DirectionalShadowCache(),
     private readonly observeKey?: (key: number) => void, private readonly transition?: GeometryTransition) {}
@@ -158,6 +188,13 @@ export class CelestialReceiverScene {
       .add(sky.moon.illumination.r).add(sky.moon.illumination.g).add(sky.moon.illumination.b);
     if (!key.matches(this.skySignature)) {
       this.skySignature = key.copy(); this.revision++; this.skyRevision++; this.diagnostics.skyRgbRevision++;
+      // Visibility and face gates can only attenuate direct light. If neither
+      // source can beat diffuse in any channel, shadows cannot change the
+      // upright RGB maximum. Flat receivers still need contact transmission.
+      const diffuse = scale(sky.diffuse, 1);
+      const direct = maximumLight(sky.sun.illumination, sky.moon.illumination);
+      this.uprightDiffuse = Math.round(direct.r) <= diffuse.r && Math.round(direct.g) <= diffuse.g
+        && Math.round(direct.b) <= diffuse.b ? diffuse : null;
     }
     key.reset().add(moving.length);
     for (const caster of moving) {
@@ -339,12 +376,23 @@ export class CelestialReceiverScene {
     }
     return plane;
   }
+  sampleCombined(receiver: LightingReceiver, local: RgbColor): RgbColor {
+    if (receiver.receiver !== 'flat' && this.uprightDiffuse !== null) {
+      return maximumLight(this.uprightDiffuse, local);
+    }
+    return this.sample(receiver, local).combined;
+  }
   sample(receiver: LightingReceiver, local: RgbColor = BLACK): ReceiverLightContributions {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     let sun = 0, moon = 0, contact = 0;
     const plane = this.atHeight(receiver.heightSubunits);
+    let fixed: readonly PreparedCaster[] = plane.fixed;
+    if (receiver.receiver !== 'flat' && fixed.length >= 16) {
+      if (plane.uprightRows === undefined) plane.uprightRows = uprightRows(fixed);
+      if (plane.uprightRows) fixed = plane.uprightRows.get(Math.floor(receiver.worldY / ROW_HEIGHT)) ?? EMPTY_ROW;
+    }
     // Exact owner exclusion and sample-before-max ordering remain authoritative.
-    for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) for (const item of cohortIndex === 0 ? plane.fixed : plane.moving) {
+    for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) for (const item of cohortIndex === 0 ? fixed : plane.moving) {
       if (item.caster.owner === receiver.owner) continue;
       sun = Math.max(sun, sampleDirectionalMask(item.sun, item.caster, receiver.worldX, receiver.worldY));
       moon = Math.max(moon, sampleDirectionalMask(item.moon, item.caster, receiver.worldX, receiver.worldY));
@@ -370,7 +418,7 @@ export class CelestialReceiverScene {
       const target = createReceiverCoverage(width * height);
       coverage = { left, top, width, height, receiverHeight, step, signature: key.copy(), target, targetGeneration: -1,
         next: null, nextJob: -1, fixed: target, from: null, blend: null, fadeId: -1, shownStep: -1, fixedVersion: ++this.version,
-        working: null, workingVersion: -1, movingRevision: -1, spare: [], usedFrame: this.frame, bytes };
+        working: null, uploadVersion: 0, workingVersion: -1, movingRevision: -1, spare: [], usedFrame: this.frame, bytes };
       const bucket = this.coverageFields.get(key.hash);
       if (bucket === undefined) this.coverageFields.set(key.hash, [coverage]); else bucket.push(coverage);
       this.coverageCount++; this.coverageBytes += bytes;
@@ -404,13 +452,14 @@ export class CelestialReceiverScene {
       }
       copyReceiverCoverage(coverage.working, coverage.fixed);
       blitReceiverCoverage(coverage.working, prepared.moving, coverage);
+      coverage.uploadVersion = ++this.version;
       coverage.movingRevision = this.movingRevision; coverage.workingVersion = coverage.fixedVersion;
       this.diagnostics.movingCoverageBlits++; this.diagnostics.movingCastersBlitted += prepared.moving.length;
     }
     return coverage;
   }
   /** Static-only RGB plane. Moving bodies are delivered by actorShadowStamps. */
-  rasterizeCached(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: (x: number, y: number) => RgbColor): ReceiverLightRaster {
+  rasterizeCached(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverLightRaster {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     const plane = this.coverage(left, top, width, height, receiverHeight, step, false);
     const key = this.key.reset().add(left).add(top).add(width).add(height).add(receiverHeight).add(step);
@@ -441,12 +490,12 @@ export class CelestialReceiverScene {
     return entry.raster;
   }
   rawFieldCached(localRevision: string | number, left: number, top: number, width: number, height: number,
-    receiverHeight: number, step = 1, local?: (x: number, y: number) => RgbColor): RawReceiverField {
+    receiverHeight: number, step = 1, local?: LocalLightSource): RawReceiverField {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
-    const coverage = this.coverage(left, top, width, height, receiverHeight, step, true).working!;
-    return this.rawFields.get(localRevision, this.revision, this.skyValue, left, top, width, height, receiverHeight, step, coverage, local);
+    const plane = this.coverage(left, top, width, height, receiverHeight, step, true);
+    return this.rawFields.get(localRevision, this.revision, this.skyValue, left, top, width, height, receiverHeight, step, plane.working!, plane.uploadVersion, local);
   }
-  rasterize(left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: (x: number, y: number) => RgbColor): ReceiverLightRaster {
+  rasterize(left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverLightRaster {
     // NaN is deliberately unequal to its previous value: callers without a
     // local revision always refresh RGB while retaining the same backing array.
     return this.rasterizeCached(Number.NaN, left, top, width, height, receiverHeight, step, local);
@@ -455,21 +504,31 @@ export class CelestialReceiverScene {
   actorShadowStamps(raster: ReceiverLightRaster, receiverHeight: number): readonly ActorShadowStamp[] {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     const plane = this.coverage(raster.left, raster.top, raster.width, raster.height, receiverHeight, raster.step, false);
-    const prepared = this.atHeight(receiverHeight);
-    let pool = this.stampPools.get(receiverHeight);
-    if (pool === undefined) {
+    // A stationary crowd needs neither new bounding boxes nor another
+    // quadratic overlap pass. Scene revision includes exact moving feet,
+    // sky and geometry. Plane versions distinguish camera windows/eviction.
+    let entry = this.stampPools.get(receiverHeight);
+    if (entry === undefined) {
       if (this.stampPools.size >= 64) this.stampPools.clear();
-      pool = []; this.stampPools.set(receiverHeight, pool);
+      entry = { stamps: [], scene: -1, fixed: -1, local: -1 };
+      this.stampPools.set(receiverHeight, entry);
     }
+    const pool = entry.stamps;
+    if (entry.scene === this.revision && entry.fixed === plane.fixedVersion && entry.local === raster.localVersion) return pool;
+    const prepared = this.atHeight(receiverHeight);
     if (prepared.moving.length === 0) { pool.length = 0; return pool; }
+    this.diagnostics.stampLayouts++;
     const sky = this.skyValue;
-    return buildActorShadowStamps({ casters: prepared.moving, receiverHeight, bounds: plane, coverage: plane.fixed, local: raster.local,
+    buildActorShadowStamps({ casters: prepared.moving, receiverHeight, bounds: plane, coverage: plane.fixed, local: raster.local,
       sky: { diffuse: sky.diffuse, sun: sky.sun.illumination, moon: sky.moon.illumination },
       context: [raster.left, raster.top, raster.width, raster.height, raster.step, this.skyRevision, plane.fixedVersion, raster.localVersion], pool });
+    entry.scene = this.revision; entry.fixed = plane.fixedVersion; entry.local = raster.localVersion;
+    return pool;
   }
-  private sampleLocal(raster: ReceiverLightRaster, local?: (x: number, y: number) => RgbColor): void {
+  private sampleLocal(raster: ReceiverLightRaster, local?: LocalLightSource): void {
     const { left, top, width, height, step } = raster, pixels = raster.local;
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (typeof local === 'object') local.write(pixels);
+    else for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const point = local?.(left + (x + 0.5) * step, top + (y + 0.5) * step) ?? BLACK, index = (y * width + x) * 4;
       pixels[index] = point.r; pixels[index + 1] = point.g; pixels[index + 2] = point.b; pixels[index + 3] = 255;
     }
@@ -519,7 +578,7 @@ export class CelestialReceiverScene {
     this.generation++; this.revision++; this.skyRevision++; this.staticGeneration++;
     this.prepared.clear(); this.preparedBytes = 0; this.rasters.clear(); this.rasterBytes = 0; this.rasterCount = 0;
     this.coverageFields.clear(); this.coverageBytes = 0; this.coverageCount = 0; this.skySignature = []; this.movingSignature = [];
-    this.staticCasters = EMPTY_CASTERS; this.movingCasters = EMPTY_CASTERS; this.staticIdentity = undefined; this.skyValue = null; this.geometryKey = -1;
+    this.staticCasters = EMPTY_CASTERS; this.movingCasters = EMPTY_CASTERS; this.staticIdentity = undefined; this.skyValue = null; this.uprightDiffuse = null; this.geometryKey = -1;
     this.displaySun = null; this.displayMoon = null; this.pending = null; this.fade = null; this.stampPools.clear();
     this.cache.reset(); this.identities.reset(); this.activeMasks.clear();
     for (const key of Object.keys(this.diagnostics) as (keyof typeof this.diagnostics)[]) this.diagnostics[key] = 0;

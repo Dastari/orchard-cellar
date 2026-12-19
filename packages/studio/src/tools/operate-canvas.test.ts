@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { UiRoot, ui, uiFixed, type CanvasTextEditor } from '@orchard/ui/studio';
-import { kitElements, pressKit, chooseKit } from './kit-test-driver.js';
+import { MockAdminObjectsApi } from '../admin/objects-api.js';
+import { buildAudioCanvasTool } from './audio/canvas.js';
+import { kitElement, kitElements, pressKit, chooseKit } from './kit-test-driver.js';
 import { MembershipManagerModel } from './membership/model.js';
 import { PlayerManagerModel } from './players/model.js';
 import { StudioShellController } from '../shell/controller.js';
@@ -15,6 +17,161 @@ function context(controller: StudioShellController, id: typeof IDS[number]) {
   return { bounds, controlsBounds: { x: 100, y: 40, width: 270, height: 620 }, workspaceBounds: bounds, route, controller, invalidate: () => undefined };
 }
 describe('Operate and Observe kit tools', () => {
+  const settle = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+  function fixture(id: typeof IDS[number]) {
+    const controller = new StudioShellController(async () => { throw new Error('offline'); });
+    controller.session.connected({ identity: 'test-owner', role: 'owner', contentRevision: null, mapRevision: null });
+    const options = context(controller, id);
+    const render = () => buildOperateObserveCanvasTool(options);
+    const node = (key: string) => kitElement(render(), key);
+    const enter = (key: string, value: string) => (node(key)!.props['editor'] as CanvasTextEditor).setValue(value);
+    const press = async (key: string) => { pressKit(render(), key); await settle(); };
+    render();
+    return { options, render, node, enter, press };
+  }
+
+  it('searches the bounded object area and clears both selection and previews', async () => {
+    const { enter, press, node, options } = fixture('objects');
+    await settle();
+    enter('objects-query', 'furnace');
+    await press('objects-refresh');
+    expect(node('objects-count')?.label).toContain('1 loaded');
+    await press('objects-results-table:rows');
+    expect(node('objects-targets')?.label).toContain('11');
+    enter('objects-reason', 'Repair reported furnace');
+    await press('objects-preview-repair');
+    expect(node('objects-preview-11')?.label).toContain('repair entity');
+    expect(node('objects-commit')?.disabled).toBe(false);
+    options.route = { ...options.route, access: 'read_only' };
+    expect(node('objects-commit')?.disabled).toBe(true);
+    await press('objects-clear');
+    expect(options.controller.selection.current().kind).toBe('none');
+    expect(node('objects-commit')).toBeUndefined();
+    enter('objects-query', 'missing');
+    await press('objects-refresh');
+    expect(node('objects-results-table:empty')).toBeDefined();
+  });
+
+  it('appends a second object page only for the active search', async () => {
+    const list = MockAdminObjectsApi.prototype.listEntities;
+    const pages = vi.spyOn(MockAdminObjectsApi.prototype, 'listEntities')
+      .mockImplementation(function (this: MockAdminObjectsApi, query) {
+        return list.call(this, { ...query, limit: 1 });
+      });
+    try {
+      const { enter, press, node } = fixture('objects');
+      await settle();
+      expect(node('objects-count')?.label).toContain('1 loaded');
+      enter('objects-query', 'chest');
+      expect(node('objects-more')?.disabled).toBe(true);
+      enter('objects-query', '');
+      await press('objects-more');
+      expect(node('objects-count')?.label).toContain('2 loaded');
+      await press('objects-more');
+      expect(node('objects-count')?.label).toContain('3 loaded');
+      expect(node('objects-more')).toBeUndefined();
+    } finally { pages.mockRestore(); }
+  });
+
+  it.each([160, 300])('keeps operator actions within a %i px drawer', async width => {
+    for (const [id, select] of [
+      ['objects', 'objects-results-table:rows'], ['membership', 'membership-results-table:rows'],
+      ['containers', 'containers-inspect'], ['world', 'world-validate'], ['players', 'players-find'],
+      ['observe', null], ['playbooks', null],
+    ] as const) {
+      const { render, press } = fixture(id);
+      await settle();
+      if (select) await press(select);
+      if (id === 'players') await press('players-results-table:rows');
+      const { controls, inspector } = render().kit!;
+      for (const panel of [controls, inspector]) {
+        if (!panel) continue;
+        const root = new UiRoot({ scale: 1 });
+        root.resize(width, 480);
+        root.mount(ui.scrollArea({ width: 'grow', height: 'grow' }, [panel]));
+        root.arrange();
+        const buttons = root.entries().filter(({ element }) => element.kind === 'button');
+        expect(buttons.length, id).toBeGreaterThan(0);
+        for (const { element } of buttons) {
+          expect(element.rect.width, element.id).toBeGreaterThan(0);
+          expect(element.rect.x + element.rect.width, element.id).toBeLessThanOrEqual(width);
+        }
+        root.dispose();
+      }
+    }
+  });
+
+  it('requires the inspected entity and reviewed reason for container commits', async () => {
+    const { enter, press, node } = fixture('containers');
+    await press('containers-inspect');
+    enter('containers-reason', 'Inspect damaged chest');
+    await press('containers-preview-despawn');
+    expect(node('containers-preview')?.label).toContain('despawn entity');
+    expect(node('containers-commit')?.disabled).toBe(false);
+    enter('containers-reason', 'Different reason');
+    expect(node('containers-commit')?.disabled).toBe(true);
+    enter('containers-entity', '11');
+    expect(node('containers-preview-repair')?.disabled).toBe(true);
+  });
+
+  it('requires every safe world repair and leaves unsafe issues out', async () => {
+    const { press, node } = fixture('world');
+    await settle();
+    await press('world-validate');
+    expect(node('world-selection')?.label).toContain('1 of 1');
+    await press('world-issues-table:rows');
+    expect(node('world-preview-repair')?.disabled).toBe(true);
+    await press('world-issues-table:rows');
+    expect(node('world-preview-repair')?.disabled).toBe(false);
+  });
+
+  it('filters loaded observations without discarding the snapshot', async () => {
+    const { enter, node } = fixture('observe');
+    await settle();
+    enter('observe-filter', 'absent');
+    expect(node('observe-presence-table:empty')?.label).toContain('No matching');
+    enter('observe-filter', 'BRAMBLE');
+    expect(node('observe-presence-table:rows')).toBeDefined();
+  });
+
+  it('locks the chosen refund through preview and identifies the commit step', async () => {
+    const { render, enter, node, press } = fixture('playbooks');
+    chooseKit(render(), 'playbooks-kind', 'lost');
+    enter('playbooks-item', 'apple');
+    enter('playbooks-quantity', '0');
+    await press('playbooks-start');
+    expect(node('playbooks-next')).toBeUndefined();
+    enter('playbooks-quantity', '3');
+    await press('playbooks-start');
+    expect(node('playbooks-target')?.label).toContain('3 × apple');
+    expect(node('playbooks-kind')).toBeUndefined();
+    await press('playbooks-next');
+    await press('playbooks-next');
+    expect(node('playbooks-next')?.label).toBe('Commit');
+    await press('playbooks-reset');
+    expect(node('playbooks-next')).toBeUndefined();
+  });
+
+  it.each([320, 900])('recovers an empty audio search at %i px', width => {
+    const { options } = fixture('observe');
+    const render = () => buildAudioCanvasTool({ ...options, bounds: { ...options.bounds, width } });
+    const query = kitElement(render(), 'audio-query')!.props['editor'] as CanvasTextEditor;
+    query.setValue('missing sound name');
+    pressKit(render(), 'audio-reset');
+    expect(query.snapshot().value).toBe('');
+    const root = new UiRoot({ scale: 1 });
+    root.resize(width, 440);
+    root.mount(render().kit!.workspace!);
+    root.arrange();
+    for (const id of ['audio-query', 'audio-category', 'audio-sfx', 'audio-stop']) {
+      const bounds = root.entries().find(entry => entry.element.id === id)!.element.rect;
+      expect(bounds.width).toBeGreaterThan(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(440);
+    }
+    root.dispose();
+  });
+
   it('previews the entered item and quantity, and rejects invalid numeric input before requesting a preview',async()=>{
     const controller=new StudioShellController(async()=>{throw new Error('offline');});
     controller.session.connected({identity:'test-owner',role:'owner',contentRevision:null,mapRevision:null});

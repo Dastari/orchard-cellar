@@ -3,14 +3,16 @@ import { paintUiSkin } from './art.js';
 import type { SkillNodeDefinition } from '@orchard/sim';
 import { skillNodeIsImplemented } from '@orchard/sim/skill-trees';
 import type { LoadedAsset } from '../../assets.js';
-import { containsPoint, type UiPoint } from '../../geometry.js';
+import { containsPoint, type UiPoint, type UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../layout/box.js';
 import { uiButton } from './button.js';
 import { selectAtlasFrame } from '../../sprite.js';
+import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiText } from './text.js';
 export interface UiSkillGraphOptions {
  readonly nodes:readonly SkillNodeDefinition[];readonly ranks:Readonly<Record<string,number>>;readonly selected?:string|null;
+ readonly onTabSelected?: () => boolean;
  readonly canLearn?:(id:string)=>boolean; readonly view?: UiSkillGraphView;
  readonly artwork?:Readonly<Record<string,LoadedAsset>>;readonly onSelect:(id:string)=>void;readonly layout?:UiStyle;
 }
@@ -20,18 +22,105 @@ export interface UiSkillGraphElement extends UiElement { readonly view: UiSkillG
  * define the connector endpoints; hit testing never uses a second projection. */
 /** Connector inks on parchment: learned paths green, open paths warm brown, unbuilt paths dotted and faint. */
 export const SKILL_LINK_INKS = Object.freeze({ owned: '#3e8948', open: '#b86f50', planned: '#d9a47a' });
+
+// Keep names clear of the actual connector segments. Using an entire
+// diagonal's bounds would obscure the labels at a fork in the tree.
+type SkillLink = { top: UiPoint; bottom: UiPoint };
+export function skillCaptionRects(bounds: UiRect, slots: readonly UiRect[], links: readonly SkillLink[], widths: readonly number[]) {
+ const occupied = [...slots];
+ // In tall trees, a name between two columns can look like it belongs
+ // to either icon. Prefer a centred caption when the tiers leave room.
+ const tiers = [...new Set(slots.map(slot => slot.y))].sort((a, b) => a - b);
+ const tierSpace = tiers.some((y, i) => i > 0 && y - tiers[i - 1]! >= 58);
+ return slots.map((slot, index) => {
+  const width = widths[index]!;
+  const middle = Math.round(slot.y + (slot.height - 8) / 2);
+  const positions = [
+   { x: slot.x + slot.width + 6, y: middle },
+   { x: slot.x - width - 6, y: middle },
+  ];
+  const center = slot.x + slot.width / 2;
+  if (center < bounds.x + bounds.width / 2) positions.reverse();
+  const fromSlot = (point: UiPoint) => point.x === center && point.y === slot.y + 15;
+  const branches = links.filter(link => fromSlot(link.top) && link.bottom.y > link.top.y);
+  if (tiers.length > 1 && branches.length <= 1) {
+   const below = { x: Math.round(center - width / 2), y: slot.y + slot.height + 5 };
+   if (tierSpace) positions.unshift(below);
+   else positions.push(below);
+  }
+  if (tiers.length > 1 && !branches.length && links.some(link => fromSlot(link.bottom))) {
+   // At the foot of a fork, keep the caption below the incoming diagonals.
+   positions.push({ x: slot.x + slot.width + 6, y: middle + 6 });
+  }
+  for (const { x, y } of positions) {
+   if (x < bounds.x + 4 || x + width > bounds.x + bounds.width - 4 ||
+       y < bounds.y + 4 || y + 8 > bounds.y + bounds.height - 4) continue;
+   if (occupied.some(r => x < r.x + r.width + 4 && x + width + 4 > r.x &&
+       y < r.y + r.height + 4 && y + 12 > r.y)) continue;
+   if (links.some(({ top, bottom }) => {
+    // A short break in this slot's own stem lets the name sit directly
+    // below its icon. Never mask an unrelated connector or a fork.
+    if (y > slot.y + slot.height && fromSlot(top)) return false;
+    if (bottom.y < y - 4 || top.y > y + 12) return false;
+    const span = bottom.y - top.y;
+    const at = (h: number) => top.x + (bottom.x - top.x) * (h - top.y) / span;
+    const a = span ? at(Math.max(top.y, y - 4)) : top.x;
+    const b = span ? at(Math.min(bottom.y, y + 12)) : bottom.x;
+    return Math.min(a, b) <= x + width + 4 && Math.max(a, b) >= x - 4;
+   })) continue;
+   const caption = { x, y, width, height: 8 };
+   occupied.push(caption);
+   return caption;
+  }
+  return null;
+ });
+}
+
 export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
  let ranks=options.ranks, selected=options.selected??null, zoom=options.view?.zoom??.65, pan:UiPoint=options.view?.pan??{x:0,y:0},fit=options.view?.fit??true;
  let drag:{start:UiPoint;pan:UiPoint;pointer: number}|null=null,layoutKey='';
  let nodeDrag: { start: UiPoint; pan: UiPoint } | null = null;
  const nodes=options.nodes,bounds=nodes.length?{minX:Math.min(...nodes.map(n=>n.position[0])),maxX:Math.max(...nodes.map(n=>n.position[0])),minY:Math.min(...nodes.map(n=>n.position[1])),maxY:Math.max(...nodes.map(n=>n.position[1]))}:{minX:0,maxX:0,minY:0,maxY:0};
+ // Leave a gutter between selectable slots even on the densest branch.
+ let minimumZoom = .35;
+ for (const [index, node] of nodes.entries()) {
+  for (const other of nodes.slice(index + 1)) {
+   const dx = Math.abs(node.position[0] - other.position[0]);
+   const dy = Math.abs(node.position[1] - other.position[1]);
+   minimumZoom = Math.max(minimumZoom, Math.min(1.4, 32 / dx, 35 / dy));
+  }
+ }
+ const root = nodes.find(node => node.root);
+ let hoveredId: string | undefined, focusedId: string | undefined;
  const cells=new Map<string,UiElement>();
+ let captionKey = '';
+ let captions: ReturnType<typeof skillCaptionRects> = [];
  const graph=new UiElement({id:'skills.graph',kind:'skill-graph',label:'Skill graph',props:{singlePointer:true},focusable:true,pointerMode:'capture',style:{width:'grow',height:'grow',...options.layout},
-  measure(element,available){const width=Number.isFinite(available.width)?available.width:320,height=Number.isFinite(available.height)?available.height:240;
-   if(fit){zoom=Math.max(.35,Math.min(.65,(width-72)/Math.max(1,bounds.maxX-bounds.minX),(height-64)/Math.max(1,bounds.maxY-bounds.minY)));fit=false;}
-   const key=`${width}:${height}:${zoom}:${pan.x}:${pan.y}`;
-   if(layoutKey!==key){layoutKey=key;for(const node of nodes){const x=width/2+pan.x+(node.position[0]-(bounds.minX+bounds.maxX)/2)*zoom-14,y=height/2+pan.y+(node.position[1]-(bounds.minY+bounds.maxY)/2)*zoom-15;cells.get(node.id)?.setStyle({inset:{left:uiOffset(x),top:uiOffset(y)}});}element.setProps({zoom,pan},false);}
-   return{min:{width:0,height:0},preferred:{width,height}};
+  onArrange(element) {
+   const { width, height } = element.contentRect;
+   const spanX = Math.max(1, bounds.maxX - bounds.minX), spanY = Math.max(1, bounds.maxY - bounds.minY);
+   const fitZoom = Math.max(minimumZoom, Math.min(1.2, (width - 48) / spanX, (height - 48) / spanY));
+   if (fit) zoom = fitZoom;
+   // On short screens, use spare width for the branch names. Keep the
+   // spacing ratio stable as the player drags or zooms the tree.
+   const spread = Math.max(1, Math.min(2, (width - 48) / (spanX * fitZoom)));
+   zoom = Math.max(zoom, minimumZoom);
+   const key = `${width}:${height}:${zoom}:${pan.x}:${pan.y}`;
+   if (layoutKey === key) return;
+   layoutKey = key;
+   // If a tree cannot fit, keep its starting node within reach at neutral pan.
+   const origin = (mid: number, start: number, extent: number, scale: number) => {
+    const limit = Math.max(0, extent / 2 - 22) / scale;
+    return Math.max(start - limit, Math.min(start + limit, mid));
+   };
+   const cx = origin((bounds.minX + bounds.maxX) / 2, root?.position[0] ?? nodes[0]?.position[0] ?? 0, width, zoom * spread);
+   const cy = origin((bounds.minY + bounds.maxY) / 2, root?.position[1] ?? nodes[0]?.position[1] ?? 0, height, zoom);
+   for (const node of nodes) {
+    const x = width / 2 + pan.x + (node.position[0] - cx) * zoom * spread - 14;
+    const y = height / 2 + pan.y + (node.position[1] - cy) * zoom - 15;
+    cells.get(node.id)?.setStyle({ inset: { left: uiOffset(x), top: uiOffset(y) } });
+   }
+   element.setProps({ zoom, pan }, false);
   },
   onPointer(event){
    if(event.type==='down'&&event.button===0){drag={start:event.point,pan,pointer:event.pointerId};event.capture();return true;}
@@ -46,7 +135,67 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
    const delta=event.key==='ArrowLeft'?[-20,0]:event.key==='ArrowRight'?[20,0]:event.key==='ArrowUp'?[0,-20]:event.key==='ArrowDown'?[0,20]:null;
    if(!delta)return false;fit=false;pan={x:pan.x+delta[0]!,y:pan.y+delta[1]!};graph.invalidate();return true;
   },
-  paint(_element,{context}){for(const node of nodes){const from=cells.get(node.id)!;for(const id of node.connects){if(node.id.localeCompare(id)>=0)continue;const to=cells.get(id),other=nodes.find(n=>n.id===id);if(!to||!other)continue;const live=skillNodeIsImplemented(node)&&skillNodeIsImplemented(other),owned=(node.root||(ranks[node.id]??0)>0)&&(other.root||(ranks[id]??0)>0);context.strokeStyle=live?(owned?SKILL_LINK_INKS.owned:SKILL_LINK_INKS.open):SKILL_LINK_INKS.planned;context.lineWidth=2;context.setLineDash(live?[]:[3,3]);context.beginPath();context.moveTo(Math.round(from.rect.x+from.rect.width/2),Math.round(from.rect.y+from.rect.height/2));context.lineTo(Math.round(to.rect.x+to.rect.width/2),Math.round(to.rect.y+to.rect.height/2));context.stroke();}}context.setLineDash([]);},
+  paint(element, { context, art }) {
+   const r = element.rect;
+   const key = `${layoutKey}:${r.x}:${r.y}`;
+   const links: SkillLink[] | undefined = art && key !== captionKey ? [] : undefined;
+   context.fillStyle = '#d99c70';
+   context.fillRect(r.x, r.y, r.width, r.height);
+   context.fillStyle = '#ffe1b5';
+   context.fillRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+   for (const node of nodes) {
+    const from = cells.get(node.id)!;
+    for (const id of node.connects) {
+     const to = cells.get(id), other = nodes.find(n => n.id === id);
+     if (!to || !other || (node.id > id && other.connects.includes(node.id))) continue;
+     const live = skillNodeIsImplemented(node) && skillNodeIsImplemented(other);
+     const owned = (node.root || (ranks[node.id] ?? 0) > 0) && (other.root || (ranks[id] ?? 0) > 0);
+     const highlighted = selected === id || selected === node.id;
+     context.strokeStyle = highlighted ? '#793f39' : live ? (owned ? SKILL_LINK_INKS.owned : SKILL_LINK_INKS.open) : SKILL_LINK_INKS.planned;
+     context.lineWidth = highlighted ? 3 : 2;
+     context.setLineDash(live ? [] : [3, 3]);
+     context.beginPath();
+     context.moveTo(from.rect.x + 14, from.rect.y + 15);
+     context.lineTo(to.rect.x + 14, to.rect.y + 15);
+     context.stroke();
+     if (links) {
+      const a = { x: from.rect.x + 14, y: from.rect.y + 15 };
+      const b = { x: to.rect.x + 14, y: to.rect.y + 15 };
+      links.push(a.y <= b.y ? { top: a, bottom: b } : { top: b, bottom: a });
+     }
+    }
+   }
+   context.setLineDash([]);
+   if (!art) return;
+   if (links) {
+    captions = skillCaptionRects(r, nodes.map(node => cells.get(node.id)!.rect), links,
+      nodes.map(node => measurePixelText(node.name, 1, art.pixel.font)));
+    captionKey = key;
+   }
+   captions.forEach((caption, index) => {
+    if (!caption) return;
+    const node = nodes[index]!;
+    const color = selected === node.id ? '#792d23' : skillNodeIsImplemented(node) ? '#3f2832' : '#835748';
+    if (caption.y > cells.get(node.id)!.rect.y + 30) {
+     context.fillStyle = '#ffe1b5';
+     context.fillRect(caption.x - 2, caption.y - 2, caption.width + 4, 12);
+    }
+    drawPixelText(context, art.pixel, node.name, caption.x, caption.y, { color });
+   });
+  },
+  paintOverlay(element, { context, art }) {
+   const id = hoveredId ?? focusedId;
+   const cell = id && cells.get(id);
+   if (!art || !cell || id === selected || !cell.clip.width || !cell.clip.height || drag || nodeDrag) return;
+   const r = element.rect;
+   const label = fitPixelText(cell.label, r.width - 10, 1, art.pixel.font);
+   const width = measurePixelText(label, 1, art.pixel.font) + 8;
+   const x = Math.max(r.x, Math.min(r.x + r.width - width, cell.rect.x + 14 - Math.floor(width / 2)));
+   const y = cell.rect.y >= r.y + 16 ? cell.rect.y - 16 : Math.min(r.y + r.height - 14, cell.rect.y + 33);
+   context.fillStyle = '#3f2832';
+   context.fillRect(x, y, width, 14);
+   drawPixelText(context, art.pixel, label, x + 4, y + 3, { color: '#fff6e0' });
+  },
  });
  for (const node of nodes) {
   const icon = new UiElement({ kind: 'skill-icon', style: { position: 'absolute', width: 'grow', height: 'grow' },
@@ -66,16 +215,23 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
     }
    },
   });
+  let offerLearn = false;
   const button = uiButton({ id: `skill:${node.id}`, label: '', ariaLabel: node.name,
-   onPress: () => { selected = node.id; updateRanks(ranks, selected); options.onSelect(node.id); },
+   onPress: () => { offerLearn = true; selected = node.id; updateRanks(ranks, selected); options.onSelect(node.id); },
    drag: { threshold: 4, onMove(point, active) {
     if (!nodeDrag) nodeDrag = { start: point, pan };
     if (active) { fit = false; pan = { x: nodeDrag.pan.x + point.x - nodeDrag.start.x, y: nodeDrag.pan.y + point.y - nodeDrag.start.y }; graph.invalidate(); }
    }, onEnd() { nodeDrag = null; } },
    children: [icon], layout: { position: 'absolute', padding: 0, width: uiFixed(28), height: uiFixed(31) } });
   const slot = new UiElement({ ...button.hooks, children: [...button.children],
+   onKeyCapture(event) {
+    return event.key === 'Tab' && !event.shiftKey && offerLearn && selected === node.id && Boolean(options.onTabSelected?.());
+   },
    onKey(event, element) { if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true; return button.hooks.onKey?.(event, element) ?? false; },
+   onHover(hovered) { hoveredId = hovered ? node.id : hoveredId === node.id ? undefined : hoveredId; },
    onFocus(focused, element, source) {
+    if (!focused) offerLearn = false;
+    focusedId = focused && source === 'keyboard' ? node.id : undefined;
     if (!focused || source !== 'keyboard') return;
     const r = element.rect, clip = graph.contentRect;
     if (containsPoint(clip, { x: r.x, y: r.y }) && containsPoint(clip, { x: r.x + r.width - 1, y: r.y + r.height - 1 })) return;
@@ -87,7 +243,7 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
     context.save(); if (state === 'placeholder') context.globalAlpha *= .45;
     paintUiSkin(context, art.skin.slot, state === 'owned' ? 'slot.uncommon.0' : state === 'available' ? 'slot.legendary.0' : 'slot.idle.0', r);
     context.restore();
-    if (element.props['selected']) paintUiSelector(context, art.skin.selector, 'confirm', r);
+    if (element.props['pressed'] || element.props['selected']) paintUiSelector(context, art.skin.selector, 'confirm', r);
     else if (hovered || focused) paintUiSelector(context, art.skin.selector, 'neutral', r);
    },
   });
@@ -97,7 +253,7 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
   graph.append(slot);
  }
 
- const zoomBy=(delta:number)=>{fit=false;zoom=Math.max(.35,Math.min(1.4,zoom+delta));graph.invalidate();};
+ const zoomBy=(delta:number)=>{fit=false;zoom=Math.max(minimumZoom,Math.min(1.4,zoom+delta));graph.invalidate();};
  const center=()=>{pan={x:0,y:0};fit=true;graph.invalidate();};
  const updateRanks = (next: Readonly<Record<string, number>>, selection: string | null) => {
   ranks = next; selected = selection;
@@ -107,7 +263,7 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
    const tone = state === 'owned' ? 'success' : state === 'available' ? 'warning' : state === 'placeholder' ? 'muted' : 'neutral';
    const cell = cells.get(node.id)!;
    cell.setProps({ selected: node.id === selected, skillState: state, tone });
-   cell.label = `${node.name}: ${state}, rank ${rank}/${node.maxRank}`;
+   cell.label = node.root ? `${node.name}: owned root` : `${node.name}: ${state}, rank ${rank}/${node.maxRank}`;
    cell.children.find(child => child.id === `skill-rank:${node.id}`)?.setProps({ text: `${rank}/${node.maxRank}` });
   }
   graph.invalidate();

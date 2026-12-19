@@ -68,6 +68,7 @@ async function join(i: number) {
           tables.playerPublic,
           tables.playerPosition,
           tables.ownWallet,
+          tables.ownPlayerSkillTracks,
           tables.ownPlayerContainerCells,
           tables.playerAppearance,
           tables.worldClock,
@@ -190,6 +191,15 @@ const coords = ({ x, y, spaceId }: { x: number; y: number; spaceId: number }) =>
 const player = () => clients[1]!.identity;
 const position = () => coords(db(1).playerPosition.identity.find(player())!);
 const gear = () => [...db(1).ownPlayerContainerCells.iter()].find((r) => r.itemKind === helmet);
+function skillProgress(i: number) {
+  return [...db(i).ownPlayerSkillTracks.iter()].map((row) => {
+    assert.equal(row.identity.toHexString(), clients[i]!.identityHex);
+    return {
+      track: row.track, experience: String(row.experience), spentPoints: row.spentPoints,
+      bonusPoints: row.bonusPoints, respecCount: row.respecCount,
+    };
+  }).sort((a, b) => a.track.localeCompare(b.track));
+}
 const balances = () => [wallet(0), wallet(1)].map(String);
 const clock = () => db(0).worldClock.id.find(0)!.authorityTick;
 const offset = () => db(0).worldEnvironment.id.find(0)!.cropCalendarOffset!;
@@ -230,6 +240,7 @@ async function seed() {
     'seed.json',
     JSON.stringify({
       carried: rev + 1,
+      skills: [skillProgress(0), skillProgress(1)],
       balances: balances(),
       position: position(),
       gear: gear()!.id,
@@ -366,6 +377,14 @@ function checkMigration() {
 }
 async function verify(upgrade: boolean) {
   const seed = read('seed');
+  for (const i of [0, 1]) {
+    const tracks = skillProgress(i);
+    assert.deepEqual(tracks.filter((r) => r.track !== 'magic'), seed.skills[i]);
+    assert.deepEqual(tracks.filter((r) => r.track === 'magic'), [
+      { track: 'magic', experience: '0', spentPoints: 0, bonusPoints: 0, respecCount: 0 },
+    ]);
+  }
+  console.log('PASS existing skill tracks and private Magic progression for both players');
   const expected = [seed.balances[0], String(BigInt(seed.balances[1]) + 30n)];
   assert.equal(gear()?.id, seed.gear);
   assert.equal(gear()?.quantity, 1);
@@ -424,6 +443,8 @@ async function verify(upgrade: boolean) {
 async function verifyContentUpdate() {
   const owner = clients[0]!.connection;
   const lobby = registry.spaces.get('space:delve_lobby')!;
+  const magic = registry.skillTrees.get('skill_tree:magic')!;
+  assert.equal(magic.nodes.length, 13);
   const enter = lobby.portals!.find((p) => p.toSpace === lobby.id)!;
   const exit = lobby.portals!.find((p) => p.fromSpace === lobby.id)!;
   const installed = buildContentRegistry(read('fixture/content-rows')).registry;
@@ -435,9 +456,10 @@ async function verifyContentUpdate() {
     packId: 'live',
     expectedRevision: current().revision,
     clientMutationId: 'rehearsal.cliffside',
-    note: 'Disposable Cliffside round trip',
+    note: 'Disposable Cliffside and Magic content update',
     upserts: JSON.stringify([
       { id: lobby.id, kind: lobby.kind, json: serializeContentDefinitionForTransport(lobby) },
+      { id: magic.id, kind: magic.kind, json: serializeContentDefinitionForTransport(magic) },
     ]),
     deletes: '[]',
   });

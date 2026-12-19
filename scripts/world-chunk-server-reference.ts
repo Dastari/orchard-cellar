@@ -23,8 +23,10 @@ export const SERVER_MIRRORED_FRAGMENTS: Readonly<Record<string, string>> = Objec
   // Static composition inputs: the oracle passes no live rows, a null instance and no excavations;
   // composeWithLiveRows adds the live resource (runtime-suppression filtered), chest and placeable rows.
   // S6 review: + homesteadIslandSource(ctx, spaceId), undefined for topside (the mirror is topside only).
-  'collisionForSpace:ground-composition': 'b0c00984c9fe5fd7fd7a68938c2413b6c5da8968117358ab8821cb53f2414181',
-  'waterCollisionForSpace:water-composition': '781e308990f94b34b0f5f0330c0ea5b4550736925696a965f7111c13240ba399',
+  // The server reuses contentRegistry(ctx) and optionally limits a tick to nearby chunks.
+  // Studio always composes the whole island with the same registry and no scope.
+  'collisionForSpace:ground-composition': '56ab2b9ba486310b03292570ace340d4522a6d8c0599a33605219931ca96099d',
+  'waterCollisionForSpace:water-composition': '7e46f9b291620dbd12e5eddbbd659b65c62b7e0a04d99723a4955c5951d22a94',
   // Resource placement, desired set and the orphan-placement keep rule. S3c: re-pinned after review; the
   // oracle mirrors them over the compiled runtime (staticView placements, generatedResources()).
   'placedLiveIslandResources': 'ad7076e54ceeb6ef94a7a84052d711998c7eae7d7491e37dd186250db9e80574',
@@ -34,7 +36,7 @@ export const SERVER_MIRRORED_FRAGMENTS: Readonly<Record<string, string>> = Objec
   'generatedWorldResourceRow': '81308373b03baac3f6afb36d13dfa0fd7da34a8ea6a0245ee56187bf69c48c99',
   // S7b: the reference calls composeLiveIslandCollision / runtimeSuppressesGeneratedResource directly
   // (browser-safe); these pin that the server still delegates to exactly them.
-  'liveMapCollisionForSpace': '06d6046270149fa9bf9e68d52526a64d78d1a310e481d0fb4d215fbb35c1d6e7',
+  'liveMapCollisionForSpace': '3024881f4d85ef98a6cd23281c6f5d7ceb1e76d280316ed647e1b088cb70beda',
   'liveMapRuntimeGeneratedResourceSuppressed': 'a4defdc0c00955bf4819c8688a36f09bfa55337f2ff5ac2d25c1d2639b9f1e01',
 });
 

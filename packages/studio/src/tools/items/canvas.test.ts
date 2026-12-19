@@ -78,3 +78,18 @@ describe('Items & Recipes canvas tool', () => {
     expect(kitElements(surface).some(({id})=>id.includes('lifecycle-publish')||id.includes('candidate'))).toBe(false);
   });
 });
+
+it('keeps pending Details edits when filtering and restores the staged value on discard', () => {
+  const ctx = context();
+  let surface = buildItemsCanvasTool(ctx);
+  const original = editor(surface, 'field:displayName').snapshot().value;
+  editor(surface, 'field:displayName').setValue('Unapplied name');
+  editor(surface, 'query').setValue('no-such-item');
+  surface = buildItemsCanvasTool(ctx);
+  expect(editor(surface, 'field:displayName').snapshot().value).toBe('Unapplied name');
+  editor(surface, 'query').setValue('');
+  pressKit(surface, `${ctx.route.tool.id}:discard-edits`);
+  surface = buildItemsCanvasTool(ctx);
+  expect(editor(surface, 'field:displayName').snapshot().value).toBe(original);
+  expect(control(surface, 'clear').disabled).toBe(true);
+});

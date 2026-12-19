@@ -40,7 +40,9 @@ describe('Studio/Map Editor verification log in Orchard Studio', () => {
     for (const token of ['marquee(', 'upsertTileObjectCollection', 'groupTileObject', 'setTileObjectPivot', 'transformTileObject', 'tileObjectToMapPrefab', 'upsertTileObjectCell']) {
       expect(objectModel).toContain(token);
     }
-    expect(objectCanvas).toContain('model.select(piece.id)');
+    expect(objectCanvas).toMatch(/pickPiece\(piece\.id,\s*event\)/u);
+    expect(objectCanvas).toContain('model.select(target(id),');
+    expect(objectCanvas).toContain('owner.get(id) ?? id');
     expect(objectCanvas).toContain('model.group(');
     expect(objectCanvas).toContain('OBJECT_STUDIO_LAYERS');
   });
