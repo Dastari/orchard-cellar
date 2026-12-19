@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, MAIN_HAND_INVENTORY_SLOT } from '@orchard/sim';
+import {
+  CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
+  MAIN_HAND_INVENTORY_SLOT,
+  TILE_SIZE_FIXED,
+} from '@orchard/sim';
+import { WIDE_RAIN } from '@orchard/sim/pixel-magic';
 import { tables } from '@orchard/world-bindings';
 import { connectWorld, withTimeout, type WorldConnection } from './chunk-authority-live-rows.js';
 
@@ -33,6 +38,9 @@ async function join(index: number) {
         .subscribe([
           tables.magicCast,
           tables.worldClock,
+          tables.worldSoil,
+          tables.worldCrop,
+          tables.worldNpc,
           tables.ownPlayerSkillTracks,
           tables.ownPlayerSkillNodes,
           tables.ownPlayerContainerCells,
@@ -68,12 +76,12 @@ try {
   const viewer = await join(1);
   assert.equal(track(caster).experience, 80n);
   const clock = () => caster.connection.db.worldClock.id.find(0)!.authorityTick;
-  const cast = (spell: string) =>
+  const cast = (spell: string, x = 0, y = 0, target = 0n) =>
     caster.connection.reducers.castSpell({
       spell,
-      x: 0,
-      y: 0,
-      target: 0n,
+      x,
+      y,
+      target,
       observed: clock(),
     });
   await caster.connection.reducers.selectHotbar({ slot: 0 });
@@ -112,6 +120,51 @@ try {
   assert.equal(track(viewer).experience, 0n);
   assert.equal(mastery(viewer), undefined);
   console.log('PASS observer sees 400 ticks, private progression stays separate, no repeat XP');
+  const observer = viewer.connection.db;
+  const crops = [...observer.worldCrop.iter()]
+    .filter((r) => r.owner.toHexString() === caster.identityHex)
+    .sort((a, b) => a.tileX - b.tileX);
+  assert.equal(crops.length, 2);
+  const [inner, outer] = [crops[0]!, crops[1]!];
+  assert.equal(outer.tileX - inner.tileX, 2);
+  const watered = (id: typeof inner.id) => observer.worldSoil.id.find(id)?.watered;
+  assert.equal(watered(inner.id), false);
+  assert.equal(watered(outer.id), false);
+  for (let rank = 1; rank <= 3; rank++) {
+    await caster.connection.reducers.purchaseSkillNode({ nodeId: 'magic_rain_mastery' });
+  }
+  await until('recovery', () => clock() >= second.release + 5n);
+  await cast('rain', (inner.tileX + 0.5) * TILE_SIZE_FIXED, (inner.tileY + 0.5) * TILE_SIZE_FIXED);
+  await until(
+    'wide rain',
+    () => watered(inner.id) === true && watered(outer.id) === true && track(caster).experience === 110n,
+  );
+  const rain = [...observer.magicCast.iter()].find((row) => row.spell === 'rain')!;
+  assert.equal(rain.cells, WIDE_RAIN);
+  assert.equal(rain.power, (1 << 12) | (1 << 14));
+  console.log('PASS rank 3 Summon Rain waters center and outer ring, grants 10 XP and replicates both cells');
+
+  await caster.connection.reducers.purchaseSkillNode({ nodeId: 'magic_fire_mastery' });
+  // With all five points spent, the fixture places the caster near the Ash Shore camp at login.
+  caster.connection.disconnect();
+  clients.delete(caster);
+  caster = await join(0);
+  assert.equal(track(caster).spentPoints, 5);
+  assert.equal(track(caster).experience, 110n);
+  await until('rain recovery', () => clock() >= rain.release + 5n);
+  const enemy = [...observer.worldNpc.iter()].find(
+    (r) => r.kind === 'slime_small_red' && r.homeX === 676.5 * TILE_SIZE_FIXED,
+  );
+  assert(enemy, 'Ash Shore slime did not spawn');
+  await cast('fire', enemy.x, enemy.y, enemy.id);
+  const bolt = () =>
+    [...observer.magicCast.iter()].find((row) => row.spell === 'fire' && row.target === enemy.id);
+  await until('firebolt impact', () => bolt()?.cells === 1 && track(caster).experience === 120n);
+  assert.equal(bolt()!.power, 1600);
+  assert.equal(observer.worldNpc.id.find(enemy.id)!.health, enemy.health - 16);
+  assert.equal(track(viewer).experience, 0n);
+  assert.equal(wand(caster)?.durability, 116);
+  console.log('PASS rank 1 Firebolt deals 16 damage, grants 10 XP and replicates impact and health');
 } finally {
   for (const client of clients) client.connection.disconnect();
 }

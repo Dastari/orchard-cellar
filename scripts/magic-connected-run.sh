@@ -2,7 +2,7 @@
 # Linux with installed dependencies and SpacetimeDB. Run from a checkout:
 # bash scripts/magic-connected-run.sh
 # The local module is built from HEAD. Only its disposable copy gets test
-# authentication and first-connect inventory/XP. No map or server data needed.
+# authentication, starter gear, progress, crops and flat encounter terrain. No map or server data needed.
 set -euo pipefail
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -78,9 +78,38 @@ publish() {
       putPlayerCell(ctx.db, ctx.sender, 'hotbar', 0, { itemKind: 'aether_primer', quantity: 1, durability: 0, lit: false });
       putPlayerCell(ctx.db, ctx.sender, 'equipment', 3, { itemKind: 'ash_wand', quantity: 1, durability: 120, lit: false });
       grantSkillExperience(ctx, ctx.sender, 'magic', 80n);
+      const track = ensurePlayerSkillTrack(ctx, ctx.sender, 'magic');
+      ctx.db.player_skill_track.id.update({ ...track, bonusPoints: 4 });
+      // Two dry crops, one outside the initial 3x3 reach.
+      for (const offset of [0, 2]) {
+        const tileX = 410 + offset, tileY = 410, spaceId = TOPSIDE_SPACE_ID;
+        const cell = { id: worldSoilId(spaceId, tileX, tileY), tileX, tileY, spaceId,
+          chunkX: Math.floor(tileX / SURVIVAL_CHUNK_TILES), chunkY: Math.floor(tileY / SURVIVAL_CHUNK_TILES) };
+        ctx.db.world_soil.insert({ ...cell, watered: false, tilledAtTick: 0n, wateredAtTick: 0n });
+        ctx.db.world_crop.insert({ ...cell, owner: ctx.sender, cropKind: LEGACY_CROP_KIND,
+          plantedAtTick: 0n, growthTicks: 0n, growthUpdatedAtTick: 0n, composted: false });
+      }
     }
 EOF
   sed -i '/^    const currentMigration = {$/e cat starter.ts' "$index"
+  # Travel from the crop plot to Ash Shore on the final login.
+  cat >arrival.ts <<EOF
+  if (ctx.sender.toHexString() === '$caster') {
+    const trained = ensurePlayerSkillTrack(ctx, ctx.sender, 'magic').spentPoints === 5;
+    teleportPlayer(ctx, ctx.db.player_position.identity.find(ctx.sender)!, TOPSIDE_SPACE_ID,
+      (trained ? 675.5 : 410.5) * TILE_SIZE_FIXED, (trained ? 203.5 : 410.5) * TILE_SIZE_FIXED);
+  }
+EOF
+  # Install the authored region policy and a level, open Cinderwake test arena.
+  # Keep encounter spawning, AI, target checks, damage and rewards intact.
+  sed -i '
+    s/HEARTH_ISLANDS, OUTDOOR_SIGHT_PADDING_TILES/HEARTH_ISLANDS, HEARTH_COMBAT_REGIONS, OUTDOOR_SIGHT_PADDING_TILES/
+    s/return liveIslandCollisionRuntime(ctx)?.combatPolicy;/return liveIslandCollisionRuntime(ctx)?.combatPolicy ?? new CombatRegionPolicy(HEARTH_COMBAT_REGIONS);/
+    /stepOutdoorEncounters(ctx, authorityTick/s/tickLiveMapRuntime?.combatPolicy/liveIslandCombatPolicy(ctx)/
+    /function collisionForSpace(/,/^)/ { /^)/a\  if (spaceId === TOPSIDE_SPACE_ID) return { width: SURVIVAL_WORLD_SIZE, height: SURVIVAL_WORLD_SIZE, blocked: new Uint8Array(SURVIVAL_WORLD_SIZE ** 2) };
+    }
+    /const statisticsTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;/e cat arrival.ts
+  ' "$index"
   if ! timeout 180 "$bin/spacetimedb-cli" publish "$database" --anonymous --no-config --server "$host" \
       --module-path "$work/packages/world" --delete-data=never --yes=remote >publish.log 2>&1; then
     tail -25 publish.log
