@@ -17,17 +17,17 @@ const INK = '#3f2832', MUTED = '#9e5f45';
 
 type Press = (event: Parameters<NonNullable<UiElement['hooks']['onPointer']>>[0], element: UiElement) => boolean;
 /** Release-inside activation shared by the custom controls in this module. */
-function pressHooks(onPress: () => void, enabled: () => boolean = () => true): { onPointer: Press; onKey: (event: { readonly key: string }) => boolean; readonly pressed: () => boolean } {
+function pressHooks(onPress: () => void, enabled: () => boolean = () => true): { onPointer: Press; onKey: (event: { readonly key: string; readonly repeat?: boolean }) => boolean; readonly pressed: () => boolean } {
   let pressed = false;
   return {
     onPointer(event, element) {
-      if (!enabled()) return false;
+      if (!enabled()) { pressed = false; return false; }
       if (event.type === 'down' && event.button === 0) { pressed = true; event.capture(); element.invalidateRoot?.(false); return true; }
       if (event.type === 'up' && pressed) { pressed = false; event.release(); element.invalidateRoot?.(false); if (containsPoint(element.clip, event.point)) onPress(); return true; }
-      if (event.type === 'cancel') { pressed = false; event.release(); return true; }
+      if (event.type === 'cancel') { pressed = false; event.release(); element.invalidateRoot?.(false); return true; }
       return pressed;
     },
-    onKey(event) { if (!enabled() || (event.key !== 'Enter' && event.key !== ' ')) return false; onPress(); return true; },
+    onKey(event) { if (!enabled() || (event.key !== 'Enter' && event.key !== ' ')) return false; if (!event.repeat) onPress(); return true; },
     pressed: () => pressed,
   };
 }
@@ -61,7 +61,7 @@ export function uiFolderTabs(options: { readonly id?: string; readonly tabs: rea
 }
 
 /** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. */
-export function uiChoiceButton(options: { readonly id?: string; readonly index?: number; readonly label: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+export function uiChoiceButton(options: { readonly id?: string; readonly index?: number; readonly trailingSpace?: number; readonly label: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
   const hooks = pressHooks(options.onPress, () => node.disabled !== true);
   const node: UiElement = new UiElement({ id: options.id, kind: 'button', label: options.index !== undefined ? `${options.index}. ${options.label}` : options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture',
     props: { tone: options.tone ?? 'primary', buttonSurface: true, label: options.label }, style: { height: uiFixed(20), alignSelf: 'stretch', shrink: 0, ...options.layout }, ...hooks,
@@ -74,7 +74,7 @@ export function uiChoiceButton(options: { readonly id?: string; readonly index?:
       const ink = tone === 'primary' ? INK : '#fff6e0';
       let x = r.x + 8;
       if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, r.y + 6 + drop, { color: tone === 'primary' ? MUTED : ink }); x += 16; }
-      drawPixelText(context, art.pixel, fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, r.x + r.width - x - 8, 1, art.pixel.font), x, r.y + 6 + drop, { color: ink });
+      drawPixelText(context, art.pixel, fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, r.x + r.width - x - (options.trailingSpace ?? 8), 1, art.pixel.font), x, r.y + 6 + drop, { color: ink });
       if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
     } });
   return node;

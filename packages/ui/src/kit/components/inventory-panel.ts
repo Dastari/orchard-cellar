@@ -168,7 +168,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
     label: 'Sort inventory', onPress: () => { if (sortAllowed()) options.onSort?.(); } }) : null;
   const sort = sortButton && options.sortDisabledReason ? uiTooltip(() => sortReason() ?? 'Sort & stack', sortButton, { shrink: 0 }) : sortButton;
   // Without a controller there is no stacks revision: a filtered panel re-runs on every refresh.
-  let previous = '', filtered = '', uncached = 0;
+  let previous: string | undefined, previousQuery = '', filtered = '', uncached = 0;
   const refresh = () => {
     sortButton?.setDisabled(!sortAllowed());
     const query = editor.snapshot().value.trim().toLowerCase();
@@ -178,6 +178,9 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
     const revision = `${query}\u0000${capacity}\u0000${!query ? 0 : options.controller ? options.controller.stacksRevision : `x${++uncached}`}`;
     if (revision === filtered) return;
     filtered = revision;
+    // Start each new search at the first match. Live stack updates keep the current row.
+    if (query !== previousQuery && rows) scrollUiElement(body, 0, 0);
+    previousQuery = query;
     // The list of cells to show comes first: within capacity, and matching the filter. Filtering hides only
     // non-matching items: empty cells always stay, as places to put something down (BUG-065, owner 2026-09-28).
     shown = cells.filter(cell => {
