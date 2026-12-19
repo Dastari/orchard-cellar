@@ -62,6 +62,20 @@ describe('narrative authoring canvas tools', () => {
     expect(kitElements(surface).some(({ id }) => id==='game.dialogue' || id.endsWith('narrative:dialogue-end'))).toBe(true);
   });
 
+  it('grows touch replies to fit the narrow phone preview', () => {
+    const surface = buildNarrativeCanvasTool(context('/author/dialogue'));
+    const root = new UiRoot({ scale: 2 });
+    root.resize(278, 510);
+    root.mount(surface.kit!.workspace!);
+    try {
+      root.arrange();
+      const choices = kitElements(surface).filter(node => node.id.startsWith('dialogue:'));
+      expect(choices.length).toBeGreaterThan(0);
+      for (const choice of choices) expect(choice.rect.height).toBeGreaterThanOrEqual(32);
+      expect(choices.some(choice => choice.rect.height > 32)).toBe(true);
+    } finally { root.dispose(); }
+  });
+
   it('previews dialogue replies in their authored case, as the game shows them (owner item 10)', async () => {
     const art = await uiTestArt();
     const surface = buildNarrativeCanvasTool(context('/author/dialogue'));

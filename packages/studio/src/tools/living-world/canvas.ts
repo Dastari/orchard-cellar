@@ -35,8 +35,10 @@ const labels: Record<Section, string> = {
 };
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const text = (value: string) => ui.text(value, { wrap: true, layout: { width: 'grow', shrink: 0 } });
+// Wrap at each caption's natural width, including the kit button padding.
 const row = (...children: UiElement[]) =>
-  ui.flex({ direction: 'row', width: 'grow', gap: 6, shrink: 0 }, children);
+  ui.flex({ direction: 'row', wrap: true, width: 'grow', gap: 4, shrink: 0 },
+    children.map(child => child.setStyle({ basis: uiFixed(child.label.length * 6 + 16), shrink: 1 })));
 const panel = (children: UiElement[]) =>
   ui.scrollArea({ width: 'grow', height: 'grow', padding: 8, gap: 6 }, children);
 

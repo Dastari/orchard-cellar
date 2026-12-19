@@ -264,7 +264,7 @@ export class StudioShellApp {
     const authoring = library && route.tool.id !== 'object';
     this.#root.mount(ui.flex({width:'grow',height:'grow'},[toolbar,ui.workbench({ navigation: this.routeNavigation(),
       workspace, minWorkspaceWidth: uiFixed(160), activeDrawer: compact && this.#workspaceView === 'both' ? 'none' : this.#activeDrawer,
-      controls:{title:'',surface:'parchment_plain',fill:library,visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:studioDrawerContent(this.#controls, short && library)},
+      controls:{title:'',surface:'parchment_plain',fill:library || route.tool.id === 'character',visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:studioDrawerContent(this.#controls, short && library)},
       inspector:{title:route.tool.id==='map'?'':'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:authoring || route.tool.id === 'character',visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:studioDrawerContent(this.#inspector, short && authoring)},
       onRegionArrange:(name,rect)=>{this.#regions[name]=physical(rect);this.#dirtyTools=true;},
       onRegionVisibility:(name,visible)=>{if(!visible)delete this.#regions[name];this.#dirtyTools=true;},

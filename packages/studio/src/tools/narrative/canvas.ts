@@ -171,7 +171,7 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   const snapshot = state.model.snapshot(), prefix=`${context.route.tool.id}-narrative:`;
   const id=(name:string)=>`${prefix}${name}`;
   const text=(name:string,value:string)=>kit.text(value,{id:id(name),wrap:true,layout:{width:'grow'}});
-  const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,size:name==='new'?'sm':'md',layout:{width:'grow',shrink:0},onPress:()=>{
+  const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,size:'md',layout:{width:'grow',shrink:0},onPress:()=>{
     try{onPress();}catch(error){report(context,`${label} failed`,error);}
   }});
   const fields=(name:string,lines:readonly string[])=>kit.flex({width:'grow',gap:4},lines.map((line,index)=>text(`${name}:${index}`,line)));
@@ -241,7 +241,7 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     }));
     const current=graph.nodes.find(node=>node.id===state.play?.currentNodeId);
     if(current && state.play){
-      dialoguePreview=kit.dialogue({model:{id:current.id,speaker:current.speaker,body:current.body,choices:state.model.availableChoices(state.play).map(choice=>({id:choice.id,label:choice.label,tone:choice.tone==='accept'?'success':choice.tone==='decline'?'danger':'neutral'}))},
+      dialoguePreview=kit.dialogue({touch:true,wrapChoices:true,model:{id:current.id,speaker:current.speaker,body:current.body,choices:state.model.availableChoices(state.play).map(choice=>({id:choice.id,label:choice.label,tone:choice.tone==='accept'?'success':choice.tone==='decline'?'danger':'neutral'}))},
         choose:choiceId=>{state.play=state.model.chooseDialogue(state.play!,choiceId);context.invalidate();},
         onClose:()=>{state.play={...state.play!,currentNodeId:null};context.invalidate();}});
       preview.push(text('dialogue-current',current.speaker));

@@ -76,13 +76,22 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
     }).finally(()=>{state.pending.delete(name);if(!state.disposed)context.invalidate();});
   };
   const selectAction=(action:StudioAction)=>{state.model.selectAction(action);state.startTime=performance.now();context.invalidate();};
-  const controls=ui.flex({width:'grow',gap:4},[
-    ui.select({id:'character-action',label:'Action',value:snapshot.action,options:ACTIONS.map(action=>({value:action,label:action.replaceAll('_',' ').replace(/^./u,value=>value.toUpperCase())})),onChange:action=>selectAction(action as StudioAction)}),
-    ui.grid({columns:2,gap:2,rowHeight:uiFixed(24)},FACINGS.map(facing=>ui.button({id:`character-facing-${facing}`,label:facing.replace(/^./u,char=>char.toUpperCase()),tone:snapshot.facing===facing?'success':'primary',onPress:()=>{state.model.face(facing);context.invalidate();}}))),
-    ui.select({id:'character-slot',label:'Equipment slot',value:state.slot,options:SLOTS.map(slot=>({value:slot,label:slot.replace(/^./u,char=>char.toUpperCase())})),onChange:slot=>{state.slot=slot as StudioEquipmentSlot;context.invalidate();}}),
-    ui.list({id:'character-equipment',label:'Equipment',items:STUDIO_EQUIPMENT_ITEMS.filter(({slot})=>slot===state.slot),key:item=>item.id,rowHeight:uiFixed(32),layout:{width:'grow',height:uiFixed(192),shrink:0},
-      render:item=>ui.button({id:`character-equipment-${item.id}`,label:item.name,tone:snapshot.equipment[state.slot]===item.id?'success':'primary',layout:{width:'grow'},onPress:()=>{state.model.equip(item.id);context.invalidate();}}),
+  const actionLabels: Record<StudioAction, string> = {
+    swing_sword: 'Sword', swing_pickaxe: 'Pickaxe', swing_axe: 'Axe', ranged_weapon: 'Bow',
+  };
+  const controls = ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, [
+    ui.select({
+      id: 'character-action', label: 'Action', value: snapshot.action,
+      options: ACTIONS.map(action => ({ value: action, label: actionLabels[action] })),
+      onChange: action => selectAction(action as StudioAction),
     }),
+    ui.grid({ columns: 2, gap: 2, rowHeight: uiFixed(24), height: uiFixed(50), shrink: 0 }, FACINGS.map(facing => ui.button({
+      id: `character-facing-${facing}`, label: facing.replace(/^./u, char => char.toUpperCase()),
+      tone: snapshot.facing === facing ? 'success' : 'primary',
+      onPress: () => { state.model.face(facing); context.invalidate(); },
+    }))),
+    ui.checkbox({id:'character-playing',label:'Animate',value:state.playing,onChange:value=>{state.playing=value;state.startTime=performance.now();context.invalidate();}}),
+    ui.select({id:'character-scale',label:'Preview size',value:String(state.scale),options:[1,2,3,4,6].map(value=>({value:String(value),label:`${value}x`})),onChange:value=>{state.scale=Number(value);context.invalidate();}}),
   ]);
   const equipped=state.model.equipped(),animation=studioActionAnimation(snapshot.action,snapshot.facing),flipX=studioFlips(snapshot.facing);
   const names={plate_helmet:'wearable_cf_plate_helmet',heavy_plate_helmet:'wearable_cf_heavy_plate_helmet',plate_chest:'wearable_cf_plate_chest',plate_legs:'wearable_cf_plate_legs'} as const;
@@ -104,10 +113,26 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
   if(snapshot.facing==='up')layers.unshift(toolSprite);else layers.push(toolSprite);
   const inspector=ui.scrollArea({width:'grow',height:'grow',gap:6},[
     ui.text('Equipment'),
-    ...controls.children.slice(2),
+    ui.select({
+      id: 'character-slot', label: 'Equipment slot', value: state.slot,
+      options: SLOTS.map(slot => ({ value: slot, label: slot.replace(/^./u, char => char.toUpperCase()) })),
+      onChange: slot => { state.slot = slot as StudioEquipmentSlot; context.invalidate(); },
+    }),
+    // One scroll surface keeps a swipe over gear moving towards the outfit controls.
+    ...STUDIO_EQUIPMENT_ITEMS.filter(({ slot }) => slot === state.slot).map(item => ui.choiceButton({
+      id: `character-equipment-${item.id}`, label: item.name, wrap: true,
+      tone: snapshot.equipment[state.slot] === item.id ? 'success' : 'primary',
+      layout: { width: 'grow', minHeight: uiFixed(24) },
+      onPress: () => { state.model.equip(item.id); context.invalidate(); },
+    })),
     ui.separator(),
     ui.text('Current outfit'),
-    ...equipped.map(item=>ui.button({id:`character-loadout-${item.slot}`,label:item.name,tone:state.slot===item.slot?'success':'primary',layout:{width:'grow'},onPress:()=>{state.slot=item.slot;context.invalidate();}})),
+    ...equipped.map(item => ui.choiceButton({
+      id: `character-loadout-${item.slot}`, label: item.name, wrap: true,
+      tone: state.slot === item.slot ? 'success' : 'primary',
+      layout: { width: 'grow', minHeight: uiFixed(24) },
+      onPress: () => { state.slot = item.slot; context.invalidate(); },
+    })),
     ui.button({
       id: 'character-remember', label: state.comparison ? 'Replace saved' : 'Save outfit',
       layout: { width: 'grow', shrink: 0 }, onPress: () => {
@@ -125,11 +150,6 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
         context.invalidate();
       },
     }),
-  ]);
-  controls.replaceChildren([
-    ...controls.children.slice(0,2),
-    ui.checkbox({id:'character-playing',label:'Animate',value:state.playing,onChange:value=>{state.playing=value;state.startTime=performance.now();context.invalidate();}}),
-    ui.select({id:'character-scale',label:'Preview size',value:String(state.scale),options:[1,2,3,4,6].map(value=>({value:String(value),label:`${value}x`})),onChange:value=>{state.scale=Number(value);context.invalidate();}}),
   ]);
   const workspace=ui.stack({width:'grow',height:'grow'},[
     ui.viewport({label:'Character preview canvas',background:'checkerboard',render:()=>{}}),

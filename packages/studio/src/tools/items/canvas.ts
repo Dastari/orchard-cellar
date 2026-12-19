@@ -384,7 +384,7 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
   const createActions = kit.flex({ direction: 'row', width: 'grow', gap: 4, shrink: 0 },
     (['item', 'recipe'] as const).map(kind => kit.button({
       id: id('new-' + kind), label: kind === 'item' ? '+Item' : '+Recipe', ariaLabel: 'New ' + kind,
-      size: 'sm', tone: 'primary', disabled: access === 'read_only', layout: { grow: kind === 'item' ? 4 : 5, basis: uiFixed(0) },
+      size: 'md', tone: 'primary', disabled: access === 'read_only', layout: { grow: kind === 'item' ? 4 : 5, basis: uiFixed(0) },
       onPress: () => {
         try { createDefinition(kind); context.invalidate(); }
         catch (error) { report(context, 'New ' + kind + ' failed', error); }
