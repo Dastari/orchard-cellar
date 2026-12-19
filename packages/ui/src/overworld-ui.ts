@@ -1526,7 +1526,7 @@ export class OverworldUi {
       view.setBounds(window === 'quests'
         ? { x: (this.model.width - width) / 2, y: (this.model.height - height) / 2, width, height }
         : { x: 4, y: 4, width: Math.max(0, this.model.width - 8), height: Math.max(0, this.model.height - 8) },
-      this.model.width, this.model.height);
+      this.model.width, this.model.height, this.model.touchControls === true);
     }
   }
 

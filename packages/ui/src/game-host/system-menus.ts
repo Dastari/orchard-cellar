@@ -49,9 +49,12 @@ export class SystemMenus {
   update(model: SystemMenuModel): void {
     if (this.model && (this.model.canAdministerWorld !== model.canAdministerWorld
       || this.model.delveActive !== model.delveActive || this.model.pwaUpdateStatus !== model.pwaUpdateStatus)) this.root.input.cancelPointers();
-    this.model = model;
     const window = model.window === 'developer' && !model.canAdministerWorld ? 'system' : model.window;
-    const changed = window !== this.window;
+    // On hybrid devices the active pointer can change while Settings stays open.
+    // Rebuild its fixed control sizes and retain the selected page.
+    const changed = window !== this.window || (window === 'settings'
+      && (model.touchControls === true) !== (this.model?.touchControls === true));
+    this.model = model;
     if (changed) {
       this.root.input.cancelPointers(); this.root.focus.set(null);
       for (const child of [...this.root.tree.children]) child.dispose();

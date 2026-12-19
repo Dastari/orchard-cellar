@@ -43,7 +43,7 @@ export interface UiHelpBookElement extends UiElement {
   handleHelpKey(code: string): boolean; reset(): void; focusBook(): void;
   /** Open a topic by its anchor (for example `crafting`). */
   openTopic(anchor: string): boolean;
-  setBookPage(page: { readonly width: number; readonly height: number }): void;
+  setBookPage(page: { readonly width: number; readonly height: number }, touch?: boolean): void;
   readonly chapter: string; readonly topic: string;
 }
 
@@ -72,6 +72,7 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
   const chapters = UI_HELP_CHAPTERS.filter(chapter => chapter.topics.length);
   const topics = chapters.flatMap(chapter => chapter.topics.map(topic => ({ chapter, topic })));
   let chapter = chapters[0]!, topic = chapter.topics[0]!, page = options.page ?? { width: 200, height: 248 };
+  let touch = false;
   let book: UiBookWindowElement | undefined, focusedRow: string | null = null;
   const rows = new Map<string, UiElement>();
   const headingHost = uiFlex({ direction: 'column', alignSelf: 'stretch', shrink: 0 });
@@ -103,6 +104,7 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
     const list = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, chapter.topics.map(entry => {
       const row = uiSelectablePageRow({ id: `game.help.topic.${entry.id}`, label: entry.title, selected: () => topic === entry, onPress: () => show(chapter, entry),
         onFocus: focused => { if (focused) focusedRow = entry.id; else if (focusedRow === entry.id) focusedRow = null; } });
+      if (touch) row.setStyle({ height: uiFixed(36) });
       rows.set(entry.id, row); return row;
     }));
     const left = uiFlex({ direction: 'column', gap: 2, width: 'grow', height: 'grow' }, [uiPageHeading(chapter.label), uiPageScroll({ id: 'game.help.topics', label: 'Topics' }, list)]);
@@ -110,7 +112,7 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
     const current = chapter;
     const next = uiBookWindow({ id: 'game.help.book', chapters: chapters.map(entry => ({ id: entry.id, label: entry.label, icon: entry.icon,
       left: () => entry === current ? left : uiFlex({}, []), right: () => entry === current ? right : uiFlex({}, []) })),
-    active: chapter.id, page, onClose: options.onClose,
+    active: chapter.id, page, tabWidth: touch ? 36 : 20, onClose: options.onClose,
     onChapter: id => { const target = chapters.find(entry => entry.id === id); if (target && target !== chapter) { show(target, target.topics[0]!, true); } } });
     book?.dispose(); book = next; frame.append(next);
     if (focusTab) for (const node of descendants(next)) if (node.id === `book.tab.${chapter.id}`) node.requestFocus();
@@ -143,7 +145,7 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
     if (key === 'End') return step('last', true);
     return false;
   };
-  const frame = new UiElement({ id: 'game.help.frame', kind: 'flex', label: 'ORCHARD GUIDE', style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow' },
+  const frame = new UiElement({ id: 'game.help.frame', kind: 'flex', label: 'ORCHARD GUIDE', props: { touchScroll: true }, style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow' },
     pointerMode: 'capture', onPointer: () => true, onWheel: () => true });
   const host = new UiElement({ id: 'game.help', kind: 'help-book', label: 'ORCHARD GUIDE',
     style: { display: 'stack', width: 'grow', height: 'grow', ...options.layout }, children: [frame],
@@ -159,8 +161,10 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
     onDismiss: () => options.onClose?.() });
   build(); renderTopic();
   const focusBook = () => { frame.setStyle({ visible: true }); rows.get(topic.id)?.requestFocus(); };
-  const setBookPage = (next: { readonly width: number; readonly height: number }) => {
-    page = next; book?.setBookPage(next);
+  const setBookPage = (next: { readonly width: number; readonly height: number }, useTouch = false) => {
+    page = next;
+    if (touch !== useTouch) { touch = useTouch; build(); }
+    else book?.setBookPage(next);
     for (const figure of body.children) if (figure.props['helpFigure']) figure.setStyle({ direction: next.width < 160 ? 'column' : 'row' });
   };
   return Object.defineProperties(Object.assign(host, { handleHelpKey, reset: () => { show(chapters[0]!, chapters[0]!.topics[0]!); }, focusBook, openTopic, setBookPage }), {

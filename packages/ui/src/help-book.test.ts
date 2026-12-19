@@ -141,3 +141,36 @@ describe('production help book retained adapter', () => {
     }
   });
 });
+
+it('swipes the guide independently on both leaves and keeps the chosen topic in view on rotation', () => {
+  const { guide, close } = fixture(320, 568);
+  const resize = (width: number, height: number) => guide.setBounds({ x: 0, y: 0, width, height }, width, height, true);
+  const gesture = (target: UiElement, distance = 0) => {
+    const rect = target.clip;
+    const start = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const input = { pointerId: 1, pointerType: 'touch' as const, isPrimary: true, button: 0 };
+    guide.root.pointer({ ...input, type: 'down', point: start });
+    const point = { ...start, y: start.y - distance };
+    if (distance) guide.root.pointer({ ...input, type: 'move', point });
+    guide.root.pointer({ ...input, type: 'up', point });
+    guide.root.arrange();
+  };
+  resize(320, 568);
+  const tab = node(guide, 'book.tab.crafting');
+  expect(tab.rect.width).toBe(36);
+  gesture(tab);
+  const first = guide.topic;
+  gesture(node(guide, 'game.help.topics'), 120);
+  expect(guide.topic).toBe(first);
+  const target = node(guide, topicRow('building-and-homesteads'));
+  expect(target.clip.height).toBe(36);
+  gesture(target);
+  expect(guide.topic).toBe('building-and-homesteads');
+  resize(568, 320);
+  expect(target.clip).toEqual(target.rect);
+  const page = node(guide, 'game.help.page');
+  gesture(page, 90);
+  expect(page.scroll.y).toBeGreaterThan(0);
+  gesture(guide.root.entries().find(entry => entry.element.label === 'Close book')!.element);
+  expect(close).toHaveBeenCalledOnce();
+});

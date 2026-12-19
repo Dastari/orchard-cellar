@@ -8,7 +8,7 @@ import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { paintUiSkin, uiSkinFrame, uiElementUpperCase } from './art.js';
 import { uiFlex } from './layout.js';
 import { UI_TEXT_METRICS } from '../tokens.js';
-import { uiRichText, uiTextLines } from './text.js';
+import { uiRichText, uiText, uiTextLines } from './text.js';
 import { uiCurrency } from './currency.js';
 import { uiItemFrame } from './inventory.js';
 import { uiGlyphButton } from './window.js';
@@ -161,9 +161,12 @@ export function uiShopRow(options: { readonly itemKind: string; readonly name: s
 /** Classic settings inks: brown caps labels, a lighter brown for hints and a greyed brown for reserved rows. */
 export const UI_SETTINGS_INKS = Object.freeze({ label: '#6b4428', hint: '#8c5d3a', muted: '#8c6c54' });
 /** Settings line: caps label (and optional hint) on the left, its control on the right. */
-export function uiSettingRow(label: string, control: UiElement, hint?: string, options: { readonly muted?: boolean } = {}): UiElement {
+export function uiSettingRow(label: string, control: UiElement, hint?: string, options: { readonly muted?: boolean; readonly wrap?: boolean } = {}): UiElement {
   const caps = label.toUpperCase(), note = hint?.toUpperCase();
-  const text = new UiElement({ kind: 'text', label, style: { grow: 1, height: uiFixed(note ? 20 : 18) },
+  const text = options.wrap ? uiFlex({ width: 'grow', gap: 2 }, [
+    uiText(caps, { wrap: true, layout: { width: 'grow' } }).setProps({ ink: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label }),
+    ...(note ? [uiText(note, { wrap: true, layout: { width: 'grow' } }).setProps({ ink: UI_SETTINGS_INKS.hint })] : []),
+  ]) : new UiElement({ kind: 'text', label, style: { grow: 1, height: uiFixed(note ? 20 : 18) },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
       drawPixelText(context, art.pixel, fitPixelText(caps, r.width, 1, art.pixel.font), r.x, r.y + (note ? 1 : 6), { color: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label });
@@ -227,7 +230,7 @@ export function uiMuteButton(options: { readonly id?: string; readonly label: st
   return new UiElement({ id: options.id, kind: 'button', label: `${muted() ? 'Unmute' : 'Mute'} ${options.label}`, focusable: true, pointerMode: 'capture', props: { tone: muted() ? 'danger' : 'success', buttonSurface: true, label: muted() ? 'UNMUTE' : 'MUTE' },
     style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 }, ...hooks,
     paint(element, { context, art, hovered, focused }) {
-      if (!art) return; const r = element.rect, face = { x: r.x + 2, y: r.y + 2, width: 16, height: 16 }, state = hooks.pressed() ? 'pressed' : 'idle';
+      if (!art) return; const r = element.rect, face = { x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2), width: 16, height: 16 }, state = hooks.pressed() ? 'pressed' : 'idle';
       const off = muted(); paintUiSkin(context, art.skin.button, `${off ? 'danger' : 'success'}.sm.square.${state}`, face);
       const glyph = creamGlyph(art.skin.icon, `audio.${options.kind}.success`); if (glyph) context.drawImage(glyph, face.x, face.y + (hooks.pressed() ? 1 : 0));
       if (off) { context.fillStyle = '#fff6e0'; for (let i = 0; i < 10; i++) context.fillRect(face.x + 3 + i, face.y + 3 + i, 1, 1); }

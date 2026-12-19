@@ -18,6 +18,8 @@ export interface UiBookWindowOptions {
   readonly onChapter: (id: string) => void; readonly onClose?: () => void;
   /** Width and height of one leaf's content area. */
   readonly page: { readonly width: number; readonly height: number };
+  /** Widen hit areas while keeping the original tab sprites centred. */
+  readonly tabWidth?: number;
   readonly layout?: UiStyle;
 }
 
@@ -37,8 +39,9 @@ function chapterTab(chapter: UiBookChapter, active: () => boolean, onPress: () =
       if (!art) return;
       // Tabs stand 20px above the cover (4px tucked beneath); resting tabs sit 4px lower, hover lifts them halfway.
       const r = element.rect, current = active(), height = current ? r.height : hovered || focused ? r.height - 2 : r.height - 4;
-      paintUiBookTab(context, art.skin.book, current ? 'tab.peach_raised' : 'tab.cream', r.x, r.y + r.height, height);
-      paintUiSkin(context, art.skin.icon, chapter.icon, { x: r.x + 2, y: r.y + r.height - height + 2, width: 16, height: 16 });
+      const x = r.x + Math.floor((r.width - 20) / 2);
+      paintUiBookTab(context, art.skin.book, current ? 'tab.peach_raised' : 'tab.cream', x, r.y + r.height, height);
+      paintUiSkin(context, art.skin.icon, chapter.icon, { x: x + 2, y: r.y + r.height - height + 2, width: 16, height: 16 });
     },
   });
 }
@@ -56,6 +59,10 @@ export function uiBookWindow(options: UiBookWindowOptions): UiBookWindowElement 
   const tabRow = uiFlex({ direction: 'row', gap: 2, position: 'absolute', inset: { left: 24, top: 0 } }, tabs);
   const close = options.onClose ? uiBookTabClose({ label: 'Close book', onPress: options.onClose }) : null;
   close?.setStyle({ position: 'absolute', inset: { right: 24, top: 0 } });
+  if (options.tabWidth) {
+    for (const tab of tabs) tab.setStyle({ width: uiFixed(options.tabWidth) });
+    close?.setStyle({ width: uiFixed(options.tabWidth) });
+  }
   const page = (child: UiElement) => uiFlex({ direction: 'column', gap: 6, width: uiFixed(options.page.width), height: uiFixed(options.page.height), shrink: 0 }, [child]);
   // Phones keep both leaves with narrower pages; the spread is always two pages either side of the spine.
   const leaves = [page(chapter.left()), page(chapter.right())];

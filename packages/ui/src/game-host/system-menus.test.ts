@@ -149,3 +149,71 @@ it.each([[320, 568], [568, 320], [390, 844], [844, 390]])(
     f.root.arrange();
     expect(f.root.entries().some(e => ['game-menu.skills', 'game-menu.quests'].includes(e.element.id))).toBe(false);
   });
+
+it('resizes an open Settings page when switching between mouse and touch', () => {
+  const f = fixture({ width: 568, height: 320, touchControls: false });
+  f.ui.openWindow = 'settings';
+  press(f.root, 'settings.pages:tab:video');
+  const height = () => element(f.root, 'settings.lighting-mode').rect.height;
+  const desktop = height();
+  f.update({ touchControls: true });
+  expect(height()).toBeGreaterThan(desktop);
+  expect(f.ui.selectedSettingsTab).toBe('video');
+  f.update({ touchControls: false });
+  expect(height()).toBe(desktop);
+  expect(f.ui.selectedSettingsTab).toBe('video');
+});
+
+it.each([[320, 568], [568, 320], [320, 180]])('operates Settings by touch alone at %ix%i', (width, height) => {
+  const f = fixture({ width, height, touchControls: true });
+  f.ui.openWindow = 'settings';
+  const touch = { pointerId: 1, pointerType: 'touch' as const, isPrimary: true, button: 0 };
+  const tap = (id: string) => {
+    const target = element(f.root, id);
+    expect(target.clip, id).toEqual(target.rect);
+    expect(target.rect.height, id).toBeGreaterThanOrEqual(32);
+    const input = { ...touch, point: point(f.root, id) };
+    f.runtime.pointer({ ...input, type: 'down' });
+    f.runtime.pointer({ ...input, type: 'up' });
+    f.root.arrange();
+  };
+  tap('settings.pages:tab:controls');
+  tap('settings.touch-swap');
+  expect(f.handlers.setTouchControlPreferences).toHaveBeenCalledWith({ swapped: true, bottomOffset: 0 });
+  tap('settings.pages:tab:video');
+  tap('settings.lighting-mode');
+  const basic = f.root.entries().find(({ element }) => element.kind === 'list-row' && element.label === 'basic')!.element;
+  tap(basic.id);
+  expect(f.handlers.setLightingQuality).toHaveBeenCalledWith('basic');
+  const swipeTabs = () => {
+    const column = element(f.root, 'settings.pages').parent!.clip;
+    const start = { x: column.x + 30, y: column.y + column.height - 18 };
+    const end = { ...start, y: column.y + 18 };
+    f.runtime.pointer({ ...touch, type: 'down', point: start });
+    f.runtime.pointer({ ...touch, type: 'move', point: end });
+    f.runtime.pointer({ ...touch, type: 'up', point: end });
+  };
+  const reveal = (id: string) => {
+    const target = element(f.root, id);
+    for (let i = 0; i < 4 && target.clip.height < target.rect.height; i++) {
+      swipeTabs(); f.root.arrange();
+    }
+    tap(id);
+  };
+  reveal('settings.pages:tab:audio');
+  tap('settings.mute.master');
+  expect(f.handlers.setAudioVolume).toHaveBeenCalledWith('master', 0);
+  tap('settings.volume.master');
+  expect(f.handlers.setAudioVolume).toHaveBeenCalledWith('master', .5);
+  reveal('settings.pages:tab:accessibility');
+  expect(element(f.root, 'settings.pages:tab:accessibility').props['selected']).toBe(true);
+  const page = element(f.root, 'settings.page').clip;
+  const start = { x: page.x + 20, y: page.y + page.height - 10 };
+  const end = { ...start, y: page.y + 10 };
+  f.runtime.pointer({ ...touch, type: 'down', point: start });
+  f.runtime.pointer({ ...touch, type: 'move', point: end });
+  f.runtime.pointer({ ...touch, type: 'up', point: end });
+  expect(element(f.root, 'settings.pages:tab:accessibility').clip.height).toBe(36);
+  tap('game.settings.close');
+  expect(f.ui.openWindow).toBe('system');
+});

@@ -7,7 +7,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
 import { paintUiSkin } from './art.js';
 import { uiFlex } from './layout.js';
-import { uiText } from './text.js';
+import { uiText, uiTextLines } from './text.js';
 import { uiButton } from './button.js';
 import { uiSlot, type UiSlotOptions } from './inventory.js';
 import { uiSkillGraph } from './skill-graph.js';
@@ -87,6 +87,12 @@ export function uiPageRow(options: { readonly id?: string; readonly label: strin
       if (icon) { const frame = selectAtlasFrame(icon.asset.metadata, icon.animation ?? 'base', 0) ?? selectAtlasFrame(icon.asset.metadata, 'base', 0); if (frame) { const f = Math.min(1, 16 / frame.width, 16 / frame.height); context.drawImage(icon.asset.image, frame.x, frame.y, frame.width, frame.height, x, r.y + Math.floor((16 - frame.height * f) / 2), Math.round(frame.width * f), Math.round(frame.height * f)); } x += 18; }
       else if (options.glyph) { paintUiSkin(context, art.skin.icon, options.glyph, { x, y: r.y, width: 16, height: 16 }); x += 18; }
       const note = (typeof options.note === 'function' ? options.note() : options.note) ?? '', noteWidth = note ? measurePixelText(note, 1, art.pixel.font) + 4 : 0;
+      if (r.height >= 32 && !note && !icon && !options.glyph) {
+        const lines = uiTextLines(options.label, r.width - 4, 'body', true, 3, true);
+        const y = r.y + Math.floor((r.height - lines.length * 10) / 2) + 1;
+        lines.forEach((line, index) => drawPixelText(context, art.pixel, line, x, y + index * 10, { color: options.muted ? MUTED : INK }));
+        return;
+      }
       drawPixelText(context, art.pixel, fitPixelText(options.label, r.x + r.width - x - noteWidth - 2, 1, art.pixel.font), x, r.y + 4, { color: options.muted ? MUTED : INK });
       if (note) drawPixelText(context, art.pixel, note, r.x + r.width - noteWidth + 2, r.y + 4, { color: MUTED });
     } });

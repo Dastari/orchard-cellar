@@ -184,8 +184,9 @@ export function uiBookTabClose(options: { readonly label: string; readonly onPre
       if (!art) return;
       // The foot tucks 4px behind the cover; hovering or focusing lifts the tab three pixels.
       const r = element.rect, raised = (hovered || focused) && !pressed, height = raised ? r.height : r.height - 3;
-      paintUiBookTab(context, art.skin.book, raised ? 'tab.cream_raised' : 'tab.cream', r.x, r.y + r.height, height);
-      paintUiSkin(context, art.skin.icon, 'glyph.cross.red', { x: r.x + 2, y: r.y + r.height - height + 3, width: 16, height: 16 });
+      const x = r.x + Math.floor((r.width - 20) / 2);
+      paintUiBookTab(context, art.skin.book, raised ? 'tab.cream_raised' : 'tab.cream', x, r.y + r.height, height);
+      paintUiSkin(context, art.skin.icon, 'glyph.cross.red', { x: x + 2, y: r.y + r.height - height + 3, width: 16, height: 16 });
     },
   });
 }
