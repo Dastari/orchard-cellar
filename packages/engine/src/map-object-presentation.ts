@@ -168,6 +168,41 @@ export interface MapObjectRenderOptions {
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
+// Resolve authored state and transforms once per immutable map/window. Keep
+// clocks, asset readiness, connections and camera-dependent work per frame.
+interface DrawStamp {
+  readonly object: MapObjectInstance;
+  readonly appearance: ReturnType<typeof resolveObjectAppearance>;
+  readonly worldX: number;
+  readonly worldFootY: number;
+}
+const stampLists = new WeakMap<MapObjectRecords, readonly DrawStamp[]>();
+
+function drawStamps(records: MapObjectRecords): readonly DrawStamp[] {
+  const cached = stampLists.get(records);
+  if (cached) return cached;
+  const stamps: DrawStamp[] = [];
+  for (const object of records.objects) {
+    if (!object.enabled) continue;
+    const prefab = mapObjectPrefab(records, object);
+    if (!prefab) continue;
+    for (const original of prefab.placements) {
+      const appearance = resolveObjectAppearance(original, prefab.presentation, object.state);
+      const { placement } = appearance;
+      const delta = transformedDelta(placement.tileX, placement.tileY, prefab, object);
+      // Preserve look-ahead loading even for stamps outside this frame.
+      if (!assets.has(placement.assetName)) void requestAsset(placement.assetName);
+      stamps.push({
+        object, appearance,
+        worldX: (object.tileX + delta.tileX) * 16 + 8,
+        worldFootY: (object.tileY + delta.tileY + 1) * 16,
+      });
+    }
+  }
+  stampLists.set(records, stamps);
+  return stamps;
+}
+
 export function enqueueMapObjects(
   records: MapObjectRecords | null,
   options: MapObjectRenderOptions,
@@ -175,80 +210,71 @@ export function enqueueMapObjects(
   if (records === null) return 0;
   const connections = mapObjectConnectionMasks(options.connectionDocument ?? records);
   let count = 0;
-  for (const object of records.objects) {
-    if (!object.enabled) continue;
-    const prefab = mapObjectPrefab(records, object);
-    if (prefab === null) continue;
-    for (const originalPlacement of prefab.placements) {
-      const appearance=resolveObjectAppearance(originalPlacement,prefab.presentation,object.state);
-      const placement=appearance.placement;
-      const asset = loadedAsset(placement.assetName);
-      if (asset === null) continue;
-      const lamp=placement.assetName==='prop_cf_hearth_streetlamp';
-      if(lamp&&options.materializedStreetlamps)continue;
-      const visual=lamp?{...placement.visual,name:streetlampState('{}',options.calendarTick??0n).lit?'on':'base'}:placement.visual;
-      const frame = visualFrame(asset, visual, options.timeMs);
-      if (frame === null) continue;
-      // Ground tile stamps cover their logical cell. Sprite feet anchors
-      // otherwise shift native 16px tiles down one pixel and expose old ground.
-      const groundTopOffset = object.layer === 'ground' && asset.name.startsWith('tile_')
-        && frame.width === 16 && frame.height === 16 ? asset.anchor[1] - 16 : 0;
-      const delta = transformedDelta(placement.tileX, placement.tileY, prefab, object);
-      const worldX = (object.tileX + delta.tileX) * 16 + 8;
-      const worldFootY = (object.tileY + delta.tileY + 1) * 16;
-      if (!options.visible(worldX, worldFootY)) continue;
-      options.enqueue(worldX, worldFootY, {
-        footY: worldFootY,
-        depthPhase: object.layer === 'ground' ? 'surface' : 'entity',
-        tie: authoredMapContentPainterTie(
-          records, object.layer, 'object', object.id, placement.id,
-        ),
-        draw: () => {
-          const connection = connections.get(object.id);
-          if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale)) return;
-          const screenX = Math.round((worldX - options.cameraX) * options.scale);
-          const screenY = Math.round((worldFootY - options.cameraY) * options.scale);
-          const savedTransform = saveSpriteTransform(options.context, true);
-          options.context.translate(screenX, screenY);
-          options.context.rotate(object.quarterTurns * Math.PI / 2);
-          const objectScale = (object.scale ?? 1)*appearance.scalePermille/1000;
-          options.context.scale(object.flipX ? -objectScale : objectScale, objectScale);
-          options.context.rotate(placement.quarterTurns * Math.PI / 2);
-          options.context.scale(placement.flipX ? -1 : 1, 1);
-          let groundTransform:((source:AssetFrameSource)=>AssetFrameSource)|undefined;
-          if(object.layer==='ground'){
-            const vector=(x:number,y:number):readonly[number,number]=>{
-              const rotate=(x:number,y:number,t:number):readonly[number,number]=>t===0?[x,y]:t===1?[-y,x]:t===2?[-x,-y]:[y,-x];
-              const [px,py]=rotate(placement.flipX?-x:x,y,placement.quarterTurns);
-              return rotate(px*(object.flipX?-objectScale:objectScale),py*objectScale,object.quarterTurns);
-            };
-            const [a,b]=vector(1,0),[c,d]=vector(0,1),[left,top]=vector(-asset.anchor[0],-asset.anchor[1]+groundTopOffset);
-            groundTransform=original=>groundSpriteSource(options.context,original,worldX+left,worldFootY+top,{a,b,c,d});
-          }
-          const receivesGlobal = options.contentRegistry === undefined ? true
-            : boundMapAppearance(options.contentRegistry, placement.assetName, placement.visual.name, object.state)?.appearance.lighting.receivesGlobal ?? true;
-          const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
-          const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
-            ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
-          if (seaSize) {
-            drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
-              -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
-          } else options.context.drawImage(
-            source.image,
-            source.x,
-            source.y,
-            frame.width,
-            frame.height,
-            -asset.anchor[0] * options.scale,
-            (-asset.anchor[1] + groundTopOffset) * options.scale,
-            frame.width * options.scale,
-            frame.height * options.scale,
-          );
-          restoreSpriteTransform(options.context, savedTransform);
-        },
-      });
-      count += 1;
-    }
+  for (const { object, appearance, worldX, worldFootY } of drawStamps(records)) {
+    if (!options.visible(worldX, worldFootY)) continue;
+    const placement = appearance.placement;
+    const asset = loadedAsset(placement.assetName);
+    if (asset === null) continue;
+    const lamp=placement.assetName==='prop_cf_hearth_streetlamp';
+    if(lamp&&options.materializedStreetlamps)continue;
+    const visual=lamp?{...placement.visual,name:streetlampState('{}',options.calendarTick??0n).lit?'on':'base'}:placement.visual;
+    const frame = visualFrame(asset, visual, options.timeMs);
+    if (frame === null) continue;
+    // Ground tile stamps cover their logical cell. Sprite feet anchors
+    // otherwise shift native 16px tiles down one pixel and expose old ground.
+    const groundTopOffset = object.layer === 'ground' && asset.name.startsWith('tile_')
+      && frame.width === 16 && frame.height === 16 ? asset.anchor[1] - 16 : 0;
+    options.enqueue(worldX, worldFootY, {
+      footY: worldFootY,
+      depthPhase: object.layer === 'ground' ? 'surface' : 'entity',
+      tie: authoredMapContentPainterTie(
+        records, object.layer, 'object', object.id, placement.id,
+      ),
+      draw: () => {
+        const connection = connections.get(object.id);
+        if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale)) return;
+        const screenX = Math.round((worldX - options.cameraX) * options.scale);
+        const screenY = Math.round((worldFootY - options.cameraY) * options.scale);
+        const savedTransform = saveSpriteTransform(options.context, true);
+        options.context.translate(screenX, screenY);
+        options.context.rotate(object.quarterTurns * Math.PI / 2);
+        const objectScale = (object.scale ?? 1)*appearance.scalePermille/1000;
+        options.context.scale(object.flipX ? -objectScale : objectScale, objectScale);
+        options.context.rotate(placement.quarterTurns * Math.PI / 2);
+        options.context.scale(placement.flipX ? -1 : 1, 1);
+        let groundTransform:((source:AssetFrameSource)=>AssetFrameSource)|undefined;
+        if(object.layer==='ground'){
+          const vector=(x:number,y:number):readonly[number,number]=>{
+            const rotate=(x:number,y:number,t:number):readonly[number,number]=>t===0?[x,y]:t===1?[-y,x]:t===2?[-x,-y]:[y,-x];
+            const [px,py]=rotate(placement.flipX?-x:x,y,placement.quarterTurns);
+            return rotate(px*(object.flipX?-objectScale:objectScale),py*objectScale,object.quarterTurns);
+          };
+          const [a,b]=vector(1,0),[c,d]=vector(0,1),[left,top]=vector(-asset.anchor[0],-asset.anchor[1]+groundTopOffset);
+          groundTransform=original=>groundSpriteSource(options.context,original,worldX+left,worldFootY+top,{a,b,c,d});
+        }
+        const receivesGlobal = options.contentRegistry === undefined ? true
+          : boundMapAppearance(options.contentRegistry, placement.assetName, placement.visual.name, object.state)?.appearance.lighting.receivesGlobal ?? true;
+        const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
+        const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
+          ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
+        if (seaSize) {
+          drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
+            -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
+        } else options.context.drawImage(
+          source.image,
+          source.x,
+          source.y,
+          frame.width,
+          frame.height,
+          -asset.anchor[0] * options.scale,
+          (-asset.anchor[1] + groundTopOffset) * options.scale,
+          frame.width * options.scale,
+          frame.height * options.scale,
+        );
+        restoreSpriteTransform(options.context, savedTransform);
+      },
+    });
+    count += 1;
   }
   return count;
 }

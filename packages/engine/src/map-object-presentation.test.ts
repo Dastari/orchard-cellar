@@ -468,3 +468,35 @@ it('emits bounded native lava lights from the selected mask and keeps a fall fro
  expect(lights[1]).toMatchObject({terrainContactX:264,radiusTiles:4,intensityPerMille:700});
  expect(mapObjectLightOccluders(records,{version:1} as TerrainArray,directSampler,registry,0)).toEqual([]);
 });
+
+// Optional CPU benchmark. Keep the archived placement density and prefab ordering,
+// but use one fixture sprite so the draw list does not depend on an installed atlas.
+it.skipIf(!process.env.ORCHARD_RESIDENT_MAP)('profiles archived object submission through moving and stationary views', async () => {
+  const map: MapObjectRecords = JSON.parse(readFileSync(process.env.ORCHARD_RESIDENT_MAP!, 'utf8'));
+  const prefabs = map.prefabs.map(p => ({ ...p, placements: p.placements.map(part => ({
+    ...part, assetName: 'bench_tree', visual: { kind: 'state' as const, name: 'base', frameIndex: 0 },
+  })) }));
+  for (const [x, y] of [[710, 120], [153, 409]] as const) {
+    const records = { ...map, prefabs, objects: map.objects.filter(o => Math.abs(o.tileX - x) < 64 && Math.abs(o.tileY - y) < 64) };
+    await preloadMapObjectAssets(records);
+    const context = recordingContext();
+    for (const moving of [false, true]) {
+      const durations = [];
+      let submitted = 0;
+      for (let i = 0; i < 110; i++) {
+        const cameraX = x * 16 + (moving ? i * 2 : 0);
+        const cameraY = y * 16;
+        const start = performance.now();
+        submitted += enqueueMapObjects(records, {
+          context, cameraX, cameraY, scale: 1, timeMs: i * 16,
+          visible: (px, py) => Math.abs(px - cameraX) < 480 && Math.abs(py - cameraY) < 270,
+          enqueue: () => {},
+        });
+        if (i >= 10) durations.push(performance.now() - start);
+      }
+      expect(submitted).toBeGreaterThan(0);
+      durations.sort((a,b) => a-b);
+      console.log({x, moving, objects: records.objects.length, submitted, p50: durations[49], p95: durations[94]});
+    }
+  }
+}, 120000);

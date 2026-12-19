@@ -110,6 +110,9 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       .filter(plan => plan.spaceId === activeSpaceDefinition.spaceId)
       .map(plan => [plan.runtimeId, plan]));
     for (const decoration of decorations) {
+    const decorationX = decoration.tileX * 16 + 8;
+    const decorationY = (decoration.tileY + 1) * 16;
+    if (!worldPointVisible(decorationX, decorationY, visible)) continue;
     if (generatedSuppressions.has(String(decoration.id))
       || generatedSuppressions.has(`decoration-${decoration.id}`)
       || generatedSuppressions.has(`decoration:${decoration.id}`)) continue;
@@ -118,9 +121,6 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       && campfirePlan.tileY === decoration.tileY) continue;
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
-    const decorationX = decoration.tileX * 16 + 8;
-    const decorationY = (decoration.tileY + 1) * 16;
-    if (!worldPointVisible(decorationX, decorationY, visible)) continue;
     enqueueWorldDepth(decorationX, decorationY, {
       footY: overworldPoiDecorationDepthY(decoration.kind, decorationY),
       tie: decoration.landmark === undefined
