@@ -3,7 +3,7 @@ import { paintUiSkin } from './art.js';
 import type { SkillNodeDefinition } from '@orchard/sim';
 import { skillNodeIsImplemented } from '@orchard/sim/skill-trees';
 import type { LoadedAsset } from '../../assets.js';
-import { containsPoint, type UiPoint } from '../../geometry.js';
+import { containsPoint, type UiPoint, type UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../layout/box.js';
 import { uiButton } from './button.js';
@@ -22,6 +22,36 @@ export interface UiSkillGraphElement extends UiElement { readonly view: UiSkillG
  * define the connector endpoints; hit testing never uses a second projection. */
 /** Connector inks on parchment: learned paths green, open paths warm brown, unbuilt paths dotted and faint. */
 export const SKILL_LINK_INKS = Object.freeze({ owned: '#3e8948', open: '#b86f50', planned: '#d9a47a' });
+
+// Keep names clear of the actual connector segments. Using an entire
+// diagonal's bounds would obscure the labels at a fork in the tree.
+type SkillLink = { top: UiPoint; bottom: UiPoint };
+export function skillCaptionRects(bounds: UiRect, slots: readonly UiRect[], links: readonly SkillLink[], widths: readonly number[]) {
+ const occupied = [...slots];
+ return slots.map((slot, index) => {
+  const width = widths[index]!;
+  const y = Math.round(slot.y + (slot.height - 8) / 2);
+  for (const x of [slot.x + slot.width + 6, slot.x - width - 6]) {
+   if (x < bounds.x + 4 || x + width > bounds.x + bounds.width - 4 ||
+       y < bounds.y + 4 || y + 8 > bounds.y + bounds.height - 4) continue;
+   if (occupied.some(r => x < r.x + r.width + 4 && x + width + 4 > r.x &&
+       y < r.y + r.height + 4 && y + 12 > r.y)) continue;
+   if (links.some(({ top, bottom }) => {
+    if (bottom.y < y - 4 || top.y > y + 12) return false;
+    const span = bottom.y - top.y;
+    const at = (h: number) => top.x + (bottom.x - top.x) * (h - top.y) / span;
+    const a = span ? at(Math.max(top.y, y - 4)) : top.x;
+    const b = span ? at(Math.min(bottom.y, y + 12)) : bottom.x;
+    return Math.min(a, b) <= x + width + 4 && Math.max(a, b) >= x - 4;
+   })) continue;
+   const caption = { x, y, width, height: 8 };
+   occupied.push(caption);
+   return caption;
+  }
+  return null;
+ });
+}
+
 export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
  let ranks=options.ranks, selected=options.selected??null, zoom=options.view?.zoom??.65, pan:UiPoint=options.view?.pan??{x:0,y:0},fit=options.view?.fit??true;
  let drag:{start:UiPoint;pan:UiPoint;pointer: number}|null=null,layoutKey='';
@@ -39,6 +69,8 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
  const root = nodes.find(node => node.root);
  let hoveredId: string | undefined, focusedId: string | undefined;
  const cells=new Map<string,UiElement>();
+ let captionKey = '';
+ let captions: ReturnType<typeof skillCaptionRects> = [];
  const graph=new UiElement({id:'skills.graph',kind:'skill-graph',label:'Skill graph',props:{singlePointer:true},focusable:true,pointerMode:'capture',style:{width:'grow',height:'grow',...options.layout},
   onArrange(element) {
    const { width, height } = element.contentRect;
@@ -75,8 +107,10 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
    const delta=event.key==='ArrowLeft'?[-20,0]:event.key==='ArrowRight'?[20,0]:event.key==='ArrowUp'?[0,-20]:event.key==='ArrowDown'?[0,20]:null;
    if(!delta)return false;fit=false;pan={x:pan.x+delta[0]!,y:pan.y+delta[1]!};graph.invalidate();return true;
   },
-  paint(element, { context }) {
+  paint(element, { context, art }) {
    const r = element.rect;
+   const key = `${layoutKey}:${r.x}:${r.y}`;
+   const links: SkillLink[] | undefined = art && key !== captionKey ? [] : undefined;
    context.fillStyle = '#d99c70';
    context.fillRect(r.x, r.y, r.width, r.height);
    context.fillStyle = '#ffe1b5';
@@ -96,9 +130,26 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
      context.moveTo(from.rect.x + 14, from.rect.y + 15);
      context.lineTo(to.rect.x + 14, to.rect.y + 15);
      context.stroke();
+     if (links) {
+      const a = { x: from.rect.x + 14, y: from.rect.y + 15 };
+      const b = { x: to.rect.x + 14, y: to.rect.y + 15 };
+      links.push(a.y <= b.y ? { top: a, bottom: b } : { top: b, bottom: a });
+     }
     }
    }
    context.setLineDash([]);
+   if (!art) return;
+   if (links) {
+    captions = skillCaptionRects(r, nodes.map(node => cells.get(node.id)!.rect), links,
+      nodes.map(node => measurePixelText(node.name, 1, art.pixel.font)));
+    captionKey = key;
+   }
+   captions.forEach((caption, index) => {
+    if (!caption) return;
+    const node = nodes[index]!;
+    const color = selected === node.id ? '#792d23' : skillNodeIsImplemented(node) ? '#3f2832' : '#835748';
+    drawPixelText(context, art.pixel, node.name, caption.x, caption.y, { color });
+   });
   },
   paintOverlay(element, { context, art }) {
    const id = hoveredId ?? focusedId;

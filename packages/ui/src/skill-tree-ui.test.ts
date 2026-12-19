@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { BOOTSTRAP_PROGRESSION, SKILL_NODE_DEFINITIONS, skillNodesForTrack, type SkillNodeDefinition } from '@orchard/sim';
+import { skillCaptionRects } from './kit/components/skill-graph.js';
 import { SkillTreeUi, type SkillTreeModel } from './skill-tree-ui.js';
 import { uiTestArt, uiTestAsset } from './kit/lab/testing/art.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -219,4 +220,17 @@ it('presents all three spell paths and sends only the selected Magic purchase', 
   f.paint();
   f.press('skills.learn');
   expect(f.purchase).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+});
+
+it('names skills only in open space clear of adjacent nodes, links and other labels', () => {
+  const bounds = { x: 0, y: 0, width: 200, height: 100 };
+  const slot = (x: number) => ({ x, y: 20, width: 28, height: 31 });
+  const link = { top: { x: 32, y: 35 }, bottom: { x: 142, y: 35 } };
+  const fork = { ...link, bottom: { x: 142, y: 140 } };
+  expect(skillCaptionRects(bounds, [slot(18)], [fork], [40])[0]?.x).toBe(52);
+  expect(skillCaptionRects(bounds, [slot(18), slot(128)], [link], [40, 34])).toEqual([
+    null, { x: 162, y: 32, width: 34, height: 8 },
+  ]);
+  expect(skillCaptionRects(bounds, [slot(18), slot(128)], [], [50, 55])[1]).toBeNull();
+  expect(skillCaptionRects(bounds, [slot(18), slot(60)], [], [50, 55])[0]).toBeNull();
 });
