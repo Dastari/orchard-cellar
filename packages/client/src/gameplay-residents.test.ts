@@ -8,6 +8,8 @@ import {
   drawWorldResident,
   npcLook,
   playerLook,
+  residentActivity,
+  residentAside,
   warmResidentSheets,
 } from './gameplay-residents.js';
 
@@ -218,7 +220,7 @@ it('takes the portrait directly from each world face without the held prop', () 
 });
 
 it('renders every human activity and tier through the production sheet loader', () => {
-  const sheet = createCanvas(64 * 6 * 4, 64 * 14);
+  const sheet = createCanvas(64 * 6 * 4, 64 * 16);
   const scene = sheet.getContext('2d') as unknown as CanvasRenderingContext2D;
   scene.fillStyle = '#456455';
   scene.fillRect(0, 0, sheet.width, sheet.height);
@@ -226,22 +228,38 @@ it('renders every human activity and tier through the production sheet loader', 
   const slots = ['head', 'body', 'legs', 'feet', 'hands'];
   const gear = (tier: string) =>
     Object.fromEntries(slots.map((slot) => [slot, 'hearth_' + tier + '_' + slot]));
-  const projected = { ...snapshot, appearances: new Map() } as unknown as typeof snapshot;
+  const projected = {
+    ...snapshot,
+    appearances: new Map(),
+  } as unknown as typeof snapshot;
   const peers = projected.appearances as unknown as Map<string, unknown>;
   const directions = ['down', 'right', 'up', 'left'] as const;
-  const rows = ['sleep', 'sitting', 'eating', 'working'].map((activity, i) => ({
-    look: npc(['willow_cook', 'willow_archivist', 'willow_innkeeper', 'willow_smith'][i]!, activity),
+  const rows = ['sleep', 'sitting', 'eating', 'working', 'washing', 'walking'].map((activity, i) => ({
+    look: npc(
+      [
+        'willow_cook',
+        'willow_archivist',
+        'willow_innkeeper',
+        'willow_smith',
+        'willow_carpenter',
+        'willow_furnisher',
+      ][i]!,
+      activity,
+    ),
     action: undefined as string | undefined,
   }));
   for (const tier of tiers) {
-    peers.set(tier, { ...appearance, gear: gear(tier) });
+    peers.set(tier, { ...appearance, visibleGear: Object.values(gear(tier)).join(',') });
     for (const weapon of ['bow', 'sword']) {
       const look = playerLook(projected, tier, 'hearth_' + tier + '_' + weapon);
       if (tier === 'rare')
         expect(look?.dress).toEqual(playerLook(snapshot, 'me', 'hearth_rare_' + weapon)?.dress);
       expect(look?.dress.hands).toBe('item:gloves');
       expect(look?.dress.tiers?.feet).toBe(tier);
-      rows.push({ look, action: weapon === 'bow' ? 'ranged_weapon' : 'swing_sword' });
+      rows.push({
+        look,
+        action: weapon === 'bow' ? 'ranged_weapon' : 'swing_sword',
+      });
     }
   }
   rows.forEach(({ look, action }, row) => {
@@ -255,7 +273,7 @@ it('renders every human activity and tier through the production sheet loader', 
           x,
           y,
           dir,
-          false,
+          look?.dress.outfit === 'travel',
           frame,
           0,
           0,
@@ -281,7 +299,9 @@ it('renders every human activity and tier through the production sheet loader', 
       for (let d = 0; d < 4; d++)
         painter.drawImage(sheet, (d * 6 + frame) * 64, 0, 64, sheet.height, d * 64, 0, 64, sheet.height);
       const data = painter.getImageData(0, 0, loop.width, loop.height).data;
-      gif.addFrame(new Uint8Array(data.buffer), loop.width, loop.height, { delay: 150 });
+      gif.addFrame(new Uint8Array(data.buffer), loop.width, loop.height, {
+        delay: 150,
+      });
     }
     writeFileSync(process.env.RESIDENT_LAYERS + '.gif', gif.finish());
   }
@@ -302,7 +322,11 @@ it('keeps optional appearance data cosmetic and rejects mismatched gear slots', 
     ],
   ]);
   const look = playerLook({ ...snapshot, appearances: peers } as unknown as typeof snapshot, 'peer');
-  expect(look?.person).toMatchObject({ skin: 'umber', eyes: 'green', beard: 'short' });
+  expect(look?.person).toMatchObject({
+    skin: 'umber',
+    eyes: 'green',
+    beard: 'short',
+  });
   expect(look?.dress).toEqual({
     outfit: 'work',
     head: 'straw',
@@ -319,14 +343,71 @@ it('keeps all sixteen named residents drawable throughout each activity', () => 
       .sort(),
   );
   for (const id of ids)
-    for (const activity of ['sleep', 'sitting', 'eating', 'working']) {
+    for (const activity of ['sleep', 'sitting', 'eating', 'working', 'washing', 'walking']) {
       const look = npc(id, activity);
       for (const dir of ['down', 'right', 'up', 'left'] as const)
         for (let i = 0; i < 6; i++) {
           expect(
-            drawWorldResident(ctx, look, 32, 47, dir, false, i, 0, 0, 1),
+            drawWorldResident(ctx, look, 32, 47, dir, activity === 'walking', i, 0, 0, 1),
             [id, activity, dir, i].join('/'),
           ).toBeDefined();
         }
     }
+});
+
+it('keeps all sixteen asides bounded and never displays private routine text', () => {
+  const npcRow = {
+    wanderDirection: 'break',
+    moving: false,
+    residentMood: 'bright',
+    residentAction: 'wash',
+    line: 'private',
+  };
+  for (const id of ids) {
+    const definition = registry.npcs.get('npc:' + id)!;
+    const aside = residentAside(definition, npcRow)!;
+    expect(aside).toBe("I'm feeling good. Just washing up.");
+    expect(aside.length).toBeLessThanOrEqual(40);
+    expect(
+      residentAside(definition, {
+        ...npcRow,
+        residentMood: 'private',
+        residentAction: 'private',
+      }),
+    ).toBeUndefined();
+  }
+  expect(residentAside(null, npcRow)).toBeUndefined();
+  expect(residentActivity({ ...npcRow, moving: true })).toBe('walking');
+  expect(residentActivity({ ...npcRow, wanderDirection: 'fish_cast' })).toBe('fish_cast');
+  expect(residentActivity({ wanderDirection: 'break', moving: false })).toBe('sit');
+  for (const [residentAction, pose] of Object.entries({
+    meal: 'eat',
+    service: 'work',
+    wash: 'wash',
+    rest: 'sit',
+    sleep: 'sleep',
+  })) {
+    expect(npc(ids[0]!, residentActivity({ ...npcRow, residentAction }))?.dress.pose).toBe(pose);
+  }
+});
+
+it('matches remote armour to the owner and clears stale gear on unequip', () => {
+  const peer = {
+    ...appearance,
+    visibleGear: equipment.map((cell) => cell.itemKind).join(','),
+  };
+  const remote = {
+    ...snapshot,
+    appearances: new Map([['peer', peer]]),
+    playerCells: {
+      container: () => {
+        throw Error('private');
+      },
+    },
+  } as unknown as typeof snapshot;
+  expect(playerLook(remote, 'peer', 'sword')?.dress).toEqual(playerLook(snapshot, 'me', 'sword')?.dress);
+  peer.visibleGear = 'hearth_rare_neck,not_a_helm';
+  expect(playerLook(remote, 'peer')?.dress).toEqual({ outfit: 'work' });
+  peer.visibleGear = '';
+  expect(playerLook(remote, 'peer')?.dress).toEqual({ outfit: 'work' });
 });

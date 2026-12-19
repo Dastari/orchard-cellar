@@ -166,6 +166,8 @@ export interface StudioLiveAdapter {
    * connected adapters without generated W5 bindings remain fail-closed. */
   readonly adminWorld?: AdminWorldApi;
   readonly worldPlaytest?: WorldPlaytestAdapter;
+  stageTown?(target: string, raw: string): Promise<void>;
+  readStagedTown?(target: string): Promise<string>;
   publishMap?(document: MapDocumentV3, documentJson: string, expectedRevision: number): Promise<void>;
   moveHomestead?(spaceId: number, tileX: number, tileY: number): Promise<void>;
   publishContentChangeSet?(request: {
@@ -792,6 +794,21 @@ export class StudioConnection implements StudioLiveAdapter {
       this.#worldMutating = false;
       this.onChanged();
     }
+  }
+
+  #townConnection(): DbConnection {
+    if (!this.#connected || !this.#connection) throw new Error('not_connected');
+    if (!this.#scopes.includes('actors') || !this.#scopes.includes('items_economy'))
+      throw new Error('studio_town_scope_required');
+    return this.#connection;
+  }
+
+  async stageTown(target: string, raw: string): Promise<void> {
+    await this.#townConnection().reducers.stageTown({ target, raw });
+  }
+
+  async readStagedTown(target: string): Promise<string> {
+    return this.#townConnection().procedures.readStagedTown({ target });
   }
 
   async publishContentChangeSet(request: {

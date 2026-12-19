@@ -112,7 +112,7 @@ async function legacyOutputs(document: MapDocumentV3) {
     const input = {
       collectLights: true, debugEntitiesHidden: false,
       activeSpaceDefinition: { spaceId: TOPSIDE_SPACE_ID, generator: 'survival_island' },
-      snapshot: { content: { registry }, placeables: [], homesteads: [], clock: { authorityTick: tick(hour) } },
+      snapshot: { content: { registry }, portals: [], placeables: [], homesteads: [], clock: { authorityTick: tick(hour) } },
       pointLights, projectedLight: (light: object, y?: number, x?: number) => ({ ...light, projectedY: y, projectedX: x }),
       homesteadSurroundingDecorations: () => [], seed: SURVIVAL_WORLD_SEED,
       topsideDecorations: () => decorations, topsideMapRecords: records,

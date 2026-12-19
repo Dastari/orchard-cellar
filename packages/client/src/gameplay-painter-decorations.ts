@@ -2,10 +2,11 @@ import {enqueueHearthArchitectureFeatures} from '@orchard/engine/hearth-architec
 import {parseHearthArchitectureState} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from '@orchard/engine/hearth-interior-scene';
 import { hearthFurnitureScene, hearthFurnitureShapeForPlaceable } from '@orchard/sim';
-import {enqueueHearthLobbyFurniture,hearthLobbyPointLights} from '@orchard/engine/hearth-lobby-scene';
+import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights} from '@orchard/engine/hearth-lobby-scene';
+import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
-import { AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
+import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
 import { drawOverworldPlaceable, drawOverworldPoiDecoration, drawOverworldRogueDoor, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
@@ -48,6 +49,22 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     if(collectLights) for(const light of hearthLobbyPointLights(tick,snapshot.content.registry)) {
       if(worldPointVisible(light.worldX,light.worldY,lightVisible))
         pointLights.push(projectedLight({...light,color:{r:255,g:142,b:62}}));
+    }
+  }
+  if (!debugEntitiesHidden && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
+    const { facade, threshold } = HEARTH_DELVE_APPROACH;
+    const x = facade.tileX * 16 + 8, y = (facade.tileY + 1) * 16 - 1;
+    if (worldPointVisible(x, y, visible)) {
+      const registry = snapshot.content.registry;
+      const lobby = activeHearthLobbyDefinition(registry);
+      if (lobby && snapshot.portals.find((portal) => portal.fromSpace === TOPSIDE_SPACE_ID
+        && portal.toSpace === lobby.spaceId && portal.fromTileX === threshold.tileX
+        && portal.fromTileY === threshold.tileY && authoredSpacePortalPrompt(registry, portal).prompt !== null)) {
+        enqueueWorldDepth(x, y, {
+          footY: y, elevationLayer: 1, depthPhase: 'entity', tie: 'hearth-lobby:cliff-entrance',
+          draw: () => drawCliffsideEntrance(context, x, y, cameraX, cameraY, scale),
+        });
+      }
     }
   }
   if(collectLights&&!debugEntitiesHidden&&activeSpaceDefinition.spaceId===TOPSIDE_SPACE_ID){

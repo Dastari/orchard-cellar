@@ -1,7 +1,7 @@
 import { industryHud } from './industry.js';
 import { installInnOrders } from './inn-orders.js';
 import { drawFreight, freightCollision, freightView } from './willow-freight.js';
-import { drawResidentPortrait, npcLook, playerLook } from './gameplay-residents.js';
+import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
@@ -977,7 +977,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     return;
   }
   const npc = latestSnapshot.npcs.find(row => target.targetId === `npc:${row.id}`);
-  if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), npc.wanderDirection), rect)) return;
+  if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), residentActivity(npc)), rect)) return;
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
   drawPlayerPaperDoll(context, art, appearance, facing, rect);
@@ -1156,7 +1156,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   const npc = latestSnapshot.npcs.get(npcId);
   if (npc === undefined) return;
   const profile = latestSnapshot.wildlifeProfiles.get(npcId);
-  if (drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), npc.wanderDirection), rect)) return;
+  if (drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), residentActivity(npc)), rect)) return;
   drawNpcPortrait(context, art, {
     npcKind: npc.kind,
     ...(profile === undefined ? {} : { species: profile.species }),
@@ -5528,6 +5528,12 @@ function renderFrame(alpha = 1): void {
   );
   const targetVitals = selectedTargetVitals(snapshot);
   if (selectedEntityTarget !== null && targetVitals === undefined) selectedEntityTarget = null;
+  // Keep the authored dialogue and the E/F action labels intact. Selection
+  // also reaches residents who have no merchant interaction.
+  const speaker = interaction?.payload?.kind === 'merchant' ? interaction.payload.npc
+    : selectedEntityTarget?.kind === 'npc' ? snapshot.npcs.get(selectedEntityTarget.id) : undefined;
+  const aside = speaker && !debugEntitiesHidden && !npcInteractionUi.active && !homesteadBuildMode
+    ? residentAside(runtimeNpcDefinition(snapshot.content.registry, speaker), speaker) : undefined;
   const effectAuthorityTick = snapshot.clock?.authorityTick ?? 0n;
   const visibleEffects = [...snapshot.effects]
     .filter((effect) => effect.expiresTick > effectAuthorityTick
@@ -5686,7 +5692,7 @@ function renderFrame(alpha = 1): void {
     fullscreenAvailable: webFullscreenAvailable,
     pwaUpdateStatus: pwaClient.status,
     interactionSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
-    prompt,
+    prompt: aside && speaker ? [prompt, `${speaker.displayName}: ${aside}`].filter(Boolean).join('\n') : prompt,
     // BUG-043: the whole message; the HUD toast wraps it by words (two lines, then '...').
     toast: toastTicks > 0 ? toast : null,
     toastKind,

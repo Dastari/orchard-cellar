@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
-import { residentAttending, residentRoster } from './residents.js';
+import { runWorkOrder } from './shortage-board.js';
+import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
+import { residentRoster } from './residents.js';
 import * as orders from './inn-orders.js';
 
 const registry = bootstrapContentRegistry();
@@ -27,8 +29,12 @@ function world() {
   const plan = residentRoster(registry).find(p => p.role === 'cook')!;
   const cook = { ...plan.post, health: 100, moving: false, wanderDirection: 'working' };
   const clock = { calendarTick: BigInt(plan.start) };
+  const conversations = new Map<string, bigint>();
   const deps = {
-    residentAttending,
+    takingOrderInDialogue,
+    townServiceAttending,
+    cropCalendarTick: () => clock.calendarTick,
+    runWorkOrder,
     ...orders,
     innTown: 'willowharbour',
     contentRegistry: () => registry,
@@ -56,10 +62,22 @@ function world() {
       sender: { toHexString: () => actor },
       senderAuth: {},
       db: {
+        player_village_order_progress: { identity: { find: () => null } },
+        town_routine: { key: { find: () => ({
+          npcId: plan.id,
+          calendarTick: clock.calendarTick,
+          state: JSON.stringify({ autonomy: {
+            attending: clock.calendarTick !== BigInt(plan.pause),
+            station: { role: 'cook', post: plan.post },
+          } }),
+        }) } },
         membership: { identity: { find: () => null } },
-        world_environment: { id: { find: () => clock } },
+        world_environment: { id: { find: () => ({ calendarTick: 0n }) } },
         world_npc: { id: { find: (id: bigint) => id === plan.id ? cook : null } },
-        active_dialogue: { by_npc: { filter: () => [] } },
+        active_dialogue: {
+          identity: { find: () => conversations.has(actor) ? { npcId: conversations.get(actor) } : null },
+          by_npc: { filter: (id: bigint) => [...conversations.values()].filter(n => n === id) },
+        },
         player_position: { identity: { find: () => position } },
         player_wallet: {
           identity: {
@@ -75,7 +93,7 @@ function world() {
     reduce(ctx, { action, revision });
   }
   return {
-    act, cook, clock, plan,
+    act, cook, clock, plan, conversations,
     state,
     balances,
     debit,
@@ -85,20 +103,36 @@ function world() {
   };
 }
 describe('Willowharbour inn reducer', () => {
+  it('allows the speaker to accept at the counter without counting an interrupted cook as staff', () => {
+    const { act, cook, clock, plan, conversations, state } = world();
+    conversations.set('alice', plan.id);
+    cook.wanderDirection = 'idle';
+    expect(() => act('accept', kitchen, 'bob')).toThrow('kitchen is unstaffed');
+    expect(() => act('accept', landing)).toThrow(/kitchen/);
+    clock.calendarTick = BigInt(plan.pause);
+    expect(() => act('accept')).toThrow('kitchen is unstaffed');
+    clock.calendarTick = BigInt(plan.start);
+    cook.x += TILE_SIZE_FIXED;
+    expect(() => act('accept')).toThrow('kitchen is unstaffed');
+    cook.x = plan.post.x;
+    act('accept');
+    expect(state().fish.jobs[0]?.worker).toBe('porter/alice');
+  });
+
   it('requires Nell at her post for new work but accepts a delivery after closing', () => {
     const { act, cook, clock, plan, balances } = world();
     cook.moving = true;
-    expect(() => act('accept')).toThrow('Nell is away');
+    expect(() => act('accept')).toThrow('kitchen is unstaffed');
     cook.moving = false;
     clock.calendarTick = BigInt(plan.pause);
-    expect(() => act('lunch/accept')).toThrow('Nell is away');
+    expect(() => act('lunch/accept')).toThrow('kitchen is unstaffed');
     clock.calendarTick = BigInt(plan.end - 1);
     act('accept');
     act('dispatch', landing);
     clock.calendarTick = BigInt(plan.end);
     act('receipt');
     expect(balances.get('alice')).toBe(30n);
-    expect(() => act('accept', kitchen, 'bob')).toThrow('Nell is away');
+    expect(() => act('accept', kitchen, 'bob')).toThrow('kitchen is unstaffed');
   });
   it('persists one shared consignment, checks both spaces, pays once and cooks before reordering', () => {
     const { act, state, balances, advance, debit } = world();
@@ -118,6 +152,7 @@ describe('Willowharbour inn reducer', () => {
     expect(() => act('receipt', kitchen, 'alice', saved.revision)).toThrow('changed');
     expect(() => act('receipt')).toThrow('No open');
     expect(balances.get('alice')).toBe(30n);
+    expect(state()).toMatchObject({ reputation: { alice: 1 } });
     expect(state().fish.accounts[0]?.bronze).toBe(470);
     expect(state().fish.bins.map((b) => b.units)).toEqual([3, 3]);
     advance(2399);

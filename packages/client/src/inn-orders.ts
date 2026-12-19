@@ -1,4 +1,5 @@
 import './inn-orders.css';
+import { boardAction, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
 import { TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldConnection } from './net/overworld-connection.js';
 
@@ -14,7 +15,15 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
   const controls = document.createElement('div');
   const feedback = document.createElement('div');
   feedback.setAttribute('role', 'status');
-  panel.append(title, notice, controls, feedback);
+  const work = document.createElement('div');
+  const legacy = document.createElement('details');
+  const heading = document.createElement('summary');
+  heading.textContent = 'Kitchen, farm and ferry controls';
+  legacy.append(heading, notice, controls);
+  panel.append(title, work, feedback, legacy);
+  let last = '';
+  let conversation: string | undefined;
+  let previousOpen = false;
   document.body.append(panel);
   let busy = false;
   let revision = -1;
@@ -34,19 +43,20 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
         busy = false;
       }
     };
-    controls.append(b);
+    return b;
   }
   function group(label: string, actions: Record<string, string>) {
     const heading = document.createElement('div');
     heading.textContent = label;
     controls.append(heading);
-    for (const [action, name] of Object.entries(actions)) button(name, action);
+    for (const [action, name] of Object.entries(actions)) controls.append(button(name, action));
   }
-  button('Check orders & timers', 'check');
-  group('Kitchen · inn at 165,390 · accept from Nell 14:00–18:00 · deliver within 10 minutes', {
+  panel.insertBefore(button('Check orders & timers', 'check'), work);
+  group('Kitchen · inn at 165,390 · accept when staffed 14:00–18:00 · deliver within 10 minutes', {
     accept: 'Accept fish',
     receipt: 'Hand over 3 fish',
     serve: 'Serve supper',
+    'stock/tea': 'Donate 1 orchard tea',
     'lunch/accept': 'Accept lunch',
     'lunch/receipt': 'Hand over lunch',
     'lunch/serve': 'Serve lunch',
@@ -72,18 +82,65 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
   window.setInterval(() => {
     const data = visible() ? network.innBoard : null;
     if (!data) {
+      last = '';
+      work.replaceChildren();
+      feedback.textContent = '';
       panel.hidden = true;
       return;
     }
     const { position: p, board } = data;
     const near = (x: number, y: number) =>
       Math.hypot(p.x / TILE_SIZE_FIXED - x - 0.5, p.y / TILE_SIZE_FIXED - y - 0.5) < 6;
+    const view = network.view();
+    const registry = view.content.registry;
+    const dialogue = view.activeDialogue;
+    const npc =
+      dialogue && [...registry.npcs.values()].find((n) => String(n.runtimeId) === String(dialogue.npcId));
+    const parsed = readWorkNotice(board.notice, board.revision);
+    const issuer = npc && parsed.offers.some((o) => o.issuer === npc.id) ? npc.id : undefined;
+    if (issuer !== conversation) {
+      if (!conversation) previousOpen = panel.open;
+      panel.open = issuer ? true : previousOpen;
+      conversation = issuer;
+    }
+    const tick = Number(view.clock?.authorityTick ?? 0n);
+    const live = parsed.offers.filter((o) => o.status === 'returning' || tick < o.deadlineTick);
+    const key = JSON.stringify([board.notice, issuer, live.length, view.identityHex]);
+    if (last !== key) {
+      last = key;
+      const sites: Record<string, string> = {
+        landing: 'Ferry landing (204,400)',
+        kitchen: 'Nell’s kitchen (165,390)',
+        farm: 'Otto’s farm (128,457)',
+        willowharbour: 'Willowharbour',
+      };
+      const name = (id: string) =>
+        registry.npcs.get(id)?.displayName ??
+        registry.items.get('item:' + id)?.displayName ??
+        sites[id] ??
+        id.replaceAll('_', ' ');
+      title.textContent =
+        (issuer ? name(issuer) + ' · ' : '') + 'Willowharbour work · ' + parsed.reputation + ' reputation';
+      notice.textContent = parsed.notice;
+      renderTownBoard(
+        work,
+        live,
+        name,
+        async (reply) => {
+          await network.innOrder(boardAction(live, reply), reply.revision);
+        },
+        issuer,
+      );
+      if (live.length < parsed.offers.length)
+        work.append('Expired job. Check orders to refresh or return cargo.');
+    }
     panel.hidden = !(
+      issuer ||
+      parsed.offers.some((o) => o.status === 'yours' || o.status === 'returning') ||
       p.spaceId === 65520 ||
       (p.spaceId === 0 && (near(204, 400) || near(128, 457) || near(165, 390))) ||
       board.notice.includes('(yours)')
     );
     revision = board.revision;
-    if (notice.textContent !== board.notice) notice.textContent = board.notice;
   }, 300);
 }

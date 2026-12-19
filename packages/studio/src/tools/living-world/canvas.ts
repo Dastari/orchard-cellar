@@ -6,7 +6,8 @@ import {
   studioLiveContentSnapshot,
   studioLiveContentStatusSurface,
 } from '../../shell/live-content-readiness.js';
-import { reviewTown } from './publication.js';
+import { staffedTownCandidate } from '@orchard/sim/living/towns';
+import { readTownRevision, reviewTown } from './publication.js';
 import {
   timeline,
   decode,
@@ -25,6 +26,7 @@ const labels: Record<Section, string> = {
   sites: 'Sites & stations',
   services: 'Services',
   shifts: 'Worker shifts',
+  businesses: 'Businesses',
   production: 'Production',
   freight: 'Transport',
   routes: 'Portal routes',
@@ -63,6 +65,8 @@ function open(registry: ContentRegistry, key: string) {
     transfer: new CanvasTextEditor({ multiline: true, maxLength: limit }),
     notes: [] as string[],
     undo: '',
+    busy: false,
+    shared: null as ReturnType<typeof readTownRevision> | null,
     review: null as ReturnType<typeof reviewTown> | null,
     staged: new CanvasTextEditor({ multiline: true, maxLength: limit + 256 }),
   };
@@ -109,7 +113,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     state.review = null;
     state.staged.setValue('');
     try {
-      const raw = JSON.stringify(draft);
+      const raw = JSON.stringify(state.draft);
       decode(raw);
       if (localStorage.getItem(key) !== state.saved)
         throw Error('Local copy changed or damaged. Export before reloading.');
@@ -142,7 +146,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     const next = decode(raw);
     validate(registry, next);
     state.undo = JSON.stringify(draft);
-    draft.towns = next.towns;
+    state.draft = next;
     state.town = 0;
     select();
     save();
@@ -158,7 +162,8 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     source: sites,
     destination: sites,
     room: town.rooms.map((r) => r.id),
-    resident: town.residents.map((p) => p.runtimeId),
+    business: town.businesses.map((b) => b.id),
+    resident: ['', ...town.residents.map((p) => p.runtimeId)],
     service: town.services.map((s) => s.id),
     action: ['cook', 'serve', 'carry'],
     runtimeId: [...registry.npcs.values()].filter((n) => !n.mount && !n.retired).map((n) => n.runtimeId),
@@ -172,13 +177,21 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       runtimeHearthInteriorForSpace(registry, site.spaceId)
         ?.furniture.filter((f) => f.kind.endsWith('_bed'))
         .map((f) => f.id) ?? [];
-  function field(target: Record<string, string | number>, name: string, label: string) {
+  function field(target: Record<string, string | number | string[]>, name: string, label: string) {
     const value = target[name]!;
-    const id = 'lw-field-' + name;
+    const id =
+      'lw-field-' +
+      (section === 'businesses' && name === 'budgetBronze' && target === current ? 'business-' : '') +
+      name;
     const options = choices[name];
     const change = (next: string | number) => {
       if (locked) return;
-      target[name] = next;
+      target[name] = Array.isArray(value)
+        ? String(next)
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean)
+        : next;
       save();
     };
     if (options?.length)
@@ -187,14 +200,17 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
         label,
         value: String(value),
         placeholder: String(value) || 'Choose ' + label,
-        options: [...new Set(options)].map((v) => ({ label: v, value: v })),
+        options: [...new Set(options)].map((v) => ({
+          label: v || 'Open shift',
+          value: v,
+        })),
         disabled: locked,
         onChange: change,
       });
-    let editor = state.fields.get(name);
+    let editor = state.fields.get(id);
     if (!editor) {
       editor = new CanvasTextEditor({ value: String(value), maxLength: 256 });
-      state.fields.set(name, editor);
+      state.fields.set(id, editor);
     }
     return ui.input({
       id,
@@ -268,6 +284,10 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
           () => {
             if (shift < 0 && gap) {
               town.shifts.push({
+                id: 'shift-' + (town.shifts.length + 1),
+                business: town.businesses[0]?.id ?? '',
+                role: 'attendant',
+                relief: [],
                 resident: person.runtimeId,
                 service: s.id,
                 start: gap.start,
@@ -347,6 +367,27 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     text(locked ? 'Read only' : state.status),
     text(validation),
     row(
+      button('preview', 'Preview all rosters', () => {
+        validate(registry, draft);
+        state.notes = draft.towns.flatMap((t, i) => [
+          t.id + ' · ' + t.residents.length + ' residents',
+          ...t.shifts.map(
+            (job) =>
+              job.id +
+              ' · ' +
+              job.role +
+              ' · ' +
+              job.start +
+              '–' +
+              job.end +
+              ' · ' +
+              (job.resident || 'Open') +
+              ' · relief ' +
+              (job.relief.join(', ') || 'none'),
+          ),
+          ...rehearse(registry, draft, i),
+        ]);
+      }),
       button('run', 'Rehearse town', () => {
         state.notes = rehearse(registry, draft, state.town);
       }),
@@ -355,7 +396,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
         'Undo remove or import',
         () => {
           const old = decode(state.undo);
-          draft.towns = old.towns;
+          state.draft = old;
           state.undo = '';
           state.town = 0;
           select();
@@ -413,11 +454,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
             value: String(state.index),
             options: rows.map((r, i) => ({
               value: String(i),
-              label:
-                i +
-                1 +
-                ' · ' +
-                ('id' in r ? r.id : 'runtimeId' in r ? r.runtimeId : r.resident + ' / ' + r.service),
+              label: i + 1 + ' · ' + ('id' in r ? r.id : r.runtimeId),
             })),
             onChange: (v) => select(Number(v)),
           }),
@@ -447,14 +484,69 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       ),
     ),
     ...assignment,
-    ...Object.keys(current ?? {}).flatMap((name) => {
+    ...Object.keys(current ? templates[section] : {}).flatMap((name) => {
       const label = name.replace(/([A-Z])/gu, ' $1').replace(/^./u, (c) => c.toUpperCase());
-      return [text(label), field(current!, name, label)];
+      return [
+        text(name === 'relief' ? 'Ordered relief · comma-separated resident IDs' : label),
+        field(current!, name, label),
+      ];
     }),
   ];
+  const shared = state.shared?.town.id === town.id ? state.shared : null;
+  const canShare =
+    !locked &&
+    adapter?.stageTown &&
+    adapter.readStagedTown &&
+    view?.scopes?.includes('actors') &&
+    view.scopes.includes('items_economy');
+  async function syncTown(submit: boolean) {
+    if (!canShare || state.busy || !adapter?.readStagedTown || !adapter.stageTown) return;
+    state.busy = true;
+    const target = town.id;
+    try {
+      let raw: string | undefined;
+      if (submit) {
+        raw = state.staged.snapshot().value;
+        if (
+          !raw ||
+          raw !== state.review?.raw ||
+          localStorage.getItem(key) !== state.saved ||
+          reviewTown(registry, draft, state.town, null).raw !== raw
+        )
+          throw Error('Draft changed. Review and stage again.');
+        await adapter.stageTown(target, raw);
+      }
+      const latest = readTownRevision(target, await adapter.readStagedTown(target), raw);
+      state.shared = latest;
+      state.status = target + ' · verified shared revision ' + latest.revision + ' · schedules unchanged';
+    } catch (error) {
+      state.status = 'Could not verify shared revision · ' + message(error);
+    } finally {
+      state.busy = false;
+      invalidate();
+    }
+  }
   const inspector = [
-    text('Town package v1 · ' + town.id),
-    text('Create only · no server revision or publication adapter. Staging stays in memory.'),
+    text('Town package v2 · ' + town.id),
+    text(
+      (draft.expectedRevision == null ? 'Create only' : 'Base revision ' + draft.expectedRevision) +
+        ' · live schedules unchanged',
+    ),
+    ...(canShare
+      ? [
+          button('fetch', 'Fetch shared revision', () => void syncTown(false), state.busy),
+          ...(shared
+            ? [
+                text(
+                  'Shared revision ' +
+                    shared.revision +
+                    ' · loading replaces the local draft with this town.',
+                ),
+                button('load-shared', 'Load shared copy into draft', () => replace(shared.raw), state.busy),
+              ]
+            : []),
+        ]
+      : []),
     button(
       'review',
       'Review & rehearse',
@@ -485,7 +577,10 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       : []),
     ...(state.staged.snapshot().value
       ? [
-          text('Staged locally · copy package below · unpublished'),
+          text('Local review copy'),
+          ...(canShare
+            ? [button('share', 'Save reviewed town to server', () => void syncTown(true), state.busy)]
+            : []),
           ui.textArea({
             id: 'lw-package',
             label: 'Town package',
@@ -498,7 +593,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     text('Plan JSON · all towns'),
     text('Export to copy. Paste a valid plan to replace this draft.'),
     button('export', 'Export JSON', () => {
-      const raw = JSON.stringify(draft);
+      const raw = JSON.stringify(state.draft);
       decode(raw);
       state.transfer.setValue(raw);
     }),
@@ -510,8 +605,14 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       readOnly: locked,
     }),
     button('import', 'Import JSON', () => replace(state.transfer.snapshot().value), locked),
+    button(
+      'staffed',
+      'Load two staffed towns',
+      () => replace(JSON.stringify(staffedTownCandidate(registry))),
+      locked,
+    ),
     button('example', 'Restore example', () => replace(JSON.stringify(example(registry))), locked),
-    text('Content ' + registry.contentHash + ' · no publication'),
+    text('Content ' + registry.contentHash + ' · staged revisions do not change live schedules'),
   ];
   return {
     kit: {

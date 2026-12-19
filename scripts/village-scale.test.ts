@@ -6,6 +6,9 @@ import {
   bootstrapContentRegistry,
   runtimeSpacePortalPlans,
   hearthInteriorCollision,
+  hearthLobbyCollision,
+  activeSpaceGroundWalkableTiles,
+  dayProgressAtClockTime,
   compileMapDocument,
   collisionMapForCompiledMapDocument,
   parseMapDocumentV3,
@@ -34,15 +37,18 @@ function island(): CollisionMap {
       elevations: new Int16Array(512 ** 2),
     };
   const doc = parseMapDocumentV3(readFileSync(fixture, 'utf8'));
-  // Same Willowharbour bounds as resident-routines.test.ts.
+  const ground = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(doc)));
+  for (const { tileX, tileY } of activeSpaceGroundWalkableTiles(content, 0, doc.landmarks)) {
+    ground.blocked[tileY * ground.width + tileX] = 0;
+  }
   return {
-    ...collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(doc))),
+    ...ground,
     obstacles: liveMapObjectCollisionObstacles(doc).filter(
       (o) =>
-        o.left < 230 * TILE_SIZE_FIXED &&
-        o.right > 90 * TILE_SIZE_FIXED &&
+        o.left < 512 * TILE_SIZE_FIXED &&
+        o.right > 64 * TILE_SIZE_FIXED &&
         o.top < 490 * TILE_SIZE_FIXED &&
-        o.bottom > 340 * TILE_SIZE_FIXED,
+        o.bottom > 285 * TILE_SIZE_FIXED,
     ),
   };
 }
@@ -57,7 +63,8 @@ function scenario(size: number, walking: boolean) {
   const roster = residentRoster(registry);
   const templates = roster.slice();
   const end = templates.find((p) => p.role === 'resident_gardener')!.end;
-  const start = walking ? end : AUTHORITY_TICKS_PER_DAY - 1000;
+  // Midnight is inside every sleep window. Marlow departs at 03:00 for fire duty.
+  const start = walking ? end : Math.round(dayProgressAtClockTime(0) * AUTHORITY_TICKS_PER_DAY);
   const plans = Array.from({ length: size }, (_, i) => {
     const p = templates[i % templates.length]!;
     return { ...p, id: BigInt(10000 + i), role: (p.role + '/' + i) as typeof p.role };
@@ -98,7 +105,11 @@ function scenario(size: number, walking: boolean) {
         BigInt(start + i),
         BigInt(start + i),
         (space) => {
-          if (!maps.has(space)) maps.set(space, hearthInteriorCollision(registry, space)!);
+          if (!maps.has(space))
+            maps.set(
+              space,
+              hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space)!,
+            );
           return maps.get(space)!;
         },
         (row) => rows.set(row.id, row),

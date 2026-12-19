@@ -33,6 +33,7 @@ import * as LiveMapChunkHistoryCopyStatusProcedure from "../live_map_chunk_histo
 import * as PreviewStudioScopeProcedure from "../preview_studio_scope_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "../read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "../read_live_map_publication_base_procedure";
+import * as ReadStagedTownProcedure from "../read_staged_town_procedure";
 import * as ReadWorldChunkBlobProcedure from "../read_world_chunk_blob_procedure";
 import * as StudioScopeReceiptProcedure from "../studio_scope_receipt_procedure";
 import * as StudioScriptReviewProcedure from "../studio_script_review_procedure";
@@ -92,6 +93,8 @@ export type ReadLiveMapChunkHistoryArgs = __Infer<typeof ReadLiveMapChunkHistory
 export type ReadLiveMapChunkHistoryResult = __Infer<typeof ReadLiveMapChunkHistoryProcedure.returnType>;
 export type ReadLiveMapPublicationBaseArgs = __Infer<typeof ReadLiveMapPublicationBaseProcedure.params>;
 export type ReadLiveMapPublicationBaseResult = __Infer<typeof ReadLiveMapPublicationBaseProcedure.returnType>;
+export type ReadStagedTownArgs = __Infer<typeof ReadStagedTownProcedure.params>;
+export type ReadStagedTownResult = __Infer<typeof ReadStagedTownProcedure.returnType>;
 export type ReadWorldChunkBlobArgs = __Infer<typeof ReadWorldChunkBlobProcedure.params>;
 export type ReadWorldChunkBlobResult = __Infer<typeof ReadWorldChunkBlobProcedure.returnType>;
 export type StudioScopeReceiptArgs = __Infer<typeof StudioScopeReceiptProcedure.params>;

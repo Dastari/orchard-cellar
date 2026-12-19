@@ -33,4 +33,6 @@ export default __t.row({
   panicSource: __t.option(__t.identity()).name("panic_source"),
   panicSourceX: __t.i32().name("panic_source_x"),
   panicSourceY: __t.i32().name("panic_source_y"),
+  residentAction: __t.string().name("resident_action"),
+  residentMood: __t.string().name("resident_mood"),
 });

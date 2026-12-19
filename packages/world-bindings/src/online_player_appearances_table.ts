@@ -16,4 +16,5 @@ export default __t.row({
   shirtKind: __t.string().name("shirt_kind"),
   pantsKind: __t.string().name("pants_kind"),
   shoesKind: __t.string().name("shoes_kind"),
+  visibleGear: __t.string().name("visible_gear"),
 });
