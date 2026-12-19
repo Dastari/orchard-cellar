@@ -1,3 +1,6 @@
+import { StudioShellController } from '../../shell/controller.js';
+import { kitElement, pressKit } from '../kit-test-driver.js';
+import { buildCharacterCanvasTool } from './canvas.js';
 import { describe, expect, it } from 'vitest';
 import { CharacterStudioModel, CHARACTER_TOOL_REGISTRATION } from './model.js';
 import { characterRigAssetIds, characterRigAudit } from './canvas.js';
@@ -20,4 +23,25 @@ describe('Character Studio tool', () => {
     expect(characterRigAssetIds()).toContain('wearable_cf_plate_chest');
     expect(characterRigAssetIds()).toContain('tool_cf_wooden_bow_action');
   });
+});
+
+it('swaps two outfits without changing the preview action', () => {
+  const controller = new StudioShellController(async () => { throw Error('offline'); });
+  controller.navigate('/author/character');
+  const bounds = { x: 0, y: 0, width: 280, height: 520 };
+  const render = () => buildCharacterCanvasTool({
+    controller, bounds, workspaceBounds: bounds, controlsBounds: bounds,
+    route: controller.activeRoute(), invalidate: () => {},
+  });
+  const press = (id: string) => pressKit(render(), 'character-' + id);
+  const head = () => kitElement(render(), 'character-loadout-head')!.label;
+  const original = head();
+  press('remember');
+  expect(kitElement(render(), 'character-swap')!.disabled).toBe(true);
+  press('equipment-helm_gold');
+  expect(head()).toBe('Gold Helm');
+  press('swap');
+  expect(head()).toBe(original);
+  press('swap');
+  expect(head()).toBe('Gold Helm');
 });

@@ -129,10 +129,11 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     }
     invalidate();
   }
-  function button(id: string, label: string, action: () => void, disabled = false) {
+  function button(id: string, label: string, action: () => void, disabled = false, active = false) {
     return ui.button({
       id: 'lw-' + id,
       label,
+      tone: active ? 'success' : 'primary',
       disabled,
       layout: { width: 'grow', shrink: 0 },
       onPress: () => {
@@ -236,7 +237,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     validation = message(error);
   }
   const controls = [
-    text('Living World · local only'),
+    text('Local draft'),
     ui.select({
       id: 'lw-town',
       label: 'Town',
@@ -248,10 +249,10 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       },
     }),
     ...sections.map((s) =>
-      button(s, labels[s] + ' · ' + town[s].length, () => {
+      button(s, labels[s], () => {
         state.section = s;
         select();
-      }),
+      }, false, section === s),
     ),
   ];
   const assignment: UiElement[] = [];
@@ -397,7 +398,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       }),
       button(
         'undo',
-        'Undo remove or import',
+        'Undo remove, copy or import',
         () => {
           const old = decode(state.undo);
           state.draft = old;
@@ -467,7 +468,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
     row(
       button(
         'add',
-        'Add record',
+        'Add',
         () => {
           (rows as (typeof current)[]).push({ ...templates[section] });
           select(rows.length - 1);
@@ -475,9 +476,20 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
         },
         locked || rows.length >= 128,
       ),
+      ...(current && 'id' in current ? [button('copy', 'Duplicate', () => {
+        const copy = structuredClone(current);
+        const used = new Set(rows.map(record => 'id' in record ? record.id : ''));
+        let suffix = 2;
+        const stem = (current.id || section).slice(0, 252);
+        do { copy.id = `${stem}_${suffix++}`; } while (used.has(copy.id));
+        state.undo = JSON.stringify(draft);
+        (rows as (typeof current)[]).push(copy);
+        select(rows.length - 1);
+        save();
+      }, locked || rows.length >= 128)] : []),
       button(
         'remove',
-        'Remove record',
+        'Remove',
         () => {
           state.undo = JSON.stringify(draft);
           rows.splice(state.index, 1);

@@ -1,3 +1,4 @@
+import { changeRows, definitionReview } from './definition-review.js';
 import { consumeStudioDefinition } from '../../shell/content-navigation.js';
 import { studioActionBar, studioIconAction, studioLibraryDrawer } from '../../shell/workspace-controls.js';
 import { studioSelectionEditor } from '../../shell/selection-editor.js';
@@ -30,7 +31,7 @@ interface ItemsCanvasState {
   readonly model: ItemsToolModel;
   readonly query: CanvasTextEditor;
   readonly note: CanvasTextEditor;
-  readonly definition: CanvasTextEditor;
+  definition: CanvasTextEditor;
   readonly lifecycle: ItemsLifecycleDraft;
   readonly lifecyclePrompt: CanvasTextEditor;
   readonly lifecycleSource: CanvasTextEditor;
@@ -201,9 +202,11 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
   if (head !== null) state.model.receiveHead(head);
   state.model.receiveHistory(view === undefined ? [] : itemsHistoryFromConnection(view));
 
+  const review = definitionReview(context, state, () => state.syncedDefinition, `${context.route.tool.id}:discard-edits`, 32_000);
   const requested = consumeStudioDefinition(context.controller, kind => (ITEMS_TOOL_CONTENT_KINDS as readonly string[]).includes(kind));
-  if (requested) { state.kind = requested.split(':')[0] as ItemsToolContentKind; state.selectedId = requested; state.syncedId = null; state.query.setValue(''); }
+  if (requested && review.canLeave()) { state.kind = requested.split(':')[0] as ItemsToolContentKind; state.selectedId = requested; state.syncedId = null; state.query.setValue(''); }
   const createDefinition = (kind: 'item' | 'recipe') => {
+    if (!review.canLeave()) return;
     const definition = state.model.createDefinition(kind);
     state.kind = kind; state.selectedId = definition.id; state.syncedId = null; state.query.setValue(''); state.tab = 'fields'; state.model.persistDraft();
   };
@@ -212,13 +215,13 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
   const snapshot = state.model.snapshot();
   const query = state.query.snapshot().value;
   const definitions = state.model.definitions(state.kind, query);
-  if (state.selectedId === null || !definitions.some(({ id }) => id === state.selectedId)) {
+  if (!review.pending() && (state.selectedId === null || !definitions.some(({ id }) => id === state.selectedId))) {
     state.selectedId = definitions[0]?.id ?? null;
   }
   const selected = snapshot.definitions.find(({ id }) => id === state.selectedId) ?? null;
   const selectedJson = selected === null ? '' : JSON.stringify(selected, null, 2);
   if (state.syncedId !== selected?.id
-    || (state.syncedDefinition !== selectedJson && state.definition.snapshot().value === state.syncedDefinition)) {
+    || (state.syncedDefinition !== selectedJson && !review.pending())) {
     state.definition.setValue(selectedJson);
     state.syncedId = selected?.id ?? null;
     state.syncedDefinition = selectedJson;
@@ -226,35 +229,44 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
   if (state.definition.snapshot().value === selectedJson) state.syncedDefinition = selectedJson;
   syncLifecycleSelection(state, selected);
 
+  const applyDefinition = () => {
+    const value = state.definition.snapshot().value;
+    state.model.upsertDefinition(JSON.parse(value));
+    state.syncedDefinition = value;
+    state.model.persistDraft();
+  };
   const id=(name:string)=>`${context.route.tool.id}-items:${name}`;
   const text=(name:string,value:string)=>kit.text(value,{id:id(name),layout:{width:'grow'}});
   const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary',size:UiControlSize='md')=>kit.button({id:id(name),label,disabled,tone,size,layout:{width:'grow',shrink:0},onPress:()=>{
     try { onPress(); } catch(error) { report(context,`${label} failed`,error); }
   }});
   const selectDefinition=(definitionId:string)=>{
+    if (!review.canLeave()) return;
     const definition=definitions.find(entry=>entry.id===definitionId);if(!definition)return;
     state.selectedId=definition.id;state.syncedId=null;
     context.controller.selection.select({kind:'definition',definitionKind:definition.kind,id:definition.id});context.invalidate();
   };
   const controls=kit.flex({width:'grow',gap:4},[
     kit.select({id:id('kind'),label:'Definition kind',size:'sm',value:state.kind,options:ITEMS_TOOL_CONTENT_KINDS.map(kind=>({value:kind,label:kind.replaceAll('_',' ').replace(/^./u, value=>value.toUpperCase())})),onChange:kind=>{
+      if (!review.canLeave()) return;
       state.kind=kind as ItemsToolContentKind;state.selectedId=state.model.definitions(state.kind,state.query.snapshot().value)[0]?.id??null;
       state.syncedId=null;state.browserTable=undefined;context.invalidate();
     }}),
-    kit.input({id:id('query'),label:'Search definitions',size:'sm',placeholder:'Search definitions',editor:state.query,onChange:()=>context.invalidate()}),
+    kit.input({id:id('query'),label:'Search definitions',size:'sm',placeholder:'Search definitions',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
     kit.input({id:id('note'),label:'Publish note',placeholder:'Publish note',editor:state.note}),
     button('rebase','Rebase content',()=>{
-    try { state.model.rebase('safe'); state.model.persistDraft(); context.invalidate(); } catch (error) { report(context, 'Content rebase blocked', error); }
+    try { if (!review.canLeave()) return; state.model.rebase('safe'); state.model.persistDraft(); context.invalidate(); } catch (error) { report(context, 'Content rebase blocked', error); }
     },snapshot.conflict === null,'primary'),
     button('clear','Clear draft',()=>{
-    try { state.model.clearDraft(); state.syncedId = null; context.invalidate(); } catch (error) { report(context, 'Clear draft failed', error); }
+    try { if (!review.canLeave()) return; state.model.clearDraft(); state.syncedId = null; context.invalidate(); } catch (error) { report(context, 'Clear draft failed', error); }
     },!snapshot.dirty,'danger'),
     button('publish','Publish',()=>{
+      if (!review.canLeave()) return;
     state.mutationSequence += 1;
     void state.model.publish(`items.canvas.${state.mutationSequence}`, state.note.snapshot().value)
       .then(() => context.controller.notifications.publishSubmitted('Content'))
       .catch((error: unknown) => report(context, 'Content publish failed', error)).finally(context.invalidate);
-    },!snapshot.canPublish,'success'),
+    },review.pending() || !snapshot.canPublish,'success'),
     text('status',`${access.toUpperCase()} · HEAD ${snapshot.headRevision} · ${snapshot.diffs.length} CHANGES · ${snapshot.validation.errors.length} ERRORS`),
   ]);
   const browser=kit.table({id:id('browser-table'),label:`${state.kind.toUpperCase()} (${definitions.length})`,rows:definitions,key:definition=>definition.id,
@@ -264,8 +276,8 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
   const editor=kit.scrollArea({width:'grow',height:'grow',gap:4},[
     text('details-title',selected?labelFor(selected):'NO SELECTION'),
     ...(selected?[
-      kit.textArea({id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
-      button('apply-json','Apply JSON',()=>{state.model.upsertDefinition(JSON.parse(state.definition.snapshot().value));state.model.persistDraft();context.invalidate();},access==='read_only','success'),
+      kit.textArea({onChange:()=>context.invalidate(),id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
+      button('apply-json','Apply JSON',()=>{applyDefinition();context.invalidate();},access==='read_only','success'),
     ]:[]),
   ]);
   const lifecycleState = state.lifecycle.snapshot();
@@ -350,8 +362,20 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
       severity: 'error' as const, message: issue.message })),
   ]);
   const inspector=studioSelectionEditor({id:id('tabs'),label:'Item editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[
-    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:()=>{state.model.upsertDefinition(JSON.parse(state.definition.snapshot().value));state.model.persistDraft();}})},
-    {id:'status',label:'Draft status',content:controls.children[6]!},
+    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
+    {id:'status',label:'Draft status',content:kit.scrollArea({width:'grow',height:'grow',gap:8},[
+      controls.children[6]!,
+      ...changeRows(id('changes'), snapshot.diffs, target => {
+        if (!review.canLeave()) return;
+        state.kind = target.split(':')[0] as ItemsToolContentKind;
+        state.query.setValue('');
+        state.browserTable = undefined;
+        state.selectedId = target;
+        context.controller.selection.select({kind:'definition', definitionKind:state.kind, id:target});
+        state.tab = 'fields';
+        context.invalidate();
+      }),
+    ])},
     {id:'editor',label:'JSON',content:kit.text('Edit the selected definition in the workspace.',{wrap:true})},
 
     {id:'lifecycle',label:'Lifecycle',content:kit.text('Edit and test callbacks in the workspace.',{wrap:true})},
@@ -362,5 +386,5 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
     studioActionBar([studioIconAction(rebase!, {lucide:'cloudConnect'}), studioIconAction(clear!, {lucide:'trash'})]),
     noteInput!, publish!,
   ]);
-  return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:state.tab === 'editor' ? editor : state.tab === 'lifecycle' ? kit.scrollArea({width:'grow',height:'grow',gap:4,padding:8},lifecycleControls) : studioDefinitionPreview(context,selected),inspector}};
+  return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:state.tab === 'editor' ? editor : state.tab === 'lifecycle' ? kit.scrollArea({width:'grow',height:'grow',gap:4,padding:8},lifecycleControls) : studioDefinitionPreview(context,selected),inspector:review.inspector(inspector)}};
 }
