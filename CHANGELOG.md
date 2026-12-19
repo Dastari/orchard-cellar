@@ -6,7 +6,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - Earn Magic experience with Firebolt, Summon Rain and Wisp Light. Twelve perks change how the spells work. World bindings 0.28.0 include the private record of daily spell practice.
 - UI 0.59.0 adds a larger skill tree and a scrollable list with ranks and prerequisites. On touchscreens, open Skills or Quests from Menu. Rotating the screen keeps the selected skill.
-- UI 0.59.1 lets you swipe through Studio tools in UI Lab and browse districts in portrait or landscape.
+- UI 0.59.2 enlarges the skill navigation targets on phones and lets you swipe through Studio tools in UI Lab and browse districts in portrait or landscape.
 - Use touch controls for cargo, crafting, trade, conversations, job offers, spells, workshops and railways.
 - Studio 0.24.1 brings shared frames and controls to the editor, simplifies navigation on phones and improves map, tile, object and town editing.
 - Engine 0.34.2 skips lighting for offscreen sprites and keeps their shadows. The client avoids repeated chunk scans. Press F3 to inspect frame pacing.

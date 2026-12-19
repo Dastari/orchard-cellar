@@ -235,7 +235,7 @@ it('names skills only in open space clear of adjacent nodes, links and other lab
   expect(skillCaptionRects(bounds, [slot(18), slot(60)], [], [50, 55])[0]).toBeNull();
 });
 
-it.each([[320, 568], [390, 844], [667, 375], [844, 390]])(
+it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390]])(
   'browses, scrolls, inspects and learns Magic with touch alone at %ix%i', (width, height) => {
     const f = fixture(width, height, { ...model(), tracks: [{ ...model().tracks[0]!, track: 'magic' }] });
     const root = f.ui.root;
@@ -250,11 +250,23 @@ it.each([[320, 568], [390, 844], [667, 375], [844, 390]])(
       root.pointer({ ...input, type: 'up', point: { x, y: y + dy } });
       root.arrange();
     };
+    for (const id of ['skills.zoom-in', 'skills.zoom-out', 'book.tab.statistics',
+      ...(width < 480 ? ['skills.previous', 'skills.next'] : ['skills.track.magic'])]) {
+      const button = f.node(id);
+      expect(button.clip, id).toEqual(button.rect);
+      expect(button.clip.height, id).toBeGreaterThanOrEqual(height === 320 && id.startsWith('skills.zoom') ? 28 : 36);
+      expect(button.clip.width, id).toBeGreaterThanOrEqual(width === 320 ? 30 : 36);
+    }
     if (width < 480) {
       gesture('skills.next');
       gesture('skills.next');
     } else gesture('skills.track.magic');
     expect(f.ui.selectedTrack).toBe('magic');
+    if (width >= 568) {
+      const cells = f.node('skills.graph').children;
+      expect(cells).toHaveLength(13);
+      for (const cell of cells) expect(cell.clip, cell.id).toEqual(cell.rect);
+    }
     gesture('skills.view');
     const list = f.node('skills.list');
     const first = list.children[0]!;

@@ -263,14 +263,27 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       const short = height < 280;
       // Touch-sized action rows on phones. A 320x180 logical viewport is
       // already scaled up by the host, so preserve space for its graph.
-      const buttonHeight = uiFixed(!short && (portrait || height < 416) ? 36 : 24);
+      const phone = !short && (portrait || height < 416);
+      const buttonHeight = uiFixed(phone ? 36 : 24);
       for (const control of [learn, reset, priority, viewButton, navigation, ...tabs.values()]) {
         control.setStyle({ height: buttonHeight });
       }
-      navigation.setStyle({ align: 'center' });
+      navigation.setStyle({ align: 'center', gap: phone && width < 350 ? 2 : 4 });
       heading.setStyle({ height: uiFixed(short ? 14 : 30) });
       detailScroll.reorderChildren(short ? [...detailOrder.filter(child => child !== xp), xp] : detailOrder);
       const compact = width < 188 + tabs.size * 68;
+      // Leave room for "Explorer" between the arrows on the narrowest phones.
+      const narrow = compact ? width < 350 : width < 232 + tabs.size * 68;
+      const glyphWidth = uiFixed(!phone ? 24 : narrow ? 30 : 36);
+      for (const button of [...compactTracks.children, ...chapters]) {
+        if (button !== trackLabel) button.setStyle({ width: glyphWidth, height: buttonHeight });
+      }
+      // Keep all five Magic tiers in view at 568 × 320.
+      const zoomHeight = phone && height < 320 ? uiFixed(28) : buttonHeight;
+      for (const button of toolbar.children) {
+        if (button.id === 'skills.center') button.setStyle({ height: zoomHeight });
+        else button.setStyle({ width: buttonHeight, height: zoomHeight });
+      }
       fullTracks.setStyle({ visible: !compact });
       compactTracks.setStyle({ visible: compact });
       panes.setStyle({ direction: portrait ? 'column' : 'row' });
