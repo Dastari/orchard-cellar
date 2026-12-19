@@ -40,7 +40,9 @@ describe('Studio chunk publication (static world S7b-3)', () => {
     expect(commit).toContain('if (preserveUnspecifiedPolicy && document.combatRegions === undefined && existing !== null) {');
     expect(commit).toContain('const { document: canonical, documentJson, contentHash } = liveMapHeadSource(document, revision);');
     const reducer = index.slice(index.indexOf('export const publishLiveMapWithChunks'), index.indexOf('export const adminMoveHomestead ='));
-    expect(reducer).toContain('commitLiveMapSnapshot(ctx, document, input.expectedRevision, input.clientMutationId, true, commitChunks)');
+    expect(reducer).toContain('const blobs = publicationBlobReader(historyBlobReader(ctx));');
+    expect(reducer).toContain('requireServableChunkPublication(ctx, blobs);');
+    expect(reducer).toContain('commitLiveMapSnapshot(ctx, document, input.expectedRevision, input.clientMutationId, true, commitChunks, false, blobs)');
     const prepared = index.slice(index.indexOf('function preparedLiveMapPublication('), index.indexOf('export const publishLiveMapWithChunks'));
     expect(prepared).toContain('mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined');
   });

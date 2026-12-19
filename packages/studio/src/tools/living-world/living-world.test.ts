@@ -107,7 +107,9 @@ it('changes home, station, worker and destination using town-local selectors', (
   app.press('production');
   choose('station', 'store');
   app.press('shifts');
-  choose('resident', example(registry).towns[0]!.residents[1]!.runtimeId);
+  const worker = example(registry).towns[0]!.residents[1]!.runtimeId;
+  const name = [...registry.npcs.values()].find(npc => npc.runtimeId === worker)!.displayName;
+  choose('resident', name);
   app.press('freight');
   choose('destination', 'store');
   app.press('export');
