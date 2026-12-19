@@ -4,6 +4,7 @@ import type { WorldReducerContext } from './index.js';
 import { site, present } from './resident-route.js';
 import {
   residentRoster,
+  residentCue,
   newRoutine,
   residentStep,
   residentHooksForPlan,
@@ -11,7 +12,11 @@ import {
   type tickResidents,
 } from './residents.js';
 
-import { activitySites } from './resident-autonomy.js';
+import { residentFurniture } from './resident-housing.js';
+import { villageHousing } from '../../sim/src/living/harbour.js';
+import { publicResidentCue } from './resident-projection.js';
+import { townContention } from './town-contention.js';
+import { activitySites, needsRelief } from './resident-autonomy.js';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
 const night = Math.round(dayProgressAtClockTime(22) * day);
 type Context = WorldReducerContext;
@@ -58,6 +63,7 @@ type Availability = (id: bigint) => boolean;
 // Compile once per immutable content revision. No lookup by occupation.
 export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
   validateTownPackage(registry, pkg);
+  const housing = villageHousing(registry);
   const legacy = new Map(residentRoster(registry).map((p) => [String(p.id), p]));
   const actors = new Map([...registry.npcs.values()].map((a) => [a.runtimeId, a]));
   return pkg.towns.map((town) => {
@@ -82,7 +88,13 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
         ...(old ? { legacyRole: old.role } : {}),
       };
       const household = townKey(town.id, 'household', person.household);
-      return { actor, member, household, home, sites: activitySites(interior.furniture, home.position) };
+      return {
+        actor,
+        member,
+        household,
+        home,
+        sites: activitySites(residentFurniture(housing, actor.runtimeId, interior), home.position),
+      };
     });
     const jobs = town.shifts
       .map((job) => {
@@ -99,12 +111,16 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
       })
       .sort((a, b) => a.job.start - b.job.start);
     function roster(time: number, available: Availability, funded?: readonly string[]): Assignment[] {
+      const assigned = new Set<string>();
       const selected = jobs
         .filter((j) => (!funded || funded.includes(j.key)) && time < j.job.end && time >= j.job.start - 600)
         .map((j) => {
           const pause = Math.floor((j.job.start + j.job.end) / 2);
           const onBreak = time >= pause && time < pause + 375;
-          const worker = j.workers.find((id) => !(onBreak && id === j.job.resident) && available(BigInt(id)));
+          const worker = j.workers.find(
+            (id) => !assigned.has(id) && !(onBreak && id === j.job.resident) && available(BigInt(id)),
+          );
+          if (worker) assigned.add(worker);
           return { ...j, worker };
         });
       return people.map(({ actor, member, household, home, sites }) => {
@@ -113,7 +129,7 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
         const plan: MovementPlan = {
           id: member.id,
           definition: actor.id,
-          facing: actor.facing,
+          facing: people.find((p) => p.actor.runtimeId === job?.resident)?.actor.facing ?? actor.facing,
           home,
           role: job?.role ?? '',
           stationRole: job?.role ?? '',
@@ -211,14 +227,10 @@ function closePayroll(
     const assignment = roster.find((a) => a.member.town === town.id && a.job === key);
     if (!assignment || !workers.includes(String(assignment.member.id))) continue;
     const id = assignment.member.id;
-    const npc = ctx.db.world_npc.id.find(id);
     if (
-      !npc?.health ||
-      npc.moving ||
-      npc.rider !== undefined ||
-      npc.wanderDirection !== 'working' ||
-      !present(npc, post) ||
-      [...ctx.db.active_dialogue.by_npc.filter(id)].length
+      !physical(ctx, id, post) ||
+      assignment.plan.stationRole !== job.role ||
+      !present(assignment.plan.post, post)
     )
       continue;
     const business = state.businesses.find((b) => b.key === townKey(town.id, 'business', job.business))!;
@@ -238,6 +250,140 @@ function closePayroll(
   return state;
 }
 
+type State = ReturnType<typeof newRoutine>;
+const onBreak = (plan: MovementPlan, time: number) => time >= plan.pause && time < plan.pause + 375;
+
+// The two inn posts take priority over discretionary outdoor routines.
+// Keep identity, private furniture and the legacy save key with the worker.
+function defaultRoster(
+  registry: ContentRegistry,
+  time: number,
+  available: Availability,
+  cover: ResidentHooks['cover'],
+) {
+  const base = residentRoster(registry, cover);
+  const plans = new Map<bigint, MovementPlan>(base.map((p) => [p.id, p]));
+  const used = new Set<bigint>();
+  const stations = base.filter((p) => p.home && p.post.spaceId && time >= p.start - 600 && time < p.end);
+  for (const owner of stations) {
+    if (!onBreak(owner, time) && available(owner.id)) used.add(owner.id);
+  }
+  // Cover current vacancies first. Use the normal commute window to bring
+  // relief home before a scheduled break without sharing the owner's post.
+  const vacancies = stations.filter((p) => !used.has(p.id));
+  const upcoming = stations.filter(
+    (p) => used.has(p.id) && p.pause < p.end && time >= p.pause - 600 && time < p.pause,
+  );
+  for (const owner of [...vacancies, ...upcoming]) {
+    const staging = upcoming.includes(owner);
+    if (!staging && !onBreak(owner, time))
+      plans.set(owner.id, { ...owner, start: day + 600, end: day + 600, pause: day });
+    const worker = base.find(
+      (p) =>
+        p.id !== owner.id &&
+        !used.has(p.id) &&
+        p.home?.position.spaceId === owner.post.spaceId &&
+        !onBreak(p, time) &&
+        available(p.id) &&
+        p.start < day,
+    );
+    if (!worker) continue;
+    used.add(worker.id);
+    if (staging) {
+      plans.set(worker.id, { ...worker, start: day + 600, end: day + 600, pause: day });
+      continue;
+    }
+    const { post, facing, start, end, stationRole } = owner;
+    plans.set(worker.id, {
+      ...worker,
+      post,
+      facing,
+      start,
+      end,
+      stationRole,
+      pause: day,
+    });
+  }
+  return base.map((p) => ({
+    member: { town: 'willowharbour', id: p.id, legacyRole: p.role },
+    plan: plans.get(p.id)!,
+    job: null,
+    household: '',
+  }));
+}
+
+function physical(ctx: Context, id: bigint, post: MovementPlan['post']) {
+  const npc = ctx.db.world_npc.id.find(id);
+  return !!(
+    npc?.health &&
+    !npc.moving &&
+    npc.rider === undefined &&
+    npc.wanderDirection === 'working' &&
+    present(npc, post) &&
+    ![...ctx.db.active_dialogue.by_npc.filter(id)].length
+  );
+}
+
+/** Read only. A substitute must actually be working at this role's station. */
+export function townServiceWorker(
+  ctx: Context,
+  registry: ContentRegistry,
+  role: string,
+  calendar: bigint,
+  compiled?: ReturnType<typeof compileTownRoster>,
+  town = 'willowharbour',
+) {
+  const time = Number(calendar % BigInt(day));
+  const group = compiled?.find((c) => c.town.id === town);
+  const base = residentRoster(registry);
+  const stations = group
+    ? group.jobs.filter(({ job }) => job.role === role && time >= job.start && time < job.end)
+    : compiled || town !== 'willowharbour'
+      ? []
+      : base
+          .filter((p) => p.home && p.stationRole === role && time >= p.start && time < p.end)
+          .map((p) => ({
+            post: p.post,
+            workers: base.map((w) => String(w.id)),
+          }));
+  for (const { post, workers } of stations) {
+    const found = workers.find((worker) => {
+      const id = BigInt(worker);
+      if (!physical(ctx, id, post)) return false;
+      const row = ctx.db.town_routine.key.find(townKey(town, 'resident', worker));
+      if (!row || row.npcId !== id || row.calendarTick > calendar || calendar - row.calendarTick >= 20n)
+        return false;
+      const a = (JSON.parse(row.state) as State).autonomy;
+      return !!(a?.attending && a.station?.role === role && present(a.station.post, post));
+    });
+    if (found !== undefined) return BigInt(found);
+  }
+  return undefined;
+}
+
+export function townServiceAttending(...args: Parameters<typeof townServiceWorker>) {
+  return townServiceWorker(...args) !== undefined;
+}
+
+// Opening a conversation stops movement and releases attendance. A resident
+// still at their own post may answer their interlocutor during service hours.
+// This does not open the desk to other players or earn a wage while talking.
+export function takingOrderInDialogue(ctx: Context, registry: ContentRegistry, calendar: bigint) {
+  const dialogue = ctx.db.active_dialogue.identity.find(ctx.sender);
+  if (!dialogue) return false;
+  const plan = residentRoster(registry).find((p) => p.id === dialogue.npcId && p.role === 'cook');
+  const time = Number(calendar % BigInt(day));
+  if (!plan?.home || time < plan.start || time >= plan.end || onBreak(plan, time)) return false;
+  const npc = ctx.db.world_npc.id.find(plan.id);
+  return !!(
+    npc?.health &&
+    !npc.moving &&
+    npc.rider === undefined &&
+    npc.wanderDirection === 'idle' &&
+    present(npc, plan.post)
+  );
+}
+
 // Only this dispatcher owns the selected residents during the world tick.
 // The default roster preserves existing hours and homes until a reviewed
 // package replaces it. Candidate runs pass a compiled package explicitly.
@@ -254,13 +400,47 @@ export function tickTownResidents(
 ) {
   const time = Number(calendar % BigInt(day));
   const owned = new Set<bigint>();
-  const paused = (id: bigint) => {
+  function load(member: Member) {
+    const { id } = member;
     const npc = ctx.db.world_npc.id.find(id);
-    return (
+    const store = routineStore(ctx, member);
+    const old = store.read();
+    const elapsed = old ? Number(authority - old.lastTick) : 1;
+    const state: State = old ? JSON.parse(old.state) : newRoutine(id);
+    const held =
       !npc?.health ||
       npc.rider !== undefined ||
       (!islandAvailable && npc.spaceId === 0) ||
-      [...ctx.db.active_dialogue.by_npc.filter(id)].length > 0
+      [...ctx.db.active_dialogue.by_npc.filter(id)].length > 0;
+    if (elapsed > 20 || held) {
+      state.person.current = null;
+      if (held && state.autonomy) delete state.autonomy.queue;
+      state.bed = '';
+    }
+    return { npc, store, old, elapsed, state, held };
+  }
+  const snapshots = new Map<bigint, ReturnType<typeof load>>();
+  const members = compiled
+    ? compiled.flatMap((c) =>
+        c.town.residents.map((r) => ({
+          town: c.town.id,
+          id: BigInt(r.runtimeId),
+        })),
+      )
+    : residentRoster(registry).map((p) => ({ town: 'willowharbour', id: p.id }));
+  const legacy = new Map(residentRoster(registry).map((p) => [p.id, p.role]));
+  for (const member of members) {
+    if (owned.has(member.id)) throw new Error('Duplicate resident writer');
+    owned.add(member.id);
+    const role = legacy.get(member.id);
+    snapshots.set(member.id, load(role ? { ...member, legacyRole: role } : member));
+  }
+  const available = (id: bigint) => {
+    const { held, state } = snapshots.get(id)!;
+    return (
+      !held &&
+      !needsRelief(state.person, hooks, id) &&
+      (state.autonomy?.retry.service ?? 0) <= state.person.tick
     );
   };
   const groups = compiled
@@ -269,40 +449,83 @@ export function tickTownResidents(
         return {
           compiled: c,
           payroll,
-          rows: c.roster(time, (id) => !paused(id), payroll.state.funded),
+          rows: c.roster(time, available, payroll.state.funded),
         };
       })
     : [
         {
           compiled: null,
-          rows: residentRoster(registry, hooks.cover).map((plan) => ({
-            member: {
-              town: 'willowharbour',
-              id: plan.id,
-              legacyRole: plan.role,
-            },
-            plan,
-            job: null,
-            household: '',
-          })),
+          rows: defaultRoster(registry, time, available, hooks.cover),
         },
       ];
   let planned = false;
-  for (const group of groups) {
+  const first = Number(authority % BigInt(groups.length || 1));
+  for (const group of [...groups.slice(first), ...groups.slice(0, first)]) {
     const members = group.rows.map(({ member }) => member);
-    for (const { member, plan } of group.rows) {
-      if (owned.has(member.id)) throw new Error('Duplicate resident writer');
-      owned.add(member.id);
-      const npc = ctx.db.world_npc.id.find(member.id);
-      if (!npc) continue;
-      const store = routineStore(ctx, member);
-      const old = store.read();
-      const elapsed = old ? Number(authority - old.lastTick) : 1;
+    const rows = group.rows.map((row) => ({
+      ...row,
+      ...snapshots.get(row.member.id)!,
+    }));
+    const coordinate = townContention(rows, Number(authority));
+    // Persist FIFO priority across restarts. Rotate ties for the shared route budget.
+    const offset = Number((authority / BigInt(groups.length)) % BigInt(rows.length || 1));
+    const ordered = [...rows.slice(offset), ...rows.slice(0, offset)].sort(
+      (a, b) => (a.state.autonomy?.queue?.since ?? Infinity) - (b.state.autonomy?.queue?.since ?? Infinity),
+    );
+    for (const { member, plan, npc, old, store, state, elapsed, held } of ordered) {
       if (elapsed <= 0) continue;
-      const held = paused(member.id);
+      if (!npc) {
+        const a = state.autonomy;
+        if (a?.station) {
+          hooks.staffing?.({
+            npcId: member.id,
+            tick: Number(authority),
+            attending: false,
+            ...a.station,
+          });
+          delete a.station;
+          a.attending = false;
+          state.person.current = null;
+          store.save(
+            {
+              lastTick: authority,
+              calendarTick: calendar,
+              state: JSON.stringify(state),
+            },
+            true,
+          );
+        }
+        continue;
+      }
+      // An outdoor relief worker must first return through their own door.
+      const returning =
+        npc.spaceId === 0 && plan.post.spaceId !== 0 && plan.home?.position.spaceId === plan.post.spaceId;
+      const movement = returning
+        ? {
+            ...plan,
+            post: site(0, plan.home!.enter.fromTileX, plan.home!.enter.fromTileY),
+            start: day + 600,
+            end: day + 600,
+            pause: day,
+          }
+        : plan;
+      // A changed assignment is not a blocked route. Cancel the former
+      // service trip before residentStep applies its obstruction cooldown.
+      const a = state.autonomy;
+      if (
+        a?.trip?.offer.activity === 'service' &&
+        (!present(a.trip.destination, movement.post) ||
+          (a.station && a.station.role !== movement.stationRole))
+      ) {
+        delete a.trip;
+        delete a.decision;
+        state.person.current = null;
+      }
       const stable =
         npc.wanderDirection === 'working'
-          ? present(npc, plan.post) &&
+          ? available(member.id) &&
+            state.autonomy?.station?.role === plan.stationRole &&
+            present(npc, plan.post) &&
             time >= plan.start &&
             time < plan.end &&
             !(time >= plan.pause && time < plan.pause + 375)
@@ -315,6 +538,9 @@ export function tickTownResidents(
         old &&
         plan.home &&
         !held &&
+        !state.autonomy?.queue &&
+        !returning &&
+        !(npc.wanderDirection !== 'working' && time >= plan.start - 600 && time < plan.end) &&
         !npc.moving &&
         stable &&
         elapsed < 20 &&
@@ -323,11 +549,11 @@ export function tickTownResidents(
         (authority + member.id) % 20n !== 0n
       )
         continue;
-      const state: ReturnType<typeof newRoutine> = old ? JSON.parse(old.state) : newRoutine(member.id);
+
       // A restart or interruption cannot accrue an unattended activity.
-      if (elapsed > 20 || (elapsed > 1 && !stable)) state.person.current = null;
-      const next = residentStep(
-        plan,
+      if (elapsed > 1 && !stable) state.person.current = null;
+      const step = residentStep(
+        movement,
         npc,
         state,
         time,
@@ -343,6 +569,8 @@ export function tickTownResidents(
         Math.min(20, elapsed),
         residentHooksForPlan(ctx, hooks, plan, members),
       );
+      const next = coordinate(plan, state, npc, step, held);
+      const cue = publicResidentCue(residentCue(state));
       store.save(
         {
           lastTick: authority,
@@ -355,9 +583,11 @@ export function tickTownResidents(
         !present(npc, next) ||
         next.moving !== npc.moving ||
         next.wanderDirection !== npc.wanderDirection ||
-        next.facing !== npc.facing
+        next.facing !== npc.facing ||
+        cue.residentAction !== npc.residentAction ||
+        cue.residentMood !== npc.residentMood
       )
-        write({ ...npc, ...next, authorityTick: authority });
+        write({ ...npc, ...next, ...cue, authorityTick: authority });
     }
     if (group.compiled) closePayroll(ctx, group.compiled, calendar, group.rows, group.payroll);
   }

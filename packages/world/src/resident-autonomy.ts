@@ -27,6 +27,7 @@ export interface ResidentHooks {
   raining?: boolean;
   hot?: boolean;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
+  canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
   consume?: (
     request: ResidentPurchase,
   ) => { consumed: true; receipt: string } | { consumed: false; reason: string };
@@ -73,6 +74,7 @@ export interface Autonomy {
   thought: string;
   reason: string;
   attending: boolean;
+  queue?: { resource: string; since: number };
   station?: { role: string; post: Site };
 }
 
@@ -214,6 +216,12 @@ export function settleAttendance(
 }
 
 type Furniture = { kind: string; tileX: number; tileY: number };
+// All approaches to a fixture compete for one place, including across activities.
+const fixtures = new WeakMap<Site, string>();
+export function fixtureAt(point: Site) {
+  return fixtures.get(point);
+}
+
 export function activitySites(furniture: readonly Furniture[], bed: Site) {
   const near = (pattern: RegExp) =>
     furniture
@@ -224,7 +232,11 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
           [1, 0],
           [-1, 0],
           [0, -1],
-        ].map(([x, y]) => site(bed.spaceId, f.tileX + x!, f.tileY + y!)),
+        ].map(([x, y]) => {
+          const point = site(bed.spaceId, f.tileX + x!, f.tileY + y!);
+          fixtures.set(point, [bed.spaceId, f.tileX, f.tileY].join('/'));
+          return point;
+        }),
       );
   const table = near(/_(dining_table|writing_table|cupboard)$/);
   const seat = near(/_(chair|armchair|bench|stool|loveseat)$/);
@@ -244,6 +256,16 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
 }
 
 type Mode = 'night' | 'duty' | 'pause' | 'home';
+export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint) {
+  // Keep unsatisfied needs urgent, but don't vacate the only paid post for
+  // a purchase which cannot be made. Re-evaluate on each planning pass.
+  return p.urgent.some((n) => {
+    if (n === 'purpose') return false;
+    if (n !== 'satiety' && n !== 'hydration') return true;
+    return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink') ?? true);
+  });
+}
+
 export function chooseTrip(
   p: Resident,
   a: Autonomy,
@@ -281,17 +303,15 @@ export function chooseTrip(
     service: [post],
     visit,
   };
-  const available = (id: Activity) => (a.retry[id] ?? 0) <= p.tick && destinations[id]?.length;
+  const available = (id: Activity) =>
+    (a.retry[id] ?? 0) <= p.tick &&
+    destinations[id]?.length &&
+    ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id) ?? true));
   const mustSleep = mode === 'night' || p.urgent.includes('energy');
   const choices: Activity[] = mustSleep
     ? ['sleep']
     : ['meal', 'drink', 'toilet', 'wash', 'visit', 'rest', 'read', 'shelter', 'retreat', 'care'];
-  // A connected economy keeps a hungry worker off duty until relief succeeds.
-  // Legacy worlds have no inventory adapter and still need a staffed recovery path.
-  const shortage = p.urgent.some(
-    (n) => n !== 'purpose' && ((n !== 'satiety' && n !== 'hydration') || !!hooks.consume),
-  );
-  if (!mustSleep && mode === 'duty' && !shortage) choices.unshift('service');
+  if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks, npc.id)) choices.unshift('service');
   const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
   const urgent = choices.filter((id) => needed(id) && available(id) && (id !== 'care' || hooks.care));
   const offers: Opportunity[] = [];

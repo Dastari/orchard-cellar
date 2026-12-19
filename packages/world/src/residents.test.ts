@@ -126,3 +126,39 @@ it('rechecks saved routes against new obstacles and cannot work through an urgen
   expect(blocked.wanderDirection).toBe('blocked');
   expect(present(first, blocked)).toBe(true);
 });
+
+it('retains Fin’s fishing animation only during attended service', () => {
+  const fin = roster.find((row) => row.role === 'fisherman_fin')!;
+  const npc = { ...actor, ...fin.post, id: fin.id, wanderDirection: 'fish_cast' };
+  const waterFront = { width: 512, height: 512, blocked: new Uint8Array(512 ** 2) };
+  const step = (paused: boolean) =>
+    residentStep(
+      fin,
+      npc,
+      newRoutine(fin.id),
+      fin.start,
+      1,
+      paused,
+      lookup,
+      () => waterFront,
+      () => true,
+    );
+  expect(step(false)).toMatchObject({ ...fin.post, wanderDirection: 'fish_cast' });
+  expect(step(true)).toMatchObject({ ...fin.post, wanderDirection: 'idle' });
+  const ctx = {
+    db: { world_npc: { id: { find: () => npc } }, active_dialogue: { by_npc: { filter: () => [] } } },
+  } as unknown as Parameters<typeof residentAttending>[0];
+  expect(residentAttending(ctx, registry, fin.id, BigInt(fin.start))).toBe(true);
+  expect(residentAttending(ctx, registry, fin.id, BigInt(fin.end))).toBe(false);
+});
+
+it('keeps one writer per runtime identity and ignores retired rentals', () => {
+  const npcs = new Map(registry.npcs);
+  const bob = npcs.get('npc:farmer_bob')!;
+  const fin = npcs.get('npc:fisherman_fin')!;
+  npcs.set(bob.id, { ...bob, runtimeId: String(mara.id) });
+  npcs.set(fin.id, { ...fin, retired: true });
+  const rows = residentRoster({ ...registry, npcs });
+  expect(rows.filter((row) => row.id === mara.id).map((row) => row.role)).toEqual(['innkeeper']);
+  expect(rows.some((row) => row.id === BigInt(fin.runtimeId))).toBe(false);
+});

@@ -1,6 +1,7 @@
 import { applyDelivery } from '@orchard/sim/living/ledger';
 import { AUTHORITY_HZ, type ContentRegistry } from '@orchard/sim';
 import {
+  fishActions,
   openContract,
   transition,
   type Contract,
@@ -166,7 +167,7 @@ export function innOffer(
   };
 }
 
-export function replyToInn(
+export function applyInnReply(
   registry: ContentRegistry,
   state: InnState,
   reply: Reply,
@@ -175,7 +176,6 @@ export function replyToInn(
     eligible: boolean;
     unlock: Design | null;
   },
-  tx: Rewards,
 ) {
   const offer = innOffer(state, ctx.worker, ctx.eligible, ctx.unlock);
   if (
@@ -186,13 +186,7 @@ export function replyToInn(
     (reply.action !== 'return' && ctx.tick >= offer.deadlineTick)
   )
     throw Error('Check the current offer');
-  const action = {
-    accept: 'accept',
-    pickup: 'dispatch',
-    complete: 'receipt',
-    cancel: 'refuse',
-    return: 'return',
-  }[reply.action];
+  const action = fishActions[reply.action];
   const actor = actorId(ctx.worker);
   const result = runInn(registry, state, reply.revision, action, {
     ...ctx,
@@ -216,7 +210,18 @@ export function replyToInn(
       result.pay !== offer.budgetBronze
     )
       throw Error('Missing delivery receipt');
-    reward(tx, ctx.worker, offer);
   }
+  return { ...result, offer };
+}
+
+export function replyToInn(
+  registry: ContentRegistry,
+  state: InnState,
+  reply: Reply,
+  ctx: Parameters<typeof applyInnReply>[3],
+  tx: Rewards,
+) {
+  const result = applyInnReply(registry, state, reply, ctx);
+  if (reply.action === 'complete') reward(tx, ctx.worker, result.offer);
   return result.state;
 }

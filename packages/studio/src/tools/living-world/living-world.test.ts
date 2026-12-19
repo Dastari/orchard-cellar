@@ -1,4 +1,4 @@
-import { reviewTown, verifyTownPackage, type TownPackage } from './publication.js';
+import { readTownRevision, reviewTown, verifyTownPackage, type TownPackage } from './publication.js';
 import { studioToolIcon } from '@orchard/ui/studio';
 import { registerBuiltinStudioCanvasTools } from '../../shell/builtin-canvas-tools.js';
 import { StudioCanvasToolRegistry } from '../../shell/canvas-tool-registry.js';
@@ -180,9 +180,9 @@ it('swaps beds, edits work, links the fish job and stages only the reviewed town
   app.press('stage');
   const pkg = JSON.parse(app.read('package')) as TownPackage;
   expect(pkg.expectedRevision).toBeNull();
-  expect(pkg.town.residents.map((p) => p.room)).toEqual(['west', 'east']);
-  expect(pkg.town.shifts[0]!.payBronze).toBe(41);
-  expect(pkg.town.links).toEqual([{ id: 'offer', job: 'fish', dialogue }]);
+  expect(pkg.towns[0]!.residents.map((p) => p.room)).toEqual(['west', 'east']);
+  expect(pkg.towns[0]!.shifts[0]!.payBronze).toBe(41);
+  expect(pkg.towns[0]!.links).toEqual([{ id: 'offer', job: 'fish', dialogue }]);
   expect(app.read('package')).not.toContain('control');
   app.set('field-id', 'changed');
   expect(app.control('stage')).toBeUndefined();
@@ -247,11 +247,93 @@ it('keeps a newer local draft and refuses to stage a superseded review', () => {
   expect(mount().read('field-budgetBronze')).toBe('630');
 });
 
-it('reports coincident station tiles even with distinct workplace IDs', () => {
+it('rejects coincident station tiles even with distinct workplace IDs', () => {
   const draft = example(registry),
     t = draft.towns[0]!;
   t.sites.push({ ...t.sites.find((s) => s.id === 'kitchen')!, id: 'counter' });
-  t.services.push({ ...t.services[0]!, site: 'counter', id: 'serve', action: 'serve' });
-  t.shifts.push({ ...t.shifts[0]!, resident: t.residents[1]!.runtimeId, service: 'serve' });
-  expect(rehearse(registry, draft, 0).join(' ')).toContain('Congestion');
+  t.services.push({
+    ...t.services[0]!,
+    site: 'counter',
+    id: 'serve',
+    action: 'serve',
+  });
+  t.shifts.push({
+    ...t.shifts[0]!,
+    resident: t.residents[1]!.runtimeId,
+    service: 'serve',
+    id: 'second',
+  });
+  expect(() => rehearse(registry, draft, 0)).toThrow(/reservation/);
+});
+
+it('migrates v1 plans and staged updates without dropping extensions', () => {
+  const town = example(registry).towns[0]!;
+  const old = JSON.parse(JSON.stringify(town));
+  delete old.businesses;
+  old.shifts = [
+    {
+      resident: town.residents[0]!.runtimeId,
+      service: 'supper',
+      start: town.shifts[0]!.start,
+      end: town.shifts[0]!.end,
+      payBronze: 10,
+      labels: ['a'],
+    },
+  ];
+  const legacy = {
+    version: 1,
+    contentHash: registry.contentHash,
+    author: { name: 'A' },
+  };
+  const draft = decode(JSON.stringify({ ...legacy, towns: [old] }));
+  expect(draft.version).toBe(2);
+  expect(draft.towns[0]!.shifts[0]).toMatchObject({
+    business: 'house',
+    role: 'attendant',
+    relief: [],
+    labels: ['a'],
+  });
+  const staged = decode(JSON.stringify({ ...legacy, town: old, expectedRevision: 7 }));
+  expect(JSON.parse(reviewTown(registry, staged, 0, null).raw)).toMatchObject({
+    author: legacy.author,
+    expectedRevision: 7,
+    towns: draft.towns,
+  });
+});
+
+it('loads, previews, edits and stages the second staffed settlement', () => {
+  const disk = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => disk.get(k) ?? null,
+    setItem: (k: string, v: string) => disk.set(k, v),
+  });
+  const app = mount();
+  app.press('staffed');
+  app.press('preview');
+  chooseKit(app.render(), 'lw-town', 'workshop-ward');
+  app.press('businesses');
+  app.set('field-business-budgetBronze', '95');
+  app.press('shifts');
+  app.set('field-role', 'smith');
+  app.press('review');
+  app.press('stage');
+  const draft = decode(app.read('package'));
+  expect(draft.towns).toHaveLength(1);
+  expect(draft.towns[0]!.businesses[0]!.budgetBronze).toBe(95);
+  expect(draft.towns[0]!.shifts[0]!.role).toBe('smith');
+});
+
+it('verifies the exact shared revision without accepting another editor’s save', () => {
+  const draft = example(registry);
+  const target = draft.towns[0]!.id;
+  const { raw } = reviewTown(registry, draft, 0, null);
+  const saved = { ...decode(raw), expectedRevision: 1 };
+  expect(readTownRevision(target, JSON.stringify(saved), raw).revision).toBe(1);
+  expect(() => readTownRevision('unrelated', JSON.stringify(saved))).toThrow(/Unexpected/);
+  expect(() => readTownRevision(target, '')).toThrow(/No shared/);
+  expect(() => readTownRevision(target, JSON.stringify({ ...saved, expectedRevision: 2 }), raw)).toThrow(
+    /changed/,
+  );
+  saved.towns[0]!.shifts[0]!.payBronze++;
+  expect(() => readTownRevision(target, JSON.stringify(saved), raw)).toThrow(/changed/);
 });

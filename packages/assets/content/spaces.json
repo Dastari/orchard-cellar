@@ -229,6 +229,28 @@
         "tileX": 12,
         "tileY": 3
       }
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966904",
+        "portalKind": "hearth_lobby_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 481,
+        "fromTileY": 416,
+        "toSpace": "space:delve_lobby",
+        "toTileX": 12,
+        "toTileY": 18
+      },
+      {
+        "runtimeId": "4294966905",
+        "portalKind": "hearth_lobby_exit",
+        "fromSpace": "space:delve_lobby",
+        "fromTileX": 12,
+        "fromTileY": 19,
+        "toSpace": "space:island",
+        "toTileX": 481,
+        "toTileY": 418
+      }
     ]
   },
   {

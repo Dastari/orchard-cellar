@@ -21,6 +21,8 @@ export interface Economy {
     earned: number;
     spent: number;
     meals: number;
+    drinks?: number;
+    lastConsumption?: number;
   }[];
 }
 type Account = { bronze: number };
@@ -330,6 +332,37 @@ export function haul(s: InnState, tick: number, carrier: NonNullable<EconomyAtte
 }
 
 export type Meal = 'cooked_fish' | 'pantry_lunch';
+function mealQuote(s: InnState, registry: ContentRegistry, item: Meal) {
+  const fish = item === 'cooked_fish';
+  const units = fish ? s.cooked : bin(s.farm.ledger, 'inn:pantry').units;
+  const cost = marketPrice(fish ? 16 : 24, units, fish ? 3 : s.farm.policy.capacity);
+  return { units, cost, food: registry.items.get('item:' + item)?.food };
+}
+
+function teaQuote(s: InnState) {
+  const stock = s.tea ?? 0;
+  return { stock, cost: marketPrice(4, stock, 12) };
+}
+
+// A quote is only a planning hint. Settlement checks the current price and stock again.
+export function canBuyProvision(
+  s: InnState,
+  registry: ContentRegistry,
+  id: string,
+  activity: 'meal' | 'drink',
+) {
+  const h = s.economy?.households.find((h) => h.id === id);
+  if (!h) return false;
+  if (activity === 'drink') {
+    const { stock, cost } = teaQuote(s);
+    return stock > 0 && h.bronze >= cost;
+  }
+  return (['cooked_fish', 'pantry_lunch'] as const).some((item) => {
+    const { units, cost, food } = mealQuote(s, registry, item);
+    return !!food && units > 0 && h.bronze >= cost;
+  });
+}
+
 export function consumeMeal(
   s: InnState,
   registry: ContentRegistry,
@@ -341,9 +374,7 @@ export function consumeMeal(
   const e = s.economy!;
   const h = e.households.find((h) => h.id === id);
   const fish = item === 'cooked_fish';
-  const units = fish ? s.cooked : bin(s.farm.ledger, 'inn:pantry').units;
-  const cost = marketPrice(fish ? 16 : 24, units, fish ? 3 : s.farm.policy.capacity);
-  const food = registry.items.get('item:' + item)?.food;
+  const { units, cost, food } = mealQuote(s, registry, item);
   if (!h || !food || !units || !Number.isSafeInteger(maxBronze) || cost > maxBronze || cost > h.bronze)
     throw Error('Meal unavailable');
   if (fish) {
@@ -363,6 +394,17 @@ export function consumeMeal(
   h.spent += cost;
   h.meals++;
   return { household: id, item, bronze: cost, restoreCenti: food.restoreCenti };
+}
+
+export function consumeTea(s: InnState, id: string) {
+  const h = s.economy?.households.find((h) => h.id === id);
+  const { stock, cost } = teaQuote(s);
+  if (!h || !stock || h.bronze < cost) throw Error('Drink unavailable');
+  transfer(h, s.fish.accounts[0]!, cost);
+  s.tea = stock - 1;
+  h.spent += cost;
+  h.drinks = (h.drinks ?? 0) + 1;
+  return { household: id, item: 'orchard_tea', bronze: cost };
 }
 
 export function kitchenShift(s: InnState, id: string) {

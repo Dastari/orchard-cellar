@@ -67,11 +67,13 @@ export function authoredSpacePortalPrompt(
     || registry.spaces.get(portal.fromSpace) !== from
     || registry.spaces.get(portal.toSpace) !== to) return { authored: true, prompt: null };
 
-  if (from.environment !== 'indoor' && to.environment === 'indoor') {
+  if ((from.environment !== 'indoor' && to.environment === 'indoor')
+    || (from.generator === 'island' && to.generator === 'delve_lobby')) {
     const label = authoredSpaceLabel(to.name);
     return { authored: true, prompt: label === null ? null : `ENTER ${label.toUpperCase()}` };
   }
-  if (from.environment === 'indoor' && to.environment !== 'indoor') {
+  if ((from.environment === 'indoor' && to.environment !== 'indoor')
+    || (from.generator === 'delve_lobby' && to.generator === 'island')) {
     const label = authoredSpaceLabel(from.name);
     return { authored: true, prompt: label === null ? null : `LEAVE ${label.toUpperCase()}` };
   }
