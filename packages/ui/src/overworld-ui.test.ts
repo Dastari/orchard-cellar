@@ -2834,3 +2834,43 @@ describe('integrated Cinder danger status', () => {
     expect(ui.tooltipText() ?? '').not.toContain('ENEM');
   });
 });
+
+it('reuses authored frame geometry across HUD updates and refreshes it when layout inputs change', () => {
+  const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, callbacks());
+  const view = ui as unknown as { layout: OverworldUiLayout };
+  const base = {
+    width: 640, height: 360, connected: true, playerCount: 3, selectedSlot: 0,
+    inventory: [], hasBackpack: true, contentRegistry: bootstrapContentRegistry(),
+    audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
+    dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+    raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
+  };
+  ui.update(base);
+  const original = view.layout;
+  const status = { textContent: '' };
+  Object.defineProperty(ui, 'watchStatusOutput', { value: status });
+  const skillPointNotice = { track: 'magic' as const, points: 1 };
+  ui.update({ ...base, skillPointNotice });
+  expect(status.textContent).toContain('Press K');
+  expect(original.contentFrames.size).toBeGreaterThan(0);
+  ui.update({ ...base, playerCount: 4, selectedSlot: 2, timeFraction: 0.2 });
+  expect(view.layout).toBe(original);
+
+  for (const change of [{ width: 480 }, { height: 270 }, { canAdministerWorld: true },
+    { touchControls: true }, { delveActive: true }, { pwaUpdateStatus: 'current' as const }, { contentRegistry: { ...base.contentRegistry } }]) {
+    ui.update(base);
+    const previous = view.layout;
+    ui.update({ ...base, ...change });
+    expect(view.layout).not.toBe(previous);
+  }
+
+  ui.update({ ...base, touchControls: true, skillPointNotice });
+  expect(status.textContent).toBe('1 new magic skill point. Tap the notice to open Skills.');
+  const shipHold = { id: 1n, boatId: 2n, capacity: 8, cells: [] };
+  ui.update({ ...base, shipHold });
+  const aboard = view.layout;
+  ui.update({ ...base, shipHold: { ...shipHold } });
+  expect(view.layout).toBe(aboard);
+  ui.update({ ...base, shipHold: { ...shipHold, capacity: 16 } });
+  expect(view.layout).not.toBe(aboard);
+});

@@ -235,7 +235,7 @@ it('names skills only in open space clear of adjacent nodes, links and other lab
   expect(skillCaptionRects(bounds, [slot(18), slot(60)], [], [50, 55])[0]).toBeNull();
 });
 
-it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390]])(
+it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [915, 430], [932, 430]])(
   'browses, scrolls, inspects and learns Magic with touch alone at %ix%i', (width, height) => {
     const f = fixture(width, height, { ...model(), tracks: [{ ...model().tracks[0]!, track: 'magic' }] });
     const root = f.ui.root;
@@ -292,6 +292,7 @@ it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390]])(
     expect(f.purchase).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
     gesture('skills.view');
     expect(f.node('skill:magic_wisp_mastery').props['selected']).toBe(true);
+    expect(f.node('game.skills.close').clip).toMatchObject({ width: 36, height: 32 });
     gesture('game.skills.close');
     expect(f.close).toHaveBeenCalledOnce();
   });

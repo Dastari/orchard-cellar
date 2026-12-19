@@ -11,7 +11,7 @@ import { uiButton, type UiButtonOptions } from './button.js';
 import { uiText } from './text.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiSlot } from './inventory.js';
-import { uiGlyphButton, uiWindow, uiWindowDivider } from './window.js';
+import { uiGlyphButton, uiWindow, uiWindowClose, uiWindowDivider } from './window.js';
 import { UI_GAME_BOOK_CHAPTERS, uiLiveBookBar, type UiGameBookChapter } from './character-book.js';
 import { uiSkillGraph, type UiSkillGraphElement } from './skill-graph.js';
 
@@ -248,7 +248,8 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   ]);
   const tree = uiFlex({ gap: 4, grow: 1, basis: uiFixed(0) }, [graphHost, toolbar]);
   const panes = uiFlex({ gap: 8, direction: 'row', grow: 1, basis: uiFixed(0) }, [tree, list, detailScroll]);
-  const frame = uiWindow({ id: 'game.skills', title: 'Skills', onClose: options.onClose,
+  const close = options.onClose && uiWindowClose({ id: 'game.skills.close', label: 'Close Skills', onPress: options.onClose });
+  const frame = uiWindow({ id: 'game.skills', title: 'Skills', closeControl: close,
     layout: { width: 'grow', height: 'grow', gap: 4 }, children: [navigation, panes] });
   frame.setStyle({ width: 'grow', height: 'grow' });
   let lastSize = '';
@@ -263,7 +264,9 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       const short = height < 280;
       // Touch-sized action rows on phones. A 320x180 logical viewport is
       // already scaled up by the host, so preserve space for its graph.
-      const phone = !short && (portrait || height < 416);
+      const phone = !short && (portrait || height < 480);
+      // Extend the plaque's hit area into the top board, above the tabs.
+      close?.setStyle({ width: uiFixed(phone ? 36 : 24), height: uiFixed(phone ? 32 : 24) });
       const buttonHeight = uiFixed(phone ? 36 : 24);
       for (const control of [learn, reset, priority, viewButton, navigation, ...tabs.values()]) {
         control.setStyle({ height: buttonHeight });

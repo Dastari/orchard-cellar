@@ -1752,6 +1752,7 @@ export class OverworldUi {
     timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
   };
   private layout = overworldUiLayout(480, 270);
+  private layoutInputs?: OverworldUiLayoutOptions & { width: number; height: number };
   private pointer: UiPoint = { x: -100, y: -100 };
   /** The hovered HUD slot as a selected-slot value: a hotbar index or `MAIN_HAND_SELECTED_SLOT`. */
   private hoveredSlot: number | null = null;
@@ -2441,10 +2442,12 @@ export class OverworldUi {
       const watchStatus = hasEquippedWatch(model.inventory, model.contentRegistry)
         ? watchStatusLabel(model.timeLabel, model.dateLabel, model.moonPhase)
         : '';
+      const skillAction = model.touchControls ? 'Tap the notice to open Skills.' : 'Press K to open that skill tree.';
       const skillStatus = model.skillPointNotice === null || model.skillPointNotice === undefined
         ? ''
-        : `${model.skillPointNotice.points} new ${model.skillPointNotice.track} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. Press K to open that skill tree.`;
-      this.watchStatusOutput.textContent = [watchStatus, skillStatus].filter(Boolean).join(' ');
+        : `${model.skillPointNotice.points} new ${model.skillPointNotice.track} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. ${skillAction}`;
+      const status = [watchStatus, skillStatus].filter(Boolean).join(' ');
+      if (this.watchStatusOutput.textContent !== status) this.watchStatusOutput.textContent = status;
     }
     this.syncPwaUpdatePrompt(previousUpdateStatus);
     this.questLog?.update(model.quests ?? []);
@@ -2455,14 +2458,22 @@ export class OverworldUi {
     }
     const pack = model.shipHold && model.contentRegistry
       ? contentFrameDefinitionForSurface(model.contentRegistry.frames, 'inventory') : null;
-    this.layout = overworldUiLayout(model.width, model.height, {
-      ...(pack && model.shipHold ? { shipFrame: this.aboardFrame(pack, model.shipHold) } : {}),
-      touchControls: model.touchControls === true,
-      canAdministerWorld: model.canAdministerWorld,
-      pwaUpdateVisible: model.pwaUpdateStatus !== undefined && model.pwaUpdateStatus !== 'unsupported',
-      delveActive: model.delveActive === true,
-      ...(model.contentRegistry === undefined ? {} : { contentRegistry: model.contentRegistry }),
-    });
+    // Building every authored frame is expensive. Registry snapshots and the
+    // ship frame are stable until content or cargo geometry changes.
+    const { width, height, contentRegistry, canAdministerWorld } = model;
+    const shipFrame = pack && model.shipHold ? this.aboardFrame(pack, model.shipHold) : undefined;
+    const touchControls = model.touchControls === true, delveActive = model.delveActive === true;
+    const pwaUpdateVisible = model.pwaUpdateStatus !== undefined && model.pwaUpdateStatus !== 'unsupported';
+    const previous = this.layoutInputs;
+    if (!previous || previous.width !== width || previous.height !== height
+      || previous.contentRegistry !== contentRegistry || previous.shipFrame !== shipFrame
+      || previous.touchControls !== touchControls || previous.canAdministerWorld !== canAdministerWorld
+      || previous.pwaUpdateVisible !== pwaUpdateVisible || previous.delveActive !== delveActive) {
+      const inputs = { width, height, canAdministerWorld, touchControls, delveActive, pwaUpdateVisible,
+        ...(shipFrame && { shipFrame }), ...(contentRegistry && { contentRegistry }) };
+      this.layout = overworldUiLayout(width, height, inputs);
+      this.layoutInputs = inputs;
+    }
     this.root.setBounds({ x: 0, y: 0, width: model.width, height: model.height });
     this.syncZoneChrome();
     this.syncMinimapChrome();

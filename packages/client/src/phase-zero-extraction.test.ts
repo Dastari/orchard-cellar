@@ -293,7 +293,9 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // trade host tests cover these changes. The other three seams are unchanged.
 // The mobile follow-up passes the touch flag to HelpBook.setBounds in overworld-ui.ts.
 // Help tests exercise topic scrolling and rotation. The other four sources are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '0ca583044228a529775d12206a826f91659e3cbdcb1262f6b719e4c775e0e3ac';
+// Reuse stable HUD frame geometry and announce the touch action in overworld-ui.ts.
+// Layout invalidation and input-specific announcements are covered by overworld-ui.test.ts.
+const STRUCTURAL_SEAM_DIGEST = '107c119f426605fbec81f233de73db7c3c754647a39237ca61439d527e23c214';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 
