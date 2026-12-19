@@ -6,6 +6,8 @@
  * Use an empty output path that does not exist yet. FRAMES defaults to 120 per case.
  * The candidate overlays modified package modules only. Both revisions must use
  * the same entry points, dependencies, fixture scripts and atlas. This exercises
+ * GAMEPLAY=1 uses the client painter and its default south receiver for map objects.
+ * The default fixture uses flat receivers for ground stamps. Both measure
  * Canvas rendering only, without the client HUD, network or streaming.
  * Each JSON records rAF intervals, synchronous frame costs (ms) and [items, lights].
  * Separate .cpuprofile files can be opened in Chrome DevTools. PNGs are captured
@@ -22,6 +24,7 @@ import { URL } from 'node:url';
 import { build } from 'vite';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const [base, candidate, dir] = process.argv.slice(2);
+const gameplay = process.env.GAMEPLAY === '1';
 const count = Number(process.env.FRAMES || 120);
 assert(dir && Number.isInteger(count) && count >= 10);
 mkdirSync(dir);
@@ -39,6 +42,7 @@ const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifec
       }));
   })
   .sort((a, b) => b.find.length - a.find.length);
+alias.unshift({ find: /^@orchard\/engine\/(.+)$/, replacement: resolve('packages/engine/src/$1.ts') });
 async function bundle(ref) {
   const changed = new Set(git('diff', '--name-only', base, ref, '--', 'packages').split('\n'));
   const loaded = new Set();
@@ -72,7 +76,7 @@ async function bundle(ref) {
   });
   for (const path of changed) {
     if (
-      /^packages\/(engine|sim)\/src\/(map-object-records|map-object-presentation|lighting|world-lighting-renderer|receiver-lighting|receiver-raw-field)\.ts$/.test(
+      /^packages\/(engine|sim)\/src\/(map-object-records|map-object-presentation|lighting|world-lighting-renderer|receiver-lighting|receiver-raw-field|receiver-frame-source)\.ts$/.test(
         path,
       )
     )
@@ -129,7 +133,7 @@ for (const ref of revisions) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Profiler.enable');
     for (const town of [false, true]) {
-      const scene = await page.evaluate((t) => window.setup(t), town);
+      const scene = await page.evaluate(([t, game]) => window.setup(t, game), [town, gameplay]);
       console.log(scene);
       for (const moving of [false, true]) {
         const key = scene.scene + '-' + (moving ? 'moving' : 'rest');
@@ -145,6 +149,7 @@ for (const ref of revisions) {
             ref,
             chrome: browser.version(),
             gpu,
+            gameplay,
             scene,
             moving,
             ...data,
