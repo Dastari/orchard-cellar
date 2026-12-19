@@ -26,7 +26,7 @@ export const SKILL_LINK_INKS = Object.freeze({ owned: '#3e8948', open: '#b86f50'
 // Keep names clear of the actual connector segments. Using an entire
 // diagonal's bounds would obscure the labels at a fork in the tree.
 type SkillLink = { top: UiPoint; bottom: UiPoint };
-export function skillCaptionRects(bounds: UiRect, slots: readonly UiRect[], links: readonly SkillLink[], widths: readonly number[]) {
+export function skillCaptionRects(bounds: UiRect, slots: readonly UiRect[], links: readonly SkillLink[], widths: readonly number[], sideLabels = false, heights?: readonly number[]) {
  const occupied = [...slots];
  // In tall trees, a name between two columns can look like it belongs
  // to either icon. Prefer a centred caption when the tiers leave room.
@@ -34,13 +34,15 @@ export function skillCaptionRects(bounds: UiRect, slots: readonly UiRect[], link
  const tierSpace = tiers.some((y, i) => i > 0 && y - tiers[i - 1]! >= 58);
  return slots.map((slot, index) => {
   const width = widths[index]!;
-  const middle = Math.round(slot.y + (slot.height - 8) / 2);
-  const positions = [
+  const height = heights?.[index] ?? 8;
+  const middle = Math.round(slot.y + (slot.height - height) / 2);
+  // Move above a diagonal leaving the slot if the central caption would cross it.
+  const positions = sideLabels ? [middle, middle - 6].map(y => ({ x: slot.x + slot.width + 4, y })) : [
    { x: slot.x + slot.width + 6, y: middle },
    { x: slot.x - width - 6, y: middle },
   ];
   const center = slot.x + slot.width / 2;
-  if (center < bounds.x + bounds.width / 2) positions.reverse();
+  if (!sideLabels && center < bounds.x + bounds.width / 2) positions.reverse();
   const fromSlot = (point: UiPoint) => point.x === center && point.y === slot.y + 15;
   const branches = links.filter(link => fromSlot(link.top) && link.bottom.y > link.top.y);
   if (tiers.length > 1 && branches.length <= 1) {
@@ -54,21 +56,21 @@ export function skillCaptionRects(bounds: UiRect, slots: readonly UiRect[], link
   }
   for (const { x, y } of positions) {
    if (x < bounds.x + 4 || x + width > bounds.x + bounds.width - 4 ||
-       y < bounds.y + 4 || y + 8 > bounds.y + bounds.height - 4) continue;
+       y < bounds.y + 4 || y + height > bounds.y + bounds.height - 4) continue;
    if (occupied.some(r => x < r.x + r.width + 4 && x + width + 4 > r.x &&
-       y < r.y + r.height + 4 && y + 12 > r.y)) continue;
+       y < r.y + r.height + 4 && y + height + 4 > r.y)) continue;
    if (links.some(({ top, bottom }) => {
     // A short break in this slot's own stem lets the name sit directly
     // below its icon. Never mask an unrelated connector or a fork.
     if (y > slot.y + slot.height && fromSlot(top)) return false;
-    if (bottom.y < y - 4 || top.y > y + 12) return false;
+    if (bottom.y < y - 4 || top.y > y + height + 4) return false;
     const span = bottom.y - top.y;
     const at = (h: number) => top.x + (bottom.x - top.x) * (h - top.y) / span;
     const a = span ? at(Math.max(top.y, y - 4)) : top.x;
-    const b = span ? at(Math.min(bottom.y, y + 12)) : bottom.x;
+    const b = span ? at(Math.min(bottom.y, y + height + 4)) : bottom.x;
     return Math.min(a, b) <= x + width + 4 && Math.max(a, b) >= x - 4;
    })) continue;
-   const caption = { x, y, width, height: 8 };
+   const caption = { x, y, width, height };
    occupied.push(caption);
    return caption;
   }
@@ -91,6 +93,19 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
   }
  }
  const root = nodes.find(node => node.root);
+ const columns = [...new Set(nodes.map(node => node.position[0]))].sort((a,b) => a-b);
+ // A compact branch needs a slot, two four-pixel gutters and its longest name.
+ const names = nodes.map(node => [node.name]);
+ const shortNames = nodes.map(node => {
+  const words = node.name.split(' ');
+  return !node.root && words.length === 2 ? words : [node.name];
+ });
+ const columnsFor = (labels: string[][]) => columns.map(x => 36 + Math.max(0,
+  ...nodes.flatMap((node, i) => node.root || node.position[0] !== x ? [] : labels[i]!.map(word => measurePixelText(word)))));
+ const singleLine = columnsFor(names), wrapped = columnsFor(shortNames);
+ const requiredWidth = (sizes: number[]) => sizes.reduce((a, b) => a + b, 4);
+ let lines = names;
+ let sideLabels = false;
  let hoveredId: string | undefined, focusedId: string | undefined;
  const cells=new Map<string,UiElement>();
  let captionKey = '';
@@ -101,8 +116,14 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
    const spanX = Math.max(1, bounds.maxX - bounds.minX), spanY = Math.max(1, bounds.maxY - bounds.minY);
    const fitZoom = Math.max(minimumZoom, Math.min(1.2, (width - 48) / spanX, (height - 48) / spanY));
    if (fit) zoom = fitZoom;
-   // On short screens, use spare width for the branch names. Keep the
-   // spacing ratio stable as the player drags or zooms the tree.
+   // When the tiers are too close for captions underneath, reserve a
+   // text column beside each stack of icons. Keep authored column order.
+   const wrap = width < requiredWidth(singleLine);
+   const columnWidths = wrap ? wrapped : singleLine;
+   const spare = (width - requiredWidth(columnWidths)) / columns.length;
+   sideLabels = height < 230 && columns.length > 1 && spare >= 0 &&
+    columnWidths.every(size => (size + spare) * minimumZoom / fitZoom >= 32);
+   lines = sideLabels && wrap ? shortNames : names;
    const spread = Math.max(1, Math.min(2, (width - 48) / (spanX * fitZoom)));
    zoom = Math.max(zoom, minimumZoom);
    const key = `${width}:${height}:${zoom}:${pan.x}:${pan.y}`;
@@ -115,8 +136,15 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
    };
    const cx = origin((bounds.minX + bounds.maxX) / 2, root?.position[0] ?? nodes[0]?.position[0] ?? 0, width, zoom * spread);
    const cy = origin((bounds.minY + bounds.maxY) / 2, root?.position[1] ?? nodes[0]?.position[1] ?? 0, height, zoom);
+   let left = 4;
+   const offsets = new Map<number, number>();
+   if (sideLabels) columns.forEach((column, i) => {
+    offsets.set(column, left + 14 + spare / 2 - width / 2);
+    left += columnWidths[i]! + spare;
+   });
    for (const node of nodes) {
-    const x = width / 2 + pan.x + (node.position[0] - cx) * zoom * spread - 14;
+    const dx = sideLabels ? offsets.get(node.position[0])! * zoom / fitZoom : (node.position[0] - cx) * zoom * spread;
+    const x = width / 2 + pan.x + dx - 14;
     const y = height / 2 + pan.y + (node.position[1] - cy) * zoom - 15;
     cells.get(node.id)?.setStyle({ inset: { left: uiOffset(x), top: uiOffset(y) } });
    }
@@ -169,7 +197,8 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
    if (!art) return;
    if (links) {
     captions = skillCaptionRects(r, nodes.map(node => cells.get(node.id)!.rect), links,
-      nodes.map(node => measurePixelText(node.name, 1, art.pixel.font)));
+      lines.map(words => Math.max(...words.map(word => measurePixelText(word, 1, art.pixel.font)))),
+      sideLabels, lines.map(words => words.length * 10 - 2));
     captionKey = key;
    }
    captions.forEach((caption, index) => {
@@ -178,9 +207,9 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
     const color = selected === node.id ? '#792d23' : skillNodeIsImplemented(node) ? '#3f2832' : '#835748';
     if (caption.y > cells.get(node.id)!.rect.y + 30) {
      context.fillStyle = '#ffe1b5';
-     context.fillRect(caption.x - 2, caption.y - 2, caption.width + 4, 12);
+     context.fillRect(caption.x - 2, caption.y - 2, caption.width + 4, caption.height + 4);
     }
-    drawPixelText(context, art.pixel, node.name, caption.x, caption.y, { color });
+    lines[index]!.forEach((line, i) => drawPixelText(context, art.pixel, line, caption.x, caption.y + 10 * i, { color }));
    });
   },
   paintOverlay(element, { context, art }) {
