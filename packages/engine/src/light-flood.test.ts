@@ -31,6 +31,35 @@ function fixture(width = 9, height = 7): {
 }
 
 describe('Systems/Lighting & Seasons: quantized light flood', () => {
+  it('matches the continuous south-face gate across the source and both saturation edges', () => {
+    const width = 23;
+    const height = 11;
+    for (const blocker of [0, LIGHT_HARD_BLOCKER, LIGHT_SOFT_ATTENUATOR]) {
+      const { pixels, mask, flood } = fixture(width, height);
+      const faces = new Uint8Array(width * height);
+      const rgb = new Uint8ClampedArray(pixels.length);
+      const light = {
+        centerX: 11, centerY: 3.5, receiverDirectionCenterY: 4.875,
+        radius: 16, color: { r: 255, g: 255, b: 255 },
+      };
+      mask[4 * width + 14] = blocker;
+      flood.apply(pixels, null, width, height, light, mask, null, null, null, null, 0, null, faces, rgb);
+      const expected = new Uint8Array(faces.length);
+      const expectedRgb = new Uint8ClampedArray(rgb.length);
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const dy = light.receiverDirectionCenterY - y;
+        const distance = Math.hypot(light.centerX - x, dy);
+        const gate = distance < 0.25 ? 1 : Math.max(0, Math.min(1, (dy / distance + 0.35) / 0.7));
+        const index = y * width + x;
+        const value = Math.round(redAt(pixels, width, x, y) * gate);
+        expected[index] = value;
+        expectedRgb.fill(value, index * 4, index * 4 + 3);
+      }
+      expect(faces).toEqual(expected);
+      expect(rgb).toEqual(expectedRgb);
+    }
+  });
+
   it('emits an effectively continuous eight-bit falloff', () => {
     const width = 25;
     const setup = fixture(width, 1);
