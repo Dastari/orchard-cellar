@@ -30,3 +30,19 @@ it('offers opt-in legacy draft preservation and an independently gated preview t
  gateway.editor.handleCompositionStart({data:''});gateway.submit();expect(onAction).toHaveBeenCalledTimes(1);
  root.dispose();
 });
+
+it.each([[320,568],[390,844],[568,320],[844,390]])('supports touch near the edge of each account link at %ix%i',(width,height)=>{
+ const root=new UiRoot({scale:1}), onAction=vi.fn();
+ root.resize(width,height);
+ const model:UiGatewayModel={localPreview:false,signedIn:false,profiles:[],selected:0,message:'',busy:false};
+ root.mount(uiGateway({model,onAction,onSelectProfile:vi.fn()}));root.arrange();
+ for(const action of ['register','recover']){
+  const link=root.entries().find(e=>e.element.id==='gateway.'+action)!.element;
+  expect(link.clip).toEqual(link.rect);
+  expect(link.rect.height).toBeGreaterThanOrEqual(32);
+  const point={x:link.rect.x+5,y:link.rect.y+link.rect.height-3};
+  for(const type of ['down','up'] as const)root.pointer({type,point,pointerId:1,button:0,pointerType:'touch'});
+ }
+ expect(onAction.mock.calls.map(call=>call[0])).toEqual(['register','recover']);
+ root.dispose();
+});

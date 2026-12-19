@@ -368,3 +368,35 @@ it.each([[240, 400], [400, 180]])('reaches replies and close by touch alone at %
     reach('game.dialogue.close');
     expect(callbacks.closeDialogue).toHaveBeenCalledOnce();
 });
+
+it.each([[320,568],[390,844],[568,320],[844,390]])('keeps phone quantity targets separate and preserves the cart on rotation at %ix%i', (width, height) => {
+    const { ui, model, callbacks } = fixture({ width, height, touchControls: true });
+    const step = (direction: 'plus' | 'minus') => {
+        const control = node(ui, 'merchant.' + direction + ':axe');
+        ui.root.focus.set(control, 'keyboard');
+        ui.root.arrange();
+        expect(control.clip).toEqual(control.rect);
+        expect(Math.min(control.rect.width, control.rect.height)).toBeGreaterThanOrEqual(32);
+        const point = { x: control.rect.x + 3, y: control.rect.y + 4 };
+        for (const type of ['down', 'up'] as const) ui.root.pointer({ type, pointerType: 'touch', point, pointerId: 1, button: 0 });
+    };
+    step('plus');
+    expect(ui.shopState.lines).toHaveLength(1);
+    ui.update({ ...model, width: height, height: width });
+    step('minus');
+    expect(ui.shopState.lines).toEqual([]);
+    expect(callbacks.buy).not.toHaveBeenCalled();
+});
+
+it.each([[320,568],[390,844],[568,320],[844,390]])('can add and adjust a sale by touch at %ix%i', (width, height) => {
+    const { ui, callbacks } = fixture({ width, height, touchControls: true, inventory: [
+        { container: 'backpack', index: 0, itemKind: 'wood', quantity: 4 },
+    ] });
+    for (const id of ['merchant.sell', 'merchant.backpack.slot.0', 'merchant.minus:wood', 'merchant.plus:wood', 'merchant.commit']) {
+        const control = node(ui, id);
+        expect(control.clip, id).toEqual(control.rect);
+        const point = { x: control.rect.x + control.rect.width / 2, y: control.rect.y + control.rect.height / 2 };
+        for (const type of ['down', 'up'] as const) ui.root.pointer({ type, pointerType: 'touch', point, pointerId: 1, button: 0 });
+    }
+    expect(callbacks.sell).toHaveBeenCalledTimes(1);
+});

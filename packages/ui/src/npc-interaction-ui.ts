@@ -280,7 +280,7 @@ export class NpcInteractionUi {
     private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
         // Selling picks from the shared player inventory pane; the ledger lists what is picked (BUG-067).
         ...(selling ? { sell: this.sellInventory() } : {}),
-        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0 })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice }; }
+        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0 })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice }; }
     private panelModel(): UiMerchantPanelModel | null {
         if (this.sealsOpen) {
             const flow = this.sealFlow, review = flow.review;

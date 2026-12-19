@@ -19,10 +19,11 @@ import { uiGlyph, uiGlyphButton } from '../components/window.js';
 import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from '../components/station.js';
 import { uiHintPanel } from '../components/tooltip.js';
 import { uiItemTooltip } from '../components/item-tooltip.js';
-import { uiChoiceButton, uiDialogueBody, uiFolderTabs, uiMenuTab, uiMuteButton, uiSettingRow, uiShopRow } from '../components/social.js';
+import { uiChoiceButton, uiDialogueBody, uiMenuTab, uiMuteButton, uiSettingRow } from '../components/social.js';
 import { uiTouchAction, uiTouchPad } from '../components/touch-game.js';
 import { uiGameLogo, uiHeroButton, uiLoadingBar, uiTextLink, uiTitleBackdrop } from '../components/gateway-game.js';
 import { uiChatPanel, uiNameplate, uiNotice, uiToastCard, uiWorldHover } from '../components/feedback-game.js';
+import { uiMerchant } from '../components/merchant.js';
 import { uiCurrency } from '../components/currency.js';
 import { uiSwitch } from '../components/forms.js';
 import { selectAtlasFrame } from '../../sprite.js';
@@ -248,29 +249,20 @@ function dialogueWindow(mocks: UiLabMocks): UiElement {
     body: 'Well met, traveller. Tools wear out, supplies wander off, and I make sure neither keeps you down for long.',
     choices: [{ id: 'shop', label: 'Let me see what you have to offer.' }, { id: 'trade', label: 'What do you trade?' }, { id: 'island', label: 'What have you seen on the island?' }, { id: 'bye', label: 'Goodbye.' }] })] });
 }
-function merchantWindow(ui: UiFactory, mocks: UiLabMocks, tab: 'buy' | 'sell', query = ''): UiElement {
-  const asset = (kind: string) => mocks.assets?.get(itemDefinition(kind)?.iconKey ?? '');
+function merchantWindow(mocks: UiLabMocks, tab: 'buy' | 'sell', query = '', touch = false): UiElement {
   const stock = tab === 'buy'
     ? [['axe', 'Stone Axe', 120, 1, 0], ['pickaxe', 'Stone Pickaxe', 140, 0, 1], ['torch', 'Torch', 8, 4, 3], ['lantern', 'Lantern', 60, 0, 0], ['bottles', 'Empty Bottle', 12, 0, 2], ['workbench', 'Workbench Kit', 300, 0, 0],
        ['chest', 'Chest', 180, 0, 1], ['barrel', 'Preserving Barrel', 220, 0, 0], ['apple', 'Apple Sapling', 45, 0, 0], ['grape', 'Grape Cutting', 50, 0, 0], ['iron_bar', 'Iron Bar', 40, 0, 2], ['wood', 'Wood', 3, 0, 13]] as const
     : [['apple', 'Apple', 5, 3, 7], ['wood', 'Wood', 2, 0, 13], ['stone', 'Stone', 1, 0, 9], ['grape', 'Grape', 6, 0, 6], ['iron_ore', 'Iron Ore', 9, 0, 12]] as const;
   const rows = stock.filter(([, name]) => name.toLowerCase().includes(query.toLowerCase()));
-  const list = ui.scrollArea({ scrollStyle: 'wood', height: uiFixed(7 * 22), padding: { right: 24 }, overflow: 'scroll-y', width: 'grow' } as never,
-    rows.length ? rows.map(([kind, name, price, quantity, owned]) => uiShopRow({ itemKind: kind, name, unitPrice: price, quantity, max: 20, owned, asset: asset(kind), onQuantity: () => {} }))
-      : [ui.text(`Nothing matches "${query}".`, { align: 'center', layout: { width: 'grow' } })]);
-  const panel = ui.frame({ style: 'parchment_plain', padding: 4, layout: { direction: 'column', gap: 0, width: uiFixed(300), padding: { top: 8, left: 4, right: 4, bottom: 4 } }, children: [list] });
-  const search = ui.input({ id: 'merchant.search', label: 'Search wares', placeholder: 'Search', value: query, clearable: true, size: 'sm', leading: uiGlyph('glyph.search'), layout: { width: uiFixed(116) } });
-  // The panel art keeps a 5px transparent margin: tab feet land on its top border (y 21) and the first
-  // tab starts just inside its left edge, so the tabs open into the panel like folder tabs.
-  const header = ui.flex({ direction: 'row', align: 'end', gap: 4, width: uiFixed(300), height: uiFixed(21), position: 'absolute', inset: { left: 8, top: 0 } }, [
-    uiFolderTabs({ id: 'merchant.tabs', tabs: [{ id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' }], active: tab, onSelect: () => {} }), ui.flex({ grow: 1 }, []),
-    ui.flex({ padding: { bottom: 6, right: 16 } }, [search])]);
-  const total = ui.flex({ direction: 'row', align: 'center', gap: 6, width: uiFixed(300) }, [ui.text('TOTAL', { role: 'label' }), uiCurrency({ bronze: tab === 'buy' ? 152 : 15 }), ui.flex({ grow: 1 }, []),
-    ui.text('PURSE', { role: 'label' }), uiCurrency({ bronze: 34_673 })]);
-  return uiWindow({ id: 'design.merchant', title: "MARLOW'S WARES", onClose: () => {}, layout: { direction: 'column', gap: 4 }, children: [
-    ui.stack({}, [ui.flex({ direction: 'column', padding: { top: 16 } }, [panel]), header]), total,
-    ui.flex({ direction: 'row', gap: 4, justify: 'end', width: uiFixed(300) }, [ui.button({ label: 'Back', tone: 'primary', onPress: () => {} }), ui.button({ label: tab === 'buy' ? 'Buy 5 items' : 'Sell 3 items', tone: 'success', onPress: () => {} })]),
-  ] });
+  return uiMerchant({
+    model: { speaker: 'Marlow', tab, filter: query, touch, pending: false, canCommit: true,
+      balanceBronze: 34_673n, totalBronze: tab === 'buy' ? 152n : 15n,
+      rows: rows.map(([itemKind, name, unitPrice, quantity, ownedQuantity]) =>
+        ({ itemKind, name, unitPrice, quantity, ownedQuantity, maximumQuantity: 20 })) },
+    artwork: uiLabInventory(mocks).artwork,
+    onTab: () => {}, onFilter: () => {}, onQuantity: () => {}, onCommit: () => {}, onBack: () => {}, onClose: () => {},
+  });
 }
 function tradeWindow(ui: UiFactory, mocks: UiLabMocks): UiElement {
   const { artwork } = uiLabInventory(mocks);
@@ -445,7 +437,7 @@ function titleScreen(ui: UiFactory, mocks: UiLabMocks, state: TitleState, viewpo
   const logo = uiGameLogo({ cask: mocks.assets?.get('prop_cf_barrel'), compact });
   const portrait = () => { const view = uiViewport({ label: 'Mara', render: (context, bounds) => paintUiCharacterPortrait(context, APPEARANCE, 'down', bounds, name => mocks.assets?.get(name)) }); view.setStyle({ width: uiFixed(64), height: uiFixed(80), shrink: 0 });
     return ui.stack({ width: uiFixed(64), height: uiFixed(80) }, [view, ui.flex({ direction: 'row', justify: 'center', position: 'absolute', inset: { left: 0, right: 0, top: 16 } }, [uiNameplate({ name: 'Mara', kind: 'self' })])]); };
-  const links = (...items: readonly string[]) => ui.flex({ direction: 'row', gap: 12, justify: 'center' }, items.map(label => uiTextLink({ label, onPress: () => {} })));
+  const links = (...items: readonly string[]) => ui.flex({ direction: 'row', gap: 12, justify: 'center' }, items.map(label => uiTextLink({ label, height: 32, onPress: () => {} })));
   const says = (text: string) => ui.text(text, { wrap: true, align: 'center', layout: { width: uiFixed(width - 56) } });
   const screens: Record<TitleState, { readonly title: string; readonly body: readonly UiElement[] }> = {
     'signed-out': { title: 'WELCOME', body: [says('Tend the orchard, fill the cellar, share the island.'), uiHeroButton({ label: 'Sign in', onPress: () => {} }), links('Create account', 'Recover account')] },
@@ -478,9 +470,9 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'book-skills', viewports: ['desktop', 'phone', 'phone-landscape'], build: skillWindow },
   ...['character', 'quests', 'statistics'].map((chapter): DesignSheet => ({ id: `book-${chapter}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => characterBook(ui, mocks, chapter, viewport) })),
   { id: 'dialogue', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, dialogueWindow(mocks)) },
-  { id: 'merchant-buy', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, merchantWindow(ui, mocks, 'buy')) },
-  { id: 'merchant-sell', viewports: ['desktop'], build: (ui, mocks) => centred(ui, merchantWindow(ui, mocks, 'sell')) },
-  { id: 'merchant-search', viewports: ['desktop'], build: (ui, mocks) => centred(ui, merchantWindow(ui, mocks, 'buy', 'to')) },
+  { id: 'merchant-buy', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => centred(ui, merchantWindow(mocks, 'buy', '', viewport === 'phone')) },
+  { id: 'merchant-sell', viewports: ['desktop'], build: (ui, mocks) => centred(ui, merchantWindow(mocks, 'sell')) },
+  { id: 'merchant-search', viewports: ['desktop'], build: (ui, mocks) => centred(ui, merchantWindow(mocks, 'buy', 'to')) },
   { id: 'trade', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, tradeWindow(ui, mocks)) },
   { id: 'chest', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, chestWindow(ui, mocks)) },
   { id: 'game-menu', viewports: ['desktop'], build: ui => centred(ui, gameMenu()) },
