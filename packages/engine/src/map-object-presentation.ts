@@ -39,7 +39,6 @@ import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlu
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
 import { mapShadowContacts } from './map-shadow-contacts.js';
-import { restoreSpriteTransform, saveSpriteTransform } from './painter-context.js';
 import type { WorldDepthItem } from './renderer.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -235,7 +234,9 @@ export function enqueueMapObjects(
         if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale)) return;
         const screenX = Math.round((worldX - options.cameraX) * options.scale);
         const screenY = Math.round((worldFootY - options.cameraY) * options.scale);
-        const savedTransform = saveSpriteTransform(options.context, true);
+        // Each stamp changes the transform. Keep that state inside Canvas instead
+        // of materializing and reinstalling a DOMMatrix for every painter item.
+        options.context.save();
         options.context.translate(screenX, screenY);
         options.context.rotate(object.quarterTurns * Math.PI / 2);
         const objectScale = (object.scale ?? 1)*appearance.scalePermille/1000;
@@ -271,7 +272,7 @@ export function enqueueMapObjects(
           frame.width * options.scale,
           frame.height * options.scale,
         );
-        restoreSpriteTransform(options.context, savedTransform);
+        options.context.restore();
       },
     });
     count += 1;

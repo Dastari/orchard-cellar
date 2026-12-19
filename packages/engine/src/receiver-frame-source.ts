@@ -31,7 +31,7 @@ export class ReceiverFrameCache {
   builds = 0;
   reuses = 0;
   /** surfaceLimit now caps pages; budgets below one full page permit only white passthrough. */
-  constructor(readonly budgetBytes = 4 * 1024 * 1024, readonly surfaceLimit = 256, private readonly compact = false) {
+  constructor(readonly budgetBytes = 4 * 1024 * 1024, readonly surfaceLimit = 256, private readonly layout: 'full' | 'compact' = 'full') {
     if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 0
       || !Number.isSafeInteger(surfaceLimit) || surfaceLimit < 1) throw new Error('Invalid receiver cache budget');
   }
@@ -77,8 +77,8 @@ export class ReceiverFrameCache {
     // Drawing a new tint after a world draw can force a snapshot of the
     // entire source canvas. Keep those writes local and evict cold pages
     // independently, even when a moving light produces new RGBs every frame.
-    const pageWidth = this.compact ? Math.max(128, width) : RECEIVER_TINT_PAGE_WIDTH;
-    const pageHeight = this.compact ? Math.max(128, height) : RECEIVER_TINT_PAGE_HEIGHT;
+    const pageWidth = this.layout === 'compact' ? Math.max(128, width) : RECEIVER_TINT_PAGE_WIDTH;
+    const pageHeight = this.layout === 'compact' ? Math.max(128, height) : RECEIVER_TINT_PAGE_HEIGHT;
     const bytes = pageWidth * pageHeight * 4;
     let recycled: TintPage | undefined;
     while (this.pages.length >= this.surfaceLimit || this.bytes + bytes > this.budgetBytes) {
