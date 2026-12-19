@@ -221,3 +221,31 @@ it('revalidates a saved meal site on the debit boundary', () => {
   expect(r.state.person.levels.satiety).toBeLessThanOrEqual(100);
   expect(r.state.autonomy!.memories.at(-1)?.cause).toBe('Destination blocked');
 });
+
+it('loses health under sustained deprivation and recovers only while sleeping at the bed', () => {
+  const r = run({}, mara, mara.home!.position);
+  const levels = r.state.person.levels;
+  Object.assign(levels, { health: 600, hydration: 0, warmth: 0 });
+  for (let i = 0; i < 25; i++) r.step(true);
+  expect(r.state.person.levels.health).toBe(598);
+  Object.assign(r.state.person.levels, { hydration: 800, warmth: 800 });
+  for (let i = 0; i < 25; i++) r.step(false, day - 100);
+  expect(r.actor.wanderDirection).toBe('sleep');
+  expect(r.state.person.levels.health).toBe(599);
+  for (let i = 0; i < 25; i++) r.step(false, day - 100, true);
+  expect(r.state.person.levels.health).toBe(599);
+});
+
+it('resumes work during care shortages and retries when the household can buy treatment', () => {
+  let available = false;
+  const r = run({ canCare: () => available, care: () => false });
+  r.state.person.levels.health = 90;
+  r.step();
+  expect(r.state.person.urgent).toContain('health');
+  expect(r.actor.wanderDirection).toBe('working');
+  available = true;
+  r.until(() => r.state.person.current?.offer.activity === 'care');
+  r.until(() => r.state.autonomy!.memories.some((m) => m.cause === 'Care unavailable'));
+  r.until(() => r.actor.wanderDirection === 'working');
+  expect(r.state.person.levels.health).toBe(90);
+});
