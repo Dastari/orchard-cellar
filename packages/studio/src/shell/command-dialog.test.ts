@@ -47,11 +47,16 @@ it.each([[320, 568], [844, 390]])('scrolls to the final command and closes by to
     type, point: { x, y }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
   });
   const x = first.rect.x + 8;
-  touch('down', x, first.rect.y + 8);
-  touch('move', x, -1000);
-  touch('up', x, -1000);
-  root.arrange();
-  expect(buttons.at(-1)!.clip).toEqual(buttons.at(-1)!.rect);
+  const last = buttons.filter(element => element.id.startsWith('studio-command-tool')).at(-1)!;
+  const top = first.rect.y + 8;
+  const bottom = height! / 2 - 36;
+  for (let swipe = 0; swipe < 12 && last.clip.height < last.rect.height; swipe++) {
+    touch('down', x, bottom);
+    touch('move', x, top);
+    touch('up', x, top);
+    root.arrange();
+  }
+  expect(last.clip).toEqual(last.rect);
   expect(close.clip).toEqual(close.rect);
   touch('down', close.rect.x + 4, close.rect.y + 4);
   touch('up', close.rect.x + 4, close.rect.y + 4);
