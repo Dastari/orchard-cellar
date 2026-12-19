@@ -475,6 +475,9 @@ async function verifyAdditionalTown(restarted = false) {
   const owner = clients[0]!.connection;
   const current = () => db(0).contentHead.packId.find('live')!;
   const patched = candidateMap(readFileSync(process.argv[4]!, 'utf8'));
+  for (const id of [297486, 298316, 300827]) {
+    assert(patched.generatedSuppressions.includes('resource-' + id));
+  }
   await subscribeChunkInputs(clients[0]!);
   if (!restarted) {
     await owner.reducers.publishContentChangeSet({
