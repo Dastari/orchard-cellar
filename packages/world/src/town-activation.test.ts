@@ -160,18 +160,22 @@ it('runs both kitchens once, keeping payroll, staffing hooks and shared role loo
 
   // Both workers need fresh routes on the same tick. The other town gets
   // first choice on the next tick, while the first follows its saved path.
+  // Start off the portal landing at (16, 24), where a worker can step
+  // clear of the doorway without consuming the route budget.
   for (const npc of actors.values())
-    Object.assign(npc, navigation.site(npc.spaceId, 16, 24), { wanderDirection: 'idle' });
+    Object.assign(npc, navigation.site(npc.spaceId, 16, 23), { wanderDirection: 'idle' });
   const search = vi.spyOn(navigation, 'route');
   try {
     dispatch(time + 1n);
     expect(search).toHaveBeenCalledTimes(1);
-    expect([...actors.values()].filter((npc) => npc.wanderDirection === 'waiting')).toHaveLength(1);
+    expect(search.mock.calls[0]![1]).toMatchObject({ id: extra });
+    expect(actors.get(extra)).toMatchObject({ moving: true, wanderDirection: 'walking' });
+    expect(actors.get(cook.id)).toMatchObject({ moving: false, wanderDirection: 'waiting' });
     dispatch(time + 2n);
     expect(search).toHaveBeenCalledTimes(2);
-    expect(new Set(search.mock.calls.map(([, from]) => ('spaceId' in from ? from.spaceId : null))).size).toBe(
-      2,
-    );
+    expect(search.mock.calls[1]![1]).toMatchObject({ id: cook.id });
+    for (const npc of actors.values())
+      expect(npc).toMatchObject({ moving: true, wanderDirection: 'walking' });
   } finally {
     search.mockRestore();
   }
