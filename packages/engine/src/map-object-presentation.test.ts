@@ -65,7 +65,7 @@ vi.mock('@orchard/ui', async (original) => {
       metadata: {
         variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:{},
         image: `${name}.png`,
-        animations: { burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
+        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
         animationMeta: { sway: { fps: 5 } },
         states: { base: frame(64, name === 'tile_native_ground_fixture' ? 16 : 32), on: frame(80, 40) },
       },
@@ -305,6 +305,19 @@ function goldenJson(value: unknown): string {
 }
 
 describe('map object presentation', () => {
+  it('retains colour-only shadows but invalidates a changed mask with the same dimensions', async () => {
+    const base = fixtureDocument();
+    const tree = prefab('tree', { placements: [
+      placement('canopy', 'tree_canopy_fixture', { kind: 'animation', name: 'shimmer' }),
+    ] });
+    const records = { ...base, prefabs: [tree], objects: [base.objects[0]!] };
+    await preloadMapObjectAssets(records);
+    // The fixture's binary mask repeats every three atlas columns.
+    const key = (timeMs: number) => mapObjectLightFrameKey(records, registry, timeMs);
+    expect(key(200)).toEqual(key(0));
+    expect(key(400)).not.toEqual(key(0));
+  });
+
   it('matches the golden recorded from the pre-split live-map-runtime (c2e85788)', async () => {
     const output = await fullOutput(fixtureDocument(), adapterApi);
     expect(output.ready).toBe(true);

@@ -538,6 +538,7 @@ let retainedMapShadows=new WeakMap<MapObjectRecords,RetainedMapShadows>();
 export function clearMapObjectShadowCaches():void{
   mapShadowMaskCache.clear();
   lightingIndexes = new WeakMap();
+  shadowFrameKeys = new WeakMap();
   retainedMapShadows=new WeakMap();
 }
 
@@ -611,9 +612,31 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
   return result;
 }
 
+// A colour-only animation must not invalidate the whole window's lighting.
+// Compare each frame with its animation's first frame once, using the same
+// binary mask as the caster. Lava also depends on per-frame emissive spans.
+let shadowFrameKeys = new WeakMap<LoadedAsset, Map<string, Map<AtlasFrame, string>>>();
+
 function shadowFrameKey({ asset, visual }: AnimatedVisual, timeMs: number): string {
   const frame = visualFrame(asset, visual, timeMs);
-  return frame ? `${frame.x},${frame.y},${frame.width},${frame.height}` : 'missing';
+  if (!frame) return 'missing';
+  let animations = shadowFrameKeys.get(asset);
+  if (!animations) shadowFrameKeys.set(asset, animations = new Map());
+  let keys = animations.get(visual.name);
+  if (!keys) animations.set(visual.name, keys = new Map());
+  const cached = keys.get(frame);
+  if (cached !== undefined) return cached;
+
+  const first = asset.metadata.animations[visual.name]?.[0];
+  let canonical = frame;
+  if (first && first !== frame && first.width === frame.width && first.height === frame.height && !isLavaAsset(asset)) {
+    const a = createFrameLightOccluder(asset, first, 0, 0);
+    const b = createFrameLightOccluder(asset, frame, 0, 0);
+    if (a && b && a.opaque.every((value, index) => value === b.opaque[index])) canonical = first;
+  }
+  const key = `${canonical.x},${canonical.y},${canonical.width},${canonical.height}`;
+  keys.set(frame, key);
+  return key;
 }
 
 /** Retained masks advance only when image availability or a selected animation
