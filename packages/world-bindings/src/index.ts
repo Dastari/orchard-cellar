@@ -198,6 +198,7 @@ import SetInputReducer from "./set_input_reducer";
 import SetMessageOfDayReducer from "./set_message_of_day_reducer";
 import SetQuestPinnedReducer from "./set_quest_pinned_reducer";
 import SetStudioScopeReducer from "./set_studio_scope_reducer";
+import SetTownActivationReducer from "./set_town_activation_reducer";
 import SetTradeAcceptedReducer from "./set_trade_accepted_reducer";
 import SetTradeOfferBronzeReducer from "./set_trade_offer_bronze_reducer";
 import SetTradeOfferItemReducer from "./set_trade_offer_item_reducer";
@@ -250,6 +251,7 @@ import * as PreviewStudioScopeProcedure from "./preview_studio_scope_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
 import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
+import * as ReadTownActivationProcedure from "./read_town_activation_procedure";
 import * as ReadWorldChunkBlobProcedure from "./read_world_chunk_blob_procedure";
 import * as StudioScopeReceiptProcedure from "./studio_scope_receipt_procedure";
 import * as StudioScriptReviewProcedure from "./studio_script_review_procedure";
@@ -1663,6 +1665,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_message_of_day", SetMessageOfDayReducer),
   __reducerSchema("set_quest_pinned", SetQuestPinnedReducer),
   __reducerSchema("set_studio_scope", SetStudioScopeReducer),
+  __reducerSchema("set_town_activation", SetTownActivationReducer),
   __reducerSchema("set_trade_accepted", SetTradeAcceptedReducer),
   __reducerSchema("set_trade_offer_bronze", SetTradeOfferBronzeReducer),
   __reducerSchema("set_trade_offer_item", SetTradeOfferItemReducer),
@@ -1717,6 +1720,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
   __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
+  __procedureSchema("read_town_activation", ReadTownActivationProcedure.params, ReadTownActivationProcedure.returnType),
   __procedureSchema("read_world_chunk_blob", ReadWorldChunkBlobProcedure.params, ReadWorldChunkBlobProcedure.returnType),
   __procedureSchema("studio_scope_receipt", StudioScopeReceiptProcedure.params, StudioScopeReceiptProcedure.returnType),
   __procedureSchema("studio_script_review", StudioScriptReviewProcedure.params, StudioScriptReviewProcedure.returnType),

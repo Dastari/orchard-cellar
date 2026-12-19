@@ -181,7 +181,22 @@ async function verifyStaging(create: boolean) {
   }
   const saved = await owner.procedures.readStagedTown({ target });
   assert.equal(readTownRevision(target, saved, raw).revision, 1);
-  console.log('Verified staged town revision', target);
+  // This rehearsal town deliberately reuses default residents. Even an
+  // operator cannot install it as a second writer for the same people.
+  const request = { action: 'activate', target, revision: 1, expectedGeneration: 0 };
+  await assert.rejects(visitor.reducers.setTownActivation(request), /studio_scope_required/);
+  await assert.rejects(
+    owner.reducers.setTownActivation(request),
+    /Duplicate resident writer|independent populated town/,
+  );
+  assert.deepEqual(JSON.parse(await owner.procedures.readTownActivation({})), {
+    generation: 0,
+    enabled: false,
+    running: false,
+    town: '',
+    revision: 0,
+  });
+  console.log('Verified staged town revision and activation guards', target);
 }
 async function exercise() {
   console.log('start', npc(0)?.wanderDirection, kitchen, landing, board(0));

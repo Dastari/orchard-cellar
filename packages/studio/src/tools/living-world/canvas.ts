@@ -7,6 +7,7 @@ import {
   studioLiveContentStatusSurface,
 } from '../../shell/live-content-readiness.js';
 import { staffedTownCandidate } from '@orchard/sim/living/towns';
+import { applyTownAction, townActions, townStatus, type TownAction, type TownStatus } from './activation.js';
 import { readTownRevision, reviewTown } from './publication.js';
 import {
   timeline,
@@ -66,6 +67,8 @@ function open(registry: ContentRegistry, key: string) {
     notes: [] as string[],
     undo: '',
     busy: false,
+    schedule: null as TownStatus | null,
+    confirm: null as TownAction | null,
     shared: null as ReturnType<typeof readTownRevision> | null,
     review: null as ReturnType<typeof reviewTown> | null,
     staged: new CanvasTextEditor({ multiline: true, maxLength: limit + 256 }),
@@ -101,6 +104,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
   const rows = town[section];
   const current = rows[state.index];
   function select(index = 0) {
+    state.confirm = null;
     state.fields.clear();
     state.index = index;
     state.notes = [];
@@ -502,6 +506,7 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
   async function syncTown(submit: boolean) {
     if (!canShare || state.busy || !adapter?.readStagedTown || !adapter.stageTown) return;
     state.busy = true;
+    state.confirm = null;
     const target = town.id;
     try {
       let raw: string | undefined;
@@ -526,11 +531,95 @@ export function buildLivingWorld(context: StudioCanvasToolContext): StudioCanvas
       invalidate();
     }
   }
+  const canOperate =
+    canShare &&
+    (view?.role === 'owner' || view?.role === 'admin') &&
+    adapter?.readTownActivation &&
+    adapter.setTownActivation;
+  async function schedule(request?: TownAction) {
+    if (!canOperate || state.busy || !adapter?.readTownActivation || !adapter.setTownActivation) return;
+    state.busy = true;
+    state.confirm = null;
+    state.schedule = null;
+    invalidate();
+    try {
+      state.schedule = request
+        ? await applyTownAction(
+            request,
+            (a) => adapter.setTownActivation!(a),
+            () => adapter.readTownActivation!(),
+          )
+        : townStatus(await adapter.readTownActivation());
+      state.status = 'Verified schedule generation ' + state.schedule.generation;
+    } catch (error) {
+      state.status = 'Could not verify town schedule · ' + message(error);
+    } finally {
+      state.busy = false;
+      invalidate();
+    }
+  }
+  const live = state.schedule;
+  const pending = state.confirm;
+  const describe = (a: TownAction) =>
+    ({ activate: 'Start', resume: 'Resume', deactivate: 'Pause' })[a.action] +
+    ' ' +
+    a.target +
+    ' revision ' +
+    a.revision;
+  const operations = canOperate
+    ? [
+        text('Additional town · Willowharbour always runs'),
+        button('schedule', 'Refresh live schedule', () => void schedule(), state.busy),
+        ...(live
+          ? [
+              text(
+                !live.town
+                  ? 'No additional town'
+                  : live.town +
+                      ' · revision ' +
+                      live.revision +
+                      (live.running ? ' · running' : live.enabled ? ' · unavailable' : ' · paused'),
+              ),
+              ...(pending
+                ? [
+                    text(describe(pending) + '? This changes the shared world. Local drafts are excluded.'),
+                    button(
+                      'confirm-schedule',
+                      'Confirm schedule change',
+                      () => void schedule(pending),
+                      state.busy,
+                    ),
+                    button(
+                      'cancel-schedule',
+                      'Cancel',
+                      () => {
+                        state.confirm = null;
+                        invalidate();
+                      },
+                      state.busy,
+                    ),
+                  ]
+                : townActions(live, shared ?? undefined).map((a) =>
+                    button(
+                      'review-' + a.action,
+                      describe(a),
+                      () => {
+                        state.confirm = a;
+                        invalidate();
+                      },
+                      state.busy,
+                    ),
+                  )),
+            ]
+          : []),
+      ]
+    : [];
   const inspector = [
     text('Town package v2 · ' + town.id),
+    ...operations,
     text(
       (draft.expectedRevision == null ? 'Create only' : 'Base revision ' + draft.expectedRevision) +
-        ' · live schedules unchanged',
+        ' · editing does not affect live schedules',
     ),
     ...(canShare
       ? [

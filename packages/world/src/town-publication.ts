@@ -1,5 +1,5 @@
 import type { ContentRegistry } from '@orchard/sim';
-import { limit } from '../../studio/src/tools/living-world/model.js';
+import { decode, limit, validate } from '../../studio/src/tools/living-world/model.js';
 import { verifyTownPackage, type TownHead } from '../../studio/src/tools/living-world/publication.js';
 import { compileTownRoster } from './town-authority.js';
 
@@ -37,4 +37,24 @@ export function publishTown(target: string, raw: string, tx?: TownPublicationTra
   if (stored.length > limit) throw Error('Town package too large');
   if (tx.compareAndSwap(target, expected, revision, stored) !== true) throw Error('Stale town revision');
   return revision;
+}
+
+export type StoredTown = { town: string; revision: number; raw: string };
+
+// Reject legacy upgrades and mismatched metadata before compiling a durable
+// snapshot. Studio's decoder also checks extension sections and payload limits.
+export function storedTownPackage(registry: ContentRegistry, row: StoredTown) {
+  if (
+    !Number.isSafeInteger(row.revision) ||
+    row.revision < 1 ||
+    row.revision > 0xffff_ffff ||
+    row.raw.length > limit ||
+    JSON.parse(row.raw).version !== 2
+  )
+    throw Error('Invalid stored town');
+  const plan = decode(row.raw);
+  if (plan.expectedRevision !== row.revision || plan.towns.length !== 1 || plan.towns[0]!.id !== row.town)
+    throw Error('Inconsistent stored town');
+  validate(registry, plan);
+  return plan;
 }

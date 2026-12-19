@@ -9,8 +9,10 @@ import {
   type SupplyItem,
 } from '@orchard/sim/living/production';
 import type { InnState } from './inn-orders.js';
+import type { ResidentPayroll, ShiftSample } from './resident-payroll.js';
 
 export interface Economy {
+  payroll?: ResidentPayroll;
   merchant: DeliveryLedger;
   orders: Shortage[];
   lastTick: number;
@@ -34,7 +36,7 @@ const buyer = (s: InnState, item: SupplyItem) => (item === 'raw_fish' ? s.fish.a
 const target = (s: InnState, item: SupplyItem) =>
   item === 'raw_fish' ? bin(s.fish, 'landing') : bin(s.farm.ledger, 'item:' + item);
 
-function transfer(from: Account, to: Account, amount: number) {
+export function transfer(from: Account, to: Account, amount: number) {
   if (
     !Number.isSafeInteger(amount) ||
     amount <= 0 ||
@@ -46,7 +48,7 @@ function transfer(from: Account, to: Account, amount: number) {
   to.bronze += amount;
 }
 
-function household(e: Economy, id: string) {
+export function household(e: Economy, id: string) {
   if (!id.trim()) throw Error('Missing household');
   let h = e.households.find((h) => h.id === id);
   if (!h) {
@@ -176,6 +178,7 @@ export function wholesale(s: InnState, tick: number) {
 }
 
 export interface EconomyAttendance {
+  payroll?: ShiftSample;
   farm?: { household: string; learned: boolean };
   kitchen?: string;
   carrier?: { household: string; site: 'landing' | 'farm' | 'kitchen' };

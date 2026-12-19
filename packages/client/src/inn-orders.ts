@@ -65,6 +65,8 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     dispatch: 'Collect 3 fish',
     return: 'Return cargo',
     stock: 'Donate 3 raw fish',
+    'sell/apple': 'Sell 1 apple for 1 bronze',
+    'sell/pear': 'Sell 1 pear for 1 bronze',
   });
   group('Otto’s farm · 128,457', {
     plant: 'Plant 2 carrot seeds + 1 potato seed',

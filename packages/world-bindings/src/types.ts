@@ -49,6 +49,16 @@ export type ActivePlaceable = __Infer<typeof ActivePlaceable>;
 export const ActiveRailway = __t.object("ActiveRailway", {});
 export type ActiveRailway = __Infer<typeof ActiveRailway>;
 
+export const ActiveTown = __t.object("ActiveTown", {
+  slot: __t.u8(),
+  generation: __t.u32(),
+  enabled: __t.bool(),
+  town: __t.string(),
+  revision: __t.u32(),
+  raw: __t.string(),
+});
+export type ActiveTown = __Infer<typeof ActiveTown>;
+
 export const AdminInventoryStackInput = __t.object("AdminInventoryStackInput", {
   itemKind: __t.string(),
   quantity: __t.u16(),
