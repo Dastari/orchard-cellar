@@ -200,3 +200,23 @@ it('names a required parent without suggesting a later skill can bypass it', () 
   expect(labels).toContain('Requires: Trailblazer');
   expect(labels).not.toContain('Learn a linked skill');
 });
+
+it('presents all three spell paths and sends only the selected Magic purchase', () => {
+  const f = fixture(960, 540);
+  f.press('skills.track.magic');
+  f.press('skill:magic_fire_mastery');
+  expect(f.node('skills.learn').disabled).toBe(true);
+  f.ui.update({
+    ...model(),
+    tracks: [{ track: 'magic', experience: 10000n, spentPoints: 0, bonusPoints: 1, respecCount: 0 }],
+  });
+  expect(f.ui.root.focus.current?.id).toBe('skill:magic_fire_mastery');
+  expect(f.node('skills.learn').disabled).toBe(false);
+  for (const spell of ['rain', 'wisp']) {
+    f.press('skill:magic_' + spell + '_mastery');
+    expect(f.node('skills.learn').disabled).toBe(false);
+  }
+  f.paint();
+  f.press('skills.learn');
+  expect(f.purchase).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+});
