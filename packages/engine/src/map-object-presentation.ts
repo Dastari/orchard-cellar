@@ -170,12 +170,32 @@ export interface MapObjectRenderOptions {
 // Resolve authored state and transforms once per immutable map/window. Keep
 // clocks, asset readiness, connections and camera-dependent work per frame.
 interface DrawStamp {
+  tie?: string;
   readonly object: MapObjectInstance;
   readonly appearance: ReturnType<typeof resolveObjectAppearance>;
   readonly worldX: number;
   readonly worldFootY: number;
 }
 const stampLists = new WeakMap<MapObjectRecords, readonly DrawStamp[]>();
+
+// Both revisions are immutable. Keep only a boolean for stamps actually drawn,
+// without keeping a retired registry or a discarded map window alive.
+const receiverFlags = new WeakMap<ContentRegistry, WeakMap<DrawStamp, boolean>>();
+function stampReceivesGlobal(stamp: DrawStamp, registry: ContentRegistry | undefined): boolean {
+  if (!registry) return true;
+  let flags = receiverFlags.get(registry);
+  if (!flags) {
+    flags = new WeakMap();
+    receiverFlags.set(registry, flags);
+  }
+  const cached = flags.get(stamp);
+  if (cached !== undefined) return cached;
+  const { placement } = stamp.appearance;
+  const receives = boundMapAppearance(registry, placement.assetName, placement.visual.name, stamp.object.state)
+    ?.appearance.lighting.receivesGlobal ?? true;
+  flags.set(stamp, receives);
+  return receives;
+}
 
 function drawStamps(records: MapObjectRecords): readonly DrawStamp[] {
   const cached = stampLists.get(records);
@@ -209,7 +229,8 @@ export function enqueueMapObjects(
   if (records === null) return 0;
   const connections = mapObjectConnectionMasks(options.connectionDocument ?? records);
   let count = 0;
-  for (const { object, appearance, worldX, worldFootY } of drawStamps(records)) {
+  for (const stamp of drawStamps(records)) {
+    const { object, appearance, worldX, worldFootY } = stamp;
     if (!options.visible(worldX, worldFootY)) continue;
     const placement = appearance.placement;
     const asset = loadedAsset(placement.assetName);
@@ -226,7 +247,7 @@ export function enqueueMapObjects(
     options.enqueue(worldX, worldFootY, {
       footY: worldFootY,
       depthPhase: object.layer === 'ground' ? 'surface' : 'entity',
-      tie: authoredMapContentPainterTie(
+      tie: stamp.tie ??= authoredMapContentPainterTie(
         records, object.layer, 'object', object.id, placement.id,
       ),
       draw: () => {
@@ -261,8 +282,7 @@ export function enqueueMapObjects(
           const [a,b]=vector(1,0),[c,d]=vector(0,1),[left,top]=vector(-asset.anchor[0],-asset.anchor[1]+groundTopOffset);
           groundTransform=original=>groundSpriteSource(options.context,original,worldX+left,worldFootY+top,{a,b,c,d});
         }
-        const receivesGlobal = options.contentRegistry === undefined ? true
-          : boundMapAppearance(options.contentRegistry, placement.assetName, placement.visual.name, object.state)?.appearance.lighting.receivesGlobal ?? true;
+        const receivesGlobal = stampReceivesGlobal(stamp, options.contentRegistry);
         const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
         if (seaSize) {
           drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
