@@ -81,7 +81,11 @@ export function summarize(rows, samples) {
     'movement',
     'projectiles',
     'npc',
+    'encounters',
+    'respawns',
     'economy',
+    'ambient',
+    'hazards',
   ]) {
     const a = rows
       .map((r) => r[k])

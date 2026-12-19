@@ -44,6 +44,20 @@ test('nested publication spans stay out of ticks and preserve time units', () =>
     [5, 5],
   );
 });
+test('reports the components of NPC work without double-counting the enclosing span', () => {
+  const rows = [1, 2].flatMap(id => {
+    const tick = fixture(id, id * 50000);
+    const spans = ['encounters', 'respawns', 'ambient', 'hazards', 'npc'].map((name, i) => ({
+      ts: id * 50000 + 1000 + i, message: `Timing span "profile.${name}": ${i === 4 ? 4 : 0.5}ms`,
+    }));
+    return [tick[0], ...spans, ...tick.slice(1)];
+  });
+  const stats = summarize(parse(rows).ticks, [[0, 0, 0], [120, 10, 1]]);
+  for (const name of ['encounters', 'respawns', 'ambient', 'hazards']) assert.deepEqual(stats[name], [0.5, 0.5, 0.5]);
+  assert.deepEqual(stats.npc, [4, 4, 4]);
+  assert.deepEqual(stats.full, [5, 5, 5]);
+});
+
 test('scheduler warnings measure lateness independently of tick timings', () => {
   const line =
     '2026-12-19T01:09:20.311320Z WARN scheduled function `step_world` for database fixture is delayed by 0.108s, exceeding the 0.030s threshold';

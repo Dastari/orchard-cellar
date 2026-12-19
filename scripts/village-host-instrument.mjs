@@ -34,6 +34,10 @@ span(
   'if (spaceId === TOPSIDE_SPACE_ID) topsideLiveMapRuntime',
 );
 span('economy', 'const residents = tickResidentEconomy', 'const authoredDuty =');
+span('encounters', 'stepOutdoorEncounters(ctx, authorityTick', 'stepHearthResourceRespawns(ctx, authorityTick');
+span('respawns', 'stepHearthResourceRespawns(ctx, authorityTick', 'const occupiedNpcs =');
+span('ambient', 'for (const snapshotNpc of occupiedNpcs)', 'stepTraversalHazards(ctx, authorityTick');
+span('hazards', 'stepTraversalHazards(ctx, authorityTick', "tickStageTiming(telemetryTimingSample, 'npc', true);");
 span('environment', 'recordObjectEnvironment(ctx);', 'const tickLifecycleHandlers');
 span('handlers', 'const tickLifecycleHandlers', 'const telemetryTimingSample');
 span('maintenance', 'runOneHertzTickMaintenance(ctx,', 'const wildlifeRegistry');

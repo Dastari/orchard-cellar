@@ -6,6 +6,9 @@ import { publishFixtureMap } from './chunk-fixture-publication.js';
 import { CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION } from '@orchard/sim';
 const port = Number(process.argv[2]);
 assert(Number.isInteger(port) && port > 3000 && port <= 65535);
+// Slow hosts may need more wall time to cover the same 360 measured ticks.
+const sampleMs = Number(process.env['ORCHARD_HOST_SAMPLE_MS'] ?? 32000);
+assert(Number.isSafeInteger(sampleMs) && sampleMs >= 32000 && sampleMs <= 120000);
 const world = await connectWorld(
   {
     host: 'http://127.0.0.1:' + port,
@@ -31,7 +34,7 @@ try {
   );
   await reducers.setChunkAuthority({ mode: 'on' });
   console.log('loaded', Date.now());
-  await sleep(32000);
+  await sleep(sampleMs);
 } finally {
   clearInterval(pulse);
   world.connection.disconnect();
