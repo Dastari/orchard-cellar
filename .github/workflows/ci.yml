@@ -1,8 +1,18 @@
 name: ci
 
 on:
+  # A push to a PR branch already triggers pull_request, including stacked PRs.
   push:
+    branches: [main]
+    tags: ['**']
   pull_request:
+  workflow_dispatch:
+
+# Supersede only earlier revisions of this PR. Keep every main, tag and
+# manually requested run independent, even when it builds the same commit.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Per-PR CI runs the same gates as `npm run check`, split into parallel jobs:
 # static checks, the coverage suite in shards (thresholds enforced once on the
@@ -90,12 +100,13 @@ jobs:
 
   # Single status name kept for the release tooling and coordinators.
   check:
-    needs: [static, coverage, exhaustive]
+    needs: [static, client-bundle, coverage, exhaustive]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: All CI jobs passed
         run: |
           test '${{ needs.static.result }}' = success
+          test '${{ needs.client-bundle.result }}' = success
           test '${{ needs.coverage.result }}' = success
           test '${{ needs.exhaustive.result }}' = success

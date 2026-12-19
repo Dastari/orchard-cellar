@@ -1206,6 +1206,10 @@ const onlineRoster = new GameOnlinePlayers(kitArt, {
 });
 overworldUi.enableRetainedFeedback();
 const gameFeedback = new GameFeedback(kitArt, {
+  onOpenRewards: (sessionKey, count) => {
+    if (feedbackNoticeAvailable() && touchControls.available && sessionKey === feedbackSessionKey()
+      && skillPointNotice === null && latestSnapshot.outdoorRewards?.size === count) overworldUi.openWindow = 'outdoor-rewards';
+  },
   onOpenSkillNotice: expected => activateFeedbackNotice(expected, true),
   onDismissSkillNotice: expected => activateFeedbackNotice(expected, false),
 });
@@ -2373,7 +2377,9 @@ function update(): void {
   }
   if (snapshot.connected && snapshot.identityHex !== null) {
     const count = snapshot.outdoorRewards?.size ?? 0;
-    if (count > outdoorRewardNoticeCount) setToast('EXPEDITION REWARDS READY [O]', 'success', 240);
+    if (count > outdoorRewardNoticeCount) {
+      setToast(touchControls.available ? 'TAP REWARDS TO COLLECT' : 'EXPEDITION REWARDS READY [O]', 'success', 240);
+    }
     outdoorRewardNoticeCount = count;
   }
   if (snapshot.connected && snapshot.fishingCast !== null
@@ -6213,10 +6219,12 @@ function renderFrame(alpha = 1): void {
     gameFeedback.setBounds({ worldWidth: canvasUiWidth, worldHeight: canvasUiHeight, hudWidth: uiWidth, hudHeight: uiHeight });
     gameFeedback.update({ sessionKey: feedbackSessionKey(), reducedMotion: reducedMotionPreference.matches,
       world: { nameplates: feedbackNames, feedback: feedbackEntries, speech: feedbackSpeech, hint: feedbackHint, fishing: feedbackFishing },
-      hud: { ...feedbackHudProjection(feedbackNow, uiHeight), notice: skillPointNotice === null ? null : {
-        id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
-        y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4,
-      } },
+      hud: { ...feedbackHudProjection(feedbackNow, uiHeight),
+        touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: touchControlPreferences,
+        notice: skillPointNotice === null ? null : {
+          id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
+          y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4,
+        } },
     });
     retainedUi.reconcile();
     gameFeedback.roots.world.drawInContext(uiContext, feedbackNow);
