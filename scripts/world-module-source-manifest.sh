@@ -24,6 +24,12 @@ source_inputs=(
   spacetime.json
   spacetime.local.json
   packages/assets/content
+  # Boat clearance and the town publication reducer use these at runtime.
+  packages/assets/props/vehicle_orchard_sloop.ship.json
+  packages/studio/package.json
+  packages/studio/tsconfig.json
+  packages/studio/src/tools/living-world/model.ts
+  packages/studio/src/tools/living-world/publication.ts
   packages/sim/package.json
   packages/sim/tsconfig.json
   packages/sim/src
