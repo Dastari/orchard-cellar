@@ -15,7 +15,7 @@ describe('receiver local RGB fields', () => {
       { r: 0, g: 0, b: 0 }, lit ? [light] : [], null, 'unified', true);
     for (let i = 0; i < 32; i++) move(i, true);
     expect(map.fieldRebuilds).toBe(2);
-    expect(upload.mock.calls[1]![0]).toBe(upload.mock.calls[0]![0]);
+    expect(upload).not.toHaveBeenCalled(); // Receiver-only frames never consume the legacy overlay.
     expect(map.sampleReceiverLight(160, 160, 0).r).toBeGreaterThan(200);
     move(32, false);
     const revision = map.receiverRevision;
