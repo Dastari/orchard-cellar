@@ -1,6 +1,8 @@
+import { GameFeedback } from './feedback.js';
+import { outdoorRewardsLayout } from '../outdoor-rewards.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
+import { OverworldUi, overworldUiLayout, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
 import type { UiSkin } from '../skin.js';
 import type { PixelUi } from '../pixel-ui.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
@@ -30,7 +32,7 @@ function callbacks(): OverworldUiCallbacks {
   };
 }
 function fixture(overrides: Partial<OverworldUiModel> = {}) {
-  const handlers = { ...callbacks(), setNameplatesVisible: vi.fn(), setLightingQuality: vi.fn(), setLightingModel: vi.fn(), setTouchControlPreferences: vi.fn() };
+  const handlers = { ...callbacks(), claimOutdoorReward: vi.fn().mockResolvedValue(undefined), setNameplatesVisible: vi.fn(), setLightingQuality: vi.fn(), setLightingModel: vi.fn(), setTouchControlPreferences: vi.fn() };
   const ui = new OverworldUi({} as UiSkin, {} as PixelUi, { avatar: art.pixel.panel, missing: art.pixel.panel }, handlers);
   let model: OverworldUiModel = { width: 800, height: 600, connected: true, playerCount: 1, selectedSlot: 0,
     inventory: [], hasBackpack: true, audioVolumes: { master: .8, music: .7, sfx: .6 }, canAdministerWorld: false,
@@ -216,4 +218,43 @@ it.each([[320, 568], [568, 320], [320, 180]])('operates Settings by touch alone 
   expect(element(f.root, 'settings.pages:tab:accessibility').clip.height).toBe(36);
   tap('game.settings.close');
   expect(f.ui.openWindow).toBe('system');
+});
+
+it('opens pending rewards from the touch HUD and collects through the existing receipt window', async () => {
+  const width = 390, height = 844;
+  const f = fixture({ width, height, touchControls: true, outdoorRewards: [
+    { id: 'receipt', title: 'Ash shore', experience: 24, valid: true, items: [] },
+  ] });
+  f.ui.openWindow = 'system';
+  f.root.arrange();
+  expect(f.root.entries().some(row => row.element.id === 'game-menu.outdoor-rewards')).toBe(false);
+  f.ui.openWindow = null;
+  const feedback = new GameFeedback(art, {
+    onOpenSkillNotice: vi.fn(), onDismissSkillNotice: vi.fn(),
+    onOpenRewards: () => { f.ui.openWindow = 'outdoor-rewards'; },
+  });
+  cleanup.push(() => feedback.dispose());
+  feedback.setBounds({ worldWidth: width, worldHeight: height, hudWidth: width, hudHeight: height });
+  const root = feedback.roots.notice;
+  f.runtime.register({ id: 'feedback-notice', root, priority: 175,
+    active: () => f.ui.openWindow === null && feedback.noticeActive, blocking: () => false });
+  const update = (count: number) => feedback.update({ sessionKey: 'player',
+    world: { nameplates: [], feedback: [], speech: [], hint: null, fishing: null },
+    hud: { prompt: null, toast: null, tooltip: null, notice: null, touchRewards: count } });
+  update(1);
+  const input = { point: point(root, 'game.feedback.rewards'), pointerId: 1, pointerType: 'touch', button: 0 };
+  f.runtime.pointer({ ...input, type: 'down' });
+  expect(f.ui.openWindow).toBeNull();
+  f.runtime.pointer({ ...input, type: 'up' });
+  expect(f.ui.openWindow).toBe('outdoor-rewards');
+  expect(f.handlers.claimOutdoorReward).not.toHaveBeenCalled();
+  const { collect } = outdoorRewardsLayout(overworldUiLayout(width, height).progressionWindow);
+  f.ui.pointerDown({ x: collect.x + 4, y: collect.y + 4 }, 0, { pointerType: 'touch' });
+  await Promise.resolve();
+  expect(f.handlers.claimOutdoorReward).toHaveBeenCalledExactlyOnceWith('receipt');
+  f.ui.openWindow = null;
+  update(1);
+  expect(feedback.noticeActive).toBe(true);
+  update(0);
+  expect(feedback.noticeVisible).toBe(false);
 });

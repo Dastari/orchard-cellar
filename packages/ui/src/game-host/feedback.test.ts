@@ -1,3 +1,4 @@
+import { touchControlLayout } from '../touch-control-layout.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -43,7 +44,7 @@ function model(): GameFeedbackModel {
   } };
 }
 async function fixture() {
-  const callbacks = { onOpenSkillNotice: vi.fn(), onDismissSkillNotice: vi.fn() };
+  const callbacks = { onOpenRewards: vi.fn(), onOpenSkillNotice: vi.fn(), onDismissSkillNotice: vi.fn() };
   const art = await uiTestArt(); fonts.set(art.pixel.font.image, 'font_5x7'); fonts.set(art.pixel.headerFont.image, 'font_8x12');
   vi.stubGlobal('document', { createElement: () => trackingCanvas(1, 1) });
   const host = new GameFeedback(art, callbacks); hosts.push(host);
@@ -318,4 +319,45 @@ describe('production feedback compositions', () => {
       for (const { element } of f.host.roots.hud.entries().filter(row => row.element.kind === 'frame')) expect(element.rect).toEqual(element.clip);
     }
   });
+});
+
+it('cancels stale touch reward taps and restores pending receipts after a skill notice', async () => {
+  const f = await fixture(), m = model(), root = f.host.roots.notice;
+  const update = (touchRewards?: number, notice: GameFeedbackModel['hud']['notice'] = null) =>
+    f.host.update({ ...m, hud: { ...m.hud, notice, touchRewards } });
+  update();
+  expect(f.host.noticeVisible).toBe(false);
+  update(2);
+  const button = () => f.node('game.feedback.rewards');
+  expect(button().props['label']).toBe('Rewards 2');
+  const touch = { pointerId: 1, button: 0, pointerType: 'touch', point: f.point(button()) };
+  root.pointer({ ...touch, type: 'down' });
+  update(1);
+  root.pointer({ ...touch, type: 'up' });
+  expect(f.callbacks.onOpenRewards).not.toHaveBeenCalled();
+  expect(button().props['label']).toBe('Rewards 1');
+  update(1, m.hud.notice);
+  expect(f.node('game.feedback.notice:open')).toBeDefined();
+  expect(root.entries().some(row => row.element.id === 'game.feedback.rewards')).toBe(false);
+  update(1);
+  root.pointer({ ...touch, type: 'down' });
+  root.pointer({ ...touch, type: 'up' });
+  expect(f.callbacks.onOpenRewards).toHaveBeenCalledExactlyOnceWith(m.sessionKey, 1);
+  update(0);
+  expect(f.host.noticeVisible).toBe(false);
+});
+
+it('keeps Rewards reachable across phone rotation and raised thumb controls', async () => {
+  const f = await fixture(), m = model();
+  for (const [width, height] of [[390, 844], [568, 320], [390, 350], [320, 568]] as const) {
+    const touchPreferences = { swapped: false, bottomOffset: 120 };
+    f.host.setBounds({ worldWidth: width, worldHeight: height, hudWidth: width, hudHeight: height });
+    f.host.update({ ...m, hud: { ...m.hud, notice: null, touchRewards: 2, touchPreferences } });
+    const button = f.node('game.feedback.rewards');
+    expect(button.clip).toEqual(button.rect);
+    expect(button.clip.height).toBe(32);
+    const block = touchControlLayout(width, height, touchPreferences).blockButton;
+    expect(button.rect.y + button.rect.height <= block.y || button.rect.x + button.rect.width <= block.x).toBe(true);
+    f.host.roots.notice.drawInContext(createCanvas(width, height).getContext('2d') as unknown as CanvasRenderingContext2D);
+  }
 });
