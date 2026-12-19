@@ -18,19 +18,27 @@ export function definitionReview(context: StudioCanvasToolContext, state: Draft,
   }
   function inspector(editor: UiElement) {
     if (!pending()) return editor;
-    return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [
-      ui.button({
-        id, label: 'Discard unapplied edits', tone: 'danger', size: 'sm',
-        layout: { width: 'grow', shrink: 0 },
-        onPress: () => {
-          // The schema form is keyed by editor. Drop both buffers together.
-          state.definition = new CanvasTextEditor({ maxLength, multiline: true, value: source() });
-          state.syncedId = null;
-          context.invalidate();
-        },
-      }),
-      editor,
-    ]);
+    const discard = () => {
+      // The schema form is keyed by editor. Drop both buffers together.
+      state.definition = new CanvasTextEditor({ maxLength, multiline: true, value: source() });
+      state.syncedId = null;
+      context.invalidate();
+    };
+    const layout = { width: 'grow', shrink: 0 } as const;
+    const keep = ui.button({ id: `${id}:keep`, label: 'Keep editing', layout, onPress: () => dialog.close() });
+    const dialog = ui.dialog({ id: `${id}:dialog`, title: 'Discard edits?', children: [
+      ui.text('Only unapplied edits will be lost.', { wrap: true, layout }),
+      keep,
+      ui.button({ id: `${id}:confirm`, label: 'Discard', tone: 'danger', layout, onPress: () => {
+        dialog.close();
+        discard();
+      } }),
+    ] });
+    const action = ui.button({
+      id, label: 'Discard', ariaLabel: 'Discard unapplied edits', tone: 'danger', layout,
+      onPress: () => { dialog.open(action); keep.requestFocus(); },
+    });
+    return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [action, editor, dialog]);
   }
   return { pending, canLeave, inspector };
 }
