@@ -118,3 +118,8 @@ it.each([
   expect(magicScene([mirrored], 1, 16n, players, () => 0)[0]!.tip).toEqual({ x: 52, y: 40 - rise });
   expect(render(20n).frame.head).toEqual({ x: 110, y: 45 });
 });
+
+it('reconstructs both outer corners of a mastered rain cast from its full mask', () => {
+  const rain = { ...cast, spell: 'rain', cells: 1 << 15, power: (1 << 24) | 1 };
+  expect(scene([rain], 25n)[0]?.frame.cells).toEqual([{ x: 72, y: 16 }, { x: 136, y: 80 }]);
+});

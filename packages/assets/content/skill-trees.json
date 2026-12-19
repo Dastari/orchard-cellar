@@ -1503,5 +1503,322 @@
         ]
       }
     ]
+  },
+  {
+    "id": "skill_tree:magic",
+    "kind": "skill_tree",
+    "schemaVersion": 1,
+    "track": "magic",
+    "levelCap": 50,
+    "nodes": [
+      {
+        "id": "magic_root",
+        "iconAsset": "icon_skill_field_notes",
+        "track": "magic",
+        "name": "Spark of Aether",
+        "description": "Read a primer to cast with a focus. Train by hitting enemies, watering dry crops and calling a wisp.",
+        "position": [
+          0,
+          0
+        ],
+        "connects": [
+          "magic_fire_mastery",
+          "magic_rain_mastery",
+          "magic_wisp_mastery"
+        ],
+        "maxRank": 0,
+        "pointCost": 0,
+        "root": true,
+        "implemented": true
+      },
+      {
+        "id": "magic_fire_mastery",
+        "iconAsset": "icon_skill_critical_eye",
+        "track": "magic",
+        "name": "Firebolt",
+        "description": "Deal 2 more damage on impact per rank.",
+        "position": [
+          -130,
+          -105
+        ],
+        "connects": [
+          "magic_root",
+          "magic_fire_refund"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "implemented": true,
+        "capabilities": [
+          "magic_fire_mastery"
+        ]
+      },
+      {
+        "id": "magic_fire_refund",
+        "iconAsset": "icon_skill_battle_conditioning",
+        "track": "magic",
+        "name": "Banked Flame",
+        "description": "Firebolt: Recover 1 Mana on release per rank.",
+        "position": [
+          -130,
+          -210
+        ],
+        "connects": [
+          "magic_fire_mastery",
+          "magic_fire_tempo"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "magic_fire_refund"
+        ],
+        "prerequisites": [
+          "magic_fire_mastery"
+        ]
+      },
+      {
+        "id": "magic_fire_tempo",
+        "iconAsset": "icon_skill_quick_recovery",
+        "track": "magic",
+        "name": "Flashpoint",
+        "description": "Firebolt: Reduce cooldown by 0.1 seconds per rank.",
+        "position": [
+          -130,
+          -315
+        ],
+        "connects": [
+          "magic_fire_refund",
+          "magic_fire_recovery"
+        ],
+        "maxRank": 3,
+        "pointCost": 2,
+        "requiresLevel": 7,
+        "implemented": true,
+        "capabilities": [
+          "magic_fire_tempo"
+        ],
+        "prerequisites": [
+          "magic_fire_refund"
+        ]
+      },
+      {
+        "id": "magic_fire_recovery",
+        "iconAsset": "icon_skill_blade_dancer",
+        "track": "magic",
+        "name": "Ember Step",
+        "description": "Firebolt: Recover from casting 1 tick sooner per rank.",
+        "position": [
+          -130,
+          -420
+        ],
+        "connects": [
+          "magic_fire_tempo"
+        ],
+        "maxRank": 3,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "implemented": true,
+        "capabilities": [
+          "magic_fire_recovery"
+        ],
+        "prerequisites": [
+          "magic_fire_tempo"
+        ]
+      },
+      {
+        "id": "magic_rain_mastery",
+        "iconAsset": "icon_skill_sprinkler_engineering",
+        "track": "magic",
+        "name": "Summon Rain",
+        "description": "Reduce cooldown by 0.25 seconds per rank. Water a 5×5 area at rank 3.",
+        "position": [
+          0,
+          -105
+        ],
+        "connects": [
+          "magic_root",
+          "magic_rain_refund"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "implemented": true,
+        "capabilities": [
+          "magic_rain_mastery"
+        ]
+      },
+      {
+        "id": "magic_rain_refund",
+        "iconAsset": "icon_skill_tender_hand",
+        "track": "magic",
+        "name": "Gather Mist",
+        "description": "Summon Rain: Recover 2 Mana on release per rank.",
+        "position": [
+          0,
+          -210
+        ],
+        "connects": [
+          "magic_rain_mastery",
+          "magic_rain_tempo"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "magic_rain_refund"
+        ],
+        "prerequisites": [
+          "magic_rain_mastery"
+        ]
+      },
+      {
+        "id": "magic_rain_tempo",
+        "iconAsset": "icon_skill_fishing_mapping",
+        "track": "magic",
+        "name": "Swift Shower",
+        "description": "Summon Rain: Rain travels 4 pixels farther per tick per rank.",
+        "position": [
+          0,
+          -315
+        ],
+        "connects": [
+          "magic_rain_refund",
+          "magic_rain_recovery"
+        ],
+        "maxRank": 3,
+        "pointCost": 2,
+        "requiresLevel": 7,
+        "implemented": true,
+        "capabilities": [
+          "magic_rain_tempo"
+        ],
+        "prerequisites": [
+          "magic_rain_refund"
+        ]
+      },
+      {
+        "id": "magic_rain_recovery",
+        "iconAsset": "icon_skill_bountiful_harvest",
+        "track": "magic",
+        "name": "Passing Storm",
+        "description": "Summon Rain: Recover from casting 1 tick sooner per rank.",
+        "position": [
+          0,
+          -420
+        ],
+        "connects": [
+          "magic_rain_tempo"
+        ],
+        "maxRank": 3,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "implemented": true,
+        "capabilities": [
+          "magic_rain_recovery"
+        ],
+        "prerequisites": [
+          "magic_rain_tempo"
+        ]
+      },
+      {
+        "id": "magic_wisp_mastery",
+        "iconAsset": "icon_skill_night_eyes",
+        "track": "magic",
+        "name": "Wisp Light",
+        "description": "Keep your wisp alight for 10 more seconds.",
+        "position": [
+          130,
+          -105
+        ],
+        "connects": [
+          "magic_root",
+          "magic_wisp_refund"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "implemented": true,
+        "capabilities": [
+          "magic_wisp_mastery"
+        ]
+      },
+      {
+        "id": "magic_wisp_refund",
+        "iconAsset": "icon_skill_keen_senses",
+        "track": "magic",
+        "name": "Glimmer",
+        "description": "Wisp Light: Recover 0.5 Mana on release per rank.",
+        "position": [
+          130,
+          -210
+        ],
+        "connects": [
+          "magic_wisp_mastery",
+          "magic_wisp_tempo"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "magic_wisp_refund"
+        ],
+        "prerequisites": [
+          "magic_wisp_mastery"
+        ]
+      },
+      {
+        "id": "magic_wisp_tempo",
+        "iconAsset": "icon_skill_horizon_chaser",
+        "track": "magic",
+        "name": "Long Vigil",
+        "description": "Wisp Light: Extend your light by 5 seconds per rank.",
+        "position": [
+          130,
+          -315
+        ],
+        "connects": [
+          "magic_wisp_refund",
+          "magic_wisp_recovery"
+        ],
+        "maxRank": 3,
+        "pointCost": 2,
+        "requiresLevel": 7,
+        "implemented": true,
+        "capabilities": [
+          "magic_wisp_tempo"
+        ],
+        "prerequisites": [
+          "magic_wisp_refund"
+        ]
+      },
+      {
+        "id": "magic_wisp_recovery",
+        "iconAsset": "icon_skill_measured_stride",
+        "track": "magic",
+        "name": "Light Feet",
+        "description": "Wisp Light: Recover from casting 1 tick sooner per rank.",
+        "position": [
+          130,
+          -420
+        ],
+        "connects": [
+          "magic_wisp_tempo"
+        ],
+        "maxRank": 3,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "implemented": true,
+        "capabilities": [
+          "magic_wisp_recovery"
+        ],
+        "prerequisites": [
+          "magic_wisp_tempo"
+        ]
+      }
+    ]
   }
 ]
