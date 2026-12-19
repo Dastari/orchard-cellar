@@ -10,7 +10,7 @@ import { ui, uiFixed, UiRoot, type UiElement, UiTextBridge, UiLabWorld, CanvasTe
 import { StudioShellController } from './controller.js';
 import { studioConnectionStatus } from './connection-status.js';
 import { studioLiveContentSnapshot } from './live-content-readiness.js';
-import { studioDrawerContent, studioWorkspaceToolbar } from './workspace-controls.js';
+import { studioDrawerContent, studioStackOperationControls, studioWorkspaceToolbar } from './workspace-controls.js';
 import { clampStudioDrawerWidth, persistStudioWorkspaceView, restoreStudioWorkspaceView, studioWorkspaceLayoutDocks, studioWorkspaceViewFromDocks, type StudioWorkspaceView } from './workspace-layout.js';
 import { studioMapLoadError, studioMapLoadStatus } from './map-load-status.js';
 import { StudioShortcutMap } from './shortcuts.js';
@@ -254,7 +254,7 @@ export class StudioShellApp {
       ]),secondary]), direction: this.#layoutState.direction, ratio: this.#layoutState.ratio,
       onResize: ratio => { this.#layoutState=resizeStudioCanvasSplit(this.#layoutState,ratio);this.persistLayoutSession();this.render(); },
     }) : primary;
-    const toolbar = studioWorkspaceToolbar({ compact, title: route.tool.label, readOnly: route.access === 'read_only', view: this.#workspaceView, onView: view => this.selectWorkspaceView(view),
+    const toolbar = studioWorkspaceToolbar({ compact, operations: route.tool.mode === 'operate' || route.tool.mode === 'observe', title: route.tool.label, readOnly: route.access === 'read_only', view: this.#workspaceView, onView: view => this.selectWorkspaceView(view),
       notice: route.path === '/build/map' && studioLiveMapReadiness(this.controller.liveAdapter()?.view().mapDocument) === null
         ? studioMapLoadError(this.controller.liveAdapter()?.view()) : null,
       onCommands: () => this.openPalette(this.#root.focus.inputSource !== 'pointer'), splitOpen: this.#layoutState.splitOpen, onSplit: () => this.toggleSplit(route.tool.id),
@@ -263,7 +263,7 @@ export class StudioShellApp {
     const library = ['map','items','npc-studio','dialogue-graph','quest-editor','world-tables','pack-studio','object'].includes(route.tool.id);
     const authoring = library && route.tool.id !== 'object';
     this.#root.mount(ui.flex({width:'grow',height:'grow'},[toolbar,ui.workbench({ navigation: this.routeNavigation(),
-      workspace, minWorkspaceWidth: uiFixed(160), activeDrawer:this.#activeDrawer,
+      workspace, minWorkspaceWidth: uiFixed(160), activeDrawer: compact && this.#workspaceView === 'both' ? 'none' : this.#activeDrawer,
       controls:{title:'',surface:'parchment_plain',fill:library,visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:studioDrawerContent(this.#controls, short && library)},
       inspector:{title:route.tool.id==='map'?'':'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:authoring || route.tool.id === 'character',visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:studioDrawerContent(this.#inspector, short && authoring)},
       onRegionArrange:(name,rect)=>{this.#regions[name]=physical(rect);this.#dirtyTools=true;},
@@ -278,6 +278,10 @@ export class StudioShellApp {
     const toolControls = this.contentBounds(this.#controls, controls ?? {x:bounds.x,y:bounds.y,width:180,height:bounds.height});
     const toolInspector = this.contentBounds(this.#inspector, inspector ?? {x:bounds.x+bounds.width-180,y:bounds.y,width:180,height:bounds.height});
     this.#surface = this.buildTool(route,toolControls,toolInspector,bounds);
+    if (this.#surface && this.canvas.clientWidth < 640 && this.#workspaceView === 'both'
+      && (route.tool.mode === 'operate' || route.tool.mode === 'observe')) {
+      this.#surface = studioStackOperationControls(this.#surface);
+    }
     const controlsPath = this.#surface?.kit?.controls ? route.path : null;
     if (this.#toolControlsPath !== controlsPath) {
       this.#toolControlsPath = controlsPath; this.#shellKey = ''; this.schedule();

@@ -1,9 +1,24 @@
 import { ui, uiFixed, type UiElement, type UiIconSource } from '@orchard/ui/studio';
+import type { StudioCanvasToolSurface } from './canvas-tool.js';
 import type { StudioWorkspaceView } from './workspace-layout.js';
+
+/** On phones, keep the filter form and results in one vertical scroll area.
+ * A floating controls drawer can consume the entire results width. */
+export function studioStackOperationControls(surface: StudioCanvasToolSurface): StudioCanvasToolSurface {
+  if (!surface.kit?.controls) return surface;
+  if (surface.kit.workspace && surface.kit.workspace.kind !== 'scroll-area') return surface;
+  const { controls, ...kit } = surface.kit;
+  // Unavailable tools put their explanation in the controls alone.
+  const workspace = kit.workspace ?? ui.scrollArea({ width: 'grow', height: 'grow', padding: 8 }, []);
+  controls.setStyle({ shrink: 0 });
+  workspace.replaceChildren([controls, ...workspace.children]);
+  return { ...surface, kit: { ...kit, workspace } };
+}
 
 /** Discoverable shared controls, kept outside the tool's scrolling drawers. */
 export function studioWorkspaceToolbar(options: {
   readonly compact?: boolean;
+  readonly operations?: boolean;
   readonly title?: string;
   readonly readOnly?: boolean;
   readonly view: StudioWorkspaceView;
@@ -36,7 +51,7 @@ export function studioWorkspaceToolbar(options: {
         ...(options.compact ? [commands] : []),
         ui.select({ id: 'studio-workspace-view', label: 'Workspace panels', size: 'sm', value: options.view,
           layout: options.compact ? { width: 'grow', minWidth: uiFixed(80), height: uiFixed(24) } : { width: uiFixed(108), shrink: 0 }, options: [
-            { value: 'both', label: 'Auto' }, { value: 'controls', label: 'Library' },
+            { value: 'both', label: 'Auto' }, { value: 'controls', label: options.operations ? 'Controls' : 'Library' },
             { value: 'inspector', label: 'Inspector' }, { value: 'none', label: 'Canvas' },
           ], onChange: value => options.onView(value as StudioWorkspaceView) }),
         ...(!options.compact ? [commands] : []),

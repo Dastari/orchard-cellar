@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ui, UiRoot, uiFixed } from '@orchard/ui/studio';
-import { studioDrawerContent, studioActionBar, studioIconAction, studioLibraryDrawer, studioWorkspaceToolbar } from './workspace-controls.js';
+import { studioStackOperationControls, studioDrawerContent, studioActionBar, studioIconAction, studioLibraryDrawer, studioWorkspaceToolbar } from './workspace-controls.js';
 
 describe('Studio library drawers', () => {
   it.each([240, 320, 400])('keeps publication reachable at %i logical pixels high', height => {
@@ -161,5 +161,35 @@ it('swipes a short library to publication without activating the touched button'
   root.arrange();
   expect(create).not.toHaveBeenCalled();
   expect(publish.clip).toEqual(publish.rect);
+  root.dispose();
+});
+
+it('keeps mobile operation filters and results in one touch scroll area', () => {
+  const root = new UiRoot({ scale: 2 });
+  root.resize(240, 280);
+  root.tree.setProps({ touchScroll: true });
+  const find = vi.fn();
+  const button = ui.button({ label: 'Find members', onPress: find });
+  const controls = ui.flex({ width: 'grow' }, [button]);
+  const result = ui.button({ label: 'Ada Orchard' });
+  const workspace = ui.scrollArea({ width: 'grow', height: 'grow' }, [
+    ui.flex({ height: uiFixed(128), shrink: 0 }), result,
+  ]);
+  const surface = studioStackOperationControls({ kit: { controls, workspace } });
+  expect(surface.kit?.controls).toBeUndefined();
+  root.mount(surface.kit!.workspace!);
+  root.arrange();
+  expect(button.clip).toEqual(button.rect);
+  expect(result.clip.height).toBeLessThan(result.rect.height);
+  const touch = (type: 'down' | 'move' | 'up', y: number) => root.pointer({
+    type, point: { x: 10, y }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+  });
+  touch('down', 10);
+  touch('move', -60);
+  touch('up', -60);
+  root.arrange();
+  expect(find).not.toHaveBeenCalled();
+  expect(result.clip).toEqual(result.rect);
+  expect(result.clip.width).toBeGreaterThan(0);
   root.dispose();
 });

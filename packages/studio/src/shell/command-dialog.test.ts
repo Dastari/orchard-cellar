@@ -29,7 +29,7 @@ it('keeps every command searchable and returns focus after choosing a result', (
   root.dispose();
 });
 
-it.each([[320, 568], [844, 390]])('scrolls to the final command and closes by touch at %ix%i', (width, height) => {
+it.each([[320, 568], [844, 390], [740, 320]])('scrolls to the final command and closes by touch at %ix%i', (width, height) => {
   const palette = new StudioCommandPalette();
   palette.setCommands(Array.from({ length: 30 }, (_, i) => ({ id: 'tool.open:' + i, label: 'Open Example tool number ' + i })));
   const root = new UiRoot({ scale: 2 });
@@ -50,7 +50,7 @@ it.each([[320, 568], [844, 390]])('scrolls to the final command and closes by to
   const last = buttons.filter(element => element.id.startsWith('studio-command-tool')).at(-1)!;
   const top = first.rect.y + 8;
   const bottom = height! / 2 - 36;
-  for (let swipe = 0; swipe < 12 && last.clip.height < last.rect.height; swipe++) {
+  for (let swipe = 0; swipe < 36 && last.clip.height < last.rect.height; swipe++) {
     touch('down', x, bottom);
     touch('move', x, top);
     touch('up', x, top);
@@ -62,5 +62,12 @@ it.each([[320, 568], [844, 390]])('scrolls to the final command and closes by to
   touch('up', close.rect.x + 4, close.rect.y + 4);
   expect(dialog.visible).toBe(false);
   expect(run).not.toHaveBeenCalled();
+  dialog.open();
+  root.arrange();
+  expect(last.clip).toEqual(last.rect);
+  touch('down', last.rect.x + 8, last.rect.y + 8);
+  touch('up', last.rect.x + 8, last.rect.y + 8);
+  expect(run).toHaveBeenCalledExactlyOnceWith('tool.open:29');
+  expect(dialog.visible).toBe(false);
   root.dispose();
 });
