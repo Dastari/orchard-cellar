@@ -48,6 +48,7 @@ export class UiLabWorld {
   constructor(readonly canvas: HTMLCanvasElement, readonly options: UiLabWorldOptions) {
     this.specimens = options.specimens ?? UI_LAB_SPECIMENS;
     this.chrome = new UiRoot({ onInvalidate: () => this.invalidate(), art: options.art, scale: 2, label: 'Orchard UI Lab' });
+    this.chrome.tree.setProps({ touchScroll: true });
     this.inspector = ui.text('Hover a specimen to inspect its layout. Click to pin.');
     this.status = ui.text('Ready', { wrap: false });
     this.textBridge = new UiTextBridge(canvas, () => this.keyRoot?.focus.current ?? null, event => { this.keyDown(event); return event.defaultPrevented; }, element => { const mount = this.mounts.find(mount => element.isDescendantOf(mount.root.tree)), bounds = canvas.getBoundingClientRect(); if (!mount) return element.rect; const origin = this.camera.screenPoint(mount.rect), scale = this.scale * this.camera.zoom; return { x: bounds.x + origin.x + element.rect.x * scale, y: bounds.y + origin.y + element.rect.y * scale, width: element.rect.width * scale, height: element.rect.height * scale }; }, () => this.invalidate());
@@ -95,6 +96,7 @@ export class UiLabWorld {
   resize(): void {
     const width = Math.max(1, this.canvas.clientWidth), height = Math.max(1, this.canvas.clientHeight), dpr = window.devicePixelRatio || 1;
     if (this.width === width && this.height === height && this.dpr === dpr) return;
+    this.cancelPointers();
     this.width = width; this.height = height; this.dpr = dpr;
     this.canvas.width = Math.round(width * dpr); this.canvas.height = Math.round(height * dpr);
     this.camera.viewport = { x: 80, y: 64, width: Math.max(1, width - 80 - (width >= 900 ? 300 : 0)), height: Math.max(1, height - 96) };
@@ -103,15 +105,6 @@ export class UiLabWorld {
   private buildChrome(): void {
     for (const child of [...this.chrome.tree.children]) child.dispose();
     const button = (label: string, onPress: () => void) => ui.button({ label, size: 'sm', onPress });
-    const top = ui.frame({ style: 'thin', layout: { position: 'fixed', inset: { left: 0, top: 0, right: 0 }, height: uiFixed(32), direction: 'row', gap: 4 }, children: [
-      ui.text('UI LAB', { role: 'header', wrap: false, layout: { width: uiFixed(64) } }),
-      button('Home', () => this.jump('foundations')),
-      ui.select({ label: 'District', size: 'sm', value: this.specimens.find(specimen => specimen.id === this.selected)?.district ?? 'foundations', options: Object.keys(DISTRICTS).map(value => ({ value, label: value })), layout: { width: uiFixed(108) }, onChange: value => this.jump(value as UiLabDistrict) }),
-      button('Fit', () => { this.camera.fit(UI_LAB_WORLD); this.lastAction = 'Fit world'; this.invalidate(); }),
-      button('1:1', () => { this.camera.zoomAt({ x: this.camera.viewport.x + this.camera.viewport.width / 2, y: this.camera.viewport.y + this.camera.viewport.height / 2 }, 1); this.invalidate(); }),
-      button('M', () => this.jump('migration')), button('C', () => this.jump('authored')),
-      button(`${this.scale}x UI`, () => { this.scale = (this.scale % 3 + 1) as UiScale; this.rebuildSpecimens(); this.buildChrome(); this.invalidate(); }),
-    ] });
     const rail = ui.workbenchNavigation(this.options.navigation ?? [], { layout: { position: 'fixed', inset: { left: 0, top: 32, bottom: 0 } } });
     this.inspector = ui.text('Hover a specimen to inspect its layout. Click to pin. Arrow keys walk a pinned tree.', { layout: { width: 'grow' } });
     this.selectionLabel = ui.text(this.selected, { layout: { height: uiFixed(40) } });
@@ -122,6 +115,41 @@ export class UiLabWorld {
       const mount = this.mounts.find(candidate => candidate.specimen.id === specimen.id && !candidate.code);
       if (mount) this.camera.fit(mount.rect); this.invalidate();
     };
+    const cycleScale = () => {
+      this.scale = (this.scale % 3 + 1) as UiScale;
+      this.rebuildSpecimens(); this.buildChrome(); this.invalidate();
+    };
+    const compact = this.width < 448;
+    const row = (id: string, label: string, action: () => void) => ui.button({
+      id, label, size: 'sm', layout: { height: uiFixed(24), width: 'grow', shrink: 0 },
+      onPress: () => { browser.close(); action(); },
+    });
+    const districts = Object.keys(DISTRICTS) as UiLabDistrict[];
+    const list = ui.scrollArea({ id: 'lab.districts', scrollStyle: 'wood', gap: 4, width: 'grow',
+      height: uiFixed(Math.max(48, Math.min(320, Math.floor(this.height / 2) - 80))) }, [
+      ...(compact ? [row('lab.scale', `UI scale: ${this.scale}x`, cycleScale)] : []),
+      ...districts.map(id => row(`lab.jump.${id}`, id[0]!.toUpperCase() + id.slice(1).replaceAll('-', ' '), () => this.jump(id))),
+    ]);
+    const browser = ui.dialog({ id: 'lab.browser', title: 'Districts', children: [list] });
+    const tool = (id: string, label: string, action: () => void) => ui.button({
+      id, label, size: 'sm', layout: { height: uiFixed(22), grow: 1 }, onPress: action,
+    });
+    const browse = tool('lab.browse', 'Browse', () => browser.open(browse));
+    const top = ui.frame({ style: 'thin', layout: { position: 'fixed', inset: { left: 0, top: 0, right: 0 },
+      height: uiFixed(32), direction: 'row', align: 'center', gap: 4 }, children: [
+      ...(this.width >= 660 ? [ui.text('UI LAB', { role: 'header', wrap: false, layout: { width: uiFixed(60) } }),
+        tool('lab.home', 'Home', () => this.jump('foundations'))] : []),
+      browse,
+      tool('lab.fit', 'Fit', () => { this.camera.fit(UI_LAB_WORLD); this.lastAction = 'Fit world'; this.invalidate(); }),
+      tool('lab.actual', '1:1', () => {
+        const view = this.camera.viewport;
+        this.camera.zoomAt({ x: view.x + view.width / 2, y: view.y + view.height / 2 }, 1);
+        this.invalidate();
+      }),
+      ...(!compact ? [tool('lab.scale', `${this.scale}x UI`, cycleScale)] : []),
+      ...(this.width >= 1000 ? [tool('lab.migration', 'Migration', () => this.jump('migration')),
+        tool('lab.authored', 'Authored', () => this.jump('authored'))] : []),
+    ] });
     if (this.width >= 900) this.chrome.mount(ui.frame({ style: 'parchment_plain', header: { title: 'Inspector' },
       layout: { position: 'fixed', inset: { right: 0, top: 32, bottom: 16 }, width: uiFixed(150), gap: 6 }, children: [
         ui.combobox({ label: 'Find specimen', placeholder: 'Find specimen…', size: 'sm', options: this.specimens.map(specimen => ({ value: specimen.id, label: specimen.title, group: specimen.district })), onChange: id => {
@@ -140,7 +168,7 @@ export class UiLabWorld {
         ui.text('F fit | 0 home | 1 1:1\nM migration | C authored\nA actors | Space + drag'),
       ] }));
     this.status = ui.text('', { wrap: false, layout: { width: 'grow' } });
-    this.chrome.mount(top); this.chrome.mount(rail);
+    this.chrome.mount(top); this.chrome.mount(rail); this.chrome.mount(browser);
     this.chrome.mount(ui.frame({ style: 'unframed', tone: 'neutral', layout: { position: 'fixed', inset: { left: uiFixed(40), right: 0, bottom: 0 }, height: uiFixed(16), padding: 2 }, children: [this.status] }));
   }
   private rebuildSpecimens(): void {
@@ -203,21 +231,21 @@ export class UiLabWorld {
   }
   private pointerDown = (event: PointerEvent): void => {
     this.canvas.focus(); this.inputMounts.set(event.pointerId, null); this.canvas.setPointerCapture(event.pointerId); const point = this.point(event);
-    if (!containsPoint(this.camera.viewport, point)) { this.keyRoot = this.chrome; this.chrome.pointer({ type: 'down', point: { x: point.x / 2, y: point.y / 2 }, pointerId: event.pointerId, button: event.button }); this.invalidate(); return; }
+    if (uiTopModal(this.chrome.entries()) || !containsPoint(this.camera.viewport, point)) { this.keyRoot = this.chrome; this.chrome.pointer({ type: 'down', point: { x: point.x / 2, y: point.y / 2 }, pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary }); this.invalidate(); return; }
     const mount = this.mountAt(point);
     if (event.button === 1 || this.space || !mount) { this.drag = point; this.dragPointer = event.pointerId; event.preventDefault(); return; }
     this.keyRoot = mount.root; this.inputMounts.set(event.pointerId, mount); this.selected = mount.specimen.id;
-    mount.root.pointer({ type: 'down', point: this.localPoint(mount, point), pointerId: event.pointerId, button: event.button });
+    mount.root.pointer({ type: 'down', point: this.localPoint(mount, point), pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary });
     this.inspected = mount.root.input.hits(this.localPoint(mount, point))[0] ?? null; this.pinned = true; this.invalidate();
   };
   private pointerMove = (event: PointerEvent): void => {
     const point = this.point(event);
     if (this.drag && this.dragPointer === event.pointerId) { this.lastAction = 'Panning'; this.camera.pan(point.x - this.drag.x, point.y - this.drag.y); this.drag = point; this.invalidate(); return; }
-    this.chrome.pointer({ type: 'move', point: { x: point.x / 2, y: point.y / 2 }, pointerId: event.pointerId, button: event.button });
+    this.chrome.pointer({ type: 'move', point: { x: point.x / 2, y: point.y / 2 }, pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary });
     const mount = this.inputMounts.has(event.pointerId) ? this.inputMounts.get(event.pointerId) : this.mountAt(point);
     for (const other of this.mounts) if (other !== mount) other.root.input.clearHover();
     if (mount) {
-      mount.root.pointer({ type: 'move', point: this.localPoint(mount, point), pointerId: event.pointerId, button: event.button });
+      mount.root.pointer({ type: 'move', point: this.localPoint(mount, point), pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary });
       if (!this.pinned) this.inspected = mount.root.input.hits(this.localPoint(mount, point))[0] ?? null;
     } else if (!this.pinned) this.inspected = null;
     this.invalidate();
@@ -227,8 +255,8 @@ export class UiLabWorld {
     if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);
     const mount = this.inputMounts.get(event.pointerId); this.inputMounts.delete(event.pointerId);
     if (this.dragPointer === event.pointerId) { this.drag = null; this.dragPointer = null; this.invalidate(); return; }
-    this.chrome.pointer({ type, point: { x: point.x / 2, y: point.y / 2 }, pointerId: event.pointerId, button: event.button });
-    mount?.root.pointer({ type, point: this.localPoint(mount, point), pointerId: event.pointerId, button: event.button });
+    this.chrome.pointer({ type, point: { x: point.x / 2, y: point.y / 2 }, pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary });
+    mount?.root.pointer({ type, point: this.localPoint(mount, point), pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary });
     this.invalidate();
   };
   private cancelPointers(): void {
@@ -241,7 +269,7 @@ export class UiLabWorld {
   }
   private wheel = (event: WheelEvent): void => {
     event.preventDefault(); const point = this.point(event);
-    if (containsPoint(this.camera.viewport, point)) {
+    if (!uiTopModal(this.chrome.entries()) && containsPoint(this.camera.viewport, point)) {
       const mount = this.mountAt(point);
       const scrolled = mount && !event.ctrlKey && mount.root.wheel({ point: this.localPoint(mount, point), deltaX: event.deltaX / this.scale, deltaY: event.deltaY / this.scale });
       this.lastAction = scrolled ? mount?.code ? 'Scrolling code' : 'Scrolling specimen' : 'Zooming';
@@ -328,7 +356,7 @@ export class UiLabWorld {
     const node = this.inspected;
     const inspectionText = node ? `${this.pinned ? 'PINNED' : 'HOVER'}\n${node.id}\n${node.kind}\nVariant ${uiContainerVariant(node.rect.width)}\nMeasured ${node.measured.preferred.width} x ${node.measured.preferred.height}\nRect ${node.rect.x},${node.rect.y} ${node.rect.width}x${node.rect.height}\nClip ${node.clip.x},${node.clip.y} ${node.clip.width}x${node.clip.height}\n${JSON.stringify(node.style)}` : 'Hover a specimen to inspect its layout. Click to pin. Arrow keys walk a pinned tree.';
     if (this.inspector.props['text'] !== inspectionText) this.inspector.setProps({ text: inspectionText });
-    const statusText = `${Math.round(this.camera.zoom * 100)}% zoom | UI ${this.scale}x | ${this.selected} | ${this.lastAction}`;
+    const statusText = this.width < 900 ? `${Math.round(this.camera.zoom * 100)}% | UI ${this.scale}x` : `${Math.round(this.camera.zoom * 100)}% zoom | UI ${this.scale}x | ${this.selected} | ${this.lastAction}`;
     if (this.status.props['text'] !== statusText) this.status.setProps({ text: statusText });
     this.chrome.draw(context, now, false); this.textBridge.sync(); this.persist();
 
