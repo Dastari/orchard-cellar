@@ -76,6 +76,20 @@ describe('Studio workspace toolbar', () => {
     root.dispose();
   });
 
+  it.each([640, 667, 844])('fits three touch targets in one landscape row at %i pixels', width => {
+    const root = new UiRoot({ scale: 2 });
+    root.resize(width, 320);
+    root.mount(studioWorkspaceToolbar({ ...options(), compact: true, readOnly: false }));
+    root.arrange();
+    for (const id of ['studio-workspace-view', 'studio-workspace-commands', 'studio-workspace-layouts']) {
+      const element = root.entries().find(entry => entry.element.id === id)!.element;
+      expect(element.clip).toEqual(element.rect);
+      expect(element.rect.height).toBeGreaterThanOrEqual(22);
+      expect(element.rect.y + element.rect.height).toBeLessThanOrEqual(40);
+    }
+    root.dispose();
+  });
+
   it('lets keyboard users select the inspector and activate every layout action', () => {
     const callbacks = options(); const root = new UiRoot({ scale: 2 }); root.resize(720, 540);
     root.mount(studioWorkspaceToolbar(callbacks)); root.arrange();

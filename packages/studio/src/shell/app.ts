@@ -96,6 +96,18 @@ export function reconcileStudioToolLifecycles(
   return mounted;
 }
 
+/** A software keyboard may shrink only the visual viewport. Leave pinch zoom
+ * to the browser so magnification does not also reflow the workbench. */
+export function studioViewportLimit(viewport: Pick<VisualViewport, 'height' | 'scale'> | null): string {
+  return viewport && viewport.scale === 1 && viewport.height > 0 ? `${Math.floor(viewport.height)}px` : '';
+}
+
+export function studioShellFocusId(focused: UiElement | null, sameWorkspace: boolean): string | null {
+  if (!focused) return null;
+  if (focused.id.startsWith('workbench.nav.')) return focused.id;
+  return sameWorkspace && focused.props['editor'] instanceof CanvasTextEditor ? focused.id : null;
+}
+
 /** Studio owns routes, models and spatial interactions; the kit owns UI paint,
  * layout, clipping, text editing and control input. */
 export class StudioShellApp {
@@ -159,6 +171,9 @@ export class StudioShellApp {
     this.canvas.addEventListener('wheel', this.wheel, { signal, passive: false });
     this.canvas.addEventListener('orchard:studio-inspect', event => { const read = (event as CustomEvent<unknown>).detail; if (typeof read === 'function') read({ route: this.controller.activeRoute().path, elements: inspectUiElements(this.#root.tree), regions: this.#regions, ...(this.#kitLab ? { lab: this.#kitLab.inspect() } : {}) }); }, { signal });
     window.addEventListener('popstate', () => { this.controller.navigate(location.pathname); this.restoreLayoutSession(this.controller.activeRoute().path); this.render(); }, { signal });
+    const updateViewport = () => { this.canvas.style.maxHeight = studioViewportLimit(window.visualViewport); };
+    window.visualViewport?.addEventListener('resize', updateViewport, { signal });
+    updateViewport();
     window.addEventListener('resize', () => this.render(), { signal });
     window.addEventListener('blur', () => { this.#spaceHeld = false; this.#uiPointerOwner = null; this.#toolPointerOwner = null; }, { signal });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.#spaceHeld = false; else this.render(); }, { signal });
@@ -171,7 +186,7 @@ export class StudioShellApp {
   dispose(): void {
     this.#disposed = true; this.#abort.abort(); this.#observer?.disconnect(); this.#bridge?.dispose(); this.#kitLab?.dispose();
     if (this.#frame !== null) cancelAnimationFrame(this.#frame);
-    this.#root.dispose(); this.#mountedToolLifecycles = reconcileStudioToolLifecycles(this.#mountedToolLifecycles, []); this.canvas.style.touchAction = '';
+    this.#root.dispose(); this.#mountedToolLifecycles = reconcileStudioToolLifecycles(this.#mountedToolLifecycles, []); this.canvas.style.touchAction = ''; this.canvas.style.maxHeight = '';
   }
   render(): void { this.#dirtyTools = true; this.schedule(); }
   private schedule(): void {
@@ -202,12 +217,18 @@ export class StudioShellApp {
     // Keep the native editor and its selection alive while a phone keyboard
     // or rotation changes breakpoints. Route and session changes still win.
     if (key !== this.#shellKey || (layout !== this.#shellLayout && !this.#palette?.dialog.visible)) {
+      // A breakpoint rebuild disposes the focused control before buildTools
+      // can restore it. Only carry the editor across the same workspace.
+      if (!this.#pendingFocusId) {
+        this.#pendingFocusId = studioShellFocusId(this.#root.focus.current, key === this.#shellKey);
+        this.#pendingFocusSource = this.#root.focus.inputSource;
+      }
       this.#shellKey = key;
       this.#shellLayout = layout;
       this.buildShell(compact, short);
       this.#dirtyTools = true;
     }
-    if (this.#palette?.dialog.visible) this.#palette.resize(width, this.#root.focus.current?.id);
+    if (this.#palette?.dialog.visible) this.#palette.resize(width, this.#root.focus.current?.id, height);
     const notice = this.#notices.sync(this.#root, this.controller.notifications);
     this.#root.arrange();
     if (this.#dirtyTools && !this.#palette?.dialog.visible && this.#uiPointerOwner === null && !this.#root.entries().some(({element}) => element.kind === 'popover' && element.visible)) { this.#dirtyTools = false; this.buildTools(); this.#root.arrange(); }
@@ -229,11 +250,6 @@ export class StudioShellApp {
     if (this.#root.entries().some(({element})=>element !== this.#notices.persistent && element.hooks.animated && element.clip.width>0 && element.clip.height>0)) this.schedule();
   }
   private buildShell(compact: boolean, short: boolean): void {
-    const focused = this.#root.focus.current;
-    if (!this.#pendingFocusId && focused?.id.startsWith('workbench.nav.')) {
-      this.#pendingFocusId = focused.id;
-      this.#pendingFocusSource = this.#root.focus.inputSource;
-    }
     for (const child of [...this.#root.tree.children]) child.dispose(); this.#palette = null; this.#regions = {};
     this.#controls = ui.flex({ width: 'grow', height: 'grow' }); this.#inspector = ui.flex({ width: 'grow',height:'grow' });
     this.#workspace = ui.stack({ width: 'grow', height: 'grow' }); this.#secondary = ui.stack({ width: 'grow', height: 'grow' });
@@ -264,7 +280,7 @@ export class StudioShellApp {
       ]),secondary]), direction: this.#layoutState.direction, ratio: this.#layoutState.ratio,
       onResize: ratio => { this.#layoutState=resizeStudioCanvasSplit(this.#layoutState,ratio);this.persistLayoutSession();this.render(); },
     }) : primary;
-    const toolbar = studioWorkspaceToolbar({ compact, operations: route.tool.mode === 'operate' || route.tool.mode === 'observe', title: route.tool.label, readOnly: route.access === 'read_only', view: this.#workspaceView, onView: view => this.selectWorkspaceView(view),
+    const toolbar = studioWorkspaceToolbar({ compact: compact || short, operations: route.tool.mode === 'operate' || route.tool.mode === 'observe', title: route.tool.label, readOnly: route.access === 'read_only', view: this.#workspaceView, onView: view => this.selectWorkspaceView(view),
       notice: route.path === '/build/map' && studioLiveMapReadiness(this.controller.liveAdapter()?.view().mapDocument) === null
         ? studioMapLoadError(this.controller.liveAdapter()?.view()) : null,
       onCommands: () => this.openPalette(this.#root.focus.inputSource !== 'pointer'), splitOpen: this.#layoutState.splitOpen, onSplit: () => this.toggleSplit(route.tool.id),

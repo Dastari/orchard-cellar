@@ -108,3 +108,30 @@ it('retains a filtered search and reflows its results across keyboard and rotati
   expect(run).toHaveBeenCalledExactlyOnceWith('tool.open:residents');
   root.dispose();
 });
+
+it('keeps a filtered command tappable alongside search above a landscape keyboard', () => {
+  const palette = new StudioCommandPalette();
+  palette.setCommands([{ id: 'tool.open:character', label: 'Open Character Studio' }]);
+  const run = vi.fn();
+  const root = new UiRoot({ scale: 2 });
+  root.resize(667, 375);
+  const { dialog, query, resize } = studioCommandDialog(palette, run, 667);
+  root.mount(dialog);
+  dialog.open();
+  root.arrange();
+  query.requestFocus();
+  for (const key of 'character') root.key({ key });
+  root.resize(667, 205);
+  resize(667, query.id, 205);
+  root.arrange();
+  expect(root.focus.current).toBe(query);
+  expect(query.props['value']).toBe('character');
+  const action = root.entries().find(({ element }) => element.id === 'studio-command-tool.open:character')!.element;
+  expect(action.rect.x).toBeGreaterThan(query.rect.x + query.rect.width);
+  expect(action.clip).toEqual(action.rect);
+  for (const type of ['down', 'up'] as const) root.pointer({
+    type, point: { x: action.rect.x + 8, y: action.rect.y + 8 }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+  });
+  expect(run).toHaveBeenCalledExactlyOnceWith('tool.open:character');
+  root.dispose();
+});

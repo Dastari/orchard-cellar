@@ -2,6 +2,8 @@ import { ui, uiFixed } from '@orchard/ui/studio';
 import type { StudioCommandPalette } from './kernels.js';
 
 export function studioCommandDialog(palette: StudioCommandPalette, run: (id: string) => void, viewportWidth = Infinity) {
+  const queryWidth = 84, gap = 8;
+  let horizontal = false;
   const results = ui.flex({ gap: 4, width: 'grow' });
   const list = ui.scrollArea({ width: 'grow', height: 'grow' }, [results]);
   const execute = (id: string) => {
@@ -16,11 +18,11 @@ export function studioCommandDialog(palette: StudioCommandPalette, run: (id: str
       const tool = command.id.startsWith('tool.open:');
       const label = tool ? command.label.replace(/^Open /u, '') : command.label;
       // At 2x scale, dialog chrome, list gutter and button padding take 156px.
-      const wrap = label.length * 12 > viewportWidth - 156;
+      const wrap = label.length * 12 > viewportWidth - 156 - (horizontal ? 2 * (queryWidth + gap) : 0);
       return ui.button({
         id: 'studio-command-' + command.id, label: wrap ? '' : label, ariaLabel: command.label,
         tone: tool ? 'neutral' : 'primary', onPress: () => execute(command.id),
-        layout: { width: 'grow', shrink: 0, ...(wrap ? { height: uiFixed(40), padding: 4 } : {}) },
+        layout: { width: 'grow', shrink: 0, ...(wrap ? { height: uiFixed(40), padding: 4 } : horizontal ? { height: uiFixed(22) } : {}) },
         ...(wrap ? { children: [ui.flex({ width: 'grow', height: 'grow', justify: 'center' }, [
           ui.text(label, { wrap: true, align: 'center', layout: { width: 'grow' } }),
         ])] } : {}),
@@ -32,12 +34,17 @@ export function studioCommandDialog(palette: StudioCommandPalette, run: (id: str
       const first = palette.search(value)[0];
       if (first) execute(first.id);
     } });
-  const dialog = ui.dialog({ id: 'studio-commands', title: 'Commands', children: [
-    query, list,
-  ] });
+  const content = ui.flex({ width: 'grow', height: 'grow', gap }, [query, list]);
+  const dialog = ui.dialog({ id: 'studio-commands', title: 'Commands', children: [content] });
   search('');
-  const resize = (width: number, focusedId?: string) => {
-    if (width === viewportWidth) return;
+  const resize = (width: number, focusedId?: string, height = Infinity) => {
+    // In landscape a software keyboard can leave less than one result row
+    // below search. Put the two controls side by side without replacing input.
+    const sideBySide = width >= 568 && height < 280;
+    if (width === viewportWidth && horizontal === sideBySide) return;
+    horizontal = sideBySide;
+    content.setStyle({ direction: horizontal ? 'row' : 'column' });
+    query.setStyle({ width: horizontal ? uiFixed(queryWidth) : 'grow' });
     viewportWidth = width;
     const offset = list.scroll.y;
     search(String(query.props['value'] ?? ''));

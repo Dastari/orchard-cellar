@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { ui } from '@orchard/ui/studio';
 import {
+  studioShellFocusId,
+  studioViewportLimit,
   reconcileStudioToolLifecycles,
   shouldActivateStudioCanvasActionWithModifiers,
   shouldHoldStudioSpacePan,
@@ -64,5 +67,23 @@ describe('Studio shell keyboard policy', () => {
     const lifecycle = { key: 'duplicate', dispose: vi.fn() };
     expect(() => reconcileStudioToolLifecycles(new Map(), [lifecycle, lifecycle]))
       .toThrow('studio_canvas_tool_lifecycle_duplicate:duplicate');
+  });
+});
+
+describe('Studio software keyboard', () => {
+  it('caps the canvas to the visible height without reflowing pinch zoom', () => {
+    expect(studioViewportLimit({ height: 330.6, scale: 1 })).toBe('330px');
+    expect(studioViewportLimit({ height: 200, scale: 2 })).toBe('');
+    expect(studioViewportLimit({ height: 0, scale: 1 })).toBe('');
+    expect(studioViewportLimit(null)).toBe('');
+  });
+
+  it('restores an editor across layout changes only in the same workspace', () => {
+    const note = ui.input({ id: 'note', label: 'Publish note' });
+    expect(studioShellFocusId(note, true)).toBe('note');
+    expect(studioShellFocusId(note, false)).toBeNull();
+    expect(studioShellFocusId(ui.button({ label: 'Publish' }), true)).toBeNull();
+    const nav = ui.button({ id: 'workbench.nav.items', label: 'Items' });
+    expect(studioShellFocusId(nav, false)).toBe(nav.id);
   });
 });
