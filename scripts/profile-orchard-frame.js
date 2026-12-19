@@ -14,6 +14,7 @@ import {
   mapObjectAssetsReady,
   mapObjectPointLights,
   mapObjectLightOccluders,
+  mapObjectLightFrameKey,
 } from '../packages/engine/src/map-object-presentation.js';
 import { TERRAIN_ARRAY_MAP_OBJECT_SAMPLER } from '../packages/engine/src/terrain-array-map-object-sampler.js';
 import { projectPointLightToTerrain } from '../packages/engine/src/light-projection.js';
@@ -22,11 +23,16 @@ import {
   WorldLightingRenderer,
   celestialCastersFromOcclusion,
 } from '../packages/engine/src/world-lighting-renderer.js';
-import { celestialLightingAtCalendar } from '../packages/engine/src/celestial-lighting.js';
+import { GameplayCelestialPass } from '../packages/client/src/gameplay-celestial-pass.js';
+import { celestialLightingAtCalendar, celestialLightingAtTick } from '../packages/engine/src/celestial-lighting.js';
 import { TileLightmap } from '../packages/engine/src/lighting.js';
 import { setGroundLightSource } from '../packages/engine/src/ground-light-source.js';
 import { terrainElevationAtWorldFoot } from '../packages/engine/src/terrain-sampling.js';
 import {
+  terrainBaseDatum,
+  terrainMaximumElevation,
+  terrainMinimumElevation,
+  terrainVisualProjectionRowsPerLevel,
   terrainProjectedDepthAtFoot,
   terrainProjectedElevationAtFoot,
   terrainProjectedSortOffset,
@@ -41,7 +47,7 @@ const { width, height } = canvas;
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-window.setup = async function (town, gameplay) {
+window.setup = async function (town, gameplay, animated) {
   const scene = town ? willowharbourDesign() : cinderwakeDesign();
   const assets = new Map();
   await Promise.all(
@@ -61,14 +67,14 @@ window.setup = async function (town, gameplay) {
   const terrain = terrainArrayForMapDocument(terrainDocumentForMapV3(records), undefined, records, {
     includeTerrainPlaneCollision: false,
   });
-  const occlusion = createLightOcclusionMap(
+  let occlusion = createLightOcclusionMap(
     terrain,
     [],
     [],
     mapObjectLightOccluders(records, terrain, TERRAIN_ARRAY_MAP_OBJECT_SAMPLER, registry, 0),
     art.cliff,
   );
-  const sky = celestialLightingAtCalendar({
+  const fixedSky = celestialLightingAtCalendar({
     continuousDay: 3.5,
     clockHours: 0,
     lunarProgress: 0.5,
@@ -77,6 +83,17 @@ window.setup = async function (town, gameplay) {
   const lighting = new WorldLightingRenderer(terrain),
     lightmap = new TileLightmap(),
     cache = new GroundChunkCache();
+  const pass = animated ? new GameplayCelestialPass() : null;
+  let frameKey = '', projectionMargin = 0, invalidations = 0;
+  if (pass) {
+    pass.renderer = lighting;
+    frameKey = mapObjectLightFrameKey(records, registry, 0);
+    const datum = terrainBaseDatum(terrain);
+    projectionMargin = Math.max(
+      Math.abs(terrainMaximumElevation(terrain) - datum),
+      Math.abs(terrainMinimumElevation(terrain) - datum),
+    ) * terrainVisualProjectionRowsPerLevel(terrain) * 16;
+  }
   setGroundLightSource(ctx, (source, x, y, level) => lighting.groundSource(source, x, y, level));
   const view = scene.views[0];
   const cx = view.x + view.width / 2,
@@ -87,7 +104,17 @@ window.setup = async function (town, gameplay) {
     const xOffset = moving ? Math.round(60 * Math.sin(i / 30)) : 0;
     const cameraX = cx - width / 2 + xOffset,
       cameraY = cy - height / 2;
-    const calendarTick = BigInt(Math.floor(AUTHORITY_TICKS_PER_DAY * 0.75 + i / 3));
+    const calendarTick = BigInt(Math.floor(AUTHORITY_TICKS_PER_DAY * (animated ? 0.25 : 0.75) + i / 3));
+    const sky = animated ? celestialLightingAtTick(calendarTick, 0.2, (i % 3) / 3) : fixedSky;
+    if (pass) {
+      const next = mapObjectLightFrameKey(records, registry, timeMs);
+      if (frameKey !== next) {
+        const authored = mapObjectLightOccluders(records, terrain, TERRAIN_ARRAY_MAP_OBJECT_SAMPLER, registry, timeMs);
+        occlusion = createLightOcclusionMap(terrain, [], [], authored, undefined, occlusion);
+        frameKey = next;
+        invalidations++;
+      }
+    }
     const lights = mapObjectPointLights(records, registry, calendarTick, false).map((light) =>
       projectPointLightToTerrain(
         light,
@@ -119,7 +146,10 @@ window.setup = async function (town, gameplay) {
       'unified',
       true,
     );
-    lighting.begin(
+    if (pass) {
+      pass.prepare(terrain, occlusion, [], sky, lightmap, cameraX, cameraY, width, height,
+        projectionMargin, frameKey, false);
+    } else lighting.begin(
       sky,
       celestialCastersFromOcclusion(occlusion, lighting.mapper, cameraX, cameraY, width, height),
       [],
@@ -193,6 +223,10 @@ window.setup = async function (town, gameplay) {
     return [queue.length, lights.length];
   }
   window.runFrames = async ({ moving, count }) => {
+    // Exclude the rewind from the previous block and count only changes
+    // between consecutive timed frames, independent of camera crossings.
+    if (pass) frame(0, moving);
+    invalidations = 0;
     const times = [],
       costs = [],
       work = [];
@@ -204,12 +238,14 @@ window.setup = async function (town, gameplay) {
       costs.push(performance.now() - start);
     }
     return {
+      ...(animated && { authoredInvalidations: invalidations }),
       intervals: times.slice(1).map((t, i) => t - times[i]),
       costs,
       work,
     };
   };
   window.capture = ({ i, moving }) => {
+    if (i === 0) pass?.clearStatic();
     frame(i, moving);
     return canvas.toDataURL();
   };

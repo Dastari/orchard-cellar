@@ -9,6 +9,9 @@
  * Each bundle overlays modified package modules only. Both revisions must use
  * the same entry points, dependencies, fixture scripts and atlas.
  * GAMEPLAY=1 uses the client painter and its default south receiver for map objects.
+ * ANIMATED=1 advances the daytime sky and authored caster masks with the client
+ * celestial pass. Combine with GAMEPLAY=1 for the client painter. JSON and
+ * console totals exclude initial setup, rewinds, camera changes and captures.
  * The default fixture uses flat receivers for ground stamps. Both measure
  * Canvas rendering only, without the client HUD, network or streaming.
  * Each JSON records rAF intervals, synchronous frame costs (ms) and [items, lights].
@@ -26,6 +29,7 @@ import { URL } from 'node:url';
 import { build } from 'vite';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const [base, candidate, dir] = process.argv.slice(2);
+const animated = process.env.ANIMATED === '1';
 const gameplay = process.env.GAMEPLAY === '1';
 const count = Number(process.env.FRAMES || 120);
 const rounds = Number(process.env.ROUNDS || 1);
@@ -139,19 +143,21 @@ async function* profile(ref) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Profiler.enable');
     for (const town of [false, true]) {
-      const scene = await page.evaluate(([t, game]) => window.setup(t, game), [town, gameplay]);
+      const scene = await page.evaluate((args) => window.setup(...args), [town, gameplay, animated]);
       console.log(scene);
       for (const moving of [false, true]) {
         const key = scene.scene + '-' + (moving ? 'moving' : 'rest');
         const prefix = resolve(dir, ref.slice(0, 8) + '-' + key);
         const run = (count) => page.evaluate((args) => window.runFrames(args), { moving, count });
         await run(20);
+        let authoredInvalidations = 0;
         const data = { work: [], intervals: [], costs: [] };
         for (let round = 0; round < rounds; round++) {
           // Pause outside the timed loop so the other revision can replay
           // this exact camera path under similar host load.
           yield;
           const block = await run(count);
+          if (animated) authoredInvalidations += block.authoredInvalidations;
           for (const key of Object.keys(data)) data[key].push(...block[key]);
         }
         yield;
@@ -164,6 +170,7 @@ async function* profile(ref) {
             chrome: browser.version(),
             gpu,
             gameplay,
+            ...(animated && { animated, authoredInvalidations }),
             framesPerRound: count,
             rounds,
             scene,
@@ -185,6 +192,7 @@ async function* profile(ref) {
           key,
           data.work[0],
           {
+            ...(animated && { authoredInvalidations }),
             intervalMsP50P95Max: summary(data.intervals),
             renderMsP50P95Max: summary(data.costs),
             over25ms: data.intervals.filter((t) => t > 25).length,
@@ -192,7 +200,8 @@ async function* profile(ref) {
           top,
         );
       }
-      for (const i of [0, 23, 80]) {
+      // Sample all eight frames of Willowharbour's 8 fps animation.
+      for (const i of animated ? [0, 8, 16, 24, 32, 40, 48, 56] : [0, 23, 80]) {
         const key = scene.scene + '-' + i;
         const png = await page.evaluate((i) => window.capture(i), { i, moving: i !== 0 });
         writeFileSync(
