@@ -1,3 +1,9 @@
+import { AUTHORED_LIFECYCLE_HOOKS } from '@orchard/lifecycle-authoring/hooks';
+import { AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS } from '@orchard/lifecycle-authoring/generated';
+import { frameActionHandlerRegistrations, registerLootHandlers, registerNpcHandlers, registerPlaceableHandlers,
+  registerProcessorHandlers, type BehaviourHandlerRegistry, type BehaviourRegistrySnapshot } from '@orchard/sim';
+import { behaviourDefinitions, contentRegistryForRows } from './content/cache.js';
+import { objectGraphRegistryForContent } from './content/object-runtime.js';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -84,4 +90,70 @@ describe('production lifecycle bridge execution', () => {
     expect(apply).toEqual([]);
   });
 
+});
+
+// Exercise the two production calls at the start of stepWorld with a fresh
+// transaction each time. No host I/O or compilation of the content rows is timed.
+function tickBehaviourSetup() {
+  const bootstrap = contentRegistryForRows(null, []);
+  let content = bootstrap;
+  let compilations = 0;
+  const api = load(['currentWorldBehaviourHandlers', 'contentBehaviourHandlers', 'persistentObjectStateHandlers',
+    'authoredHookAuthority', 'behaviourRegistrySnapshot'], {
+    LIVE_CONTENT_PACK_ID: 'live', CONTENT_ENGINE_VERSION: 1, AUTHORED_LIFECYCLE_HOOKS,
+    worldBehaviourHandlers: registerPlaceableHandlers(createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS)),
+    cachedContentRegistry: () => content, contentRegistry: () => content.registry,
+    behaviourDefinitions, objectGraphRegistryForContent, authoredHookRegistrations, createHandlerRegistry,
+    registerLootHandlers, registerNpcHandlers, registerProcessorHandlers,
+    frameActionHandlerRegistrations: (...args: Parameters<typeof frameActionHandlerRegistrations>) => {
+      compilations += 1;
+      return frameActionHandlerRegistrations(...args);
+    },
+  });
+  return (engineVersion = 1, reload = false) => {
+    if (reload) content = { ...bootstrap, registry: { ...bootstrap.registry } };
+    const ctx = { db: { content_head: { packId: { find: () => ({ engineVersion }) } } } };
+    const handlers = api['currentWorldBehaviourHandlers']!(ctx) as BehaviourHandlerRegistry;
+    const snapshot = api['behaviourRegistrySnapshot']!(ctx) as BehaviourRegistrySnapshot;
+    return { handlers, snapshot, compilations };
+  };
+}
+
+it('reuses content handlers and immutable definitions while rebinding transaction handlers', () => {
+  const setup = tickBehaviourSetup();
+  const first = setup();
+  const next = setup();
+  expect(next.compilations).toBe(1);
+  expect(next.snapshot.definitions).toBe(first.snapshot.definitions);
+  expect(Object.isFrozen(next.snapshot.definitions)).toBe(true);
+  const handlers = next.handlers.registrations;
+  expect(handlers.map(r => r.id)).toEqual(first.handlers.registrations.map(r => r.id));
+  expect(handlers.some(r => r.id === 'authority.object-state.use')).toBe(true);
+  for (const [index, registration] of handlers.entries()) {
+    const previous = first.handlers.registrations[index]!;
+    if (registration.id.startsWith('authority.object-state.') || registration.id.startsWith('authored-v2:')) {
+      expect(registration.handler).not.toBe(previous.handler);
+    } else {
+      expect(registration.handler).toBe(previous.handler);
+    }
+  }
+  expect(setup(2).compilations).toBe(2);
+  const reloaded = setup(2, true);
+  expect(reloaded.compilations).toBe(3);
+  expect(reloaded.snapshot.definitions).not.toBe(first.snapshot.definitions);
+  expect(reloaded.snapshot.definitions).toEqual(first.snapshot.definitions);
+});
+
+it.runIf(process.env.ORCHARD_BEHAVIOUR_BENCH === '1')('measures tick behaviour setup on a fresh and reused registry', () => {
+  const setup = tickBehaviourSetup();
+  for (const reload of [true, false]) {
+    const samples: number[] = [];
+    for (let index = 0; index < 230; index++) {
+      const start = performance.now();
+      setup(1, reload);
+      if (index >= 30) samples.push(performance.now() - start);
+    }
+    samples.sort((a, b) => a - b);
+    console.log({ reload, medianMs: samples[99], p95Ms: samples[189] });
+  }
 });

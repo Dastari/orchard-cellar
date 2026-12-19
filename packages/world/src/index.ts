@@ -688,7 +688,7 @@ import {
 } from './behaviour/process-jobs.js';
 import { contentEditorAuthorized } from './content/authorization.js';
 import { assertContentIntegrity, contentRecoveryConnection } from './content/recovery.js';
-import { contentRegistryForRows, invalidateContentRegistryCache } from './content/cache.js';
+import { behaviourDefinitions, contentRegistryForRows, invalidateContentRegistryCache, type CachedContentRegistry } from './content/cache.js';
 import {
   authoredFrameAction,
   hearthStashFrameRestrictions,
@@ -10652,6 +10652,17 @@ function authoredHookAuthority(ctx: WorldReducerContext): AuthoredHookAuthority 
 function currentWorldBehaviourHandlers(ctx: WorldReducerContext): BehaviourHandlerRegistry {
   const head = ctx.db.content_head.packId.find(LIVE_CONTENT_PACK_ID);
   const content = cachedContentRegistry(ctx);
+  const compiled = objectGraphRegistryForContent(contentBehaviourHandlers, content, head?.engineVersion ?? CONTENT_ENGINE_VERSION);
+  // These target/global handlers close over this transaction. They never
+  // participate in the selected-item ownership check during graph compilation.
+  return createHandlerRegistry([
+    ...compiled.registrations,
+    ...authoredHookRegistrations(AUTHORED_LIFECYCLE_HOOKS, authoredHookAuthority(ctx)),
+    ...persistentObjectStateHandlers(ctx),
+  ]);
+}
+
+function contentBehaviourHandlers(content: CachedContentRegistry): BehaviourHandlerRegistry {
   const handlers = registerProcessorHandlers(content.registry.objects.values(), registerNpcHandlers(
     [...content.registry.npcs.values()],
     content.registry.dialogues,
@@ -10661,13 +10672,10 @@ function currentWorldBehaviourHandlers(ctx: WorldReducerContext): BehaviourHandl
       content.registry.creatures.values(),
     ),
   ));
-  return objectGraphRegistryForContent(
-    createHandlerRegistry([...handlers.registrations, ...frameActionHandlerRegistrations(content.registry.frames.values()),
-      ...authoredHookRegistrations(AUTHORED_LIFECYCLE_HOOKS, authoredHookAuthority(ctx)),
-      ...persistentObjectStateHandlers(ctx)]),
-    content,
-    head?.engineVersion ?? CONTENT_ENGINE_VERSION,
-  );
+  return createHandlerRegistry([
+    ...handlers.registrations,
+    ...frameActionHandlerRegistrations(content.registry.frames.values()),
+  ]);
 }
 
 /** Journal policy changes, not every calendar tick. Old epochs remain durable
@@ -11191,16 +11199,7 @@ function assertBehaviourTargetReach(
 function behaviourRegistrySnapshot(ctx: WorldReducerContext) {
   const head = ctx.db.content_head.packId.find(LIVE_CONTENT_PACK_ID);
   const registry = contentRegistry(ctx);
-  const definitions = Object.fromEntries([...registry.definitions.entries()].map(([id, definition]) => [
-    id,
-    {
-      id,
-      kind: definition.kind,
-      tags: 'tags' in definition && Array.isArray(definition.tags)
-        ? definition.tags
-        : [],
-    },
-  ]));
+  const definitions = behaviourDefinitions(registry);
   return {
     engineVersion: head?.engineVersion ?? CONTENT_ENGINE_VERSION,
     revision: head?.revision ?? 0n,
