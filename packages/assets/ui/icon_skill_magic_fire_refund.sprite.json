@@ -1,0 +1,70 @@
+{
+  "name": "icon_skill_magic_fire_refund",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........2.......",
+        ".......272......",
+        "......2862......",
+        "...2.297662.....",
+        "..2622876662....",
+        "..27627622672...",
+        ".2676622422762..",
+        ".2876224a326762.",
+        "2986224a3302682.",
+        "287624a333002762",
+        ".277243330102762",
+        ".26762300012672.",
+        "..2686211127862.",
+        "...26788887652..",
+        "....225555222...",
+        "......2222......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#286eda",
+    "1": "#354191",
+    "2": "#36213e",
+    "3": "#38c4fa",
+    "4": "#a3f5ff",
+    "5": "#a52642",
+    "6": "#ef4530",
+    "7": "#ff882b",
+    "8": "#ffcf49",
+    "9": "#fff493",
+    "a": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    16,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_fire_refund",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

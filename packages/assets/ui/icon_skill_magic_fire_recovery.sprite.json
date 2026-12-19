@@ -1,0 +1,65 @@
+{
+  "name": "icon_skill_magic_fire_recovery",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........00000..",
+        "........0444330.",
+        "....0..03433320.",
+        "...030..011120..",
+        "..00420.023320..",
+        ".030432023320...",
+        ".043232223320...",
+        ".0245322433220..",
+        ".00244542333320.",
+        "0120222213344430",
+        ".034433324455540",
+        "..02322112222210",
+        "...000110111110.",
+        "..030.00.00000..",
+        "...0............",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#36213e",
+    "1": "#a52642",
+    "2": "#ef4530",
+    "3": "#ff882b",
+    "4": "#ffcf49",
+    "5": "#fff493"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    48,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_fire_recovery",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
