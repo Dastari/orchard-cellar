@@ -9,7 +9,8 @@ import { scrollUiElement } from '../layout/scroll.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiButton, type UiButtonOptions } from './button.js';
 import { uiText } from './text.js';
-import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
+import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
+import { selectAtlasFrame } from '../../sprite.js';
 import { uiSlot } from './inventory.js';
 import { uiGlyphButton, uiWindow, uiWindowDivider } from './window.js';
 import { UI_GAME_BOOK_CHAPTERS, uiLiveBookBar, type UiGameBookChapter } from './character-book.js';
@@ -44,12 +45,21 @@ function skillButton(options: UiButtonOptions, commandKey?: () => string): UiEle
     },
   });
 }
-const modelKey = (model: SkillTreeModel) => JSON.stringify(model, (_key, value) => typeof value === 'bigint' ? value.toString() : value);
+// The registry owns an immutable node array. Only serialize its contents on a
+// registry change, never as part of the frequently refreshed player snapshot.
+const modelKey = (player: SkillTreeModel) =>
+  JSON.stringify({ ...player, nodes: undefined }, (_key, value) => typeof value === 'bigint' ? value.toString() : value);
 
 export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   let model = options.model, track = options.track ?? 'explorer', selected: string | null = null;
   let catalogKey = JSON.stringify(model.nodes), currentModelKey = '';
   let graph: UiSkillGraphElement;
+  let listMode = false;
+  const list = uiScrollArea({ id: 'skills.list', label: 'Skill list', gap: 4, scrollStyle: 'wood',
+    visible: false, grow: 1, basis: uiFixed(0) }).setProps({ touchScroll: true });
+  const selectedControl = () => listMode ? list.children.find(row => row.id === `skill-row:${selected}`)
+    : graph.children.find(cell => cell.id === `skill:${selected}`);
+  const focusView = () => (listMode ? selectedControl() ?? list.children[0] ?? viewButton : graph).requestFocus();
   const progress = () => model.tracks.find(entry => entry.track === track) ?? { track, experience: 0n, spentPoints: 0, bonusPoints: 0, respecCount: 0 };
   const ranks = () => Object.fromEntries(model.ranks.map(entry => [entry.nodeId, entry.rank]));
   const selectedNode = () => model.nodes.find(node => node.track === track && node.id === selected);
@@ -94,7 +104,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const learn = new UiElement({ ...learnButton.hooks,
     onKeyCapture(event) {
       if (event.key !== 'Tab' || !event.shiftKey || !selected) return false;
-      graph.children.find(cell => cell.id === `skill:${selected}`)?.requestFocus();
+      selectedControl()?.requestFocus();
       return true;
     },
   });
@@ -121,6 +131,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     heading.label = `${track.toUpperCase()} LEVEL ${level(track)} · ${count} UNSPENT POINT${count === 1 ? '' : 'S'}`; heading.invalidate();
     xp.label = capped() ? 'MAX LEVEL' : `${xpSpan().value} / ${xpSpan().span} XP`; xp.invalidate();
     graph.updateRanks(ranks(), selected);
+    if (listMode) updateList();
     const node = selectedNode();
     title.setProps({ text: node?.name ?? `${trackName(track)} tree` }); emblem.invalidate(); pips.label = node && !node.root ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : ''; pips.invalidate();
     cost.setProps({ text: node && !node.root ? `Cost ${node.pointCost} point${node.pointCost === 1 ? '' : 's'}` : '' });
@@ -128,7 +139,9 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     rank.setProps({ text: node?.root ? 'Always owned' : node ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : '' });
     const equipment = model.equipmentSkills;
     gear.setProps({ text: node?.gearBoostable && equipment ? `${equipment.trained[node.id] ?? 0} TRAINED + ${equipment.bonuses[node.id] ?? 0} GEAR = ${equipment.effective[node.id] ?? 0} EFFECTIVE (MAX ${equipment.maximums[node.id] ?? node.maxRank})` : '' });
-    description.setProps({ text: node?.description ?? 'Gold slots can be learned. Green slots are owned. Faded skills are planned.\n\nDrag or use arrows to pan. Zoom with the wheel or +/-. Home centers the tree. Tab to a skill and press Enter to inspect it. Page Up and Page Down scroll details.' });
+    description.setProps({ text: node?.description ?? (listMode
+      ? 'Scroll through the skills. Select a row to see its effects and requirements.'
+      : 'Gold skills are available. Green skills are owned. Drag to pan or choose List to browse by name.') });
     const owned = ownedSkillNodesWithPrerequisites(model.nodes, ranks());
     const name = (id: string) => model.nodes.find(candidate => candidate.id === id)?.name ?? id;
     const missing = node?.prerequisites?.filter(id => !owned.has(id)) ?? [];
@@ -151,6 +164,43 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     trackLabel.setProps({ text: trackName(track) });
     for (const [candidate, tab] of tabs) tab.setProps({ tone: candidate === track ? 'success' : 'neutral', selected: candidate === track });
   };
+  const inspect = (id: string) => { selected = id; scrollUiElement(detailScroll, 0, 0); refresh(); };
+  // Share availability with the graph. Browsing a row only inspects the skill,
+  // so a scrolling gesture can never spend a point.
+  const updateList = () => {
+    const levels = ranks();
+    for (const [index, row] of list.children.entries()) {
+      const cell = graph.children[index]!;
+      const id = cell.id.slice('skill:'.length);
+      const state = cell.props['skillState'];
+      row.label = cell.label;
+      row.setProps({ selected: selected === id, tone: selected === id ? 'primary' : 'neutral',
+        status: state === 'available' ? 'Available' : state === 'placeholder' ? 'Planned' :
+          state === 'owned' ? 'Owned' : 'Locked', rank: levels[id] ?? 0 });
+    }
+  };
+  const rebuildList = () => {
+    for (const row of [...list.children]) row.dispose();
+    for (const node of model.nodes.filter(node => node.track === track)) {
+      const content = new UiElement({ kind: 'skill-row-label', style: { width: 'grow', height: 'grow' },
+        paint(element, { context, art }) {
+          if (!art) return;
+          const r = element.rect, props = element.parent!.props;
+          const asset = options.artwork?.[node.id];
+          const icon = asset && (selectAtlasFrame(asset.metadata, 'base', 0) ?? selectAtlasFrame(asset.metadata, 'idle', 0));
+          const inset = asset && icon && r.width >= 134 ? 24 : 2;
+          if (asset && icon && inset === 24) {
+            context.drawImage(asset.image, icon.x, icon.y, icon.width, icon.height, r.x + 2, r.y + 8, 16, 16);
+          }
+          const line = (text: string, y: number, color: string) => drawPixelText(context, art.pixel,
+            fitPixelText(text, r.width - inset - 2, 1, art.pixel.font), r.x + inset, r.y + y, { color });
+          line(node.name, 5, '#301d29');
+          line(node.root ? 'Root owned' : `${props['rank']}/${node.maxRank}  ${props['status']}`, 18, '#583244');
+        } });
+      list.append(skillButton({ id: `skill-row:${node.id}`, label: '', ariaLabel: node.name,
+        layout: { width: 'grow', height: uiFixed(40), shrink: 0 }, children: [content], onPress: () => inspect(node.id) }));
+    }
+  };
   const rebuildGraph = (preserveView: boolean) => {
     const previousView = preserveView ? graph?.view : undefined;
     graph?.dispose();
@@ -161,11 +211,14 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
         learn.requestFocus();
         return true;
       },
-      artwork: options.artwork, onSelect: id => { selected = id; scrollUiElement(detailScroll, 0, 0); refresh(); } });
+      artwork: options.artwork, onSelect: inspect });
     graphHost.append(graph);
+    if (listMode) rebuildList();
+    else for (const row of [...list.children]) row.dispose();
   };
   const selectTrack = (next: SkillTrack) => {
-    track = next; selected = null; scrollUiElement(detailScroll, 0, 0); rebuildGraph(false); refresh(); graph.requestFocus();
+    track = next; selected = null; scrollUiElement(detailScroll, 0, 0); scrollUiElement(list, 0, 0);
+    rebuildGraph(false); refresh(); focusView();
   };
   const glyph = (id: string, icon: string, label: string, press: () => void) => {
     const button = uiGlyphButton({ id, glyph: icon, label, onPress: press });
@@ -179,14 +232,23 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const fullTracks = uiFlex({ direction: 'row', gap: 4, grow: 1 }, [...tabs.values()]);
   const chapters = UI_GAME_BOOK_CHAPTERS.filter(chapter => chapter.id !== 'skills').map(chapter =>
     glyph(`book.tab.${chapter.id}`, chapter.icon, chapter.label, () => options.onNavigate?.(chapter.id)));
-  const navigation = uiFlex({ direction: 'row', gap: 4, height: uiFixed(24), shrink: 0 }, [fullTracks, compactTracks, ...chapters]);
+  const viewButton = skillButton({ id: 'skills.view', label: 'List', layout: { shrink: 0 }, onPress: () => {
+    listMode = !listMode;
+    if (listMode && !list.children.length) rebuildList();
+    tree.setStyle({ visible: !listMode });
+    list.setStyle({ visible: listMode });
+    viewButton.label = listMode ? 'Tree' : 'List';
+    viewButton.setProps({ label: viewButton.label });
+    refresh();
+  } });
+  const navigation = uiFlex({ direction: 'row', gap: 4, height: uiFixed(24), shrink: 0 }, [fullTracks, compactTracks, viewButton, ...chapters]);
   const toolbar = uiFlex({ direction: 'row', gap: 2, align: 'center', justify: 'center', shrink: 0 }, [
     glyph('skills.zoom-out', 'glyph.minus', 'Zoom out', () => graph.zoomBy(-.1)),
     skillButton({ id: 'skills.center', label: 'Center', onPress: () => graph.center() }),
     glyph('skills.zoom-in', 'glyph.plus', 'Zoom in', () => graph.zoomBy(.1)),
   ]);
   const tree = uiFlex({ gap: 4, grow: 1, basis: uiFixed(0) }, [graphHost, toolbar]);
-  const panes = uiFlex({ gap: 8, direction: 'row', grow: 1, basis: uiFixed(0) }, [tree, detailScroll]);
+  const panes = uiFlex({ gap: 8, direction: 'row', grow: 1, basis: uiFixed(0) }, [tree, list, detailScroll]);
   const frame = uiWindow({ id: 'game.skills', title: 'Skills', onClose: options.onClose,
     layout: { width: 'grow', height: 'grow', gap: 4 }, children: [navigation, panes] });
   frame.setStyle({ width: 'grow', height: 'grow' });
@@ -200,9 +262,16 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       lastSize = size;
       const portrait = width < 480 && height >= 360;
       const short = height < 280;
+      // Touch-sized action rows on phones. A 320x180 logical viewport is
+      // already scaled up by the host, so preserve space for its graph.
+      const buttonHeight = uiFixed(!short && (portrait || height < 416) ? 36 : 24);
+      for (const control of [learn, reset, priority, viewButton, navigation, ...tabs.values()]) {
+        control.setStyle({ height: buttonHeight });
+      }
+      navigation.setStyle({ align: 'center' });
       heading.setStyle({ height: uiFixed(short ? 14 : 30) });
       detailScroll.reorderChildren(short ? [...detailOrder.filter(child => child !== xp), xp] : detailOrder);
-      const compact = width < 144 + tabs.size * 68;
+      const compact = width < 188 + tabs.size * 68;
       fullTracks.setStyle({ visible: !compact });
       compactTracks.setStyle({ visible: compact });
       panes.setStyle({ direction: portrait ? 'column' : 'row' });
@@ -222,13 +291,15 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       return true;
     } });
   const updateSkills = (next: SkillTreeModel) => {
-    const nextKey = modelKey(next); if (nextKey === currentModelKey) return;
-    currentModelKey = nextKey; const nextCatalog = JSON.stringify(next.nodes); model = next;
+    const nextKey = modelKey(next);
+    const nextCatalog = next.nodes === model.nodes ? catalogKey : JSON.stringify(next.nodes);
+    if (nextKey === currentModelKey && nextCatalog === catalogKey) return;
+    currentModelKey = nextKey; model = next;
     if (nextCatalog !== catalogKey) {
       catalogKey = nextCatalog; if (!selectedNode()) selected = null; rebuildGraph(true);
     }
     refresh();
   };
   rebuildGraph(false); refresh(); currentModelKey = modelKey(model);
-  return Object.defineProperty(Object.assign(host, { selectTrack, updateSkills, focusSkills: () => { frame.setStyle({ visible: true }); graph.requestFocus(); } }), 'selectedTrack', { get: () => track }) as UiSkillsElement;
+  return Object.defineProperty(Object.assign(host, { selectTrack, updateSkills, focusSkills: () => { frame.setStyle({ visible: true }); focusView(); } }), 'selectedTrack', { get: () => track }) as UiSkillsElement;
 }

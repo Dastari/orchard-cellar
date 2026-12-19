@@ -234,3 +234,48 @@ it('names skills only in open space clear of adjacent nodes, links and other lab
   expect(skillCaptionRects(bounds, [slot(18), slot(128)], [], [50, 55])[1]).toBeNull();
   expect(skillCaptionRects(bounds, [slot(18), slot(60)], [], [50, 55])[0]).toBeNull();
 });
+
+it.each([[320, 568], [390, 844], [667, 375], [844, 390]])(
+  'browses, scrolls, inspects and learns Magic with touch alone at %ix%i', (width, height) => {
+    const f = fixture(width, height, { ...model(), tracks: [{ ...model().tracks[0]!, track: 'magic' }] });
+    const root = f.ui.root;
+    const gesture = (id: string, dy = 0) => {
+      const { clip } = f.node(id);
+      expect(clip.width, id).toBeGreaterThan(0);
+      expect(clip.height, id).toBeGreaterThan(0);
+      const x = clip.x + clip.width / 2, y = clip.y + clip.height / 2;
+      const input = { pointerId: 3, button: 0, pointerType: 'touch', isPrimary: true };
+      root.pointer({ ...input, type: 'down', point: { x, y } });
+      if (dy) root.pointer({ ...input, type: 'move', point: { x, y: y + dy } });
+      root.pointer({ ...input, type: 'up', point: { x, y: y + dy } });
+      root.arrange();
+    };
+    if (width < 480) {
+      gesture('skills.next');
+      gesture('skills.next');
+    } else gesture('skills.track.magic');
+    expect(f.ui.selectedTrack).toBe('magic');
+    gesture('skills.view');
+    const list = f.node('skills.list');
+    const first = list.children[0]!;
+    expect(first.rect.height).toBeGreaterThanOrEqual(40);
+    gesture(first.id, -80);
+    expect(list.scroll.y).toBeGreaterThan(0);
+    expect(list.children.some(row => row.props['selected'])).toBe(false);
+    gesture('skills.list', 110);
+    const target = f.node('skill-row:magic_wisp_mastery');
+    for (let step = 0; step < 12 && target.rect.y + target.rect.height > list.clip.y + list.clip.height; step++) {
+      gesture('skills.list', -60);
+    }
+    expect(target.clip).toEqual(target.rect);
+    gesture(target.id);
+    expect(target.props['selected']).toBe(true);
+    f.paint();
+    expect(f.purchase).not.toHaveBeenCalled();
+    gesture('skills.learn');
+    expect(f.purchase).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+    gesture('skills.view');
+    expect(f.node('skill:magic_wisp_mastery').props['selected']).toBe(true);
+    gesture('game.skills.close');
+    expect(f.close).toHaveBeenCalledOnce();
+  });

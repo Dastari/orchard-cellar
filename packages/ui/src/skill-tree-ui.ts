@@ -56,6 +56,7 @@ export class SkillTreeUi {
   private track: SkillTrack = 'explorer';
   private bounds: UiRect | undefined;
   private catalogKey = '';
+  private catalog: SkillTreeModel['nodes'] | undefined;
 
   constructor(art: UiKitArt, private readonly callbacks: SkillTreeCallbacks, private readonly navigation: SkillTreeNavigation = {}) {
     this.root = new UiRoot({ art, scale: 1, label: 'Skills' });
@@ -68,9 +69,10 @@ export class SkillTreeUi {
   update(model: SkillTreeModel | null): void {
     if (model === null) {
       this.track = this.selectedTrack; this.root.input.cancelPointers(); this.root.focus.set(null);
-      this.view?.dispose(); this.view = null; this.catalogKey = ''; return;
+      this.view?.dispose(); this.view = null; this.catalogKey = ''; this.catalog = undefined; return;
     }
-    const catalogKey = JSON.stringify(model.nodes);
+    const catalogKey = this.catalog === model.nodes ? this.catalogKey : JSON.stringify(model.nodes);
+    this.catalog = model.nodes;
     const focused = this.root.focus.current;
     if (this.view && this.catalogKey !== catalogKey) this.root.input.cancelPointers();
     this.catalogKey = catalogKey;
