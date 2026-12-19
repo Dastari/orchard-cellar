@@ -1,11 +1,11 @@
 /* global window, Blob */
 /**
- * Run from a clean baseline checkout with shared node_modules.
+ * Run from a clean baseline or candidate checkout with shared node_modules.
  * export GENERATED_ASSETS=/path/to/packages/assets/generated PLAYWRIGHT_MODULE=/path/to/playwright-core/index.mjs
  * node scripts/profile-orchard.mjs 72534bdc 50095deb /tmp/orchard-profile
  * Use an empty output path that does not exist yet. FRAMES defaults to 120 per case.
- * The candidate overlays modified package modules only. Both revisions must use
- * the same entry points, dependencies, fixture scripts and atlas. This exercises
+ * Each bundle overlays modified package modules only. Both revisions must use
+ * the same entry points, dependencies, fixture scripts and atlas.
  * GAMEPLAY=1 uses the client painter and its default south receiver for map objects.
  * The default fixture uses flat receivers for ground stamps. Both measure
  * Canvas rendering only, without the client HUD, network or streaming.
@@ -29,8 +29,10 @@ const count = Number(process.env.FRAMES || 120);
 assert(dir && Number.isInteger(count) && count >= 10);
 mkdirSync(dir);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 10000000 }).trim();
-assert.equal(git('diff', base, '--name-only', '--', 'packages'), '', 'Check out baseline packages first');
+const checkout = git('rev-parse', 'HEAD');
+assert.equal(git('diff', checkout, '--name-only', '--', 'packages'), '', 'Dirty packages');
 const revisions = [base, candidate].map((ref) => git('rev-parse', '--verify', ref + '^{commit}'));
+assert(revisions.includes(checkout), 'Check out baseline or candidate first');
 const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring']
   .flatMap((name) => {
     const root = resolve('packages', name);
@@ -44,7 +46,7 @@ const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifec
   .sort((a, b) => b.find.length - a.find.length);
 alias.unshift({ find: /^@orchard\/engine\/(.+)$/, replacement: resolve('packages/engine/src/$1.ts') });
 async function bundle(ref) {
-  const changed = new Set(git('diff', '--name-only', base, ref, '--', 'packages').split('\n'));
+  const changed = new Set(git('diff', '--name-only', checkout, ref, '--', 'packages').split('\n'));
   const loaded = new Set();
   const result = await build({
     configFile: false,
