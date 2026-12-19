@@ -80,12 +80,42 @@ it('prunes entries outside the current and previous manifest for that space only
  const cache=new IndexedDbChunkCache(new IDBFactory());
  for(const key of ['cur','prev','old'])await cache.put(key,new Uint8Array([1]),0);
  await cache.put('cellar',new Uint8Array([2]),7);
- const getAll=vi.spyOn(IDBObjectStore.prototype,'getAll'),storeGet=vi.spyOn(IDBObjectStore.prototype,'get');
- try{await cache.prune(0,new Set(['cur','prev']));expect(getAll).not.toHaveBeenCalled();expect(storeGet).not.toHaveBeenCalled();}
- finally{vi.restoreAllMocks();}
+ const values=vi.spyOn(IDBObjectStore.prototype,'getAll'),keys=vi.spyOn(IDBObjectStore.prototype,'getAllKeys');
+ const storeGet=vi.spyOn(IDBObjectStore.prototype,'get'),cursor=vi.spyOn(IDBObjectStore.prototype,'openCursor');
+ const keyCursor=vi.spyOn(IDBObjectStore.prototype,'openKeyCursor');
+ try {
+  await cache.prune(0,new Set(['cur','prev']));
+  expect(values.mock.contexts.map(store=>(store as IDBObjectStore).name)).toEqual(['meta']);
+  expect(values.mock.calls).toEqual([[undefined,257]]);
+  expect(keys.mock.contexts.map(store=>(store as IDBObjectStore).name)).toEqual(['blobs']);
+  expect(keys.mock.calls).toEqual([[undefined,257]]);
+  expect(storeGet).not.toHaveBeenCalled();expect(cursor).not.toHaveBeenCalled();expect(keyCursor).not.toHaveBeenCalled();
+ } finally {vi.restoreAllMocks();}
  expect(await cache.get('old')).toBeUndefined();
  expect(await cache.get('cur')).toEqual(new Uint8Array([1]));expect(await cache.get('prev')).toEqual(new Uint8Array([1]));
  expect(await cache.get('cellar')).toEqual(new Uint8Array([2]));
+});
+it.each([4,258])('sweeps orphan keys and stale rows among %i entries without dropping other spaces',async count=>{
+ const factory=new IDBFactory(),cache=new IndexedDbChunkCache(factory,1024,300);
+ await cache.put('retained',new Uint8Array([1]));
+ const db=await new Promise<IDBDatabase>(resolve=>{const open=factory.open('orchard-world-chunks-v2');open.onsuccess=()=>resolve(open.result);});
+ const tx=db.transaction(['blobs','meta'],'readwrite');
+ for(let i=0;i<count;i++){
+  const hash='x'+String(i).padStart(3,'0');
+  tx.objectStore('meta').put({hash,spaceId:i===count-1?0:1,byteLength:1,touched:i});
+  tx.objectStore('blobs').put({hash,bytes:new Uint8Array([2]).buffer});
+ }
+ tx.objectStore('blobs').put({hash:'z-orphan',bytes:new Uint8Array([3]).buffer});
+ await new Promise<void>(resolve=>{tx.oncomplete=()=>resolve();});
+ await cache.prune(0,new Set(['retained']));
+ for(const store of ['meta','blobs']){
+  const keys=db.transaction(store).objectStore(store).getAllKeys();
+  const rows=await new Promise<IDBValidKey[]>(resolve=>{keys.onsuccess=()=>resolve(keys.result);});
+  expect(rows).toHaveLength(count);expect(rows).toContain('retained');expect(rows).toContain('x'+String(count-2).padStart(3,'0'));
+  expect(rows).not.toContain('x'+String(count-1).padStart(3,'0'));expect(rows).not.toContain('z-orphan');
+ }
+ expect(cache.failures).toBe(0);
+ db.close();cache.close();
 });
 describe('failure tolerance',()=>{
  it('closes the database handle at connection teardown and then acts as a miss',async()=>{
