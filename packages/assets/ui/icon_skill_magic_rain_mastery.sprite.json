@@ -1,0 +1,65 @@
+{
+  "name": "icon_skill_magic_rain_mastery",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......2222......",
+        ".....244442.....",
+        "...224555542....",
+        "..244554554322..",
+        ".24554444443342.",
+        "2455443334445432",
+        "2444330003333302",
+        ".23001111000002.",
+        "..222122221122..",
+        "..2422.24222242.",
+        ".2432.2432.2432.",
+        ".2302.2302.2302.",
+        ".212..212..212..",
+        "..2....2....2...",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#286eda",
+    "1": "#354191",
+    "2": "#36213e",
+    "3": "#38c4fa",
+    "4": "#a3f5ff",
+    "5": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    0,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_rain_mastery",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -18,6 +18,7 @@ type SkillIconCrop = {
 };
 
 const sources = {
+  magic: 'art/custom/magic-skills.png',
   premiumTools: 'references/art/kenmi/cute-fantasy/icons/Cute_Fantasy_Icons_Tools/16x16/Tools_all_16x16.png',
   premiumFarming: 'references/art/kenmi/cute-fantasy/icons/Cute_Fantasy_Icons_Farming/16x16/Farming_all_16x16.png',
   premiumResources: 'references/art/kenmi/cute-fantasy/icons/Cute_Fantasy_Icons_Resources/16x16/Resources_all_16x16.png',
@@ -36,7 +37,17 @@ const sources = {
   fishing: 'references/art/clockwork-raven/icon-packs/fishing-sea/sheet-16.png',
 } as const;
 
+// Each spell occupies one row. The shared primer sits beside the middle row.
+const magicCrops = [
+  { nodeId: 'magic_root', source: sources.magic, column: 4, row: 1 },
+  ...['fire', 'rain', 'wisp'].flatMap((spell, row) =>
+    ['mastery', 'refund', 'tempo', 'recovery'].map((effect, column) => ({
+      nodeId: `magic_${spell}_${effect}`, source: sources.magic, column, row,
+    }))),
+];
+
 const crops: readonly SkillIconCrop[] = [
+  ...magicCrops,
   // Explorer — journeys, awareness, navigation, storage, and mining.
   { nodeId: 'explorer_root', source: sources.places, column: 4, row: 0 },
   { nodeId: 'trailblazer', source: sources.spells, column: 9, row: 17 },
@@ -120,6 +131,10 @@ const duplicateNode = crops.find(
 if (duplicateNode !== undefined) throw new Error(`Duplicate skill icon mapping for ${duplicateNode.nodeId}`);
 
 const skillNodeIds = new Set(SKILL_NODE_DEFINITIONS.map((node) => node.id));
+// The art can land before the magic tree. Once present, check the entire tree as usual.
+if (!SKILL_NODE_DEFINITIONS.some((node) => node.id.startsWith('magic_'))) {
+  for (const crop of magicCrops) skillNodeIds.add(crop.nodeId);
+}
 const mappedNodeIds = new Set(crops.map((crop) => crop.nodeId));
 const missingNodeIds = SKILL_NODE_DEFINITIONS
   .map((node) => node.id)
@@ -224,7 +239,11 @@ for (const crop of selectedCrops) {
     importedFrom: basename(crop.source),
     sourcePath: crop.source,
     sourceRegion: [originX, originY, 16, 16],
-    tags: ['ui.icon', 'ui.skill', `skill.${crop.nodeId}`, crop.source.includes('/kenmi/') ? 'source.kenmi' : 'source.clockwork_raven'],
+    tags: [
+      'ui.icon', 'ui.skill', `skill.${crop.nodeId}`,
+      crop.source === sources.magic ? 'source.orchard_original'
+        : crop.source.includes('/kenmi/') ? 'source.kenmi' : 'source.clockwork_raven',
+    ],
     placement: { layer: 'ui', builderAvailable: false },
   };
   await writeFile(resolve(outputRoot, `${name}.sprite.json`), `${JSON.stringify(asset, null, 2)}\n`);

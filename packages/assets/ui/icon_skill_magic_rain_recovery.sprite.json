@@ -1,0 +1,68 @@
+{
+  "name": "icon_skill_magic_rain_recovery",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........2.....",
+        "......2..262.2..",
+        ".....262.272262.",
+        "......25266622.2",
+        ".....22267876226",
+        "....244267876222",
+        "..22488425662252",
+        ".24484434222242.",
+        "24844333344432..",
+        "24330003333022..",
+        ".20011100002242.",
+        "..222222224432..",
+        "...2444333302...",
+        "....20000222....",
+        ".....2222.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#286eda",
+    "1": "#354191",
+    "2": "#36213e",
+    "3": "#38c4fa",
+    "4": "#a3f5ff",
+    "5": "#ff882b",
+    "6": "#ffcf49",
+    "7": "#fff493",
+    "8": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    48,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_rain_recovery",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
