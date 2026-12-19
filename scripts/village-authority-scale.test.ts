@@ -220,6 +220,14 @@ it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
       }
       const departures = plans.filter((p) => p.end === start);
       const late = departures.filter((p) => (first.get(p.id) ?? Infinity) > size * 2 || !planners.has(p.id));
+      // Marlow and the innkeeper are still on duty at 18:00. Keep the
+      // historical metric, but separate later shifts from actual wait time.
+      const later = plans.filter((p) => p.end > start && p.end < start + ticks);
+      const waits = (group: typeof plans) =>
+        group.flatMap((p) => {
+          const moved = first.get(p.id);
+          return moved === undefined ? [] : [Math.max(0, moved - (p.end - start))];
+        });
 
       const checkpoint = serialize(rows);
       const began = performance.now();
@@ -246,6 +254,9 @@ it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
             shiftMs: distribution(times.slice(0, size)),
             steadyMs: distribution(times.slice(size)),
             firstMovementTicks: distribution([...first.values()]),
+            departureWaitTicks: distribution(waits(departures)),
+            laterShiftWaitTicks: distribution(waits(later)),
+            laterShiftNonMovers: later.filter((p) => !first.has(p.id)).length,
             nonMovers: nonMovers.length,
             stationary: Object.fromEntries(stationary),
             departures: departures.length,
@@ -266,6 +277,12 @@ it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
       expect(departures.length).toBeGreaterThan(0);
       // Every resident finishing at 18:00 must get a turn and physically leave.
       expect(late.map((p) => p.id)).toEqual([]);
+      // The 500-resident run continues for 250 ticks after the fire shift.
+      // Its later departures used to disappear from the percentile entirely.
+      if (size === 500) {
+        expect(later.length).toBeGreaterThan(0);
+        expect(later.filter((p) => !first.has(p.id)).map((p) => p.id)).toEqual([]);
+      }
     } finally {
       vi.restoreAllMocks();
     }
