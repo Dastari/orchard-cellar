@@ -26,3 +26,46 @@
   cursor: pointer;
 }
 .inn-orders button:hover, .inn-orders button:focus-visible { background: #fff4d8; }
+
+@media (any-pointer: coarse), (max-width: 600px) {
+  .inn-orders {
+    top: max(4px, env(safe-area-inset-top));
+    right: max(4px, env(safe-area-inset-right));
+    max-width: min(345px, calc(100vw - 8px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-height: calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 0 8px;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .inn-orders summary, .inn-orders button {
+    min-height: 44px;
+    padding: 11px 8px;
+  }
+  .inn-orders > summary {
+    position: sticky;
+    top: 0;
+    background: #32231d;
+  }
+  /* Leave the NPC window’s upper-right close button exposed. */
+  .inn-orders[data-dialogue=true]:not([open]) {
+    right: auto;
+    left: max(4px, env(safe-area-inset-left));
+  }
+  .inn-orders:not([open]) > summary {
+    font-size: 0;
+  }
+  .inn-orders:not([open]) > summary::after {
+    content: 'Jobs ▾';
+    font-size: 14px;
+  }
+  .inn-orders[open] > summary::before {
+    content: 'Close jobs ×';
+    display: block;
+    color: #f5d69d;
+  }
+  .inn-orders button {
+    max-width: calc(100% - 6px);
+    min-width: 44px;
+  }
+}

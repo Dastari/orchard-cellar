@@ -335,3 +335,36 @@ it('filters the Sell pane by the live content names and marks the selected hotba
     expect(shownCell(ui, 'merchant.backpack.slot.2')).toBe(true);
     expect(shownCell(ui, 'merchant.backpack.slot.3')).toBe(false);
 });
+
+it.each([[240, 400], [400, 180]])('reaches replies and close by touch alone at %ix%i', (width, height) => {
+    const { ui, callbacks } = fixture({ width, height, touchControls: true, dialogueId: 'willow_innkeeper', nodeId: 'greeting' });
+    const gesture = (x: number, y: number, dy = 0) => {
+        for (const type of ['down', 'move', 'up'] as const)
+            ui.root.pointer({ type, pointerType: 'touch', pointerId: 1, button: 0, point: { x, y: type === 'down' ? y : y + dy } });
+        ui.root.arrange();
+    };
+    const reach = (id: string) => {
+        const target = node(ui, id);
+        for (let i = 0; i < 10 && target.rect.y + target.rect.height > height - 6; i++)
+            gesture(width / 2, height - 40, -60);
+        const { x, y, width: w, height: h } = target.rect;
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y + h).toBeLessThanOrEqual(height);
+        expect(x + w).toBeLessThanOrEqual(width);
+        gesture(x + w / 2, y + h / 2);
+    };
+    reach('dialogue.reveal');
+    const replies = ui.root.entries().filter(e => e.element.id.startsWith('dialogue:'));
+    const last = replies.at(-1)!.element;
+    expect(last.rect.height).toBeGreaterThanOrEqual(32);
+    if (width > height) {
+        const first = replies[0]!.element.rect;
+        gesture(width / 2, Math.min(height - 40, first.y + 16), -45);
+        expect(node(ui, 'game.dialogue').children[0]!.scroll.y).toBeGreaterThan(0);
+    }
+    expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+    reach(last.id);
+    expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith(last.id.slice('dialogue:'.length));
+    reach('game.dialogue.close');
+    expect(callbacks.closeDialogue).toHaveBeenCalledOnce();
+});

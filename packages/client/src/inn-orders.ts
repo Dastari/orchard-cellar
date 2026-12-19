@@ -96,6 +96,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     const view = network.view();
     const registry = view.content.registry;
     const dialogue = view.activeDialogue;
+    panel.setAttribute('data-dialogue', String(!!dialogue));
     const npc =
       dialogue && [...registry.npcs.values()].find((n) => String(n.runtimeId) === String(dialogue.npcId));
     const parsed = readWorkNotice(board.notice, board.revision);
@@ -103,6 +104,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     if (issuer !== conversation) {
       if (!conversation) previousOpen = panel.open;
       panel.open = issuer ? true : previousOpen;
+      panel.scrollTop = 0;
       conversation = issuer;
     }
     const tick = Number(view.clock?.authorityTick ?? 0n);
