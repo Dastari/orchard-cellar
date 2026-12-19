@@ -55,6 +55,7 @@ test('reports the components of NPC work without double-counting the enclosing s
   const stats = summarize(parse(rows).ticks, [[0, 0, 0], [120, 10, 1]]);
   for (const name of ['encounters', 'respawns', 'ambient', 'hazards']) assert.deepEqual(stats[name], [0.5, 0.5, 0.5]);
   assert.deepEqual(stats.npc, [4, 4, 4]);
+  assert.deepEqual(stats.npcOther.map(value => +value.toFixed(3)), [1.7, 1.7, 1.7]);
   assert.deepEqual(stats.full, [5, 5, 5]);
 });
 

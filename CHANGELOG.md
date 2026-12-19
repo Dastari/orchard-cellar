@@ -2,7 +2,7 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Root 0.92.0 / Game 0.64.3 / World 0.41.3 / Sim 0.43.2 — Magic progression and mobile controls
+## Root 0.92.0 / Game 0.64.3 / World 0.41.3 / Sim 0.43.3 — Magic progression and mobile controls
 
 - Earn Magic experience with Firebolt, Summon Rain and Wisp Light. Twelve perks change how the spells work. World bindings 0.28.0 include the private record of daily spell practice.
 - UI 0.59.0 adds a larger skill tree and a scrollable list with ranks and prerequisites. On touchscreens, open Skills or Quests from Menu. Rotating the screen keeps the selected skill.
@@ -17,6 +17,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Engine 0.34.4 reuses the geometry of visible static scenery while continuing to update animated objects and streetlamps.
 - Engine 0.34.5 reuses lighting buffers as the camera moves across terraces and avoids per-sprite allocations.
 - Sim 0.43.2 reuses sorted terrain during map publication and indexes field orders for faster archive reconstruction.
+- Sim 0.43.3 skips unused terrain scans when movement uses legacy collision. Traversal comparisons remain available to diagnostics.
 - Map loading now indexes prefab references and sorts terrain once. Publishing reuses the previous map during validation and placement checks.
 - On phones, pan and zoom the map, open More for history and resizing, and scroll narrow palettes. In the game, workshop and rail controls clear the hotbar and you can donate apples by tapping near Bramble.
 - The server reuses compiled behaviours and validated collision data and avoids reparsing identical map copies during publication. Willowharbour households earn fractional wages for attendance and need fewer sponsored purchases.

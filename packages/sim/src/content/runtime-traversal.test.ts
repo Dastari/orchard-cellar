@@ -4,7 +4,7 @@ import { compareTraversalCollision } from '../traversal.js';
 import { bootstrapContentRows } from './bootstrap-registry.js';
 import { parseContentDefinition } from './definitions.js';
 import { buildContentRegistry } from './registry.js';
-import { runtimeTraversalAbilities, runtimeTraversalPolicy, runtimeTraversalProjection } from './runtime-traversal.js';
+import { runtimeActorCollision, runtimeTraversalAbilities, runtimeTraversalPolicy, runtimeTraversalProjection } from './runtime-traversal.js';
 import { contentDefinitionRowsHash } from './payload-hash.js';
 import { definitionSlug } from './definition-id.js';
 import { parseWorldRulesDefinition } from './world-rules-definition.js';
@@ -70,6 +70,22 @@ describe('runtime authored traversal', () => {
     expect(switched.collision).toBe(switched.candidate);
     expect(runtimeTraversalProjection(active, legacy, channels, { kind: 'projectile' }, 0n).collision.blocked)
       .toEqual(cellFlags([false, false]));
+  });
+
+  it('skips terrain reads for shadow movement and keeps diagnostics, size checks and active masks', () => {
+    let reads = 0;
+    const observed = { ...channels, get medium() { reads++; return channels.medium; } };
+    const map = { ...legacy, traversalChannels: observed };
+    const registry = buildContentRegistry([policyRow()]).registry;
+    const actor = { kind: 'player' } as const;
+    expect(runtimeActorCollision(registry, map, actor, 0n)).toBe(map);
+    expect(reads).toBe(0);
+    expect(runtimeTraversalProjection(registry, map, observed, actor, 0n).differences).toHaveLength(2);
+    expect(reads).toBeGreaterThan(0);
+    expect(() => runtimeActorCollision(registry, { ...map, width: 3 }, actor, 0n, map))
+      .toThrow('traversal_collision_size_mismatch');
+    const active = buildContentRegistry([policyRow('active')]).registry;
+    expect(runtimeActorCollision(active, map, actor, 0n).blocked).toEqual(cellFlags([false, true]));
   });
 
   it('compares shadow differences on first read, with the same result and cache (static world S4f)', () => {

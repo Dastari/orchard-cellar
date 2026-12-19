@@ -74,7 +74,18 @@ export function runtimeTraversalProjection(
   tick: bigint,
   geometry: CollisionMap = legacy,
 ): RuntimeTraversalProjection {
-  const policy = runtimeTraversalPolicy(registry);
+  return projectTraversal(registry, runtimeTraversalPolicy(registry), legacy, channels, actor, tick, geometry);
+}
+
+function projectTraversal(
+  registry: ContentRegistry,
+  policy: WorldRulesContentDefinition | null,
+  legacy: CollisionMap,
+  channels: MediumCollisionChannels | undefined,
+  actor: RuntimeTraversalActor,
+  tick: bigint,
+  geometry: CollisionMap,
+): RuntimeTraversalProjection {
   if (policy === null) return { collision: legacy, candidate: null, differences: [], compatibility: 'legacy_policy' };
   if (channels === undefined) return { collision: legacy, candidate: null, differences: [], compatibility: 'legacy_channels' };
   const abilities = runtimeTraversalAbilities(registry, policy, actor, tick);
@@ -119,7 +130,15 @@ export function runtimeTraversalProjection(
 
 /** Shared entrypoint for movement, AI, placement and projectiles. */
 export function runtimeActorCollision(registry: ContentRegistry, legacy: CollisionMap, actor: RuntimeTraversalActor, tick: bigint, geometry: CollisionMap = legacy): CollisionMap {
-  return runtimeTraversalProjection(registry, legacy, geometry.traversalChannels ?? legacy.traversalChannels, actor, tick, geometry).collision;
+  const policy = runtimeTraversalPolicy(registry);
+  const channels = geometry.traversalChannels ?? legacy.traversalChannels;
+  if (policy === null || channels === undefined) return legacy;
+  // Collision-only callers never read the shadow candidate. Avoid a full
+  // terrain scan on cold maps. Keep mismatched dimensions on the validating
+  // path, which also handles legacy actors without authored grants.
+  if (policy.mode === 'shadow' && legacy.width === channels.width && legacy.height === channels.height
+    && geometry.width === channels.width && geometry.height === channels.height) return legacy;
+  return projectTraversal(registry, policy, legacy, channels, actor, tick, geometry).collision;
 }
 
 const solidGeometryCache = new WeakMap<CollisionMap, WeakMap<CollisionMap, CollisionMap>>();

@@ -42,6 +42,10 @@ export function parse(lines) {
         tick.gap = tick.start - prev.start;
         tick.outside = tick.start - prev.end;
       }
+      if (Number.isFinite(tick.npc) && Number.isFinite(tick.ambient)) {
+        tick.npcOther = tick.npc - ['encounters', 'respawns', 'economy', 'ambient', 'hazards']
+          .reduce((total, key) => total + (tick[key] ?? 0), 0);
+      }
       ticks.push({ ...tick, id, calendar, active, end: ts / 1000 });
       tick = undefined;
     }
@@ -86,6 +90,7 @@ export function summarize(rows, samples) {
     'economy',
     'ambient',
     'hazards',
+    'npcOther',
   ]) {
     const a = rows
       .map((r) => r[k])
@@ -165,6 +170,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     'seed',
     active.find((t) => t.seed),
   );
+  // Report spikes even if the host stalls before a complete window.
+  detail('first slow NPC tick', loaded.find((t) => t.npc > 50));
+  detail('max NPC tick', loaded.reduce((max, t) => !max || t.npc > max.npc ? t : max, undefined));
   // Three contiguous 120-tick windows around 18:00. Omit the first 40 ticks
   // after publication from steady-state comparisons.
   const phasesToReport = {
