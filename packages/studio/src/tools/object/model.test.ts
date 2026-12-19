@@ -63,3 +63,22 @@ describe('Studio Object Studio model', () => {
     expect(restored.cells[0]?.collisionMask).toBe(0x0033);
   });
 });
+
+it('undoes and redoes group edits with selection and branches from the restored layout', () => {
+  const { model, storage } = harness();
+  model.stamp(placement('a', 4, 4));
+  model.stamp(placement('b', 5, 4));
+  model.marquee(['a', 'b']);
+  model.group('pair', 'Pair');
+  model.explode('pair');
+  expect(model.selectedIds()).toEqual(['a', 'b']);
+  model.undo();
+  expect(model.selectedIds()).toEqual(['pair']);
+  expect(harness(storage).model.workspace().objects).toHaveLength(1);
+  model.undo();
+  expect(model.selectedIds()).toEqual(['a', 'b']);
+  model.redo();
+  model.move('pair', 1, 0);
+  expect(model.canRedo()).toBe(false);
+  expect(model.workspace().placements.map(piece => piece.tileX)).toEqual([5, 6]);
+});

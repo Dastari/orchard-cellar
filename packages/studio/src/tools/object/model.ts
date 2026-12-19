@@ -34,7 +34,14 @@ export interface ObjectDraftStorage {
 
 const storageKey = (id: string): string => `orchard.studio.object-draft.v1.${id}`;
 
+interface LayoutEdit {
+  workspace: TileObjectWorkspaceV1;
+  selection: readonly string[];
+}
+
 export class ObjectStudioModel {
+  readonly #undo: LayoutEdit[] = [];
+  readonly #redo: LayoutEdit[] = [];
   #workspace: TileObjectWorkspaceV1;
   #selected = new Set<string>();
   #visibleLayers = new Set<ObjectStudioLayer>(OBJECT_STUDIO_LAYERS);
@@ -71,13 +78,12 @@ export class ObjectStudioModel {
     else if (modifier === 'add') this.#selected.add(id);
     else if (this.#selected.has(id)) this.#selected.delete(id);
     else this.#selected.add(id);
-    this.services.selection.select({ kind: 'entity', entityKind: 'prefab-piece', id, spaceId: 0 });
-    this.reconcileKernels();
+    this.marquee(this.selectedIds());
   }
 
   marquee(ids: readonly string[], additive = false): void {
     this.#selected = additive ? new Set([...this.#selected, ...ids]) : new Set(ids);
-    const first = ids[0];
+    const first = this.selectedIds()[0];
     this.services.selection.select(first === undefined
       ? { kind: 'none' }
       : { kind: 'entity', entityKind: 'prefab-piece', id: first, spaceId: 0 });
@@ -96,10 +102,14 @@ export class ObjectStudioModel {
       cellIds: this.#workspace.cells.filter((cell) => this.#selected.has(cell.id)).map((cell) => cell.id),
       collectionId: null,
     }));
-    this.#selected = new Set([id]);
+    this.select(id);
   }
 
-  explode(id: string): void { this.commit(explodeTileObject(this.#workspace, id)); }
+  explode(id: string): void {
+    const members = this.#workspace.objects.find(object => object.id === id)?.placementIds ?? [];
+    this.commit(explodeTileObject(this.#workspace, id));
+    this.marquee(members);
+  }
   move(id: string, deltaX: number, deltaY: number, collectionId?: string | null): void {
     const placement=this.#workspace.placements.find(entry=>entry.id===id);
     if(placement){
@@ -122,10 +132,30 @@ export class ObjectStudioModel {
     else this.#visibleLayers.add(layer);
   }
 
+  canUndo(): boolean { return this.#undo.length > 0; }
+  canRedo(): boolean { return this.#redo.length > 0; }
+  undo(): void { this.travel(this.#undo, this.#redo); }
+  redo(): void { this.travel(this.#redo, this.#undo); }
+
+  private travel(from: LayoutEdit[], to: LayoutEdit[]): void {
+    const edit = from.pop();
+    if (!edit) return;
+    to.push({ workspace: this.#workspace, selection: this.selectedIds() });
+    this.save(edit.workspace);
+    this.marquee(edit.selection);
+  }
+
   private commit(workspace: TileObjectWorkspaceV1): void {
+    this.#undo.push({ workspace: this.#workspace, selection: this.selectedIds() });
+    if (this.#undo.length > 64) this.#undo.shift();
+    this.#redo.length = 0;
+    this.save(workspace);
+    this.reconcileKernels();
+  }
+
+  private save(workspace: TileObjectWorkspaceV1): void {
     this.#workspace = workspace;
     this.storage?.setItem(storageKey(this.objectId), serializeTileObjectWorkspace(workspace));
-    this.reconcileKernels();
   }
 
   private restore(): void {

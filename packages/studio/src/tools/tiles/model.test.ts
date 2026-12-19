@@ -82,3 +82,12 @@ describe('Tile Editor', () => {
     expect(publishContentChangeSet).toHaveBeenCalledWith(request);
   });
 });
+
+it('keeps a reassigned role at the same position in the frame list', () => {
+  const model = createTileEditorModel({ access: 'anonymous' });
+  const before = model.snapshot();
+  const first = before.definition.roleFrames[0]!;
+  const after = model.setRoleFrame(first.group, first.role, first.assetId, first.frame + 1);
+  expect(after.auditions.map(entry => entry.key)).toEqual(before.auditions.map(entry => entry.key));
+  expect(after.auditions[0]?.frames).toEqual([first.frame + 1]);
+});
