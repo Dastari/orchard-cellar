@@ -86,8 +86,8 @@ export class WorldLightingRenderer {
     }
     const started = performance.now();
     const local = this.lightmap!.sampleReceiverLight(x, this.mapper.projectedY(y, level), level, receiver);
-    const color = this.scene.sample({ worldX: x, worldY: y, heightSubunits: this.mapper.heightAtLevel(level),
-      receiver, owner: lightingOwner(x, y) }, local).combined;
+    const color = this.scene.sampleCombined({ worldX: x, worldY: y, heightSubunits: this.mapper.heightAtLevel(level),
+      receiver, owner: lightingOwner(x, y) }, local);
     this.receiverMs += performance.now() - started;
     withWorldReceiverLight(context, this.frames, color, draw);
   }

@@ -13,6 +13,33 @@ const fixed: DirectionalCaster[] = [{ owner: 'tree', worldX: 100, worldY: 100, b
 const moving: DirectionalCaster = { ...fixed[0]!, owner: 'player', worldX: 120, heightSubunits: 5 };
 
 describe('retained static and moving receiver coverage', () => {
+  it('skips only irrelevant direct shadows and preserves changing local RGB, contacts and sky', () => {
+    const scene = new CelestialReceiverScene(4);
+    const sample = vi.spyOn(scene, 'sample');
+    const dark = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 0, lunarProgress: 0.5, lunarIllumination: 0 });
+    const point = { worldX: 100, worldY: 100, heightSubunits: 0, receiver: 'south' as const };
+    const local = { r: 217, g: 25, b: 0 };
+    scene.prepare(dark, fixed);
+    for (const receiver of ['south', 'omni'] as const) {
+      for (const r of [0, 217]) {
+        const light = { ...local, r };
+        expect(scene.sampleCombined({ ...point, receiver }, light)).toEqual(
+          resolveReceiverLight(dark, receiver, 1, 1, light).combined);
+      }
+    }
+    expect(sample).not.toHaveBeenCalled();
+    const flat = { ...point, receiver: 'flat' as const };
+    expect(scene.sampleCombined(flat, local)).toEqual(scene.sample(flat, local).combined);
+    expect(sample).toHaveBeenCalledTimes(2);
+    const day = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 12, lunarProgress: 0, lunarIllumination: 0 });
+    scene.prepare(day, fixed);
+    expect(scene.sampleCombined(point, local)).toEqual(scene.sample(point, local).combined);
+    expect(sample).toHaveBeenCalledTimes(4);
+    scene.prepare(dark, fixed);
+    scene.reset();
+    expect(() => scene.sampleCombined(point, local)).toThrow('celestial_scene_not_prepared');
+  });
+
   it('keeps the static plane and its bytes untouched over 600 walking frames inside one retained window', () => {
     const scene = new CelestialReceiverScene(4);
     const actor = [moving];
