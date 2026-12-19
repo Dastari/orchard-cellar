@@ -27,13 +27,13 @@ describe('Architecture/World-SpacetimeDB: stage-1 scalability rules', () => {
     const tickPresencePath = source.slice(source.indexOf('function activePresenceLeases('));
     expect(tickPresencePath).not.toContain('ctx.db.connection_presence_v2.iter()');
     expect(source).not.toContain('ctx.db.world_resource.clear()');
-    expect(source.match(/reconcileGeneratedSurvivalResources\(ctx\)/g)?.length ?? 0)
-      .toBeGreaterThanOrEqual(2);
     expect(source).toContain('ctx.db.world_hive.clear()');
   });
 
   it('World/Map & Terrain: reconciles generated terrain resources without resetting unchanged progress', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+    const connection = source.slice(source.indexOf('function prepareConnection('), source.indexOf('export const onConnect ='));
+    expect(connection).toContain('reconcileGeneratedSurvivalResources(ctx)');
     const start = source.indexOf('function reconcileGeneratedSurvivalResources');
     const end = source.indexOf('\nexport const ownSurvival', start);
     const migration = source.slice(start, end);
@@ -106,21 +106,25 @@ describe('Architecture/World-SpacetimeDB: stage-1 scalability rules', () => {
       source.indexOf('interface PrefetchedSpaceCollisionRows'),
       source.indexOf('function waterCollisionForSpace'),
     );
-    const tick = source.slice(
-      source.indexOf('const collisionBySpace =', source.indexOf('export const stepWorld =')),
-      source.indexOf("tickStageTiming(telemetryTimingSample, 'collision', true)"),
-    );
+    const start = source.indexOf('export const stepWorld =');
+    const tick = source.slice(start, source.indexOf('\nexport const ', start + 1));
+    const setup = tick.slice(tick.indexOf('const collisionBySpace ='),
+      tick.indexOf("tickStageTiming(telemetryTimingSample, 'collision', true)"));
 
     expect(collision).toContain('prefetchedRows?.resources');
     expect(collision).toContain('prefetchedRows?.chests');
     expect(collision).toContain('prefetchedRows?.combatTargets');
     expect(collision).toContain('liveMapRuntimeGeneratedResourceSuppressed(liveMapRuntime, resource.id)');
-    // One dispatcher lookup per occupied space (static-world S2b: off is exactly the compiled runtime).
-    expect(tick.match(/liveIslandCollisionRuntime\(ctx\)/gu)).toHaveLength(1);
+    // Resolve the published head once per tick, even when the selection is null.
+    expect(tick.match(/\bliveIslandCollisionRuntime\s*\(/gu)).toHaveLength(1);
+    expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead)');
+    expect(tick).toContain('seedTopsideResourcesOnce(ctx, tickLiveMapRuntime)');
+    expect(tick).toContain('reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime)');
     expect(tick).not.toContain('compiledLiveIslandRuntime(ctx)');
-    expect(tick).toContain('collisionForSpace(ctx, spaceId, undefined, {');
-    expect(tick).toContain('resources,\n        chests,\n        combatTargets,\n        chunkScope:');
-    expect(tick).toContain('waterCollisionForSpace(\n        ctx,\n        spaceId,\n        liveMapRuntime,');
+    const compact = setup.replace(/\s+/gu, ' ');
+    expect(compact).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null');
+    expect(compact).toContain('collisionForSpace(ctx, spaceId, undefined, { resources, chests, combatTargets, chunkScope: new Set(chunkScope.keys()), }, liveMapRuntime)');
+    expect(compact).toContain('waterCollisionForSpace( ctx, spaceId, liveMapRuntime, new Set(chunkScope.keys()), collision, )');
   });
 
   it('allocates combined projectile terrain lazily and once per projectile-bearing space', () => {
