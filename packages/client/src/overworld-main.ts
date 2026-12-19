@@ -1586,12 +1586,15 @@ function resize(): void {
   worldZoom = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoom));
 }
 
+function hudBottomInset(): number {
+  // Keep the world full bleed and reserve the gesture area only for touch UI.
+  return touchControls.available ? safeAreaInsets.bottom : 0;
+}
+
 function hudViewportCss(): { readonly width: number; readonly height: number } {
   return insetCanvasViewport(renderer.cssWidth, renderer.cssHeight, {
     ...safeAreaInsets,
-    // Bottom-anchored game HUD belongs on the Canvas edge. The home indicator
-    // remains an OS overlay instead of introducing a visible hotbar gutter.
-    bottom: 0,
+    bottom: hudBottomInset(),
   });
 }
 
@@ -1603,9 +1606,10 @@ function currentUiScale(): number {
 function softwareKeyboardInset(uiScale: number): number {
   if (!chatOverlay.isOpen || window.visualViewport === null) return 0;
   const visualBottom = window.visualViewport.offsetTop + window.visualViewport.height;
-  const obscuredCssPixels = Math.max(0, window.innerHeight - visualBottom);
-  // Small differences are browser chrome, not the software keyboard.
-  return obscuredCssPixels < 80 ? 0 : obscuredCssPixels / uiScale;
+  // The canvas may retain its pre-keyboard height until the editor loses focus.
+  const obscuredCssPixels = renderer.cssHeight - visualBottom;
+  // Ignore browser chrome and count the gesture area only once.
+  return obscuredCssPixels < 80 ? 0 : Math.max(0, obscuredCssPixels - hudBottomInset()) / uiScale;
 }
 
 const defenseHoldInput=new DefenseHoldInput(
@@ -4959,7 +4963,7 @@ function renderFrame(alpha = 1): void {
   // DOM controls share the canvas hotbar's footprint, including the second row or compact quest tracker.
   const hudWidth = hudViewport.width / uiScale;
   const compact = touchControls.available && touchControlsUseCompactLayout(hudWidth, hudViewport.height / uiScale);
-  const clearance = (hudHotbarSize(hudWidth, compact).height + (compact ? 52 : 12)) * uiScale + 'px';
+  const clearance = (hudHotbarSize(hudWidth, compact).height + (compact ? 52 : 12)) * uiScale + hudBottomInset() + 'px';
   if (document.body.style.getPropertyValue('--hotbar-clearance') !== clearance)
     document.body.style.setProperty('--hotbar-clearance', clearance);
   const mapClearance = (compact ? 56 : 32) * uiScale + 'px';

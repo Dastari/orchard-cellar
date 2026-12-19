@@ -1,4 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
+import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../../ui/src/overworld-ui.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
@@ -303,7 +304,45 @@ it.each(['quest-tracker','hud-hotbarVitals'])('gives %s the compact overlap befo
  }finally{adapter.dispose();runtime.dispose();controls.dispose();foreground.dispose();}
 });
 
-it.each([[320, 568], [568, 320]])('navigates the game host by touch at %ix%i and after rotation', async (width, height) => {
+function viewportFixture(width: number, height: number, touch: boolean) {
+  const safeAreaInsets = width > height
+    ? { top: 0, right: 47, bottom: 21, left: 47 }
+    : { top: 47, right: 0, bottom: 34, left: 0 };
+  const visualViewport = { offsetTop: 0, height };
+  const scope = { renderer: { cssWidth: width, cssHeight: height }, safeAreaInsets, desiredUiScale: 2,
+    touchControls: { available: touch }, fittedUiScale, insetCanvasViewport, chatOverlay: { isOpen: true },
+    window: { visualViewport, innerHeight: height } };
+  const handlers = mainSource.statements.filter(node => ts.isFunctionDeclaration(node)
+    && ['hudBottomInset', 'hudViewportCss', 'touchControlViewport', 'softwareKeyboardInset'].includes(node.name?.text ?? ''))
+    .map(node => node.getText(mainSource)).join('\n');
+  const source = ts.transpileModule(handlers, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const api: { touchControlViewport(): [number, number]; softwareKeyboardInset(scale: number): number } =
+    new Function(...Object.keys(scope), `${source}\nreturn { touchControlViewport, softwareKeyboardInset };`)(...Object.values(scope));
+  return { ...api, ...scope };
+}
+
+it('keeps the touch HUD above the home indicator without adding a desktop gutter', () => {
+  expect(viewportFixture(844, 390, true).touchControlViewport()).toEqual([750, 369]);
+  expect(viewportFixture(844, 390, false).touchControlViewport()).toEqual([750, 390]);
+  expect(viewportFixture(390, 844, true).touchControlViewport()).toEqual([390, 763]);
+});
+
+it('reserves only the keyboard height still covering the inset HUD while canvas resize is deferred', () => {
+  const f = viewportFixture(390, 844, true);
+  f.window.visualViewport.height = 800;
+  expect(f.softwareKeyboardInset(1)).toBe(0);
+  f.window.visualViewport.height = 500;
+  expect(f.softwareKeyboardInset(1)).toBe(310);
+  f.window.innerHeight = 500;
+  expect(f.softwareKeyboardInset(2)).toBe(155);
+  f.renderer.cssHeight = 500;
+  expect(f.softwareKeyboardInset(1)).toBe(0);
+});
+
+it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 844, true]])(
+  'navigates by touch at %ix%i and after rotation (notch=%s)', async (screenWidth, screenHeight, notch) => {
+  const viewport = () => notch ? viewportFixture(screenWidth, screenHeight, true).touchControlViewport() : [screenWidth, screenHeight] as const;
+  let [width, height] = viewport();
   const art = await uiTestArt(), registry = bootstrapContentRegistry();
   const purchaseSkillNode = vi.fn(), action = vi.fn(), world = vi.fn();
   const callbacks = new Proxy({ purchaseSkillNode }, {
@@ -349,7 +388,8 @@ it.each([[320, 568], [568, 320]])('navigates the game host by touch at %ix%i and
     runtime, e => ({ x: e.clientX, y: e.clientY }), () => {}, () => {});
   const syncTouchControls = () => { controls.setBounds(width, height); controls.setBlocked(blocked()); };
   const rotate = () => {
-    [width, height] = [height, width];
+    [screenWidth, screenHeight] = [screenHeight, screenWidth];
+    [width, height] = viewport();
     ui.update({ ...model, width, height });
     syncTouchControls();
     runtime.reconcile();
