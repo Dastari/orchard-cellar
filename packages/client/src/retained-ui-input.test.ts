@@ -428,3 +428,43 @@ it.each([[320, 568], [568, 320]])('navigates the game host by touch at %ix%i and
     vi.unstubAllGlobals();
   }
 });
+
+it.each(['input', 'textarea'])('fits rotation with a focused %s, defers keyboard resizes and catches up on blur (BUG-110)', kind => {
+  const handlers = mainSource.statements.filter(node => ts.isFunctionDeclaration(node)
+    && ['resizeForViewportChange', 'handleRetainedTextBlur'].includes(node.name?.text ?? ''))
+    .map(node => node.getText(mainSource)).join('\n');
+  class Input { value = 'draft message'; }
+  class TextArea { value = 'draft message'; }
+  const field = kind === 'textarea' ? new TextArea() : new Input();
+  const document = { activeElement: field as TextArea | null };
+  const host = { width: 390, height: 844 };
+  const renderer = { cssWidth: host.width, cssHeight: host.height };
+  const resize = vi.fn(() => { renderer.cssWidth = host.width; renderer.cssHeight = host.height; });
+  const worldTouchInput = { reset: vi.fn() };
+  const scope = { document, HTMLInputElement: Input, HTMLTextAreaElement: TextArea, canvas: {},
+    canvasHostViewport: () => host, renderer, resize, worldTouchInput };
+  const source = ts.transpileModule(handlers, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const events: { change(): void; blur(): void } = new Function(...Object.keys(scope), `let nativeChatOwner = false;
+    ${source}
+    return { change: resizeForViewportChange, blur: handleRetainedTextBlur };`)(...Object.values(scope));
+
+  events.change(); // Only the visual viewport shrinks as the keyboard opens.
+  expect(resize).not.toHaveBeenCalled();
+  expect(worldTouchInput.reset).not.toHaveBeenCalled();
+  Object.assign(host, { width: 844, height: 390 });
+  events.change();
+  expect(renderer).toEqual({ cssWidth: 844, cssHeight: 390 });
+  expect(document.activeElement).toBe(field);
+  expect(field.value).toBe('draft message');
+  expect(worldTouchInput.reset).toHaveBeenCalledOnce();
+
+  host.height = 320; // A keyboard may also shrink the layout viewport.
+  events.change();
+  expect(resize).toHaveBeenCalledOnce();
+  document.activeElement = null;
+  events.blur();
+  expect(renderer.cssHeight).toBe(320);
+  expect(resize).toHaveBeenCalledTimes(2);
+  events.blur();
+  expect(resize).toHaveBeenCalledTimes(2);
+});
