@@ -86,6 +86,14 @@ describe('registered lab specimens', () => {
       }
       for (const control of controls.toReversed()) {
         root.arrange(); if (root.focus.set(control) || root.focus.current === control) root.key({ key: 'Enter' });
+        if (control.id === 'quests.drop') {
+          // Abandon opens a confirmation. Cancel by keyboard before traversing the book again.
+          root.arrange();
+          expect(root.focus.current?.id).toBe('quests.cancel');
+          root.key({ key: 'Enter' });
+          root.arrange();
+          expect(root.focus.current?.id).toBe('quests.drop');
+        }
       }
       expect(activate).toHaveBeenCalled(); root.key({ key: 'Escape' }); root.dispose();
     });
