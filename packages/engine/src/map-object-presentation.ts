@@ -237,11 +237,11 @@ export function enqueueMapObjects(
         const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
           ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
         const objectScale = (object.scale ?? 1)*appearance.scalePermille/1000;
-        const ground = object.layer === 'ground' && hasGroundSpriteSource(options.context);
+        const flatLighting = hasGroundSpriteSource(options.context);
         // Upright receivers already carry their lighting in the source. Place
         // untransformed stamps directly in the caller's projected coordinates.
         // Sea masks and flat light callbacks still use sprite-local coordinates.
-        const direct = !ground && !seaSize && objectScale === 1 && !object.flipX && !placement.flipX
+        const direct = !flatLighting && !seaSize && objectScale === 1 && !object.flipX && !placement.flipX
           && object.quarterTurns === 0 && placement.quarterTurns === 0;
         if (!direct) {
           options.context.save();
@@ -252,7 +252,7 @@ export function enqueueMapObjects(
           options.context.scale(placement.flipX ? -1 : 1, 1);
         }
         let groundTransform:((source:AssetFrameSource)=>AssetFrameSource)|undefined;
-        if (ground) {
+        if (flatLighting && object.layer === 'ground') {
           const vector=(x:number,y:number):readonly[number,number]=>{
             const rotate=(x:number,y:number,t:number):readonly[number,number]=>t===0?[x,y]:t===1?[-y,x]:t===2?[-x,-y]:[y,-x];
             const [px,py]=rotate(placement.flipX?-x:x,y,placement.quarterTurns);
