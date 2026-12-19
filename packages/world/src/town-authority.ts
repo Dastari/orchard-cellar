@@ -257,6 +257,12 @@ function closePayroll(
 }
 
 type State = ReturnType<typeof newRoutine>;
+// One generation per immutable registry. Transfer ownership on a hit: a failed
+// reducer must never leave a mutated object indexed by its previous JSON.
+// Always read the database, including after rollback, migration or a restore.
+type SavedRoutine = { json: string; state: State };
+const lastRoutines = new WeakMap<ContentRegistry, Map<bigint, SavedRoutine>>();
+
 const onBreak = (plan: MovementPlan, time: number) => time >= plan.pause && time < plan.pause + 375;
 
 // The two inn posts take priority over discretionary outdoor routines.
@@ -341,28 +347,30 @@ export function townServiceWorker(
 ) {
   const time = Number(calendar % BigInt(day));
   const group = compiled?.find((c) => c.town.id === town);
-  const base = residentRoster(registry);
-  const stations = group
-    ? group.jobs.filter(({ job }) => job.role === role && time >= job.start && time < job.end)
-    : town !== 'willowharbour'
-      ? []
-      : base
-          .filter((p) => p.home && p.stationRole === role && time >= p.start && time < p.end)
-          .map((p) => ({
-            post: p.post,
-            workers: base.map((w) => String(w.id)),
-          }));
-  for (const { post, workers } of stations) {
-    const found = workers.find((worker) => {
-      const id = BigInt(worker);
-      if (!physical(ctx, id, post)) return false;
-      const row = ctx.db.town_routine.key.find(townKey(town, 'resident', worker));
-      if (!row || row.npcId !== id || row.calendarTick > calendar || calendar - row.calendarTick >= 20n)
-        return false;
-      const a = (JSON.parse(row.state) as State).autonomy;
-      return !!(a?.attending && a.station?.role === role && present(a.station.post, post));
-    });
-    if (found !== undefined) return BigInt(found);
+  function attending(id: bigint, post: MovementPlan['post'], worker?: string) {
+    if (!physical(ctx, id, post)) return false;
+    const row = ctx.db.town_routine.key.find(townKey(town, 'resident', worker ?? String(id)));
+    if (!row || row.npcId !== id || row.calendarTick > calendar || calendar - row.calendarTick >= 20n)
+      return false;
+    const a = (JSON.parse(row.state) as State).autonomy;
+    return !!(a?.attending && a.station?.role === role && present(a.station.post, post));
+  }
+  if (group) {
+    for (const { job, post, workers } of group.jobs) {
+      if (job.role !== role || time < job.start || time >= job.end) continue;
+      for (const worker of workers) {
+        const id = BigInt(worker);
+        if (attending(id, post, worker)) return id;
+      }
+    }
+  } else if (town === 'willowharbour') {
+    // Payroll queries this for each post. Keep roster priority without
+    // expanding a stringified copy of every worker for every station.
+    const base = residentRoster(registry);
+    for (const p of base) {
+      if (!p.home || p.stationRole !== role || time < p.start || time >= p.end) continue;
+      for (const worker of base) if (attending(worker.id, p.post)) return worker.id;
+    }
   }
   return undefined;
 }
@@ -437,13 +445,21 @@ export function tickTownResidents(
   };
   const time = Number(calendar % BigInt(day));
   const owned = new Set<bigint>();
+  const previous = lastRoutines.get(registry);
+  lastRoutines.delete(registry);
+  const saved = new Map<bigint, SavedRoutine>();
   function load(member: Member) {
     const { id } = member;
     const npc = ctx.db.world_npc.id.find(id);
     const store = routineStore(ctx, member);
     const old = store.read();
     const elapsed = old ? Number(authority - old.lastTick) : 1;
-    const state: State = old ? JSON.parse(old.state) : newRoutine(id);
+    const cached = previous?.get(id);
+    const state: State = !old
+      ? newRoutine(id)
+      : cached?.json === old.state
+        ? cached.state
+        : JSON.parse(old.state);
     const held =
       !npc?.health ||
       npc.rider !== undefined ||
@@ -457,22 +473,22 @@ export function tickTownResidents(
     return { npc, store, old, elapsed, state, held };
   }
   const snapshots = new Map<bigint, ReturnType<typeof load>>();
-  const members = (compiled ?? []).flatMap((c) =>
-    c.town.residents.map((r) => ({ town: c.town.id, id: BigInt(r.runtimeId) })),
-  );
-  if (defaults)
-    members.unshift(
-      ...residentRoster(registry).map((p) => ({
-        town: 'willowharbour',
-        id: p.id,
-      })),
-    );
-  const legacy = new Map(residentRoster(registry).map((p) => [p.id, p.role]));
-  for (const member of members) {
+  function add(member: Member) {
     if (owned.has(member.id)) throw new Error('Duplicate resident writer');
     owned.add(member.id);
-    const role = legacy.get(member.id);
-    snapshots.set(member.id, load(role ? { ...member, legacyRole: role } : member));
+    snapshots.set(member.id, load(member));
+  }
+  const base = residentRoster(registry);
+  if (defaults) for (const { id, role } of base) add({ town: 'willowharbour', id, legacyRole: role });
+  if (compiled?.length) {
+    const legacy = new Map(base.map((p) => [p.id, p.role]));
+    for (const { town } of compiled) {
+      for (const resident of town.residents) {
+        const id = BigInt(resident.runtimeId);
+        const role = legacy.get(id);
+        add({ town: town.id, id, ...(role && { legacyRole: role }) });
+      }
+    }
   }
   const availability = (hooks: ResidentHooks) => (id: bigint) => {
     const { held, state } = snapshots.get(id)!;
@@ -503,16 +519,32 @@ export function tickTownResidents(
       };
     }),
   ];
+  const portals = new Map<number, ReturnType<typeof ctx.db.space_portal.id.find>>();
+  function lookup(id: number) {
+    if (!portals.has(id)) portals.set(id, ctx.db.space_portal.id.find(id));
+    return portals.get(id) ?? null;
+  }
   let planned = false;
   const first = Number(authority % BigInt(groups.length || 1));
   for (const group of [...groups.slice(first), ...groups.slice(0, first)]) {
     const { hooks } = group;
     const available = availability(hooks);
-    const members = group.rows.map(({ member }) => member);
+
     const rows = group.rows.map((row) => ({
       ...row,
       ...snapshots.get(row.member.id)!,
     }));
+    // Narrow the default companion search, retaining roster order. The hook
+    // still checks live position and dialogue. Include new arrivals immediately.
+    const social = (direction: string) => direction === 'home' || direction === 'break';
+    const candidates = new Set<bigint>();
+    for (const { member, npc } of rows) if (npc && social(npc.wanderDirection)) candidates.add(member.id);
+    let peers: Member[] | undefined;
+    function companions() {
+      return (peers ??= group.rows
+        .filter(({ member }) => candidates.has(member.id))
+        .map(({ member }) => member));
+    }
     const coordinate = townContention(rows, Number(authority));
     // Persist FIFO priority across restarts. Rotate ties for the shared route budget.
     const offset = Number((authority / BigInt(groups.length)) % BigInt(rows.length || 1));
@@ -606,7 +638,7 @@ export function tickTownResidents(
         time,
         Number(authority),
         held,
-        (id) => ctx.db.space_portal.id.find(id),
+        lookup,
         (space) => collision(space, plan.definition),
         () => {
           if (planned) return false;
@@ -614,18 +646,13 @@ export function tickTownResidents(
           return true;
         },
         Math.min(20, elapsed),
-        residentHooksForPlan(ctx, hooks, plan, members),
+        hooks.companion ? hooks : residentHooksForPlan(ctx, hooks, plan, companions()),
       );
       const next = coordinate(plan, state, npc, step, held);
       const cue = publicResidentCue(residentCue(state));
-      store.save(
-        {
-          lastTick: authority,
-          calendarTick: calendar,
-          state: JSON.stringify(state),
-        },
-        !!old,
-      );
+      const json = JSON.stringify(state);
+      store.save({ lastTick: authority, calendarTick: calendar, state: json }, !!old);
+      saved.set(member.id, { json, state });
       if (
         !present(npc, next) ||
         next.moving !== npc.moving ||
@@ -633,10 +660,16 @@ export function tickTownResidents(
         next.facing !== npc.facing ||
         cue.residentAction !== npc.residentAction ||
         cue.residentMood !== npc.residentMood
-      )
+      ) {
         write({ ...npc, ...next, ...cue, authorityTick: authority });
+        if (social(next.wanderDirection) && !candidates.has(member.id)) {
+          candidates.add(member.id);
+          peers = undefined;
+        }
+      }
     }
     if (group.compiled) closePayroll(ctx, group.compiled, calendar, group.rows, group.payroll);
   }
+  lastRoutines.set(registry, saved);
   return owned;
 }
