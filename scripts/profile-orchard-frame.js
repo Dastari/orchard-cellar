@@ -31,6 +31,7 @@ import {
   terrainProjectedElevationAtFoot,
   terrainProjectedSortOffset,
 } from '../packages/engine/src/terrain-sampling.js';
+import { createGameplayPainter, sortGameplayWorldDepthItems } from '../packages/client/src/gameplay-painter.js';
 import { sortWorldDepthItems } from '../packages/engine/src/renderer.js';
 
 const registry = bootstrapContentRegistry();
@@ -40,7 +41,7 @@ const { width, height } = canvas;
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-window.setup = async function (town) {
+window.setup = async function (town, gameplay) {
   const scene = town ? willowharbourDesign() : cinderwakeDesign();
   const assets = new Map();
   await Promise.all(
@@ -128,7 +129,13 @@ window.setup = async function (town) {
       width,
       height,
     );
-    const queue = [];
+    const painter = gameplay ? createGameplayPainter({
+      context: ctx, terrain, scale: 1, seasonalDynamic: true,
+      projectionAt: (x, y) => terrainProjectedDepthAtFoot(terrain, x, y),
+      drawWorldReceiver: (x, y, draw, face) =>
+        lighting.drawReceiver(ctx, x, y, terrainElevationAtWorldFoot(terrain, x, y), face, draw),
+    }) : null;
+    const queue = painter?.worldDepthItems ?? [];
     ctx.clearRect(0, 0, width, height);
     cache.draw(ctx, art, terrain, cameraX, cameraY, 1, width, height);
     lighting.compositeGround(ctx, 1);
@@ -156,7 +163,8 @@ window.setup = async function (town) {
       calendarTick,
       visible: (x, y) =>
         x >= cameraX - 96 && x <= cameraX + width + 96 && y >= cameraY - 96 && y <= cameraY + height + 96,
-      enqueue: (x, y, item) => {
+      ...(painter && { contentRegistry: registry, materializedStreetlamps: true }),
+      enqueue: painter?.enqueueWorldDepth ?? ((x, y, item) => {
         const projection = terrainProjectedDepthAtFoot(terrain, x, y),
           elevation = terrainProjectedElevationAtFoot(terrain, x, y);
         queue.push({
@@ -178,9 +186,9 @@ window.setup = async function (town) {
             ctx.restore();
           },
         });
-      },
+      }),
     });
-    for (const item of sortWorldDepthItems(queue)) item.draw();
+    for (const item of painter ? sortGameplayWorldDepthItems(queue) : sortWorldDepthItems(queue)) item.draw();
     return [queue.length, lights.length];
   }
   window.runFrames = async ({ moving, count }) => {

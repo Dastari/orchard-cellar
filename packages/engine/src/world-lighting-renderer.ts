@@ -35,7 +35,7 @@ const STAMP_SURFACE_LIMIT = 64;
 export class WorldLightingRenderer {
   readonly mapper: LightCoordinateMapper;
   readonly scene: CelestialReceiverScene;
-  readonly frames = new ReceiverFrameCache();
+  readonly frames = new ReceiverFrameCache(undefined, undefined, 'compact');
   private planes = new Map<number, Plane>();
   private stamps = new Map<number, readonly ActorShadowStamp[]>();
   private readonly stampSurfaces = new Map<ActorShadowStamp, StampSurface>();

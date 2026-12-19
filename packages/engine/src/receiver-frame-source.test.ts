@@ -20,6 +20,48 @@ const source: AssetFrameSource = { image: {} as CanvasImageSource, x: 0, y: 0, w
 const color = (i: number) => ({ r: i & 255, g: (i >> 8) & 255, b: 127 });
 
 describe('bounded shelf-packed receiver tint pages', () => {
+  it('retains hot gameplay tints while recycling only the cold page under moving light', () => {
+    const { created } = canvasFactory();
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 2, 'compact');
+    const tile = { ...source, width: 128, height: 128 };
+    const hot = cache.source(tile, color(1));
+    const cold = cache.source(tile, color(2));
+    expect(cache.source(tile, color(1))).toBe(hot);
+    expect(cache.source(tile, color(3)).image).toBe(cold.image);
+    expect(cache.source(tile, color(1))).toBe(hot);
+    expect(cache.source(tile, color(2))).not.toBe(cold);
+    expect(cache.bytes).toBe(2 * 128 * 128 * 4);
+    expect(created).toHaveLength(2);
+    cache.reset();
+    expect(cache.bytes).toBe(0);
+  });
+
+  it('does not wrap a wide sprite onto a narrower shelf even with vertical space', () => {
+    canvasFactory();
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 256, 'compact');
+    const small = cache.source(source, color(1));
+    const wide = cache.source({ ...source, width: 192 }, color(2));
+    expect(wide.image).not.toBe(small.image);
+    expect((wide.image as HTMLCanvasElement).width).toBe(192);
+    expect(cache.bytes).toBe((128 + 192) * 128 * 4);
+  });
+
+  it('makes room for a full-size sprite without exceeding the gameplay byte budget', () => {
+    const { created, loseContext } = canvasFactory();
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 256, 'compact');
+    const large = { ...source, width: 512, height: 2048 };
+    cache.source(source, color(1));
+    cache.source(large, color(2));
+    expect(created[0]!.width).toBe(0);
+    expect(cache.bytes).toBe(RECEIVER_TINT_PAGE_BYTES);
+    cache.source(source, color(3));
+    expect(created[1]!.width).toBe(0);
+    expect(cache.bytes).toBe(128 * 128 * 4);
+    loseContext();
+    expect(() => cache.source(source, color(3))).toThrow('receiver_frame_surface_unavailable');
+    expect(cache.bytes).toBe(0);
+  });
+
   it('shares a page while keeping emissive rectangles and clip scopes separate', () => {
     const { calls } = canvasFactory(); const cache = new ReceiverFrameCache();
     const dim = cache.source(source, color(1));
