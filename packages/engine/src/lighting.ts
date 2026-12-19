@@ -69,6 +69,7 @@ interface RasterizedOcclusionLayer {
 /** Quarter-tile spatial sampling keeps flood work bounded; 8-bit falloff,
  * fractional seeds and bilinear composition provide smooth visual movement. */
 export const LIGHT_TEXELS_PER_TILE = 4;
+const MAX_RECEIVER_LIGHT_LEVELS = 8;
 export const LIGHTMAP_TEXELS_PER_TILE = LIGHT_TEXELS_PER_TILE;
 export const LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL = 4;
 
@@ -323,7 +324,7 @@ export class TileLightmap {
   private lastLightingModel: LightingModel = 'classic';
   private haloVisible = false;
   private pendingOverlay: RgbColor | null = null;
-  private spareLayer: RasterizedOcclusionLayer | undefined;
+  private readonly spareLayers: RasterizedOcclusionLayer[] = [];
   private preparedMinTileX = 0;
   private preparedMinTileY = 0;
   private preparedTileWidth = 1;
@@ -334,7 +335,7 @@ export class TileLightmap {
 
   /** Drop all lighting-only backing stores without allocating replacements. */
   reset(): void {
-    this.pendingOverlay = null; this.spareLayer = undefined;
+    this.pendingOverlay = null; this.spareLayers.length = 0;
     this.receiverRevisionValue++;
     if (this.surfaces !== null) {
       this.surfaces.canvas.width = this.surfaces.canvas.height = 0;
@@ -440,7 +441,12 @@ export class TileLightmap {
       || occlusionMap !== this.lastOcclusionMap;
     if (occlusionWindowChanged) {
       // Rasterization overwrites all owner fields and the live prefix of indices.
-      this.spareLayer = this.occlusionLayers.values().next().value ?? this.spareLayer;
+      // On tile crossings each lit elevation needs a full set of arrays again.
+      const limit = lights.length === 0 ? 1 : MAX_RECEIVER_LIGHT_LEVELS;
+      for (const layer of this.occlusionLayers.values()) {
+        if (this.spareLayers.length >= limit) break;
+        this.spareLayers.push(layer);
+      }
       this.occlusionLayers.clear();
     }
     // An empty local field has identical samples at every world position.
@@ -470,7 +476,7 @@ export class TileLightmap {
         group.push(light);
         lightsByElevation.set(elevation, group);
       }
-      if (retainReceiverFields && lightsByElevation.size > 8) throw new Error('receiver_light_level_budget_exceeded');
+      if (retainReceiverFields && lightsByElevation.size > MAX_RECEIVER_LIGHT_LEVELS) throw new Error('receiver_light_level_budget_exceeded');
       for (const layers of [this.receiverPixelsByElevation, this.receiverFaceRgbByElevation]) {
         for (const level of layers.keys()) if (!lightsByElevation.has(level)) layers.delete(level);
       }
@@ -523,6 +529,8 @@ export class TileLightmap {
         }
         floodMilliseconds += performance.now() - floodStartedAt;
       }
+      // Keep at most one unused layer when the number of elevations drops.
+      if (this.spareLayers.length > 1) this.spareLayers.length = 1;
       this.floodMsValue = floodMilliseconds;
       this.rasterizeMsValue = rasterizeMilliseconds;
       this.lastMinTileX = minTileX;
@@ -763,7 +771,7 @@ export class TileLightmap {
       this.occlusionCacheHitsValue += 1;
       return cached;
     }
-    const spare = this.spareLayer; this.spareLayer = undefined;
+    const spare = this.spareLayers.pop();
     const cellCount = width * height;
     const occlusion = spare?.occlusion ?? new Uint8Array(cellCount);
     const trunkOwners = spare?.trunkOwners ?? new Uint16Array(cellCount);
@@ -838,7 +846,7 @@ export class TileLightmap {
 
   private resize(width: number, height: number): void {
     if (this.canvas.width === width && this.canvas.height === height && this.image !== null) return;
-    this.spareLayer = undefined;
+    this.spareLayers.length = 0;
     this.canvas.width = width;
     this.canvas.height = height;
     this.haloCanvas.width = width;

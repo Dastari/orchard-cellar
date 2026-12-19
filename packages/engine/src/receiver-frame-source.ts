@@ -1,7 +1,7 @@
 import { renderOperationCounters, type AssetFrameSource } from '@orchard/ui';
 import type { RgbColor } from './lighting.js';
 import { LightingNumericKey } from './lighting-numeric-key.js';
-import { webglFrameSource } from './webgl/hooks.js';
+import { webglWorldBackend } from './webgl/hooks.js';
 
 export const RECEIVER_TINT_PAGE_WIDTH = 512;
 export const RECEIVER_TINT_PAGE_HEIGHT = 2048;
@@ -170,16 +170,26 @@ export class ReceiverFrameCache {
   }
 }
 
-const receivers = new WeakMap<CanvasRenderingContext2D, { cache: ReceiverFrameCache; color: RgbColor }>();
+// One weakly held slot per context avoids allocating a scope and churning
+// the WeakMap for each sprite. Restore both references on every exit.
+const receivers = new WeakMap<CanvasRenderingContext2D, { cache: ReceiverFrameCache | undefined; color: RgbColor | undefined }>();
 export function withWorldReceiverLight(context: CanvasRenderingContext2D, cache: ReceiverFrameCache, color: RgbColor, draw: () => void): void {
-  const previous = receivers.get(context);
-  receivers.set(context, { cache, color });
+  let slot = receivers.get(context);
+  if (slot === undefined) {
+    slot = { cache: undefined, color: undefined };
+    receivers.set(context, slot);
+  }
+  const previousCache = slot.cache, previousColor = slot.color;
+  slot.cache = cache;
+  slot.color = color;
   try { draw(); } finally {
-    if (previous === undefined) receivers.delete(context); else receivers.set(context, previous);
+    slot.cache = previousCache;
+    slot.color = previousColor;
   }
 }
 export function receiverFrameSource(context: CanvasRenderingContext2D, source: AssetFrameSource): AssetFrameSource {
   const receiver = receivers.get(context);
-  return receiver === undefined ? source : webglFrameSource(context, source, { receiverRgb: receiver.color })
+  if (receiver?.cache === undefined || receiver.color === undefined) return source;
+  return webglWorldBackend(context)?.associateSource(source, { receiverRgb: receiver.color })
     ?? receiver.cache.source(source, receiver.color);
 }

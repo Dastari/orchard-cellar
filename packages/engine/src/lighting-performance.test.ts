@@ -16,6 +16,24 @@ function canvasGlobals() {
 }
 afterEach(() => vi.unstubAllGlobals());
 
+it('reuses all occlusion buffers when the camera crosses tiles with multiple lit elevations', () => {
+  canvasGlobals();
+  const map = new TileLightmap();
+  const lights = [0, 1, 2].map(elevationLayer => ({ ...light, elevationLayer, worldX: 128 }));
+  const prepare = (x: number) => map.prepare(terrain, x, 48, 1, 96, 96, sky.combined, lights, null, 'unified', true);
+  prepare(48);
+  // Every newly allocated layer would need a prefix table and trunk indices.
+  let allocations = 0;
+  vi.stubGlobal('Uint32Array', class extends Uint32Array {
+    constructor(length: number) { super(length); allocations++; }
+  });
+  for (const x of [64, 80, 64, 48]) {
+    prepare(x);
+    for (const level of [0, 1, 2]) expect(map.sampleReceiverLight(128, 64, level).r).toBeGreaterThan(200);
+  }
+  expect(allocations).toBe(0);
+});
+
 it('copies aligned samples and interpolates fractional projections including margins and absent levels', () => {
   canvasGlobals();
   const map = new TileLightmap();

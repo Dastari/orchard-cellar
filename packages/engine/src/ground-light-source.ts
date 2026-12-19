@@ -2,7 +2,8 @@ import type { AssetFrameSource } from '@orchard/ui';
 export interface GroundSpriteBasis {readonly a:number;readonly b:number;readonly c:number;readonly d:number}
 export type GroundLightSource = (source: AssetFrameSource, x: number, y: number, level: number) => AssetFrameSource;
 const sources = new WeakMap<CanvasRenderingContext2D, GroundLightSource>();
-const spriteSources = new WeakMap<CanvasRenderingContext2D, (source: AssetFrameSource, x: number, y: number, basis?:GroundSpriteBasis) => AssetFrameSource>();
+type GroundSpriteSource = (source: AssetFrameSource, x: number, y: number, basis?: GroundSpriteBasis) => AssetFrameSource;
+const spriteSources = new WeakMap<CanvasRenderingContext2D, GroundSpriteSource | undefined>();
 let activeSourceContext: CanvasRenderingContext2D | undefined;
 /** Synchronous source callbacks inherit the submission context without adding
  * a context parameter to every terrain producer. Nested calls restore it. */
@@ -10,15 +11,16 @@ export function groundSourceContext(): CanvasRenderingContext2D | undefined { re
 /** Flat world artwork must sample the ground field across its whole rectangle,
  * not inherit one actor-style RGB sample from its anchor. */
 export function withGroundSpriteSource(context: CanvasRenderingContext2D,
-  source: (source: AssetFrameSource, x: number, y: number, basis?:GroundSpriteBasis) => AssetFrameSource, draw: () => void): void {
+  source: GroundSpriteSource, draw: () => void): void {
   const previous = spriteSources.get(context);
   spriteSources.set(context, source);
   try { draw(); } finally {
-    if (previous === undefined) spriteSources.delete(context); else spriteSources.set(context, previous);
+    // Leave the weak key in place between sprites without retaining the callback.
+    spriteSources.set(context, previous);
   }
 }
 export function hasGroundSpriteSource(context: CanvasRenderingContext2D): boolean {
-  return spriteSources.has(context);
+  return spriteSources.get(context) !== undefined;
 }
 export function groundSpriteSource(context: CanvasRenderingContext2D, source: AssetFrameSource, x: number, y: number,basis?:GroundSpriteBasis): AssetFrameSource {
   const previous = activeSourceContext; activeSourceContext = context;

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ReceiverFrameCache, RECEIVER_TINT_PAGE_BYTES, withWorldReceiverLight } from './receiver-frame-source.js';
+import { receiverFrameSource, ReceiverFrameCache, RECEIVER_TINT_PAGE_BYTES, withWorldReceiverLight } from './receiver-frame-source.js';
+import { groundSpriteSource, hasGroundSpriteSource, withGroundSpriteSource } from './ground-light-source.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import type { AssetFrameSource, LoadedAsset } from '@orchard/ui';
 
@@ -18,6 +19,27 @@ function canvasFactory() {
 }
 const source: AssetFrameSource = { image: {} as CanvasImageSource, x: 0, y: 0, width: 16, height: 16 };
 const color = (i: number) => ({ r: i & 255, g: (i >> 8) & 255, b: 127 });
+
+it('restores nested upright and flat scopes on the same context after a draw throws', () => {
+  canvasFactory();
+  const context = {} as CanvasRenderingContext2D;
+  const outer = new ReceiverFrameCache(), inner = new ReceiverFrameCache();
+  const first = outer.source(source, color(1)), second = inner.source(source, color(2));
+  const check = (expected: AssetFrameSource) => {
+    expect(receiverFrameSource(context, source)).toBe(expected);
+    expect(groundSpriteSource(context, source, 0, 0)).toBe(expected);
+    expect(hasGroundSpriteSource(context)).toBe(expected !== source);
+  };
+  withWorldReceiverLight(context, outer, color(1), () => withGroundSpriteSource(context, () => first, () => {
+    check(first);
+    expect(() => withWorldReceiverLight(context, inner, color(2), () => withGroundSpriteSource(context, () => second, () => {
+      check(second);
+      throw new Error('draw failed');
+    }))).toThrow('draw failed');
+    check(first);
+  }));
+  check(source);
+});
 
 describe('bounded shelf-packed receiver tint pages', () => {
   it('retains hot gameplay tints while recycling only the cold page under moving light', () => {
