@@ -24,26 +24,27 @@ export function townContention(
 ) {
   const claims = new Map<string, bigint>();
   const doors = new Map<string, string>();
-  const occupied = new Map<string, Set<bigint>>();
-  function occupy(p: Site, id: bigint) {
-    const ids = occupied.get(key(p)) ?? new Set();
-    ids.add(id);
-    occupied.set(key(p), ids);
+  // Only doorway landings need physical occupancy. Housemates share a
+  // portal pair, and legacy saves can have multiple actors on one tile.
+  const indexed = new Set<string>();
+  const occupied = new Map<string, number>();
+  for (const { plan } of rows) {
+    if (!plan.home || indexed.has(plan.home.enter.runtimeId)) continue;
+    indexed.add(plan.home.enter.runtimeId);
+    const { enter, exit, position } = plan.home;
+    for (const [door, from, to] of [
+      [enter, 0, position.spaceId],
+      [exit, position.spaceId, 0],
+    ] as const) {
+      doors.set(key(site(from, door.fromTileX, door.fromTileY)), 'door/' + enter.runtimeId);
+      doors.set(key(site(to, door.toTileX, door.toTileY)), 'door/' + enter.runtimeId);
+    }
   }
   for (const { plan, npc, held, state } of rows) {
-    if (npc) occupy(npc, plan.id);
-    if (plan.home) {
-      const { enter, exit, position } = plan.home;
-      for (const [door, from, to] of [
-        [enter, 0, position.spaceId],
-        [exit, position.spaceId, 0],
-      ] as const) {
-        doors.set(key(site(from, door.fromTileX, door.fromTileY)), 'door/' + enter.runtimeId);
-        doors.set(key(site(to, door.toTileX, door.toTileY)), 'door/' + enter.runtimeId);
-      }
-    }
+    if (!npc) continue;
+    const at = key(npc);
+    if (doors.has(at)) occupied.set(at, (occupied.get(at) ?? 0) + 1);
     if (
-      !npc ||
       held ||
       state.autonomy?.queue ||
       (!state.person.current && !npc.moving && npc.wanderDirection !== 'waiting')
@@ -62,13 +63,14 @@ export function townContention(
     const a = state.autonomy!;
     const resource = held ? undefined : fixture(plan, state, next);
     const crossing = next.spaceId !== npc.spaceId;
-    const door = doors.get(key(next));
-    const landing = occupied.get(key(next));
+    const moved = !present(npc, next);
+    const target = moved ? key(next) : '';
+    const door = doors.get(target);
     const blocked = (id: string) => claims.has(id) && claims.get(id) !== plan.id;
     const wait =
       resource && blocked(resource)
         ? resource
-        : door && !present(npc, next) && (blocked(door) || landing?.size)
+        : door && (blocked(door) || occupied.get(target))
           ? door
           : undefined;
     if (wait) {
@@ -87,11 +89,19 @@ export function townContention(
         wanderDirection: 'waiting',
       };
     }
-    delete a.queue;
+    // A denied search must keep its place even when shift changes line up
+    // with the roster rotation. Waiting at a destination is not a search.
+    if (!held && next.wanderDirection === 'waiting' && state.goal && !moved && !state.path.length) {
+      if (a.queue?.resource !== 'route') a.queue = { resource: 'route', since: tick };
+    } else delete a.queue;
     if (resource) claims.set(resource, plan.id);
     if (door && crossing) claims.set(door, plan.id);
-    occupied.get(key(npc))?.delete(plan.id);
-    occupy(next, plan.id);
+    if (moved) {
+      const origin = key(npc);
+      const count = occupied.get(origin);
+      if (count) occupied.set(origin, count - 1);
+      if (door) occupied.set(target, 1);
+    }
     return next;
   };
 }

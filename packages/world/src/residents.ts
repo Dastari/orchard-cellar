@@ -10,6 +10,7 @@ import {
 export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
 import {
   AUTHORITY_TICKS_PER_DAY as day,
+  FIXED_UNITS_PER_PIXEL as pixel,
   dayProgressAtClockTime,
   runtimeLandmarkCampfirePlans,
   SURVIVAL_CHUNK_TILES,
@@ -458,8 +459,25 @@ export function residentStep(
       ? delveWaypoint(state, npc, target, !!ferry)
       : target;
   if (!state.path.length) {
-    if (!canPlan()) return stop('waiting');
-    state.path = route(map, npc, leg);
+    if (canPlan()) state.path = route(map, npc, leg);
+    else {
+      // Clear an arrival tile while waiting for the shared planner. Continue
+      // one tile away from the reverse threshold only on a clear aisle.
+      const arrival = npc.spaceId ? home.enter : home.exit;
+      const reverse = npc.spaceId ? home.exit : home.enter;
+      const landing = site(npc.spaceId, arrival.toTileX, arrival.toTileY);
+      const dx = arrival.toTileX - reverse.fromTileX;
+      const dy = arrival.toTileY - reverse.fromTileY;
+      if (
+        (npc.spaceId && npc.spaceId !== home.position.spaceId) ||
+        !present(npc, landing) ||
+        Math.abs(dx) + Math.abs(dy) !== 1
+      )
+        return stop('waiting');
+      const clear = { x: npc.x + dx * tile, y: npc.y + dy * tile };
+      if (!advance(map, npc, clear, tile / pixel)) return stop('waiting');
+      state.path = [clear];
+    }
   }
   const waypoint = state.path[0];
   const next = waypoint && advance(map, npc, waypoint);
