@@ -19,6 +19,8 @@ type Employer = {
   opening: number;
   bronze: number;
   funded: boolean;
+  // Numerators of earned fractions, scoped to this post and actual worker.
+  fractions?: Record<string, number>;
   credits: Credit[];
 };
 export type ResidentPayroll = {
@@ -65,7 +67,18 @@ function payrollRoster(registry: ContentRegistry) {
   const homes = villageHousing(registry);
   const members = new Map(homes.assignments.map((a) => [BigInt(a.runtimeId), a.household]));
   const posts = residentRoster(registry).filter((p) => !piecework.has(p.role) && p.home && members.has(p.id));
-  return { members, posts, suppliers: residentRoster(registry).filter((p) => piecework.has(p.role)) };
+  // Exclude the fire tender's six-hour gap between duties on the split
+  // shift. Keep ordinary short breaks inside the contracted shift.
+  const shifts = posts.map((p) => {
+    const pause = p.role === 'marlow' && p.start === 0 ? day / 4 : 0;
+    const slots = Math.ceil(p.end / AUTHORITY_HZ) - Math.floor(p.start / AUTHORITY_HZ);
+    return { ...p, workSlots: slots - Math.floor(pause / AUTHORITY_HZ) };
+  });
+  return {
+    members,
+    posts: shifts,
+    suppliers: residentRoster(registry).filter((p) => piecework.has(p.role)),
+  };
 }
 
 function open(s: InnState, roles: string[]): ResidentPayroll {
@@ -183,7 +196,7 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
   payroll.lastSlot = slot;
   const time = Number(sample.calendar % BigInt(day));
   const busy = new Set<bigint>();
-  for (const { role, start, end } of roster.posts) {
+  for (const { role, start, end, workSlots } of roster.posts) {
     if (time < start || time >= end) continue;
     const employer = payroll.employers.find((b) => b.role === role);
     const worker = sample.workers.get(role);
@@ -196,12 +209,21 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
       credit = { household: id, samples: 0, paid: 0 };
       employer.credits.push(credit);
     }
-    const due = accrue(credit, start, end);
-    if (!due) continue;
+    // Only whole coins move. Carry sub-coin work through midnight, even
+    // if the next shift has a different substitute. Older saves have only
+    // today's samples, so recover their fractional part on first use.
+    const fractions = (employer.fractions ??= {});
+    const progress = (fractions[id] ?? (credit.samples * wage) % workSlots) + wage;
+    credit.samples++;
+    fractions[id] = progress % workSlots;
+    if (progress < workSlots) continue;
+    // Relief workers may cover the break or bring their own fractions.
+    // Together they can draw at most one warrant per day.
+    if (employer.credits.reduce((sum, c) => sum + c.paid, 0) >= wage) continue;
     const wallet = household(e, id);
-    transfer(employer, wallet, due);
-    wallet.earned += due;
-    credit.paid += due;
+    transfer(employer, wallet, 1);
+    wallet.earned++;
+    credit.paid++;
   }
   const pool = payroll.staples;
   if (!pool || pool.remaining < 1) return;
