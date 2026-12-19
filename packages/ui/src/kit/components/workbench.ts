@@ -25,6 +25,8 @@ export interface UiWorkbenchOptions {
   readonly navigation: readonly UiWorkbenchNavigation[];
   readonly workspace: UiElement;
   readonly controls?: UiWorkbenchDrawer; readonly inspector?: UiWorkbenchDrawer;
+  /** Space to retain for editing before folding two drawers into one. */
+  readonly minWorkspaceWidth?: UiFixedDimension;
   /** Narrow workspaces show one drawer at a time. The host owns the toggle. */
   readonly activeDrawer?: 'controls' | 'inspector' | 'none';
   readonly onDrawerResize?: (side: 'controls' | 'inspector', width: UiFixedDimension) => void;
@@ -61,10 +63,14 @@ export function uiWorkbench(options: UiWorkbenchOptions): UiElement {
       const available = Math.max(0, element.contentRect.width - 8);
       const requested = (options.controls?.visible !== false && options.controls ? preferences.controls : 0)
         + (options.inspector?.visible !== false && options.inspector ? preferences.inspector : 0);
-      const narrow = available < requested + 32;
+      const narrow = available < requested + (options.minWorkspaceWidth?.size ?? 32);
+      const active = options.activeDrawer === 'none' ? 'none'
+        : !options.controls || options.controls.visible === false ? 'inspector'
+        : !options.inspector || options.inspector.visible === false ? 'controls'
+        : options.activeDrawer ?? 'controls';
       for (const side of ['controls', 'inspector'] as const) {
         const drawer = drawers[side], definition = options[side]; if (!drawer || !definition) continue;
-        const visible = definition.visible !== false && (!narrow || side === (options.activeDrawer ?? (options.controls?.visible !== false && options.controls ? 'controls' : 'inspector')));
+        const visible = definition.visible !== false && (!narrow || side === active);
         const width = Math.min(available, clamp(side,preferences[side]));
         const height = Math.max(0, element.contentRect.height - 8);
         if (drawer.visible !== visible) options.onRegionVisibility?.(side, visible);
@@ -92,7 +98,7 @@ export function uiWorkbench(options: UiWorkbenchOptions): UiElement {
       plane.invalidate(); options.onDrawerResize?.(side, uiFixed(preferences[side]));
     };
     drawer.append(new UiElement({ id: `${id}.${side}.resize`, kind: 'workbench-resize',
-      label: `Resize ${definition.title}`, focusable: true, pointerMode: 'capture', props: { side },
+      label: `Resize ${definition.title || side}`, focusable: true, pointerMode: 'capture', props: { side },
       style: { position: 'absolute', inset: { [side === 'controls' ? 'right' : 'left']: 0, top: 0, bottom: 0 }, width: uiFixed(6) },
       onPointer(event) {
         if (event.type === 'down' && event.button === 0) { drag = { point: event.point, width: drawer.rect.width }; event.capture(); return true; }
@@ -116,10 +122,13 @@ export function uiWorkbench(options: UiWorkbenchOptions): UiElement {
 /** Shared Studio route rail, including scrolling and accessible tooltips. */
 export function uiWorkbenchNavigationRail(navigation: readonly UiWorkbenchNavigation[], options: { readonly id?: string; readonly layout?: UiStyle } = {}): UiElement {
   const id = options.id ?? 'workbench.rail', buttonPrefix = id.replace(/\.rail$/u, ''), layout = options.layout;
+  // Keep the active route in view after a shell remount, with two preceding tools for context.
+  const selected = navigation.findIndex(item => item.selected);
+  const initialScrollY = Math.max(0, selected - 2) * (24 + 4);
   const rail = uiFrame({ id: id, style: 'thin', layout: { width: uiFixed(40), height: 'grow', shrink: 0, ...layout },
-    children: [uiScrollArea({ width: 'grow', height: 'grow', gap: 4, padding:{right:4} }, navigation.map(item =>
+    children: [uiScrollArea({ initialScrollY, width: 'grow', height: 'grow', gap: 4, padding:{right:4} }, navigation.map(item =>
       uiTooltip(item.label, uiIconButton(item.icon, { id: `${buttonPrefix}.nav.${item.id}`, label: item.label,
-        tone: item.selected ? 'success' : 'primary', disabled: item.disabled, onPress: item.onPress,
+        tone: item.selected ? 'success' : 'neutral', disabled: item.disabled, onPress: item.onPress,
         layout: { width: uiFixed(24), height: uiFixed(24), shrink: 0 } }),
       { width: uiFixed(24), height: uiFixed(24), shrink: 0 })))],
   });

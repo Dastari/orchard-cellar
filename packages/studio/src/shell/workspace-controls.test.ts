@@ -15,6 +15,23 @@ describe('Studio library drawers', () => {
     expect(library.children[0]!.children.length).toBeLessThan(25);
     root.dispose();
   });
+  it('scrolls a tall header to focused actions without moving publication or the library', () => {
+    const root = new UiRoot({ scale: 1 });
+    root.resize(119, 210);
+    const actions = Array.from({ length: 6 }, (_, i) => ui.button({ label: 'Create ' + i }));
+    const library = ui.flex({ width: 'grow' });
+    const publish = ui.button({ label: 'Publish' });
+    root.mount(studioLibraryDrawer(actions, library, [ui.input({ label: 'Note' }), publish]));
+    root.arrange();
+    const before = { ...publish.rect };
+    const last = actions.at(-1)!;
+    root.focus.set(last); root.arrange();
+    expect(last.clip).toEqual(last.rect);
+    expect(library.clip.height).toBeGreaterThanOrEqual(80);
+    expect(publish.clip).toEqual(before);
+    root.dispose();
+  });
+
   it('keeps icon actions named, keyboard operable and inside the drawer', () => {
     const press = vi.fn(); const action = ui.button({ id: 'undo', label: 'Undo edit', onPress: press });
     const root = new UiRoot({ scale: 1 }); root.resize(119, 240);
@@ -25,7 +42,7 @@ describe('Studio library drawers', () => {
 });
 
 describe('Studio workspace toolbar', () => {
-  const options = () => ({ view: 'both' as const, onView: vi.fn(), onCommands: vi.fn(), splitOpen: false,
+  const options = () => ({ title: 'World tables', readOnly: true, view: 'both' as const, onView: vi.fn(), onCommands: vi.fn(), splitOpen: false,
     onSplit: vi.fn(), onSave: vi.fn(), onRestore: vi.fn(), onReset: vi.fn() });
 
   it.each([[1280, 720], [1440, 900], [720, 540]])('keeps controls and publication reachable at %ix%i', (width, height) => {
@@ -87,4 +104,25 @@ describe('Studio workspace toolbar', () => {
     expect(root.entries().find(({ element }) => element.id === 'workbench.workspace.content')!.element.rect.width).toBe(320);
     root.dispose();
   });
+});
+
+it('preserves an editing area and reveals the current route on a short rail', () => {
+  const root = new UiRoot({ scale: 2 });
+  root.resize(720, 540);
+  root.mount(ui.workbench({
+    navigation: Array.from({ length: 20 }, (_, i) => ({ id: String(i), label: 'Tool ' + i,
+      selected: i === 16, icon: { lucide: 'undo' as const }, onPress: vi.fn() })),
+    minWorkspaceWidth: uiFixed(160), activeDrawer: 'controls', workspace: ui.text('Preview'),
+    controls: { title: '', content: ui.text('Library') },
+    inspector: { title: 'Inspector', content: ui.text('Details') },
+  }));
+  root.arrange();
+  const find = (id: string) => root.entries().find(entry => entry.element.id === 'workbench.' + id)?.element;
+  expect(find('inspector')?.visible).toBeFalsy();
+  expect(find('controls')?.visible).toBe(true);
+  const selected = find('nav.16')!;
+  expect(selected.clip).toEqual(selected.rect);
+  root.resize(1440, 900); root.arrange();
+  expect(find('inspector')?.visible).toBe(true);
+  root.dispose();
 });
