@@ -5,7 +5,7 @@ import { directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, s
 import type { RgbColor } from './lighting.js';
 import type { LightingReceiver, LightingReceiverClass, ReceiverLightContributions } from './lighting-types.js';
 import { LightingIdentities, LightingNumericKey } from './lighting-numeric-key.js';
-import { RawReceiverFields, type RawReceiverField } from './receiver-raw-field.js';
+import { RawReceiverFields, type LocalLightSource, type RawReceiverField } from './receiver-raw-field.js';
 import { blitReceiverCoverage, contactCoverage, copyReceiverCoverage, createReceiverCoverage, type PreparedCaster, type ReceiverCoverageBounds, type ReceiverCoverageChannels } from './receiver-coverage.js';
 
 const BLACK: RgbColor = { r: 0, g: 0, b: 0 };
@@ -66,6 +66,7 @@ interface CoveragePlane extends ReceiverCoverageBounds {
   /** Static plus moving coverage, allocated only for raw GPU fields. */
   working: ReceiverCoverageChannels | null;
   workingVersion: number;
+  uploadVersion: number;
   movingRevision: number;
   readonly spare: ReceiverCoverageChannels[];
   usedFrame: number;
@@ -132,8 +133,8 @@ export class CelestialReceiverScene {
   private readonly coverageFields = new Map<number, CoveragePlane[]>();
   private coverageBytes = 0;
   private coverageCount = 0;
-  private readonly stampPools = new Map<number, ActorShadowStamp[]>();
-  readonly diagnostics = { staticCoverageBuilds: 0, movingCoverageBlits: 0, movingCastersBlitted: 0, rgbMerges: 0, numericKeyLookups: 0, skyRgbRevision: 0, staticCasters: 0,
+  private readonly stampPools = new Map<number, { stamps: ActorShadowStamp[]; scene: number; fixed: number; local: number }>();
+  readonly diagnostics = { stampLayouts: 0, staticCoverageBuilds: 0, movingCoverageBlits: 0, movingCastersBlitted: 0, rgbMerges: 0, numericKeyLookups: 0, skyRgbRevision: 0, staticCasters: 0,
     geometrySwaps: 0, geometryPreparedCasters: 0, geometryBlittedCasters: 0, geometryFadeSteps: 0 };
   constructor(readonly pixelsPerHeightSubunit: number, readonly cache = new DirectionalShadowCache(),
     private readonly observeKey?: (key: number) => void, private readonly transition?: GeometryTransition) {}
@@ -370,7 +371,7 @@ export class CelestialReceiverScene {
       const target = createReceiverCoverage(width * height);
       coverage = { left, top, width, height, receiverHeight, step, signature: key.copy(), target, targetGeneration: -1,
         next: null, nextJob: -1, fixed: target, from: null, blend: null, fadeId: -1, shownStep: -1, fixedVersion: ++this.version,
-        working: null, workingVersion: -1, movingRevision: -1, spare: [], usedFrame: this.frame, bytes };
+        working: null, uploadVersion: 0, workingVersion: -1, movingRevision: -1, spare: [], usedFrame: this.frame, bytes };
       const bucket = this.coverageFields.get(key.hash);
       if (bucket === undefined) this.coverageFields.set(key.hash, [coverage]); else bucket.push(coverage);
       this.coverageCount++; this.coverageBytes += bytes;
@@ -404,13 +405,14 @@ export class CelestialReceiverScene {
       }
       copyReceiverCoverage(coverage.working, coverage.fixed);
       blitReceiverCoverage(coverage.working, prepared.moving, coverage);
+      coverage.uploadVersion = ++this.version;
       coverage.movingRevision = this.movingRevision; coverage.workingVersion = coverage.fixedVersion;
       this.diagnostics.movingCoverageBlits++; this.diagnostics.movingCastersBlitted += prepared.moving.length;
     }
     return coverage;
   }
   /** Static-only RGB plane. Moving bodies are delivered by actorShadowStamps. */
-  rasterizeCached(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: (x: number, y: number) => RgbColor): ReceiverLightRaster {
+  rasterizeCached(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverLightRaster {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     const plane = this.coverage(left, top, width, height, receiverHeight, step, false);
     const key = this.key.reset().add(left).add(top).add(width).add(height).add(receiverHeight).add(step);
@@ -441,12 +443,12 @@ export class CelestialReceiverScene {
     return entry.raster;
   }
   rawFieldCached(localRevision: string | number, left: number, top: number, width: number, height: number,
-    receiverHeight: number, step = 1, local?: (x: number, y: number) => RgbColor): RawReceiverField {
+    receiverHeight: number, step = 1, local?: LocalLightSource): RawReceiverField {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
-    const coverage = this.coverage(left, top, width, height, receiverHeight, step, true).working!;
-    return this.rawFields.get(localRevision, this.revision, this.skyValue, left, top, width, height, receiverHeight, step, coverage, local);
+    const plane = this.coverage(left, top, width, height, receiverHeight, step, true);
+    return this.rawFields.get(localRevision, this.revision, this.skyValue, left, top, width, height, receiverHeight, step, plane.working!, plane.uploadVersion, local);
   }
-  rasterize(left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: (x: number, y: number) => RgbColor): ReceiverLightRaster {
+  rasterize(left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverLightRaster {
     // NaN is deliberately unequal to its previous value: callers without a
     // local revision always refresh RGB while retaining the same backing array.
     return this.rasterizeCached(Number.NaN, left, top, width, height, receiverHeight, step, local);
@@ -455,21 +457,31 @@ export class CelestialReceiverScene {
   actorShadowStamps(raster: ReceiverLightRaster, receiverHeight: number): readonly ActorShadowStamp[] {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     const plane = this.coverage(raster.left, raster.top, raster.width, raster.height, receiverHeight, raster.step, false);
-    const prepared = this.atHeight(receiverHeight);
-    let pool = this.stampPools.get(receiverHeight);
-    if (pool === undefined) {
+    // A stationary crowd needs neither new bounding boxes nor another
+    // quadratic overlap pass. Scene revision includes exact moving feet,
+    // sky and geometry. Plane versions distinguish camera windows/eviction.
+    let entry = this.stampPools.get(receiverHeight);
+    if (entry === undefined) {
       if (this.stampPools.size >= 64) this.stampPools.clear();
-      pool = []; this.stampPools.set(receiverHeight, pool);
+      entry = { stamps: [], scene: -1, fixed: -1, local: -1 };
+      this.stampPools.set(receiverHeight, entry);
     }
+    const pool = entry.stamps;
+    if (entry.scene === this.revision && entry.fixed === plane.fixedVersion && entry.local === raster.localVersion) return pool;
+    const prepared = this.atHeight(receiverHeight);
     if (prepared.moving.length === 0) { pool.length = 0; return pool; }
+    this.diagnostics.stampLayouts++;
     const sky = this.skyValue;
-    return buildActorShadowStamps({ casters: prepared.moving, receiverHeight, bounds: plane, coverage: plane.fixed, local: raster.local,
+    buildActorShadowStamps({ casters: prepared.moving, receiverHeight, bounds: plane, coverage: plane.fixed, local: raster.local,
       sky: { diffuse: sky.diffuse, sun: sky.sun.illumination, moon: sky.moon.illumination },
       context: [raster.left, raster.top, raster.width, raster.height, raster.step, this.skyRevision, plane.fixedVersion, raster.localVersion], pool });
+    entry.scene = this.revision; entry.fixed = plane.fixedVersion; entry.local = raster.localVersion;
+    return pool;
   }
-  private sampleLocal(raster: ReceiverLightRaster, local?: (x: number, y: number) => RgbColor): void {
+  private sampleLocal(raster: ReceiverLightRaster, local?: LocalLightSource): void {
     const { left, top, width, height, step } = raster, pixels = raster.local;
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (typeof local === 'object') local.write(pixels);
+    else for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const point = local?.(left + (x + 0.5) * step, top + (y + 0.5) * step) ?? BLACK, index = (y * width + x) * 4;
       pixels[index] = point.r; pixels[index + 1] = point.g; pixels[index + 2] = point.b; pixels[index + 3] = 255;
     }

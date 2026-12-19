@@ -41,7 +41,8 @@ export class WorldLightingRenderer {
   private readonly stampSurfaces = new Map<ActorShadowStamp, StampSurface>();
   private frame = 0;
   private uploads = new Map<number, Upload>();
-  private runCanvas: HTMLCanvasElement | null = null;
+  private readonly runCanvases = new Map<string, HTMLCanvasElement>();
+  private runBytes = 0;
   private flameGlow: HTMLCanvasElement | null = null;
   private cameraX = 0;
   private cameraY = 0;
@@ -100,7 +101,7 @@ export class WorldLightingRenderer {
     // terrain metadata for every texel dominated stationary light updates.
     const projection = this.mapper.projectionAtLevel(level);
     const raster = this.scene.rasterizeCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
-      (x, y) => this.lightmap!.sampleReceiverLight(x, y - projection, level));
+      { write: pixels => this.lightmap!.writeReceiverPlane(pixels, left, top - projection, width, height, step, level) });
     this.mergeMs += performance.now() - mergeStarted;
     let upload = this.uploads.get(level);
     if (upload === undefined) {
@@ -225,13 +226,25 @@ export class WorldLightingRenderer {
       const { left, top, width, height, step } = this.window(level);
       const projection = this.mapper.projectionAtLevel(level);
       const field = this.scene.rawFieldCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
-        (worldX, worldY) => this.lightmap!.sampleReceiverLight(worldX, worldY - projection, level));
+        { write: pixels => this.lightmap!.writeReceiverPlane(pixels, left, top - projection, width, height, step, level) });
       return webglFrameSource(target, source, { ground: { field, worldX: x, worldY: y, ...(basis?{basis}:{}) } })!;
     }
     const plane = this.plane(level);
-    this.runCanvas ??= document.createElement('canvas');
-    const canvas = this.runCanvas;
-    if (canvas.width !== source.width || canvas.height !== source.height) { canvas.width = source.width; canvas.height = source.height; }
+    // Alternating strip widths used to reset the canvas twice per draw.
+    // Retain only scratch storage, never pixels from mutable source images.
+    const key = source.width + 'x' + source.height;
+    let canvas = this.runCanvases.get(key);
+    if (!canvas) {
+      const bytes = source.width * source.height * 4;
+      while (this.runCanvases.size && (this.runCanvases.size >= 32 || this.runBytes + bytes > 1024 * 1024)) {
+        const [oldKey, old] = this.runCanvases.entries().next().value!;
+        this.runBytes -= old.width * old.height * 4;
+        old.width = old.height = 0; this.runCanvases.delete(oldKey);
+      }
+      canvas = document.createElement('canvas');
+      canvas.width = source.width; canvas.height = source.height;
+      this.runCanvases.set(key, canvas); this.runBytes += canvas.width * canvas.height * 4;
+    }
     const context = canvas.getContext('2d');
     if (context === null) throw new Error('world_ground_surface_unavailable');
     context.clearRect(0, 0, canvas.width, canvas.height);
@@ -270,7 +283,7 @@ export class WorldLightingRenderer {
   get bytes(): number {
     return this.frames.bytes + this.scene.retainedMaskBytes + this.scene.retainedCoverageBytes + this.scene.retainedRasterBytes
       + [...this.uploads.values()].reduce((sum, upload) => sum + upload.canvas.width * upload.canvas.height * 4 + (upload.image?.data.byteLength ?? 0), 0)
-      + (this.runCanvas === null ? 0 : this.runCanvas.width * this.runCanvas.height * 4)
+      + this.runBytes
       + [...this.stampSurfaces.values()].reduce((sum, surface) => sum + surface.canvas.width * surface.canvas.height * 4 + (surface.image?.data.byteLength ?? 0), 0)
       + (this.flameGlow === null ? 0 : this.flameGlow.width * this.flameGlow.height * 4);
   }
@@ -281,8 +294,8 @@ export class WorldLightingRenderer {
     this.stampSurfaces.clear();
     for (const { canvas } of this.uploads.values()) canvas.width = canvas.height = 0;
     this.uploads.clear();
-    if (this.runCanvas !== null) this.runCanvas.width = this.runCanvas.height = 0;
-    this.runCanvas = null; this.lightmap = null;
+    for (const canvas of this.runCanvases.values()) canvas.width = canvas.height = 0;
+    this.runCanvases.clear(); this.runBytes = 0; this.lightmap = null;
     if (this.flameGlow !== null) this.flameGlow.width = this.flameGlow.height = 0;
     this.flameGlow = null;
   }
