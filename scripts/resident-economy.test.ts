@@ -142,8 +142,12 @@ it('migrates a legacy inn and walks from the landing through the inn door for on
       s.economy!.merchant.bins.find((b) => b.item === 'raw_fish')!.units,
   ).toBe(12);
   expect(coins(s)).toBe(550);
-  expect(s.revision).toBeLessThan(20);
-  expect(w.writes()).toBeLessThan(20 + Math.ceil((reader.end - reader.start) / AUTHORITY_HZ));
+  // Each confirmed food or drink sale changes stock and cash once. Preserve the
+  // original bound on all other revisions and clock-only writes.
+  const sales = s.economy!.households.reduce((n, h) => n + h.meals + (h.drinks ?? 0), 0);
+  expect(s.economy!.provisions!.sold).toBeGreaterThan(0);
+  expect(s.revision - sales).toBeLessThan(20);
+  expect(w.writes() - sales).toBeLessThan(20 + Math.ceil((reader.end - reader.start) / AUTHORITY_HZ));
   w.tick(reader.end - 1);
   expect(w.state()).toEqual(s);
   const restart = world(s);

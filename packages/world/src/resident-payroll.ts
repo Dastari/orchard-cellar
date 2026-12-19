@@ -7,7 +7,8 @@ import type { InnState } from './inn-orders.js';
 import { residentAttending, residentRoster } from './residents.js';
 import { townServiceWorker } from './town-authority.js';
 
-// These three contracts settle against actual outputs in economy.ts.
+// These contracts earn output fees in economy.ts. Once staples trade,
+// they also share the proceeds for attended garden, kitchen and porter time.
 const piecework = new Set(['resident_farmer', 'cook', 'resident_reader']);
 const wage = 8;
 const town = 'willowharbour';
@@ -27,6 +28,7 @@ export type ResidentPayroll = {
   // the existing till as sales or issuing a second opening grant.
   capital?: Record<'inn' | 'merchant' | 'farm', number>;
   nextPost?: number;
+  staples?: { sold: number; remaining: number; credits: (Credit & { role: string })[] };
 };
 // Transient server observation only. No bigint or runtime context in the save.
 export type ShiftSample = { calendar: bigint; workers: Map<string, bigint> };
@@ -63,7 +65,7 @@ function payrollRoster(registry: ContentRegistry) {
   const homes = villageHousing(registry);
   const members = new Map(homes.assignments.map((a) => [BigInt(a.runtimeId), a.household]));
   const posts = residentRoster(registry).filter((p) => !piecework.has(p.role) && p.home && members.has(p.id));
-  return { members, posts };
+  return { members, posts, suppliers: residentRoster(registry).filter((p) => piecework.has(p.role)) };
 }
 
 function open(s: InnState, roles: string[]): ResidentPayroll {
@@ -137,6 +139,13 @@ function renew(s: InnState, payroll: ResidentPayroll) {
   }
 }
 
+// A substitute can work posts of different lengths. Never combine the
+// samples from one post with the denominator of another.
+function accrue(credit: Credit, start: number, end: number) {
+  const slots = Math.ceil(end / AUTHORITY_HZ) - Math.floor(start / AUTHORITY_HZ);
+  return Math.floor((++credit.samples * wage) / slots) - credit.paid;
+}
+
 // Called on advanceEconomy's private copy before review. One observation per
 // calendar second even when staffing changes trigger additional polls. Missing
 // slots never earn credit. Keep fractional progress with the actual worker.
@@ -156,6 +165,16 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
   ));
   if (Math.floor(slot / slotsPerDay) > Math.floor(payroll.lastSlot / slotsPerDay)) {
     renew(s, payroll);
+    // At most one third of the last period's actual sales. This is a
+    // ceiling, not escrow. Orders and operating cash remain senior.
+    if (e.provisions?.sold) {
+      const sold = e.provisions.sold;
+      payroll.staples = {
+        sold,
+        remaining: Math.floor((sold - (payroll.staples?.sold ?? 0)) / 3),
+        credits: [],
+      };
+    }
     for (const employer of payroll.employers) {
       employer.credits = [];
       employer.funded = employer.bronze >= wage;
@@ -177,13 +196,36 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
       credit = { household: id, samples: 0, paid: 0 };
       employer.credits.push(credit);
     }
-    const slots = Math.ceil(end / AUTHORITY_HZ) - Math.floor(start / AUTHORITY_HZ);
-    const due = Math.floor((++credit.samples * wage) / slots) - credit.paid;
+    const due = accrue(credit, start, end);
     if (!due) continue;
     const wallet = household(e, id);
     transfer(employer, wallet, due);
     wallet.earned += due;
     credit.paid += due;
+  }
+  const pool = payroll.staples;
+  if (!pool || pool.remaining < 1) return;
+  for (const { role, start, end } of roster.suppliers) {
+    const worker = sample.workers.get(role);
+    if (worker === undefined || busy.has(worker) || time < start || time >= end) continue;
+    const id = roster.members.get(worker);
+    if (!id) continue;
+    busy.add(worker);
+    let credit = pool.credits.find((c) => c.household === id && c.role === role);
+    if (!credit) {
+      credit = { role, household: id, samples: 0, paid: 0 };
+      pool.credits.push(credit);
+    }
+    const due = accrue(credit, start, end);
+    if (due < 1) continue;
+    const orders = e.orders.reduce((n, o) => n + (o.business === 'inn' ? o.budgetBronze : 0), 0);
+    const amount = Math.min(due, pool.remaining, spendable(s.fish, 'inn') - orders - 20);
+    if (amount < 1) continue;
+    const wallet = household(e, id);
+    transfer(s.fish.accounts[0]!, wallet, amount);
+    wallet.earned += amount;
+    credit.paid += amount;
+    pool.remaining -= amount;
   }
 }
 
