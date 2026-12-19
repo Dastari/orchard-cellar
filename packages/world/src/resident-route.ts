@@ -19,6 +19,25 @@ export const present = (a: Site, b: Site) => a.spaceId === b.spaceId && same(a, 
 // Use identical substeps when planning and walking. Revalidate the next step
 // against this tick's dynamic geometry even when following a saved itinerary.
 export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_STEPS_PER_AUTHORITY_TICK) {
+  // A walk follows monotone axes. Cull once for the entire tick, including
+  // the starting overlap, before checking each pixel against live geometry.
+  if (map.obstacles && map.obstacles.length > 16) {
+    const reach = steps * pixel;
+    const { left, top } = playerHitboxBounds({
+      x: Math.max(from.x - reach, Math.min(from.x, to.x)),
+      y: Math.max(from.y - reach, Math.min(from.y, to.y)),
+    });
+    const { right, bottom } = playerHitboxBounds({
+      x: Math.min(from.x + reach, Math.max(from.x, to.x)),
+      y: Math.min(from.y + reach, Math.max(from.y, to.y)),
+    });
+    map = {
+      ...map,
+      obstacles: map.obstacles.filter(
+        (o) => o.right >= left && o.left <= right && o.bottom >= top && o.top <= bottom,
+      ),
+    };
+  }
   let p = from;
   const clamp = (d: number) => Math.max(-pixel, Math.min(pixel, d));
   for (let i = 0; i < steps && !same(p, to); i++) {
@@ -105,7 +124,11 @@ export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
       const path: Point[] = [];
       for (let p: Node | null = n; p; p = p.parent) {
         const last = path[path.length - 1];
-        if (last && p.parent && ((last.x === p.x && p.x === p.parent.x) || (last.y === p.y && p.y === p.parent.y)))
+        if (
+          last &&
+          p.parent &&
+          ((last.x === p.x && p.x === p.parent.x) || (last.y === p.y && p.y === p.parent.y))
+        )
           continue;
         if (!same(p, from)) path.push({ x: p.x, y: p.y });
       }
