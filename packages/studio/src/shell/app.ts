@@ -2,10 +2,8 @@ import { studioCommandDialog } from './command-dialog.js';
 import { CanvasNotifications } from './canvas-notifications.js';
 import { studioLiveMapReadiness } from '../tools/map/verified-live-map.js';
 import type { UiWorkbenchNavigation } from '@orchard/ui/studio';
-import { bootstrapContentDefinitions, type FrameContentDefinition } from '@orchard/sim';
-import { CUTE_FANTASY_ACTOR_CATALOG } from '@orchard/engine';
-import { ui, uiFixed, UiRoot, type UiElement, UiTextBridge, UiLabWorld, CanvasTextEditor, inspectUiElements, UI_ICON_CATALOG,
-  loadUiKitArt, loadStudioSpatialArt, createUiFrameDesignerModel, studioToolIcon,
+import { ui, uiFixed, UiRoot, type UiElement, UiTextBridge, type UiLabWorld, CanvasTextEditor, inspectUiElements, UI_ICON_CATALOG,
+  loadUiKitArt, loadStudioSpatialArt, studioToolIcon,
   type UiPoint, type UiRect, type UiKitArt, type UiWorkbenchRegion, type StudioSpatialArt } from '@orchard/ui/studio';
 import { StudioShellController } from './controller.js';
 import { studioConnectionStatus } from './connection-status.js';
@@ -120,6 +118,7 @@ export class StudioShellApp {
   #art: StudioSpatialArt | null = null;
   #kitArt: UiKitArt | null = null;
   #kitLab: UiLabWorld | null = null;
+  #labModule: typeof import('./load-lab.js') | 'loading' | 'failed' | null = null;
   #frame: number | null = null;
   #disposed = false;
   #dirtyTools = true;
@@ -195,11 +194,16 @@ export class StudioShellApp {
   }
   private draw(): void {
     if (!this.#kitArt || !this.#art) return;
-    const labContent = studioLiveContentSnapshot(this.controller.liveAdapter());
     if (this.controller.activeRoute().path === '/author/ui-lab'
-      && (this.controller.session.snapshot().environment === 'sandbox' || this.controller.session.snapshot().phase === 'connected')
-      && (labContent.mode === 'offline' || labContent.mode === 'ready')) {
-      this.openLab(labContent.definitions); return;
+      && (this.controller.session.snapshot().environment === 'sandbox' || this.controller.session.snapshot().phase === 'connected')) {
+      const content = studioLiveContentSnapshot(this.controller.liveAdapter());
+      if (content.mode === 'offline' || content.mode === 'ready') {
+        if (!this.#labModule) this.loadLab();
+        if (this.#labModule && typeof this.#labModule !== 'string') {
+          this.openLab(this.#labModule, content.definitions);
+          return;
+        }
+      }
     }
     if (this.#kitLab) { this.#kitLab.dispose(); this.#kitLab = null; this.#shellKey = ''; }
     this.#bridge ??= new UiTextBridge(this.canvas, () => this.#root.focus.current, event => { this.keyDown(event); return event.defaultPrevented; }, element => {
@@ -340,6 +344,13 @@ export class StudioShellApp {
       this.#surface?.input?.keyDown?.({ key: 'Escape', repeat: false, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false });
       return { kit: { workspace: studioMapLoadStatus(view, readiness) } };
     }
+    if (route.path === '/author/ui-lab' && typeof this.#labModule === 'string') {
+      const retry = this.#labModule === 'failed';
+      return { kit: { workspace: ui.flex({ align: 'center', justify: 'center', gap: 8 }, [
+        ui.text(retry ? 'UI Lab could not load.' : 'Loading UI Lab…', { wrap: true }),
+        ...(retry ? [ui.button({ label: 'Retry', onPress: () => this.loadLab() })] : []),
+      ]) } };
+    }
     const builder=this.canvasTools.builder(route.tool.id);
     if(builder) return builder({occludedBounds:[this.#regions.controls??controlsBounds,this.#regions.inspector??inspectorBounds],route,controller:this.controller,controlsBounds,inspectorBounds,workspaceBounds,bounds:workspaceBounds,invalidate:()=>this.render()});
     if(!this.#loadingTools.has(route.tool.id)) { this.#loadingTools.add(route.tool.id);void this.canvasTools.load(route.tool.id).then(()=>this.render()).catch((error:unknown)=>{this.canvas.dataset['canvasToolError']=String(error);}).finally(()=>this.#loadingTools.delete(route.tool.id)); }
@@ -412,21 +423,24 @@ export class StudioShellApp {
     if (focusSearch) query.requestFocus();
     this.schedule();
   }
-  private openLab(liveDefinitions: ReturnType<typeof studioLiveContentSnapshot>['definitions']):void {
+  private loadLab(): void {
+    if (this.#labModule === 'loading') return;
+    this.#labModule = 'loading';
+    // Let draw recheck the route, session and content on resolution. The
+    // designer may have navigated or disconnected during the download.
+    void import('./load-lab.js').then(module => {
+      this.#labModule = module;
+    }, () => {
+      this.#labModule = 'failed';
+    }).finally(() => this.render());
+    this.render();
+  }
+  private openLab(module: typeof import('./load-lab.js'), liveDefinitions: ReturnType<typeof studioLiveContentSnapshot>['definitions']):void {
     this.#bridge?.dispose();this.#bridge=null;
     if(!this.#kitLab){
       for (const child of [...this.#root.tree.children]) child.dispose(); this.#root.focus.set(null); this.#root.input.dispose(); this.#surface = null; this.#shellKey = '';
       this.#mountedToolLifecycles=reconcileStudioToolLifecycles(this.#mountedToolLifecycles,[]);
-      const definitions=liveDefinitions??bootstrapContentDefinitions();
-      this.#kitLab=new UiLabWorld(this.canvas,{art:this.#kitArt!,actors:CUTE_FANTASY_ACTOR_CATALOG,
-        frameDefinitions:definitions.filter((definition):definition is FrameContentDefinition=>definition.kind==='frame'),
-        createFrameDesigner:definition=>{const adapter=this.controller.liveAdapter(),view=adapter?.view();const access=!view?.connected?'anonymous':this.controller.activeRoute().access==='write'?'write':'read_only';
-          const content=studioLiveContentSnapshot(adapter);
-          const all=content.mode==='ready'&&content.definitions!==null?content.definitions:definitions;
-          const current=all.find((entry):entry is FrameContentDefinition=>entry.kind==='frame'&&entry.id===definition.id)??definition;
-          return createUiFrameDesignerModel({definition:current,definitions:all,access,baseRevision:view?.contentHead?.revision??0n,...(access==='write'&&adapter?.publishContentChangeSet?{createPublishAdapter:()=>({publishContentChangeSet:request=>adapter.publishContentChangeSet!(request)})}:{})});},
-        navigation:this.routeNavigation(),
-      });
+      this.#kitLab = module.mountStudioLab(this.canvas, this.#kitArt!, this.controller, this.routeNavigation(), liveDefinitions);
     }
     this.#kitLab.resize();this.#kitLab.invalidate();
   }
