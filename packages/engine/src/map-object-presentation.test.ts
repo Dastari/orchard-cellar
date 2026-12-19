@@ -511,3 +511,27 @@ it.skipIf(!process.env.ORCHARD_RESIDENT_MAP)('profiles archived object submissio
     }
   }
 }, 120000);
+
+it('resolves receiver flags independently for each registry drawing the same map stamps', async () => {
+  const records = plainRecords(fixtureDocument());
+  const map = { ...records, objects: records.objects.filter(object => object.id === 'lamp-home') };
+  await preloadMapObjectAssets(map);
+  const lamp = registry.objects.get('object:furniture_rustic_standing_lamp')!;
+  const objects = new Map(registry.objects);
+  objects.set(lamp.id, {
+    ...lamp,
+    components: { ...lamp.components, lighting: { receivesGlobal: false, castsShadow: 'none' } },
+  });
+  const unlit = { ...registry, objects };
+  for (const contentRegistry of [unlit, registry, undefined, unlit]) {
+    const context = recordingContext();
+    enqueueMapObjects(map, {
+      context, contentRegistry, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0,
+      visible: () => true, enqueue: (_x, _y, item) => item.draw(),
+    });
+    expect(context.log).toContainEqual([
+      'drawImage', expect.objectContaining({ receivesGlobal: contentRegistry !== unlit }),
+      64, 0, 16, 32, expect.any(Number), expect.any(Number), 16, 32,
+    ]);
+  }
+});
