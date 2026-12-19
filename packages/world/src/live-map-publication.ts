@@ -7,6 +7,18 @@ import {
 // Bound both the delta and reconstructed snapshot; CAS/full validation remain.
 export const LIVE_MAP_MAX_DOCUMENT_CHARACTERS = 16_000_000;
 
+/** Scope to one publication. The placement, policy and resource checks read
+ * the same stored JSON. A changed row must always go back through validation. */
+export function publicationHeadReader(parse: (json: string) => MapDocumentV3): (json: string) => MapDocumentV3 {
+  let last: { json: string; document: MapDocumentV3 } | undefined;
+  return json => {
+    if (last?.json === json) return last.document;
+    const document = parse(json);
+    last = { json, document };
+    return document;
+  };
+}
+
 interface LiveMapPublicationHead {
   readonly revision: number;
   readonly clientMutationId: string;

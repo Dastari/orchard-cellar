@@ -4,7 +4,7 @@ import {
   migrateMapDocumentV2, normalizeMapDocumentV3, parseMapDocumentV3,
   serializeMapDocumentV3ForTransport,
 } from '@orchard/sim';
-import { prepareLiveMapPublication, LIVE_MAP_MAX_DOCUMENT_CHARACTERS } from './live-map-publication.js';
+import { prepareLiveMapPublication, publicationHeadReader, LIVE_MAP_MAX_DOCUMENT_CHARACTERS } from './live-map-publication.js';
 
 function fixture() {
   const base = normalizeMapDocumentV3({
@@ -20,6 +20,20 @@ function fixture() {
 }
 
 describe('authority map delta preparation', () => {
+  it('reuses only byte-identical heads during a single publication and retries rejected input', () => {
+    const { base, target } = fixture();
+    const parse = vi.fn((json: string) => parseMapDocumentV3(json));
+    const read = publicationHeadReader(parse);
+    const json = serializeMapDocumentV3ForTransport(base);
+    expect(read(json)).toBe(read(json));
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(() => read('{')).toThrow();
+    expect(() => read('{')).toThrow();
+    expect(read(serializeMapDocumentV3ForTransport(target))).toEqual(target);
+    expect(publicationHeadReader(parse)(json)).toEqual(base);
+    expect(parse).toHaveBeenCalledTimes(5);
+  });
+
   it('applies a deletion through full validation and leaves the source head untouched', () => {
     const { target, payload, head } = fixture();
     const validate = vi.fn(parseMapDocumentV3);

@@ -97,8 +97,8 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
   };
   const publish=reducer('publishLiveMapWithChunks',()=>{},{
    requireLiveMapPublisher:()=>{events.push('auth');},
-   preparedLiveMapPublication:()=>(events.push('prepare'),options.prepared==='retry'?null:{id:'live-island'}),
-   commitLiveMapSnapshot:(_ctx:unknown,_document:unknown,_expected:number,_mutation:string,_preserve:boolean,afterHead:()=>void)=>{
+   preparedLiveMapPublication:()=>(events.push('prepare'),options.prepared==='retry'?null:{document:{id:'live-island'},readHead:vi.fn()}),
+   commitLiveMapSnapshot:(_ctx:unknown,_document:unknown,_expected:number,_mutation:string,{afterHead}:{afterHead:()=>void})=>{
     map=options.mapCommits??{revision:3,contentHash:'map-3'};events.push('head');afterHead();events.push('resource-moves');
    },
    chunkAuthorityDispatcher:dispatcher,chunkAuthoritySource:()=>({}),

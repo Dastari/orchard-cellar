@@ -61,9 +61,9 @@ console.info('profile.end '+authorityTick+' '+calendarTick+' '+activePresenceCou
 // to eleven seconds before the shared 18:00 shift end at atomic publication.
 // The following ticks run at normal speed.
 const pub = 'export const publishLiveMapWithChunks =';
-span('prepare', 'const document = preparedLiveMapPublication', 'if (document !== null)', pub);
+span('prepare', 'const prepared = preparedLiveMapPublication', 'if (prepared !== null)', pub);
 span('chunks', 'requireSameChunkAssetRevision', 'committed = true;', pub);
-span('commit', 'if (document !== null) commitLiveMapSnapshot', 'if (committed) return;', pub);
+span('commit', 'if (prepared !== null) commitLiveMapSnapshot', 'if (committed) return;', pub);
 patch(
   'if (committed) return;',
   `if (committed) {

@@ -107,7 +107,7 @@ describe('S7c chunk manifest history', () => {
     expect(restore).toContain('requireSameChunkAssetRevision');
     expect(restore).toContain('commitWorldChunkShadow');
     expect(restore).toContain('requireServableChunkPublication');
-    expect(restore).toContain('}, true)');
+    expect(restore).toContain('authoredRestoreRetry: true');
     const commit = source.slice(source.indexOf('function commitLiveMapSnapshot'), source.indexOf('function liveMapRevisionDocument'));
     expect(commit).toContain('authoredRestoreRetry = false');
     expect(commit).toContain('chunkHistoryRestoreRetryMatches(existing.documentJson, document)');

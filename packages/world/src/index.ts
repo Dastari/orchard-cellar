@@ -49,7 +49,7 @@ import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
-import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication } from './live-map-publication.js';
+import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
 import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
 import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe } from '@orchard/sim';
 import { orchardHarvestResult, orchardFruitStatus } from '@orchard/sim';
@@ -13502,25 +13502,25 @@ function commitLiveMapSnapshot(
   document: MapDocumentV3,
   expectedRevision: number,
   clientMutationId: string,
-  preserveUnspecifiedPolicy = true,
-  /** Runs right after the new head row is written, before anything reads the island runtime (resource
-   * moves, streetlamps): the atomic map-and-chunks publication commits its chunk heads here (S7b). */
-  afterHead?: () => void,
-  /** Historical topside restore keeps authored identity; ordinary publication compares runtime identity. */
-  authoredRestoreRetry = false,
-  publicationBlobs?: ChunkBlobReader,
+  options: {
+    readonly preserveUnspecifiedPolicy?: boolean;
+    /** Commit the chunk heads with the new map before resource moves or streetlamps read the island. */
+    readonly afterHead?: () => void;
+    /** Historical topside restores compare authored identity without current content hydration. */
+    readonly authoredRestoreRetry?: boolean;
+    readonly publicationBlobs?: ChunkBlobReader;
+    readonly readHead?: (json: string) => MapDocumentV3;
+  },
 ): void {
+  const { preserveUnspecifiedPolicy = true, afterHead, authoredRestoreRetry = false, publicationBlobs } = options;
+  const readHead = options.readHead ?? publicationHeadReader(json => parseMapDocumentV3(json,
+    document.id === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined));
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$/u.test(clientMutationId)) {
     throw new SenderError('invalid_live_map_mutation_id');
   }
   const existing = ctx.db.live_map_document.mapId.find(document.id);
-  const authoredLandmarks = document.id === LIVE_ISLAND_MAP_ID
-    ? activeTopsideLandmarks(ctx)
-    : undefined;
   if (preserveUnspecifiedPolicy && document.combatRegions === undefined && existing !== null) {
-    const previousPolicy = parseMapDocumentV3(
-      existing.documentJson, authoredLandmarks,
-    ).combatRegions;
+    const previousPolicy = readHead(existing.documentJson).combatRegions;
     if (previousPolicy !== undefined) document = { ...document, combatRegions: previousPolicy };
   }
   if (existing !== null && existing.clientMutationId === clientMutationId) {
@@ -13528,7 +13528,7 @@ function commitLiveMapSnapshot(
     const identical = authoredRestoreRetry
       ? chunkHistoryRestoreRetryMatches(existing.documentJson, document)
       : mapDocumentV3Hash(normalizeMapDocumentV3({
-        ...parseMapDocumentV3(existing.documentJson, authoredLandmarks), revision: 0,
+        ...readHead(existing.documentJson), revision: 0,
       })) === semanticHash;
     if (identical) return;
     throw new SenderError('live_map_mutation_id_reused');
@@ -13539,7 +13539,7 @@ function commitLiveMapSnapshot(
   let resourceMoves: ReturnType<typeof planLiveMapResourceMoves>;
   let resourceStates:ReturnType<typeof planLiveMapEntityStates>;
   try {
-    const previousDocument = existing === null ? null : parseMapDocumentV3(existing.documentJson, authoredLandmarks);
+    const previousDocument = existing === null ? null : readHead(existing.documentJson);
     resourceStates=planLiveMapEntityStates(previousDocument,document,
       id=>ctx.db.world_resource.id.find(id),row=>{const resource=ctx.db.world_resource.id.find(row.id);return resource?runtimeResourceDefinition(contentRegistry(ctx),resource):null;});
     resourceMoves = planLiveMapResourceMoves(
@@ -17131,7 +17131,7 @@ function liveMapRevisionDocument(ctx: Pick<WorldReducerContext, 'db'>, revision:
 function commitRestoredLiveMapSnapshot(ctx: WorldReducerContext, document: MapDocumentV3,
   expectedRevision: number, clientMutationId: string, revisionId: bigint): void {
   if (document.id !== LIVE_ISLAND_MAP_ID) {
-    commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, false);
+    commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, { preserveUnspecifiedPolicy: false });
     return;
   }
   const history = ctx.db.live_map_chunk_revision.id.find(revisionId);
@@ -17139,12 +17139,16 @@ function commitRestoredLiveMapSnapshot(ctx: WorldReducerContext, document: MapDo
   const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
   const manifestJson = repinChunkHistoryManifest(history.manifestJson, document, expectedRevision + 1);
   try {
-    commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, false, () => {
-      requireSameChunkAssetRevision(ctx, manifestJson);
-      commitWorldChunkShadow(ctx, { manifestJson, mapId: document.id,
-        contentHash: history.registryContentHash, expectedRevision: shadow?.revision ?? 0 });
-      requireServableChunkPublication(ctx);
-    }, true);
+    commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId, {
+      preserveUnspecifiedPolicy: false,
+      authoredRestoreRetry: true,
+      afterHead: () => {
+        requireSameChunkAssetRevision(ctx, manifestJson);
+        commitWorldChunkShadow(ctx, { manifestJson, mapId: document.id,
+          contentHash: history.registryContentHash, expectedRevision: shadow?.revision ?? 0 });
+        requireServableChunkPublication(ctx);
+      },
+    });
   } catch (error) { chunkAuthorityDispatcher.release(); throw error; }
 }
 
@@ -18445,9 +18449,9 @@ export const publishLiveMapDocument = spacetimedb.reducer(
   (ctx, { mapId, expectedRevision, documentJson, clientMutationId }) => {
     requireLiveMapPublisher(ctx);
     if (mapId === LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_chunks_required');
-    const document = preparedLiveMapPublication(ctx, mapId, expectedRevision, documentJson, clientMutationId);
-    if (document === null) return;
-    commitLiveMapSnapshot(ctx, document, expectedRevision, clientMutationId);
+    const prepared = preparedLiveMapPublication(ctx, mapId, expectedRevision, documentJson, clientMutationId);
+    if (prepared === null) return;
+    commitLiveMapSnapshot(ctx, prepared.document, expectedRevision, clientMutationId, { readHead: prepared.readHead });
   },
 );
 
@@ -18460,19 +18464,21 @@ function requireLiveMapPublisher(ctx: WorldReducerContext): void {
   }
 }
 
-/** The document a map publication commits (a delta applied to the head, or a whole document), or
- * null for an identical retry of an already committed delta. */
+/** Keep the validated baseline local to preparation and commit in this reducer.
+ * An identical retry of a committed delta needs no further map work. */
 function preparedLiveMapPublication(ctx: WorldReducerContext, mapId: string, expectedRevision: number,
-  documentJson: string, clientMutationId: string): MapDocumentV3 | null {
+  documentJson: string, clientMutationId: string) {
   try {
-    return prepareLiveMapPublication(documentJson, expectedRevision, clientMutationId, () => {
+    const readHead = publicationHeadReader(json => parseMapDocumentV3(json,
+      mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined));
+    const document = prepareLiveMapPublication(documentJson, expectedRevision, clientMutationId, () => {
       const head = ctx.db.live_map_document.mapId.find(mapId);
       return head === null ? null : {
         revision: head.revision, clientMutationId: head.clientMutationId,
-        document: parseMapDocumentV3(head.documentJson,
-          mapId === LIVE_ISLAND_MAP_ID ? activeTopsideLandmarks(ctx) : undefined),
+        document: readHead(head.documentJson),
       };
     }, json => validatedLiveMapDocument(ctx, mapId, json));
+    return document === null ? null : { document, readHead };
   } catch (error) {
     throw new SenderError(error instanceof Error ? error.message : 'invalid_live_map_document');
   }
@@ -18513,8 +18519,10 @@ export const publishLiveMapWithChunks = spacetimedb.reducer(
       committed = true;
     };
     try {
-      const document = preparedLiveMapPublication(ctx, input.mapId, input.expectedRevision, input.documentJson, input.clientMutationId);
-      if (document !== null) commitLiveMapSnapshot(ctx, document, input.expectedRevision, input.clientMutationId, true, commitChunks, false, blobs);
+      const prepared = preparedLiveMapPublication(ctx, input.mapId, input.expectedRevision, input.documentJson, input.clientMutationId);
+      if (prepared !== null) commitLiveMapSnapshot(ctx, prepared.document, input.expectedRevision, input.clientMutationId, {
+        afterHead: commitChunks, publicationBlobs: blobs, readHead: prepared.readHead,
+      });
       if (committed) return;
       // The map half was an identical retry: done when the chunk half committed too, else publish it now.
       const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
