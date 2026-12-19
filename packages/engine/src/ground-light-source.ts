@@ -17,6 +17,9 @@ export function withGroundSpriteSource(context: CanvasRenderingContext2D,
     if (previous === undefined) spriteSources.delete(context); else spriteSources.set(context, previous);
   }
 }
+export function hasGroundSpriteSource(context: CanvasRenderingContext2D): boolean {
+  return spriteSources.has(context);
+}
 export function groundSpriteSource(context: CanvasRenderingContext2D, source: AssetFrameSource, x: number, y: number,basis?:GroundSpriteBasis): AssetFrameSource {
   const previous = activeSourceContext; activeSourceContext = context;
   try { return spriteSources.get(context)?.(source, x, y,basis) ?? source; }

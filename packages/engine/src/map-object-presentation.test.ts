@@ -452,6 +452,17 @@ it('aligns native ground tiles and their emissive source to the logical cell wit
   expect(item.spec.footY).toBe(176);
   expect(item.calls.find(c=>Array.isArray(c)&&c[0]==='ground-source')).toEqual(['ground-source',160,160,{a:1,b:0,c:0,d:1}]);
   expect((item.calls.find(c=>Array.isArray(c)&&c[0]==='drawImage') as unknown[])[7]).toBe(-16);
+
+  // The gameplay painter uses an upright receiver. With no flat callback,
+  // the same native tile needs only one draw at its zoomed screen position.
+  const context = recordingContext();
+  enqueueMapObjects(map, {
+    context, cameraX: 3.25, cameraY: -2.25, scale: 2, timeMs: 0,
+    visible: () => true, enqueue: (_x, _y, queued) => queued.draw(),
+  });
+  expect(context.log).toEqual([
+    ['drawImage', expect.anything(), 64, 0, 16, 16, 314, 325, 32, 32],
+  ]);
 });
 
 

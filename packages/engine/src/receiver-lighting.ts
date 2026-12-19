@@ -122,6 +122,7 @@ export class CelestialReceiverScene {
   private staticGeneration = 0;
   private movingRevision = 0;
   private localVersion = 0;
+  private uprightDiffuse: RgbColor | null = null;
   private skySignature: readonly number[] = [];
   private movingSignature: number[] = [];
   private readonly activeMasks = new Set<DirectionalShadowMask | null>();
@@ -159,6 +160,13 @@ export class CelestialReceiverScene {
       .add(sky.moon.illumination.r).add(sky.moon.illumination.g).add(sky.moon.illumination.b);
     if (!key.matches(this.skySignature)) {
       this.skySignature = key.copy(); this.revision++; this.skyRevision++; this.diagnostics.skyRgbRevision++;
+      // Visibility and face gates can only attenuate direct light. If neither
+      // source can beat diffuse in any channel, shadows cannot change the
+      // upright RGB maximum. Flat receivers still need contact transmission.
+      const diffuse = scale(sky.diffuse, 1);
+      const direct = maximumLight(sky.sun.illumination, sky.moon.illumination);
+      this.uprightDiffuse = Math.round(direct.r) <= diffuse.r && Math.round(direct.g) <= diffuse.g
+        && Math.round(direct.b) <= diffuse.b ? diffuse : null;
     }
     key.reset().add(moving.length);
     for (const caster of moving) {
@@ -339,6 +347,12 @@ export class CelestialReceiverScene {
       this.preparedBytes = bytes;
     }
     return plane;
+  }
+  sampleCombined(receiver: LightingReceiver, local: RgbColor): RgbColor {
+    if (receiver.receiver !== 'flat' && this.uprightDiffuse !== null) {
+      return maximumLight(this.uprightDiffuse, local);
+    }
+    return this.sample(receiver, local).combined;
   }
   sample(receiver: LightingReceiver, local: RgbColor = BLACK): ReceiverLightContributions {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
@@ -531,7 +545,7 @@ export class CelestialReceiverScene {
     this.generation++; this.revision++; this.skyRevision++; this.staticGeneration++;
     this.prepared.clear(); this.preparedBytes = 0; this.rasters.clear(); this.rasterBytes = 0; this.rasterCount = 0;
     this.coverageFields.clear(); this.coverageBytes = 0; this.coverageCount = 0; this.skySignature = []; this.movingSignature = [];
-    this.staticCasters = EMPTY_CASTERS; this.movingCasters = EMPTY_CASTERS; this.staticIdentity = undefined; this.skyValue = null; this.geometryKey = -1;
+    this.staticCasters = EMPTY_CASTERS; this.movingCasters = EMPTY_CASTERS; this.staticIdentity = undefined; this.skyValue = null; this.uprightDiffuse = null; this.geometryKey = -1;
     this.displaySun = null; this.displayMoon = null; this.pending = null; this.fade = null; this.stampPools.clear();
     this.cache.reset(); this.identities.reset(); this.activeMasks.clear();
     for (const key of Object.keys(this.diagnostics) as (keyof typeof this.diagnostics)[]) this.diagnostics[key] = 0;

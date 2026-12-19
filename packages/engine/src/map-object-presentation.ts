@@ -34,7 +34,7 @@ import { streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
-import { groundSpriteSource } from './ground-light-source.js';
+import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
@@ -234,17 +234,25 @@ export function enqueueMapObjects(
         if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale)) return;
         const screenX = Math.round((worldX - options.cameraX) * options.scale);
         const screenY = Math.round((worldFootY - options.cameraY) * options.scale);
-        // Each stamp changes the transform. Keep that state inside Canvas instead
-        // of materializing and reinstalling a DOMMatrix for every painter item.
-        options.context.save();
-        options.context.translate(screenX, screenY);
-        options.context.rotate(object.quarterTurns * Math.PI / 2);
+        const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
+          ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
         const objectScale = (object.scale ?? 1)*appearance.scalePermille/1000;
-        options.context.scale(object.flipX ? -objectScale : objectScale, objectScale);
-        options.context.rotate(placement.quarterTurns * Math.PI / 2);
-        options.context.scale(placement.flipX ? -1 : 1, 1);
+        const flatLighting = hasGroundSpriteSource(options.context);
+        // Upright receivers already carry their lighting in the source. Place
+        // untransformed stamps directly in the caller's projected coordinates.
+        // Sea masks and flat light callbacks still use sprite-local coordinates.
+        const direct = !flatLighting && !seaSize && objectScale === 1 && !object.flipX && !placement.flipX
+          && object.quarterTurns === 0 && placement.quarterTurns === 0;
+        if (!direct) {
+          options.context.save();
+          options.context.translate(screenX, screenY);
+          options.context.rotate(object.quarterTurns * Math.PI / 2);
+          options.context.scale(object.flipX ? -objectScale : objectScale, objectScale);
+          options.context.rotate(placement.quarterTurns * Math.PI / 2);
+          options.context.scale(placement.flipX ? -1 : 1, 1);
+        }
         let groundTransform:((source:AssetFrameSource)=>AssetFrameSource)|undefined;
-        if(object.layer==='ground'){
+        if (flatLighting && object.layer === 'ground') {
           const vector=(x:number,y:number):readonly[number,number]=>{
             const rotate=(x:number,y:number,t:number):readonly[number,number]=>t===0?[x,y]:t===1?[-y,x]:t===2?[-x,-y]:[y,-x];
             const [px,py]=rotate(placement.flipX?-x:x,y,placement.quarterTurns);
@@ -256,8 +264,6 @@ export function enqueueMapObjects(
         const receivesGlobal = options.contentRegistry === undefined ? true
           : boundMapAppearance(options.contentRegistry, placement.assetName, placement.visual.name, object.state)?.appearance.lighting.receivesGlobal ?? true;
         const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
-        const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
-          ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
         if (seaSize) {
           drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
             -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
@@ -267,12 +273,12 @@ export function enqueueMapObjects(
           source.y,
           frame.width,
           frame.height,
-          -asset.anchor[0] * options.scale,
-          (-asset.anchor[1] + groundTopOffset) * options.scale,
+          (direct ? screenX : 0) - asset.anchor[0] * options.scale,
+          (direct ? screenY : 0) + (-asset.anchor[1] + groundTopOffset) * options.scale,
           frame.width * options.scale,
           frame.height * options.scale,
         );
-        options.context.restore();
+        if (!direct) options.context.restore();
       },
     });
     count += 1;
