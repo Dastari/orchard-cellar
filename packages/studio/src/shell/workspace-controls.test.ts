@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ui, UiRoot, uiFixed } from '@orchard/ui/studio';
-import { studioActionBar, studioIconAction, studioLibraryDrawer, studioWorkspaceToolbar } from './workspace-controls.js';
+import { studioDrawerContent, studioActionBar, studioIconAction, studioLibraryDrawer, studioWorkspaceToolbar } from './workspace-controls.js';
 
 describe('Studio library drawers', () => {
   it.each([240, 320, 400])('keeps publication reachable at %i logical pixels high', height => {
@@ -137,5 +137,29 @@ it('preserves an editing area and reveals the current route on a short rail', ()
   expect(selected.clip).toEqual(selected.rect);
   root.resize(1440, 900); root.arrange();
   expect(find('inspector')?.visible).toBe(true);
+  root.dispose();
+});
+
+it('swipes a short library to publication without activating the touched button', () => {
+  const root = new UiRoot({ scale: 2 });
+  root.resize(250, 264);
+  const create = vi.fn();
+  const action = ui.button({ label: 'Create', onPress: create });
+  const publish = ui.button({ label: 'Publish' });
+  const drawer = studioDrawerContent(studioLibraryDrawer([action], ui.flex({}), [publish]), true);
+  root.tree.setProps({ touchScroll: true });
+  root.mount(drawer);
+  root.arrange();
+  expect(action.clip).toEqual(action.rect);
+  expect(publish.clip.height).toBe(0);
+  const touch = (type: 'down' | 'move' | 'up', y: number) => root.pointer({
+    type, point: { x: 20, y }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+  });
+  touch('down', 12);
+  touch('move', -160);
+  touch('up', -160);
+  root.arrange();
+  expect(create).not.toHaveBeenCalled();
+  expect(publish.clip).toEqual(publish.rect);
   root.dispose();
 });

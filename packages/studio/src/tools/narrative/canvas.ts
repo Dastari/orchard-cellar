@@ -171,14 +171,14 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
   const snapshot = state.model.snapshot(), prefix=`${context.route.tool.id}-narrative:`;
   const id=(name:string)=>`${prefix}${name}`;
   const text=(name:string,value:string)=>kit.text(value,{id:id(name),wrap:true,layout:{width:'grow'}});
-  const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,layout:{width:'grow',shrink:0},onPress:()=>{
+  const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,size:name==='new'?'sm':'md',layout:{width:'grow',shrink:0},onPress:()=>{
     try{onPress();}catch(error){report(context,`${label} failed`,error);}
   }});
   const fields=(name:string,lines:readonly string[])=>kit.flex({width:'grow',gap:4},lines.map((line,index)=>text(`${name}:${index}`,line)));
   const controls=kit.flex({width:'grow',gap:4},[
-    kit.input({id:id('query'),label:'Search definitions',placeholder:'Search',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
-    kit.input({id:id('note'),label:'Publish note',placeholder:'Publish note',editor:state.note}),
-    button('new',`New ${kind}`,()=>{if (!review.canLeave()) return;createDefinition(state,kind);context.invalidate();},access==='read_only','success'),
+    kit.input({id:id('query'),label:'Search definitions',size:'sm',placeholder:'Search',editor:state.query,onChange:()=>{state.browserTable=undefined;context.invalidate();}}),
+    kit.input({id:id('note'),label:'Publish note',size:'sm',placeholder:'Publish note',editor:state.note}),
+    button('new',`New ${kind === 'npc' ? 'NPC' : kind}`,()=>{if (!review.canLeave()) return;createDefinition(state,kind);context.invalidate();},access==='read_only','success'),
     kit.checkbox({id:id('retired'),label:'Retired',value:state.includeRetired,onChange:value=>{state.includeRetired=value;state.browserTable=undefined;context.invalidate();}}),
     button('undo','Undo',()=>{if (!review.canLeave()) return;state.model.undo();context.invalidate();},!snapshot.canUndo),
     button('redo','Redo',()=>{if (!review.canLeave()) return;state.model.redo();context.invalidate();},!snapshot.canRedo),
@@ -289,8 +289,8 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
 
   ]});
   const [queryInput, noteInput, create, retired, undo, redo, rebase, publish] = controls.children;
-  const drawer = studioLibraryDrawer([queryInput!, studioActionBar([
-    studioIconAction(create!, {lucide:'copy'}), studioIconAction(undo!, {lucide:'undo'}),
+  const drawer = studioLibraryDrawer([queryInput!, create!, studioActionBar([
+    studioIconAction(undo!, {lucide:'undo'}),
     studioIconAction(redo!, {lucide:'redo'}), studioIconAction(rebase!, {lucide:'cloudConnect'}),
   ])], browser, [retired!, noteInput!, publish!]);
   return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:selected?.kind === 'npc' ? studioDefinitionPreview(context,selected) : dialoguePreview ?? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},preview),inspector:review.inspector(inspector)}};

@@ -1508,10 +1508,11 @@ function appendLeftDrawer(state: MapCanvasState, context: StudioCanvasToolContex
   if (state.liveSpawnMode && !liveSpawnAvailability.allowed && !state.liveSpawnCommitting) {
     resetLiveSpawn(state);
   }
+  const toolSize = context.controlsBounds.width < 460 ? 28 : 36;
   const command=(id:string,label:string,icon:MapPixelTool,onPress:()=>void,active=false)=>kit.tooltip(label,
-    kit.stack({width:uiFixed(36),height:uiFixed(36),padding:2},[kit.button({id:`map-${id}`,label:'',ariaLabel:label,onPress,
-      layout:{width:uiFixed(32),height:uiFixed(32),padding:4},children:[mapPixelToolIcon(icon)]}),
-      ...(active?[kit.selectionReticle({inset:2,outset:1})]:[])]),{width:uiFixed(36),height:uiFixed(36)});
+    kit.stack({width:uiFixed(toolSize),height:uiFixed(toolSize),padding:2},[kit.button({id:`map-${id}`,label:'',ariaLabel:label,onPress,
+      layout:{width:uiFixed(toolSize - 4),height:uiFixed(toolSize - 4),padding:4},children:[mapPixelToolIcon(icon)]}),
+      ...(active?[kit.selectionReticle({inset:2,outset:1})]:[])]),{width:uiFixed(toolSize),height:uiFixed(toolSize)});
   const tool=state.interaction.editingTool();
   const choose=(value:NonNullable<ReturnType<MapEditorController['editingTool']>>)=>{
     resetLiveSpawn(state);state.interaction.selectEditingTool(value);state.paletteOffset=0;context.invalidate();
@@ -1520,7 +1521,7 @@ function appendLeftDrawer(state: MapCanvasState, context: StudioCanvasToolContex
     ? state.interaction.allObjectChoices().find(prefab=>prefab.id===interactionSnapshot.selectedPrefabId)?.title??state.model.document().prefabs.find(prefab=>prefab.id===interactionSnapshot.selectedPrefabId)?.title??'Select an object'
     : (!state.interaction.automaticGeneration()?state.interaction.exactTileChoices():[]).find(p=>p.id===interactionSnapshot.selectedPrefabId)?.title??state.interaction.materialLabel();
   parts.kit.controls=studioLibraryDrawer([
-    kit.flex({direction:'row',gap:2,height:uiFixed(36),shrink:0},[
+    kit.flex({direction:'row',wrap:true,width:'grow',gap:2,shrink:0},[
       command('tool-objects','Select objects','select',()=>choose('objects'),tool==='objects'&&!interactionSnapshot.eyedropperActive),
       command('tool-terrain','Paint terrain','terrain',()=>choose('terrain'),tool==='terrain'&&!interactionSnapshot.eyedropperActive),
       command('tool-raise','Raise terrain','raise',()=>choose('raise'),tool==='raise'&&!interactionSnapshot.eyedropperActive),
@@ -1531,7 +1532,7 @@ function appendLeftDrawer(state: MapCanvasState, context: StudioCanvasToolContex
   ],mapKitPalette(state,context),[
     kit.text(selectedName,{id:'map-selected-material',maxLines:1,layout:{width:'grow',minWidth:uiFixed(0)}}),
     kit.tooltip('Automatically generate surrounding terrain and connect neighboring objects',
-      kit.select({id:'map-auto-generation',label:'Placement mode',value:state.interaction.automaticGeneration()?'smart':'exact',options:[{value:'smart',label:'Smart placement'},{value:'exact',label:'Exact placement'}],layout:{width:'grow',minWidth:uiFixed(0),shrink:0},
+      kit.select({id:'map-auto-generation',label:'Placement mode',value:state.interaction.automaticGeneration()?'smart':'exact',options:[{value:'smart',label:toolSize === 28 ? 'Smart' : 'Smart placement'},{value:'exact',label:toolSize === 28 ? 'Exact' : 'Exact placement'}],layout:{width:'grow',minWidth:uiFixed(0),shrink:0},
         onChange:value=>{state.interaction.setAutomaticGeneration(value==='smart');state.paletteOffset=0;context.invalidate();}}),{width:'grow',minWidth:uiFixed(0),shrink:0}),
     mapPublishButton(state,context),
   ]);
