@@ -191,6 +191,9 @@ export function tickResidentEconomy(
     const attendance: EconomyAttendance = {};
     const payroll = sampleResidentShifts(ctx, scheduled, calendar, islandAvailable);
     if (payroll.workers.size) attendance.payroll = payroll;
+    const fin = payroll.workers.get('fisherman_fin');
+    if (fin !== undefined && ctx.db.world_npc.id.find(fin)?.wanderDirection === 'fish_reel')
+      attendance.reeling = true;
     for (const p of residentRoster(scheduled)) {
       if (!['cook', 'resident_farmer', 'resident_reader'].includes(p.role)) continue;
       // Pay the worker who reached the counter. A freight lot stays with its assigned carrier.

@@ -7475,8 +7475,7 @@ let topsideResourcesSeededFor: string | null = null;
  * block seeding. The flag is set only after rows were observed (never by the seeding tick itself), so
  * a rolled-back tick seeds again; afterwards it costs one index probe per publication per instance.
  */
-function seedTopsideResourcesOnce(ctx: WorldReducerContext): void {
-  const runtime = liveIslandCollisionRuntime(ctx);
+function seedTopsideResourcesOnce(ctx: WorldReducerContext, runtime: LiveIslandCollisionRuntime | null): void {
   if (runtime === null || topsideResourcesSeededFor === runtime.key) return;
   const generated = runtime.generatedResources();
   if (generated.length === 0) return;
@@ -7484,7 +7483,7 @@ function seedTopsideResourcesOnce(ctx: WorldReducerContext): void {
     topsideResourcesSeededFor = runtime.key;
     return;
   }
-  reconcileGeneratedSurvivalResources(ctx);
+  reconcileGeneratedSurvivalResources(ctx, runtime);
 }
 
 /** A terrain version may move generated resources off new contour walls, but
@@ -7493,7 +7492,7 @@ function seedTopsideResourcesOnce(ctx: WorldReducerContext): void {
  * Static-world S3c: placements and the generated set come from one dispatcher runtime; since
  * S3-final that is only ever a complete, verified chunk runtime, and an unservable island (null)
  * never reconciles, so an incomplete chunk set can never delete rows. */
-function reconcileGeneratedSurvivalResources(ctx: WorldReducerContext): void {
+function reconcileGeneratedSurvivalResources(ctx: WorldReducerContext, liveMapRuntime = liveIslandCollisionRuntime(ctx)): void {
   const existingRows = [...ctx.db.world_resource.iter()];
   const registry = contentRegistry(ctx);
   // Validate the entire reserved cohort before any legacy migration writes.
@@ -7503,7 +7502,6 @@ function reconcileGeneratedSurvivalResources(ctx: WorldReducerContext): void {
       throw new SenderError('hearth_resource_site_conflict');
     }
   }
-  const liveMapRuntime = liveIslandCollisionRuntime(ctx);
   // S3-final: an unservable island never reconciles (it would delete every generated row).
   if (liveMapRuntime === null) return;
   const { placements, desired } = placedLiveIslandResources(ctx, liveMapRuntime);
@@ -25627,16 +25625,19 @@ export const stepWorld = spacetimedb.reducer(
     tickStageTiming(telemetryTimingSample, 'tick');
     const updateCounters = emptyTickUpdateCounters();
     let obstacleCount = 0;
-    seedTopsideResourcesOnce(ctx);
+    // The dispatcher reads the published head and registry. Neither changes
+    // inside this reducer. Reuse even a null selection until the next tick.
+    const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);
+    seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);
     const installedWorld = ctx.db.world_seed.id.find(0);
     // S3-final: upgraded only once the island serves (see clientConnected).
-    if ((installedWorld === null || installedWorld.version < SURVIVAL_WORLD_VERSION) && liveIslandCollisionRuntime(ctx) !== null) {
+    if ((installedWorld === null || installedWorld.version < SURVIVAL_WORLD_VERSION) && tickLiveMapRuntime !== null) {
       if (installedWorld !== null) migrateWorldForOceanExpansion(ctx, installedWorld.version);
       if (installedWorld !== null && installedWorld.version < 3) {
         ctx.db.crop_patch.clear();
         ctx.db.farm_parcel.clear();
       }
-      reconcileGeneratedSurvivalResources(ctx);
+      reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime);
       const nextWorld = {
         id: 0,
         seed: SURVIVAL_WORLD_SEED,
@@ -25727,10 +25728,7 @@ export const stepWorld = spacetimedb.reducer(
     const authorityTick = clock.authorityTick + 1n;
     ctx.db.world_clock.id.update({ ...clock, authorityTick });
     const calendarTick = authorityTick + calendarOffset;
-    // Static-world S3b: on streetlamp ticks the topside runtime is resolved here, once, and the
-    // collision stage reuses it (nothing in between writes the map or content rows).
-    let prefetchedTopsideRuntime: LiveIslandCollisionRuntime | null | undefined;
-    if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,prefetchedTopsideRuntime=liveIslandCollisionRuntime(ctx));
+    if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     recordTickRowTouch(updateCounters);
     respawnMiningResources(ctx, authorityTick);
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
@@ -26066,13 +26064,7 @@ export const stepWorld = spacetimedb.reducer(
       chestsBySpace.set(spaceId, chests);
       combatTargetsBySpace.set(spaceId, combatTargets);
       npcsBySpace.set(spaceId, npcs);
-      // Resolve the revision-keyed live runtime once per occupied space. In
-      // particular, do not repeat its indexed head/registry lookup for every
-      // generated resource in the collision filter. The chunkAuthority
-      // switch selects compiled (off, shadow) or chunk (on) collision here.
-      const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID
-        ? prefetchedTopsideRuntime !== undefined ? prefetchedTopsideRuntime : liveIslandCollisionRuntime(ctx)
-        : null;
+      const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null;
       if (spaceId === TOPSIDE_SPACE_ID) topsideLiveMapRuntime = liveMapRuntime;
       // Use the same augmented map as reducers and clients. This adds dynamic
       // Homestead POIs/tents; constructing the base map directly here caused
@@ -26601,8 +26593,6 @@ export const stepWorld = spacetimedb.reducer(
     tickStageTiming(telemetryTimingSample, 'npc');
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
       .filter((player): player is PlayerPositionRow => player !== null);
-    const tickLiveMapRuntime = topsideLiveMapRuntime !== undefined ? topsideLiveMapRuntime
-      : prefetchedTopsideRuntime !== undefined ? prefetchedTopsideRuntime : liveIslandCollisionRuntime(ctx);
     stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy);
     stepHearthResourceRespawns(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime);
     const occupiedNpcs = [...npcsBySpace.values()].flat();
