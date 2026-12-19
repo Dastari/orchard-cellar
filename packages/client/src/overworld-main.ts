@@ -8,7 +8,7 @@ import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveR
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
-import { runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
+import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
 import { timingLabels } from '@orchard/ui';
@@ -2523,9 +2523,11 @@ function update(): void {
   const mount = localMount(snapshot);
   const mounted = mount !== null;
   const walking = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
-  const legacyMovementCollision = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? boatCollision : walking;
-  const movementCollision = vesselCollision(runtimeActorCollision(snapshot.content.registry, legacyMovementCollision,
-    { kind: 'player', mount, effects: [...snapshot.effects] }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(walking, boatCollision)), mount?.kind);
+  const movement = movementPlanes(snapshot.content.registry, walking, boatCollision, snapshot.clock?.authorityTick ?? 0n);
+  const medium = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? 'water' : 'ground';
+  const movementCollision = vesselCollision(movement(medium, () => ({
+    kind: 'player', mount, effects: [...snapshot.effects],
+  })), mount?.kind);
   const sprintRequested = direction !== 'idle'
     && !mounted
     && (keys.has('ShiftLeft') || keys.has('ShiftRight'));

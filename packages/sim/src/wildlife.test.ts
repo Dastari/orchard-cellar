@@ -351,6 +351,31 @@ describe('activated wildlife lifecycle', () => {
     expect(decisions.some((decision) => decision.activity === WILDLIFE_SEEK_HAY_ACTIVITY)).toBe(true);
   });
 
+  it('rechecks habitat changes and live collision when fleeing across a previously visited tile', () => {
+    const collision = {
+      width: SURVIVAL_WORLD_SIZE,
+      height: SURVIVAL_WORLD_SIZE,
+      blocked: new Uint8Array(SURVIVAL_WORLD_SIZE * SURVIVAL_WORLD_SIZE),
+    };
+    const options = {
+      species: 'horse' as const,
+      authorityTick: 1,
+      collision,
+      threat: { x: home.x - TILE_SIZE_FIXED, y: home.y },
+    };
+    // The same coordinates are pasture in this world, dry for a duck,
+    // and unsuitable for a horse in the alternate world.
+    expect(wildlifeHabitatAllowsTile('pasture', 1, horseSpawn.tileX, horseSpawn.tileY)).toBe(false);
+    expect(stepPanickedWildlife(initial, options).moving).toBe(true);
+    expect(stepPanickedWildlife(initial, { ...options, species: 'duck' }).moving).toBe(false);
+    expect(stepPanickedWildlife(initial, options).moving).toBe(true);
+    expect(stepPanickedWildlife(initial, { ...options, seed: 1 }).moving).toBe(false);
+    expect(stepPanickedWildlife(initial, {
+      ...options, collision: { ...collision, clearance: () => false },
+    }).moving).toBe(false);
+    expect(stepPanickedWildlife(initial, options).moving).toBe(true);
+  });
+
   it('runs away from a threat beyond its home leash and uses collision-safe alternatives', () => {
     const collision = createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
     const fleeing = stepPanickedWildlife(initial, {

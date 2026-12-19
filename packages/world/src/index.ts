@@ -29,7 +29,7 @@ import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from 
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
-import { RULE_MEDIA, advanceHazardDamage, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
+import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
 import { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, effectsResult, type AnyHandlerRegistration, type ExternalStateTransitionEvent } from '@orchard/sim';
 import {
@@ -4291,9 +4291,10 @@ function waterCollisionForSpace(
     chunkScope,
   );
   const registry = contentRegistry(ctx);
-  const geometry = runtimeTraversalPolicy(registry) === null ? scoped
-    : traversalSolidGeometry(groundGeometry ?? collisionForSpace(ctx, spaceId), scoped);
-  return runtimeActorCollision(registry, scoped, { kind: 'placement', medium: 'water' }, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, geometry);
+  if (runtimeTraversalPolicy(registry) === null) return scoped;
+  const ground = groundGeometry ?? collisionForSpace(ctx, spaceId);
+  const movement = movementPlanes(registry, ground, scoped, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  return movement('water', () => ({ kind: 'placement', medium: 'water' }));
 }
 
 function riddenShipHold(ctx: WorldReducerContext) {
@@ -26048,6 +26049,7 @@ export const stepWorld = spacetimedb.reducer(
       players.push(player);
       playersBySpace.set(player.spaceId, players);
     }
+    const movementBySpace = new Map<number, ReturnType<typeof movementPlanes>>();
     const collisionBySpace = new Map<number, ReturnType<typeof createAuthoritySpaceCollisionMap>>();
     const waterCollisionBySpace = new Map<number, ReturnType<typeof createAuthoritySpaceCollisionMap>>();
     const projectileCollisionBySpace = new Map<number, CollisionMap>();
@@ -26106,6 +26108,7 @@ export const stepWorld = spacetimedb.reducer(
         collision,
       );
       waterCollisionBySpace.set(spaceId, waterCollision);
+      movementBySpace.set(spaceId, movementPlanes(wildlifeRegistry, collisionBySpace.get(spaceId)!, waterCollision, authorityTick));
       obstacleCount += collision.obstacles?.length ?? 0;
     }
     tickStageTiming(telemetryTimingSample, 'collision', true);
@@ -26122,11 +26125,10 @@ export const stepWorld = spacetimedb.reducer(
       const input = ctx.db.player_input.identity.find(row.identity);
       const mount = mountedNpcFor(ctx, row.identity);
       const mounted = mount !== null;
-      const legacyMovementCollision = runtimeNpcMount(contentRegistry(ctx), mount)?.adapter === 'boat'
-        ? waterCollisionBySpace.get(row.spaceId) ?? collision
-        : collision;
-      const movementCollision = vesselCollision(runtimeActorCollision(contentRegistry(ctx), legacyMovementCollision,
-        { kind: 'player', mount, effects: [...ctx.db.player_effect.by_identity.filter(row.identity)] }, authorityTick, traversalSolidGeometry(collision, waterCollisionBySpace.get(row.spaceId) ?? collision)), mount?.kind);
+      const medium = runtimeNpcMount(wildlifeRegistry, mount)?.adapter === 'boat' ? 'water' : 'ground';
+      const movementCollision = vesselCollision(movementBySpace.get(row.spaceId)!(medium, () => ({
+        kind: 'player', mount, effects: [...ctx.db.player_effect.by_identity.filter(row.identity)],
+      })), mount?.kind);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
@@ -26761,6 +26763,7 @@ export const stepWorld = spacetimedb.reducer(
       const worker = ctx.db.world_npc.id.find(id);
       if (worker && worker.rider === undefined) authoredDuty(worker, true);
     }
+    const activeTraversal = runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active';
     for (const snapshotNpc of occupiedNpcs) {
       if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id)) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
@@ -26769,16 +26772,12 @@ export const stepWorld = spacetimedb.reducer(
         ? { ...currentNpc, residentAction: '', residentMood: '' } : currentNpc;
       if (npc !== currentNpc) updateWorldNpc(ctx, npc);
       if (ctx.db.outdoor_enemy_profile.npcId.find(npc.id) !== null) continue;
-      const groundCollision = collisionBySpace.get(npc.spaceId);
-      const legacyWaterCollision = waterCollisionBySpace.get(npc.spaceId);
-      if (groundCollision === undefined || legacyWaterCollision === undefined) continue;
-      const actor = npcTraversalActor(ctx, npc);
-      const solidGeometry = traversalSolidGeometry(groundCollision, legacyWaterCollision);
-      const collision = runtimeActorCollision(activeContentRegistry, groundCollision, actor, authorityTick, solidGeometry);
-      const waterCollision = runtimeActorCollision(activeContentRegistry, legacyWaterCollision, actor, authorityTick, solidGeometry);
+      const movement = movementBySpace.get(npc.spaceId);
+      if (movement === undefined) continue;
+      const actor = () => npcTraversalActor(ctx, npc);
       const npcMount = runtimeNpcMount(activeContentRegistry, npc);
       const wildlifeProfile = ctx.db.world_wildlife_profile.npcId.find(npc.id) ?? undefined;
-      if (runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active' && npc.health === 0
+      if (activeTraversal && npc.health === 0
         && wildlifeProfile === undefined && ctx.db.rogue_enemy_profile.npcId.find(npc.id) === null) continue;
       // A named fixed-wildlife row is retained state. If its unique authored
       // horse definition is unavailable, no compatibility behavior may move,
@@ -26839,7 +26838,7 @@ export const stepWorld = spacetimedb.reducer(
       const rogueEnemyProfile = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
       if (rogueEnemyProfile !== null) {
         stepRogueEnemy(
-          ctx, npc, rogueEnemyProfile, authorityTick, collision,
+          ctx, npc, rogueEnemyProfile, authorityTick, movement('ground', actor),
           tickLifecycleHandlers, tickRegistrySnapshot,
         );
         recordTickRowTouch(updateCounters, 'npcUpdates');
@@ -26865,8 +26864,7 @@ export const stepWorld = spacetimedb.reducer(
         continue;
       }
 
-      if (wildlifeProfile !== undefined
-        && runtimeWildlifeDefinition(wildlifeRegistry, wildlifeProfile.species) !== null) {
+      if (wildlifeNpc) {
         if (npc.health === 0) {
           if (authorityTick < npc.nextDecisionTick) continue;
           const stats = runtimeResolveCreatureStats(wildlifeRegistry, wildlifeProfile.species);
@@ -26912,9 +26910,7 @@ export const stepWorld = spacetimedb.reducer(
             species: wildlifeProfile.species,
             seed: wildlifeSeed,
             authorityTick: Number(authorityTick),
-            collision: movementMedium === 'water'
-              ? waterCollision
-              : collision,
+            collision: movement(movementMedium === 'water' ? 'water' : 'ground', actor),
             threat,
           });
           if (stepped === null) continue;
@@ -26945,7 +26941,7 @@ export const stepWorld = spacetimedb.reducer(
             moving: npc.moving,
             wanderDirection: npcDirection(npc.wanderDirection),
             nextDecisionTick: Number(npc.nextDecisionTick),
-          }, Number(authorityTick), collision, starterHorseMount.wander);
+          }, Number(authorityTick), movement('ground', actor), starterHorseMount.wander);
           const nextNpc = {
             ...npc,
             x: stepped.position.x,
@@ -26981,10 +26977,10 @@ export const stepWorld = spacetimedb.reducer(
           seed: wildlifeSeed,
           authorityTick: Number(authorityTick),
           calendarTick,
-          collision: movementMedium === 'water' ? waterCollision : collision,
+          collision: movement(movementMedium === 'water' ? 'water' : 'ground', actor),
           ...(runtimeWildlifeEatsHay(wildlifeRegistry, wildlifeProfile.species)
             ? { hayTargets: survivalLandmarkRolePoints(
-                activeSurvivalLandmarks(contentRegistry(ctx), npc.spaceId).filter((landmark) => (
+                activeSurvivalLandmarks(activeContentRegistry, npc.spaceId).filter((landmark) => (
                   survivalLandmarksReservedAt([landmark],
                     Math.floor(npc.homeX / TILE_SIZE_FIXED), Math.floor(npc.homeY / TILE_SIZE_FIXED))
                 )), 'wildlife_feed',
@@ -27031,6 +27027,7 @@ export const stepWorld = spacetimedb.reducer(
         wanderDirection: npcDirection(npc.wanderDirection),
         nextDecisionTick: Number(npc.nextDecisionTick),
       };
+      const collision = movement('ground', actor);
       const stepped = marlowTarget !== null
         ? stepNpcTowardPoint(wanderingState, marlowTarget, Number(authorityTick), collision)
         : stepWanderingNpc(wanderingState, Number(authorityTick), collision);
