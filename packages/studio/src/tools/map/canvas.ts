@@ -1923,6 +1923,7 @@ function drawMapTargets(drawing: CanvasRenderingContext2D, state: MapCanvasState
 function appendRightDrawer(state: MapCanvasState, context: StudioCanvasToolContext,
   parts: MapCanvasParts): void {
   if (!context.inspectorBounds) return;
+  const inspectorWidth = context.inspectorBounds.width;
   const inspection = selectionInspection(state), mapId = studioMapId(context.route.path);
   const children: UiElement[] = [];
   const button = (id: string, label: string, onPress: (event: UiButtonModifiers) => void,
@@ -1981,9 +1982,31 @@ function appendRightDrawer(state: MapCanvasState, context: StudioCanvasToolConte
       if(!entry){entry={source:String(value),editor:new CanvasTextEditor({value:String(value),maxLength:16})};editors.set(id,entry);}
       if(entry.source!==String(value)){if(entry.editor.snapshot().value===entry.source)entry.editor.setValue(String(value));entry.source=String(value);}
       const editor=entry.editor;
-      field(label,kit.input({id:`map-property-${key}`,label,editor,readOnly:!apply,onSubmit:text=>{
-        const parsed=Number(text);if(!/^-?\d+$/u.test(text)||!Number.isSafeInteger(parsed)||parsed<min||parsed>max){context.controller.notifications.push('warning',`Invalid ${label}`,`Enter a whole number from ${min} to ${max}.`);return;}
-        apply?.(parsed);context.invalidate();},layout:{width:'grow'}}));
+      const commit = (text: string, offset = 0) => {
+        const parsed = Number(text);
+        if (!/^-?\d+$/u.test(text) || !Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+          context.controller.notifications.push('warning', `Invalid ${label}`, `Enter a whole number from ${min} to ${max}.`);
+          return;
+        }
+        const next = parsed + offset;
+        if (next < min || next > max) return;
+        apply?.(next);
+        // Let the next render sync the model's value. A move onto an occupied tile may be rejected.
+        if (offset) editor.setValue(String(value));
+        context.invalidate();
+      };
+      const input = kit.input({ id: `map-property-${key}`, label, editor, readOnly: !apply, onSubmit: text => commit(text) });
+      if (!apply || !compactMapControls(context)) { field(label, input); return; }
+      const steps = ([-1, 1] as const).map(delta => kit.button({
+        id: `map-property-${key}-${delta < 0 ? 'decrease' : 'increase'}`, label: delta < 0 ? '-' : '+',
+        ariaLabel: `${delta < 0 ? 'Decrease' : 'Increase'} ${label}`,
+        layout: { width: 'grow', minWidth: uiFixed(22), padding: 2 },
+        onPress: () => commit(editor.snapshot().value, delta),
+      }));
+      // Narrow drawers need the full line for the signed numeric value.
+      field(label, kit.flex({ direction: inspectorWidth < 248 ? 'column' : 'row', width: 'grow', gap: 2 }, [
+        input, kit.flex({ direction: 'row', width: uiFixed(46), gap: 2, shrink: 0 }, steps),
+      ]));
     };
     const propertyField=(key:string,label:string,schema:ObjectStateDefinition,value:ObjectPropertyValue,apply:(value:ObjectPropertyValue)=>void)=>{
       if(schema.type==='bool')field(label,kit.checkbox({id:`map-property-${key}`,label:value===true?'Yes':'No',value:value===true,onChange:next=>{apply(next===true);context.invalidate();}}));

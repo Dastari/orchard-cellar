@@ -87,3 +87,65 @@ it.each([[240, 432], [488, 184]] as const)('edits a %ix%i map workspace with tou
   tap('map-resize-cancel');
   expect(kitElement(build(), 'map-resize-edges-panel')).toBeUndefined();
 });
+
+it.each([200, 262])('nudges a prop in a %ipx inspector without dragging it or opening a keyboard', async width => {
+  const controller = new StudioShellController(async () => { throw new Error('unused'); }, null);
+  controller.navigate('/build/map/terrain-lab');
+  const bounds = { x: 0, y: 0, width, height: 800 };
+  const build = () => buildMapCanvasTool({ controller, route: controller.activeRoute(),
+    workspaceBounds: bounds, bounds, controlsBounds: bounds, inspectorBounds: bounds, invalidate: vi.fn() });
+  build();
+  const { model, interaction } = controller.toolState<{ interaction: MapEditorController; model: MapEditorModel }>(
+    'map-canvas:terrain-lab', () => { throw new Error('missing map'); });
+  const prefab = { ...createMapPrefabDocument({ id: 'touch-tree', title: 'Tree', width: 1, height: 1 }),
+    pivot: { tileX: 0, tileY: 0 }, cells: [{ id: 'cell', tileX: 0, tileY: 0, elevation: 0, collisionMask: 0xffff }] };
+  model.embedPrefab(prefab);
+  for (const x of [0, 2]) model.placeObject({ id: `tree-${x}`, prefabId: prefab.id, prefabRevision: prefab.revision,
+    tileX: x, tileY: 3, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
+  model.selectObject('tree-0');
+  const adjust = async (id: string, swipe = false) => {
+    await vi.waitFor(() => expect(kitElement(build(), `map-property-${id}`)).toBeDefined(), { interval: 5 });
+    const surface = build();
+    const root = new UiRoot({ scale: 2 });
+    root.tree.setProps({ touchScroll: true });
+    root.resize(width, bounds.height);
+    root.mount(surface.kit!.inspector!);
+    root.arrange();
+    const target = kitElement(surface, `map-property-${id}`)!;
+    const area = kitElement(surface, 'map-selection-scroll')!;
+    const touch = (type: 'down' | 'move' | 'up', x: number, y: number) => root.pointer({
+      type, point: { x, y }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+    });
+    for (let i = 0; i < 8 && target.clip.height < target.rect.height; i++) {
+      const x = area.rect.x + 2, y = area.rect.y + area.rect.height / 2;
+      const dy = target.rect.y > y ? -32 : 32;
+      touch('down', x, y);
+      touch('move', x, y + dy);
+      touch('up', x, y + dy);
+      root.arrange();
+    }
+    expect(target.clip).toEqual(target.rect);
+    const { x, y, width: w, height: h } = target.rect;
+    expect(Math.min(w, h)).toBeGreaterThanOrEqual(22);
+    touch('down', x + w / 2, y + h / 2);
+    if (swipe) touch('move', x + w / 2, y + h / 2 - 28);
+    touch('up', x + w / 2, y + h / 2 - (swipe ? 28 : 0));
+    root.dispose();
+  };
+  const before = model.document();
+  await adjust('x-decrease'); // Already on the western edge.
+  expect(model.document()).toBe(before);
+  await adjust('x-increase');
+  const moved = model.document();
+  expect(moved.objects.find(o => o.id === 'tree-0')?.tileX).toBe(1);
+  await adjust('x-increase'); // Occupied by the other tree.
+  expect(model.document()).toBe(moved);
+  await adjust('height-decrease');
+  expect(model.document().objects.find(o => o.id === 'tree-0')?.elevation).toBe(-1);
+  interaction.undo();
+  expect(model.document()).toBe(moved);
+  await adjust('x-decrease', true);
+  expect(model.document()).toBe(moved);
+  interaction.dispose();
+  model.dispose();
+});
