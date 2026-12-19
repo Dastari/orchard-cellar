@@ -214,7 +214,15 @@ describe('guarded world release', () => {
 describe('world module source manifest', () => {
   it('is deterministic and fails when a tracked source input changes', async () => {
     const directory = await mkdtemp(resolve(tmpdir(), 'orchard-module-source-'));
+    const externalInputs = [
+      'packages/assets/props/vehicle_orchard_sloop.ship.json',
+      'packages/studio/package.json',
+      'packages/studio/tsconfig.json',
+      'packages/studio/src/tools/living-world/model.ts',
+      'packages/studio/src/tools/living-world/publication.ts',
+    ];
     const requiredFiles = [
+      ...externalInputs,
       'package.json', 'package-lock.json', 'tsconfig.base.json', 'spacetime.json',
       'spacetime.local.json', 'packages/assets/content/items.json',
       'packages/sim/package.json', 'packages/sim/tsconfig.json',
@@ -244,6 +252,13 @@ describe('world module source manifest', () => {
       const verify = spawnSync('bash', [helper, 'verify', manifest, directory], { encoding: 'utf8' });
       expect(verify.status, verify.stderr).toBe(0);
       expect(verify.stdout).toBe(create.stdout);
+      for (const input of externalInputs) {
+        await writeFile(resolve(directory, input), 'changed\n');
+        const result = spawnSync('bash', [helper, 'verify', manifest, directory], { encoding: 'utf8' });
+        expect(result.status, input).toBe(65);
+        expect(result.stderr).toContain(input);
+        await writeFile(resolve(directory, input), `${input}\n`);
+      }
       await writeFile(resolve(directory, 'packages/assets/content/items.json'), 'changed-content\n');
       const changedContent = spawnSync('bash', [helper, 'verify', manifest, directory], { encoding: 'utf8' });
       expect(changedContent.status).toBe(65);

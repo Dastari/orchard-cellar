@@ -29,9 +29,15 @@ function makeRepositoryFixture(root: string): void {
   write(root, 'package-lock.json', '{}\n');
   write(root, 'tsconfig.base.json', '{}\n');
   write(root, 'scripts/spacetime-build-checked.sh', '#!/bin/sh\n');
+  write(root, 'scripts/world-module-source-manifest.sh', '#!/bin/sh\n');
   write(root, 'spacetime.json', '{}\n');
   write(root, 'spacetime.local.json', '{}\n');
   write(root, 'packages/assets/content/items.json', '[]\n');
+  write(root, 'packages/assets/props/vehicle_orchard_sloop.ship.json');
+  write(root, 'packages/studio/package.json');
+  write(root, 'packages/studio/tsconfig.json');
+  write(root, 'packages/studio/src/tools/living-world/model.ts');
+  write(root, 'packages/studio/src/tools/living-world/publication.ts');
   write(root, 'packages/world/package.json', '{}\n');
   write(root, 'packages/world/tsconfig.json', '{}\n');
   write(root, 'packages/world/src/index.ts', 'export const world = true;\n');
@@ -110,6 +116,14 @@ describe('rollback artifact packaging', () => {
       const unpack = spawnSync('tar', ['-C', extracted, '-xzf', archive], { encoding: 'utf8' });
       expect(unpack.status, unpack.stderr).toBe(0);
       const root = join(extracted, 'rollback-artifacts');
+      // A valid archive must reproduce the complete pinned source tree.
+      const pin = join(directory, 'world-source.sha256');
+      for (const [action, path] of [['create', directory], ['verify', root]] as const) {
+        const result = spawnSync('bash', [
+          'scripts/world-module-source-manifest.sh', action, pin, join(path, 'repository'),
+        ], { cwd: projectRoot, encoding: 'utf8' });
+        expect(result.status, result.stderr).toBe(0);
+      }
       const verify = spawnSync('sha256sum', ['-c', 'FILE-SHA256SUMS'], { cwd: root, encoding: 'utf8' });
       expect(verify.status, verify.stderr).toBe(0);
       expect(lstatSync(join(root, 'repository/packages/world/dist/bundle.js')).nlink).toBe(1);
