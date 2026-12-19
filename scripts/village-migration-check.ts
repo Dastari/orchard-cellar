@@ -16,6 +16,7 @@ import {
 } from '../packages/sim/src/index.js';
 import {
   subscribeChunkInputs,
+  readLiveRows,
   connectWorld,
   withTimeout,
   type WorldConnection,
@@ -62,8 +63,8 @@ async function join(i: number) {
         .onError(() => reject(Error('subscription failed')))
         .subscribe([
           tables.worldNpc.where((row) => row.id.eq(BigInt(cook.runtimeId))),
-          tables.worldNpc.where((row) => row.id.eq(4294966950n)),
-          tables.worldNpc.where((row) => row.id.eq(4294966951n)),
+          tables.worldNpc.where((row) => row.kind.eq('yarrow_barn')),
+          tables.worldNpc.where((row) => row.kind.eq('yarrow_general_store')),
           tables.playerPublic,
           tables.playerPosition,
           tables.ownWallet,
@@ -144,14 +145,15 @@ async function adminAttempt(setup: Setup) {
   await apply(preview()!);
 }
 // The authority clock can advance between preview and commit. Retry
-// only version conflicts, always with a new preview.
+// only stale previews and version conflicts, always with a new preview.
 let sequence = 0;
 async function admin(setup: Setup) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await adminAttempt(setup);
     } catch (error) {
-      if (attempt >= 60 || !String(error).includes('admin_world_revision_conflict')) throw error;
+      if (attempt >= 60 || !/admin_world_revision_conflict|admin_preview_stale/.test(String(error)))
+        throw error;
     }
   }
 }
@@ -283,6 +285,7 @@ try {
   await join(0);
   await join(1);
   if (process.argv[3] === 'seed') await seed();
+  else if (process.argv[3] === 'yarrow-restart') await verifyAdditionalTown(true);
   else await verify(process.argv[3] === 'upgrade');
   if (process.argv[3] === 'restart') {
     await verifyContentUpdate();
@@ -391,7 +394,21 @@ async function verify(upgrade: boolean) {
   }
   await until('receipt', () => /Last receipt .*3 raw_fish · 30 bronze to you/.test(board(1).notice));
   await assert.rejects(order(1, 'receipt', seed.carried), /Order changed/);
-  await assert.rejects(order(1, 'receipt'), /No open order/);
+  // A board tick can race the retry. Require the current-revision rejection
+  // even when a stale request reaches the server first.
+  for (let attempt = 0; ; attempt++) {
+    const seen = board(1).revision;
+    const result = await order(1, 'receipt', seen).then(
+      () => assert.fail('Duplicate receipt accepted'),
+      (error: unknown) => String(error),
+    );
+    if (attempt < 5 && result.includes('Order changed')) {
+      await until('fresh order revision', () => board(1).revision !== seen);
+      continue;
+    }
+    assert.match(result, /No open order/);
+    break;
+  }
   assert.deepEqual(balances(), expected);
   if (upgrade)
     writeFileSync(
@@ -441,57 +458,201 @@ async function verifyContentUpdate() {
   console.log('PASS Cliffside entry and exit after separate content update and reconnect');
 }
 
-// Exercise the schedule independently from publishing the optional exterior
-// map artwork. Both candidate workers start inside their assigned buildings.
-async function verifyAdditionalTown() {
-  const { bootstrapContentRows } = await import('@orchard/sim');
+async function verifyAdditionalTown(restarted = false) {
+  const { candidateMap, candidateRegistry } = await import('./second-town.js');
+  const { serializeMapDocumentV3, PLAYER_HITBOX_FOOT_OFFSET, liveMapHeadSource } =
+    await import('@orchard/sim');
   const { secondTownCandidate } = await import('../packages/sim/src/living/second-town.js');
   const { decode } = await import('../packages/studio/src/tools/living-world/model.js');
   const { reviewTown } = await import('../packages/studio/src/tools/living-world/publication.js');
   const definitions: { id: string; kind: string }[] = read('packages/assets/content/second-town');
   const additions = definitions.map((json) => ({ id: json.id, kind: json.kind, json: JSON.stringify(json) }));
-  const built = buildContentRegistry([...bootstrapContentRows(), ...additions]);
-  assert(built.report.valid);
-  const plan = secondTownCandidate(built.registry);
-  const { raw } = reviewTown(built.registry, decode(JSON.stringify(plan)), 0, null);
-  const target = plan.towns[0]!.id;
+  const candidate = candidateRegistry();
+  const plan = secondTownCandidate(candidate);
+  const town = plan.towns[0]!;
+  const { raw } = reviewTown(candidate, decode(JSON.stringify(plan)), 0, null);
+  const target = town.id;
   const owner = clients[0]!.connection;
   const current = () => db(0).contentHead.packId.find('live')!;
-  await owner.reducers.publishContentChangeSet({
-    packId: 'live',
-    expectedRevision: current().revision,
-    clientMutationId: 'rehearsal.yarrow',
-    note: 'Disposable second town schedule verification',
-    upserts: JSON.stringify(additions),
-    deletes: '[]',
-  });
-  await until('Yarrow content', () => current().contentHash === built.registry.contentHash);
-  leave(1);
-  await join(1);
-  await owner.reducers.stageTown({ target, raw });
-  const change = async (action: string, expectedGeneration: number) => {
-    await owner.reducers.setTownActivation({ action, target, revision: 1, expectedGeneration });
-    const enabled = action !== 'deactivate';
+  const patched = candidateMap(readFileSync(process.argv[4]!, 'utf8'));
+  await subscribeChunkInputs(clients[0]!);
+  if (!restarted) {
+    await owner.reducers.publishContentChangeSet({
+      packId: 'live',
+      expectedRevision: current().revision,
+      clientMutationId: 'rehearsal.yarrow',
+      note: 'Disposable second town schedule verification',
+      upserts: JSON.stringify(additions),
+      deletes: '[]',
+    });
+    await until('Yarrow content', () => current().contentHash === candidate.contentHash);
+    // This patch reuses installed art. The materializer otherwise defaults
+    // to the new content hash, which would request an asset release.
+    const { assetRevision } = JSON.parse(readLiveRows(clients[0]!).published.shadow!.manifestJson);
+    await publishFixtureMap(clients[0]!, serializeMapDocumentV3(patched), 1, process.cwd() + '/yarrow', {
+      assetRevision,
+    });
+    leave(1);
+    await join(1);
+    await verifyTravel();
+    await setShiftTime(23, 0);
+    await owner.reducers.stageTown({ target, raw });
+  }
+  const rows = readLiveRows(clients[0]!);
+  const map = rows.mapRow!;
+  const manifest = JSON.parse(rows.published.shadow!.manifestJson);
+  assert.equal(manifest.assetRevision, read('fixture/chunks/manifest').assetRevision);
+  assert.equal(manifest.sourceRevision, map.revision);
+  assert.equal(manifest.sourceHash, map.contentHash);
+  assert.equal(manifest.chunks.length, rows.published.heads.length);
+  assert.equal(map.revision, 2);
+  assert.equal(current().contentHash, candidate.contentHash);
+  assert.equal(map.contentHash, liveMapHeadSource(patched, 2).contentHash);
+  console.log('PASS Yarrow map', map.revision, map.contentHash, current().contentHash);
+  const state = async (generation: number, enabled: boolean) => {
     assert.deepEqual(JSON.parse(await owner.procedures.readTownActivation({})), {
       town: target,
       revision: 1,
       enabled,
       running: enabled,
-      generation: expectedGeneration + 1,
+      generation,
     });
   };
-  await change('activate', 0);
-  await until('both residents projected', () =>
-    plan.towns[0]!.residents.every((r) => !!db(1).worldNpc.id.find(BigInt(r.runtimeId))?.residentMood),
-  );
+  const change = async (action: string, expectedGeneration: number) => {
+    await owner.reducers.setTownActivation({ action, target, revision: 1, expectedGeneration });
+    await state(expectedGeneration + 1, action !== 'deactivate');
+  };
+  const actors = (i: number) => town.shifts.map((job) => db(i).worldNpc.id.find(BigInt(job.resident!))!);
+  function uniqueActors() {
+    for (const i of [0, 1]) {
+      for (const actor of actors(i)) {
+        assert.deepEqual(
+          [...db(i).worldNpc.iter()].filter((a) => a.kind === actor.kind).map((a) => a.id),
+          [actor.id],
+        );
+      }
+    }
+    console.log(
+      'PASS unique actors on both clients',
+      actors(0).map((a) => a.id),
+    );
+  }
+  const staffed = () =>
+    both((i) =>
+      actors(i).every((actor, index) => {
+        const site = town.sites.find((s) => s.id === town.shifts[index]!.service)!;
+        return (
+          actor?.wanderDirection === 'working' &&
+          !actor.moving &&
+          !!actor.residentMood &&
+          actor.spaceId === site.spaceId &&
+          actor.x === (site.tileX + 0.5) * TILE_SIZE_FIXED &&
+          actor.y === (site.tileY + 0.5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET
+        );
+      }),
+    );
+  if (!restarted) {
+    await change('activate', 0);
+    await until(
+      'both asleep',
+      () => both((i) => actors(i).every((a) => a?.wanderDirection === 'sleep')),
+      120000,
+    );
+    console.log('PASS sleeping', actors(0).map(coords));
+    await setShiftTime(11.6, 1);
+    await Promise.all(
+      town.shifts.map(async (job, index) => {
+        await until(job.role + ' commuting', () => both((i) => actors(i)[index]!.moving), 45000);
+        console.log('PASS commuting', job.role, clock());
+      }),
+    );
+    await until('staffed', staffed, 120000);
+    uniqueActors();
+    writeFileSync(
+      'active.json',
+      JSON.stringify({
+        snapshot: await owner.procedures.readStagedTown({ target }),
+        hash: map.contentHash,
+        offset: String(offset()),
+      }),
+    );
+    console.log('PASS both staffed after commute', actors(0).map(coords));
+    return;
+  }
+  const active = read('active');
+  assert.equal(map.contentHash, active.hash);
+  assert.equal(String(offset()), active.offset);
+  assert.equal(await owner.procedures.readStagedTown({ target }), active.snapshot);
+  await state(1, true);
+  await until('staffed after restart', staffed);
   await change('deactivate', 1);
   await until('paused residents', () =>
-    plan.towns[0]!.residents.every((r) => {
-      const actor = db(1).worldNpc.id.find(BigInt(r.runtimeId));
-      return actor && !actor.moving && !actor.residentAction && !actor.residentMood;
-    }),
+    both((i) => actors(i).every((a) => a && !a.moving && !a.residentAction && !a.residentMood)),
   );
   await change('resume', 2);
+  await until('staffed after resume', staffed);
+  uniqueActors();
   await change('deactivate', 3);
-  console.log('PASS Yarrow Fold activation, public activity, pause, resume and stop');
+  console.log('PASS retained schedule, staffing, pause, resume and stop');
+
+  // The disposable owner advances to the following morning after the
+  // packer's break. Keep the original preview/commit checks in seed().
+  async function setShiftTime(hour: number, day: number) {
+    const calendarTick = BigInt(Math.round((day + dayProgressAtClockTime(hour)) * AUTHORITY_TICKS_PER_DAY));
+    await owner.reducers.setWorldTime({ calendarTick });
+  }
+
+  async function verifyTravel() {
+    let seq = BigInt(Date.now());
+    async function walkSouth(i: number) {
+      const client = clients[i]!;
+      const pos = () => db(i).playerPosition.identity.find(client.identity)!;
+      const start = pos().y;
+      const input = (direction: string) =>
+        client.connection.reducers.setInput({
+          direction,
+          sequence: ++seq,
+          clientTick: BigInt(Math.floor((performance.now() * 60) / 1000)),
+          sprinting: false,
+        });
+      // Movement settles when the client closes the input interval.
+      const startCall = input('down');
+      await sleep(80);
+      await Promise.all([startCall, input('idle')]);
+      await until('walk south in ' + pos().spaceId, () => pos().y > start, 10000);
+      console.log('Walk', i, start, coords(pos()));
+    }
+    for (const name of ['yarrow_barn', 'yarrow_general_store', 'delve_lobby']) {
+      const space = candidate.spaces.get('space:' + name)!;
+      const enter = space.portals!.find((p) => p.toSpace === space.id)!;
+      const exit = space.portals!.find((p) => p.fromSpace === space.id)!;
+      for (const i of [0, 1]) {
+        await admin({
+          player: i,
+          point: {
+            spaceId: 0,
+            tileX: enter.fromTileX,
+            tileY: enter.fromTileY + (name.startsWith('yarrow_') ? 1 : 0),
+          },
+        });
+        for (const p of [enter, exit]) {
+          const portalId = Number(p.runtimeId);
+          const row = db(i).spacePortal.id.find(portalId)!;
+          assert.equal(row.kind, p.portalKind);
+          await clients[i]!.connection.reducers.usePortal({ portalId });
+          await until(p.portalKind, () => {
+            const pos = db(i).playerPosition.identity.find(clients[i]!.identity)!;
+            return (
+              pos.spaceId === row.toSpace &&
+              pos.x === (p.toTileX + 0.5) * TILE_SIZE_FIXED &&
+              pos.y === (p.toTileY + 0.5) * TILE_SIZE_FIXED
+            );
+          });
+          if (name.startsWith('yarrow_')) await walkSouth(i);
+        }
+        await visit(i, { spaceId: 0, tileX: enter.fromTileX + 3, tileY: enter.fromTileY + 2 });
+        console.log('PASS patched map round trip', i, name);
+      }
+    }
+  }
 }
