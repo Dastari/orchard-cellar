@@ -1,3 +1,4 @@
+import { changeRows, definitionReview } from '../items/definition-review.js';
 import { contentDraftPublisher } from '../content-draft.js';
 import { consumeStudioDefinition } from '../../shell/content-navigation.js';
 import { studioActionBar, studioIconAction, studioLibraryDrawer } from '../../shell/workspace-controls.js';
@@ -31,7 +32,7 @@ interface WorldCanvasState {
   readonly model: WorldAuthoringModel;
   readonly query: CanvasTextEditor;
   readonly note: CanvasTextEditor;
-  readonly definition: CanvasTextEditor;
+  definition: CanvasTextEditor;
   readonly pack: CanvasTextEditor;
   readonly targetPlayer: CanvasTextEditor;
   readonly spaceId: CanvasTextEditor;
@@ -39,6 +40,7 @@ interface WorldCanvasState {
   readonly tileY: CanvasTextEditor;
   readonly rank: CanvasTextEditor;
   kind: WorldTableKind | undefined;
+  includeRetired: boolean;
   selectedId: string | null;
   syncedId: string | null;
   syncedJson: string;
@@ -95,6 +97,7 @@ function createState(context: StudioCanvasToolContext): WorldCanvasState {
     tileY: new CanvasTextEditor({ maxLength: 7 }),
     rank,
     kind,
+    includeRetired: false,
     selectedId: model.browser(kind)[0]?.id ?? null,
     syncedId: null,
     syncedJson: '',
@@ -124,10 +127,11 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
   state.model.receiveHistory(view === undefined ? [] : itemsHistoryFromConnection(view));
 
   const snapshot = state.model.snapshot();
+  const review = definitionReview(context, state, () => state.syncedJson, `${context.route.tool.id}:discard-edits`);
   const requested = consumeStudioDefinition(context.controller, kind => (WORLD_TABLE_KINDS as readonly string[]).includes(kind));
-  if (requested) { state.kind = requested.split(':')[0] as WorldTableKind; state.selectedId = requested; state.syncedId = null; state.query.setValue(''); }
-  const entries = state.model.browser(state.kind, state.query.snapshot().value);
-  if (state.selectedId === null || !entries.some(({ id }) => id === state.selectedId)) {
+  if (requested && review.canLeave()) { state.kind = requested.split(':')[0] as WorldTableKind; state.includeRetired = true; state.selectedId = requested; state.syncedId = null; state.query.setValue(''); }
+  const entries = state.model.browser(state.kind, state.query.snapshot().value, state.includeRetired);
+  if (!review.pending() && (state.selectedId === null || !entries.some(({ id }) => id === state.selectedId))) {
     state.selectedId = entries[0]?.id ?? null;
     state.syncedId = null;
   }
@@ -145,33 +149,36 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     state.syncedJson = value;
   };
   const id=(name:string)=>`${context.route.tool.id}-world:${name}`;
-  const text=(name:string,value:string)=>kit.text(value,{id:id(name),layout:{width:'grow'}});
+  const text=(name:string,value:string)=>kit.text(value,{id:id(name),wrap:true,layout:{width:'grow'}});
   const button=(name:string,label:string,onPress:()=>void,disabled=false,tone:UiTone='primary')=>kit.button({id:id(name),label,disabled,tone,layout:{width:'grow',shrink:0},onPress:()=>{
     try{onPress();}catch(error){report(context,`${label} failed`,error);}
   }});
-  const input=(name:string,label:string,editor:CanvasTextEditor)=>kit.input({id:id(name),label,placeholder:label,editor,onChange:()=>context.invalidate()});
+  const input=(name:string,label:string,editor:CanvasTextEditor)=>kit.input({id:id(name),label,placeholder:label,editor,onChange:()=>{if(name==='query')state.browserTable=undefined;context.invalidate();}});
   const packMode=context.route.tool.id==='pack-studio';
   const kinds=packMode?([undefined,...WORLD_TABLE_KINDS] as const):WORLD_TABLE_KINDS;
   const controls=kit.flex({width:'grow',gap:4},[
     kit.select({id:id('kind'),label:'Definition kind',value:state.kind??'all',options:kinds.map(kind=>({value:kind??'all',label:(kind??'all').replaceAll('_',' ').replace(/^./u,value=>value.toUpperCase())})),onChange:kind=>{
-      state.kind=kind==='all'?undefined:kind as WorldTableKind;state.selectedId=state.model.browser(state.kind,state.query.snapshot().value)[0]?.id??null;
+      if (!review.canLeave()) return;
+      state.kind=kind==='all'?undefined:kind as WorldTableKind;state.selectedId=state.model.browser(state.kind,state.query.snapshot().value,state.includeRetired)[0]?.id??null;
       state.syncedId=null;state.browserTable=undefined;context.invalidate();
     }}),input('query','Search definitions',state.query),input('note','Publish / playtest reason',state.note),
-    button('undo','Undo',()=>{state.model.undo();context.invalidate();},!snapshot.canUndo),
-    button('redo','Redo',()=>{state.model.redo();context.invalidate();},!snapshot.canRedo),
+    button('undo','Undo',()=>{if (!review.canLeave()) return;state.model.undo();context.invalidate();},!snapshot.canUndo),
+    button('redo','Redo',()=>{if (!review.canLeave()) return;state.model.redo();context.invalidate();},!snapshot.canRedo),
     button('rebase','Rebase',()=>{
     try { if (pending) throw new Error('Apply or clear pending edits before rebasing.'); state.model.rebase(); context.invalidate(); } catch (error) { report(context, 'World rebase blocked', error); }
     },!snapshot.conflict,'primary'),
     button('publish','Publish',()=>{
+      if (!review.canLeave()) return;
     state.mutationSequence += 1;
     void state.model.publish(`world.canvas.${state.mutationSequence}`, state.note.snapshot().value)
       .then(() => context.controller.notifications.publishSubmitted('World content'))
       .catch((error: unknown) => report(context, 'World publish failed', error)).finally(context.invalidate);
-    },!snapshot.canPublish,'success'),
+    },review.pending() || !snapshot.canPublish,'success'),
   ]);
   const browser=kit.table({id:id('browser-table'),label:state.kind?.toUpperCase()??'PACK',rows:entries,key:entry=>entry.id,
-    columns:[{id:'name',label:'Name',value:entry=>entry.label}],
+    columns:[{id:'name',label:'Name',value:entry=>entry.retired ? `${entry.label} · Retired` : entry.label}],
     selected:state.selectedId?[state.selectedId]:[],state:state.browserTable,onStateChange:next=>{state.browserTable=next;},onSelect:keys=>{
+      if (!review.canLeave()) return;
       const entry=entries.find(entry=>entry.id===keys[0]);if(!entry)return;state.selectedId=entry.id;state.syncedId=null;
       context.controller.selection.select({kind:'definition',definitionKind:entry.kind,id:entry.id});context.invalidate();
     },layout:{width:'grow',height:'grow'},
@@ -179,13 +186,14 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
   const editor=kit.scrollArea({width:'grow',height:'grow',gap:4},[
     text('editor-title',selected?labelFor(selected):'NO SELECTION'),
     ...(selected?[
-      kit.textArea({id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
+      kit.textArea({onChange:()=>context.invalidate(),id:id('definition-json'),label:'Definition JSON',editor:state.definition,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
       button('apply-json','Apply JSON',()=>{applyDefinition();context.invalidate();},access==='read_only','success'),
-      button('delete','Delete definition',()=>{state.model.delete(selected.id);state.syncedId=null;context.invalidate();},access==='read_only','danger'),
+      button('delete','Delete definition',()=>{if (!review.canLeave()) return;state.model.delete(selected.id);state.syncedId=null;context.invalidate();},access==='read_only','danger'),
     ]:[]),
   ]);
   const packControls:UiElement[]=[kit.textArea({id:id('pack-json'),label:'Pack JSON',editor:state.pack,readOnly:access==='read_only',rows:20,lineCount:true,resizable:true}),
     button('stage-pack','Stage pack',()=>{
+      if (!review.canLeave()) return;
       const batches=planBoundedPackImport(state.pack.snapshot().value,50);state.model.replaceWithPack(state.pack.snapshot().value);
       state.pack.setValue('');
       state.batchSummary=`${batches.length} BATCHES · ≤50 DEFINITIONS`;context.invalidate();
@@ -194,11 +202,21 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
   ];
   const manifest=worldPackManifest(snapshot.definitions),fixture=diffWorldPackManifest(snapshot.definitions,bootstrapManifest);
   const preview:UiElement[]=[
-    ...[`PACK ${manifest.contentHash}`,state.batchSummary,`${manifest.definitionCount} DEFINITIONS · ${Object.keys(manifest.kindCounts).length} KINDS`,
+    ...[`PACK ${manifest.contentHash}`,state.batchSummary,
       `ENGINE ${snapshot.engineGate.toUpperCase()}`,fixture.matches?'GIT FIXTURE: EXACT HASH MATCH':`FIXTURE DRIFT ${fixture.expectedHash} → ${fixture.actualHash}`,
       `${snapshot.validation.errors.length} ERRORS · ${snapshot.validation.warnings.length} WARNINGS`,`${snapshot.diffs.length} DRAFT CHANGES`]
       .filter(Boolean).map((line,index)=>text(`preview:${index}`,line)),
-    ...snapshot.diffs.map((diff,index)=>text(`diff:${index}`,`${diff.kind.toUpperCase()} ${diff.id} · ${diff.changedPaths.join(', ')}`)),
+    ...changeRows(id('changes'), snapshot.diffs, target => {
+      if (!review.canLeave()) return;
+      state.kind = packMode ? undefined : target.split(':')[0] as WorldTableKind;
+      state.query.setValue('');
+      state.browserTable = undefined;
+      state.includeRetired = true;
+      state.selectedId = target;
+      context.controller.selection.select({kind:'definition', definitionKind:target.split(':')[0]!, id:target});
+      state.tab = 'fields';
+      context.invalidate();
+    }, change => WORLD_TABLE_KINDS.some(kind => kind === change.definitionKind)),
     ...state.model.history().map((revision,index)=>text(`history:${index}`,`R${revision.revision} · ${revision.note||'UNTITLED'} · ${revision.actor}`)),
   ];
   const playtestKind=selected?.kind==='creature'||selected?.kind==='spawn'?'spawn':selected?.kind==='effect'?'apply_effect':selected?.kind==='upgrade'?'grant_upgrade':null;
@@ -243,10 +261,16 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     {id:'playtest',label:'Playtest',content:kit.scrollArea({width:'grow',height:'grow',gap:4},playtestControls)},
   ]});
   const [kindPicker, queryInput, noteInput, undo, redo, rebase, publish] = controls.children;
-  const drawer = studioLibraryDrawer([kindPicker!, queryInput!], browser, [
+  const drawer = studioLibraryDrawer([kindPicker!, queryInput!,
+    kit.checkbox({id:id('retired'), label:'Include retired', value:state.includeRetired, onChange:value=>{
+      state.includeRetired=value;
+      state.browserTable=undefined;
+      context.invalidate();
+    }}),
+  ], browser, [
     studioActionBar([studioIconAction(undo!, {lucide:'undo'}), studioIconAction(redo!, {lucide:'redo'}), studioIconAction(rebase!, {lucide:'cloudConnect'})]),
     ...(snapshot.conflict ? [text('conflict', `Conflict · live revision ${snapshot.headRevision}`)] : []),
     noteInput!, publish!,
   ]);
-  return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:state.tab === 'pack' ? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},packControls) : state.tab === 'preview' ? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},preview) : studioDefinitionPreview(context,selected),inspector}};
+  return {lifecycle:studioDefinitionPreviewLifecycle(context),kit:{controls:drawer,workspace:state.tab === 'pack' ? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},packControls) : state.tab === 'preview' ? kit.scrollArea({width:'grow',height:'grow',gap:8,padding:8},preview) : studioDefinitionPreview(context,selected),inspector:review.inspector(inspector)}};
 }

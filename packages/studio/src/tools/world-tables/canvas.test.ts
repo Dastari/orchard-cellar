@@ -178,3 +178,26 @@ describe('World Tables and Pack Studio canvas tools', () => {
     }
   });
 });
+
+it('returns to an edited resource from Changes across filters and kinds', () => {
+  const ctx = context('/author/world-tables');
+  let surface = buildWorldAuthoringCanvasTool(ctx);
+  chooseKit(surface, control(surface, 'kind').id, 'Resource');
+  surface = buildWorldAuthoringCanvasTool(ctx);
+  const resource = JSON.parse(editor(surface, 'definition-json').snapshot().value);
+  editor(surface, 'definition-json').setValue(JSON.stringify({ ...resource, displayName: 'Edited resource' }));
+  chooseKit(surface, control(surface, 'tabs:mode').id, 'JSON');
+  action(buildWorldAuthoringCanvasTool(ctx), 'apply-json');
+  surface = buildWorldAuthoringCanvasTool(ctx);
+  chooseKit(surface, control(surface, 'kind').id, 'Crop');
+  surface = buildWorldAuthoringCanvasTool(ctx);
+  editor(surface, 'query').setValue('no-match');
+  chooseKit(surface, control(surface, 'tabs:mode').id, 'Changes');
+  surface = buildWorldAuthoringCanvasTool(ctx);
+  action(surface, `changes:open:${resource.id}`);
+  surface = buildWorldAuthoringCanvasTool(ctx);
+  expect(editor(surface, 'query').snapshot().value).toBe('');
+  expect(JSON.parse(editor(surface, 'definition-json').snapshot().value)).toMatchObject({
+    id: resource.id, displayName: 'Edited resource',
+  });
+});

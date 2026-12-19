@@ -337,3 +337,22 @@ it('verifies the exact shared revision without accepting another editor’s save
   saved.towns[0]!.shifts[0]!.payBronze++;
   expect(() => readTownRevision(target, JSON.stringify(saved), raw)).toThrow(/changed/);
 });
+
+it('duplicates a shift as an independent editable record and can undo the copy', () => {
+  const app = mount();
+  app.press('shifts');
+  app.press('copy');
+  app.set('field-payBronze', '77');
+  app.press('export');
+  const [first, copy] = decode(app.read('json')).towns[0]!.shifts;
+  expect(copy!.id).not.toBe(first!.id);
+  expect(copy!.service).toBe(first!.service);
+  expect(copy!.payBronze).toBe(77);
+  expect(first!.payBronze).not.toBe(77);
+  app.press('undo');
+  app.press('export');
+  expect(decode(app.read('json')).towns[0]!.shifts).toEqual([first]);
+  const locked = mount(true);
+  locked.press('shifts');
+  expect(locked.control('copy').disabled).toBe(true);
+});

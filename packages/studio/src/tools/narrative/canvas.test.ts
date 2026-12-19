@@ -127,3 +127,30 @@ describe('narrative authoring canvas tools', () => {
       .toContain('New NPC');
   });
 });
+
+it('keeps invalid JSON through search until explicitly discarded', () => {
+  const ctx = context('/author/npcs');
+  let surface = buildNarrativeCanvasTool(ctx);
+  const initial = editor(surface, 'definition-json').snapshot().value;
+  editor(surface, 'definition-json').setValue('{incomplete');
+  editor(surface, 'query').setValue('no-matching-npc');
+  surface = buildNarrativeCanvasTool(ctx);
+  expect(editor(surface, 'definition-json').snapshot().value).toBe('{incomplete');
+  editor(surface, 'query').setValue('');
+  pressKit(surface, `${ctx.route.tool.id}:discard-edits`);
+  surface = buildNarrativeCanvasTool(ctx);
+  expect(editor(surface, 'definition-json').snapshot().value).toBe(initial);
+});
+
+it('opens the exact linked dialogue from NPC connections', () => {
+  const ctx = context('/author/npcs');
+  let surface = buildNarrativeCanvasTool(ctx);
+  editor(surface, 'query').setValue('npc:marlow');
+  surface = buildNarrativeCanvasTool(ctx);
+  const npc = JSON.parse(editor(surface, 'definition-json').snapshot().value);
+  chooseKit(surface, `${ctx.route.tool.id}-narrative:tabs:mode`, 'Connections');
+  surface = buildNarrativeCanvasTool(ctx);
+  action(surface, `connections:${npc.dialogue}`);
+  expect(ctx.controller.activeRoute().path).toBe('/author/dialogue');
+  expect(ctx.controller.selection.current()).toMatchObject({ id: npc.dialogue });
+});
