@@ -46,3 +46,22 @@ it('names exactly the known refusals of the shadow validators, so only they beco
  expect(reducer('publishLiveMapWithChunks')).toContain('commitWorldChunkShadow(ctx, chunks);');
  expect(index).toMatch(/if \(code !== null\) throw new SenderError\(code\);\n\s+throw error;/u);
 });
+
+it('shares verified decodes only within a publication and still checks each head', async () => {
+  const { publicationBlobReader } = await import('@orchard/sim/world-chunk');
+  const { verifyRuntimeChunk } = await import('@orchard/sim/chunk-runtime');
+  const { manifest, blobs } = runtimeChunkFixture();
+  const head = manifest.chunks[0]!;
+  let reads = 0;
+  const read = () => { reads++; return blobs[0]!.slice(); };
+  const reader = publicationBlobReader(read);
+  const verify = (source = manifest) => verifyRuntimeChunk(reader(head.contentHash)!, source, head.cx, head.cy, reader);
+  const chunk = verify();
+  expect(verify()).toBe(chunk);
+  expect(() => verify({ ...manifest, assetRevision: 'changed' })).toThrow('chunk_revision_mismatch');
+  expect(() => verify({ ...manifest, chunks: [{ ...head, contentHash: '0'.repeat(64) }] })).toThrow(/hash/);
+  expect(reads).toBe(1);
+  const next = publicationBlobReader(read);
+  expect(verifyRuntimeChunk(next(head.contentHash)!, manifest, head.cx, head.cy, next)).not.toBe(chunk);
+  expect(reads).toBe(2);
+});

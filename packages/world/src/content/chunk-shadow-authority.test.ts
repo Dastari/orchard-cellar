@@ -1,3 +1,4 @@
+import {publicationBlobReader} from '@orchard/sim/world-chunk';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,expect,it,vi} from 'vitest';
@@ -26,9 +27,9 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const statement=source.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>d.name.getText(source)===name));
  if(!statement||!ts.isVariableStatement(statement))throw new Error(name);
  const declaration=statement.declarationList.declarations[0]!;
- const code=ts.transpileModule(`${topLevelFunctions(helpers)}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
- const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
+ const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
   requireLiveMapPublisher:()=>{throw new Error('map_publisher_required');},planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),...extra};
  const handler=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown,args:unknown)=>unknown;
