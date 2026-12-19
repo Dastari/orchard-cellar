@@ -3,7 +3,7 @@ import { CanvasNotifications } from './canvas-notifications.js';
 import { studioLiveMapReadiness } from '../tools/map/verified-live-map.js';
 import type { UiWorkbenchNavigation } from '@orchard/ui/studio';
 import { ui, uiFixed, UiRoot, type UiElement, UiTextBridge, type UiLabWorld, CanvasTextEditor, inspectUiElements, UI_ICON_CATALOG,
-  loadUiKitArt, loadStudioSpatialArt, studioToolIcon,
+  loadUiKitArt, loadStudioSpatialArt, loadUiLab, studioToolIcon,
   type UiPoint, type UiRect, type UiKitArt, type UiWorkbenchRegion, type StudioSpatialArt } from '@orchard/ui/studio';
 import { StudioShellController } from './controller.js';
 import { studioConnectionStatus } from './connection-status.js';
@@ -106,6 +106,13 @@ export function studioShellFocusId(focused: UiElement | null, sameWorkspace: boo
   return sameWorkspace && focused.props['editor'] instanceof CanvasTextEditor ? focused.id : null;
 }
 
+async function loadLabModule() {
+  const [{ mountStudioLab }, { UiLabWorld }] = await Promise.all([import('./load-lab.js'), loadUiLab()]);
+  return mountStudioLab.bind(null, UiLabWorld);
+}
+
+type LabMount = Awaited<ReturnType<typeof loadLabModule>>;
+
 /** Studio owns routes, models and spatial interactions; the kit owns UI paint,
  * layout, clipping, text editing and control input. */
 export class StudioShellApp {
@@ -118,7 +125,7 @@ export class StudioShellApp {
   #art: StudioSpatialArt | null = null;
   #kitArt: UiKitArt | null = null;
   #kitLab: UiLabWorld | null = null;
-  #labModule: typeof import('./load-lab.js') | 'loading' | 'failed' | null = null;
+  #labModule: LabMount | 'loading' | 'failed' | null = null;
   #frame: number | null = null;
   #disposed = false;
   #dirtyTools = true;
@@ -345,10 +352,10 @@ export class StudioShellApp {
       return { kit: { workspace: studioMapLoadStatus(view, readiness) } };
     }
     if (route.path === '/author/ui-lab' && typeof this.#labModule === 'string') {
-      const retry = this.#labModule === 'failed';
-      return { kit: { workspace: ui.flex({ align: 'center', justify: 'center', gap: 8 }, [
-        ui.text(retry ? 'UI Lab could not load.' : 'Loading UI Lab…', { wrap: true }),
-        ...(retry ? [ui.button({ label: 'Retry', onPress: () => this.loadLab() })] : []),
+      const failed = this.#labModule === 'failed';
+      return { kit: { workspace: ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center', padding: 12 }, [
+        ui.text(failed ? 'UI Lab failed to load. Save edits, then refresh Studio.' : 'Loading UI Lab…',
+          { align: 'center', wrap: true, layout: { width: 'grow' } }),
       ]) } };
     }
     const builder=this.canvasTools.builder(route.tool.id);
@@ -428,19 +435,19 @@ export class StudioShellApp {
     this.#labModule = 'loading';
     // Let draw recheck the route, session and content on resolution. The
     // designer may have navigated or disconnected during the download.
-    void import('./load-lab.js').then(module => {
+    void loadLabModule().then(module => {
       this.#labModule = module;
     }, () => {
       this.#labModule = 'failed';
     }).finally(() => this.render());
     this.render();
   }
-  private openLab(module: typeof import('./load-lab.js'), liveDefinitions: ReturnType<typeof studioLiveContentSnapshot>['definitions']):void {
+  private openLab(mount: LabMount, liveDefinitions: ReturnType<typeof studioLiveContentSnapshot>['definitions']):void {
     this.#bridge?.dispose();this.#bridge=null;
     if(!this.#kitLab){
       for (const child of [...this.#root.tree.children]) child.dispose(); this.#root.focus.set(null); this.#root.input.dispose(); this.#surface = null; this.#shellKey = '';
       this.#mountedToolLifecycles=reconcileStudioToolLifecycles(this.#mountedToolLifecycles,[]);
-      this.#kitLab = module.mountStudioLab(this.canvas, this.#kitArt!, this.controller, this.routeNavigation(), liveDefinitions);
+      this.#kitLab = mount(this.canvas, this.#kitArt!, this.controller, this.routeNavigation(), liveDefinitions);
     }
     this.#kitLab.resize();this.#kitLab.invalidate();
   }

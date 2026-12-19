@@ -1,14 +1,14 @@
 import { bootstrapContentDefinitions, type FrameContentDefinition } from '@orchard/sim';
 import { CUTE_FANTASY_ACTOR_CATALOG } from '@orchard/engine';
-import { createUiFrameDesignerModel, UiLabWorld, type UiKitArt, type UiWorkbenchNavigation } from '@orchard/ui/studio';
+import { createUiFrameDesignerModel, type UiLabWorld, type UiKitArt, type UiWorkbenchNavigation } from '@orchard/ui/studio';
 import type { StudioShellController } from './controller.js';
 import { studioLiveContentSnapshot, type StudioLiveContentSnapshot } from './live-content-readiness.js';
 
 /** Loaded on entry to UI Lab. Read the current adapter again when opening a frame. */
-export function mountStudioLab(canvas: HTMLCanvasElement, art: UiKitArt, controller: StudioShellController,
+export function mountStudioLab(Lab: typeof UiLabWorld, canvas: HTMLCanvasElement, art: UiKitArt, controller: StudioShellController,
   navigation: readonly UiWorkbenchNavigation[], liveDefinitions: StudioLiveContentSnapshot['definitions']): UiLabWorld {
   const definitions = liveDefinitions ?? bootstrapContentDefinitions();
-  return new UiLabWorld(canvas, {
+  return new Lab(canvas, {
     art, actors: CUTE_FANTASY_ACTOR_CATALOG, navigation,
     frameDefinitions: definitions.filter((definition): definition is FrameContentDefinition => definition.kind === 'frame'),
     createFrameDesigner: definition => {

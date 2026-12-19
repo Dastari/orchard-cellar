@@ -9,12 +9,20 @@
  * list. The ESLint `orchard-ui-kit/*` rules enforce the same boundary in source.
  */
 export type * from './kit/index.js';
-export {
-  ui, uiFixed, uiOffset, UiRoot, UiTextBridge,
-  UiLabWorld, UI_LAB_SPECIMENS, UI_ICON_CATALOG,
-  loadUiKitArt, createUiFrameDesignerModel,
-  inspectUiElements, scrollUiElement,
-} from './kit/index.js';
+export { ui } from './kit/components/index.js';
+export { uiFixed, uiOffset } from './kit/layout/box.js';
+export { UiRoot } from './kit/runtime/root.js';
+export { UiTextBridge } from './kit/runtime/text-bridge.js';
+export { UI_ICON_CATALOG } from './kit/skin/icon-catalog.js';
+export { loadUiKitArt } from './kit/components/art.js';
+export { createUiFrameDesignerModel } from './kit/runtime/frame-designer.js';
+export { inspectUiElements } from './kit/runtime/element.js';
+export { scrollUiElement } from './kit/layout/scroll.js';
+
+// Keep the specimen registry and its example scenes out of every other tool.
+export function loadUiLab() {
+  return import('./kit/lab/studio.js');
+}
 
 // Content loaders for spatial viewports and sprite previews.
 export {
