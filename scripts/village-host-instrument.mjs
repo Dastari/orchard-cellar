@@ -26,7 +26,7 @@ patch(
 );
 patch("tickStageTiming(telemetryTimingSample, 'tick');", '');
 patch("console.timeEnd('step_world.tick');", '', 'function finishTickTelemetry');
-span('seed', 'reconcileGeneratedSurvivalResources(ctx);', 'const nextWorld =');
+span('seed', 'reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime);', 'const nextWorld =');
 span('lamps', 'if(authorityTick%20n', 'recordTickRowTouch(updateCounters);');
 span(
   'runtime',
@@ -37,13 +37,8 @@ span('economy', 'const residents = tickResidentEconomy', 'const authoredDuty =')
 span('environment', 'recordObjectEnvironment(ctx);', 'const tickLifecycleHandlers');
 span('handlers', 'const tickLifecycleHandlers', 'const telemetryTimingSample');
 span('maintenance', 'runOneHertzTickMaintenance(ctx,', 'const wildlifeRegistry');
-span('seedOnce', 'seedTopsideResourcesOnce(ctx);', 'const installedWorld =');
-span(
-  'seedRuntime',
-  'const runtime = liveIslandCollisionRuntime(ctx);',
-  'if (runtime === null || topsideResourcesSeededFor',
-  'function seedTopsideResourcesOnce',
-);
+span('seedOnce', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);', 'const installedWorld =');
+span('seedRuntime', 'const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);', 'seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
 span(
   'generate',
   'const generated = runtime.generatedResources();',
