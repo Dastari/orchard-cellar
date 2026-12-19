@@ -4,6 +4,8 @@
  * export GENERATED_ASSETS=/path/to/packages/assets/generated PLAYWRIGHT_MODULE=/path/to/playwright-core/index.mjs
  * node scripts/profile-orchard.mjs 72534bdc 50095deb /tmp/orchard-profile
  * Use an empty output path that does not exist yet. FRAMES defaults to 120 per case.
+ * Set ROUNDS=4 to alternate timed blocks between two isolated Chrome sessions.
+ * Each block replays the same FRAMES from frame zero. Only one runs at a time.
  * Each bundle overlays modified package modules only. Both revisions must use
  * the same entry points, dependencies, fixture scripts and atlas.
  * GAMEPLAY=1 uses the client painter and its default south receiver for map objects.
@@ -26,6 +28,8 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-c
 const [base, candidate, dir] = process.argv.slice(2);
 const gameplay = process.env.GAMEPLAY === '1';
 const count = Number(process.env.FRAMES || 120);
+const rounds = Number(process.env.ROUNDS || 1);
+assert(Number.isSafeInteger(rounds) && rounds > 0);
 assert(dir && Number.isInteger(count) && count >= 10);
 mkdirSync(dir);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 10000000 }).trim();
@@ -91,7 +95,7 @@ const summary = (values) => {
   return [0.5, 0.95, 1].map((q) => +sorted[Math.ceil(values.length * q) - 1].toFixed(2));
 };
 const references = new Map();
-for (const ref of revisions) {
+async function* profile(ref) {
   const code = await bundle(ref);
   const browser = await chromium.launch({
     channel: 'chrome',
@@ -142,8 +146,16 @@ for (const ref of revisions) {
         const prefix = resolve(dir, ref.slice(0, 8) + '-' + key);
         const run = (count) => page.evaluate((args) => window.runFrames(args), { moving, count });
         await run(20);
-        const data = await run(count);
-        assert.equal(data.work.length, count);
+        const data = { work: [], intervals: [], costs: [] };
+        for (let round = 0; round < rounds; round++) {
+          // Pause outside the timed loop so the other revision can replay
+          // this exact camera path under similar host load.
+          yield;
+          const block = await run(count);
+          for (const key of Object.keys(data)) data[key].push(...block[key]);
+        }
+        yield;
+        assert.equal(data.work.length, count * rounds);
         assert(data.work.every(([items, lights]) => items > 0 && lights > 0));
         writeFileSync(
           prefix + '.json',
@@ -152,6 +164,8 @@ for (const ref of revisions) {
             chrome: browser.version(),
             gpu,
             gameplay,
+            framesPerRound: count,
+            rounds,
             scene,
             moving,
             ...data,
@@ -194,4 +208,20 @@ for (const ref of revisions) {
   } finally {
     await browser.close();
   }
+}
+
+// Default to one Chrome process at a time. Repeated comparisons keep both
+// sessions warm and advance in lockstep, including setup and capture barriers.
+const profiles = revisions.map(profile);
+try {
+  for (const group of rounds === 1 ? profiles.map((p) => [p]) : [profiles]) {
+    for (;;) {
+      const states = [];
+      for (const session of group) states.push((await session.next()).done);
+      assert(states.every((done) => done === states[0]), 'Fixture sequences diverged');
+      if (states[0]) break;
+    }
+  }
+} finally {
+  for (const session of profiles) await session.return();
 }
