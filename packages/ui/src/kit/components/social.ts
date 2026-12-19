@@ -7,7 +7,8 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { paintUiSkin, uiSkinFrame, uiElementUpperCase } from './art.js';
 import { uiFlex } from './layout.js';
-import { uiRichText } from './text.js';
+import { UI_TEXT_METRICS } from '../tokens.js';
+import { uiRichText, uiTextLines } from './text.js';
 import { uiCurrency } from './currency.js';
 import { uiItemFrame } from './inventory.js';
 import { uiGlyphButton } from './window.js';
@@ -61,10 +62,19 @@ export function uiFolderTabs(options: { readonly id?: string; readonly tabs: rea
 }
 
 /** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. */
-export function uiChoiceButton(options: { readonly id?: string; readonly index?: number; readonly trailingSpace?: number; readonly label: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+export function uiChoiceButton(options: { readonly id?: string; readonly index?: number; readonly trailingSpace?: number; readonly wrap?: boolean; readonly label: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+  const leading = options.index === undefined ? 8 : 24;
+  const trailing = options.trailingSpace ?? 8;
+  const { lineHeight } = UI_TEXT_METRICS.body;
+  const wrappedLines = (label: string, width: number) => uiTextLines(label, width - leading - trailing, 'body');
   const hooks = pressHooks(options.onPress, () => node.disabled !== true);
   const node: UiElement = new UiElement({ id: options.id, kind: 'button', label: options.index !== undefined ? `${options.index}. ${options.label}` : options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture',
-    props: { tone: options.tone ?? 'primary', buttonSurface: true, label: options.label }, style: { height: uiFixed(20), alignSelf: 'stretch', shrink: 0, ...options.layout }, ...hooks,
+    props: { tone: options.tone ?? 'primary', buttonSurface: true, label: options.label }, style: { height: options.wrap ? 'fit' : uiFixed(20), alignSelf: 'stretch', shrink: 0, ...options.layout }, ...hooks,
+    measure: options.wrap ? (element, available) => {
+      const lines = wrappedLines(String(element.props['label'] ?? options.label), available.width);
+      const height = lines.length * lineHeight + 10;
+      return { min: { width: 0, height }, preferred: { width: available.width, height } };
+    } : undefined,
     paint(element, { context, art, hovered, focused }) {
       if (!art) return;
       // Label and tone are live props so hosts can relabel a retained button.
@@ -72,10 +82,13 @@ export function uiChoiceButton(options: { readonly id?: string; readonly index?:
       const r = element.rect, state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle', drop = hooks.pressed() ? 1 : 0;
       paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted' : tone}.md.chamfered.${state}`, r);
       const ink = tone === 'primary' ? INK : '#fff6e0';
-      const labelY = r.y + Math.floor((r.height - 8) / 2) + drop;
+      const text = uiElementUpperCase(element) ? label.toUpperCase() : label;
+      const lines = options.wrap ? wrappedLines(text, r.width)
+        : [fitPixelText(text, r.width - leading - trailing, 1, art.pixel.font)];
+      const labelY = r.y + Math.floor((r.height - 8 - (lines.length - 1) * lineHeight) / 2) + drop;
       let x = r.x + 8;
       if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, labelY, { color: tone === 'primary' ? MUTED : ink }); x += 16; }
-      drawPixelText(context, art.pixel, fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, r.x + r.width - x - (options.trailingSpace ?? 8), 1, art.pixel.font), x, labelY, { color: ink });
+      for (const [i, line] of lines.entries()) drawPixelText(context, art.pixel, line, x, labelY + i * lineHeight, { color: ink });
       if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
     } });
   return node;
