@@ -1,3 +1,5 @@
+import { touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
+import { uiButton } from '../kit/components/button.js';
 import type { UiPoint } from '../geometry.js';
 import { uiActionNotice } from '../kit/components/action-notice.js';
 import type { UiKitArt } from '../kit/components/art.js';
@@ -53,6 +55,9 @@ export interface GameFeedbackModel {
     /** Caller owns dwell, equipment details and touch-safe placement. */
     readonly tooltip: GameFeedbackLabel | null;
     readonly notice: GameSkillNotice | null;
+    /** Pending receipts on touch devices. Skill announcements take precedence. */
+    readonly touchRewards?: number;
+    readonly touchPreferences?: TouchControlPreferences;
   };
   readonly reducedMotion?: boolean;
 }
@@ -64,7 +69,8 @@ export interface GameSkillNoticeScope {
   readonly sessionKey: string; readonly noticeId: string; readonly track: string; readonly points: number;
 }
 export interface GameFeedbackCallbacks {
-  /** Recheck the expected notice; open also performs the existing dismissal. */
+  readonly onOpenRewards?: (sessionKey: string, count: number) => void;
+  /** Recheck the expected skill notice. Opening it also dismisses it. */
   readonly onOpenSkillNotice: (expected: GameSkillNoticeScope) => void;
   readonly onDismissSkillNotice: (expected: GameSkillNoticeScope) => void;
 }
@@ -90,7 +96,7 @@ export class GameFeedback {
     this.roots = {
       world: new UiRoot({ art, scale: 1, label: 'World feedback' }),
       hud: new UiRoot({ art, scale: 1, label: 'Contextual feedback' }),
-      notice: new UiRoot({ art, scale: 1, label: 'Skill point notice' }),
+      notice: new UiRoot({ art, scale: 1, label: 'HUD notice' }),
     };
     this.roots.world.mount(new UiElement({ kind: 'feedback-world', style: { display: 'stack', width: 'grow', height: 'grow' },
       children: [this.names, this.fishing, this.quests, this.hint, this.damage, this.speech] }));
@@ -119,7 +125,11 @@ export class GameFeedback {
     this.fishing.setProps({ value: fishing?.progress ?? 0 }, false);
     for (const kind of ['prompt', 'toast', 'tooltip'] as const) this.labels[kind].update(model.hud[kind]);
     const notice = model.hud.notice;
-    const key = JSON.stringify([model.sessionKey, notice?.id, notice?.track, notice?.points]);
+    const rewards = !notice && this.callbacks.onOpenRewards ? model.hud.touchRewards ?? 0 : 0;
+    const { width, height } = this.roots.notice.viewport;
+    const key = rewards > 0
+      ? JSON.stringify([model.sessionKey, 'rewards', rewards, width, height, model.hud.touchPreferences])
+      : JSON.stringify([model.sessionKey, notice?.id, notice?.track, notice?.points]);
     if (key !== this.noticeKey) {
       this.noticeKey = key; this.noticeUsed = false; this.noticeFits = true;
       this.roots.notice.input.cancelPointers(); this.roots.notice.focus.set(null);
@@ -162,10 +172,28 @@ export class GameFeedback {
             return { min: { width: 0, height: 0 }, preferred: available };
           },
         }));
+      } else if (rewards > 0) {
+        const { sessionKey } = model;
+        // Keep the shortcut beside Zone in the compact strip, otherwise below the
+        // minimap. A raised Block disc leaves room for just the action label.
+        const compact = touchControlsUseCompactLayout(width, height);
+        const block = touchControlLayout(width, height, model.hud.touchPreferences).blockButton;
+        const narrow = !compact && block.x > width / 2 && block.y < 136;
+        const buttonWidth = narrow ? 54 : 82;
+        const left = compact ? 56 : (narrow ? block.x : width - 4) - buttonWidth;
+        const button = uiButton({ id: 'game.feedback.rewards', tone: 'success', activateOn: 'up',
+          label: narrow ? 'Rewards' : `Rewards ${rewards > 99 ? '99+' : rewards}`, ariaLabel: `Open expedition rewards (${rewards})`,
+          layout: { position: 'absolute', width: uiFixed(buttonWidth), height: uiFixed(32),
+            inset: { left: uiFixed(left), top: uiFixed(compact ? 4 : 100) } },
+          onPress: () => {
+            if (key === this.noticeKey && this.noticeActive) this.callbacks.onOpenRewards?.(sessionKey, rewards);
+          } });
+        button.setProps({ singlePointer: true });
+        this.notice = this.roots.notice.mount(button);
       }
     }
-    // Notice placement depends on the HUD's newly arranged toast, not only its own scope.
-    this.notice?.invalidate();
+    // Skill notice placement depends on the HUD's newly arranged toast.
+    if (notice) this.notice?.invalidate();
     this.arrange();
   }
   private activate(key: string, scope: GameSkillNoticeScope, open: boolean): void {
