@@ -243,7 +243,7 @@ export function uiOfferCard(options: { readonly rarity: 'common' | 'uncommon' | 
   /** Card and buy-button ids; `disabled` locks an affordable offer (for example while a choice is pending). */
   readonly id?: string; readonly buyId?: string; readonly disabled?: boolean;
   /** Replaces the price on an affordable button, such as `Choose` for a free boon. */
-  readonly buyLabel?: string; readonly layout?: UiStyle }): UiElement {
+  readonly buyLabel?: string; readonly layout?: UiStyle }) {
   const inks = { common: '#b7aa91', uncommon: '#63c74d', rare: '#5a8ee0', epic: '#b56be0', legendary: '#f6b83f' } as const;
   const line = (text: string, ink: string) => new UiElement({ kind: 'text', label: text, props: { text, ink }, style: { alignSelf: 'stretch', shrink: 0 },
     measure(_element, available) { const rows = Math.max(1, Math.ceil(text.length * 6 / Math.max(6, available.width))); return { min: { width: 0, height: rows * 10 }, preferred: { width: available.width, height: rows * 10 } }; },
@@ -259,11 +259,12 @@ export function uiOfferCard(options: { readonly rarity: 'common' | 'uncommon' | 
       if (!art) return; const r = element.rect, tone = options.affordable ? 'success' : 'muted', state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle';
       paintUiSkin(context, art.skin.button, `${tone}.md.chamfered.${state}`, r);
       const text = options.affordable ? options.buyLabel ?? options.price : `Needs ${options.price}`, w = measurePixelText(text, 1, art.pixel.font);
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - w) / 2), r.y + 6, { color: options.affordable ? '#fff6e0' : '#3f2832' });
+      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - w) / 2), r.y + Math.floor((r.height - 7) / 2), { color: options.affordable ? '#fff6e0' : '#3f2832' });
       if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
     } });
-  return new UiElement({ id: options.id, kind: 'offer-card', label: `${options.rarity} ${options.name}`, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(116), height: uiFixed(104), shrink: 0, ...options.layout },
+  const card = new UiElement({ id: options.id, kind: 'offer-card', label: `${options.rarity} ${options.name}`, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(116), height: uiFixed(104), shrink: 0, ...options.layout },
     // A growing spacer keeps every card's price button on the same baseline.
     children: [line(`${options.hotkey ? `${options.hotkey}  ` : ''}${options.rarity.toUpperCase()}`, inks[options.rarity]), line(options.name, '#f4f1e8'), line(options.effect, '#a9a3b8'), uiFlex({ grow: 1 }, []), buy],
     paint(element, { context, art }) { if (art) paintUiSkin(context, art.skin.frame, `tooltip_dark.${options.rarity}`, element.rect); } });
+  return Object.assign(card, { buy });
 }

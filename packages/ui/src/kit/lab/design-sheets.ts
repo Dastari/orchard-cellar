@@ -19,7 +19,7 @@ import { uiGlyph, uiGlyphButton } from '../components/window.js';
 import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from '../components/station.js';
 import { uiHintPanel } from '../components/tooltip.js';
 import { uiItemTooltip } from '../components/item-tooltip.js';
-import { uiChoiceButton, uiDialogueBody, uiFolderTabs, uiMenuTab, uiMuteButton, uiOfferCard, uiSettingRow, uiShopRow } from '../components/social.js';
+import { uiChoiceButton, uiDialogueBody, uiFolderTabs, uiMenuTab, uiMuteButton, uiSettingRow, uiShopRow } from '../components/social.js';
 import { uiTouchAction, uiTouchPad } from '../components/touch-game.js';
 import { uiGameLogo, uiHeroButton, uiLoadingBar, uiTextLink, uiTitleBackdrop } from '../components/gateway-game.js';
 import { uiChatPanel, uiNameplate, uiNotice, uiToastCard, uiWorldHover } from '../components/feedback-game.js';
@@ -355,13 +355,12 @@ function delveConfirm(ui: UiFactory): UiElement {
     ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Stay', tone: 'primary', onPress: () => {} }), ui.button({ label: 'Delve', tone: 'danger', onPress: () => {} })])] });
 }
 function delveRewards(ui: UiFactory): UiElement {
-  return uiWindow({ id: 'design.trader', title: 'THE CELLAR TRADER', onClose: () => {}, layout: { direction: 'column', gap: 6, align: 'center' }, children: [
-    ui.flex({ direction: 'row', gap: 12, alignSelf: 'stretch' }, [ui.text('Delve 3 of 12', { role: 'label', layout: { grow: 1 } }), ui.text('20 embers', { role: 'label' })]),
-    ui.flex({ direction: 'row', gap: 6 }, [
-      uiOfferCard({ rarity: 'uncommon', hotkey: '1', name: 'Keen Edge', effect: '+16% sword damage', price: '10 embers', affordable: true, onBuy: () => {} }),
-      uiOfferCard({ rarity: 'rare', hotkey: '2', name: 'Iron Heart', effect: '+16% max health; heals the increase', price: '20 embers', affordable: true, onBuy: () => {} }),
-      uiOfferCard({ rarity: 'legendary', hotkey: '3', name: 'Field Dressing', effect: 'Restore 16% of missing health', price: '30 embers', affordable: false, onBuy: () => {} })]),
-    ui.button({ label: 'Leave shop', tone: 'primary', onPress: () => {} })] });
+  return ui.delveRewards({ onChoose: () => {}, onLeaveShop: () => {}, model: {
+    run: { roomNumber: 2, roomKind: 'shop', theme: 'cellar', phase: 'reward', wave: 0, maximumWaves: 3, currency: 20 },
+    offers: ['keen_edge', 'iron_heart', 'field_dressing'].map((upgradeId, slot) => ({
+      slot, upgradeId, rarity: ['uncommon', 'rare', 'legendary'][slot]!, magnitudePermille: 160, cost: (slot + 1) * 10,
+    })),
+  } });
 }
 function buildPalette(ui: UiFactory, mocks: UiLabMocks): UiElement {
   const { artwork } = uiLabInventory(mocks);
@@ -492,7 +491,7 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'b4-gateway', viewports: ['desktop'], build: ui => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [gatewayWindow(ui, 'signed-out'), gatewayWindow(ui, 'error')])) },
   { id: 'b4-name', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, nameWindow(ui, mocks, false)) },
   { id: 'b4-dialogs', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [updateDialog(ui), delveConfirm(ui), nameWindow(ui, mocks, true)])) },
-  { id: 'b4-delve-rewards', viewports: ['desktop', 'phone'], build: ui => centred(ui, delveRewards(ui)) },
+  { id: 'b4-delve-rewards', viewports: ['desktop', 'phone', 'phone-landscape'], build: delveRewards },
   { id: 'b4-build', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, buildPalette(ui, mocks)) },
   { id: 'b4-online-target', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 24, align: 'center' }, [onlinePlayers(ui), targetFrame(ui, mocks)])) },
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },

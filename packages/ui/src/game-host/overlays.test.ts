@@ -179,3 +179,47 @@ it('renders real 5x7 glyphs and fully reachable actions at compact/wide scales 1
     }
   }
 });
+
+it.each([[320, 568], [390, 763], [568, 320], [844, 390]] as const)(
+  'keeps the trader inside its frame with touch choices at %ix%i', (width, height) => {
+    const { ui, model, choose, leaveShop } = reward({ width, height });
+    const shop = { ...model, run: { ...model.run, roomKind: 'shop', currency: 20 },
+      offers: ['keen_edge', 'iron_heart', 'field_dressing'].map((upgradeId, slot) => ({
+        slot, upgradeId, rarity: ['uncommon', 'rare', 'legendary'][slot]!, magnitudePermille: 160, cost: (slot + 1) * 10,
+      })) };
+    ui.update(shop);
+    const root = ui.rewardsRoot, frame = node(root, 'delve.rewards.frame').rect;
+    const directory = process.env['ORCHARD_OVERLAYS_EVIDENCE'];
+    if (directory) {
+      mkdirSync(directory, { recursive: true });
+      const image = canvas(width, height), context = image.getContext('2d') as unknown as CanvasRenderingContext2D;
+      ui.drawRewards(context); ui.drawHud(context);
+      writeFileSync(`${directory}/trader-${width}x${height}.png`, image.toBuffer('image/png'));
+    }
+    for (const id of ['delve.progress', 'delve.currency', 'delve.offer.0', 'delve.offer.1', 'delve.offer.2', 'delve.leave']) {
+      const { rect, clip } = node(root, id);
+      expect(clip, id).toEqual(rect);
+      expect(rect.x).toBeGreaterThanOrEqual(frame.x + 24);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(frame.x + frame.width - 24);
+    }
+    const touch = (id: string) => {
+      const { rect, clip } = node(root, id);
+      expect(clip).toEqual(rect);
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+      const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      for (const type of ['down', 'up'] as const) root.pointer({ type, point, pointerId: 1, button: 0, pointerType: 'touch' });
+    };
+    if (width < height) expect(node(root, 'delve.offer.0').rect.width).toBeGreaterThanOrEqual(240);
+    touch('delve.choose.2');
+    expect(choose).not.toHaveBeenCalled();
+    touch('delve.choose.1');
+    expect(choose).toHaveBeenCalledExactlyOnceWith(1);
+    ui.update({ ...shop, sessionKey: 'next-shop' });
+    touch('delve.leave');
+    expect(leaveShop).toHaveBeenCalledOnce();
+    ui.update({ ...shop, sessionKey: 'wide-shop' });
+    ui.update({ ...shop, sessionKey: 'wide-shop', width: 640, height: 400 });
+    expect(node(root, 'delve.offer.0').rect.width).toBe(116);
+    expect(node(root, 'delve.choose.0').rect.height).toBe(20);
+  },
+);
