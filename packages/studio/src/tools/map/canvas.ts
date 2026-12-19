@@ -1654,22 +1654,40 @@ function appendWorldOverlayControls(
       state.interaction.wheel({ x: view.x + view.width / 2, y: view.y + view.height / 2 }, delta);
       context.invalidate();
     };
-    const cameraButton = (id: string, label: string, ariaLabel: string, onPress: () => void, active = false) =>
-      kit.button({ id, label, ariaLabel, onPress, tone: active ? 'success' : 'primary',
-        layout: { width: label.length === 1 ? uiFixed(22) : 'grow', minWidth: uiFixed(0), padding: 2 } });
-    parts.kit.overlays?.append(kit.flex({ direction: 'row', gap: 2, position: 'absolute',
-      inset: { left: 0, right: 0, top: 4 }, maxWidth: uiFixed(160) }, [
-      cameraButton('map-pan', 'Pan', 'Pan map', () => {
-        state.panMode = !state.panMode;
-        state.moreControls = false;
-        context.invalidate();
-      }, state.panMode),
-      cameraButton('map-zoom-out', '-', 'Zoom out', () => zoom(150)),
-      cameraButton('map-zoom-in', '+', 'Zoom in', () => zoom(-150)),
-      cameraButton('map-more', '...', 'More map controls', () => {
-        state.moreControls = !state.moreControls;
-        context.invalidate();
-      }, state.moreControls),
+    const layout = { width: uiFixed(22), padding: 2, shrink: 0 } as const;
+    // Keep a direct way back to selection when the phone library covers the map.
+    // At 320px the rail and window margins leave 112 logical pixels for five targets.
+    const selecting = !state.panMode && state.interaction.selectionCursorActive();
+    const busy = state.resizeMode || state.liveSpawnMode || state.npcLocationMarker !== null
+      || state.runtimeObjectMarker !== null || state.schemaActionField !== null;
+    parts.kit.overlays?.append(kit.flex({ direction: 'row', gap: view.width < 260 ? 0 : 2, position: 'absolute',
+      inset: { left: 0, top: 4 } }, [
+      kit.button({ id: 'map-select', label: '', ariaLabel: 'Select objects', children: [mapPixelToolIcon('select')],
+        tone: selecting && !busy ? 'success' : 'primary', disabled: busy,
+        layout,
+        onPress: () => {
+          state.panMode = false;
+          state.moreControls = false;
+          if (!state.interaction.selectionCursorActive()) {
+            state.interaction.selectEditingTool('objects');
+            state.paletteOffset = 0;
+          }
+          context.invalidate();
+        },
+      }),
+      kit.iconButton({ fantasy: 'cursor_white_hand_shadow' }, { id: 'map-pan', label: 'Pan map', layout,
+        tone: state.panMode ? 'success' : 'primary', onPress: () => {
+          state.panMode = !state.panMode;
+          state.moreControls = false;
+          context.invalidate();
+        } }),
+      kit.button({ id: 'map-zoom-out', label: '-', ariaLabel: 'Zoom out', layout, onPress: () => zoom(150) }),
+      kit.button({ id: 'map-zoom-in', label: '+', ariaLabel: 'Zoom in', layout, onPress: () => zoom(-150) }),
+      kit.iconButton({ fantasy: 'gear' }, { id: 'map-more', label: 'More map controls', layout,
+        tone: state.moreControls ? 'success' : 'primary', onPress: () => {
+          state.moreControls = !state.moreControls;
+          context.invalidate();
+        } }),
     ]));
     if (!state.moreControls) return;
   }

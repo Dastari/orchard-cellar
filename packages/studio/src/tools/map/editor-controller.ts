@@ -2164,7 +2164,7 @@ export class MapEditorController {
     return true;
   }
 
-  private selectionCursorActive(): boolean {
+  selectionCursorActive(): boolean {
     if (this.#editingTool !== null && this.#editingTool !== 'objects') return false;
     if (this.#eyedropperActive || this.#selectedPrefabId !== null || this.#selectedBiome !== null
       || this.#selectedAnchorKind !== null) return false;
