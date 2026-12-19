@@ -1,6 +1,7 @@
 import type { ItemStack } from '@orchard/sim';
 import { UiElement } from '../runtime/element.js';
 import { uiContentFrame, type UiContentFrameElement, type UiContentFrameOptions } from './content-frame.js';
+import { uiButton } from './button.js';
 import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
 import { uiSlot, uiInventoryGrid } from './inventory.js';
@@ -59,6 +60,9 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
       const result = uiSlot({ label: 'Craft result', activateOn: 'up', artwork: options.artwork, iconAnimation: options.iconAnimation, contentRegistry: options.contentRegistry, stack: () => snapshot.output,
         onPress: event => { if (snapshot.output && !snapshot.requirement) options.onCraft(event.shiftKey === true); },
       }); results.push(result);
+      const craftAll = options.slotActions ? uiButton({ id: 'crafting.all', label: 'Craft all', size: 'sm',
+        onPress: () => { if (snapshot.output && !snapshot.requirement) options.onCraft(true); } }) : null;
+      if (craftAll) results.push(craftAll);
       const patternRow = uiFlex({ direction: 'row', align: 'center', gap: 6 }, [grid, uiGlyph('glyph.play'), uiTooltip(() => snapshot.requirement ?? RESULT_HINT, result)]);
       // A locked result says why in words under the grid (touch has no hover); the tooltip keeps the full hint.
       const reason = uiText('', { wrap: true, layout: { alignSelf: 'stretch', visible: false, maxWidth: uiFixed(measureUiElement(patternRow, { width: Infinity, height: Infinity }).preferred.width) } }).setProps({ ink: '#9e2835' }); reasons.push(reason);
@@ -66,6 +70,7 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
       return uiFlex({ id: `pane:${pane.id}`, direction: 'column', gap: 4, shrink: 0 }, [
         uiFlex({ direction: 'row', align: 'center', justify: 'end', gap: 4, alignSelf: 'stretch' }, [uiText('Recipe book', { role: 'caption' }), toggle]),
         patternRow,
+        ...(craftAll ? [craftAll] : []),
         reason,
       ]);
     }
@@ -75,7 +80,8 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
     output: recipe.output ?? { itemKind: recipe.id, quantity: 1 }, status: recipe.status ?? 'ready',
     ...(recipe.status === 'station' && recipe.detail ? { station: recipe.detail } : {}), ...(recipe.reason ? { reason: recipe.reason } : {}), ingredients: recipe.ingredients ?? [] }));
   let book: UiRecipeBookElement | null = null;
-  const createBook = () => uiRecipeBook({ id: 'crafting.recipes', recipes: entries(), selected, artwork: options.artwork, query,
+  const compactHeight = (width: number, height: number) => width < 312 ? Math.max(0, Math.min(368, height - 24)) : undefined;
+  const createBook = () => uiRecipeBook({ id: 'crafting.recipes', recipes: entries(), selected, compactHeight: compactHeight(viewport.width, viewport.height), artwork: options.artwork, query,
     onSelect: id => { selected = id; },
     // Every press asks the authority to place the pattern, so a refusal (a grid holding other items) is
     // reported each time rather than swallowed as "already selected" (BUG-037).
@@ -104,7 +110,13 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
     applyCrowding();
   };
   /** The host's viewport, so the open book can take the bench's place when neither fits beside or above it. */
-  const setCraftingViewport = (width: number, height: number) => { if (viewport.width === width && viewport.height === height) return; viewport = { width, height }; applyCrowding(); };
+  const setCraftingViewport = (width: number, height: number) => {
+    if (viewport.width === width && viewport.height === height) return;
+    const reflow = compactHeight(viewport.width, viewport.height) !== compactHeight(width, height);
+    viewport = { width, height };
+    if (book && reflow) rebuild();
+    else applyCrowding();
+  };
   function setRecipeBook(next: boolean): void { if (next === open) return; open = next; rebuild(); }
   const updateCrafting = (next: UiCraftingSnapshot): void => {
     const changed = snapshot.recipes.length !== next.recipes.length || snapshot.recipes.some((row, index) => { const other = next.recipes[index]!;
