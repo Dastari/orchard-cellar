@@ -38,7 +38,7 @@ import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE
 import { recipeDefinition } from '@orchard/sim/recipes';
 import type { LoadedAsset } from './assets.js';
 import { isolatedAtlasFrameImage } from './atlas-frame-image.js';
-import { drawOutlinedPixelText, drawPixelText, drawPixelTextInRect, measurePixelText, type PixelUi } from './pixel-ui.js';
+import { drawOutlinedPixelText, drawPixelText, drawPixelTextInRect, fitPixelText, measurePixelText, type PixelUi } from './pixel-ui.js';
 import { craftingRecipeBookEntries, craftingRecipeStacks } from './recipe-book.js';
 import { containsPoint, type UiPoint, type UiRect } from './geometry.js';
 import { UiInputRouter } from './input-router.js';
@@ -752,12 +752,15 @@ export function overworldItemArtwork(
 }
 
 export function overworldUiLayout(width: number, height: number, options: OverworldUiLayoutOptions = {}): OverworldUiLayout {
-  const compactHotbar = width < 420;
+  // Leave room for the shortcut at left and the purse at right, including their gutters.
+  const purseReserve = 94 + 6 + 4;
+  const compactHotbar = width < HOTBAR_SLOT_COUNT * SLOT_WIDTH + 36 + purseReserve;
   const hotbarColumns = compactHotbar ? Math.min(5, HOTBAR_SLOT_COUNT) : HOTBAR_SLOT_COUNT;
   const hotbarRows = Math.ceil(HOTBAR_SLOT_COUNT / hotbarColumns);
   const hotbarWidth = hotbarColumns * SLOT_WIDTH;
   const hotbarHeight = hotbarRows * SLOT_HEIGHT;
-  const hotbar = { x: Math.round((width - hotbarWidth) / 2), y: height - hotbarHeight - 6, width: hotbarWidth, height: hotbarHeight };
+  const hotbarX = Math.max(36, Math.min(Math.round((width - hotbarWidth) / 2), width - hotbarWidth - purseReserve));
+  const hotbar = { x: hotbarX, y: height - hotbarHeight - 6, width: hotbarWidth, height: hotbarHeight };
   const vitals = {
     x: hotbar.x, y: hotbar.y - HUD_RESOURCE_FRAME_HEIGHT - 4,
     width: HUD_RESOURCE_FRAME_WIDTH, height: HUD_RESOURCE_FRAME_HEIGHT,
@@ -773,7 +776,7 @@ export function overworldUiLayout(width: number, height: number, options: Overwo
     width: status.width,
     height: 18,
   };
-  const currencyWidth = Math.min(112, Math.max(94, width - hotbar.x - hotbar.width - 6));
+  const currencyWidth = Math.min(112, Math.max(94, width - hotbar.x - hotbar.width - 10));
   const currency = {
     x: width - currencyWidth - 6,
     y: height - 32,
@@ -3654,7 +3657,7 @@ export class OverworldUi {
       false, HUD_RESOURCE_FRAME_SCALE, true,
     );
     drawOutlinedPixelText(
-      context, this.fonts, fitLabel(target.displayName.toUpperCase(), 18),
+      context, this.fonts, fitPixelText(target.displayName.toUpperCase(), this.layout.targetVitals.width - 2, 1, this.fonts.font),
       this.layout.targetVitals.x + this.layout.targetVitals.width,
       this.layout.targetVitals.y - 2,
       { align: 'right', color: '#fff1cf', outlineColor: '#3f2832' },
@@ -3731,14 +3734,14 @@ export class OverworldUi {
       const height=lines.length*10+12;
       const rect = equipmentTooltipRect(this.model.width, this.touchInventoryTooltipRect(), width, height);
       drawUiSkinAsset(context,this.skin.frameThin,rect);
-      lines.slice(0, Math.max(0, Math.floor((rect.height - 12) / 10))).forEach((line,index)=>drawLabel(context,this.fonts,line,rect.x+8,rect.y+6+index*10,{color:'#5f3b24'}));
+      lines.slice(0, Math.max(0, Math.floor((rect.height - 12) / 10))).forEach((line,index)=>drawLabel(context,this.fonts,fitPixelText(line, rect.width - 16, 1, this.fonts.font),rect.x+8,rect.y+6+index*10,{color:'#5f3b24'}));
       return;
     }
     const width = Math.min(this.model.width - 12, Math.max(104, measurePixelText(text) + 16));
     const base = this.touchInventoryTooltipRect();
     const rect = { ...base, x: Math.round((this.model.width - width) / 2), width };
     drawUiLabelPlate(context, this.skin, rect);
-    drawLabel(context, this.fonts, fitLabel(text, Math.max(4, Math.floor((rect.width - 16) / 6))), rect.x + rect.width / 2, rect.y + 4, { align: 'center', color: '#5f3b24' });
+    drawLabel(context, this.fonts, fitPixelText(text, rect.width - 16, 1, this.fonts.font), rect.x + rect.width / 2, rect.y + 4, { align: 'center', color: '#5f3b24' });
   }
 
   /** Touch users cannot hover away from an item. Keep its label below the
@@ -3765,7 +3768,7 @@ export class OverworldUi {
     const asset = kind === 'failure' ? this.skin.buttonDeny
       : kind === 'success' ? this.skin.buttonConfirm : this.skin.button;
     drawUiSkinAsset(context, asset, rect, 'idle');
-    drawLabel(context, this.fonts, fitLabel(text, Math.max(4, Math.floor((rect.width - 16) / 6))), rect.x + rect.width / 2, rect.y + 4, {
+    drawLabel(context, this.fonts, fitPixelText(text, rect.width - 16, 1, this.fonts.font), rect.x + rect.width / 2, rect.y + 4, {
       align: 'center', color: kind === 'info' ? '#5f3b24' : '#fff1cf',
     });
   }

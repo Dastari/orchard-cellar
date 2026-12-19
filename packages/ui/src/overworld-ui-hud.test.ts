@@ -187,3 +187,11 @@ it('repairs a vanished status control locally without taking keyboard ownership 
   expect(f.roots.targetEffects.focus.current?.id).toBe('game.hud.compact.status.empty');
   expect(f.runtime.focusedElement?.id).toBe('other-host-control');
 });
+
+it('keeps the purse and shortcuts clear of every hotbar slot', () => {
+  for (const width of [320, 360, 420, 439, 440, 480, 512, 640]) {
+    const { currency, craftingButton, hotbar } = overworldUiLayout(width, 270);
+    expect(craftingButton.x + craftingButton.width + 4).toBeLessThanOrEqual(hotbar.x);
+    expect(hotbar.x + hotbar.width + 4).toBeLessThanOrEqual(currency.x);
+  }
+});
