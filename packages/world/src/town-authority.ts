@@ -338,7 +338,7 @@ export function townServiceWorker(
   const base = residentRoster(registry);
   const stations = group
     ? group.jobs.filter(({ job }) => job.role === role && time >= job.start && time < job.end)
-    : compiled || town !== 'willowharbour'
+    : town !== 'willowharbour'
       ? []
       : base
           .filter((p) => p.home && p.stationRole === role && time >= p.start && time < p.end)
@@ -384,9 +384,32 @@ export function takingOrderInDialogue(ctx: Context, registry: ContentRegistry, c
   );
 }
 
-// Only this dispatcher owns the selected residents during the world tick.
-// The default roster preserves existing hours and homes until a reviewed
-// package replaces it. Candidate runs pass a compiled package explicitly.
+// Check the union before loading routines (legacy reads can migrate rows).
+export function checkAdditionalTowns(registry: ContentRegistry, compiled: Compiled[]) {
+  const base = residentRoster(registry);
+  const towns = new Set(['willowharbour']);
+  const actors = new Set(base.map((p) => p.id));
+  const beds = new Set(base.map((p) => p.home?.id));
+  for (const { town, jobs } of compiled) {
+    if (towns.has(town.id) || !town.residents.length) throw Error('Expected independent populated town');
+    towns.add(town.id);
+    for (const person of town.residents) {
+      const id = BigInt(person.runtimeId);
+      if (actors.has(id)) throw Error('Duplicate resident writer');
+      actors.add(id);
+    }
+    for (const room of town.rooms) {
+      const key = town.sites.find((s) => s.id === room.site)!.spaceId + '/' + room.bed;
+      if (beds.has(key)) throw Error('Duplicate resident bed');
+      beds.add(key);
+    }
+    for (const { post } of jobs)
+      if (base.some((p) => present(p.post, post))) throw Error('Shared default service station');
+  }
+}
+
+// Compiled-only mode supports offline rehearsals. An activated addition shares
+// the default dispatch, including its single path search and rotating priority.
 export function tickTownResidents(
   ctx: Context,
   registry: ContentRegistry,
@@ -397,7 +420,11 @@ export function tickTownResidents(
   islandAvailable: boolean,
   compiled?: ReturnType<typeof compileTownRoster>,
   hooks: ResidentHooks = {},
+  mode: 'additional' | 'rehearsal' = 'rehearsal',
 ) {
+  const defaults = !compiled || mode === 'additional';
+  if (compiled && defaults) checkAdditionalTowns(registry, compiled);
+  const weather: ResidentHooks = { raining: !!hooks.raining, hot: !!hooks.hot };
   const time = Number(calendar % BigInt(day));
   const owned = new Set<bigint>();
   function load(member: Member) {
@@ -420,14 +447,16 @@ export function tickTownResidents(
     return { npc, store, old, elapsed, state, held };
   }
   const snapshots = new Map<bigint, ReturnType<typeof load>>();
-  const members = compiled
-    ? compiled.flatMap((c) =>
-        c.town.residents.map((r) => ({
-          town: c.town.id,
-          id: BigInt(r.runtimeId),
-        })),
-      )
-    : residentRoster(registry).map((p) => ({ town: 'willowharbour', id: p.id }));
+  const members = (compiled ?? []).flatMap((c) =>
+    c.town.residents.map((r) => ({ town: c.town.id, id: BigInt(r.runtimeId) })),
+  );
+  if (defaults)
+    members.unshift(
+      ...residentRoster(registry).map((p) => ({
+        town: 'willowharbour',
+        id: p.id,
+      })),
+    );
   const legacy = new Map(residentRoster(registry).map((p) => [p.id, p.role]));
   for (const member of members) {
     if (owned.has(member.id)) throw new Error('Duplicate resident writer');
@@ -435,7 +464,7 @@ export function tickTownResidents(
     const role = legacy.get(member.id);
     snapshots.set(member.id, load(role ? { ...member, legacyRole: role } : member));
   }
-  const available = (id: bigint) => {
+  const availability = (hooks: ResidentHooks) => (id: bigint) => {
     const { held, state } = snapshots.get(id)!;
     return (
       !held &&
@@ -443,24 +472,32 @@ export function tickTownResidents(
       (state.autonomy?.retry.service ?? 0) <= state.person.tick
     );
   };
-  const groups = compiled
-    ? compiled.map((c) => {
-        const payroll = openPayroll(ctx, c, calendar);
-        return {
-          compiled: c,
-          payroll,
-          rows: c.roster(time, available, payroll.state.funded),
-        };
-      })
-    : [
-        {
-          compiled: null,
-          rows: defaultRoster(registry, time, available, hooks.cover),
-        },
-      ];
+  const groups = [
+    ...(defaults
+      ? [
+          {
+            compiled: null,
+            hooks,
+            rows: defaultRoster(registry, time, availability(hooks), hooks.cover),
+          },
+        ]
+      : []),
+    ...(compiled ?? []).map((c) => {
+      const payroll = openPayroll(ctx, c, calendar);
+      const local = defaults ? weather : hooks;
+      return {
+        compiled: c,
+        payroll,
+        hooks: local,
+        rows: c.roster(time, availability(local), payroll.state.funded),
+      };
+    }),
+  ];
   let planned = false;
   const first = Number(authority % BigInt(groups.length || 1));
   for (const group of [...groups.slice(first), ...groups.slice(0, first)]) {
+    const { hooks } = group;
+    const available = availability(hooks);
     const members = group.rows.map(({ member }) => member);
     const rows = group.rows.map((row) => ({
       ...row,
