@@ -17,7 +17,7 @@ import { residentAttending, residentStreetRows } from './residents.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
-import { magic_cast, spell_book, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
+import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import {
   Railway,
   allowed as railAllowed,
@@ -257,6 +257,7 @@ import {
   isPlayerAppearanceSelection,
   runtimePlayerAppearanceCatalog,
   isSkillTrack,
+  SKILL_TRACKS,
   runtimeSkillNodeDefinition,
   runtimeSkillPurchaseRejection,
   skillRespecCostBronze,
@@ -3307,7 +3308,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book,
+  magic_cast, spell_book, magic_practice,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -5386,7 +5387,7 @@ function normalizePlayerSkillTracks(
   ctx: WorldReducerContext,
   identity: WorldReducerContext['sender'],
 ): void {
-  const spent = new Map<SkillTrack, number>([['combat', 0], ['explorer', 0], ['farming', 0]]);
+  const spent = new Map<SkillTrack, number>();
   for (const row of ctx.db.player_skill_node.by_identity.filter(identity)) {
     const definition = runtimeSkillNodeDefinition(contentRegistry(ctx), row.nodeId);
     if (definition === null) continue;
@@ -5395,7 +5396,7 @@ function normalizePlayerSkillTracks(
     }
     spent.set(definition.track, (spent.get(definition.track) ?? 0) + definition.pointCost * row.rank);
   }
-  for (const track of ['combat', 'explorer', 'farming'] as const) {
+  for (const track of SKILL_TRACKS) {
     const progress = ensurePlayerSkillTrack(ctx, identity, track);
     const spentPoints = Math.min(65_535, spent.get(track) ?? 0);
     if (progress.spentPoints !== spentPoints) {
@@ -13874,7 +13875,7 @@ function prepareConnection(ctx: WorldReducerContext): {
     const appearance = generatePlayerAppearance(appearanceCatalog, ctx.sender.toHexString());
     ctx.db.player_appearance.insert({ identity: ctx.sender, ...appearance, visibleGear: '' });
   }
-  for (const track of ['combat', 'explorer', 'farming'] as const) {
+  for (const track of SKILL_TRACKS) {
     ensurePlayerSkillTrack(ctx, ctx.sender, track);
   }
   normalizePlayerSkillTracks(ctx, ctx.sender);
@@ -23375,13 +23376,14 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
 }
 
 function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:WorldReducerContext['sender'],
-  damageCenti:number,critical:boolean,tick:bigint,attackOrigin?:{x:number;y:number}):number {
+  damageCenti:number,critical:boolean,tick:bigint,attackOrigin?:{x:number;y:number},
+  xpTrack: 'combat' | 'magic' = 'combat'):number {
   if(!outdoorEnemyDamageAllowed(ctx,npc,attacker,attackOrigin))return 0;
   const profile=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!;
   const applied=Math.min(npc.health,Math.max(1,Math.ceil(damageCenti/100)));
   if(damageCenti<=0)return 0;
   if(profile.role!=='add'){
-    const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick);
+    const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick,xpTrack);
     if(credited!==applied*100)throw new SenderError('encounter_health_conflict');
   }
   const health=npc.health-applied;
@@ -23397,7 +23399,7 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
 }
 
 function persistOutdoorEncounterDamage(ctx:WorldReducerContext,encounterId:string,attacker:WorldReducerContext['sender']|null,
-  appliedDamageCenti:number,tick:bigint):number {
+  appliedDamageCenti:number,tick:bigint,xpTrack: 'combat' | 'magic' = 'combat'):number {
   const encounter=ctx.db.outdoor_encounter.id.find(encounterId);
   if(encounter===null||encounter.phase!=='active')return 0;
   const registry=contentRegistry(ctx),definition=runtimeHearthEncounterDefinition(registry,encounterId);
@@ -23441,7 +23443,8 @@ function persistOutdoorEncounterDamage(ctx:WorldReducerContext,encounterId:strin
         combatExperience:grant.combatExperience,claimed:false,claimedTick:0n});
       // Both this XP and its receipt commit with the final death. Reconnect and
       // item collection never issue XP a second time.
-      grantSkillExperience(ctx,identity,'combat',BigInt(grant.combatExperience));
+      grantSkillExperience(ctx, identity, attacker !== null && identity.isEqual(attacker) ? xpTrack : 'combat',
+        BigInt(grant.combatExperience));
       for (const statistic of definition.completionStatistics ?? []) {
         recordPlayerStatistic(
           ctx,
@@ -27233,6 +27236,7 @@ export const auditChunkAuthority = spacetimedb.procedure(
 );
 
 const magicServices = {
+  playerSkillRanks, contentRegistry, grantSkillExperience,
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, homesteadForSpace, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,

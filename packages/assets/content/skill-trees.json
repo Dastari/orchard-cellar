@@ -1513,7 +1513,7 @@
     "nodes": [
       {
         "id": "magic_root",
-        "iconAsset": "icon_skill_field_notes",
+        "iconAsset": "icon_skill_magic_root",
         "track": "magic",
         "name": "Spark of Aether",
         "description": "Read a primer to cast with a focus. Train by hitting enemies, watering dry crops and calling a wisp.",
@@ -1533,7 +1533,7 @@
       },
       {
         "id": "magic_fire_mastery",
-        "iconAsset": "icon_skill_critical_eye",
+        "iconAsset": "icon_skill_magic_fire_mastery",
         "track": "magic",
         "name": "Firebolt",
         "description": "Deal 2 more damage on impact per rank.",
@@ -1555,7 +1555,7 @@
       },
       {
         "id": "magic_fire_refund",
-        "iconAsset": "icon_skill_battle_conditioning",
+        "iconAsset": "icon_skill_magic_fire_refund",
         "track": "magic",
         "name": "Banked Flame",
         "description": "Firebolt: Recover 1 Mana on release per rank.",
@@ -1571,16 +1571,16 @@
         "pointCost": 1,
         "requiresLevel": 3,
         "implemented": true,
-        "capabilities": [
-          "magic_fire_refund"
-        ],
         "prerequisites": [
           "magic_fire_mastery"
+        ],
+        "capabilities": [
+          "magic_fire_refund"
         ]
       },
       {
         "id": "magic_fire_tempo",
-        "iconAsset": "icon_skill_quick_recovery",
+        "iconAsset": "icon_skill_magic_fire_tempo",
         "track": "magic",
         "name": "Flashpoint",
         "description": "Firebolt: Reduce cooldown by 0.1 seconds per rank.",
@@ -1596,16 +1596,16 @@
         "pointCost": 2,
         "requiresLevel": 7,
         "implemented": true,
-        "capabilities": [
-          "magic_fire_tempo"
-        ],
         "prerequisites": [
           "magic_fire_refund"
+        ],
+        "capabilities": [
+          "magic_fire_tempo"
         ]
       },
       {
         "id": "magic_fire_recovery",
-        "iconAsset": "icon_skill_blade_dancer",
+        "iconAsset": "icon_skill_magic_fire_recovery",
         "track": "magic",
         "name": "Ember Step",
         "description": "Firebolt: Recover from casting 1 tick sooner per rank.",
@@ -1620,16 +1620,16 @@
         "pointCost": 2,
         "requiresLevel": 12,
         "implemented": true,
-        "capabilities": [
-          "magic_fire_recovery"
-        ],
         "prerequisites": [
           "magic_fire_tempo"
+        ],
+        "capabilities": [
+          "magic_fire_recovery"
         ]
       },
       {
         "id": "magic_rain_mastery",
-        "iconAsset": "icon_skill_sprinkler_engineering",
+        "iconAsset": "icon_skill_magic_rain_mastery",
         "track": "magic",
         "name": "Summon Rain",
         "description": "Reduce cooldown by 0.25 seconds per rank. Water a 5×5 area at rank 3.",
@@ -1651,7 +1651,7 @@
       },
       {
         "id": "magic_rain_refund",
-        "iconAsset": "icon_skill_tender_hand",
+        "iconAsset": "icon_skill_magic_rain_refund",
         "track": "magic",
         "name": "Gather Mist",
         "description": "Summon Rain: Recover 2 Mana on release per rank.",
@@ -1667,16 +1667,16 @@
         "pointCost": 1,
         "requiresLevel": 3,
         "implemented": true,
-        "capabilities": [
-          "magic_rain_refund"
-        ],
         "prerequisites": [
           "magic_rain_mastery"
+        ],
+        "capabilities": [
+          "magic_rain_refund"
         ]
       },
       {
         "id": "magic_rain_tempo",
-        "iconAsset": "icon_skill_fishing_mapping",
+        "iconAsset": "icon_skill_magic_rain_tempo",
         "track": "magic",
         "name": "Swift Shower",
         "description": "Summon Rain: Rain travels 4 pixels farther per tick per rank.",
@@ -1692,16 +1692,16 @@
         "pointCost": 2,
         "requiresLevel": 7,
         "implemented": true,
-        "capabilities": [
-          "magic_rain_tempo"
-        ],
         "prerequisites": [
           "magic_rain_refund"
+        ],
+        "capabilities": [
+          "magic_rain_tempo"
         ]
       },
       {
         "id": "magic_rain_recovery",
-        "iconAsset": "icon_skill_bountiful_harvest",
+        "iconAsset": "icon_skill_magic_rain_recovery",
         "track": "magic",
         "name": "Passing Storm",
         "description": "Summon Rain: Recover from casting 1 tick sooner per rank.",
@@ -1716,16 +1716,16 @@
         "pointCost": 2,
         "requiresLevel": 12,
         "implemented": true,
-        "capabilities": [
-          "magic_rain_recovery"
-        ],
         "prerequisites": [
           "magic_rain_tempo"
+        ],
+        "capabilities": [
+          "magic_rain_recovery"
         ]
       },
       {
         "id": "magic_wisp_mastery",
-        "iconAsset": "icon_skill_night_eyes",
+        "iconAsset": "icon_skill_magic_wisp_mastery",
         "track": "magic",
         "name": "Wisp Light",
         "description": "Keep your wisp alight for 10 more seconds.",
@@ -1747,7 +1747,7 @@
       },
       {
         "id": "magic_wisp_refund",
-        "iconAsset": "icon_skill_keen_senses",
+        "iconAsset": "icon_skill_magic_wisp_refund",
         "track": "magic",
         "name": "Glimmer",
         "description": "Wisp Light: Recover 0.5 Mana on release per rank.",
@@ -1763,16 +1763,16 @@
         "pointCost": 1,
         "requiresLevel": 3,
         "implemented": true,
-        "capabilities": [
-          "magic_wisp_refund"
-        ],
         "prerequisites": [
           "magic_wisp_mastery"
+        ],
+        "capabilities": [
+          "magic_wisp_refund"
         ]
       },
       {
         "id": "magic_wisp_tempo",
-        "iconAsset": "icon_skill_horizon_chaser",
+        "iconAsset": "icon_skill_magic_wisp_tempo",
         "track": "magic",
         "name": "Long Vigil",
         "description": "Wisp Light: Extend your light by 5 seconds per rank.",
@@ -1788,16 +1788,16 @@
         "pointCost": 2,
         "requiresLevel": 7,
         "implemented": true,
-        "capabilities": [
-          "magic_wisp_tempo"
-        ],
         "prerequisites": [
           "magic_wisp_refund"
+        ],
+        "capabilities": [
+          "magic_wisp_tempo"
         ]
       },
       {
         "id": "magic_wisp_recovery",
-        "iconAsset": "icon_skill_measured_stride",
+        "iconAsset": "icon_skill_magic_wisp_recovery",
         "track": "magic",
         "name": "Light Feet",
         "description": "Wisp Light: Recover from casting 1 tick sooner per rank.",
@@ -1812,11 +1812,11 @@
         "pointCost": 2,
         "requiresLevel": 12,
         "implemented": true,
-        "capabilities": [
-          "magic_wisp_recovery"
-        ],
         "prerequisites": [
           "magic_wisp_tempo"
+        ],
+        "capabilities": [
+          "magic_wisp_recovery"
         ]
       }
     ]

@@ -222,7 +222,7 @@ it('rechecks LOS and ownership and only waters confirmed dry cells', () => {
   const g = fixture();
   g.send('rain');
   g.step(16);
-  g.crop.owner = { isEqual: () => false };
+  g.crop.owner = { toHexString: () => 'other', isEqual: () => false };
   g.step(20);
   expect(g.soil.watered).toBe(false);
   expect(g.xp).not.toHaveBeenCalled();

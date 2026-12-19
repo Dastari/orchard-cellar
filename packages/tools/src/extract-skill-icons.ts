@@ -131,10 +131,6 @@ const duplicateNode = crops.find(
 if (duplicateNode !== undefined) throw new Error(`Duplicate skill icon mapping for ${duplicateNode.nodeId}`);
 
 const skillNodeIds = new Set(SKILL_NODE_DEFINITIONS.map((node) => node.id));
-// The art can land before the magic tree. Once present, check the entire tree as usual.
-if (!SKILL_NODE_DEFINITIONS.some((node) => node.id.startsWith('magic_'))) {
-  for (const crop of magicCrops) skillNodeIds.add(crop.nodeId);
-}
 const mappedNodeIds = new Set(crops.map((crop) => crop.nodeId));
 const missingNodeIds = SKILL_NODE_DEFINITIONS
   .map((node) => node.id)

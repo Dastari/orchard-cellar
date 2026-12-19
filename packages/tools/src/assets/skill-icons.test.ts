@@ -37,17 +37,13 @@ describe('skill icon coverage', () => {
       }).flat();
       expect(pixels, name).toEqual(original);
       const node = SKILL_NODE_DEFINITIONS.find((candidate) => candidate.id === id);
-      if (node) expect(node.iconAsset).toBe(name);
+      expect(node?.iconAsset).toBe(name);
     }
     expect(silhouettes.size).toBe(13);
   });
 
   it('provides one approved icon with explicit source provenance for every skill-tree node', async () => {
     const expectedNames = new Set(SKILL_NODE_DEFINITIONS.map((node) => node.iconAsset));
-    // The art ships separately. Enforce the actual bindings when the tree lands.
-    if (!SKILL_NODE_DEFINITIONS.some((node) => node.id.startsWith('magic_'))) {
-      for (const id of magicIds) expectedNames.add(`icon_skill_${id}`);
-    }
     const iconFiles = (await readdir(skillIconRoot))
       .filter((name) => /^icon_skill_.+\.sprite\.json$/.test(name))
       .sort();
