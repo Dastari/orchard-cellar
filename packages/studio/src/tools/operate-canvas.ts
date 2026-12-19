@@ -255,11 +255,11 @@ function players(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     }, { disabled: !write || !access.enabled,
       tone: action.draft.operation === 'kick' ? 'danger' : 'normal' });
   }
-  const preview = state.pendingPreview;
-  const matchesPlayer = preview?.target.kind === 'player' && preview.target.identity === state.player.identity;
-  ui.label('players-preview', state.conflict ?? (matchesPlayer ? reviewText(preview.operation, preview) : ''));
+  const preview = state.pendingPreview === null || state.pendingPreview.target.kind !== 'player'
+    || state.pendingPreview.target.identity !== state.player.identity ? null : state.pendingPreview;
+  ui.label('players-preview', state.conflict ?? (preview ? reviewText(preview.operation, preview) : ''));
   ui.button('players-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'Player commit failed', () => model.commit()),
-    { disabled: !write || state.committing || state.loading || state.reason !== reason.snapshot().value || !matchesPlayer, tone: 'danger' });
+    { disabled: !write || state.committing || state.loading || state.reason !== reason.snapshot().value || preview === null, tone: 'danger' });
   ui.button('players-undo', 'UNDO LAST AUDITED CHANGE', () => run(context, 'Player undo failed', () => model.undoLast()),
     { disabled: !write || state.committing || state.loading || state.undoAuditId === null });
   const inventory = state.tab === 'inventory' && state.inventory ? studioInventoryPreview(context,
