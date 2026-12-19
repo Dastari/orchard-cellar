@@ -60,6 +60,22 @@ function defaultRecords(cx: number): WorldChunkRecord[] {
 const registry = { contentHash: 'content-1' };
 
 describe('assembleChunkLiveIslandRuntime', () => {
+  it('copies retained channels before the reader reuses its scratch buffer', () => {
+    const { manifest, readBlob } = island();
+    const reference = assembleChunkLiveIslandRuntime(manifest, readBlob, registry);
+    const scratch = new Uint8Array(Math.max(...manifest.chunks.map(head => head.byteLength)));
+    const runtime = assembleChunkLiveIslandRuntime(manifest, hash => {
+      const bytes = readBlob(hash)!;
+      scratch.set(bytes);
+      return scratch.subarray(0, bytes.length);
+    }, registry);
+    scratch.fill(255);
+    expect(runtime.complete).toBe(true);
+    expect(compareLiveIslandRuntime(runtime, reference).equal).toBe(true);
+    expect(runtime.staticView.biomeAt(0, 0)).toBe('meadow');
+    expect(runtime.staticView.biomeAt(99, 0)).toBe('forest');
+  });
+
   it('assembles whole-island channels, ordered obstacle groups, suppression, combat and the static view', () => {
     const { manifest, readBlob } = island();
     const runtime = assembleChunkLiveIslandRuntime(manifest, readBlob, registry, { shadowRevision: 4 });

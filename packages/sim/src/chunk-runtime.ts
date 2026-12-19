@@ -27,10 +27,13 @@ export function validateRuntimeManifest(raw: unknown): WorldChunkManifest {
   }
   return value;
 }
-export function verifyRuntimeChunk(bytes: Uint8Array, manifest: WorldChunkManifest, cx: number, cy: number, reader?: ChunkBlobReader): WorldChunk {
+/** Borrow only for synchronous consumption of immutable bytes. Borrowed
+ * channels may alias the input and must never be retained or written. */
+export function verifyRuntimeChunk(bytes: Uint8Array, manifest: WorldChunkManifest, cx: number, cy: number, reader?: ChunkBlobReader,
+  storage: 'owned' | 'borrow' = 'owned'): WorldChunk {
   const head = manifest.chunks.find(row => row.cx === cx && row.cy === cy);
   if (!head || bytes.byteLength !== head.byteLength || bytes.byteLength > CHUNK_RUNTIME_MAX_BLOB_BYTES) throw new Error('chunk_size_or_head_mismatch');
-  const chunk = decodePublicationChunk(bytes, head.contentHash, reader);
+  const chunk = decodePublicationChunk(bytes, head.contentHash, reader, storage);
   if (chunk.spaceId !== manifest.spaceId || chunk.cx !== cx || chunk.cy !== cy || chunk.assetRevision !== manifest.assetRevision
     || chunk.mediumSchema !== 1) throw new Error('chunk_revision_mismatch');
   return chunk;

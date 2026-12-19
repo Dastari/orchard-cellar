@@ -225,7 +225,8 @@ export function assembleChunkLiveIslandRuntime(
     if (bytes === undefined) { issues.push({ kind: 'blob_missing', cx, cy, detail: head.contentHash }); continue; }
     let chunk;
     try {
-      chunk = verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob);
+      // add() copies every retained channel before the next readBlob call.
+      chunk = verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob, 'borrow');
     } catch (error) {
       issues.push({ kind: 'blob_invalid', cx, cy, detail: error instanceof Error ? error.message : String(error) });
       continue;

@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import { AuthorityCollisionBuilder } from './chunk-collision.js';
 import { authorityChunkFixture, runtimeChunkFixture } from './chunk-runtime.fixture.js';
-import { decodeWorldChunk, encodeWorldChunk, WORLD_CHUNK_STRIDE } from './world-chunk.js';
+import { verifyRuntimeChunk } from './chunk-runtime.js';
+import { decodeWorldChunk, encodeWorldChunk, publicationBlobReader, worldChunkHash, WORLD_CHUNK_STRIDE } from './world-chunk.js';
 
-it.each([0, 1, 4])('checks every binary lane within aligned and unaligned channel views at offset %i', offset => {
+it.each([0, 1, 2, 3, 4])('checks every binary lane within aligned and unaligned channel views at offset %i', offset => {
   const { arrays, records } = authorityChunkFixture();
   const length = WORLD_CHUNK_STRIDE ** 2 * 2;
   const storage = new Uint8Array(length + offset + 4).fill(255);
@@ -34,4 +35,40 @@ it.each([0, Number.MAX_SAFE_INTEGER])('refuses invalid whole-map ordinal %i and 
   expect(builder.orderIssues).toEqual(['objects']);
   builder.arrays['authority.ground.blocked']!.fill(0);
   expect(ground.blocked[0]).toBe(1);
+});
+
+it.each([0, 1, 2, 3])('keeps ownership and signed channel parity at wire offset %i', offset => {
+  const { manifest, blobs } = runtimeChunkFixture([[0, 0]], { authority: true });
+  const wire = new Uint8Array(blobs[0]!.length + offset + 1).subarray(offset, -1);
+  wire.set(blobs[0]!);
+  const owned = verifyRuntimeChunk(wire, manifest, 0, 0);
+  const borrowed = verifyRuntimeChunk(wire, manifest, 0, 0, undefined, 'borrow');
+  const reader = publicationBlobReader(() => wire);
+  const cached = verifyRuntimeChunk(wire, manifest, 0, 0, reader, 'borrow');
+  expect(borrowed.arrays).toEqual(owned.arrays);
+  expect(borrowed.arrays['medium']!.buffer).toBe(wire.buffer);
+  const elevations = 'authority.ground.elevations';
+  expect(borrowed.arrays[elevations]![0]).toBe(-2);
+  expect(cached.arrays['medium']!.buffer).not.toBe(wire.buffer);
+  expect(owned.arrays['medium']!.buffer).not.toBe(wire.buffer);
+  wire.fill(0);
+  expect(owned.arrays[elevations]![0]).toBe(-2);
+  expect(cached.arrays[elevations]![0]).toBe(-2);
+});
+
+it.each([0, 1, 2, 3])('rejects corruption at both ends of borrowed binary channels, offset %i', offset => {
+  const { manifest, blobs } = runtimeChunkFixture([[0, 0]], { authority: true });
+  const wire = new Uint8Array(blobs[0]!.length + offset).subarray(offset);
+  wire.set(blobs[0]!);
+  const check = () => verifyRuntimeChunk(wire, manifest, 0, 0, undefined, 'borrow');
+  const plane = check().arrays['authority.ground.terrainPlaneBlocked']!;
+  for (const index of [0, 1, 2, 3, plane.length - 4, plane.length - 3, plane.length - 2, plane.length - 1]) {
+    wire.set(blobs[0]!);
+    plane[index] = 2;
+    expect(check).toThrow(/hash mismatch/);
+    const contentHash = worldChunkHash(wire.subarray(40));
+    wire.set(Uint8Array.from(contentHash.match(/../g)!, pair => parseInt(pair, 16)), 8);
+    const changed = { ...manifest, chunks: [{ ...manifest.chunks[0]!, contentHash }] };
+    expect(() => verifyRuntimeChunk(wire, changed, 0, 0, undefined, 'borrow')).toThrow(/Invalid authority channel/);
+  }
 });

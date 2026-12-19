@@ -280,9 +280,13 @@ function checkRecords(records: readonly unknown[], cx: number, cy: number): void
 function exceedsLimit(array: ChunkArray, limit: number): boolean {
   // Binary planes only allow the low bit of each byte. The repeated mask
   // checks all four lanes independently on either endian. Encoders may pass
-  // unaligned views, so keep the scalar path for those and non-binary ranges.
-  if (limit === 1 && array instanceof Uint8Array && array.byteOffset % 4 === 0 && array.length % 4 === 0) {
-    const words = new Uint32Array(array.buffer, array.byteOffset, array.length / 4);
+  // unaligned views. Check the partial words at both ends byte by byte.
+  if (limit === 1 && array instanceof Uint8Array && array.length >= 4) {
+    const start = (4 - array.byteOffset % 4) % 4;
+    const count = Math.floor((array.length - start) / 4);
+    for (let i = 0; i < start; i++) if (array[i]! > 1) return true;
+    for (let i = start + count * 4; i < array.length; i++) if (array[i]! > 1) return true;
+    const words = new Uint32Array(array.buffer, array.byteOffset + start, count);
     for (let i = 0; i < words.length; i++) if (words[i]! & 0xfefefefe) return true;
     return false;
   }
@@ -628,7 +632,9 @@ export function publicationBlobReader(read: ChunkBlobReader): ChunkBlobReader {
   }, { decoded: new WeakMap<Uint8Array, WorldChunk>() });
 }
 
-export function decodePublicationChunk(bytes: Uint8Array, hash: string, reader?: ChunkBlobReader): WorldChunk {
+export function decodePublicationChunk(bytes: Uint8Array, hash: string, reader?: ChunkBlobReader, storage: 'owned' | 'borrow' = 'owned'): WorldChunk {
+  // Publication caches outlive the immediate consumer, so always own those arrays.
+  if (storage === 'borrow' && !reader?.decoded) return decodeChannels(bytes, hash, true);
   const hit = reader?.decoded?.get(bytes);
   if (hit?.contentHash === hash) return hit;
   const chunk = decodeWorldChunk(bytes, hash);
@@ -637,6 +643,10 @@ export function decodePublicationChunk(bytes: Uint8Array, hash: string, reader?:
 }
 
 export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): WorldChunk {
+  return decodeChannels(bytes, expectedHash, false);
+}
+
+function decodeChannels(bytes: Uint8Array, expectedHash: string | undefined, borrow: boolean): WorldChunk {
   if (bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || MAGIC.some((value, index) => bytes[index] !== value)) throw new TypeError('Invalid world chunk envelope');
   // One SHA-256 pass: the header digest and the content address are the same hash.
   const digest = sha256(bytes.subarray(40));
@@ -659,10 +669,13 @@ export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): Worl
     const length = entry['length'];
     const size = entry['type'] === 'i16' ? 2 : 1;
     if (offset + length * size > bytes.length) throw new TypeError('Truncated chunk channel');
-    // Copy into owned storage even when the input is a Node Buffer or the
-    // channel starts at an odd offset. The wire representation is little-endian.
+    // The wire representation is little-endian. Odd signed channels need a
+    // copy even for synchronous consumers because Int16Array requires alignment.
     let array: ChunkArray;
-    if (size === 1 || littleEndian) {
+    const start = bytes.byteOffset + offset;
+    if (borrow && size === 1) array = new Uint8Array(bytes.buffer, start, length);
+    else if (borrow && littleEndian && start % 2 === 0) array = new Int16Array(bytes.buffer, start, length);
+    else if (size === 1 || littleEndian) {
       const source = new Uint8Array(bytes.buffer, bytes.byteOffset + offset, length * size);
       const owned = new Uint8Array(source);
       array = size === 1 ? owned : new Int16Array(owned.buffer);
