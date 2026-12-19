@@ -1,3 +1,4 @@
+import { canBuyStaple, buyStaple } from './resident-provisions.js';
 import { residentCare } from './resident-care.js';
 import { sampleResidentShifts } from './resident-payroll.js';
 import type { AuthoredNpcTickPlan } from './behaviour/npc.js';
@@ -90,6 +91,7 @@ export function tickResidentEconomy(
   const table = ctx.db.inn_supply;
   const row = table.town.find(town);
   const initial: InnState = row ? JSON.parse(row.snapshot) : openInn(registry);
+  const initialRevision = initial.revision;
   let state = initial;
   const stop = nextStop(state);
   const carrier = registry.npcs.get(porter);
@@ -116,7 +118,11 @@ export function tickResidentEconomy(
     },
     canBuy: (id, activity) => {
       const household = member(id)?.household;
-      return !!household && canBuyProvision(state, registry, household, activity);
+      return (
+        !!household &&
+        (canBuyStaple(state.economy, household, activity) ||
+          canBuyProvision(state, registry, household, activity))
+      );
     },
     consume: ({ npcId, tick: at, activity, destination }) => {
       const assignment = member(npcId);
@@ -125,8 +131,7 @@ export function tickResidentEconomy(
       const account = state.economy?.households.find((h) => h.id === household);
       if (
         !household ||
-        !account ||
-        (account.lastConsumption ?? -1) >= at ||
+        (account?.lastConsumption ?? -1) >= at ||
         !npc?.health ||
         npc.moving ||
         !present(npc, destination)
@@ -142,6 +147,11 @@ export function tickResidentEconomy(
         !atResidentStorage(homes, npc, storage.id)
       )
         return { consumed: false, reason: 'Private storage unavailable' };
+      if ((account?.bronze ?? 0) <= 8) {
+        const paid = buyStaple(state, household, activity, tick);
+        if (paid) return paid;
+      }
+      if (!account) return { consumed: false, reason: 'No purchase confirmed' };
       const cmd = { town, tick, household, revision: state.revision };
       for (const item of ['cooked_fish', 'pantry_lunch'] as const) {
         try {
@@ -172,7 +182,9 @@ export function tickResidentEconomy(
           if (activity === 'drink') break;
         }
       }
-      return { consumed: false, reason: 'No affordable supplies' };
+      return (
+        buyStaple(state, household, activity, tick) ?? { consumed: false, reason: 'No affordable supplies' }
+      );
     },
   };
   const owned = tickTownResidents(
@@ -207,6 +219,10 @@ export function tickResidentEconomy(
       const household = member(worker)?.household;
       const npc = ctx.db.world_npc.id.find(worker);
       if (!household || !npc || npc.rider !== undefined || (!islandAvailable && npc.spaceId === 0)) continue;
+      if (state.economy?.provisions?.sold) {
+        payroll.workers.set(p.role, worker);
+        attendance.payroll = payroll;
+      }
       const at = innAttendance(registry, npc);
       if (p.role === 'cook' && at('kitchen')) attendance.kitchen = household;
       if (p.role === 'resident_farmer' && at('farm'))
@@ -223,7 +239,7 @@ export function tickResidentEconomy(
       ...attendance,
     });
   }
-  if (state !== initial) {
+  if (state !== initial || state.revision !== initialRevision) {
     const next = { town, snapshot: JSON.stringify(state) };
     if (row) table.town.update(next);
     else table.insert(next);

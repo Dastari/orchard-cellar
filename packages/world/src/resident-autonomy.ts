@@ -264,7 +264,8 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
   return {
     meal: table,
     drink: table,
-    wash,
+    // Use the private bedside basin when a room has no separate washstand.
+    wash: wash.length ? wash : [bed],
     toilet: wash.length ? wash : [bed],
     rest: seat,
     read: near(/_(bookshelf|writing_table)$/),
@@ -285,7 +286,9 @@ export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint, a?: A
   // a purchase which cannot be made. Re-evaluate on each planning pass.
   return p.urgent.some((n) => {
     if (n === 'health') return careAvailable(p, hooks, id, a);
-    if (n === 'purpose') return false;
+    // A missing companion or book must not close a station indefinitely.
+    // An available urgent visit or reading break still wins in chooseTrip.
+    if (n === 'purpose' || n === 'belonging' || n === 'enjoyment') return false;
     if (n !== 'satiety' && n !== 'hydration') return true;
     return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink') ?? true);
   });
@@ -340,12 +343,31 @@ export function chooseTrip(
     : ['meal', 'drink', 'toilet', 'wash', 'visit', 'rest', 'read', 'shelter', 'retreat', 'care'];
   if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks, npc.id, a)) choices.unshift('service');
   const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
+  // A remote post can be several game hours from a dining place. Allow
+  // the walk back before the urgent threshold, with the same purchase gate.
+  const commute = (id: Activity) =>
+    mode === 'duty' &&
+    !!hooks.canBuy &&
+    sites.sleep[0]?.spaceId !== post.spaceId &&
+    (id === 'meal' || id === 'drink') &&
+    p.levels[routines[id][0]] < 320;
   const urgent = choices.filter((id) => needed(id) && available(id));
+  // Attend to physical needs before optional visits and reading, including
+  // when an unmet social need has no reachable destination for several days.
+  const essentials = choices.filter(
+    (id) =>
+      (commute(id) ||
+        (needed(id) && !['visit', 'read'].includes(id)) ||
+        (mode !== 'duty' &&
+          ['meal', 'drink', 'wash', 'toilet'].includes(id) &&
+          p.levels[routines[id][0]] < 550)) &&
+      available(id),
+  );
   const offers: Opportunity[] = [];
-  for (const id of urgent.length ? urgent : choices) {
+  for (const id of essentials.length ? essentials : urgent.length ? urgent : choices) {
     if (!available(id)) continue;
     const level = p.levels[routines[id][0]];
-    if (!mustSleep && !needed(id) && id !== 'service') {
+    if (!mustSleep && !needed(id) && !commute(id) && id !== 'service') {
       if (mode === 'duty' && !(exposed && post.spaceId === 0 && id === 'shelter' && level < 500)) continue;
       if (level >= (id === 'rest' && mode === 'pause' ? 1001 : id === 'visit' ? 900 : 700)) continue;
     }
@@ -374,7 +396,12 @@ export function chooseTrip(
     });
   }
   offers.sort((x, y) => p.levels[routines[x.activity][0]] - p.levels[routines[y.activity][0]]);
-  const { winner, reason } = select(p, a, offers.slice(0, 8), urgent.length > 0);
+  const { winner, reason } = select(
+    p,
+    a,
+    offers.slice(0, 8),
+    offers.some((o) => needed(o.activity)),
+  );
   if (!winner) {
     if (p.urgent.length)
       a.thought =
