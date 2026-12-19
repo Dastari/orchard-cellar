@@ -1,3 +1,4 @@
+import { sellFruit, teaCapacity, teaNotice, workTea, type TeaSupply } from './tea-supply.js';
 import {
   activateEconomy,
   consumeMeal,
@@ -52,6 +53,7 @@ export function innAttendance(registry: ContentRegistry, position: Position): At
 export interface InnState {
   economy?: Economy;
   tea?: number;
+  teaSupply?: TeaSupply;
   revision: number;
   fish: DeliveryLedger;
   farm: ProductionState;
@@ -340,8 +342,12 @@ export function runInn(
         )?.wage ?? 0;
       break;
     }
+    case 'sell/apple':
+    case 'sell/pear':
+      pay = sellFruit(s, action === 'sell/apple' ? 'apple' : 'pear', ctx);
+      break;
     case 'stock/tea': {
-      requireCondition(at('kitchen') && (s.tea ?? 0) < 12, 'Tea shelf full or out of reach');
+      requireCondition(at('kitchen') && (s.tea ?? 0) < teaCapacity, 'Tea shelf full or out of reach');
       debit('orchard_tea', 1);
       s.tea = (s.tea ?? 0) + 1;
       break;
@@ -426,7 +432,7 @@ export function innBoard(s: InnState, actor: string) {
   const last = s.last;
   return [
     'Nell’s supper · 30 bronze · ' + line(s.fish),
-    'Orchard tea ' + (s.tea ?? 0) + '/12',
+    teaNotice(s),
     'Landing ' +
       s.fish.bins[0]!.units +
       '/6 raw fish · kitchen ' +
@@ -531,7 +537,10 @@ export function advanceEconomy(
   s.economy!.lastTick = tick;
   wholesale(s, tick);
   if (cmd.farm) workFarm(s, registry, tick, cmd.farm);
-  if (cmd.kitchen) kitchenShift(s, cmd.kitchen);
+  if (cmd.kitchen) {
+    kitchenShift(s, cmd.kitchen);
+    workTea(s, registry, tick);
+  }
   if (cmd.carrier) haul(s, tick, cmd.carrier);
   review(s, registry, tick);
   // Clock-only polls should not invalidate a player's displayed revision.
