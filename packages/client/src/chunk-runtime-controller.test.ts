@@ -72,6 +72,24 @@ describe('mode selection',()=>{
 });
 
 describe('on mode',()=>{
+ it('skips head scans while serving the same revision but validates replacements',async()=>{
+  const h=harness({authority:'on'}),first=revision(0),next=revision(1);
+  const scan=vi.spyOn(h.connection.db.worldChunkHead,'iter');
+  try{
+   h.publish(1,first);h.controller.update(h.connection,0n,view,source);
+   await vi.waitFor(()=>expect(h.controller.status.state).toBe('on'));
+   expect(scan).toHaveBeenCalled();scan.mockClear();
+   h.fire();
+   await new Promise(resolve=>setTimeout(resolve,0));
+   expect(scan).not.toHaveBeenCalled();
+   h.publish(2,next,{withHeads:false});
+   await vi.waitFor(()=>expect(h.controller.status.state).toBe('awaiting_heads'));
+   expect(scan).toHaveBeenCalled();
+   expect(h.controller.status.servingRevision).toBe('0:1');
+   h.publishHeads(2,next);
+   await vi.waitFor(()=>expect(h.controller.status.servingRevision).toBe('0:2'));
+  }finally{h.controller.dispose();}
+ });
  it('keeps the old store serving until the next revision is fully pinned, then swaps atomically',async()=>{
   const prune=vi.fn(async()=>{});
   const h=harness({authority:'on',cache:{get:async()=>undefined,put:async()=>{},delete:async()=>{},prune}}),rev1=revision(0),rev2=revision(1);
