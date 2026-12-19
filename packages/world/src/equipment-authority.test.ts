@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import { visibleGear } from './resident-projection.js';
 import {CURRENT_PROTOCOL,PLAYER_CELL_HELPER_NAMES,currentContainerLayout,legacySlotCellTable,playerCellDependencies} from './player-cells.fixture.js';
 import {toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,settleMovementRun,queueMovementAcknowledgement} from './world-rules.js';
 
@@ -59,6 +60,7 @@ function fixture() {
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
   const ctx={sender,connectionId:{toHexString:()=> 'connection'},senderAuth:{jwt:{}},timestamp:{microsSinceUnixEpoch:0n},db:{
     membership:table({}),player_seat:table(),player_defense_input:{connectionId:defenseInputIndex,insert:defenseInputIndex.update},player_combat_state:table(),player_jump_state:table(),inventory_protocol:protocol,player_survival:survival,player_position:position,
+    player_appearance:table({identity:sender,visibleGear:''}),
     player_stats:stats,player_input:input,bow_charge:bow,world_clock:table(clock),world_seed:table({seed:123}),
     player_container_cell:legacySlotCellTable(inventory,sender),inventory_migration:currentContainerLayout(sender),
     world_projectile:{insert:(row:Record<string,unknown>)=>{const next={...row,id:1n};state.projectiles.push(next);return next;}},
@@ -80,7 +82,7 @@ function fixture() {
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','carriedInventoryFor',
     'carriedAmmunitionRows','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
-    ...sim,...playerCellDependencies,settleMovementRun,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
+    ...sim,...playerCellDependencies,visibleGear,settleMovementRun,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>({}),
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0)}),
@@ -98,6 +100,15 @@ function fixture() {
 }
 
 describe('equipment authority transitions',()=>{
+  it('projects the equipped helmet and clears it on removal without exposing weapons',()=>{
+    const f=fixture();
+    f.inventory.set(31,{...f.inventory.get(33)!,id:'gear-player:31',slot:31,itemKind:'hearth_common_head'});
+    f.api.updateEquippedForIdentity(f.ctx,f.ctx.sender);
+    expect(f.ctx.db.player_appearance.identity.find()?.visibleGear).toBe('hearth_common_head');
+    f.inventory.delete(31);
+    f.api.updateEquippedForIdentity(f.ctx,f.ctx.sender);
+    expect(f.ctx.db.player_appearance.identity.find()?.visibleGear).toBe('');
+  });
   it('clamps off-hand reserves when drawing and does not refill them on cancellation',()=>{
     const f=fixture();
     const maximum=sim.resolveStats(sim.BASE_ATTRIBUTES,f.modifiers()).maxVigourCenti;
