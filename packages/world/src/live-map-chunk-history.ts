@@ -31,8 +31,13 @@ export function verifiedChunkHistoryDocument(revision: ChunkHistoryRevision, man
   if (document.id !== revision.mapId || document.revision !== revision.revision || head.contentHash !== revision.contentHash) {
     throw new Error('chunk_history_document_mismatch');
   }
-  if (legacyDocument !== undefined && JSON.stringify(document) !== JSON.stringify(JSON.parse(legacyDocument))) {
-    throw new Error('chunk_history_legacy_document_mismatch');
+  if (legacyDocument !== undefined) {
+    // New publications already carry compact JSON. Only parse another full island
+    // when the stored representation differs (for example, a pretty legacy copy).
+    const compact = JSON.stringify(document);
+    if (compact !== legacyDocument && compact !== JSON.stringify(JSON.parse(legacyDocument))) {
+      throw new Error('chunk_history_legacy_document_mismatch');
+    }
   }
   return document;
 }

@@ -7,6 +7,16 @@ import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, repinChunk
 import { planChunkStage, CHUNK_STAGE_TTL_MICROS } from './content/chunk-shadow-runtime.js';
 
 describe('S7c chunk manifest history', () => {
+  it('avoids reparsing an exact transport copy and still rejects damaged legacy JSON', () => {
+    const { head, manifestJson, readBlob, document } = chunkHistoryFixture();
+    const parse = vi.spyOn(JSON, 'parse');
+    try {
+      expect(verifiedChunkHistoryDocument(head, manifestJson, readBlob, head.documentJson)).toEqual(document);
+      expect(parse.mock.calls.some(([json]) => json === head.documentJson)).toBe(false);
+    } finally { parse.mockRestore(); }
+    expect(() => verifiedChunkHistoryDocument(head, manifestJson, readBlob, head.documentJson.slice(0, -1))).toThrow(SyntaxError);
+  });
+
   it('verifies compact and pretty legacy documents exactly before their copies can retire', () => {
     const { head, manifestJson, readBlob, document } = chunkHistoryFixture();
     expect(verifiedChunkHistoryDocument(head, manifestJson, readBlob, head.documentJson)).toEqual(document);
