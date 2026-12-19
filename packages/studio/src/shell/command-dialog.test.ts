@@ -1,0 +1,30 @@
+import { expect, it, vi } from 'vitest';
+import { ui, UiRoot } from '@orchard/ui/studio';
+import { StudioCommandPalette } from './kernels.js';
+import { studioCommandDialog } from './command-dialog.js';
+
+it('keeps every command searchable and returns focus after choosing a result', () => {
+  const palette = new StudioCommandPalette();
+  const commands = Array.from({ length: 18 }, (_, i) => ({ id: 'tool.open:' + i, label: 'Tool ' + i }));
+  palette.setCommands([...commands, commands[0]!]);
+  const root = new UiRoot({ scale: 2 });
+  root.resize(720, 540);
+  const trigger = ui.button({ label: 'Commands' });
+  const run = vi.fn();
+  const { dialog, query } = studioCommandDialog(palette, run);
+  root.mount(trigger); root.mount(dialog); root.arrange();
+  root.focus.set(trigger); dialog.open(trigger); root.arrange(); query.requestFocus();
+  const buttons = () => root.entries().filter(({ element }) => element.id?.startsWith('studio-command-tool'));
+  expect(buttons()).toHaveLength(18);
+  expect(root.entries().some(({ element }) => element.kind === 'scroll-area' && element.scroll.maxY > 0)).toBe(true);
+  root.key({ key: 'z' }); root.arrange(); root.key({ key: 'Enter' });
+  expect(run).not.toHaveBeenCalled();
+  expect(buttons()).toHaveLength(0);
+  root.key({ key: 'Backspace' }); root.key({ key: '1' }); root.key({ key: '7' }); root.arrange();
+  expect(buttons()).toHaveLength(1);
+  expect(buttons()[0]!.element.clip).toEqual(buttons()[0]!.element.rect);
+  root.key({ key: 'Enter' }); root.arrange();
+  expect(run).toHaveBeenCalledWith('tool.open:17');
+  expect(root.focus.current).toBe(trigger);
+  root.dispose();
+});
