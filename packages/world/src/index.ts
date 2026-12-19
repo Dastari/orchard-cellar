@@ -27,7 +27,7 @@ import {
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
-import { worldChunkHash } from '@orchard/sim/world-chunk';
+import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
@@ -35,7 +35,7 @@ import { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, effectsResult,
 import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
-import { ChunkAuthorityDispatcher, type ChunkAuthoritySource } from './content/chunk-authority-dispatch.js';
+import { ChunkAuthorityDispatcher, TickMapHead, type ChunkAuthoritySource } from './content/chunk-authority-dispatch.js';
 import { chunkAuthorityAuditClock, chunkAuthoritySnapshotContext, runChunkAuthorityAudit, snapshotChunkAuthorityTables } from './content/chunk-authority-audit.js';
 import { LIVE_ISLAND_OUTSIDE_MAP_BIOME, type LiveIslandCollisionRuntime, type LiveIslandStaticView } from './content/chunk-authority-runtime.js';
 import { composeLiveIslandCollision, runtimeSuppressesGeneratedResource } from './content/live-island-composition.js';
@@ -4163,6 +4163,7 @@ function collisionForSpace(
   residenceExpansionRank?: number,
   excludeArchitecture = false,
 ) {
+  const registry = contentRegistry(ctx);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
   const liveMapRuntime = prefetchedLiveMapRuntime === undefined
     ? spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : null
@@ -4175,12 +4176,12 @@ function collisionForSpace(
     ?? [...ctx.db.world_combat_target.by_chunk.filter(spaceId)];
   const placeableRows = [...ctx.db.world_placeable.by_chunk.filter(spaceId)]
     .filter((row) => row.carriedBy === undefined
-      && (!genericChest(ctx, row) || unifiedChestReads
+      && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
   const placeables = placeableRows
-    .filter((row) => hearthFurnitureShapeForPlaceable(contentRegistry(ctx), row) === null)
+    .filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null)
     .flatMap((row) => {
-      const collision = authoredPlaceableDefinition(ctx, row)?.components.collision;
+      const collision = placeableObjectDefinition(registry, row)?.components.collision;
       const footprint = collision?.footprint ?? [[15]];
       const height = footprint.length;
       const width = footprint[0]?.length ?? 1;
@@ -4188,14 +4189,14 @@ function collisionForSpace(
       return tiles.flatMap((tile, index) => (footprint[Math.floor(index / width)]?.[index % width] ?? 0) === 0
         ? [] : [{
           ...tile,
-          blocksMovement: runtimePlaceableBlocksMovement(contentRegistry(ctx), row),
+          blocksMovement: runtimePlaceableBlocksMovement(registry, row),
         }]);
     });
   const persistedInstance = instanceForSpace(ctx, spaceId);
   const instance = excludeArchitecture && persistedInstance != null
     ? {...persistedInstance, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON} : persistedInstance;
   const collision = liveMapCollisionForSpace(ctx, spaceId, 'ground', createAuthoritySpaceCollisionMap(
-    contentRegistry(ctx),
+    registry,
     spaceId,
     resources.filter((resource) => (
       !liveMapRuntimeGeneratedResourceSuppressed(liveMapRuntime, resource.id)
@@ -4208,7 +4209,7 @@ function collisionForSpace(
     residenceExpansionRank === undefined || instance == null ? instance : {...instance, residenceExpansionRank},
     [...ctx.db.cellar_excavation.by_space.filter(spaceId)],
     homesteadIslandSource(ctx, spaceId),
-  ), liveMapRuntime);
+  ), liveMapRuntime, prefetchedRows?.chunkScope);
   // Topside collision includes every homestead tent. Instanced homestead
   // exteriors have a unique space id, so their equivalent lookup is indexed.
   const indexedHome = spaceId === TOPSIDE_SPACE_ID
@@ -4219,7 +4220,7 @@ function collisionForSpace(
     : indexedHome === null ? [] : [indexedHome];
   const obstacles = [...(collision.obstacles ?? [])];
   for (const row of excludeFurniture ? [] : placeableRows) {
-    const shape = hearthFurnitureShapeForPlaceable(contentRegistry(ctx), row);
+    const shape = hearthFurnitureShapeForPlaceable(registry, row);
     if (shape === null) continue;
     const obstacle = hearthFurnitureObstacle({ id: row.id.toString(), shape, tileX: row.tileX, tileY: row.tileY });
     if (obstacle !== null) obstacles.push(obstacle);
@@ -4235,7 +4236,7 @@ function collisionForSpace(
     });
   }
   for (const surface of ctx.db.world_surface.by_chunk.filter(spaceId)) {
-    const obstacle = runtimeSpaceSurfaceObstacle(contentRegistry(ctx), surface);
+    const obstacle = runtimeSpaceSurfaceObstacle(registry, surface);
     if (obstacle !== null) obstacles.push(obstacle);
   }
   const spaceDefinition = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
@@ -4272,7 +4273,7 @@ function collisionForSpace(
     }
   }
   const scoped = collisionWithinChunkScope({ ...collision, obstacles }, prefetchedRows?.chunkScope);
-  return runtimeActorCollision(contentRegistry(ctx), scoped, { kind: 'placement', medium: 'ground' }, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  return runtimeActorCollision(registry, scoped, { kind: 'placement', medium: 'ground' }, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 }
 
 function waterCollisionForSpace(
@@ -4285,7 +4286,7 @@ function waterCollisionForSpace(
   const scoped = collisionWithinChunkScope(
     liveMapCollisionForSpace(ctx, spaceId, 'water', createAuthoritySpaceCollisionMap(
       contentRegistry(ctx), spaceId, [], [], 'water', [], instanceForSpace(ctx, spaceId), [], homesteadIslandSource(ctx, spaceId),
-    ), prefetchedLiveMapRuntime),
+    ), prefetchedLiveMapRuntime, chunkScope),
     chunkScope,
   );
   const registry = contentRegistry(ctx);
@@ -13345,6 +13346,7 @@ const LIVE_MAP_ALLOWED_BEHAVIORS = new Set([
 
 
 const chunkAuthorityDispatcher = new ChunkAuthorityDispatcher();
+const tickMapHead = new TickMapHead();
 
 /**
  * The live-island runtime: the pinned chunk publication (static world S3-final: the only source; the
@@ -13357,12 +13359,16 @@ const chunkAuthorityDispatcher = new ChunkAuthorityDispatcher();
  * the world seed is not installed or upgraded, and combat regions are empty. Clients follow the same
  * row and publication and show "world updating" meanwhile. Absent flags mean `on`.
  */
-function liveIslandCollisionRuntime(ctx: WorldReducerContext): LiveIslandCollisionRuntime | null {
+function liveIslandCollisionRuntime(ctx: WorldReducerContext, tickHead?: TickMapHead): LiveIslandCollisionRuntime | null {
   if (chunkAuthorityMode(ctx) === 'off') {
     chunkAuthorityDispatcher.release();
     return null;
   }
-  return chunkAuthorityDispatcher.select(chunkAuthoritySource(ctx));
+  const source = chunkAuthoritySource(ctx);
+  return chunkAuthorityDispatcher.select(tickHead === undefined ? source : {
+    ...source,
+    liveMap: () => tickHead.read(ctx.db.live_map_revision.count(), ctx.db.live_map_document.count(), source.liveMap),
+  });
 }
 
 /** Static-world S3a: the live-island combat policy (hostile/sanctuary regions) from the
@@ -13400,12 +13406,13 @@ function liveMapCollisionForSpace(
   medium: 'ground' | 'water',
   base: CollisionMap,
   prefetchedRuntime?: LiveIslandCollisionRuntime | null,
+  chunkScope?: ReadonlySet<string>,
 ): CollisionMap {
   if (spaceId !== TOPSIDE_SPACE_ID) return base;
   const runtime = prefetchedRuntime === undefined
     ? liveIslandCollisionRuntime(ctx)
     : prefetchedRuntime;
-  return runtime === null ? base : composeLiveIslandCollision(base, runtime, medium);
+  return runtime === null ? base : composeLiveIslandCollision(base, runtime, medium, chunkScope);
 }
 
 function liveMapRuntimeGeneratedResourceSuppressed(
@@ -13501,6 +13508,7 @@ function commitLiveMapSnapshot(
   afterHead?: () => void,
   /** Historical topside restore keeps authored identity; ordinary publication compares runtime identity. */
   authoredRestoreRetry = false,
+  publicationBlobs?: ChunkBlobReader,
 ): void {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$/u.test(clientMutationId)) {
     throw new SenderError('invalid_live_map_mutation_id');
@@ -13515,8 +13523,8 @@ function commitLiveMapSnapshot(
     ).combatRegions;
     if (previousPolicy !== undefined) document = { ...document, combatRegions: previousPolicy };
   }
-  const semanticHash = mapDocumentV3Hash(normalizeMapDocumentV3({ ...document, revision: 0 }));
   if (existing !== null && existing.clientMutationId === clientMutationId) {
+    const semanticHash = mapDocumentV3Hash(normalizeMapDocumentV3({ ...document, revision: 0 }));
     const identical = authoredRestoreRetry
       ? chunkHistoryRestoreRetryMatches(existing.documentJson, document)
       : mapDocumentV3Hash(normalizeMapDocumentV3({
@@ -13531,10 +13539,11 @@ function commitLiveMapSnapshot(
   let resourceMoves: ReturnType<typeof planLiveMapResourceMoves>;
   let resourceStates:ReturnType<typeof planLiveMapEntityStates>;
   try {
-    resourceStates=planLiveMapEntityStates(existing===null?null:parseMapDocumentV3(existing.documentJson,authoredLandmarks),document,
+    const previousDocument = existing === null ? null : parseMapDocumentV3(existing.documentJson, authoredLandmarks);
+    resourceStates=planLiveMapEntityStates(previousDocument,document,
       id=>ctx.db.world_resource.id.find(id),row=>{const resource=ctx.db.world_resource.id.find(row.id);return resource?runtimeResourceDefinition(contentRegistry(ctx),resource):null;});
     resourceMoves = planLiveMapResourceMoves(
-      existing === null ? null : parseMapDocumentV3(existing.documentJson, authoredLandmarks),
+      previousDocument,
       document,
       id => ctx.db.world_resource.id.find(id),
       row => {
@@ -13618,7 +13627,7 @@ function commitLiveMapSnapshot(
     actor: ctx.sender,
     occurredAt: ctx.timestamp,
   });
-  if (canonical.id === LIVE_ISLAND_MAP_ID) archiveLiveMapChunkRevision(ctx, history);
+  if (canonical.id === LIVE_ISLAND_MAP_ID) archiveLiveMapChunkRevision(ctx, history, publicationBlobs);
   insertLegacyAdminAudit(ctx, {
     id: 0n,
     actor: ctx.sender,
@@ -17093,16 +17102,16 @@ type LiveMapHistoryRow = NonNullable<ReturnType<WorldReducerContext['db']['live_
 function historyBlobReader(ctx: Pick<WorldReducerContext, 'db'>): (hash: string) => Uint8Array | undefined {
   return hash => {
     const row = ctx.db.world_chunk_blob.contentHash.find(hash);
-    return row === null ? undefined : Uint8Array.from(row.bytes);
+    return row === null ? undefined : row.bytes instanceof Uint8Array ? row.bytes : Uint8Array.from(row.bytes);
   };
 }
 
 /** New atomic publications archive the serving manifest under the unchanged history id. */
-function archiveLiveMapChunkRevision(ctx: WorldReducerContext, revision: LiveMapHistoryRow): void {
+function archiveLiveMapChunkRevision(ctx: WorldReducerContext, revision: LiveMapHistoryRow, blobs = historyBlobReader(ctx)): void {
   const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
   if (shadow === null) throw new SenderError('chunk_history_publication_missing');
   const base = ctx.db.live_map_document.mapId.find(revision.mapId);
-  try { verifiedChunkHistoryDocument(revision, shadow.manifestJson, historyBlobReader(ctx), base?.documentJson); }
+  try { verifiedChunkHistoryDocument(revision, shadow.manifestJson, blobs, base?.documentJson); }
   catch (error) { throw new SenderError(error instanceof Error ? error.message : 'chunk_history_invalid'); }
   ctx.db.live_map_chunk_revision.insert({ id: revision.id, manifestJson: shadow.manifestJson, registryContentHash: shadow.contentHash });
 }
@@ -18494,17 +18503,18 @@ export const publishLiveMapWithChunks = spacetimedb.reducer(
   (ctx, input) => {
     requireLiveMapPublisher(ctx);
     if (input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
-    const chunks = { manifestJson: input.manifestJson, mapId: input.mapId, contentHash: input.contentHash, expectedRevision: input.expectedChunkRevision };
+    const blobs = publicationBlobReader(historyBlobReader(ctx));
+    const chunks = { blobs, manifestJson: input.manifestJson, mapId: input.mapId, contentHash: input.contentHash, expectedRevision: input.expectedChunkRevision };
     let committed = false;
     const commitChunks = (): void => {
       requireSameChunkAssetRevision(ctx, input.manifestJson);
       commitWorldChunkShadow(ctx, chunks);
-      requireServableChunkPublication(ctx);
+      requireServableChunkPublication(ctx, blobs);
       committed = true;
     };
     try {
       const document = preparedLiveMapPublication(ctx, input.mapId, input.expectedRevision, input.documentJson, input.clientMutationId);
-      if (document !== null) commitLiveMapSnapshot(ctx, document, input.expectedRevision, input.clientMutationId, true, commitChunks);
+      if (document !== null) commitLiveMapSnapshot(ctx, document, input.expectedRevision, input.clientMutationId, true, commitChunks, false, blobs);
       if (committed) return;
       // The map half was an identical retry: done when the chunk half committed too, else publish it now.
       const shadow = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
@@ -25627,7 +25637,7 @@ export const stepWorld = spacetimedb.reducer(
     let obstacleCount = 0;
     // The dispatcher reads the published head and registry. Neither changes
     // inside this reducer. Reuse even a null selection until the next tick.
-    const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);
+    const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);
     seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);
     const installedWorld = ctx.db.world_seed.id.find(0);
     // S3-final: upgraded only once the island serves (see clientConnected).
@@ -27083,7 +27093,7 @@ export const publishWorldChunkShadow = spacetimedb.reducer({ manifestJson: t.str
 
 /** Validates a chunk publication against the live map head and content, then replaces the topside heads. */
 function commitWorldChunkShadow(ctx: WorldReducerContext,
-  input: { readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
+  input: { readonly blobs?: ChunkBlobReader; readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
   const map = ctx.db.live_map_document.mapId.find(input.mapId);
   if (map === null) throw new SenderError('chunk_shadow_map_missing');
   if (input.manifestJson.length > 1024 * 1024) throw new SenderError('chunk_manifest_too_large');
@@ -27092,9 +27102,7 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   const spaceId = BigInt(raw.spaceId);
   const previous = ctx.db.world_chunk_shadow.spaceId.find(spaceId);
   const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: map.revision, mapHash: map.contentHash,
-    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, hash => {
-      const row = ctx.db.world_chunk_blob.contentHash.find(hash); return row === null ? undefined : Uint8Array.from(row.bytes);
-    }));
+    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, input.blobs ?? historyBlobReader(ctx)));
   if (input.expectedRevision === 0xffffffff) throw new SenderError('chunk_shadow_revision_exhausted');
   const revision = input.expectedRevision + 1;
   for (const row of ctx.db.world_chunk_head.by_space.filter(spaceId)) ctx.db.world_chunk_head.id.delete(row.id);
@@ -27123,8 +27131,8 @@ function requireSameChunkAssetRevision(ctx: WorldReducerContext, manifestJson: s
 
 /** The chunk publication just committed must serve: assembled completely and pinned to the live head
  * and content (no lag). Refuses with the dispatcher's reason, which rolls the publication back. */
-function requireServableChunkPublication(ctx: WorldReducerContext): void {
-  const runtime = chunkAuthorityDispatcher.select(chunkAuthoritySource(ctx));
+function requireServableChunkPublication(ctx: WorldReducerContext, readBlob = historyBlobReader(ctx)): void {
+  const runtime = chunkAuthorityDispatcher.select({ ...chunkAuthoritySource(ctx), readBlob });
   const resolution = chunkAuthorityDispatcher.status().lastResolution;
   if (runtime === null || resolution?.ok !== true) {
     throw new SenderError(`chunk_publication_unservable:${resolution?.ok === false ? resolution.reason : 'unresolved'}`);
@@ -27155,7 +27163,7 @@ const shadowChunkCollision = new ShadowChunkCollisionCache();
 function chunkShadowCollisionAt(ctx: WorldReducerContext, spaceId: bigint, x: number, y: number) {
   const head = ctx.db.world_chunk_head.id.find(`${spaceId}:${Math.floor(x / 64)}:${Math.floor(y / 64)}`);
   return shadowChunkCollision.sample(head?.contentHash, x, y, hash => {
-    const row = ctx.db.world_chunk_blob.contentHash.find(hash); return row === null ? undefined : Uint8Array.from(row.bytes);
+    const row = ctx.db.world_chunk_blob.contentHash.find(hash); return row === null ? undefined : row.bytes instanceof Uint8Array ? row.bytes : Uint8Array.from(row.bytes);
   });
 }
 

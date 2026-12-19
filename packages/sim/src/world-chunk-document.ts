@@ -1,5 +1,5 @@
 import {
-  WORLD_CHUNK_DOCUMENT_SCHEMA, WORLD_CHUNK_SIZE, canonicalChunkJson, decodeWorldChunk, worldChunkHash,
+  WORLD_CHUNK_DOCUMENT_SCHEMA, WORLD_CHUNK_SIZE, canonicalChunkJson, decodePublicationChunk, worldChunkHash,
   type ChunkJson, type WorldChunkDocumentCells, type WorldChunkManifest, type WorldChunkRecord,
 } from './world-chunk.js';
 import type { MapDocumentV3 } from './map-document-v3.js';
@@ -285,7 +285,7 @@ export function rebuildWorldChunkDocument(manifest: WorldChunkManifest, readBlob
   for (const head of manifest.chunks) {
     const bytes = readBlob(head.contentHash);
     if (bytes === undefined) throw new Error('chunk_document_blob_missing');
-    const chunk = decodeWorldChunk(bytes, head.contentHash);
+    const chunk = decodePublicationChunk(bytes, head.contentHash, readBlob);
     if (chunk.cx !== head.cx || chunk.cy !== head.cy || chunk.spaceId !== manifest.spaceId) throw new Error('chunk_document_head_mismatch');
     if (chunk.documentSchema === undefined || chunk.documentCells === undefined) throw new Error('chunk_document_extension_missing');
     // Only version 1 is readable here; the codec lets later versions through for runtimes.

@@ -597,6 +597,36 @@ export function encodeWorldChunk(chunk: Omit<WorldChunk, 'contentHash'>): Uint8A
   bytes.set(sha256(bytes.subarray(40)), 8);
   return bytes;
 }
+export interface ChunkBlobReader {
+  (hash: string): Uint8Array | undefined;
+  readonly decoded?: WeakMap<Uint8Array, WorldChunk>;
+}
+
+/** One synchronous publication over immutable, content-addressed rows. Never
+ * retain the reader across transactions. Larger publications stream the excess. */
+export function publicationBlobReader(read: ChunkBlobReader): ChunkBlobReader {
+  const rows = new Map<string, Uint8Array>();
+  let remaining = 40 * 1024 * 1024;
+  return Object.assign((hash: string) => {
+    const hit = rows.get(hash);
+    if (hit) return hit;
+    const bytes = read(hash);
+    if (bytes && bytes.byteLength <= remaining) {
+      rows.set(hash, bytes);
+      remaining -= bytes.byteLength;
+    }
+    return bytes;
+  }, { decoded: new WeakMap<Uint8Array, WorldChunk>() });
+}
+
+export function decodePublicationChunk(bytes: Uint8Array, hash: string, reader?: ChunkBlobReader): WorldChunk {
+  const hit = reader?.decoded?.get(bytes);
+  if (hit?.contentHash === hash) return hit;
+  const chunk = decodeWorldChunk(bytes, hash);
+  reader?.decoded?.set(bytes, chunk);
+  return chunk;
+}
+
 export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): WorldChunk {
   if (bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || MAGIC.some((value, index) => bytes[index] !== value)) throw new TypeError('Invalid world chunk envelope');
   // One SHA-256 pass: the header digest and the content address are the same hash.

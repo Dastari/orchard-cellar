@@ -1,3 +1,4 @@
+import { composeLiveIslandCollision } from './content/live-island-composition.js';
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
 import {
@@ -72,4 +73,27 @@ describe('scheduled collision spatial scope', () => {
     expect(collisionWithinChunkScope(collision, new Set(['-1:0'])).obstacles).toEqual([crossing]);
     expect(collisionWithinChunkScope(collision, new Set(['-2:-1'])).obstacles).toEqual([crossing]);
   });
+});
+
+it('scopes only static publication rows and preserves suppression, order, overhang and live changes', () => {
+  const size = SURVIVAL_CHUNK_TILES * TILE_SIZE_FIXED;
+  const box = (left: number) => ({ left, top: 0, right: left + 4, bottom: 4 });
+  const terrain = { width: 1, height: 1, blocked: new Uint8Array(1) };
+  const runtime = {
+    ground: { ...terrain, obstacles: [box(5)] },
+    water: { ...terrain, obstacles: [box(6)] },
+    baseObstacles: { ground: [box(-1), box(1), box(size)], water: [] },
+    suppressedDecorationObstacleKeys: { ground: new Set(['1:0:5:4']), water: new Set<string>() },
+  };
+  const scope = new Set(['0:0']);
+  const read = (x: number, island = runtime, medium: 'ground' | 'water' = 'ground') =>
+    collisionWithinChunkScope(composeLiveIslandCollision({ ...terrain, obstacles: [box(x)] }, island, medium, scope), scope).obstacles;
+  expect(read(2)).toEqual([box(-1), box(2), box(5)]);
+  expect(read(3)).toEqual([box(-1), box(3), box(5)]);
+  expect(read(1)).toEqual([box(-1), box(5)]);
+  expect(read(3, runtime, 'water')).toEqual([box(3), box(6)]);
+  expect(read(3, { ...runtime, ground: { ...terrain, obstacles: [] } })).toEqual([box(-1), box(3)]);
+  scope.clear();
+  scope.add('1:0');
+  expect(read(3)).toEqual([box(size)]);
 });

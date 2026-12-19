@@ -34,7 +34,7 @@ export function tickCollisionChunkScope(
   return chunks;
 }
 
-function collisionObstacleTouchesChunkScope(
+export function collisionObstacleTouchesChunkScope(
   obstacle: CollisionObstacle,
   chunkScope: ReadonlySet<string>,
 ): boolean {

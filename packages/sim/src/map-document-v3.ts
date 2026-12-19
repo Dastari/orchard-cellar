@@ -546,8 +546,12 @@ export function parseMapDocumentV3(
 }
 
 export function mapDocumentV3Hash(document: MapDocumentV3): string {
+  return hashMapText(serializeMapDocumentV3(document));
+}
+
+function hashMapText(text: string): string {
   let hash = 2_166_136_261;
-  for (const character of serializeMapDocumentV3(document)) {
+  for (const character of text) {
     hash ^= character.charCodeAt(0);
     hash = Math.imul(hash, 16_777_619) >>> 0;
   }
@@ -561,7 +565,10 @@ export function liveMapHeadSource(document: MapDocumentV3, revision: number): {
   readonly document: MapDocumentV3; readonly documentJson: string; readonly contentHash: string;
 } {
   const canonical = normalizeMapDocumentV3({ ...document, revision });
-  return { document: canonical, documentJson: serializeMapDocumentV3ForTransport(canonical), contentHash: mapDocumentV3Hash(canonical) };
+  // Both wire formats previously normalized canonical independently. Share
+  // that pass while preserving the exact compact and pretty-printed bytes.
+  const wire = normalizeMapDocumentV3(canonical);
+  return { document: canonical, documentJson: JSON.stringify(wire), contentHash: hashMapText(`${JSON.stringify(wire, null, 2)}\n`) };
 }
 
 export type MapDocumentV3EditCommand =

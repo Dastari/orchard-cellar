@@ -8,7 +8,7 @@ import { chunkAuthorityMode } from '../chunk-authority-setting.js';
 import { composeLiveIslandCollision, runtimeSuppressesGeneratedResource } from './live-island-composition.js';
 import { assembleChunkLiveIslandRuntime, CHUNK_RESOURCE_GENERATOR, compareLiveIslandRuntime, composeChunkIslandCollision, type ChunkLiveIslandRuntime } from './chunk-authority-runtime.js';
 import {
-  ChunkAuthorityDispatcher,
+  ChunkAuthorityDispatcher, TickMapHead,
   type ChunkAuthorityLogger, type ChunkAuthoritySource, type CompiledCollisionRuntime,
 } from './chunk-authority-dispatch.js';
 
@@ -618,8 +618,8 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(reconcile.indexOf('if (liveMapRuntime === null) return;')).toBeLessThan(reconcile.indexOf('ctx.db.world_resource.id.delete'));
       expect(functionText('seedTopsideResourcesOnce')).toContain('if (runtime === null || topsideResourcesSeededFor === runtime.key) return;');
       const tick = text.slice(text.indexOf('export const stepWorld ='));
-      expect(tick.match(/liveIslandCollisionRuntime\(ctx\)/gu)).toHaveLength(1);
-      expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);');
+      expect(tick.match(/liveIslandCollisionRuntime\(ctx\b/gu)).toHaveLength(1);
+      expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);');
       expect(tick).toContain('seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
       expect(tick).toContain('reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime);');
       expect(tick).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null;');
@@ -666,4 +666,22 @@ describe('world-chunk decoding under the SpacetimeDB 2.8.2 host TextDecoder', ()
     const decoded = fresh.decodeWorldChunk(store.get(manifest.chunks[0]!.contentHash)!);
     expect(decoded.records.map(({ kind }) => kind)).toEqual(['authority.ground.obstacle', 'authority.ground.obstacle']);
   });
+});
+
+it('invalidates tick metadata on committed publication, restore and disappearance', () => {
+  const cache = new TickMapHead();
+  const load = vi.fn(() => ({ revision: 1, contentHash: 'one', documentJson: 'large' }));
+  expect(cache.read(1n, 1n, load)).toEqual({ revision: 1, contentHash: 'one' });
+  cache.read(1n, 1n, load);
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(cache.read(2n, 1n, () => ({ revision: 2, contentHash: 'two' }))?.revision).toBe(2);
+  expect(cache.read(3n, 1n, () => ({ revision: 3, contentHash: 'one' }))?.revision).toBe(3);
+  expect(cache.read(3n, 0n, () => null)).toBeNull();
+  const text = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
+  const commit = text.slice(text.indexOf('function commitLiveMapSnapshot('), text.indexOf('\n}\n', text.indexOf('function commitLiveMapSnapshot(')));
+  const writes = /ctx\.db\.live_map_document\.(?:mapId\.)?(?:insert|delete|clear|update)\(/gu;
+  expect(text.match(writes)).toEqual(commit.match(writes));
+  expect(commit).toContain('ctx.db.live_map_revision.insert(');
+  expect(text).not.toMatch(/live_map_revision\.(?:id\.)?(?:delete|clear)\(/u);
+  expect(text.match(/liveIslandCollisionRuntime\(ctx, tickMapHead\)/gu)).toHaveLength(1);
 });
