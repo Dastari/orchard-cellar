@@ -10,10 +10,14 @@ const family = (value: unknown): boolean => typeof value === 'string' && /^[a-z0
  * repair, art/topology matching, or map-wide footprint check belongs here. */
 export function validateLiveMapShape(document: MapDocumentV3): void {
  if (!height(document.baseElevation)) throw new Error('map_height_invalid');
- for (const [key, cell] of Object.entries(document.cells)) {
-  const [x,y] = key.split(',').map(Number);
-  if (!/^\d+,\d+$/u.test(key) || !Number.isInteger(x) || !Number.isInteger(y)
-   || x! < 0 || y! < 0 || x! >= document.width || y! >= document.height
+ // Avoid allocating a key/value pair and two coordinate arrays per override.
+ for (const key of Object.keys(document.cells)) {
+  if (!/^\d+,\d+$/u.test(key)) throw new Error('map_cell_invalid');
+  const comma = key.indexOf(',');
+  const x = Number(key.slice(0, comma)), y = Number(key.slice(comma + 1));
+  const cell = document.cells[key]!;
+  if (!Number.isInteger(x) || !Number.isInteger(y)
+   || x < 0 || y < 0 || x >= document.width || y >= document.height
    || (cell.elevation !== undefined && !height(cell.elevation))
    || (cell.surface !== undefined && !MAP_SURFACE_KINDS.includes(cell.surface))
    || (cell.feature !== undefined && !MAP_FEATURE_KINDS.includes(cell.feature))

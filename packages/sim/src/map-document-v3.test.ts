@@ -504,6 +504,16 @@ describe('liveMapHeadSource (static world S7b)', () => {
     }
   });
 
+  it('keeps all nonempty cell keys available for the publication shape check', () => {
+    const cells = Object.fromEntries(['2,0', '10,0', '__proto__', 'constructor'].map(key => [key, { elevation: 1 }]));
+    const source = { ...fixture(), cells };
+    const normalized = normalizeMapDocumentV3(source);
+    const expected = Object.fromEntries(Object.entries(cells).sort(([a], [b]) => a.localeCompare(b)));
+    expect(Object.getPrototypeOf(normalized.cells)).toBe(Object.prototype);
+    expect(JSON.stringify(normalized.cells)).toBe(JSON.stringify(expected));
+    expect(JSON.parse(liveMapHeadSource(source, 1).documentJson).cells).toEqual(expected);
+  });
+
   it('keeps biome-only cells and canonical terrain order without mutating input', () => {
     const document = { ...fixture(), baseBiome: 'plains' as const, cells: {
       '2,2': { biome: 'water' as const }, '1,1': { biome: 'plains' as const, elevation: 3 },

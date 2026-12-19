@@ -384,19 +384,18 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
   const entityStates=parseMapEntityStates(document.entityStates??[]);
   const resourcePlacements=parseMapResourcePlacements(document.resourcePlacements??[],document.width,document.height);
   const base={...document};delete base.resourcePlacements;delete base.entityStates;
-  const entries: [string, MapDocumentV3CellOverride][] = [];
+  const cells: Record<string, MapDocumentV3CellOverride> = {};
   const generated = mapDocumentUsesSurvivalIslandBase(document);
   for (const key of Object.keys(document.cells).sort((a, b) => a.localeCompare(b))) {
     const source = document.cells[key]!;
     const cell: MapCellOverride & { biome?: MapBiomeId } = canonicalCell(source);
     if (source.biome !== undefined && (generated || source.biome !== document.baseBiome)) {
       cell.biome = source.biome;
-      entries.push([key, cell]);
-    } else if (Object.keys(cell).length > 0) {
-      entries.push([key, cell]);
-    }
+    } else if (Object.keys(cell).length === 0) continue;
+    // Keep Object.fromEntries semantics even for an invalid coordinate key.
+    if (key === '__proto__') Object.defineProperty(cells, key, { value: cell, enumerable: true, writable: true, configurable: true });
+    else cells[key] = cell;
   }
-  const cells = Object.fromEntries(entries);
   const suppliedLayers = new Map(document.layers.map((layer) => [layer.id, layer] as const));
   const layers = DEFAULT_MAP_CONTENT_LAYERS.map((fallback) => suppliedLayers.get(fallback.id) ?? fallback);
   return {

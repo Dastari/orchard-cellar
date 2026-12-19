@@ -25,3 +25,10 @@ it('accepts bounded cell part stacks and rejects malformed or conflicting parts'
   {terrainOverride:{contourLevel:1,frameIndex:3},parts:[{slot:'contour:1',exact:{frame:4}}]},
  ])expect(()=>validateLiveMapShape({...base,cells:{'3,3':cell}} as unknown as MapDocumentV3)).toThrow('map_parts_invalid');
 });
+it('keeps the coordinate grammar, bounds and legacy leading zeros', () => {
+ const shape = (key: string) => validateLiveMapShape({ ...base, cells: { [key]: { elevation: 1 } } });
+ for (const key of ['0,0', '11,11', '00001,0011']) expect(() => shape(key)).not.toThrow();
+ for (const key of ['1', ',2', '5,', '1,2,3', ' 0,2', '-0,2', '0,1.0', '1e0,2', '12,0', '0,12', '__proto__', '9'.repeat(320) + ',1']) {
+  expect(() => shape(key)).toThrow('map_cell_invalid');
+ }
+});
