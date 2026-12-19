@@ -362,7 +362,7 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
       severity: 'error' as const, message: issue.message })),
   ]);
   const inspector=studioSelectionEditor({id:id('tabs'),label:'Item editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[
-    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
+    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),onChange:review.onFieldsChanged,draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
     {id:'status',label:'Draft status',content:kit.scrollArea({width:'grow',height:'grow',gap:8},[
       controls.children[6]!,
       ...changeRows(id('changes'), snapshot.diffs, target => {

@@ -29,6 +29,11 @@ export class UiFocus {
     // The automatic first focus is not keyboard focus: like the browser's :focus-visible, no ring is drawn until the
     // player uses the keyboard (Tab, arrows), which moves focus as keyboard focus.
     if (modal && !this.current) this.set(this.candidates.find(node => !skipsAutoFocus(node)) ?? this.candidates[0] ?? null, 'pointer');
+    if (this.current?.props['revealRequested']) {
+      this.current.setProps({ revealRequested: false }, false);
+      this.reveal(this.current);
+      this.invalidate();
+    }
     const requested = this.candidates.find(node => node.props['focusRequested']);
     if (requested) { requested.setProps({ focusRequested: false }, false); this.set(requested); }
   }
@@ -37,10 +42,15 @@ export class UiFocus {
     const sourceChanged = this.source !== source;
     if (this.current === node && !sourceChanged) return false;
     const previous = this.current; this.current = node; this.source = source;
+    if (previous?.props['revealRequested']) previous.setProps({ revealRequested: false }, false);
     for (let old = previous; old; old = old.parent) if (!node?.isDescendantOf(old)) old.hooks.onFocus?.(false, old);
     for (let next = node; next; next = next.parent) if (sourceChanged || !previous?.isDescendantOf(next)) next.hooks.onFocus?.(true, next, source);
-    let rect = node?.rect;
-    if (node && rect) for (let parent = node.parent; parent; parent = parent.parent) {
+    if (node) this.reveal(node);
+    this.invalidate(); return true;
+  }
+  private reveal(node: UiElement): void {
+    let rect = node.rect;
+    for (let parent = node.parent; parent; parent = parent.parent) {
       const bounds = parent.contentRect;
       const dx = rect.x < bounds.x ? rect.x - bounds.x : Math.max(0, rect.x + rect.width - bounds.x - bounds.width);
       const dy = rect.y < bounds.y ? rect.y - bounds.y : Math.max(0, rect.y + rect.height - bounds.y - bounds.height);
@@ -50,7 +60,6 @@ export class UiFocus {
       // arrange updates its stored rect, or nested scroll areas overshoot it.
       rect = { ...rect, x: rect.x - (parent.scroll.x - previousX), y: rect.y - (parent.scroll.y - previousY) };
     }
-    this.invalidate(); return true;
   }
   tab(backward = false): boolean {
     if (!this.candidates.length) return false;

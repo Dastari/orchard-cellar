@@ -85,6 +85,8 @@ export class UiElement {
     if (affectsLayout) this.invalidate(); else this.invalidateRoot?.(false);
     return this;
   }
+  /** Scroll after the next layout only if this control still has focus. */
+  requestReveal(): this { this.setProps({ revealRequested: true }, false); return this; }
   requestFocus(): this { this.setProps({ focusRequested: true }, false); return this; }
   setDisabled(disabled: boolean): this { this.disabled = disabled; this.invalidateRoot?.(true); return this; }
   append(child: UiElement): this {

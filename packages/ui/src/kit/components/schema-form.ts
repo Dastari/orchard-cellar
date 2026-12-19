@@ -121,9 +121,13 @@ export function uiSchemaForm(options: UiSchemaFormOptions): UiElement {
       const editor = state.editor(path, schema.type === 'number');
       if (schema.type === 'string') state.strings.set(keyOf(path), path);
       const props = { id, label, editor, readOnly: options.readOnly, layout: { width: 'grow' as const }, onChange: (text: string) => {
-        if (options.readOnly || schema.type === 'number') return;
-        const parent = state.get(path.slice(0, -1)) as Record<string | number, unknown>;
-        if (!path.length) state.value = text; else parent[path.at(-1)!] = text;
+        if (options.readOnly) return;
+        // Numeric text remains in its editor until commit, including partial values like "-".
+        if (schema.type !== 'number') {
+          const parent = state.get(path.slice(0, -1)) as Record<string | number, unknown>;
+          if (!path.length) state.value = text; else parent[path.at(-1)!] = text;
+        }
+        options.onChange?.();
       } };
       return uiFlex({ width: 'grow', gap: 2 }, [uiText(label), schema.type === 'string' && (['body','summary','description','text'].includes(String(path.at(-1))) || String(value).length > 100) ? uiTextArea({ ...props, rows: 4 }) : uiInput(props)]);
     }
