@@ -51,6 +51,7 @@ export function characterRigAudit(): readonly string[] {
 
 interface CharacterCanvasState {
   readonly model: CharacterStudioModel;
+  comparison?: readonly string[];
   slot: StudioEquipmentSlot;
   assets: Map<string, LoadedAsset>;
   pending: Set<string>;
@@ -101,10 +102,29 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
     sprite(PLAYER_RIG_CORE_ASSETS.hands[2],animation)];
   const toolSprite=sprite(tool,studioToolAnimation(snapshot.action,snapshot.facing));
   if(snapshot.facing==='up')layers.unshift(toolSprite);else layers.push(toolSprite);
-  const inspector=ui.flex({width:'grow',gap:8},[
+  const inspector=ui.scrollArea({width:'grow',height:'grow',gap:6},[
+    ui.text('Equipment'),
     ...controls.children.slice(2),
     ui.separator(),
+    ui.text('Current outfit'),
     ...equipped.map(item=>ui.button({id:`character-loadout-${item.slot}`,label:item.name,tone:state.slot===item.slot?'success':'primary',layout:{width:'grow'},onPress:()=>{state.slot=item.slot;context.invalidate();}})),
+    ui.button({
+      id: 'character-remember', label: state.comparison ? 'Replace saved outfit' : 'Save outfit for comparison',
+      layout: { width: 'grow', shrink: 0 }, onPress: () => {
+        state.comparison = equipped.map(item => item.id);
+        context.invalidate();
+      },
+    }),
+    ui.button({
+      id: 'character-swap', label: 'Swap outfits', layout: { width: 'grow', shrink: 0 },
+      disabled: !state.comparison || equipped.every((item, index) => item.id === state.comparison?.[index]),
+      onPress: () => {
+        if (!state.comparison) return;
+        for (const id of state.comparison) state.model.equip(id);
+        state.comparison = equipped.map(item => item.id);
+        context.invalidate();
+      },
+    }),
   ]);
   controls.replaceChildren([
     ...controls.children.slice(0,2),
