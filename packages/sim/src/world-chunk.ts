@@ -278,6 +278,14 @@ function checkRecords(records: readonly unknown[], cx: number, cy: number): void
 }
 // Scan the channel directly to avoid a callback per cell on every decode.
 function exceedsLimit(array: ChunkArray, limit: number): boolean {
+  // Binary planes only allow the low bit of each byte. The repeated mask
+  // checks all four lanes independently on either endian. Encoders may pass
+  // unaligned views, so keep the scalar path for those and non-binary ranges.
+  if (limit === 1 && array instanceof Uint8Array && array.byteOffset % 4 === 0 && array.length % 4 === 0) {
+    const words = new Uint32Array(array.buffer, array.byteOffset, array.length / 4);
+    for (let i = 0; i < words.length; i++) if (words[i]! & 0xfefefefe) return true;
+    return false;
+  }
   for (let i = 0; i < array.length; i++) if (array[i]! > limit) return true;
   return false;
 }

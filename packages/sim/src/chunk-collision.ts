@@ -1,6 +1,5 @@
 import { authorityObstacleKey } from './chunk-runtime.js';
 import type { CombatRegion } from './combat-regions.js';
-import { cellFlags } from './cell-flags.js';
 import type { CollisionMap, CollisionObstacle } from './state.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import type { MediumCollisionChannels } from './traversal.js';
@@ -54,7 +53,7 @@ export interface ChunkAuthorityManifestMetadata {
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-function has(value: object, key: string): boolean { return Object.prototype.hasOwnProperty.call(value, key); }
+function has(value: object, key: string | number): boolean { return Object.prototype.hasOwnProperty.call(value, key); }
 
 // Keyed by manifest identity: relies on published manifests never being mutated
 // (a new publication is a new, validated manifest object).
@@ -210,9 +209,23 @@ export class AuthorityCollisionBuilder {
 
   /** One kind's record values in stream order, checked per `order`. */
   records<T>(kind: string): T[] {
-    const list = (this.#records.get(kind) ?? []).sort((a, b) => a.ordinal - b.ordinal);
-    if (this.#order === 'exact' ? list.some((item, index) => item.ordinal !== index)
-      : this.#order === 'window' && list.some((item, index) => index > 0 && item.ordinal === list[index - 1]!.ordinal)) this.#orderIssues.push(kind);
+    const list = this.#records.get(kind) ?? [];
+    if (this.#order === 'exact') {
+      // Whole publications require a permutation of 0..length-1. Place values
+      // directly, bounding the index before writing even for malformed ordinals.
+      const values = new Array<T>(list.length);
+      for (const { ordinal, value } of list) {
+        if (!Number.isSafeInteger(ordinal) || ordinal < 0 || ordinal >= list.length || has(values, ordinal)) {
+          this.#orderIssues.push(kind);
+          // Preserve sorted diagnostics for refused publications.
+          return list.sort((a, b) => a.ordinal - b.ordinal).map(item => item.value as unknown as T);
+        }
+        values[ordinal] = value as unknown as T;
+      }
+      return values;
+    }
+    list.sort((a, b) => a.ordinal - b.ordinal);
+    if (this.#order === 'window' && list.some((item, index) => index > 0 && item.ordinal === list[index - 1]!.ordinal)) this.#orderIssues.push(kind);
     return list.map(item => item.value as unknown as T);
   }
 
@@ -243,8 +256,9 @@ export class AuthorityCollisionBuilder {
       ground: new Set(suppressedRows.filter(row => row.medium === 'ground').map(authorityObstacleKey)),
       water: new Set(suppressedRows.filter(row => row.medium === 'water').map(authorityObstacleKey)),
     };
-    // Collision owns its planes (0/1 copies), so no consumer can reach the chunk arrays through it.
-    const flags = (name: string): Uint8Array => cellFlags(this.arrays[name]!);
+    // Verified authority flags and the missing-cell fills are already binary.
+    // Keep independent snapshots without normalizing every cell a second time.
+    const flags = (name: string): Uint8Array => (this.arrays[name] as Uint8Array).slice();
     const channels = chunkAuthorityTraversalChannels(this.#meta), groundMeta = this.#meta.collisions.ground;
     const traversalChannels: MediumCollisionChannels | undefined = channels.ground || channels.water
       ? { width, height, medium: this.arrays['medium']!, solidBlocked: this.arrays['solidBlocked']! } : undefined;
