@@ -36,6 +36,16 @@ describe('bounded shelf-packed receiver tint pages', () => {
     expect(cache.bytes).toBe(0);
   });
 
+  it('does not wrap a wide sprite onto a narrower shelf even with vertical space', () => {
+    canvasFactory();
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 256, 'compact');
+    const small = cache.source(source, color(1));
+    const wide = cache.source({ ...source, width: 192 }, color(2));
+    expect(wide.image).not.toBe(small.image);
+    expect((wide.image as HTMLCanvasElement).width).toBe(192);
+    expect(cache.bytes).toBe((128 + 192) * 128 * 4);
+  });
+
   it('makes room for a full-size sprite without exceeding the gameplay byte budget', () => {
     const { created, loseContext } = canvasFactory();
     const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 256, 'compact');

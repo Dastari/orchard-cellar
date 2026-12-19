@@ -117,6 +117,7 @@ export class ReceiverFrameCache {
     return this.fit(page, width, height)!;
   }
   private fit(page: TintPage, width: number, height: number): Slot | null {
+    if (width > page.canvas.width) return null;
     let x = page.x, y = page.y, rowHeight = page.rowHeight;
     if (x + width > page.canvas.width) { x = 0; y += rowHeight; rowHeight = 0; }
     if (y + height > page.canvas.height) return null;
