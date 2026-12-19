@@ -151,7 +151,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     });
   }
   detail('cold', active[0]);
-  detail('first enabled', loaded[0]);
+  detail('first start after client acknowledgement', loaded[0]);
   detail(
     'shift boundary',
     loaded.find((t) => t.calendar === 9000),
@@ -173,10 +173,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const [name, rows] of Object.entries(phasesToReport)) {
     if (['before', 'shift', 'after'].includes(name))
       assert.equal(rows.length, 120, name + ' window incomplete');
+    // A warning is emitted just before the delayed dispatch. Assign it to
+    // the interval after the previous tick started, even across a client ACK.
+    const next = ticks.find((t) => t.id > rows.at(-1)?.id);
     const delays = warnings.filter(
-      (w) =>
-        w.at >= (name === 'loading' ? time('loading') : rows[0]?.start) &&
-        w.at <= (name === 'loading' ? time('loaded') : rows.at(-1)?.end),
+      (w) => w.at >= rows[0]?.start && w.at < (next?.start ?? rows.at(-1)?.end),
     );
     if (['before', 'shift', 'after'].includes(name))
       assert(
