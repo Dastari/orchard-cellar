@@ -16,8 +16,21 @@ export function definitionReview(context: StudioCanvasToolContext, state: Draft,
     context.invalidate();
     return false;
   }
+  // Keep the mounted form and its text bridge intact while typing.
+  function revealEditingField(node: UiElement) {
+    const editor = node.props['editor'];
+    if (editor instanceof CanvasTextEditor && editor.snapshot().focused) node.requestReveal();
+    else for (const child of node.children) revealEditingField(child);
+  }
+  let action: UiElement | undefined;
+  function onFieldsChanged() {
+    if (!action) return;
+    const visible = pending();
+    if (action.visible === visible) return;
+    action.setStyle({ visible });
+    if (visible && action.parent) revealEditingField(action.parent);
+  }
   function inspector(editor: UiElement) {
-    if (!pending()) return editor;
     const discard = () => {
       // The schema form is keyed by editor. Drop both buffers together.
       state.definition = new CanvasTextEditor({ maxLength, multiline: true, value: source() });
@@ -34,13 +47,15 @@ export function definitionReview(context: StudioCanvasToolContext, state: Draft,
         discard();
       } }),
     ] });
-    const action = ui.button({
+    const button = ui.button({
       id, label: 'Discard', ariaLabel: 'Discard unapplied edits', tone: 'danger', layout,
-      onPress: () => { dialog.open(action); keep.requestFocus(); },
+      onPress: () => { dialog.open(button); keep.requestFocus(); },
     });
-    return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [action, editor, dialog]);
+    action = button;
+    onFieldsChanged();
+    return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [button, editor, dialog]);
   }
-  return { pending, canLeave, inspector };
+  return { pending, canLeave, inspector, onFieldsChanged };
 }
 
 /** Only records still in the draft can be opened for editing. */
