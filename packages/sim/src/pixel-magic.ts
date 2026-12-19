@@ -8,6 +8,8 @@ export const spells = {
   wisp: { name: 'Wisp Light', cost: 800, cooldown: 40, range: 0 },
 } as const;
 export type Spell = keyof typeof spells;
+// Wide rain uses the cast power field for its 25-bit mask. Old 3×3 rows only use bits 0–8 of cells.
+export const WIDE_RAIN = 1 << 15;
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const copy = ({ x, y }: Point) => ({ x, y });
 export type Plot = Point & { wet: boolean; eligible: boolean };

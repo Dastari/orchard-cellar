@@ -94,7 +94,7 @@ export function statisticSubjectIsValidForDefinition(
   }
   if (definition.subject === 'movement_mode') return ['foot', 'jump', 'horse', 'boat'].includes(subjectKind);
   if (definition.subject === 'transaction_kind') return subjectKind === 'buy' || subjectKind === 'sell';
-  if (definition.subject === 'skill_track') return ['combat', 'explorer', 'farming'].includes(subjectKind);
+  if (definition.subject === 'skill_track') return ['combat', 'explorer', 'farming', 'magic'].includes(subjectKind);
   return true;
 }
 

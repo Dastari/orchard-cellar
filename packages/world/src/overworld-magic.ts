@@ -1,5 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
+  AUTHORITY_TICKS_PER_DAY,
+  magicSkillEffects,
   combatSegmentObstructed,
   cropGrowthAt,
   CROP_WATERING_TICKS,
@@ -7,8 +9,24 @@ import {
   TILE_SIZE_FIXED as T,
   TOPSIDE_SPACE_ID,
 } from '@orchard/sim';
-import { distance, spells, type Spell, type Point } from '@orchard/sim/pixel-magic';
+import { distance, spells, WIDE_RAIN, type Spell, type Point } from '@orchard/sim/pixel-magic';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
+
+// One high-water mark per caster and target, independent of cast lifetime or reconnects.
+export const magic_practice = table(
+  { name: 'magic_practice' },
+  { id: t.string().primaryKey(), day: t.u64() },
+);
+
+function firstPracticeToday(ctx: Context, p: Player, tick: bigint, target: string): boolean {
+  const id = p.identity.toHexString() + ':' + target;
+  const day = tick / BigInt(AUTHORITY_TICKS_PER_DAY);
+  const previous = ctx.db.magic_practice.id.find(id);
+  if (previous && previous.day >= day) return false;
+  if (previous) ctx.db.magic_practice.id.update({ id, day });
+  else ctx.db.magic_practice.insert({ id, day });
+  return true;
+}
 
 export const spell_book = table(
   { name: 'spell_book' },
@@ -99,14 +117,17 @@ function rain(
   origin: Point,
   aim: Point,
   tick: bigint,
+  wide: boolean,
   apply = false,
 ) {
   const collision = s.collisionForSpace(ctx, p.spaceId);
   if (combatSegmentObstructed(origin, aim, collision)) return 0;
   let mask = 0;
-  for (let i = 0; i < 9; i++) {
-    const tileX = Math.floor(aim.x / T) + (i % 3) - 1,
-      tileY = Math.floor(aim.y / T) + Math.floor(i / 3) - 1;
+  let newTiles = 0;
+  const radius = wide ? 2 : 1, width = radius * 2 + 1;
+  for (let i = 0; i < width * width; i++) {
+    const tileX = Math.floor(aim.x / T) + (i % width) - radius,
+      tileY = Math.floor(aim.y / T) + Math.floor(i / width) - radius;
     const id = s.worldSoilId(p.spaceId, tileX, tileY),
       crop = ctx.db.world_crop.id.find(id),
       soil = ctx.db.world_soil.id.find(id);
@@ -145,14 +166,16 @@ function rain(
       watered: true,
       wateredAtTick: tick,
     });
+    if (firstPracticeToday(ctx, p, tick, `rain:${id}`)) newTiles++;
   }
+  if (newTiles) s.grantSkillExperience(ctx, p.identity, 'magic', BigInt(newTiles) * 5n);
   return mask;
 }
-function targetAllowed(ctx: Context, s: MagicServices, c: Cast, p: Player, tick: bigint) {
+function targetAllowed(ctx: Context, s: MagicServices, c: Cast, p: Player, tick: bigint, wide: boolean) {
   const aim = aimOf(c);
   if (!isSpell(c.spell) || distance(c, aim) > spells[c.spell].range * U) return false;
   if (c.spell === 'wisp') return true;
-  if (c.spell === 'rain') return rain(ctx, s, p, c, aim, tick) !== 0;
+  if (c.spell === 'rain') return rain(ctx, s, p, c, aim, tick, wide) !== 0;
   const npc = ctx.db.world_npc.id.find(c.target);
   return npc && distance(npc, aim) <= 12 * U && s.outdoorEnemyDamageAllowed(ctx, npc, c.owner, c);
 }
@@ -249,7 +272,9 @@ export function requestMagic(
       power: 0,
       cells: 0,
     };
-    if (!targetAllowed(ctx, s, cast, p, tick))
+    const wide = spell === 'rain' &&
+      magicSkillEffects(s.contentRegistry(ctx), s.playerSkillRanks(ctx, owner), spell).wideRain;
+    if (!targetAllowed(ctx, s, cast, p, tick, wide))
       throw new SenderError('Blocked, too far or no eligible target');
     ctx.db.magic_cast.insert(cast);
   }
@@ -292,43 +317,50 @@ export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
       if (tick < c.start + 6n) continue;
       const rule = spells[spell],
         vitals = s.advancePlayerStats(ctx, c.owner, tick);
-      if (vitals.manaCenti < rule.cost || !targetAllowed(ctx, s, c, p, tick)) {
+      const effects = magicSkillEffects(s.contentRegistry(ctx),
+        c.focus === 'wisp_scroll' ? {} : s.playerSkillRanks(ctx, c.owner), spell);
+      if (vitals.manaCenti < rule.cost || !targetAllowed(ctx, s, c, p, tick, effects.wideRain)) {
         casts.id.delete(c.id);
         continue;
       }
       ctx.db.player_stats.identity.update({
         ...vitals,
-        manaCenti: vitals.manaCenti - rule.cost,
+        manaCenti: vitals.manaCenti - rule.cost + effects.refundCenti,
       });
       if (c.focus === 'wisp_scroll') consume(ctx, s, slot);
       else s.wearInventoryTool(ctx, slot);
       ctx.db.spell_book.identity.update({
         ...book,
-        [spell]: tick + BigInt(rule.cooldown),
+        [spell]: tick + BigInt(effects.cooldown),
       });
-      s.combatRecovery(ctx, c.owner, tick, tick + 5n);
+      s.combatRecovery(ctx, c.owner, tick, tick + BigInt(effects.recoveryTicks));
       const impact =
         tick +
-        (spell === 'wisp' ? 0n : BigInt(Math.max(1, Math.ceil(distance(c, aimOf(c)) / (12 * U)))));
-      if (spell === 'wisp')
+        (spell === 'wisp' ? 0n : BigInt(Math.max(1, Math.ceil(distance(c, aimOf(c)) / (effects.speed * U)))));
+      if (spell === 'wisp') {
+        if (c.focus !== 'wisp_scroll' && firstPracticeToday(ctx, p, tick, 'wisp'))
+          s.grantSkillExperience(ctx, c.owner, 'magic', 20n);
         for (const old of [...casts.by_owner.filter(c.owner)])
           if (old.spell === spell && old.id !== c.id) casts.id.delete(old.id);
-      const attributes = s.resolvedStatsForRow(ctx, vitals, c.owner, tick).attributes;
+      }
+      const power = spell === 'fire'
+        ? 900 + s.resolvedStatsForRow(ctx, vitals, c.owner, tick).attributes.int * 50 + effects.damageCenti
+        : 0;
       casts.id.update({
         ...c,
         release: tick,
         impact,
-        expires: impact + (spell === 'wisp' ? 200n : 32n),
-        power: 900 + attributes.int * 50,
+        expires: impact + (spell === 'wisp' ? BigInt(effects.lightTicks) : 32n),
+        power,
+        cells: effects.wideRain ? WIDE_RAIN : 0,
       });
     } else if (spell === 'wisp') {
       if (c.chunkX !== p.chunkX || c.chunkY !== p.chunkY)
         casts.id.update({ ...c, chunkX: p.chunkX, chunkY: p.chunkY });
     } else if (tick === c.impact && spell === 'rain') {
-      casts.id.update({
-        ...c,
-        cells: rain(ctx, s, p, c, aimOf(c), tick, true),
-      });
+      const wide = c.cells === WIDE_RAIN;
+      const mask = rain(ctx, s, p, c, aimOf(c), tick, wide, true);
+      casts.id.update(wide ? { ...c, power: mask } : { ...c, cells: mask });
     } else if (spell === 'fire' && tick >= c.impact && (tick - c.impact) % 10n === 0n) {
       const npc = ctx.db.world_npc.id.find(c.target);
       if (!npc || (!c.cells && tick !== c.impact)) continue;
@@ -341,8 +373,13 @@ export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
         false,
         tick,
         c,
+        'magic',
       );
-      if (tick === c.impact && damage > 0) casts.id.update({ ...c, cells: 1 });
+      if (tick === c.impact && damage > 0) {
+        if (firstPracticeToday(ctx, p, tick, `fire:${npc.id}`))
+          s.grantSkillExperience(ctx, c.owner, 'magic', 10n);
+        casts.id.update({ ...c, cells: 1 });
+      }
     }
   }
 }

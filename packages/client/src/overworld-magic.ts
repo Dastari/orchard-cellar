@@ -1,6 +1,6 @@
 import { defaults, paintMagic, ramps, type MagicFrame } from '@orchard/engine/pixel-magic';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
-import { spells, type Spell, type Point } from '@orchard/sim/pixel-magic';
+import { spells, WIDE_RAIN, type Spell, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
 // Compositor contract: projected world pixels, keyed by identity hex. Supply
@@ -95,10 +95,14 @@ export function magicScene(
       y: origin.y + (aim.y - origin.y) * progress,
     };
     const cells: Point[] = [];
-    if (spell === 'rain')
-      for (let i = 0; i < 9; i++)
-        if (c.cells & (1 << i))
-          cells.push(point(c.aimX / U + ((i % 3) - 1) * 16, c.aimY / U + (Math.floor(i / 3) - 1) * 16));
+    if (spell === 'rain') {
+      const wide = c.cells === WIDE_RAIN;
+      const mask = wide ? c.power : c.cells;
+      const radius = wide ? 2 : 1, width = radius * 2 + 1;
+      for (let i = 0; i < width * width; i++)
+        if (mask & (1 << i))
+          cells.push(point(c.aimX / U + ((i % width) - radius) * 16, c.aimY / U + (Math.floor(i / width) - radius) * 16));
+    }
     if (spell === 'wisp' && !actor) continue;
     frames.push({
       hand,
