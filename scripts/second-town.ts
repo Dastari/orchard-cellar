@@ -43,7 +43,17 @@ export function candidateMap(raw: string) {
         tileY: entry.fromTileY - 1,
       };
     });
-  return parseMapDocumentV3(serializeMapDocumentV3({ ...doc, objects: [...doc.objects, ...additions] }));
+  // Revision 15 has two mature trees in the barn foundation and a birch
+  // on the shop threshold. Leave nearby trees and the iron site intact.
+  const generatedSuppressions = [
+    ...doc.generatedSuppressions,
+    'resource-297486',
+    'resource-298316',
+    'resource-300827',
+  ];
+  return parseMapDocumentV3(
+    serializeMapDocumentV3({ ...doc, generatedSuppressions, objects: [...doc.objects, ...additions] }),
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
