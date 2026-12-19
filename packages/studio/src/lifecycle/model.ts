@@ -2,7 +2,7 @@ import type {
   ItemLifecycleSource,
   LifecycleSourceBundle,
 } from '@orchard/lifecycle-authoring';
-import { validateLifecycleSourceBundleAst } from '@orchard/lifecycle-authoring/compiler';
+import { validateLifecycleSourceBundleAst } from '@orchard/lifecycle-authoring/validation';
 
 export const STUDIO_LIFECYCLE_DRAFT_FORMAT = 'orchard-studio-lifecycle-draft-v1' as const;
 export const STUDIO_LIFECYCLE_DRAFT_STORAGE_PREFIX = 'orchard-studio:lifecycle-draft:v1:' as const;
