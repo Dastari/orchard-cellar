@@ -24,7 +24,25 @@ it('pans from a node on primary touch without selecting it, cancels cleanly and 
 
 it('bounds zoom, centers through the keyboard and preserves viewport state across authored rebuilds',()=>{
  const root=new UiRoot({scale:1});root.resize(640,400);const options={nodes:skillNodesForTrack('explorer'),ranks:{},onSelect:vi.fn()};let graph=uiSkillGraph(options);root.mount(graph);root.arrange();
- for(let i=0;i<20;i++)graph.zoomBy(1);root.arrange();expect(graph.view.zoom).toBe(1.4);for(let i=0;i<20;i++)graph.zoomBy(-1);root.arrange();expect(graph.view.zoom).toBe(.35);
+ for(let i=0;i<20;i++)graph.zoomBy(1);root.arrange();expect(graph.view.zoom).toBe(1.4);for(let i=0;i<20;i++)graph.zoomBy(-1);root.arrange();expect(graph.view.zoom).toBeGreaterThanOrEqual(.35);
  root.focus.set(graph);root.key({key:'ArrowDown'});root.arrange();const view=graph.view;graph.dispose();graph=uiSkillGraph({...options,view});root.mount(graph);root.arrange();expect(graph.view).toEqual(view);
  root.focus.set(graph);root.key({key:'Home'});root.arrange();expect(graph.view.pan).toEqual({x:0,y:0});root.dispose();
+});
+
+it('keeps dense branches distinct at minimum zoom and refits untouched trees on resize', () => {
+ const root = new UiRoot({ scale: 1 });
+ root.resize(144, 80);
+ const graph = uiSkillGraph({ nodes: skillNodesForTrack('explorer'), ranks: {}, onSelect: vi.fn() });
+ root.mount(graph); root.arrange();
+ const small = graph.view.zoom;
+ root.resize(720, 500); root.arrange();
+ expect(graph.view.zoom).toBeGreaterThan(small);
+ graph.zoomBy(-10); root.arrange();
+ for (const [i, cell] of graph.children.entries()) {
+  for (const other of graph.children.slice(i + 1)) {
+   expect(Math.abs(cell.rect.x - other.rect.x) >= cell.rect.width ||
+    Math.abs(cell.rect.y - other.rect.y) >= cell.rect.height).toBe(true);
+  }
+ }
+ root.dispose();
 });
