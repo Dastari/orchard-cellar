@@ -1,3 +1,6 @@
+import { createCanvas } from '@napi-rs/canvas';
+import { uiTestArt } from '../../../ui/src/kit/lab/testing/art.js';
+import * as pixelUi from '../../../ui/src/pixel-ui.js';
 import { describe, expect, it, vi } from 'vitest';
 import { ui, UiRoot, uiFixed } from '@orchard/ui/studio';
 import { studioStackOperationControls, studioDrawerContent, studioActionBar, studioIconAction, studioLibraryDrawer, studioWorkspaceToolbar } from './workspace-controls.js';
@@ -74,6 +77,53 @@ describe('Studio workspace toolbar', () => {
     }
     expect(library.rect.height).toBeGreaterThan(48);
     root.dispose();
+  });
+
+  it('paints the complete workspace selection and opens the panel list by touch on small phones', async () => {
+    const art = await uiTestArt();
+    const fit = vi.spyOn(pixelUi, 'fitPixelText');
+    try {
+      for (const [width, height, readOnly] of [
+        [320, 568, false], [320, 568, true], [360, 640, false], [390, 844, false], [480, 800, false],
+        [568, 320, false], [639, 320, true], [640, 320, false], [667, 375, false], [844, 390, false],
+      ] as const) {
+        const root = new UiRoot({ art, scale: 2 });
+        const callbacks = options();
+        root.resize(width, height);
+        root.mount(studioWorkspaceToolbar({ ...callbacks, title: 'Items & Recipes', compact: true, readOnly, view: 'inspector' }));
+        root.arrange();
+        const canvas = createCanvas(width, height);
+        fit.mockClear();
+        root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D);
+        // Bounds alone were correct even when the painted selection read “I...”.
+        for (const label of ['Tools', 'Inspector', 'Layout']) {
+          const index = fit.mock.calls.findIndex(([value]) => value === label);
+          expect(fit.mock.results[index]?.value, label + ' at ' + width).toBe(label);
+        }
+        const select = root.entries().find(e => e.element.id === 'studio-workspace-view')!.element;
+        const layout = root.entries().find(e => e.element.id === 'studio-workspace-layouts')!.element;
+        for (const control of [select, layout]) {
+          expect(control.clip).toEqual(control.rect);
+          expect(control.rect.height).toBeGreaterThanOrEqual(22);
+        }
+        expect(layout.rect.y).toBe(select.rect.y);
+        const tap = (element: typeof select) => {
+          const { x, y, width, height } = element.clip;
+          expect(width * height).toBeGreaterThan(0);
+          for (const type of ['down', 'up'] as const) root.pointer({
+            type, point: { x: x + width / 2, y: y + height / 2 }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+          });
+          root.arrange();
+        };
+        tap(select);
+        const library = root.entries().find(e => e.element.props['text'] === 'Library')!.element;
+        tap(library);
+        expect(callbacks.onView).toHaveBeenCalledExactlyOnceWith('controls');
+        tap(layout);
+        expect(root.entries().some(e => e.element.label === 'Save named layout' && e.element.clip.height > 0)).toBe(true);
+        root.dispose();
+      }
+    } finally { fit.mockRestore(); }
   });
 
   it.each([640, 667, 844])('fits three touch targets in one landscape row at %i pixels', width => {
