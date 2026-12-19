@@ -5,7 +5,7 @@ import { present, type Site } from './resident-route.js';
 import { residentRoster } from './residents.js';
 
 type Patient = Site & { health: number; moving: boolean; rider?: unknown };
-const ingredients = ['garlic', 'parsley'];
+export const ingredients = ['garlic', 'parsley'];
 const price = 4;
 const opening = 16;
 
