@@ -84,13 +84,11 @@ const ALLOWLIST: Readonly<Record<string, Counts>> = {
   'ui/src/kit/components/skill-graph.ts': { 'item-art-lookup': 1, 'item-art-pixels': 1 },
   // Skill emblem passes a skill id as an item (S8).
   'ui/src/kit/components/skills.ts': { 'item-art-lookup': 1 },
-  // Shop row lab copy of the merchant row (S6 deletes it).
-  'ui/src/kit/components/social.ts': { 'slot-internals': 2, 'item-art-pixels': 5 },
   // Trade builds its own missing-art fallback for its slots (found by this scan; UiSlotArt owns the fallback, S6).
   'ui/src/kit/components/trade.ts': { 'item-art-lookup': 3 },
   // Lab design sheets: station emblem (uiItemImage) and item art resolved through assets.get(...iconKey); the one
   // drawImage is an NPC portrait, counted because the file resolves item art (S6, S8).
-  'ui/src/kit/lab/design-sheets.ts': { 'slot-internals': 2, 'item-icon-asset': 3, 'item-art-pixels': 1 },
+  'ui/src/kit/lab/design-sheets.ts': { 'slot-internals': 2, 'item-icon-asset': 2, 'item-art-pixels': 1 },
   // Studio definition preview and reference pickers show item icons through the asset preview (S10).
   'studio/src/shell/definition-preview.ts': { 'item-icon-asset': 1 },
   // Studio Operate inventory builds its own artwork map for a kit grid (S10).

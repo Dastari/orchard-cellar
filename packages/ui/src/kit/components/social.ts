@@ -1,7 +1,5 @@
-import { itemDefinition } from '@orchard/sim/item-containers';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import type { LoadedAsset } from '../../assets.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
@@ -9,8 +7,6 @@ import { paintUiSkin, uiSkinFrame, uiElementUpperCase } from './art.js';
 import { uiFlex } from './layout.js';
 import { UI_TEXT_METRICS } from '../tokens.js';
 import { uiRichText, uiText, uiTextLines } from './text.js';
-import { uiCurrency } from './currency.js';
-import { uiItemFrame } from './inventory.js';
 import { uiGlyphButton } from './window.js';
 import type { UiTextLinkTarget } from '../../design-system/rich-text.js';
 
@@ -129,32 +125,6 @@ export function uiQuantityStepper(options: { readonly id?: string; readonly valu
     onKey(event) {
       const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[event.key]; if (!step) return false;
       set(options.value + step); return true;
-    } });
-}
-
-/** One shop line: item art, name, unit price in coins and the quantity stepper. */
-export function uiShopRow(options: { readonly itemKind: string; readonly name: string; readonly unitPrice: number; readonly quantity: number; readonly max: number; readonly owned?: number;
-  readonly asset?: LoadedAsset; readonly onQuantity: (value: number) => void; readonly selected?: boolean }): UiElement {
-  const art = new UiElement({ kind: 'item-image', label: options.name, style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 },
-    paint(element, { context }) {
-      const frame = options.asset && uiItemFrame(options.asset, itemDefinition(options.itemKind)?.iconAnimation); if (!options.asset || !frame) return;
-      const f = Math.min(1, 16 / frame.width, 16 / frame.height), w = Math.round(frame.width * f), h = Math.round(frame.height * f);
-      context.drawImage(options.asset.image, frame.x, frame.y, frame.width, frame.height, element.rect.x + Math.floor((20 - w) / 2), element.rect.y + Math.floor((20 - h) / 2), w, h);
-    } });
-  const name = new UiElement({ kind: 'text', label: options.name, style: { grow: 1, height: uiFixed(20) },
-    paint(element, { context, art: kit }) {
-      if (!kit) return; const r = element.rect;
-      const caps = uiElementUpperCase(element);
-      drawPixelText(context, kit.pixel, fitPixelText(caps ? options.name.toUpperCase() : options.name, r.width, 1, kit.pixel.font), r.x, r.y + (options.owned !== undefined ? 2 : 6), { color: INK });
-      if (options.owned !== undefined) drawPixelText(context, kit.pixel, caps ? `YOU HAVE ${options.owned}` : `You have ${options.owned}`, r.x, r.y + 11, { color: MUTED });
-    } });
-  return new UiElement({ kind: 'shop-row', label: `${options.name}, ${options.unitPrice} bronze`, props: { selected: options.selected ?? false },
-    style: { display: 'flex', direction: 'row', gap: 4, align: 'center', height: uiFixed(22), alignSelf: 'stretch', shrink: 0, padding: { left: 2, right: 2 } },
-    children: [art, name, uiCurrency({ bronze: options.unitPrice }), uiQuantityStepper({ value: options.quantity, max: options.max, onChange: options.onQuantity })],
-    paint(element, { context, hovered }) {
-      const r = element.rect;
-      if (options.quantity > 0 || hovered) { context.fillStyle = options.quantity > 0 ? '#e4a672' : 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x, r.y, r.width, r.height); }
-      context.fillStyle = '#e4a672'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1);
     } });
 }
 
