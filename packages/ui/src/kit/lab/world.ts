@@ -55,8 +55,7 @@ export class UiLabWorld {
     this.restore(); this.rebuildSpecimens();
     for (const district of Object.keys(DISTRICTS) as UiLabDistrict[]) {
       const root = new UiRoot({ onInvalidate: () => this.invalidate(), art: options.art, scale: 2 }); root.resize(1400, 64);
-      root.mount(ui.flex({ gap: 4 }, [ui.text(district.toUpperCase(), { role: 'header' }),
-        ui.text(district === 'playground' ? 'Open a specimen here, then drag its resize control.' : 'Select a specimen. Inspect, resize, or copy its source.') ]));
+      root.mount(ui.text(district.replaceAll('-', ' ').toUpperCase(), { role: 'header' }));
       this.districts.set(district, root);
     }
     const { signal } = this.abort;
@@ -93,19 +92,23 @@ export class UiLabWorld {
   private persist(): void {
     try { sessionStorage.setItem('orchard.ui-kit.lab', JSON.stringify({ x: this.camera.x, y: this.camera.y, zoom: this.camera.zoom, selected: this.selected, scale: this.scale, variant: this.variant })); } catch { /* Storage is optional. */ }
   }
+  private get dockedInspector(): boolean { return this.width >= 900 && this.height >= 600; }
   resize(): void {
     const width = Math.max(1, this.canvas.clientWidth), height = Math.max(1, this.canvas.clientHeight), dpr = window.devicePixelRatio || 1;
     if (this.width === width && this.height === height && this.dpr === dpr) return;
     this.cancelPointers();
     this.width = width; this.height = height; this.dpr = dpr;
     this.canvas.width = Math.round(width * dpr); this.canvas.height = Math.round(height * dpr);
-    this.camera.viewport = { x: 80, y: 64, width: Math.max(1, width - 80 - (width >= 900 ? 300 : 0)), height: Math.max(1, height - 96) };
+    this.camera.viewport = { x: 80, y: 64, width: Math.max(1, width - 80 - (this.dockedInspector ? 300 : 0)), height: Math.max(1, height - (this.dockedInspector ? 96 : 128)) };
     this.camera.clamp(); if (new URLSearchParams(location.search).has('specimen') && this.width === width && this.chrome.viewport.width === 0) { const mount = this.mounts.find(entry => entry.specimen.id === this.selected); if (mount) this.camera.fit(mount.rect); } this.chrome.resize(width, height, dpr); this.buildChrome(); this.invalidate();
   }
   private buildChrome(): void {
     for (const child of [...this.chrome.tree.children]) child.dispose();
     const button = (label: string, onPress: () => void) => ui.button({ label, size: 'sm', onPress });
-    const rail = ui.workbenchNavigation(this.options.navigation ?? [], { layout: { position: 'fixed', inset: { left: 0, top: 32, bottom: 0 } } });
+    const railHeight = Math.floor(this.height / 2) - (!this.dockedInspector ? 64 : 32);
+    const rail = ui.workbenchNavigation(this.options.navigation ?? [], { layout: {
+      position: 'fixed', inset: { left: 0, top: 32 }, height: uiFixed(Math.max(1, railHeight)),
+    } });
     this.inspector = ui.text('Hover a specimen to inspect its layout. Click to pin. Arrow keys walk a pinned tree.', { layout: { width: 'grow' } });
     this.selectionLabel = ui.text(this.selected, { layout: { height: uiFixed(40) } });
     const select = (direction: number) => {
@@ -125,8 +128,9 @@ export class UiLabWorld {
       onPress: () => { browser.close(); action(); },
     });
     const districts = Object.keys(DISTRICTS) as UiLabDistrict[];
+    const listHeight = uiFixed(Math.max(48, Math.min(320, Math.floor(this.height / 2) - 80)));
     const list = ui.scrollArea({ id: 'lab.districts', scrollStyle: 'wood', gap: 4, width: 'grow',
-      height: uiFixed(Math.max(48, Math.min(320, Math.floor(this.height / 2) - 80))) }, [
+      height: listHeight }, [
       ...(compact ? [row('lab.scale', `UI scale: ${this.scale}x`, cycleScale)] : []),
       ...districts.map(id => row(`lab.jump.${id}`, id[0]!.toUpperCase() + id.slice(1).replaceAll('-', ' '), () => this.jump(id))),
     ]);
@@ -150,7 +154,12 @@ export class UiLabWorld {
       ...(this.width >= 1000 ? [tool('lab.migration', 'Migration', () => this.jump('migration')),
         tool('lab.authored', 'Authored', () => this.jump('authored'))] : []),
     ] });
-    if (this.width >= 900) this.chrome.mount(ui.frame({ style: 'parchment_plain', header: { title: 'Inspector' },
+    const nextVariant = () => { this.variant++; this.rebuildSpecimens(); this.invalidate(); };
+    const stressButtons = (makeButton: typeof button) => [
+      makeButton(this.longLabels ? 'Labels: on' : 'Labels', () => { this.longLabels = !this.longLabels; this.rebuildSpecimens(); this.buildChrome(); this.invalidate(); }),
+      ...(['empty', 'oversized', 'thousands', 'missingArt'] as const).map(key => makeButton(`${this.stress[key] ? '+ ' : ''}${key === 'missingArt' ? 'No art' : key === 'oversized' ? 'Large' : key === 'thousands' ? '2k rows' : key}`, () => { this.stress[key] = !this.stress[key]; this.rebuildSpecimens(); this.buildChrome(); this.invalidate(); })),
+    ];
+    if (this.dockedInspector) this.chrome.mount(ui.frame({ style: 'parchment_plain', header: { title: 'Inspector' },
       layout: { position: 'fixed', inset: { right: 0, top: 32, bottom: 16 }, width: uiFixed(150), gap: 6 }, children: [
         ui.combobox({ label: 'Find specimen', placeholder: 'Find specimen…', size: 'sm', options: this.specimens.map(specimen => ({ value: specimen.id, label: specimen.title, group: specimen.district })), onChange: id => {
           this.selected = id; const mount = this.mounts.find(candidate => candidate.specimen.id === id && !candidate.code);
@@ -158,18 +167,38 @@ export class UiLabWorld {
         } }),
         this.selectionLabel,
         ui.grid({ columns: 2, gap: 4, rowHeight: uiFixed(16) }, [button('Previous', () => select(-1)), button('Next', () => select(1)),
-          button('Play', () => this.openPlayground()), button('Variant', () => { this.variant++; this.rebuildSpecimens(); this.invalidate(); })]),
+          button('Play', () => this.openPlayground()), button('Variant', nextVariant)]),
         ui.text('Stress tests'),
-        ui.grid({ columns: 2, gap: 4, rowHeight: uiFixed(16) }, [
-          button(this.longLabels ? 'Labels: on' : 'Labels', () => { this.longLabels = !this.longLabels; this.rebuildSpecimens(); this.buildChrome(); this.invalidate(); }),
-          ...(['empty', 'oversized', 'thousands', 'missingArt'] as const).map(key => button(`${this.stress[key] ? '+ ' : ''}${key === 'missingArt' ? 'No art' : key === 'oversized' ? 'Large' : key === 'thousands' ? '2k rows' : key}`, () => { this.stress[key] = !this.stress[key]; this.rebuildSpecimens(); this.buildChrome(); this.invalidate(); })),
-        ]),
+        ui.grid({ columns: 2, gap: 4, rowHeight: uiFixed(16) }, stressButtons(button)),
         ui.separator(), ui.scrollArea({ height: 'grow' }, [this.inspector]),
         ui.text('F fit | 0 home | 1 1:1\nM migration | C authored\nA actors | Space + drag'),
       ] }));
+    else {
+      // A touch user cannot pan across a specimen that consumes pointer events.
+      // Keep the adjacent examples and inspector outside that canvas viewport.
+      const action = (label: string, run: () => void, id?: string) => ui.button({
+        id, label, size: 'sm', layout: { height: uiFixed(24), width: 'grow', shrink: 0 },
+        onPress: () => { inspector.close(); run(); },
+      });
+      const inspector = ui.dialog({ id: 'lab.inspector', title: 'Inspector', children: [
+        ui.scrollArea({ id: 'lab.options', scrollStyle: 'wood', gap: 4, width: 'grow', height: listHeight }, [
+          this.selectionLabel,
+          action('Variant', nextVariant, 'lab.variant'),
+          action('Play', () => this.openPlayground(), 'lab.play'),
+          ui.text('Stress tests'), ...stressButtons(action),
+          ui.separator(), this.inspector,
+        ]),
+      ] });
+      const more = tool('lab.more', 'More', () => inspector.open(more));
+      this.chrome.mount(ui.frame({ style: 'thin', layout: { position: 'fixed', inset: { left: 0, right: 0, bottom: 0 },
+        height: uiFixed(32), direction: 'row', align: 'center', gap: 2 }, children: [
+        tool('lab.prev', 'Prev', () => select(-1)), tool('lab.next', 'Next', () => select(1)), more,
+      ] }));
+      this.chrome.mount(inspector);
+    }
     this.status = ui.text('', { wrap: false, layout: { width: 'grow' } });
     this.chrome.mount(top); this.chrome.mount(rail); this.chrome.mount(browser);
-    this.chrome.mount(ui.frame({ style: 'unframed', tone: 'neutral', layout: { position: 'fixed', inset: { left: uiFixed(40), right: 0, bottom: 0 }, height: uiFixed(16), padding: 2 }, children: [this.status] }));
+    if (this.dockedInspector) this.chrome.mount(ui.frame({ style: 'unframed', tone: 'neutral', layout: { position: 'fixed', inset: { left: uiFixed(40), right: 0, bottom: 0 }, height: uiFixed(16), padding: 2 }, children: [this.status] }));
   }
   private rebuildSpecimens(): void {
     this.cancelPointers();
@@ -354,9 +383,11 @@ export class UiLabWorld {
     const selectionText = `${selectedSpecimen?.title ?? this.selected}\n${Object.entries(variants[this.variant % variants.length] ?? {}).map(([key, value]) => `${key}: ${String(value)}`).join(', ') || `UI scale ${this.scale}x`}`;
     if (this.selectionLabel.props['text'] !== selectionText) this.selectionLabel.setProps({ text: selectionText });
     const node = this.inspected;
-    const inspectionText = node ? `${this.pinned ? 'PINNED' : 'HOVER'}\n${node.id}\n${node.kind}\nVariant ${uiContainerVariant(node.rect.width)}\nMeasured ${node.measured.preferred.width} x ${node.measured.preferred.height}\nRect ${node.rect.x},${node.rect.y} ${node.rect.width}x${node.rect.height}\nClip ${node.clip.x},${node.clip.y} ${node.clip.width}x${node.clip.height}\n${JSON.stringify(node.style)}` : 'Hover a specimen to inspect its layout. Click to pin. Arrow keys walk a pinned tree.';
+    const inspectionText = !this.dockedInspector
+      ? node ? `${node.kind} · ${node.rect.width} × ${node.rect.height}` : 'Tap a control to inspect its size.'
+      : node ? `${this.pinned ? 'PINNED' : 'HOVER'}\n${node.id}\n${node.kind}\nVariant ${uiContainerVariant(node.rect.width)}\nMeasured ${node.measured.preferred.width} x ${node.measured.preferred.height}\nRect ${node.rect.x},${node.rect.y} ${node.rect.width}x${node.rect.height}\nClip ${node.clip.x},${node.clip.y} ${node.clip.width}x${node.clip.height}\n${JSON.stringify(node.style)}` : 'Hover a specimen to inspect its layout. Click to pin. Arrow keys walk a pinned tree.';
     if (this.inspector.props['text'] !== inspectionText) this.inspector.setProps({ text: inspectionText });
-    const statusText = this.width < 900 ? `${Math.round(this.camera.zoom * 100)}% | UI ${this.scale}x` : `${Math.round(this.camera.zoom * 100)}% zoom | UI ${this.scale}x | ${this.selected} | ${this.lastAction}`;
+    const statusText = `${Math.round(this.camera.zoom * 100)}% zoom | UI ${this.scale}x | ${this.selected} | ${this.lastAction}`;
     if (this.status.props['text'] !== statusText) this.status.setProps({ text: statusText });
     this.chrome.draw(context, now, false); this.textBridge.sync(); this.persist();
 

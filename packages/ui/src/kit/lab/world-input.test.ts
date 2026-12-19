@@ -64,7 +64,7 @@ it('releases simultaneous specimen pointers independently and cancels held input
   } finally { lab?.dispose(); vi.unstubAllGlobals(); }
 });
 
-it.each([[740, 320], [320, 568], [390, 844], [568, 320]])(
+it.each([[740, 320], [320, 568], [390, 844], [568, 320], [932, 430]])(
   'reaches tools and distant districts by touch at %i × %i without panning the specimen',
   async (width, height) => {
     const { canvasStub, art, flush, send, captured } = await labFixture(width, height);
@@ -72,7 +72,7 @@ it.each([[740, 320], [320, 568], [390, 844], [568, 320]])(
     let lab: UiLabWorld | undefined;
     try {
       lab = new UiLabWorld(canvasStub as unknown as HTMLCanvasElement, {
-        art, specimens: [touchSpecimen],
+        art, specimens: [touchSpecimen, { ...touchSpecimen, id: 'second', matrix: { mode: ['a', 'b'] } }],
         navigation: Array.from({ length: 21 }, (_, i) => ({
           id: 'tool' + i, label: 'Tool ' + i, icon: { cf: 'book' }, onPress: () => { pressed.push(i); },
         })),
@@ -93,12 +93,12 @@ it.each([[740, 320], [320, 568], [390, 844], [568, 320]])(
         send('pointerup', 1, { x, y: end });
       };
       const initialY = lab.camera.y;
-      const initialTop = clip('workbench.nav.tool5').y;
-      swipe(38, 267, 100);
+      const initialTop = clip('workbench.nav.tool4').y;
+      swipe(38, 218, 66);
       expect(pressed).toEqual([]);
-      expect(clip('workbench.nav.tool5').y).toBeLessThan(initialTop);
-      tap('workbench.nav.tool5');
-      expect(pressed).toEqual([5]);
+      expect(clip('workbench.nav.tool4').y).toBeLessThan(initialTop);
+      tap('workbench.nav.tool4');
+      expect(pressed).toEqual([4]);
       tap('lab.browse');
       const list = clip('lab.districts');
       for (let i = 0; i < 12 && clip('lab.jump.authored').height < 12; i++) {
@@ -111,6 +111,14 @@ it.each([[740, 320], [320, 568], [390, 844], [568, 320]])(
       expect(lab.camera.zoom).toBeLessThan(1);
       tap('lab.actual');
       expect(lab.camera.zoom).toBe(1);
+      tap('lab.next');
+      const second = () => lab!.inspect().specimens.find(s => s.id === 'second' && !s.code)!;
+      expect(lab.camera.visible(second().rect)).toBe(true);
+      tap('lab.more');
+      tap('lab.variant');
+      expect(second().props['mode']).toBe('b');
+      tap('lab.prev');
+      expect(lab.camera.visible(lab.inspect().specimens[0]!.rect)).toBe(true);
       expect(captured.size).toBe(0);
     } finally { lab?.dispose(); vi.unstubAllGlobals(); }
   },
