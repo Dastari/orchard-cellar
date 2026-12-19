@@ -28,3 +28,34 @@ it('keeps every command searchable and returns focus after choosing a result', (
   expect(root.focus.current).toBe(trigger);
   root.dispose();
 });
+
+it.each([[320, 568], [844, 390]])('scrolls to the final command and closes by touch at %ix%i', (width, height) => {
+  const palette = new StudioCommandPalette();
+  palette.setCommands(Array.from({ length: 30 }, (_, i) => ({ id: 'tool.open:' + i, label: 'Open Example tool number ' + i })));
+  const root = new UiRoot({ scale: 2 });
+  root.resize(width!, height!);
+  root.tree.setProps({ touchScroll: true });
+  const run = vi.fn();
+  const { dialog } = studioCommandDialog(palette, run, width);
+  root.mount(dialog);
+  dialog.open();
+  root.arrange();
+  const buttons = root.entries().map(entry => entry.element).filter(element => element.kind === 'button');
+  const first = buttons.find(element => element.id.startsWith('studio-command-tool'))!;
+  const close = buttons.find(element => !element.id.startsWith('studio-command-tool'))!;
+  const touch = (type: 'down' | 'move' | 'up', x: number, y: number) => root.pointer({
+    type, point: { x, y }, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0,
+  });
+  const x = first.rect.x + 8;
+  touch('down', x, first.rect.y + 8);
+  touch('move', x, -1000);
+  touch('up', x, -1000);
+  root.arrange();
+  expect(buttons.at(-1)!.clip).toEqual(buttons.at(-1)!.rect);
+  expect(close.clip).toEqual(close.rect);
+  touch('down', close.rect.x + 4, close.rect.y + 4);
+  touch('up', close.rect.x + 4, close.rect.y + 4);
+  expect(dialog.visible).toBe(false);
+  expect(run).not.toHaveBeenCalled();
+  root.dispose();
+});

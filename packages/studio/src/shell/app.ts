@@ -10,7 +10,7 @@ import { ui, uiFixed, UiRoot, type UiElement, UiTextBridge, UiLabWorld, CanvasTe
 import { StudioShellController } from './controller.js';
 import { studioConnectionStatus } from './connection-status.js';
 import { studioLiveContentSnapshot } from './live-content-readiness.js';
-import { studioWorkspaceToolbar } from './workspace-controls.js';
+import { studioDrawerContent, studioWorkspaceToolbar } from './workspace-controls.js';
 import { clampStudioDrawerWidth, persistStudioWorkspaceView, restoreStudioWorkspaceView, studioWorkspaceLayoutDocks, studioWorkspaceViewFromDocks, type StudioWorkspaceView } from './workspace-layout.js';
 import { studioMapLoadError, studioMapLoadStatus } from './map-load-status.js';
 import { StudioShortcutMap } from './shortcuts.js';
@@ -148,6 +148,7 @@ export class StudioShellApp {
     this.restoreLayoutSession(this.controller.activeRoute().path);
     const { signal } = this.#abort;
     this.controller.notifications.subscribe(() => this.schedule(), signal);
+    this.#root.tree.setProps({ touchScroll: true });
     this.canvas.tabIndex = 0; this.canvas.setAttribute('aria-live', 'polite'); this.canvas.setAttribute('role','application'); this.canvas.style.touchAction = 'none';
     for (const type of ['down','move','up','cancel'] as const) this.canvas.addEventListener(`pointer${type}`, event => this.pointer(type, event as PointerEvent), { signal });
     this.canvas.addEventListener('pointerleave', () => this.#root.input.clearHover(), { signal });
@@ -193,8 +194,10 @@ export class StudioShellApp {
     if (this.canvas.width !== Math.round(width*dpr)) this.canvas.width = Math.round(width*dpr);
     if (this.canvas.height !== Math.round(height*dpr)) this.canvas.height = Math.round(height*dpr);
     this.#root.resize(width,height,dpr);
-    const route = this.controller.activeRoute(), key = JSON.stringify([route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
-    if (key !== this.#shellKey) { this.#shellKey = key; this.buildShell(); this.#dirtyTools = true; }
+    const compact = width < 640;
+    const short = height < (compact ? 600 : 520);
+    const route = this.controller.activeRoute(), key = JSON.stringify([short, compact, route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
+    if (key !== this.#shellKey) { this.#shellKey = key; this.buildShell(compact, short); this.#dirtyTools = true; }
     const notice = this.#notices.sync(this.#root, this.controller.notifications);
     this.#root.arrange();
     if (this.#dirtyTools && this.#uiPointerOwner === null && !this.#root.entries().some(({element}) => element.kind === 'popover' && element.visible)) { this.#dirtyTools = false; this.buildTools(); this.#root.arrange(); }
@@ -215,7 +218,7 @@ export class StudioShellApp {
     // Persistent notices have no countdown to animate.
     if (this.#root.entries().some(({element})=>element !== this.#notices.persistent && element.hooks.animated && element.clip.width>0 && element.clip.height>0)) this.schedule();
   }
-  private buildShell(): void {
+  private buildShell(compact: boolean, short: boolean): void {
     const focused = this.#root.focus.current;
     if (!this.#pendingFocusId && focused?.id.startsWith('workbench.nav.')) {
       this.#pendingFocusId = focused.id;
@@ -251,16 +254,18 @@ export class StudioShellApp {
       ]),secondary]), direction: this.#layoutState.direction, ratio: this.#layoutState.ratio,
       onResize: ratio => { this.#layoutState=resizeStudioCanvasSplit(this.#layoutState,ratio);this.persistLayoutSession();this.render(); },
     }) : primary;
-    const toolbar = studioWorkspaceToolbar({ title: route.tool.label, readOnly: route.access === 'read_only', view: this.#workspaceView, onView: view => this.selectWorkspaceView(view),
+    const toolbar = studioWorkspaceToolbar({ compact, title: route.tool.label, readOnly: route.access === 'read_only', view: this.#workspaceView, onView: view => this.selectWorkspaceView(view),
       notice: route.path === '/build/map' && studioLiveMapReadiness(this.controller.liveAdapter()?.view().mapDocument) === null
         ? studioMapLoadError(this.controller.liveAdapter()?.view()) : null,
-      onCommands: () => this.openPalette(), splitOpen: this.#layoutState.splitOpen, onSplit: () => this.toggleSplit(route.tool.id),
+      onCommands: () => this.openPalette(this.#root.focus.inputSource !== 'pointer'), splitOpen: this.#layoutState.splitOpen, onSplit: () => this.toggleSplit(route.tool.id),
       onSave: () => this.saveNamedLayout(route), onRestore: () => this.restoreNamedLayout(route), onReset: () => this.resetWorkspaceLayout(),
     });
+    const library = ['map','items','npc-studio','dialogue-graph','quest-editor','world-tables','pack-studio','object'].includes(route.tool.id);
+    const authoring = library && route.tool.id !== 'object';
     this.#root.mount(ui.flex({width:'grow',height:'grow'},[toolbar,ui.workbench({ navigation: this.routeNavigation(),
       workspace, minWorkspaceWidth: uiFixed(160), activeDrawer:this.#activeDrawer,
-      controls:{title:'',surface:'parchment_plain',fill:['map','items','npc-studio','dialogue-graph','quest-editor','world-tables','pack-studio','object'].includes(route.tool.id),visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:this.#controls},
-      inspector:{title:route.tool.id==='map'?'':'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:['map','items','npc-studio','dialogue-graph','quest-editor','world-tables','pack-studio'].includes(route.tool.id),visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:this.#inspector},
+      controls:{title:'',surface:'parchment_plain',fill:library,visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:studioDrawerContent(this.#controls, short && library)},
+      inspector:{title:route.tool.id==='map'?'':'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:authoring || route.tool.id === 'character',visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:studioDrawerContent(this.#inspector, short && authoring)},
       onRegionArrange:(name,rect)=>{this.#regions[name]=physical(rect);this.#dirtyTools=true;},
       onRegionVisibility:(name,visible)=>{if(!visible)delete this.#regions[name];this.#dirtyTools=true;},
       onDrawerResize:(side,width)=>{this.#drawerWidths[side==='controls'?'left':'right']=width.size*2;this.persistDrawers();this.render();},
@@ -337,7 +342,7 @@ export class StudioShellApp {
     const input:StudioCanvasToolPointerInput={point,button:event.button,pointerId:event.pointerId,spaceHeld:this.#spaceHeld,...studioCanvasActionActivation(event)};
     if(this.#toolPointerOwner===event.pointerId){const method=type==='move'?'pointerMove':type==='cancel'?'pointerCancel':'pointerUp';this.#surface?.input?.[method]?.(input);this.render();}
     else {
-      const handled=this.#root.pointer({type,point:{x:point.x/2,y:point.y/2},pointerId:event.pointerId,button:event.button,...studioCanvasActionActivation(event)});
+      const handled=this.#root.pointer({type,point:{x:point.x/2,y:point.y/2},pointerId:event.pointerId,button:event.button,pointerType:event.pointerType,isPrimary:event.isPrimary,...studioCanvasActionActivation(event)});
       if(handled){event.preventDefault();if(type==='down')this.#uiPointerOwner=event.pointerId;}
       else {const method=type==='down'?'pointerDown':type==='move'?'pointerMove':type==='cancel'?'pointerCancel':'pointerUp';if(this.#surface?.input?.[method]?.(input)){if(type==='down')this.#toolPointerOwner=event.pointerId;event.preventDefault();this.render();}}
     }
@@ -362,7 +367,7 @@ export class StudioShellApp {
     if(this.#root.key(event)){event.preventDefault();return;}
     if(this.#surface?.input?.keyDown?.({key:event.key,repeat:event.repeat,...studioCanvasActionActivation(event)})){event.preventDefault();this.render();}
   };
-  private openPalette():void {
+  private openPalette(focusSearch = true):void {
     if (this.#palette?.visible) return;
     this.#palette?.dispose();
     const { dialog, query } = studioCommandDialog(this.controller.palette, id => {
@@ -371,9 +376,11 @@ export class StudioShellApp {
         this.controller.queueAuthorCommand(id);
         this.navigate(path);
       }
-    });
+    }, this.canvas.clientWidth);
     this.#palette = dialog;
-    this.#root.mount(this.#palette);this.#palette.open(this.#root.focus.current??undefined);query.requestFocus();this.schedule();
+    this.#root.mount(this.#palette);this.#palette.open(this.#root.focus.current??undefined);
+    if (focusSearch) query.requestFocus();
+    this.schedule();
   }
   private openLab(liveDefinitions: ReturnType<typeof studioLiveContentSnapshot>['definitions']):void {
     this.#bridge?.dispose();this.#bridge=null;

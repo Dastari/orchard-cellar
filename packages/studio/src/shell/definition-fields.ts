@@ -39,7 +39,7 @@ export function studioDefinitionFields(context: StudioCanvasToolContext, options
   const references = definitions.map(definition => ({ id: definition.id, kind: definition.kind,
     label: 'displayName' in definition ? String(definition.displayName) : 'title' in definition ? String(definition.title) : definition.id }));
   const open = (id: string) => { openStudioDefinition(context.controller, id); context.invalidate(); };
-  const index = contentReferenceIndex(CONTENT_FIELD_SCHEMAS, definitions);
+  const uses = contentReferenceIndex(CONTENT_FIELD_SCHEMAS, definitions).get(value.id ?? '') ?? [];
   return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [
     uiSchemaForm({ id: options.id, graph: CONTENT_FIELD_SCHEMAS, schema, state: retained.form, readOnly: options.readOnly,
       references, onOpenReference: open, previewReference: id => {
@@ -54,6 +54,6 @@ export function studioDefinitionFields(context: StudioCanvasToolContext, options
         catch (cause) { options.draft.setValue(previous); throw cause; }
       },
     }),
-    ui.scrollArea({ width: 'grow', maxHeight: uiFixed(120), gap: 4 }, [uiUsedBy({ id: `${options.id}:used-by`, uses: index.get(value.id ?? '') ?? [], onOpen: open })]),
+    ...(uses.length ? [ui.scrollArea({ width: 'grow', height: 'fit', maxHeight: uiFixed(80), gap: 4 }, [uiUsedBy({ id: `${options.id}:used-by`, uses, onOpen: open })])] : []),
   ]);
 }

@@ -109,7 +109,7 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
     ui.text('Current outfit'),
     ...equipped.map(item=>ui.button({id:`character-loadout-${item.slot}`,label:item.name,tone:state.slot===item.slot?'success':'primary',layout:{width:'grow'},onPress:()=>{state.slot=item.slot;context.invalidate();}})),
     ui.button({
-      id: 'character-remember', label: state.comparison ? 'Replace saved outfit' : 'Save outfit for comparison',
+      id: 'character-remember', label: state.comparison ? 'Replace saved' : 'Save outfit',
       layout: { width: 'grow', shrink: 0 }, onPress: () => {
         state.comparison = equipped.map(item => item.id);
         context.invalidate();

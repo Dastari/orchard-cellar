@@ -3,6 +3,7 @@ import type { StudioWorkspaceView } from './workspace-layout.js';
 
 /** Discoverable shared controls, kept outside the tool's scrolling drawers. */
 export function studioWorkspaceToolbar(options: {
+  readonly compact?: boolean;
   readonly title?: string;
   readonly readOnly?: boolean;
   readonly view: StudioWorkspaceView;
@@ -15,7 +16,11 @@ export function studioWorkspaceToolbar(options: {
   readonly onReset: () => void;
   readonly notice?: string | null;
 }): UiElement {
-  const layouts = ui.button({ id: 'studio-workspace-layouts', label: 'Layouts', tone: 'neutral', size: 'sm', onPress: () => menu.open(layouts) });
+  const commands = ui.tooltip('Command palette · Ctrl+K', ui.button({
+    id: 'studio-workspace-commands', label: options.compact ? 'Tools' : 'Commands',
+    tone: 'primary', size: options.compact ? 'md' : 'sm', onPress: options.onCommands,
+  }));
+  const layouts = ui.button({ id: 'studio-workspace-layouts', label: options.compact ? 'Layout' : 'Layouts', tone: 'neutral', size: options.compact ? 'md' : 'sm', onPress: () => menu.open(layouts) });
   const menu = ui.menu({ id: 'studio-workspace-layout-menu', anchor: layouts, width: uiFixed(200), items: [
     { id: 'split', label: options.splitOpen ? 'Close split workspace' : 'Split workspace', onSelect: options.onSplit },
     { id: 'save', label: 'Save named layout', onSelect: options.onSave },
@@ -28,12 +33,13 @@ export function studioWorkspaceToolbar(options: {
         ...(options.title ? [ui.text(options.title, { id: 'studio-tool-title', role: 'header', overflow: 'ellipsis',
           layout: { minWidth: uiFixed(80), width: 'grow' } })] : []),
         ...(options.readOnly ? [ui.text('Read only', { wrap: false })] : []),
+        ...(options.compact ? [commands] : []),
         ui.select({ id: 'studio-workspace-view', label: 'Workspace panels', size: 'sm', value: options.view,
-          layout: { width: uiFixed(108), shrink: 0 }, options: [
+          layout: options.compact ? { width: 'grow', minWidth: uiFixed(80), height: uiFixed(24) } : { width: uiFixed(108), shrink: 0 }, options: [
             { value: 'both', label: 'Auto' }, { value: 'controls', label: 'Library' },
-            { value: 'inspector', label: 'Inspector' }, { value: 'none', label: 'Focus' },
+            { value: 'inspector', label: 'Inspector' }, { value: 'none', label: 'Canvas' },
           ], onChange: value => options.onView(value as StudioWorkspaceView) }),
-        ui.tooltip('Command palette · Ctrl+K', ui.button({ id: 'studio-workspace-commands', label: 'Commands', tone: 'primary', size: 'sm', onPress: options.onCommands })),
+        ...(!options.compact ? [commands] : []),
         layouts, menu,
       ]),
       ...(options.notice ? [ui.text(options.notice, { id: 'studio-map-warning', wrap: true, layout: { width: 'grow' } })] : []),
@@ -64,4 +70,12 @@ export function studioLibraryDrawer(header: readonly UiElement[], library: UiEle
     ui.scrollArea({ width: 'grow', height: 'fit', padding: { right: 4 }, gap: 4, shrink: 1 }, header), library,
     ui.flex({ width: 'grow', gap: 4, shrink: 0 }, footer),
   ]);
+}
+
+/** In landscape the header, list and footer cannot all fit at once.
+ * Keep a usable list and scroll the entire panel from its margins or actions. */
+export function studioDrawerContent(content: UiElement, short: boolean): UiElement {
+  if (!short) return content;
+  content.setStyle({ height: uiFixed(276), shrink: 0 });
+  return ui.scrollArea({ width: 'grow', height: 'grow', padding: { right: 4 } }, [content]);
 }
