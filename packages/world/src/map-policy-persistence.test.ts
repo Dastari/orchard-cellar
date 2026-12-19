@@ -1,4 +1,5 @@
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
+import {publicationHeadReader} from './live-map-publication.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
@@ -22,13 +23,15 @@ function fixture(blocked = false){
     live_map_document:{mapId:{find:()=>row,update:(next:typeof row)=>{row=next;}}},
     world_placeable:{by_placer:{filter:()=>[]}},world_environment:{id:{find:()=>null}},
     live_map_revision:{insert:(next:unknown)=>{history.push(next);return next;}}}};
-  const dependencies={...sim,planLiveMapResourceMoves,planLiveMapEntityStates,SenderError:Error,activeTopsideLandmarks:()=>landmarks,insertLegacyAdminAudit:()=>{},settleTownStreetlamps:()=>{},liveIslandCollisionRuntime:()=>null,
+  const dependencies={...sim,publicationHeadReader,planLiveMapResourceMoves,planLiveMapEntityStates,SenderError:Error,activeTopsideLandmarks:()=>landmarks,insertLegacyAdminAudit:()=>{},settleTownStreetlamps:()=>{},liveIslandCollisionRuntime:()=>null,
     contentRegistry:()=>sim.bootstrapContentRegistry(),archiveLiveMapChunkRevision:(_ctx:unknown,revision:unknown)=>archived.push(revision),
     runtimeResourceDefinition:()=>[...sim.bootstrapContentRegistry().resources.values()].find(d=>d.runtimeKind==='tree_oak'),
     collisionForSpace:()=>({width:832,height:832,blocked:new Uint8Array(832*832).fill(blocked?1:0)}),
     tileOverlapsAnyPlayer:()=>false};
   const commit=new Function(...Object.keys(dependencies),`${javascript};return commitLiveMapSnapshot;`)(...Object.values(dependencies));
-  return {ctx,initial,history,archived,current:()=>row,commit,resources,resourceWrites,tree};
+  return {ctx,initial,history,archived,current:()=>row,resources,resourceWrites,tree,
+    commit: (context: typeof ctx, document: sim.MapDocumentV3, revision: number, mutation: string, options: { preserveUnspecifiedPolicy?: boolean } = {}) =>
+      commit(context, document, revision, mutation, options)};
 }
 describe('combat policy custody across map publication',()=>{
   it('preserves policy omitted by an older editor and retries that mutation idempotently',()=>{
@@ -48,7 +51,7 @@ describe('combat policy custody across map publication',()=>{
   it('allows an explicit empty policy and intentional historical restore',()=>{
     const cleared=fixture();cleared.commit(cleared.ctx,{...cleared.initial,combatRegions:[]},1,'explicit-empty');
     expect(sim.parseMapDocumentV3(cleared.current().documentJson).combatRegions).toEqual([]);
-    const restored=fixture();restored.commit(restored.ctx,sim.createLiveIslandMapDocument(),1,'restore',false);
+    const restored=fixture();restored.commit(restored.ctx,sim.createLiveIslandMapDocument(),1,'restore',{preserveUnspecifiedPolicy:false});
     expect(sim.parseMapDocumentV3(restored.current().documentJson).combatRegions).toBeUndefined();
   });
 });
@@ -61,7 +64,7 @@ it('commits tree placement with map history, preserves harvest state, retries, a
  expect(sim.parseMapDocumentV3(f.current().documentJson).resourcePlacements).toEqual(moved.resourcePlacements);
  f.commit(f.ctx,moved,1,'tree-move');
  expect(f.resourceWrites).toHaveLength(1);expect(f.history).toHaveLength(1);
- f.commit(f.ctx,f.initial,2,'tree-restore',false);
+ f.commit(f.ctx,f.initial,2,'tree-restore',{preserveUnspecifiedPolicy:false});
  expect(f.resources.get(42n)).toEqual(f.tree);
  expect(f.history).toHaveLength(2);
 });

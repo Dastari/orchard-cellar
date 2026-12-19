@@ -291,7 +291,9 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // PR #443 adjusts HUD spacing, text fitting, skill bounds and touch navigation in
 // overworld-ui.ts and forwards viewport width in trade-ui.ts. Overworld, HUD and
 // trade host tests cover these changes. The other three seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = 'a8eba3bcb2a002dd8293d8d06b43c1aa525a3d47c3fe9e47207a99485b75c25c';
+// The mobile follow-up passes the touch flag to HelpBook.setBounds in overworld-ui.ts.
+// Help tests exercise topic scrolling and rotation. The other four sources are unchanged.
+const STRUCTURAL_SEAM_DIGEST = '0ca583044228a529775d12206a826f91659e3cbdcb1262f6b719e4c775e0e3ac';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 
