@@ -9,7 +9,7 @@ import { parseCombatRegions, type CombatRegion } from './combat-regions.js';
 import { MAP_BIOME_IDS, type MapBiomeId } from './biomes.js';
 import {
   canonicalCell,
-  parseMapDocumentValue,
+  validateMapDocumentValue,
   mapCellKey,
   normalizeMapDocument,
   parseMapDocument,
@@ -388,9 +388,10 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
   const generated = mapDocumentUsesSurvivalIslandBase(document);
   for (const key of Object.keys(document.cells).sort((a, b) => a.localeCompare(b))) {
     const source = document.cells[key]!;
-    const cell = canonicalCell(source);
+    const cell: MapCellOverride & { biome?: MapBiomeId } = canonicalCell(source);
     if (source.biome !== undefined && (generated || source.biome !== document.baseBiome)) {
-      entries.push([key, { ...cell, biome: source.biome }]);
+      cell.biome = source.biome;
+      entries.push([key, cell]);
     } else if (Object.keys(cell).length > 0) {
       entries.push([key, cell]);
     }
@@ -450,21 +451,18 @@ export function parseMapDocumentV3(
     || candidate['generatedSuppressions'].some((id) => typeof id !== 'string' || !INSTANCE_ID.test(id))) {
     throw new TypeError('Map V3 layers are invalid');
   }
-  // V2 canonicalCell selects terrain fields explicitly, so it ignores biome.
-  const terrain = parseMapDocumentValue({ ...candidate, schemaVersion: 2 });
-  const sourceCells = record(candidate['cells']);
-  if (sourceCells === null) throw new TypeError('Map V3 cells are invalid');
-  const cells: Record<string, MapDocumentV3CellOverride> = {};
-  for (const [key, value] of Object.entries(sourceCells)) {
+  // Keep the original terrain cells for the single V3 normalization pass.
+  // Normalize the V2 header first so omitted defaults keep their wire order.
+  const validated = validateMapDocumentValue({ ...candidate, schemaVersion: 2 });
+  const terrain = normalizeMapDocument({ ...validated, cells: {} });
+  const cells = validated.cells;
+  if (record(cells) === null) throw new TypeError('Map V3 cells are invalid');
+  for (const value of Object.values(cells)) {
     const cell = record(value);
     if (cell === null
       || !(cell['biome'] === undefined || MAP_BIOME_IDS.includes(cell['biome'] as MapBiomeId))) {
       throw new TypeError('Map V3 biome override is invalid');
     }
-    cells[key] = {
-      ...(terrain.cells[key] ?? {}),
-      ...(cell['biome'] === undefined ? {} : { biome: cell['biome'] as MapBiomeId }),
-    };
   }
   const layers = candidate['layers'].map(parseLayer);
   const objects = candidate['objects'].map((object) => parseObjectInstance(object, terrain.width, terrain.height));
@@ -505,17 +503,17 @@ export function parseMapDocumentV3(
   const objectIds = objects.map((object) => object!.id);
   const landmarkIds = hydratedLandmarks.map((landmark) => landmark!.id);
   const anchorIds = terrain.anchors.map((anchor) => anchor.id);
-  const prefabIds = prefabs.map((prefab) => prefab.id);
+  const prefabById = new Map(prefabs.map(prefab => [prefab.id, prefab]));
   if (new Set(layerIds).size !== layerIds.length
     || new Set(objectIds).size !== objectIds.length
     || new Set(landmarkIds).size !== landmarkIds.length
     || new Set([...objectIds, ...landmarkIds, ...anchorIds]).size
       !== objectIds.length + landmarkIds.length + anchorIds.length
-    || new Set(prefabIds).size !== prefabIds.length
-    || objects.some((object) => !prefabIds.includes(object!.prefabId))) {
+    || prefabById.size !== prefabs.length
+    || objects.some((object) => !prefabById.has(object!.prefabId))) {
     throw new TypeError('Map V3 ids and prefab references must be unique and complete');
   }
-  for(const object of objects)if(object?.state)parseObjectPropertyState(object.state,prefabs.find(p=>p.id===object.prefabId)?.presentation?.properties??{});
+  for(const object of objects)if(object?.state)parseObjectPropertyState(object.state,prefabById.get(object.prefabId)?.presentation?.properties??{});
   return normalizeMapDocumentV3({
     ...terrain,
     schemaVersion: MAP_DOCUMENT_V3_SCHEMA_VERSION,

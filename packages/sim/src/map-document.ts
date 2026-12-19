@@ -307,24 +307,21 @@ function generatedBaseCellAt(
 }
 
 export function canonicalCell(cell: MapCellOverride): MapCellOverride {
-  return {
-    ...(cell.elevation === undefined ? {} : { elevation: cell.elevation }),
-    ...(cell.surface === undefined ? {} : { surface: cell.surface }),
-    ...(cell.feature === undefined || cell.feature === 'none' ? {} : { feature: cell.feature }),
-    ...(cell.collision === undefined || cell.collision === 'inherit' ? {} : { collision: cell.collision }),
-    ...(cell.collisionReason === undefined || cell.collisionReason.length === 0
-      ? {} : { collisionReason: cell.collisionReason }),
-    ...(cell.cliffFamily === undefined ? {} : { cliffFamily: cell.cliffFamily }),
-    ...(cell.surfaceFamily === undefined ? {} : { surfaceFamily: cell.surfaceFamily }),
-    ...(cell.terrainOverride === undefined ? {} : { terrainOverride: cell.terrainOverride }),
-    ...partsField(cell.parts),
-    ...(cell.ledge === true ? { ledge: true } : {}),
-  };
-}
-
-function partsField(parts: readonly CellPart[] | undefined): { readonly parts?: readonly CellPart[] } {
-  const canonical = canonicalCellParts(parts);
-  return canonical === undefined ? {} : { parts: canonical };
+  // Field order is part of the wire format. Build one owned object per cell,
+  // omitting legacy defaults without allocating a spread object per field.
+  const result: { -readonly [K in keyof MapCellOverride]: MapCellOverride[K] } = {};
+  if (cell.elevation !== undefined) result.elevation = cell.elevation;
+  if (cell.surface !== undefined) result.surface = cell.surface;
+  if (cell.feature !== undefined && cell.feature !== 'none') result.feature = cell.feature;
+  if (cell.collision !== undefined && cell.collision !== 'inherit') result.collision = cell.collision;
+  if (cell.collisionReason !== undefined && cell.collisionReason.length !== 0) result.collisionReason = cell.collisionReason;
+  if (cell.cliffFamily !== undefined) result.cliffFamily = cell.cliffFamily;
+  if (cell.surfaceFamily !== undefined) result.surfaceFamily = cell.surfaceFamily;
+  if (cell.terrainOverride !== undefined) result.terrainOverride = cell.terrainOverride;
+  const parts = canonicalCellParts(cell.parts);
+  if (parts !== undefined) result.parts = parts;
+  if (cell.ledge === true) result.ledge = true;
+  return result;
 }
 
 /** Strict validation for the new part stack only. Legacy fields keep their
@@ -378,8 +375,12 @@ export function parseMapDocument(source: string): MapDocumentV2 {
   return parseMapDocumentValue(JSON.parse(source));
 }
 
-/** Shared validation for JSON already decoded by the V3 reader. */
 export function parseMapDocumentValue(value: unknown): MapDocumentV2 {
+  return normalizeMapDocument(validateMapDocumentValue(value));
+}
+
+/** Validate shared terrain and anchors before each format applies its own cell ordering. */
+export function validateMapDocumentValue(value: unknown): MapDocumentV2 {
   if (typeof value !== 'object' || value === null) throw new Error('Map document must be an object');
   const candidate = value as Partial<MapDocumentV2>;
   if (candidate.schemaVersion !== MAP_DOCUMENT_SCHEMA_VERSION) throw new Error('Unsupported map schema version');
@@ -424,10 +425,10 @@ export function parseMapDocumentValue(value: unknown): MapDocumentV2 {
     throw new Error('Map gameplay anchor is invalid');
   }
   assertCellPartsValid(candidate.cells as Readonly<Record<string, unknown>>);
-  const reconstructed = normalizeMapDocument({
+  const reconstructed = {
     ...(candidate as MapDocumentV2),
     anchors: anchors as MapGameplayAnchor[],
-  });
+  };
   // Annotation height is authored data. Changing nearby terrain must not make
   // an otherwise well-formed map impossible to reload or publish.
   return reconstructed;

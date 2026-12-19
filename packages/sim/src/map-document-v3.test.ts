@@ -35,6 +35,32 @@ function fixture() {
 }
 
 describe('MapDocumentV3', () => {
+  it('orders authored parts and biomes after terrain while stripping inherited defaults', () => {
+    const cells = {
+      '3,1': { biome: 'water', ledge: true, parts: [{ exact: { frame: 3 }, slot: 'path' }],
+        cliffFamily: 'stone_1', collisionReason: '', collision: 'inherit', feature: 'none', elevation: 0 },
+      '2,1': { feature: 'none', ledge: false, ignored: 2 },
+      '1,1': { surface: 'grass', elevation: 1 },
+    };
+    const document = parseMapDocumentV3(JSON.stringify({ ...fixture(), cells }));
+    expect(JSON.stringify(document.cells)).toBe(JSON.stringify({
+      '1,1': { elevation: 1, surface: 'grass' },
+      '3,1': { elevation: 0, cliffFamily: 'stone_1', parts: [{ slot: 'path', exact: { frame: 3 } }],
+        ledge: true, biome: 'water' },
+    }));
+    expect(parseMapDocumentV3(serializeMapDocumentV3(document))).toEqual(document);
+  });
+
+  it('still rejects invalid stacks, overlapping contour definitions and duplicate prefab ids', () => {
+    const parse = (cell: unknown) => parseMapDocumentV3(JSON.stringify({ ...fixture(), cells: { '1,1': cell } }));
+    expect(() => parse({ parts: [{ slot: 'path' }] })).toThrow('Map cell parts are invalid');
+    expect(() => parse({ terrainOverride: { contourLevel: 1, frameIndex: 2 },
+      parts: [{ slot: 'contour:1', exact: { frame: 3 } }] })).toThrow('both a terrain override and a contour part');
+    const prefab = createMapPrefabDocument({ id: 'marker', title: 'Marker' });
+    expect(() => parseMapDocumentV3(JSON.stringify({ ...fixture(), prefabs: [prefab, prefab] })))
+      .toThrow('prefab references must be unique and complete');
+  });
+
   it('round-trips registry-authored landmark group ids outside the original island groups', () => {
     const decorations = generateSurvivalLandmarkDecorations([{
       id: 'moonlit_orchard', label: 'Moonlit Orchard', runtimeIdBase: '8000000000',
