@@ -23,6 +23,7 @@ export class ChunkShadowLoader {
   async updateView(minX: number, minY: number, maxX: number, maxY: number, nearestFirst = false): Promise<void> {
     if (this.#disposed) return;
     this.store.pinView(minX,minY,maxX,maxY); const generation = ++this.#generation;
+    if (this.store.pinnedReady) return;
     const keys = new Set(this.store.pinnedKeys);
     const queue = this.store.manifest.chunks.filter(head => keys.has(chunkKey(head.cx,head.cy)));
     if (nearestFirst) {
@@ -54,18 +55,33 @@ export class ChunkShadowLoader {
     catch (error) { this.#failed.add(chunkKey(cx,cy)); throw error; }
   }
   private async loadVerified(cx: number,cy: number,hash: string,size: number): Promise<void> {
-    let bytes: Uint8Array | undefined;
+    const key = chunkKey(cx,cy);
+    // install verifies the hash, coordinates, schema and revision before mutating the store.
+    // Superseded loads still need verification before they can enter persistent storage.
+    const accept = (bytes: Uint8Array) => {
+      if (this.#disposed || !this.store.pinnedKeys.includes(key)) {
+        verifyRuntimeChunk(bytes,this.store.manifest,cx,cy);
+        return false;
+      }
+      this.store.install(bytes,cx,cy);
+      return true;
+    };
+    let installed: boolean | undefined;
     try {
-      bytes = await this.cache?.get(hash);
-      if (bytes) verifyRuntimeChunk(bytes,this.store.manifest,cx,cy);
-    } catch { bytes = undefined; try { await this.cache?.delete(hash); } catch { /* optional cache */ } }
-    if (!bytes) {
-      bytes = await this.fetchBlob(chunkBlobPath(this.store.manifest.spaceId,hash),size);
-      verifyRuntimeChunk(bytes,this.store.manifest,cx,cy);
-      try { await this.cache?.put(hash,bytes,this.store.manifest.spaceId); } catch { /* verified memory copy remains usable */ }
+      const cached = await this.cache?.get(hash);
+      if (cached) installed = accept(cached);
+    } catch { try { await this.cache?.delete(hash); } catch { /* optional cache */ } }
+    let fetched: Uint8Array | undefined;
+    if (installed === undefined) {
+      fetched = await this.fetchBlob(chunkBlobPath(this.store.manifest.spaceId,hash),size);
+      installed = accept(fetched);
     }
-    this.#failed.delete(chunkKey(cx,cy));
-    if (!this.#disposed && this.store.pinnedKeys.includes(chunkKey(cx,cy))) { this.store.install(bytes,cx,cy); this.onInstall?.(); }
+    this.#failed.delete(key);
+    if (installed) this.onInstall?.();
+    // Notify spawn readiness before persistence, but retain the two-worker write bound.
+    if (fetched) {
+      try { await this.cache?.put(hash,fetched,this.store.manifest.spaceId); } catch { /* memory copy remains usable */ }
+    }
   }
 }
 /** Stream rather than arrayBuffer: a bad static endpoint cannot allocate an unbounded response. */
