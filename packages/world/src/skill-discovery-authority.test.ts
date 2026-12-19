@@ -8,14 +8,15 @@ import {
 } from '@orchard/sim';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-function callback(name: string): string {
+function reducerFactoryBody(name: string): string {
   for (const statement of source.statements) {
     if (!ts.isVariableStatement(statement)) continue;
     for (const declaration of statement.declarationList.declarations) {
       if (declaration.name.getText(source) !== name || declaration.initializer === undefined
         || !ts.isCallExpression(declaration.initializer)) continue;
       const fn = declaration.initializer.arguments.find(ts.isArrowFunction);
-      if (fn !== undefined) return ts.transpileModule(`(${fn.getText(source)})`, {
+      // Transpile the return too, so compiler directives precede it.
+      if (fn !== undefined) return ts.transpileModule(`return (${fn.getText(source)});`, {
         compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
       }).outputText;
     }
@@ -90,7 +91,7 @@ function fixture(initialRanks: Readonly<Record<string, number>> = {}) {
     isSkillTrack, skillRespecCostBronze, runtimeProgression,
   };
   function run(name: string, request: object): void {
-    const reducer = new Function(...Object.keys(dependencies), `return ${callback(name)}`)(...Object.values(dependencies)) as (context: typeof ctx, request: object) => void;
+    const reducer = new Function(...Object.keys(dependencies), reducerFactoryBody(name))(...Object.values(dependencies)) as (context: typeof ctx, request: object) => void;
     reducer(ctx, request);
   }
   return {

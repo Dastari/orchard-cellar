@@ -288,7 +288,10 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // Guide/host layout, icon and item-slot boundary tests cover that wiring; all five source and import guards remain enforced.
 // Ship inventory changes only overworld-ui.ts. The inventory menu tests cover the cargo pane,
 // transfers, sorting, vessel changes and dismounts. The other four sources are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '5e8d23d81809f181c7bf42e84ad583453358000ba8adf63e93b11e5f9ecd695f';
+// PR #443 adjusts HUD spacing, text fitting, skill bounds and touch navigation in
+// overworld-ui.ts and forwards viewport width in trade-ui.ts. Overworld, HUD and
+// trade host tests cover these changes. The other three seams are unchanged.
+const STRUCTURAL_SEAM_DIGEST = 'a8eba3bcb2a002dd8293d8d06b43c1aa525a3d47c3fe9e47207a99485b75c25c';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 
