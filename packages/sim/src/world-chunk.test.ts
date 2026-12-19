@@ -19,6 +19,7 @@ describe('world chunk binary format', () => {
     const bytes = encodeWorldChunk(input);
     const view = new Uint8Array(bytes.length + 3); view.set(bytes, 3);
     const decoded = decodeWorldChunk(view.subarray(3));
+    view.fill(0); // A recycled input buffer must not change either channel.
     expect(decoded).toEqual({ ...input, contentHash: expect.stringMatching(/^[a-f0-9]{64}$/u) });
     expect(decodeWorldChunk(bytes, decoded.contentHash)).toEqual(decoded);
   });

@@ -306,7 +306,7 @@ function generatedBaseCellAt(
   };
 }
 
-function canonicalCell(cell: MapCellOverride): MapCellOverride {
+export function canonicalCell(cell: MapCellOverride): MapCellOverride {
   return {
     ...(cell.elevation === undefined ? {} : { elevation: cell.elevation }),
     ...(cell.surface === undefined ? {} : { surface: cell.surface }),
@@ -375,7 +375,11 @@ export function serializeMapDocument(document: MapDocumentV2): string {
 }
 
 export function parseMapDocument(source: string): MapDocumentV2 {
-  const value: unknown = JSON.parse(source);
+  return parseMapDocumentValue(JSON.parse(source));
+}
+
+/** Shared validation for JSON already decoded by the V3 reader. */
+export function parseMapDocumentValue(value: unknown): MapDocumentV2 {
   if (typeof value !== 'object' || value === null) throw new Error('Map document must be an object');
   const candidate = value as Partial<MapDocumentV2>;
   if (candidate.schemaVersion !== MAP_DOCUMENT_SCHEMA_VERSION) throw new Error('Unsupported map schema version');

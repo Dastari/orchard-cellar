@@ -1,3 +1,4 @@
+import { hashMapText } from './map-text-hash.js';
 import { describe, expect, it } from 'vitest';
 import {
   liveMapHeadSource,
@@ -469,6 +470,25 @@ it('preserves explicit plains over generated island biomes and makes repeated ma
 });
 
 describe('liveMapHeadSource (static world S7b)', () => {
+  it('retains the original character iteration for non-BMP titles and unmatched surrogates', () => {
+    for (const text of ['🍎 Orchard', 'a\ud800x\udc00', 'x\ud800', '🍎🍏']) {
+      let hash = 2_166_136_261;
+      for (const character of text) hash = Math.imul(hash ^ character.charCodeAt(0), 16_777_619) >>> 0;
+      expect(hashMapText(text)).toBe(hash.toString(16).padStart(8, '0'));
+    }
+  });
+
+  it('keeps biome-only cells and canonical terrain order without mutating input', () => {
+    const document = { ...fixture(), baseBiome: 'plains' as const, cells: {
+      '2,2': { biome: 'water' as const }, '1,1': { biome: 'plains' as const, elevation: 3 },
+      '0,0': { collision: 'inherit' as const },
+    } };
+    const before = JSON.stringify(document);
+    expect(JSON.stringify(parseMapDocumentV3(before).cells)).toBe('{"1,1":{"elevation":3},"2,2":{"biome":"water"}}');
+    expect(JSON.stringify(normalizeMapDocumentV3(document).cells)).toBe('{"1,1":{"elevation":3},"2,2":{"biome":"water"}}');
+    expect(JSON.stringify(document)).toBe(before);
+  });
+
   it('is the head a publication commits: the canonical document at the new revision, its transport JSON and hash', () => {
     const document = migrateMapDocumentV2(createEmptyMapDocument({ id: 'head-source', title: 'Head source', width: 8, height: 8 }));
     const head = liveMapHeadSource(document, 7);
