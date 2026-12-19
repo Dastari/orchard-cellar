@@ -10,6 +10,8 @@ import {
   positionCollides,
 } from '@orchard/sim';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
+import { generatedSurvivalResources } from '../packages/studio/src/world-chunks/compiled-island.js';
+import { survivalResourceBlocksMovement, survivalResourceObstacle } from '../packages/sim/src/survival-rules.js';
 import { secondTownCandidate } from '../packages/sim/src/living/second-town.js';
 import { residentRoster } from '../packages/world/src/residents.js';
 import { compileTownRoster } from '../packages/world/src/town-authority.js';
@@ -59,9 +61,22 @@ it.skipIf(!fixture)(
   'walks both ways between both new doors and the Delve trail on the patched archive',
   () => {
     const doc = candidateMap(readFileSync(fixture!, 'utf8'));
+    const suppressed = new Set(doc.generatedSuppressions);
+    const trees = generatedSurvivalResources(registry);
+    for (const [id, kind, tileX, tileY] of [
+      [297486, 'tree_spruce', 461, 357],
+      [298316, 'tree_oak', 459, 358],
+      [300827, 'tree_birch', 474, 361],
+    ] as const) {
+      expect(trees.find((r) => r.id === id)).toMatchObject({ kind, tileX, tileY });
+      expect(suppressed.has('resource-' + id)).toBe(true);
+    }
+    const obstacles = trees
+      .filter((r) => !suppressed.has('resource-' + r.id) && survivalResourceBlocksMovement(r.kind, registry))
+      .map((r) => survivalResourceObstacle(r.kind, r.tileX, r.tileY, registry));
     const map = {
       ...collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(doc))),
-      obstacles: liveMapObjectCollisionObstacles(doc),
+      obstacles: [...liveMapObjectCollisionObstacles(doc), ...obstacles],
     };
     const trail = site(0, 464, 365);
     for (const waypoint of [site(0, 429, 351), site(0, 485, 365)]) {
