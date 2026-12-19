@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Linux with installed dependencies and SpacetimeDB. Run from a checkout:
-# bash scripts/magic-connected-run.sh
+# bash scripts/magic-connected-run.sh [--touch]
 # The local module is built from HEAD. Only its disposable copy gets test
 # authentication, starter gear, progress, crops and flat encounter terrain. No map or server data needed.
 set -euo pipefail
@@ -117,5 +117,9 @@ EOF
   fi
 }
 publish HEAD
+if [[ ${1:-} == --touch ]]; then
+  timeout 120 node "$root/scripts/magic-touch.mjs" "$port"
+  exit
+fi
 cp "$root/scripts/magic-connected.ts" scripts/
 timeout 90 node node_modules/tsx/dist/cli.mjs scripts/magic-connected.ts "$port"
