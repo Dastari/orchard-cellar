@@ -91,8 +91,8 @@ function instrumentModule(path, spans) {
   writeFileSync(path, src);
 }
 instrumentModule('packages/world/src/live-map-chunk-history.ts', [
-  ['rebuild', 'const document = rebuildWorldChunkDocument', 'const head = liveMapHeadSource'],
-  ['historyHash', 'const head = liveMapHeadSource', 'if (document.id'],
+  ['rebuild', 'const document = rebuildWorldChunkDocument', 'if (document.id'],
+  ['historyCompare', 'if (stored.documentJson !== head.documentJson', '\n  }\n  return { ...head, verifyArchive };'],
 ]);
 instrumentModule('packages/world/src/content/chunk-authority-runtime.ts', [
   ['blobRead', 'const bytes = readBlob(head.contentHash);', 'if (bytes === undefined)'],
