@@ -123,6 +123,7 @@ import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js'
 import {
   DEFAULT_UI_SCALE,
   DEFAULT_WORLD_ZOOM,
+  canvasHostViewport,
   canvasSafeAreaInsets,
   easeWorldZoom,
   fittedUiScale,
@@ -1346,6 +1347,12 @@ let nativeChatOwner = false;
 function handleRetainedTextBlur(): void {
   if (nativeChatOwner && !retainedPointers.hasCapture) chatOverlay.blurInput();
   nativeChatOwner = false;
+  // A deferred height change need not emit another resize after the keyboard closes.
+  const host = canvasHostViewport(canvas);
+  if (host.width !== renderer.cssWidth || host.height !== renderer.cssHeight) {
+    worldTouchInput.reset();
+    resize();
+  }
 }
 retainedText.input.addEventListener('blur', handleRetainedTextBlur);
 function syncRetainedText(): void {
@@ -6662,12 +6669,12 @@ pwaClient.subscribe((status) => {
 });
 
 function resizeForViewportChange(): void {
-  // iOS emits visual-viewport resize events while presenting its keyboard.
-  // Reallocating the Canvas during that focus transaction can dismiss the
-  // transparent native input. The full-bleed layout viewport has not changed;
-  // softwareKeyboardInset() already handles the reduced visible area.
-  if (document.activeElement instanceof HTMLInputElement
-    || document.activeElement instanceof HTMLTextAreaElement) return;
+  // Reallocating the canvas during keyboard presentation can dismiss the iOS
+  // editor. Rotation changes the host width, so fit that immediately even
+  // while editing. softwareKeyboardInset handles the keyboard-only case.
+  if ((document.activeElement instanceof HTMLInputElement
+    || document.activeElement instanceof HTMLTextAreaElement)
+    && canvasHostViewport(canvas).width === renderer.cssWidth) return;
   worldTouchInput.reset();
   resize();
 }
