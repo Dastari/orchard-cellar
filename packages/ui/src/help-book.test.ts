@@ -71,7 +71,10 @@ describe('production help book retained adapter', () => {
       if (topic === 'inventory') expect(text).toMatch(/Stack.*Split.*Move.*Cargo hold/);
       if (topic === 'skills-and-equipment') expect(text).toMatch(/Skills.*Magic.*List.*Learn/);
       if (topic === 'magic') expect(text).toMatch(/Read primer.*Firebolt.*Summon Rain.*Wisp Light.*daily limits/);
-      if (directory && ['movement', 'inventory', 'skills-and-equipment', 'magic'].includes(topic)) {
+      if (topic === 'boats-and-cargo') expect(text).toMatch(/tap F.*Tap E.*purse.*Cargo hold.*ashore/);
+      if (topic === 'workshop') expect(text).toMatch(/Hand mill.*Crank.*waterwheel.*Rotate.*Drag/);
+      if (topic === 'railway') expect(text).toMatch(/Track.*Minecart.*Board.*Push.*Brake.*Disembark/);
+      if (directory && ['movement', 'inventory', 'skills-and-equipment', 'magic', 'boats-and-cargo', 'workshop', 'railway'].includes(topic)) {
         mkdirSync(directory, { recursive: true });
         const image = canvas(320, 568);
         guide.draw(image.getContext('2d') as unknown as CanvasRenderingContext2D);

@@ -23,8 +23,8 @@ const anchorOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/gu, 
 /** The guide's chapters: each existing help topic sits in exactly one; anything unassigned joins the last chapter. */
 const CHAPTER_TOPICS: readonly { readonly id: string; readonly label: string; readonly icon: string; readonly titles: readonly string[] }[] = [
   { id: 'basics', label: 'Basics', icon: 'chapter.quests', titles: ['MOVEMENT', 'ACTIONS', 'WINDOWS', 'CHAT AND COMMANDS', 'HELP BOOK'] },
-  { id: 'crafting', label: 'Crafting', icon: 'chapter.skills', titles: ['INVENTORY', 'CRAFTING', 'TOOLS AND REPAIR', 'FURNACE', 'COOKING FIRES', 'FRUIT PRESS', 'FERMENTATION CASK', 'PRESERVING BARREL', 'BUILDING AND HOMESTEADS'] },
-  { id: 'world', label: 'World', icon: 'chapter.statistics', titles: ['FARMING', 'ORCHARD', 'MINING AND CELLARS', 'FISHING', 'WILDLIFE AND ANIMALS', 'WEATHER AND TIME', 'HORSES AND TRAVEL', 'DIALOGUE AND TRADE'] },
+  { id: 'crafting', label: 'Crafting', icon: 'chapter.skills', titles: ['INVENTORY', 'CRAFTING', 'TOOLS AND REPAIR', 'FURNACE', 'COOKING FIRES', 'FRUIT PRESS', 'FERMENTATION CASK', 'PRESERVING BARREL', 'BUILDING AND HOMESTEADS', 'WORKSHOP'] },
+  { id: 'world', label: 'World', icon: 'chapter.statistics', titles: ['FARMING', 'ORCHARD', 'MINING AND CELLARS', 'FISHING', 'WILDLIFE AND ANIMALS', 'WEATHER AND TIME', 'HORSES AND TRAVEL', 'BOATS AND CARGO', 'RAILWAY', 'DIALOGUE AND TRADE'] },
   { id: 'adventures', label: 'Adventures', icon: 'chapter.character', titles: ['QUESTS AND ORDERS', 'VITALS AND FOOD', 'SKILLS AND EQUIPMENT', 'COMBAT AND EXPEDITIONS', 'MAGIC', 'DELVES'] },
 ];
 export const UI_HELP_CHAPTERS: readonly UiHelpChapter[] = CHAPTER_TOPICS.map((chapter, index) => ({ id: chapter.id, label: chapter.label, icon: chapter.icon,

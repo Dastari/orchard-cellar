@@ -143,6 +143,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings, furniture and stations need room and suitable ground.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
+  { title: 'WORKSHOP', entries: [
+    'In Workshop, place a Hand mill on your plot or in your mine.',
+    'Select wood. Inspect the mill, use Deposit and Crank four times to unlock power.',
+    'Set the back of a waterwheel in water. For steam, fuel a boiler beside water with coal. Fit the engine in front, facing the same way.',
+    'Rotate parts to aim them. Drag a belt to see the cost. Release to build.',
+  ] },
   { title: 'FARMING', touchEntries: [
     'Select a hoe and tap grass to till a plot.',
     'Plant seeds, then water the soil. Rain helps. Winter pauses most crops.',
@@ -195,6 +201,24 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Tools and dropping items are unavailable while mounted. Dismount before entering tents, interiors, caves or underground spaces.',
     'Use nearby doors, gates, portals and travel interactions with E. Read a ferry or doorway prompt before choosing a destination.',
     'Press E at a fence gate to open or close it. Keep paths and entrances clear when placing things.',
+  ] },
+  { title: 'BOATS AND CARGO', touchEntries: [
+    'Select a boat on the hotbar. Aim at open water near shore and tap F to launch.',
+    'Move close until Board Boat appears. Tap E to board. Use the thumb pad to steer.',
+    'Tap the purse and choose Move to send a stack between your pack and the Cargo hold.',
+    'Stop beside clear ground and tap E to step ashore.',
+  ], entries: [
+    'Select a boat on the hotbar. Aim at open water near shore and press F to launch.',
+    'Approach until Board Boat appears. Press E to board and use the movement keys to steer.',
+    'Press I aboard your boat. Shift-click a stack to move it between your pack and the Cargo hold.',
+    'Stop beside clear ground and press E to step ashore.',
+  ] },
+  { title: 'RAILWAY', entries: [
+    'Open Railway on your plot or in your mine. Choose Track and lay a line.',
+    'Place a Minecart on the track. Inspect it and choose Board, then Push.',
+    'Brake beside clear ground, then choose Disembark.',
+    'Add cars behind a locomotive. Use Add coal and Refill water, then Go.',
+    'Inspect switches to set the route. Use Add stop to schedule a train.',
   ] },
   { title: 'DIALOGUE AND TRADE', touchEntries: [
     'Tap E near a villager, then tap a reply.',
