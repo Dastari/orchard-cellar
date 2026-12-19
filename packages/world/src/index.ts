@@ -7,9 +7,12 @@ import {
 } from './workshop.js';
 import { innAttendance, openInn, type InnState } from './inn-orders.js';
 import { workNotice, runWorkOrder } from './shortage-board.js';
+import { changeTownActivation } from './town-activation.js';
+import { stopTown, townRuntime } from './town-runtime.js';
 import { publishTown } from './town-publication.js';
 import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { visibleGear } from './resident-projection.js';
+import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
@@ -2857,6 +2860,11 @@ const staged_town = table({ name: 'staged_town' }, {
   raw: t.string(),
 });
 
+const active_town = table({ name: 'active_town' }, {
+  slot: t.u8().primaryKey(), generation: t.u32(), enabled: t.bool(),
+  town: t.string(), revision: t.u32(), raw: t.string(),
+});
+
 const town_payroll = table({ name: 'town_payroll' }, {
   town: t.string().primaryKey(), state: t.string(),
 });
@@ -3324,6 +3332,7 @@ const spacetimedb = schema({
   resident_routine,
   town_routine,
   staged_town,
+  active_town,
   town_payroll,
   world_npc,
   ship_hold,
@@ -10422,6 +10431,50 @@ function scopedAdminRole(ctx: WorldReducerContext, scope: StudioScope,
   const override = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:${scope}`);
   return override !== null && override.revokedAt === undefined ? 'admin' : legacyRole;
 }
+
+function requireTownOperator(ctx: AdminProcedureTx) {
+  const member = ctx.db.membership.identity.find(ctx.sender);
+  const scopes = scopesFor(ctx);
+  if (!member || member.blocked || member.revokedAt !== undefined ||
+    (member.role !== 'owner' && member.role !== 'admin') ||
+    !scopes.includes('actors') || !scopes.includes('items_economy'))
+    throw new SenderError('town_operator_required');
+}
+
+export const readTownActivation = spacetimedb.procedure({}, t.string(), ctx => ctx.withTx(tx => {
+  requireTownOperator(tx);
+  const row = tx.db.active_town.slot.find(0);
+  if (!row) return JSON.stringify({ generation: 0, town: '', revision: 0, enabled: false, running: false });
+  const { generation, town, revision, enabled } = row;
+  const running = enabled && !!townRuntime(tx, contentRegistry(tx), row).compiled;
+  return JSON.stringify({ generation, town, revision, enabled, running });
+}));
+
+export const setTownActivation = spacetimedb.reducer(
+  { target: t.string(), revision: t.u32(), expectedGeneration: t.u32(), action: t.string() },
+  (ctx, args) => {
+    requireStudioScope(ctx, 'actors');
+    requireStudioScope(ctx, 'items_economy');
+    requireTownOperator(ctx);
+    const table = ctx.db.active_town;
+    const current = table.slot.find(0);
+    const registry = contentRegistry(ctx);
+    try {
+      const next = changeTownActivation(registry, args, {
+        authorized: true, current, staged: ctx.db.staged_town.town.find(args.target),
+        payroll: ctx.db.town_payroll.town.find(args.target),
+      });
+      const runtime = townRuntime(ctx, registry, next);
+      if (next.enabled && !runtime.compiled) throw Error('Town residents unavailable or already controlled');
+      if (!next.enabled) stopTown(runtime.actors, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
+        npc => updateWorldNpc(ctx, npc));
+      if (current) table.slot.update(next);
+      else table.insert(next);
+    } catch (error) {
+      throw new SenderError(error instanceof Error ? error.message : 'town_activation_failed');
+    }
+  },
+);
 
 export const readStagedTown = spacetimedb.procedure(
   { target: t.string() }, t.string(), (ctx, { target }) => ctx.withTx(tx => {
@@ -26569,11 +26622,16 @@ export const stepWorld = spacetimedb.reducer(
     const automatedLandmarks = runtimeLandmarkCampfirePlans(contentRegistry(ctx));
     const npcLifecycleHandlers = tickLifecycleHandlers;
     const residentMaps = new Map<number, CollisionMap>();
+    const townRow = ctx.db.active_town.slot.find(0);
+    const additional = townRuntime(ctx, activeContentRegistry, townRow);
+    if (townRow?.enabled && !additional.compiled)
+      stopTown(additional.actors, authorityTick, npc => updateWorldNpc(ctx, npc));
+    const climates = new Map<number, ResidentLocation>();
     const residents = tickResidentEconomy(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
       if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
       let map = residentMaps.get(space);
       if (!map) {
-        const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry) : undefined;
+        const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
         const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
         map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
         // Read the post-movement footprint, including when nobody is on the street.
@@ -26585,7 +26643,22 @@ export const stepWorld = spacetimedb.reducer(
       updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) });
       recordTickRowTouch(updateCounters, 'npcUpdates');
       updateCounters.nonWildlifeNpcUpdates += 1;
-    }, tickLiveMapRuntime !== null, rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick));
+    }, tickLiveMapRuntime !== null, rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick),
+    additional.compiled, ({ spaceId, x, y }) => {
+      let location = climates.get(spaceId);
+      if (!location) {
+        const space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
+        location = {
+          environment: space?.environment ?? 'indoor',
+          weather: !!space && spaceReceivesRain(space, effectiveSpaceAdminBoolean(ctx, spaceId, 'weather')),
+        };
+        climates.set(spaceId, location);
+      }
+      const biome = spaceId === TOPSIDE_SPACE_ID
+        ? tickLiveMapRuntime?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED))
+        : undefined;
+      return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
+    });
     const authoredDuty = (npc: WorldNpcRow, resident: boolean) => {
       // Fin is an authored worker, not a wanderer. His persisted activity and
       // deadline keep every client on the same cast -> wait -> reel -> rest
@@ -26679,7 +26752,7 @@ export const stepWorld = spacetimedb.reducer(
       if (worker && worker.rider === undefined) authoredDuty(worker, true);
     }
     for (const snapshotNpc of occupiedNpcs) {
-      if (residents.has(snapshotNpc.id)) continue;
+      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id)) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
       if (currentNpc === null) continue;
       const npc = currentNpc.residentAction || currentNpc.residentMood

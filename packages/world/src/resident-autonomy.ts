@@ -14,6 +14,8 @@ import {
 import { settleNeeds, type Need } from '../../sim/src/living/needs.js';
 import { site, type Site } from './resident-route.js';
 
+import type { ResidentClimate } from './resident-climate.js';
+
 type Activity = Opportunity['activity'];
 export type ResidentPurchase = {
   npcId: bigint;
@@ -26,11 +28,15 @@ export interface ResidentHooks {
   cover?: { worker: bigint; forNpc: bigint };
   raining?: boolean;
   hot?: boolean;
+  cold?: boolean;
+  sheltered?: boolean;
+  climate?: (actor: Site) => ResidentClimate;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
   canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
   consume?: (
     request: ResidentPurchase,
   ) => { consumed: true; receipt: string } | { consumed: false; reason: string };
+  canCare?: (npcId: bigint) => boolean;
   /** Confirm care was actually provided at the bedside. */
   care?: (npcId: bigint, tick: number, destination: Site) => boolean;
   /** Changes in actual coverage, including interruptions and resumption. */
@@ -199,11 +205,17 @@ export function settleAttendance(
     }
   }
   const latest = a.memories.at(-1);
+  // Sustained deprivation costs 30 health per game hour per unmet need.
+  // Only uninterrupted, attended sleep can provide slow natural recovery.
+  const health = healthChange(p, action === 'sleep');
   const wellbeing = settleNeeds(
     p,
     {
+      events: { health },
       raining: outside && !!hooks.raining,
       hot: outside && !!hooks.hot,
+      cold: outside && !!hooks.cold,
+      ...(hooks.sheltered === undefined ? {} : { sheltered: hooks.sheltered }),
       experiences: 50 + (latest?.valence ?? 0),
       relationships: 50 + (a.relationships.at(-1)?.affection ?? 0) / 2,
       goals: 50 + a.desires.filter((g) => g.status === 'fulfilled').length * 15,
@@ -213,6 +225,14 @@ export function settleAttendance(
     recovery,
   );
   Object.assign(p, wellbeing, { tick: now });
+}
+
+function healthChange(p: Resident, sleeping: boolean) {
+  if ((p.tick + 1) % 25 !== 0) return 0;
+  const { satiety, hydration, warmth, hygiene, health } = p.levels;
+  const distress = [satiety, hydration, warmth, hygiene].filter((level) => level < 150).length;
+  if (distress) return -distress;
+  return sleeping && health < 800 ? 1 : 0;
 }
 
 type Furniture = { kind: string; tileX: number; tileY: number };
@@ -256,10 +276,15 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
 }
 
 type Mode = 'night' | 'duty' | 'pause' | 'home';
-export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint) {
+function careAvailable(p: Resident, hooks: ResidentHooks, id: bigint, a?: Autonomy) {
+  return !!hooks.care && (a?.retry.care ?? 0) <= p.tick && (hooks.canCare?.(id) ?? true);
+}
+
+export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint, a?: Autonomy) {
   // Keep unsatisfied needs urgent, but don't vacate the only paid post for
   // a purchase which cannot be made. Re-evaluate on each planning pass.
   return p.urgent.some((n) => {
+    if (n === 'health') return careAvailable(p, hooks, id, a);
     if (n === 'purpose') return false;
     if (n !== 'satiety' && n !== 'hydration') return true;
     return !!hooks.consume && (hooks.canBuy?.(id, n === 'satiety' ? 'meal' : 'drink') ?? true);
@@ -306,21 +331,22 @@ export function chooseTrip(
   const available = (id: Activity) =>
     (a.retry[id] ?? 0) <= p.tick &&
     destinations[id]?.length &&
+    (id !== 'care' || careAvailable(p, hooks, npc.id, a)) &&
     ((id !== 'meal' && id !== 'drink') || (hooks.canBuy?.(npc.id, id) ?? true));
+  const exposed = hooks.raining || hooks.cold;
   const mustSleep = mode === 'night' || p.urgent.includes('energy');
   const choices: Activity[] = mustSleep
     ? ['sleep']
     : ['meal', 'drink', 'toilet', 'wash', 'visit', 'rest', 'read', 'shelter', 'retreat', 'care'];
-  if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks, npc.id)) choices.unshift('service');
+  if (!mustSleep && mode === 'duty' && !needsRelief(p, hooks, npc.id, a)) choices.unshift('service');
   const needed = (id: Activity) => p.urgent.includes(routines[id][0]);
-  const urgent = choices.filter((id) => needed(id) && available(id) && (id !== 'care' || hooks.care));
+  const urgent = choices.filter((id) => needed(id) && available(id));
   const offers: Opportunity[] = [];
   for (const id of urgent.length ? urgent : choices) {
-    if (!available(id) || (id === 'care' && !hooks.care)) continue;
+    if (!available(id)) continue;
     const level = p.levels[routines[id][0]];
     if (!mustSleep && !needed(id) && id !== 'service') {
-      if (mode === 'duty' && !(hooks.raining && post.spaceId === 0 && id === 'shelter' && level < 500))
-        continue;
+      if (mode === 'duty' && !(exposed && post.spaceId === 0 && id === 'shelter' && level < 500)) continue;
       if (level >= (id === 'rest' && mode === 'pause' ? 1001 : id === 'visit' ? 900 : 700)) continue;
     }
     const friend = a.relationships.find((r) => r.id === String(partner?.id));
@@ -328,7 +354,7 @@ export function chooseTrip(
       id,
       activity: id,
       durationTicks: id === 'sleep' ? day : id === 'service' ? 120 : 60,
-      commitment: id === 'service' ? 100 : id === 'shelter' && hooks.raining ? 100 : 0,
+      commitment: id === 'service' ? 100 : id === 'shelter' && exposed ? 100 : 0,
       fit:
         id === 'service'
           ? a.traits.diligence
@@ -339,9 +365,9 @@ export function chooseTrip(
               : 0,
       social: id === 'visit' ? Math.min(100, p.happiness / 2 + (friend?.affection ?? 0)) : 0,
       cost:
-        id === 'service' && hooks.raining && post.spaceId === 0 && p.levels.warmth < 500
+        id === 'service' && exposed && post.spaceId === 0 && p.levels.warmth < 500
           ? 20
-          : id === 'visit' && hooks.raining && partner?.spaceId === 0
+          : id === 'visit' && exposed && partner?.spaceId === 0
             ? 20
             : 0,
       novelty: id === 'rest' ? 100 - p.mood : 0,
@@ -369,7 +395,12 @@ export function chooseTrip(
     failed(a, p, offer.activity, 'Cannot reach ' + offer.activity);
     return;
   }
-  a.reason = offer.activity === 'shelter' && hooks.raining ? 'I need to get out of the rain.' : reason;
+  a.reason =
+    offer.activity === 'shelter' && exposed
+      ? hooks.raining
+        ? 'I need to get out of the rain.'
+        : 'I need somewhere warm.'
+      : reason;
   a.thought = 'I want to ' + phrases[offer.activity] + '. ' + a.reason;
   return {
     offer,
@@ -410,6 +441,6 @@ const phrases: Record<Activity, string> = {
   service: 'work',
   shelter: 'get warm',
   retreat: 'get somewhere safe',
-  care: 'get help',
+  care: 'take a restorative at my bed',
   fish: 'fish',
 };

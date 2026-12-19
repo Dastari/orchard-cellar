@@ -142,7 +142,11 @@ type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'>
 };
 // Prefetch dynamic rows only near current outdoor walkers and exit landings.
 // The next step is always rechecked, even if a distant chunk was not loaded.
-export function residentStreetRows(ctx: WorldReducerContext, registry: ContentRegistry) {
+export function residentStreetRows(
+  ctx: WorldReducerContext,
+  registry: ContentRegistry,
+  additional: ReturnType<typeof import('./town-authority.js').compileTownRoster> = [],
+) {
   const points = [];
   for (const p of residentRoster(registry)) {
     if (!p.home || p.post.spaceId === p.home.position.spaceId) continue;
@@ -167,6 +171,17 @@ export function residentStreetRows(ctx: WorldReducerContext, registry: ContentRe
             chunkY: Math.floor(to.y / tile / SURVIVAL_CHUNK_TILES),
           });
       }
+    }
+  }
+  for (const group of additional) {
+    for (const { id, home } of group.streets) {
+      const npc = ctx.db.world_npc.id.find(id);
+      if (npc?.spaceId === 0) points.push(npc);
+      else if (npc?.spaceId === home.position.spaceId)
+        points.push({
+          chunkX: Math.floor(home.exit.toTileX / SURVIVAL_CHUNK_TILES),
+          chunkY: Math.floor(home.exit.toTileY / SURVIVAL_CHUNK_TILES),
+        });
     }
   }
   const scope = tickCollisionChunkScope([], points);
@@ -259,6 +274,7 @@ export function residentStep(
   elapsed = 1,
   hooks: ResidentHooks = {},
 ) {
+  if (hooks.climate) hooks = { ...hooks, ...hooks.climate(npc) };
   const stop = (activity: string) => ({
     x: npc.x,
     y: npc.y,
@@ -323,7 +339,14 @@ export function residentStep(
   if (trip && (separated || obstructed))
     failed(a, p, trip.offer.activity, separated ? 'My neighbour left' : 'Destination blocked');
   for (let i = Math.max(1, elapsed) - 1; i >= 0; i--)
-    settleAttendance(p, a, npc.id, tick - i, hooks, npc.spaceId === 0);
+    settleAttendance(
+      p,
+      a,
+      npc.id,
+      tick - i,
+      hooks,
+      hooks.sheltered === undefined ? npc.spaceId === 0 : !hooks.sheltered,
+    );
   const coverage = (attending: boolean) => {
     const previous = a.station;
     if (
@@ -345,7 +368,15 @@ export function residentStep(
     a.thought = paused ? 'I am taking a moment.' : 'I cannot follow my routine.';
     return stop('idle');
   }
-  const decision = [mode, plan.stationRole, ...p.urgent, !!hooks.raining, !!hooks.hot].join('/');
+  const decision = [
+    mode,
+    plan.stationRole,
+    ...p.urgent,
+    !!hooks.raining,
+    !!hooks.hot,
+    !!hooks.cold,
+    !!hooks.sheltered,
+  ].join('/');
   if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
     a.decision = decision;
     a.reconsider = p.tick + 120;
