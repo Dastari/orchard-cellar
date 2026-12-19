@@ -35,7 +35,7 @@ function scheduledAmbientNpcPass(ctx:unknown,occupiedNpcs:readonly unknown[]):vo
   };
   visit(source);if(loop===undefined)throw new Error('scheduled ambient NPC loop missing');
   const code=ts.transpileModule(loop.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
-  new Function('ctx','occupiedNpcs','residents','collisionBySpace',code)(ctx,occupiedNpcs,new Set(),{get:()=>{throw new Error('deleted add reached ambient NPC processing');}});
+  new Function('ctx','occupiedNpcs','residents','additional','collisionBySpace',code)(ctx,occupiedNpcs,new Set(),{owned:new Set()},{get:()=>{throw new Error('deleted add reached ambient NPC processing');}});
 }
 function fixture(contentMode:'active'|'missing'|'retired'='active'){
   const sender=Identity.fromString('a'.repeat(64)),other=Identity.fromString('b'.repeat(64));
