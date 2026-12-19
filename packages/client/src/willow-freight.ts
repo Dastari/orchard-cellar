@@ -3,9 +3,14 @@ import {
   occupiedFreight,
   type Freight,
 } from "@orchard/sim/living/freight";
-import { tileTargetBounds, type CollisionMap } from "@orchard/sim";
+import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, tileTargetBounds, type CollisionMap } from "@orchard/sim";
 import { paintCart } from "@orchard/ui/willow-cart-render";
 import bramble from "../../assets/characters/horse_cf_bramble.sprite.json";
+
+export function nearWillowCart(spaceId: number, position?: { x: number; y: number }) {
+  return spaceId === TOPSIDE_SPACE_ID && !!position &&
+    Math.hypot(position.x / TILE_SIZE_FIXED - 109.5, position.y / TILE_SIZE_FIXED - 445.5) <= 2;
+}
 
 type Row = { motion: string; item: string; quantity: number };
 export function freightView(row: Row | null) {

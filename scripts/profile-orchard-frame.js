@@ -155,6 +155,7 @@ window.setup = async function (town, gameplay) {
     );
     enqueueMapObjects(records, {
       connectionDocument: records,
+      viewport: { width, height },
       context: ctx,
       cameraX,
       cameraY,

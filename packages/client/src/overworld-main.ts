@@ -1,6 +1,6 @@
 import { industryHud } from './industry.js';
 import { installInnOrders } from './inn-orders.js';
-import { drawFreight, freightCollision, freightView } from './willow-freight.js';
+import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
@@ -12,7 +12,7 @@ import { runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry }
 
 
 import { timingLabels } from '@orchard/ui';
-import { TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
+import { hudHotbarSize, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtSlot, lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
@@ -350,6 +350,19 @@ let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
 const industry = industryHud(network);
+const donateApples = document.createElement('button');
+donateApples.className = 'willow-donation';
+donateApples.textContent = 'Donate 2 apples';
+donateApples.hidden = true;
+document.body.append(donateApples);
+function canDonateApples() {
+  return !touchControlsBlocked() && nearWillowCart(activeSpaceDefinition.spaceId, predicted?.position)
+    && freightView(network.willowCart)?.idle === true;
+}
+function donateToBramble() {
+  showResult(network.donateWillowApples(), '2 APPLES DONATED - STEP CLEAR OF CART');
+}
+donateApples.onclick = () => { if (canDonateApples()) donateToBramble(); };
 const magicBar = spellBar(spell => {
   if (touchControlsBlocked() || !predicted || !latestSnapshot.clock) return;
   const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
@@ -4777,6 +4790,8 @@ function renderFrame(alpha = 1): void {
   let renderItems = 0;
   const snapshot = latestSnapshot;
   magicBar.update(selectedItem(snapshot), touchControlsBlocked());
+  const showDonation = touchControls.available && canDonateApples();
+  if (donateApples.hidden === showDonation) donateApples.hidden = !showDonation;
   const previousQuality = lightingQuality.effective;
   atlasPresentation.prepare(lightingQuality, lightingModel, lightingFailure);
   const frameLightingModel = atlasPresentation.model;
@@ -4932,6 +4947,15 @@ function renderFrame(alpha = 1): void {
     : { ...activeWeather, raining: false, cloudShadow: 0, cloudCover: 0, wind: 0 };
   const hudViewport = hudViewportCss();
   const uiScale = fittedUiScale(desiredUiScale, hudViewport.width, hudViewport.height);
+  // DOM controls share the canvas hotbar's footprint, including the second row or compact quest tracker.
+  const hudWidth = hudViewport.width / uiScale;
+  const compact = touchControls.available && touchControlsUseCompactLayout(hudWidth, hudViewport.height / uiScale);
+  const clearance = (hudHotbarSize(hudWidth, compact).height + (compact ? 52 : 12)) * uiScale + 'px';
+  if (document.body.style.getPropertyValue('--hotbar-clearance') !== clearance)
+    document.body.style.setProperty('--hotbar-clearance', clearance);
+  const mapClearance = (compact ? 56 : 32) * uiScale + 'px';
+  if (document.body.style.getPropertyValue('--map-clearance') !== mapClearance)
+    document.body.style.setProperty('--map-clearance', mapClearance);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const drawGround = (): void => {
   const groundStartedAt = performance.now();
@@ -6648,7 +6672,9 @@ function resizeForViewportChange(): void {
   resize();
 }
 
-installInnOrders(network, () => worldClientReady() && !interfaceHidden && !overworldUi.blockingUpdatePromptVisible);
+installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
+  && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
+  && !overworldUi.retainedConfirmationActive);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain
@@ -6753,11 +6779,9 @@ window.addEventListener('keydown', (event) => {
     if (retainedUi.key(event, 'hud-zoneMinimap') || retainedUi.key(event, 'hud-hotbarVitals') || retainedUi.key(event, 'hud-targetEffects')) {
       syncRetainedText(); event.preventDefault(); return;
     }
-    if (event.code === 'KeyJ' && event.shiftKey && !event.repeat && !chatOverlay.isOpen && !overworldUi.openWindow
-      && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && freightView(network.willowCart)?.idle
-      && predicted && Math.hypot(predicted.position.x/TILE_SIZE_FIXED-109.5,predicted.position.y/TILE_SIZE_FIXED-445.5)<=2) {
+    if (event.code === 'KeyJ' && event.shiftKey && !event.repeat && canDonateApples()) {
       event.preventDefault();
-      showResult(network.donateWillowApples(), '2 APPLES DONATED - STEP CLEAR OF CART');
+      donateToBramble();
       return;
     }
     if (event.code === 'Tab') {

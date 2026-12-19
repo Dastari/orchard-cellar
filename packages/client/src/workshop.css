@@ -157,3 +157,57 @@
     max-height: calc(var(--panel-height) - 14dvh);
   }
 }
+
+/* Keep launchers between the two thumb controls, just above the canvas hotbar. */
+.willow-donation {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--hotbar-clearance, 76px);
+  min-height: 44px;
+  padding: 4px;
+  border: 2px solid #29180f;
+  background: #784424;
+  color: #fff5d5;
+  font: 600 12px system-ui;
+}
+@media (any-pointer: coarse), (max-width: 600px) {
+  .workshop-menu:not([open]),
+  .railway-ui:has(> [aria-expanded='false']) {
+    bottom: var(--hotbar-clearance, 76px);
+  }
+  .workshop-menu:not([open]) {
+    left: auto;
+    right: calc(50% - 6px);
+  }
+  .railway-ui:has(> [aria-expanded='false']) {
+    right: auto;
+    left: calc(50% + 10px);
+  }
+  .workshop-menu:not([open]) > summary,
+  .railway-ui > button[aria-expanded='false'] {
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    padding: 3px;
+    min-width: 44px;
+  }
+  .workshop-menu[open] > summary {
+    list-style: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  /* Leave the player and nearby placement tiles visible above the open panel. */
+  .workshop-menu,
+  .railway-ui {
+    --panel-height: 28dvh;
+    bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  .workshop-tools {
+    position: static;
+  }
+  .workshop-menu[open]:has([role='status']:not(:empty)) .workshop {
+    max-height: calc(var(--panel-height) - 10dvh);
+  }
+}

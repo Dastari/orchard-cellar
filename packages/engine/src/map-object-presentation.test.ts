@@ -466,6 +466,39 @@ it('aligns native ground tiles and their emissive source to the logical cell wit
 });
 
 
+it('clips the projected destination, retaining single-pixel overlaps and transformed artwork', async () => {
+  const tile = prefab('ground-clip', { placements: [
+    placement('tile', 'tile_native_ground_fixture', { kind: 'state', name: 'base' }, { layer: 'ground' }),
+  ] });
+  const map: MapObjectRecords = { id: 'clip', layers: [{ id: 'ground', order: 0 }], prefabs: [tile], objects: [
+    { id: 'tile', prefabId: tile.id, prefabRevision: tile.revision, tileX: 10, tileY: 10,
+      elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true },
+  ] };
+  await preloadMapObjectAssets(map);
+  const queue = (cameraX: number, cameraY: number, records = map) => {
+    const items: WorldDepthItem[] = [];
+    enqueueMapObjects(records, {
+      context: recordingContext(), cameraX, cameraY, scale: 2, timeMs: 0, viewport: { width: 64, height: 64 },
+      visible: () => true, enqueue: (_x, _y, item) => items.push(item),
+    });
+    expect(items).toHaveLength(1);
+    return items[0]!.visibleAtProjection;
+  };
+  // The logical cell spans [160,176). Camera coordinates are rounded at 2x.
+  expect(queue(128, 160)!(0)).toBe(false);
+  expect(queue(128.5, 160)!(0)).toBe(true);
+  expect(queue(175.5, 160)!(0)).toBe(true);
+  expect(queue(176, 160)!(0)).toBe(false);
+  const raised = queue(160, 112)!;
+  expect(raised(16)).toBe(false);
+  expect(raised(16.5)).toBe(true);
+  expect(raised(63.5)).toBe(true);
+  expect(raised(64)).toBe(false);
+  expect(queue(160, 192)!(-16)).toBe(false);
+  expect(queue(160, 192)!(-16.5)).toBe(true);
+  expect(queue(0, 0, { ...map, objects: [{ ...map.objects[0]!, quarterTurns: 1 }] })).toBeUndefined();
+});
+
 it('emits bounded native lava lights from the selected mask and keeps a fall from blocking its own seed',async()=>{
  const lava=prefab('lava',{placements:[placement('lava','tile_cf_volcano_design_sheet',{kind:'state',name:'base'},{visual:{kind:'variant',name:'base',frameIndex:1},layer:'ground'})]});
  const ash=prefab('ash',{placements:[placement('ash','tile_cf_volcano_design_sheet',{kind:'state',name:'base'},{visual:{kind:'variant',name:'base',frameIndex:0},layer:'ground'})]});

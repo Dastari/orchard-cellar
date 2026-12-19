@@ -152,6 +152,8 @@ function transformedDelta(
 }
 
 export interface MapObjectRenderOptions {
+  /** Size in canvas coordinates, after applying the gameplay scale. */
+  readonly viewport?: { readonly width: number; readonly height: number };
   readonly contentRegistry?: ContentRegistry;
   /** Full topology source when the caller culls visible objects. */
   readonly connectionDocument?: MapObjectConnectionRecords;
@@ -244,26 +246,37 @@ export function enqueueMapObjects(
     // otherwise shift native 16px tiles down one pixel and expose old ground.
     const groundTopOffset = object.layer === 'ground' && asset.name.startsWith('tile_')
       && frame.width === 16 && frame.height === 16 ? asset.anchor[1] - 16 : 0;
+    const screenX = Math.round((worldX - options.cameraX) * options.scale);
+    const screenY = Math.round((worldFootY - options.cameraY) * options.scale);
+    const objectScale = (object.scale ?? 1)*appearance.scalePermille/1000;
+    const connection = connections.get(object.id);
+    const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
+      ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
+    const aligned = objectScale === 1 && !object.flipX && !placement.flipX
+      && object.quarterTurns === 0 && placement.quarterTurns === 0;
+    const { viewport, scale } = options;
     options.enqueue(worldX, worldFootY, {
       footY: worldFootY,
       depthPhase: object.layer === 'ground' ? 'surface' : 'entity',
       tie: stamp.tie ??= authoredMapContentPainterTie(
         records, object.layer, 'object', object.id, placement.id,
       ),
+      // The broad visibility margin admits tall sprites and raised ground.
+      // Only skip the receiver pass when the actual destination misses the
+      // viewport. Connected art can substitute a different frame and anchor.
+      ...(viewport && aligned && !connection && { visibleAtProjection: (projection: number) => {
+        const left = screenX - asset.anchor[0] * scale;
+        const top = screenY + (groundTopOffset - asset.anchor[1]) * scale - projection * scale;
+        return left < viewport.width && top < viewport.height &&
+          left + (seaSize || frame.width) * scale > 0 && top + (seaSize || frame.height) * scale > 0;
+      } }),
       draw: () => {
-        const connection = connections.get(object.id);
         if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale)) return;
-        const screenX = Math.round((worldX - options.cameraX) * options.scale);
-        const screenY = Math.round((worldFootY - options.cameraY) * options.scale);
-        const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
-          ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
-        const objectScale = (object.scale ?? 1)*appearance.scalePermille/1000;
         const flatLighting = hasGroundSpriteSource(options.context);
         // Upright receivers already carry their lighting in the source. Place
         // untransformed stamps directly in the caller's projected coordinates.
         // Sea masks and flat light callbacks still use sprite-local coordinates.
-        const direct = !flatLighting && !seaSize && objectScale === 1 && !object.flipX && !placement.flipX
-          && object.quarterTurns === 0 && placement.quarterTurns === 0;
+        const direct = !flatLighting && !seaSize && aligned;
         if (!direct) {
           options.context.save();
           options.context.translate(screenX, screenY);

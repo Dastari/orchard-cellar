@@ -302,7 +302,9 @@ export function industryHud(network: OverworldConnection) {
     }
     if (!menu.open || !workshop || !canBuild || rail.active || rail.riding(id)) cancel();
     menu.hidden = !workshop || !canBuild || rail.riding(id);
-    summary.textContent = workshop?.automated ? 'Workshop' : 'Workshop · hand mill';
+    const label = workshop?.automated ? 'Workshop' : 'Hand mill';
+    const text = menu.open ? 'Close ' + label + ' ×' : label;
+    if (summary.textContent !== text) summary.textContent = text;
   }
   function pointer(
     screenX: number,

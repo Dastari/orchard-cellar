@@ -47,6 +47,10 @@
     top: 0;
     background: #32231d;
   }
+  /* Keep the minimap toggle reachable when a job is being tracked. */
+  .inn-orders:not([open]) {
+    right: calc(var(--map-clearance, 32px) + env(safe-area-inset-right));
+  }
   /* Leave the NPC window’s upper-right close button exposed. */
   .inn-orders[data-dialogue=true]:not([open]) {
     right: auto;
