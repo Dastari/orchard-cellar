@@ -1,3 +1,4 @@
+import type { AdminChangePreview, AdminValueSnapshot } from '../../../sim/src/admin/preview.js';
 import { STUDIO_SCOPES, type StudioScope } from '../../../sim/src/studio-scopes.js';
 import { studioInventoryPreview } from '../shell/inventory-preview.js';
 import { ui as kit, uiFixed, CanvasTextEditor, type UiElement, type UiTableState, type UiRect } from '@orchard/ui/studio';
@@ -49,10 +50,11 @@ const ACTION_CAPTIONS: Readonly<Record<string,string>> = {
   'MORE PLAYERS':'More players',
   'COMMIT EXACT PREVIEW':'Commit preview',
   'COMMIT EXACT PREVIEWS':'Commit previews',
-  'Refresh bounded area':'Refresh area',
   'Refresh all bounded snapshots':'Refresh data',
   'PREVIEW REPAIR':'Preview repair',
   'PREVIEW BLOCK':'Preview block',
+  'Preview scope revocation':'Preview revoke',
+  'Preview scope grant':'Preview grant',
   'Inspect exact custody':'Inspect slots',
   'COMMIT AUDITED MEMBERSHIP CHANGE':'Commit preview',
   'UNDO LAST AUDITED CHANGE':'Undo last change',
@@ -63,8 +65,6 @@ const ACTION_CAPTIONS: Readonly<Record<string,string>> = {
   'PREVIEW ADVANCE TIME':'Preview time',
   'PREVIEW ALL SAFE REPAIRS':'Preview repairs',
   'START GUARDED PLAYBOOK':'Start remedy',
-  'RUN NEXT GUARDED STEP':'Run next step',
-  'REMEDY VERIFIED':'Remedy verified',
   'Preview give items':'Preview give',
   'Preview remove items':'Preview remove',
   'Preview set backpack slot':'Preview slot',
@@ -74,6 +74,19 @@ const ACTION_CAPTIONS: Readonly<Record<string,string>> = {
   'Preview complete quest':'Preview complete',
   'Preview display name':'Preview name',
 };
+
+function reviewText(operation: string, result: {
+  readonly preview: AdminChangePreview; readonly warnings: readonly string[]; readonly baseVersion: string;
+}): string {
+  const value = (entry: AdminValueSnapshot) => entry.present ? JSON.stringify(entry.value) : 'absent';
+  const { changes, truncated } = result.preview;
+  return [
+    `${operation.replaceAll('_', ' ')} · ${changes.length} changes · base ${result.baseVersion}`,
+    ...result.warnings,
+    ...changes.map(change => `${change.path || 'Record'}  ${value(change.before)} → ${value(change.after)}`),
+    ...(truncated ? ['Preview truncated'] : []),
+  ].join('\n');
+}
 
 class StudioToolForm {
   readonly primaryChildren: UiElement[] = [];
@@ -90,7 +103,6 @@ class StudioToolForm {
   }
   label(id: string, label: string, minimumHeight = 24): void { if (!label) return; this.children.push(kit.text(label, { id, layout: { width: 'grow', minHeight: uiFixed(minimumHeight / 2) } })); }
   field(id: string, label: string, editor: CanvasTextEditor): void {
-    if (id.endsWith('-reason')) this.selection = true;
     this.children.push(kit.flex({ gap: 2, width: 'grow' }, [kit.text(label), kit.input({ id, label, editor })]));
   }
   button(id: string, label: string, activate: () => void, options: {
@@ -175,10 +187,11 @@ function editor(context: StudioCanvasToolContext, key: string, value = '', maxLe
 }
 
 function run(context: StudioCanvasToolContext, title: string, task: () => Promise<unknown>): void {
-  void task().then(() => context.invalidate()).catch((error: unknown) => {
+  const pending = task();
+  context.invalidate();
+  void pending.catch((error: unknown) => {
     context.controller.notifications.push('error', title, error instanceof Error ? error.message : String(error));
-    context.invalidate();
-  });
+  }).finally(context.invalidate);
 }
 
 function unavailable(context: StudioCanvasToolContext, message: string): StudioCanvasToolSurface {
@@ -205,10 +218,9 @@ function players(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   ui.field('players-query', 'Name or identity', query);
   ui.button('players-find', state.loading ? 'Searching' : 'Find players', () => run(context, 'Player search failed', () => model.search(query.snapshot().value)), { disabled: state.loading, iconOnly: true });
   if (state.nextCursor !== null) ui.button('players-more', 'MORE PLAYERS', () => run(context, 'Player page failed', () => model.loadMore()));
-  const playerRegions = columnRegions(workspaceBounds(context), [{ fixed: 38 }, { grow: 1 }, { fixed: state.player === null ? 52 : 278 }]);
-  const playerHeader = new StudioToolForm(context, playerRegions[0]!);
+  const playerRegions = columnRegions(workspaceBounds(context), [{ grow: 1 }, { fixed: state.player === null ? 52 : 278 }]);
 
-  const playerTable = retainedTable(context, 'players-results-table', playerRegions[1]!, [
+  const playerTable = retainedTable(context, 'players-results-table', playerRegions[0]!, [
     { id: 'status', label: 'STATUS', width: 84 },
     { id: 'name', label: 'PLAYER', minWidth: 120 },
     { id: 'identity', label: 'IDENTITY', minWidth: 180 },
@@ -217,14 +229,16 @@ function players(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     selected: row.identity === state.selectedIdentity,
   })), (identity) => run(context, 'Player snapshot failed', () => model.select(identity)),
   state.loading ? 'Loading players…' : 'No matching players');
-  const playerDetail = new StudioToolForm(context, playerRegions[2]!);
-  if (state.player === null) {
+  const playerDetail = new StudioToolForm(context, playerRegions[1]!);
+  if (state.player === null || state.player.identity !== state.selectedIdentity) {
     if (state.loading || state.results.length) playerDetail.label('players-empty', state.loading ? 'Loading player…' : 'Choose a player to inspect.', 40);
-    return mergeSurfaces(ui.surface(), playerHeader.surface(), playerTable, playerDetail.surface());
+    return mergeSurfaces(ui.surface(), playerTable, playerDetail.surface());
   }
   playerDetail.heading('players-profile', `${state.player.displayName} · ${state.player.online ? 'ONLINE' : 'OFFLINE'}`);
   playerDetail.tabs('players-tab', PLAYER_MANAGER_TABS, state.tab, (tab) => { model.selectTab(tab as PlayerManagerTab); context.invalidate(); });
   playerDetail.label('players-tab-detail', playerTabSummary(state.tab, state), 52);
+  ui.selection = true;
+  ui.label('players-target', `${state.player.displayName} · ${state.selectedIdentity}`);
   ui.field('players-reason', 'Audited reason', reason);
   const actionInputs = playerActionEditors(context, state.tab, state);
   for (const [key, field] of Object.entries(actionInputs)) ui.field(`players-action-${key}`, field.label, field.editor);
@@ -241,17 +255,18 @@ function players(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     }, { disabled: !write || !access.enabled,
       tone: action.draft.operation === 'kick' ? 'danger' : 'normal' });
   }
-  playerDetail.label('players-preview', state.pendingPreview === null ? ''
-    : `PREVIEW · ${state.pendingPreview.preview.changes.length} exact change(s) · BASE ${state.pendingPreview.baseVersion}`, 36);
+  const preview = state.pendingPreview;
+  const matchesPlayer = preview?.target.kind === 'player' && preview.target.identity === state.player.identity;
+  ui.label('players-preview', state.conflict ?? (matchesPlayer ? reviewText(preview.operation, preview) : ''));
   ui.button('players-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'Player commit failed', () => model.commit()),
-    { disabled: !write || state.pendingPreview === null, tone: 'danger' });
+    { disabled: !write || state.committing || state.loading || state.reason !== reason.snapshot().value || !matchesPlayer, tone: 'danger' });
   ui.button('players-undo', 'UNDO LAST AUDITED CHANGE', () => run(context, 'Player undo failed', () => model.undoLast()),
-    { disabled: !write || state.undoAuditId === null });
+    { disabled: !write || state.committing || state.loading || state.undoAuditId === null });
   const inventory = state.tab === 'inventory' && state.inventory ? studioInventoryPreview(context,
     [...new Set(state.inventory.slots.map(entry=>entry.slot.area))].map(area=>({name:area,
       slots:state.inventory!.slots.filter(entry=>entry.slot.area===area).map(entry=>({index:entry.slot.index,stack:entry.stack}))})),
     (area,index)=>{if(area==='backpack'){actionInputs['slotIndex']?.editor.setValue(String(index));context.invalidate();}}) : {};
-  return mergeSurfaces(ui.surface(), playerHeader.surface(), playerTable, playerDetail.surface(), inventory);
+  return mergeSurfaces(ui.surface(), playerTable, playerDetail.surface(), inventory);
 }
 
 function playerActionEditors(context: StudioCanvasToolContext, tab: PlayerManagerTab, state: ReturnType<PlayerManagerModel['snapshot']>): Record<string, {label:string;editor:CanvasTextEditor}> {
@@ -365,11 +380,10 @@ function containers(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   ui.heading('containers-title', 'CONTAINER CUSTODY INSPECTOR');
   ui.field('containers-entity', 'Entity id', entityId);
   ui.button('containers-inspect', 'Inspect exact custody', () => run(context, 'Container inspection failed', () => model.inspect(entityId.snapshot().value)), { iconOnly: true });
-  ui.field('containers-reason', 'Audited reason', reason);
+
   const regions = columnRegions(workspaceBounds(context), [{ fixed: 38 }, { fixed: 42 }, { grow: 1 }, { fixed: 36 }]);
   const summary = new StudioToolForm(context, regions[0]!);
   const custody = new StudioToolForm(context, regions[1]!);
-  const outcome = new StudioToolForm(context, regions[3]!);
   const container = state.container;
   if (container !== null) summary.heading('containers-profile', `${container.definitionId} · ENTITY ${container.entityId}`);
   custody.label('containers-custody', container === null
@@ -377,13 +391,21 @@ function containers(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     : `Owner ${container.ownerIdentity ?? 'World'} · Space ${container.position['spaceId'] ?? '—'} · Tile ${container.position['tileX'] ?? '—'}, ${container.position['tileY'] ?? '—'}`, 42);
   const slotTable = container === null ? {kit:{workspace:kit.text('Inspect a container to load its slots')}}
     : studioInventoryPreview(context,[{name:'Container',slots:container.slots.map((stack,index)=>({index,stack}))}]);
-  const writable = context.route.access === 'write' && (role === 'owner' || role === 'admin');
+  if (!container) return mergeSurfaces(ui.surface(), slotTable);
+  ui.selection = true;
+  ui.label('containers-target', `${container.definitionId} · #${container.entityId}`);
+  ui.field('containers-reason', 'Audited reason', reason);
+  const writable = context.route.access === 'write' && (role === 'owner' || role === 'admin')
+    && entityId.snapshot().value.trim() === container.entityId;
   ui.button('containers-preview-repair', 'PREVIEW REPAIR', () => { model.setReason(reason.snapshot().value); run(context, 'Repair preview failed', () => model.preview({ operation: 'repair_entity' })); }, { disabled: !writable });
   ui.button('containers-preview-despawn', 'PREVIEW SAFE DESPAWN + SPILL', () => { model.setReason(reason.snapshot().value); run(context, 'Despawn preview failed', () => model.preview({ operation: 'despawn_entity', spillContents: true })); }, { disabled: !writable, tone: 'danger' });
-  outcome.label('containers-preview', state.pending === null ? '' : `PREVIEW ${state.pending.preview.preview.changes.length} CHANGE(S) · BASE ${state.pending.baseVersion}`, 36);
-  ui.button('containers-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'Container commit failed', () => model.commit()), { disabled: !writable || state.pending === null, tone: 'danger' });
-  if(container===null)ui.selectionChildren.length=0;
-  return mergeSurfaces(ui.surface(), summary.surface(), custody.surface(), slotTable, outcome.surface());
+  ui.label('containers-spill', 'Despawn spills the contents.');
+  const target = state.pending?.preview.target;
+  const matchesContainer = target?.kind === 'entity' && target.entityId === container.entityId;
+  if (state.pending && matchesContainer) ui.label('containers-preview', reviewText(state.pending.mutation.operation, state.pending.preview));
+  ui.button('containers-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'Container commit failed', () => model.commit()), { disabled: !writable || state.reason !== reason.snapshot().value || !matchesContainer, tone: 'danger' });
+
+  return mergeSurfaces(ui.surface(), summary.surface(), custody.surface(), slotTable);
 }
 
 function objects(context: StudioCanvasToolContext): StudioCanvasToolSurface {
@@ -395,13 +417,24 @@ function objects(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   const reason = editor(context, 'objects-reason', model.model.snapshot().reason);
   if (!model.started) { model.started = true; run(context, 'Object query failed', () => model.model.load()); }
   const state = model.model.snapshot(); const ui = new StudioToolForm(context);
-  ui.heading('objects-title', `LIVE OBJECT QUERY · ${state.rows.length} ROW(S) · SCANNED ${state.rowsScanned}`);
-  ui.button('objects-refresh', state.loading ? 'Loading objects' : 'Refresh bounded area', () => run(context, 'Object query failed', () => model.model.load()), { disabled: state.loading, iconOnly: true });
-  ui.field('objects-reason', 'Audited reason', reason);
-  const regions = columnRegions(workspaceBounds(context), [{ fixed: 38 }, { grow: 1 }, { fixed: 36 }]);
+  const query = editor(context, 'objects-query');
+  const changed = query.snapshot().value.trim() !== state.queryText;
+  ui.field('objects-query', 'Entity ID or definition', query);
+  ui.button('objects-refresh', state.loading ? 'Loading…' : 'Search area', () => {
+    context.controller.selection.select({ kind: 'none' });
+    model.model.setQuery({ text: query.snapshot().value.trim() });
+    run(context, 'Object query failed', () => model.model.load());
+  }, { disabled: state.loading });
+  if (state.nextCursor !== null) ui.button('objects-more', 'More objects',
+    () => run(context, 'Object page failed', () => model.model.load(false)), { disabled: state.loading || changed });
+  if (state.selected.size) ui.button('objects-clear', 'Clear selection', () => {
+    model.model.clearSelection();
+    context.controller.selection.select({ kind: 'none' });
+    context.invalidate();
+  });
+  const regions = columnRegions(workspaceBounds(context), [{ fixed: 38 }, { grow: 1 }]);
   const header = new StudioToolForm(context, regions[0]!);
-  const outcome = new StudioToolForm(context, regions[2]!);
-
+  header.label('objects-count', `${state.rows.length} loaded · ${state.rowsScanned} scanned · ${state.selected.size} selected`);
   const objectRows = new Map(state.rows.map((row) => [row.entityId, row] as const));
   const objectTable = retainedTable(context, 'objects-results-table', regions[1]!, [
     { id: 'kind', label: 'KIND', width: 90 },
@@ -415,20 +448,33 @@ function objects(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     const row = objectRows.get(entityId);
     if (row === undefined) return;
     model.model.toggle(row.entityId);
-    context.controller.selection.select({ kind: 'entity', entityKind: row.kind, id: row.entityId,
-      spaceId: Number(row.spaceId) || 0 });
+    const ids = model.model.snapshot().selected;
+    const active = ids.has(entityId) ? row : objectRows.get([...ids].at(-1) ?? '');
+    context.controller.selection.select(active ? { kind: 'entity', entityKind: active.kind, id: active.entityId,
+      spaceId: Number(active.spaceId) || 0 } : { kind: 'none' });
   }, state.loading ? 'Loading live objects…' : 'No objects in the bounded area');
-  const writable = context.route.access === 'write' && (role === 'owner' || role === 'admin');
+  const writable = context.route.access === 'write' && (role === 'owner' || role === 'admin') && !changed;
+  if (!state.selected.size) return mergeSurfaces(ui.surface(), header.surface(), objectTable);
+  ui.selection = true;
+  ui.label('objects-targets', `Selected IDs · ${[...state.selected].join(', ')}`);
+  ui.field('objects-reason', 'Audited reason', reason);
   ui.button('objects-preview-repair', `PREVIEW REPAIR ${state.selected.size} SELECTED`, () => {
     model.model.setReason(reason.snapshot().value); run(context, 'Object repair preview failed', () => model.model.previewSelected('repair_entity'));
-  }, { disabled: !writable || state.selected.size === 0 });
+  }, { disabled: !writable });
   ui.button('objects-preview-despawn', `PREVIEW SAFE DESPAWN ${state.selected.size} SELECTED`, () => {
     model.model.setReason(reason.snapshot().value); run(context, 'Object despawn preview failed', () => model.model.previewSelected('despawn_entity', true));
-  }, { disabled: !writable || state.selected.size === 0, tone: 'danger' });
-  outcome.label('objects-preview', state.pending.length === 0 ? '' : `${state.pending.length} EXACT PREVIEW(S) READY`, 32);
-  ui.button('objects-commit', 'COMMIT EXACT PREVIEWS', () => run(context, 'Object commit failed', () => model.model.commit()), { disabled: !writable || state.pending.length === 0, tone: 'danger' });
-  if(state.selected.size===0)ui.selectionChildren.length=0;
-  return mergeSurfaces(ui.surface(), header.surface(), objectTable, outcome.surface());
+  }, { disabled: !writable, tone: 'danger' });
+  ui.label('objects-spill', 'Despawn spills any contents.');
+  for (const { mutation, preview } of state.pending) {
+    const id = 'entityId' in mutation ? mutation.entityId : '';
+    ui.label(`objects-preview-${id}`, reviewText(`#${id} · ${mutation.operation}`, preview));
+  }
+  ui.button('objects-commit', 'COMMIT EXACT PREVIEWS', () => run(context, 'Object commit failed', async () => {
+    await model.model.commit();
+    context.controller.selection.select({ kind: 'none' });
+  }), { disabled: !writable || state.reason !== reason.snapshot().value || state.pending.length === 0, tone: 'danger' });
+
+  return mergeSurfaces(ui.surface(), header.surface(), objectTable);
 }
 
 function npcs(context: StudioCanvasToolContext): StudioCanvasToolSurface {
@@ -464,15 +510,16 @@ function npcs(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     context.controller.selection.select({ kind: 'entity', entityKind: row.kind, id: row.entityId,
       spaceId: Number(row.spaceId) || 0 });
   }, 'No matching NPCs');
+  ui.field('npcs-x', 'Relocate tile X', x); ui.field('npcs-y', 'Relocate tile Y', y);
   ui.selection = true;
-  ui.field('npcs-x', 'Relocate tile X', x); ui.field('npcs-y', 'Relocate tile Y', y); ui.field('npcs-reason', 'Audited reason', reason);
+  ui.field('npcs-reason', 'Audited reason', reason);
   const writable = context.route.access === 'write' && (role === 'owner' || role === 'admin');
   ui.button('npcs-preview', 'PREVIEW RELOCATION', () => {
     retained.model.setReason(reason.snapshot().value);
     run(context, 'NPC relocation preview failed', () => retained.model.previewRelocate(state.selected?.spaceId ?? '0', Number(x.snapshot().value), Number(y.snapshot().value)));
   }, { disabled: !writable || state.selected === null });
   outcome.label('npcs-preview-state', state.pending === null ? '' : `PREVIEW ${state.pending.preview.preview.changes.length} CHANGE(S)`, 32);
-  ui.button('npcs-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'NPC relocation failed', () => retained.model.commit()), { disabled: !writable || state.pending === null, tone: 'danger' });
+  ui.button('npcs-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'NPC relocation failed', () => retained.model.commit()), { disabled: !writable || state.reason !== reason.snapshot().value || state.pending === null, tone: 'danger' });
   if(state.selected===null)ui.selectionChildren.length=0;
   return mergeSurfaces(ui.surface(), header.surface(), npcTable, outcome.surface());
 }
@@ -490,6 +537,7 @@ function world(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   ui.heading('world-title', 'WORLD CONTROL · EXACT PREVIEW + AUDIT');
   ui.button('world-refresh', state.loading ? 'Loading world' : 'Refresh world', () => run(context, 'World load failed', () => retained.model.load()), { disabled: state.loading, iconOnly: true });
   ui.button('world-validate', 'Validate world', () => run(context, 'World validation failed', () => retained.model.validate()), { iconOnly: true });
+  ui.selection = true;
   ui.field('world-reason', 'Audited reason', reason);
   const regions = columnRegions(workspaceBounds(context), [{ fixed: 42 }, { grow: 1 }, { grow: 1 }, { fixed: 36 }]);
   const environment = new StudioToolForm(context, regions[0]!);
@@ -524,10 +572,16 @@ function world(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     run(context, 'Time preview failed', () => retained.model.preview({ operation: 'set_time', calendarTick: String(BigInt(state.world!.environment.calendarTick) + 1n) }));
   }, { disabled: !writable || state.world === null });
   if (state.report !== null) {
-    ui.button('world-preview-repair', 'PREVIEW ALL SAFE REPAIRS', () => { retained.model.setReason(reason.snapshot().value); run(context, 'Repair preview failed', () => retained.model.previewSelectedRepair()); }, { disabled: !writable || state.report.issues.length === 0 });
+    const safe = state.report.issues.filter(issue => issue.repairable).length;
+    ui.label('world-selection', `${state.selectedIssues.size} of ${safe} safe repairs selected`);
+    if (safe > state.selectedIssues.size) ui.label('world-selection-required', 'Select all safe repairs to preview.');
+    ui.button('world-preview-repair', 'PREVIEW ALL SAFE REPAIRS', () => { retained.model.setReason(reason.snapshot().value); run(context, 'Repair preview failed', () => retained.model.previewSelectedRepair()); }, { disabled: !writable || safe === 0 || state.selectedIssues.size !== safe });
   }
-  outcome.label('world-preview', state.pending === null ? '' : `PREVIEW ${state.pending.preview.preview.changes.length} CHANGE(S) · ${state.pending.preview.fingerprint}`, 36);
-  ui.button('world-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'World commit failed', () => retained.model.commit()), { disabled: !writable || state.pending === null, tone: 'danger' });
+  if (state.pending) {
+    ui.label('world-preview', reviewText(state.pending.preview.operation, state.pending.preview));
+    outcome.label('world-fingerprint', state.pending.preview.fingerprint);
+  }
+  ui.button('world-commit', 'COMMIT EXACT PREVIEW', () => run(context, 'World commit failed', () => retained.model.commit()), { disabled: !writable || state.reason !== reason.snapshot().value || state.pending === null, tone: 'danger' });
   return mergeSurfaces(ui.surface(), environment.surface(), spacesTable, issueTable, outcome.surface());
 }
 
@@ -548,11 +602,7 @@ function membership(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   ui.heading('membership-title', 'MEMBERSHIP & STUDIO GRANTS');
   ui.field('membership-query', 'Name or identity', query);
   ui.button('membership-find', state.loading ? 'Searching members' : 'Find members', () => run(context, 'Membership search failed', () => retained.model.search(query.snapshot().value)), { disabled: state.loading, iconOnly: true });
-  const regions = columnRegions(workspaceBounds(context), [{ fixed: 38 }, { grow: 1 }, { fixed: 36 }]);
-  const header = new StudioToolForm(context, regions[0]!);
-  const outcome = new StudioToolForm(context, regions[2]!);
-
-  const memberTable = retainedTable(context, 'membership-results-table', regions[1]!, [
+  const memberTable = retainedTable(context, 'membership-results-table', workspaceBounds(context), [
     { id: 'name', label: 'MEMBER', minWidth: 140 },
     { id: 'role', label: 'ROLE', width: 92 },
     { id: 'grants', label: 'STUDIO GRANTS', minWidth: 150 },
@@ -561,6 +611,10 @@ function membership(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     cells: [row.displayName, row.role.toUpperCase(), row.grants.join(', ') || 'NONE', row.blocked ? 'BLOCKED' : 'ACTIVE'],
     selected: row.identity === state.selectedIdentity,
   })), (identity) => { retained.model.select(identity); }, state.loading ? 'Loading members…' : 'No matching members');
+  const selected = state.rows.find(row => row.identity === state.selectedIdentity);
+  if (!selected) return mergeSurfaces(ui.surface(), memberTable);
+  ui.selection = true;
+  ui.label('membership-target', `${selected.displayName} · ${selected.identity}`);
   ui.field('membership-reason', 'Audited reason', reason);
   const writable = context.route.access === 'write' && retained.model.canWrite() && state.selectedIdentity !== null;
   const preview = (operation: 'grant_content_editor' | 'grant_support' | 'set_blocked'): void => {
@@ -569,9 +623,9 @@ function membership(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     run(context, 'Membership preview failed', () => retained.model.preview(mutation));
   };
   const scopeWritable = context.route.access === 'write' && retained.model.canWriteScopes() && state.selectedIdentity !== null;
-  const selected = state.rows.find(row => row.identity === state.selectedIdentity);
   ui.label('membership-current-scopes', `SCOPES: ${selected?.scopes?.join(', ') || 'None'}`, 48);
   ui.tabs('membership-scope', STUDIO_SCOPES, scopeSelection.scope, value => {
+    retained.model.setReason(reason.snapshot().value);
     scopeSelection.scope = value as StudioScope; context.invalidate();
   });
   const previewScope = (granted: boolean): void => {
@@ -583,10 +637,11 @@ function membership(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   ui.button('membership-grant-content', 'PREVIEW CONTENT EDITOR GRANT', () => preview('grant_content_editor'), { disabled: !writable });
   ui.button('membership-grant-support', 'PREVIEW SUPPORT GRANT', () => preview('grant_support'), { disabled: !writable });
   ui.button('membership-block', 'PREVIEW BLOCK', () => preview('set_blocked'), { disabled: !writable, tone: 'danger' });
-  outcome.label('membership-preview', state.pending === null ? '' : `PREVIEW ${state.pending.preview.changes.length} CHANGE(S) · BASE ${state.pending.baseVersion}`, 36);
-  ui.button('membership-commit', 'COMMIT AUDITED MEMBERSHIP CHANGE', () => run(context, 'Membership commit failed', () => retained.model.commit()), { disabled: !(state.pending?.mutation.operation === 'set_scope' ? scopeWritable : writable) || state.pending === null, tone: 'danger' });
-  if(state.selectedIdentity===null)ui.selectionChildren.length=0;
-  return mergeSurfaces(ui.surface(), header.surface(), memberTable, outcome.surface());
+  const matchesMember = state.pending?.targetIdentity === selected.identity;
+  if (state.pending && matchesMember) ui.label('membership-preview', reviewText(state.pending.mutation.operation, state.pending));
+  ui.button('membership-commit', 'COMMIT AUDITED MEMBERSHIP CHANGE', () => run(context, 'Membership commit failed', () => retained.model.commit()), { disabled: !(state.pending?.mutation.operation === 'set_scope' ? scopeWritable : writable) || state.reason !== reason.snapshot().value || !matchesMember || state.loading, tone: 'danger' });
+
+  return mergeSurfaces(ui.surface(), memberTable);
 }
 
 function observe(context: StudioCanvasToolContext): StudioCanvasToolSurface {
@@ -606,12 +661,16 @@ function observe(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   const status = new StudioToolForm(context, regions[2]!);
   header.heading('observe-results', state.tab.replaceAll('_', ' ').toUpperCase());
   const data = observeTableData(state.tab, state);
+  const query = editor(context, `observe-filter-${state.tab}`);
+  ui.field('observe-filter', 'Filter loaded rows', query);
+  const term = query.snapshot().value.trim().toLowerCase();
+  const rows = term ? data.rows.filter(row => row.cells.some(cell => cell.toLowerCase().includes(term))) : data.rows;
   const observeTable = retainedTable(context, `observe-${state.tab}-table`, regions[1]!, data.columns,
-  data.rows,
-  undefined, state.loading ? 'Refreshing observations…' : `No ${state.tab.replaceAll('_', ' ')} rows`);
-  if (state.tab === 'client_errors' && state.clientErrorCursor !== null) ui.button('observe-more-errors', 'MORE CLIENT ERRORS', () => run(context, 'Client-error page failed', () => retained.model.moreClientErrors()));
-  if (state.tab === 'audit' && state.auditCursor !== null) ui.button('observe-more-audit', 'MORE AUDIT EVENTS', () => run(context, 'Audit page failed', () => retained.model.moreAudit()));
-  if (state.tab === 'connections' && state.connectionCursor !== null) ui.button('observe-more-connections', 'MORE CONNECTION EVENTS', () => run(context, 'Connection page failed', () => retained.model.moreConnections()));
+  rows,
+  undefined, state.loading ? 'Refreshing observations…' : term ? 'No matching rows loaded' : `No ${state.tab.replaceAll('_', ' ')} rows`);
+  if (state.tab === 'client_errors' && state.clientErrorCursor !== null) ui.button('observe-more-errors', 'More errors', () => run(context, 'Client-error page failed', () => retained.model.moreClientErrors()));
+  if (state.tab === 'audit' && state.auditCursor !== null) ui.button('observe-more-audit', 'More events', () => run(context, 'Audit page failed', () => retained.model.moreAudit()));
+  if (state.tab === 'connections' && state.connectionCursor !== null) ui.button('observe-more-connections', 'More connections', () => run(context, 'Connection page failed', () => retained.model.moreConnections()));
   if(state.error)status.label('observe-status', state.error, 36);
   return mergeSurfaces(ui.surface(), header.surface(), observeTable, status.surface());
 }
@@ -636,11 +695,12 @@ function playbooks(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   if (api === null) return unavailable(context, 'Connect the authenticated admin authority to run guided remedies.');
   const containersApi = sandbox ? context.controller.toolState('playbooks:mock-containers', () => new MockMissingContainerRemedyApi())
     : context.controller.liveAdapter()?.missingContainerRemedyApi ?? null;
-  const model = context.controller.toolState(`playbooks:${studioAdminServiceKey(api)}`, () => new RemedyPlaybookModel(api, containersApi));
+  const modelKey = `playbooks:${studioAdminServiceKey(api)}`;
+  const model = context.controller.toolState(modelKey, () => new RemedyPlaybookModel(api, containersApi));
   const selected = context.controller.toolState<{ value: RemedyPlaybookId }>('playbooks-canvas-kind', () => ({ value: 'player_stuck' }));
-  const identity = editor(context, 'playbooks-identity', 'identity-bea');
-  const entityId = editor(context, 'playbooks-entity', '10');
-  const reason = editor(context, 'playbooks-reason', 'Investigating reported game-state problem');
+  const identity = editor(context, 'playbooks-identity', sandbox ? 'identity-bea' : '');
+  const entityId = editor(context, 'playbooks-entity', sandbox ? '10' : '');
+  const reason = editor(context, 'playbooks-reason', sandbox ? 'Investigating reported game-state problem' : '');
   const state = model.snapshot(); const ui = new StudioToolForm(context);
   const selectedStep = context.controller.toolState<{ index: number | null }>('playbooks-canvas-selected-step', () => ({ index: null }));
   ui.heading('playbooks-title', 'GUIDED REMEDIES · INSPECT → PREVIEW → COMMIT → VERIFY');
@@ -649,7 +709,7 @@ function playbooks(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   const guidance = new StudioToolForm(context, regions[1]!);
   const outcome = new StudioToolForm(context, regions[3]!);
   header.heading('playbooks-workspace', state.title ?? 'Remedy steps');
-  guidance.label('playbooks-guidance', '', 48);
+  if (selectedStep.index !== null) guidance.label('playbooks-guidance', state.steps[selectedStep.index]?.detail ?? '');
   const stepsTable = retainedTable(context, 'playbooks-steps-table', regions[2]!, [
     { id: 'step', label: 'STEP', width: 62 },
     { id: 'name', label: 'Action', minWidth: 220 },
@@ -660,25 +720,57 @@ function playbooks(context: StudioCanvasToolContext): StudioCanvasToolSurface {
     selected: selectedStep.index === index || (selectedStep.index === null && state.activeStep === index),
   })), (_rowId, index) => { selectedStep.index = index; },
   state.input === null ? 'Choose a remedy and start its preview.' : 'No steps');
-  ui.tabs('playbooks-kind', REMEDY_PLAYBOOK_IDS, selected.value, (value) => { selected.value = value as RemedyPlaybookId; context.invalidate(); });
-  ui.field('playbooks-identity', 'Target identity', identity);
-  if (selected.value === 'chest_disappeared') ui.field('playbooks-entity', 'Missing entity id', entityId);
-  ui.field('playbooks-reason', 'Audited reason', reason);
   const writable = context.route.access === 'write';
-  ui.button('playbooks-start', 'START GUARDED PLAYBOOK', () => {
-    const input: RemedyInput = selected.value === 'player_stuck'
-      ? { playbookId: selected.value, targetIdentity: identity.snapshot().value }
-      : selected.value === 'lost_items_after_crash'
-        ? { playbookId: selected.value, targetIdentity: identity.snapshot().value, stacks: [{ itemKind: 'apple', quantity: 1 }] }
-        : { playbookId: selected.value, targetIdentity: identity.snapshot().value, entityId: entityId.snapshot().value };
-    try { model.start(input, reason.snapshot().value); context.invalidate(); }
-    catch (error: unknown) { context.controller.notifications.push('error', 'Playbook could not start', error instanceof Error ? error.message : String(error)); context.invalidate(); }
-  }, { disabled: !writable });
-  if (state.input !== null) {
-    ui.button('playbooks-next', state.complete ? 'REMEDY VERIFIED' : 'RUN NEXT GUARDED STEP', () => run(context, 'Playbook step failed', () => model.advance()), { disabled: !writable || state.complete, tone: state.complete ? 'success' : 'normal' });
-    outcome.label('playbooks-outcome', state.error ?? state.notice ?? (state.auditId === null ? '' : `AUDIT ${state.auditId}`), 36);
+  if (state.input === null) {
+    const item = editor(context, 'playbooks-item');
+    const quantity = editor(context, 'playbooks-quantity', '1');
+    ui.tabs('playbooks-kind', REMEDY_PLAYBOOK_IDS, selected.value, value => {
+      selected.value = value as RemedyPlaybookId;
+      context.invalidate();
+    });
+    ui.field('playbooks-identity', 'Target identity', identity);
+    if (selected.value === 'chest_disappeared') ui.field('playbooks-entity', 'Missing entity ID', entityId);
+    if (selected.value === 'lost_items_after_crash') {
+      ui.field('playbooks-item', 'Item ID', item);
+      ui.field('playbooks-quantity', 'Quantity', quantity);
+    }
+    // Keep setup together even when the shell shows only one drawer.
+    ui.field('playbooks-reason', 'Audited reason', reason);
+    ui.button('playbooks-start', 'START GUARDED PLAYBOOK', () => {
+      const targetIdentity = identity.snapshot().value.trim();
+      const input: RemedyInput = selected.value === 'player_stuck'
+        ? { playbookId: selected.value, targetIdentity }
+        : selected.value === 'lost_items_after_crash'
+          ? { playbookId: selected.value, targetIdentity, stacks: [
+            { itemKind: item.snapshot().value.trim(), quantity: Number(quantity.snapshot().value) },
+          ] }
+          : { playbookId: selected.value, targetIdentity, entityId: entityId.snapshot().value.trim() };
+      try { model.start(input, reason.snapshot().value); selectedStep.index = null; }
+      catch (error: unknown) {
+        context.controller.notifications.push('error', 'Playbook could not start', error instanceof Error ? error.message : String(error));
+      }
+      context.invalidate();
+    }, { disabled: !writable });
   } else {
-    outcome.label('playbooks-outcome', '', 36);
+    const input = state.input;
+    const detail = input.playbookId === 'lost_items_after_crash'
+      ? input.stacks.map(stack => `${stack.quantity} × ${stack.itemKind}`).join(', ')
+      : input.playbookId === 'chest_disappeared' ? `Entity #${input.entityId}` : '';
+    ui.label('playbooks-target', [input.targetIdentity, detail, state.reason].filter(Boolean).join(' · '));
+    const step = state.steps[state.activeStep];
+    const running = step?.status === 'running';
+    if (step) {
+      ui.label('playbooks-active', step.label);
+      ui.button('playbooks-next', running ? 'Running…' : step.kind[0]!.toUpperCase() + step.kind.slice(1), () => {
+        selectedStep.index = null;
+        run(context, 'Playbook step failed', () => model.advance());
+      }, { disabled: !writable || running, tone: step.kind === 'commit' ? 'danger' : 'normal' });
+    }
+    ui.button('playbooks-reset', state.complete ? 'New remedy' : 'Exit remedy', () => {
+      context.controller.releaseToolState(modelKey, model);
+      context.invalidate();
+    }, { disabled: running });
+    outcome.label('playbooks-outcome', [state.error, state.notice, state.auditId && `Audit ${state.auditId}`].filter(Boolean).join(' · '));
   }
   return mergeSurfaces(ui.surface(), header.surface(), guidance.surface(), stepsTable, outcome.surface());
 }
