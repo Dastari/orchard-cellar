@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_wisp_tempo",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......111.......",
+        "....116661..1...",
+        "...166641..131..",
+        "..166441..1371..",
+        ".164421.1137731.",
+        ".166421137557531",
+        "164421..1037501.",
+        "164421.1.11301..",
+        "166421131..111..",
+        "166641.131.1161.",
+        ".1666411111641..",
+        ".146664444641...",
+        "..1446666441....",
+        "...11222211.....",
+        ".....1111.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2bb9a1",
+    "1": "#36213e",
+    "2": "#6535ac",
+    "3": "#77ffce",
+    "4": "#a264ef",
+    "5": "#a3f5ff",
+    "6": "#dfb6ff",
+    "7": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    32,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_tempo",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

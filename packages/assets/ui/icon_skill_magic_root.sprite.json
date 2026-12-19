@@ -1,0 +1,68 @@
+{
+  "name": "icon_skill_magic_root",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......0........",
+        "....0.060.0.....",
+        "...030070010....",
+        "....0067600.....",
+        "...067888760....",
+        "....0067600.....",
+        "...000060.000...",
+        "..077700.07770..",
+        ".08888700788880.",
+        "0285558787555820",
+        "0287778778777820",
+        "0285558787555820",
+        "0277776767777720",
+        "0422225652222240",
+        ".00000444000000.",
+        "......000......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#36213e",
+    "1": "#77ffce",
+    "2": "#995044",
+    "3": "#a264ef",
+    "4": "#a52642",
+    "5": "#e89149",
+    "6": "#ffcf49",
+    "7": "#fff493",
+    "8": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    64,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_root",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
