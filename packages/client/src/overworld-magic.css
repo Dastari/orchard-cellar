@@ -1,0 +1,48 @@
+.spell-bar {
+  position: fixed;
+  z-index: 4;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96vw;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.spell-bar button {
+  background: #281c31;
+  color: #ffe9bc;
+  border: 2px solid #ad8854;
+  padding: 8px 5px;
+  font: bold clamp(10px, 1.3vw, 14px) monospace;
+  cursor: pointer;
+}
+.spell-bar button[aria-pressed=true] { background: #734887; }
+
+@media (any-pointer: coarse), (max-width: 600px) {
+  .spell-bar {
+    top: calc(54px + env(safe-area-inset-top));
+    max-width: calc(100vw - 8px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    flex-wrap: nowrap;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .spell-bar button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+    font-size: 11px;
+    touch-action: manipulation;
+    pointer-events: auto;
+  }
+  .spell-bar span { display: none; }
+  .spell-bar:has([aria-pressed=true])::after {
+    content: 'Tap a target';
+    position: absolute;
+    top: 100%;
+    padding: 4px;
+    background: #281c31;
+    color: #ffe9bc;
+  }
+}

@@ -1,3 +1,4 @@
+import './overworld-magic.css';
 import { defaults, paintMagic, ramps, type MagicFrame } from '@orchard/engine/pixel-magic';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
 import { spells, WIDE_RAIN, type Spell, type Point } from '@orchard/sim/pixel-magic';
@@ -172,8 +173,7 @@ export function spellBar(send: (spell: Command) => void) {
   const bar = document.createElement('div');
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Spells');
-  bar.style.cssText =
-    'position:fixed;z-index:4;top:8%;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;display:flex;justify-content:center;flex-wrap:wrap';
+  bar.className = 'spell-bar';
   document.body.append(bar);
   let mode = '',
     armed: Spell | undefined;
@@ -204,14 +204,16 @@ export function spellBar(send: (spell: Command) => void) {
           mode === 'learn' ? ['learn'] : mode === 'scroll' ? ['wisp', 'cancel'] : mode ? actions : [];
         for (const cmd of commands) {
           const button = document.createElement('button');
-          button.style.cssText =
-            'background:#281c31;color:#ffe9bc;border:2px solid #ad8854;padding:8px 5px;font:bold clamp(10px,1.3vw,14px) monospace;cursor:pointer';
-          button.textContent =
-            cmd === 'learn'
-              ? 'Read primer [Shift+1]'
-              : cmd === 'cancel'
-                ? 'Cancel'
-                : actions.indexOf(cmd) + 1 + ' ' + spells[cmd].name + ' · ' + spells[cmd].cost / 100;
+          const shortcut = document.createElement('span');
+          if (cmd === 'learn') {
+            shortcut.textContent = ' [Shift+1]';
+            button.append('Read primer', shortcut);
+          } else if (cmd === 'cancel') {
+            button.textContent = 'Cancel';
+          } else {
+            shortcut.textContent = actions.indexOf(cmd) + 1 + ' ';
+            button.append(shortcut, spells[cmd].name + ' · ' + spells[cmd].cost / 100);
+          }
           button.title =
             cmd === 'learn'
               ? 'Learn all three spells'
@@ -228,7 +230,6 @@ export function spellBar(send: (spell: Command) => void) {
           const selected = b.dataset.spell === armed;
           if (b.getAttribute('aria-pressed') === String(selected)) continue;
           b.setAttribute('aria-pressed', String(selected));
-          b.style.background = selected ? '#734887' : '#281c31';
         }
     },
     key(e: KeyboardEvent) {

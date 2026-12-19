@@ -236,12 +236,12 @@ export class NpcInteractionUi {
         this.root.resize(model.width, model.height);
         const frame = npcInteractionFrame(model);
         const panelModel = this.panelModel();
-        const key = panelModel ? 'panel' : this.shopOpen ? `merchant:${frame?.style ?? 'tonal'}` : 'dialogue';
+        const key = panelModel ? 'panel' : this.shopOpen ? `merchant:${frame?.style ?? 'tonal'}` : model.touchControls ? 'dialogue-touch' : 'dialogue';
         const focus = this.root.focus.current?.disposed ? undefined : this.root.focus.current?.id;
         if (key !== this.viewKey) {
             this.retireView();
             this.viewKey = key;
-            this.host.setStyle(key === 'dialogue'
+            this.host.setStyle(key.startsWith('dialogue')
                 ? { direction: 'column', justify: 'end', padding: { bottom: 6 } }
                 : { direction: 'row', justify: 'center', padding: 0 });
             if (panelModel) {
@@ -256,7 +256,7 @@ export class NpcInteractionUi {
                 this.host.append(this.merchant);
             }
             else {
-                this.dialogue = uiDialogue({ typewriter: true, model: this.dialogueModel(), choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
+                this.dialogue = uiDialogue({ touch: model.touchControls, typewriter: true, model: this.dialogueModel(), choose: id => this.chooseChoice(id), onClose: () => this.callbacks.closeDialogue(), portrait: (context, rect) => this.drawPortrait(context, this.model?.npcId ?? 0n, rect) });
                 this.host.append(this.dialogue);
             }
         }
