@@ -5090,7 +5090,9 @@ function renderFrame(alpha = 1): void {
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
-  const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightView(network.willowCart) : null;
+  const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+    ? freightView(network.willowCart, showDonation ? 'touch-ready' : touchControls.available ? 'touch' : 'keyboard')
+    : null;
   if (freight) {
     const [x,y] = freight.frame.cart;
     if (Math.abs(x-localX)<viewportWidth+96 && Math.abs(y-localY)<viewportHeight+96) {

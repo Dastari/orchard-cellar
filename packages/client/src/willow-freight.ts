@@ -13,7 +13,13 @@ export function nearWillowCart(spaceId: number, position?: { x: number; y: numbe
 }
 
 type Row = { motion: string; item: string; quantity: number };
-export function freightView(row: Row | null) {
+const donationHints = {
+  keyboard: "BRAMBLE  [SHIFT+J] DONATE 2 APPLES",
+  touch: "BRAMBLE  APPROACH TO DONATE",
+  "touch-ready": "BRAMBLE  TAP DONATE 2 APPLES",
+};
+
+export function freightView(row: Row | null, hint: keyof typeof donationHints = "keyboard") {
   if (!row) return null;
   const vehicle: Freight = JSON.parse(row.motion);
   const frame = freightFrame(vehicle);
@@ -26,7 +32,7 @@ export function freightView(row: Row | null) {
         ? "PACKING"
         : frame.phase + " TO " + vehicle.state.job.toId;
   const name = idle
-    ? "BRAMBLE  [SHIFT+J] DONATE 2 APPLES"
+    ? donationHints[hint]
     : (
         "BRAMBLE  " +
         status +
