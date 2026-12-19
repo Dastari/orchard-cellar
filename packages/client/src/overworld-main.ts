@@ -21,7 +21,7 @@ import { TimingHoverIndex } from './content/timing-hover.js';
 import { cachedProcessorRuntime, projectProcessorTiming } from './content/processor-timing.js';
 import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
-import { worldActionPrompt } from './world-action-prompt.js';
+import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
@@ -865,9 +865,8 @@ function toggleHomesteadBuildMode(): void {
     homesteadBuildMode = true;
     homesteadBuildPalette.showCatalogue();
     retainedUi.focus('build-palette');
-    setToast(activeSpaceDefinition.generator === 'residence'
-      ? 'FURNISH — CHOOSE AN ITEM, THEN CLICK FLOOR, WALL OR TABLETOP'
-      : 'BUILD MODE — PICK FROM THE PALETTE, THEN CLICK A TILE', 'info', 150);
+    const hints = buildGuidance(touchControls.available);
+    setToast(activeSpaceDefinition.generator === 'residence' ? hints.furnish : hints.enter, 'info', 150);
   }
 }
 
@@ -4182,9 +4181,10 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'horse': return localMount(snapshot) !== null
       ? `[E] DISMOUNT ${horseLabel(target.npc).toUpperCase()}`
       : `[E] RIDE ${horseLabel(target.npc).toUpperCase()}`;
-    case 'boat': return runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter === 'boat'
-      ? snapshot.shipHolds?.get(target.npc.id) ? '[E] LEAVE BOAT  [I] CARGO' : '[E] LEAVE BOAT'
-      : '[E] BOARD BOAT';
+    case 'boat':
+      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] BOARD BOAT';
+      if (!snapshot.shipHolds?.get(target.npc.id)) return '[E] LEAVE BOAT';
+      return touchControls.available ? '[E] LEAVE BOAT  TAP PURSE FOR CARGO' : '[E] LEAVE BOAT  [I] CARGO';
     case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n);
     case 'gatherable': return `[E] PICK UP ${target.presentation.promptLabel.toUpperCase()}`;
     case 'quest_item': return `[E] PICK UP ${liveItemLabel(snapshot, target.item.itemKind)}`;
@@ -4558,7 +4558,7 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
   if(homesteadBuildPalette.constructionTool!==null){
     const preview=constructionProposal?.preview??constructionPreviewAt(tile);
     constructionStatus={footprint:preview.footprint.length,materials:preview.failure===null?preview.materials:[],
-      notice:constructionRequests.pending?'WAITING FOR SERVER':preview.failure!==null?preview.failure.replaceAll('_',' ').toUpperCase():constructionProposal?'REACH, SPACE AND BAGS CHECKED ON APPLY':'CLICK TILE TO REVIEW BEFORE APPLY'};
+      notice:constructionRequests.pending?'WAITING FOR SERVER':preview.failure!==null?preview.failure.replaceAll('_',' ').toUpperCase():constructionProposal?'REACH, SPACE AND BAGS CHECKED ON APPLY':buildGuidance(touchControls.available).review};
     furnishingStatus=undefined;
     context.save();
     context.fillStyle=preview.failure===null?'rgba(220,180,70,0.3)':'rgba(190,48,61,0.4)';
@@ -4579,7 +4579,7 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
   const pickupFailure = picked ? furniturePickupFailure(picked, currentFurniture(), predicted?.position ?? { x: 0, y: 0 },
     furnitureCollision, latestSnapshot.activePlaceable?.id.toString() === picked.id) : 'Select furniture to pick up';
   furnishingStatus = furnitureMoves.pending ? 'WAITING FOR SERVER' : preview?.failure ?? (preview ? undefined : pickupFailure
-    ?? (selection.kind === 'move' ? 'SELECT FURNITURE TO MOVE' : 'PICK UP — BAG AND STORAGE CHECKED ON CLICK'));
+    ?? (selection.kind === 'move' ? 'SELECT FURNITURE TO MOVE' : buildGuidance(touchControls.available).pickup));
   const valid = preview ? preview.failure === null : picked === null || pickupFailure !== null ? false : null;
   context.save();
   for (const cell of item ? hearthFurnitureCells(item) : [tile]) {
@@ -5508,11 +5508,7 @@ function renderFrame(alpha = 1): void {
     ? null : interaction.prompt;
   const contextualPrompt = worldActionPrompt(nearbyPrompt, selectedUsePrompt ?? targetPrompt);
   const prompt = homesteadBuildMode
-    ? activeSpaceDefinition.generator === 'residence'
-      ? '[B] EXIT FURNISHING  [CLICK] PLACE / PICK UP / MOVE'
-      : contextualPrompt === null
-      ? '[B] EXIT BUILD MODE  [CLICK] BUILD  [F] CARRY / PLACE'
-      : `[B] EXIT BUILD MODE  ${contextualPrompt}`
+    ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : contextualPrompt;
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
   const activeProcessorTiming = snapshot.activePlaceable === null
@@ -7596,7 +7592,7 @@ function performWorldPointerAction(
           else {
             const definition = placeableObjectDefinition(latestSnapshot.content.registry, row);
             furnitureMoves.select({ ...row, kind: definition?.components.placement?.item.slice(5) ?? row.kind });
-            setToast('CHOOSE A DESTINATION — CLICK MOVE AGAIN TO CANCEL', 'info', 120);
+            setToast(buildGuidance(touchControls.available).move, 'info', 120);
           }
         } else {
           const moving = furnitureMoves.selected, current = latestSnapshot.placeables.get(moving.id);
