@@ -568,3 +568,60 @@ it('resolves receiver flags independently for each registry drawing the same map
     ]);
   }
 });
+
+it('matches fresh draw commands after panning and advancing the animation and lamp clocks', async () => {
+  const records = plainRecords(fixtureDocument());
+  await preloadMapObjectAssets(records);
+  function render(map: MapObjectRecords, cameraX: number, timeMs: number, hour: number) {
+    const context = recordingContext();
+    const items: WorldDepthItem[] = [];
+    enqueueMapObjects(map, {
+      context, cameraX, cameraY: 135.25, scale: 2, timeMs, calendarTick: tick(hour),
+      viewport: { width: 320, height: 768 }, visible: () => true,
+      enqueue: (_x, _y, item) => items.push(item),
+    });
+    for (const item of items) if (item.visibleAtProjection?.(8) !== false) item.draw();
+    return context.log;
+  }
+  const first = render(records, 150, 0, 12);
+  const second = render(records, 161.25, 200, 22);
+  expect(second).not.toEqual(first);
+  expect(second).toEqual(render({ ...records }, 161.25, 200, 22));
+  expect(render(records, 150, 0, 12)).toEqual(first);
+});
+
+// Isolate submission and projected culling from canvas and GPU timings.
+it.skipIf(!process.env.ORCHARD_MAP_QUEUE_PROFILE)('profiles dense native tile queues during camera motion', async () => {
+  const tile = prefab('dense', { placements: [
+    placement('ash', 'tile_cf_volcano_design_sheet', { kind: 'state', name: 'base' },
+      { visual: { kind: 'variant', name: 'base', frameIndex: 0 }, layer: 'ground' }),
+  ] });
+  const map: MapObjectRecords = {
+    id: 'dense', layers: [{ id: 'ground', order: 0 }], prefabs: [tile],
+    objects: Array.from({ length: 80 * 48 }, (_, i): MapObjectInstance => ({
+      id: 'summit-' + i, prefabId: tile.id, prefabRevision: tile.revision, tileX: i % 80, tileY: Math.floor(i / 80),
+      elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true,
+    })),
+  };
+  await preloadMapObjectAssets(map);
+  const context = recordingContext();
+  const items: WorldDepthItem[] = [];
+  const times: number[] = [];
+  let count = 0;
+  for (let i = 0; i < 550; i++) {
+    const cameraX = 80 + (i % 300) / 2;
+    const cameraY = 80 + (i % 120) / 2;
+    items.length = 0;
+    const start = performance.now();
+    enqueueMapObjects(map, {
+      context, cameraX, cameraY, scale: 1, timeMs: i * 16, viewport: { width: 960, height: 540 },
+      visible: (x, y) => Math.abs(x - cameraX - 480) < 560 && Math.abs(y - cameraY - 270) < 350,
+      enqueue: (_x, _y, item) => items.push(item),
+    });
+    for (const item of items) if (item.visibleAtProjection!(16)) count++;
+    if (i >= 50) times.push(performance.now() - start);
+  }
+  times.sort((a, b) => a - b);
+  process.stdout.write(JSON.stringify({ count, p50: times[249], p95: times[474] }) + '\n');
+  expect(count).toBe(1_161_668);
+});
