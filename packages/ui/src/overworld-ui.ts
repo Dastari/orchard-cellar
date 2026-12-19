@@ -78,7 +78,7 @@ import {
 import { widget, type WidgetNode } from './widget.js';
 import { CharacterScreen, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
 import type { UiGameBookChapter } from './kit/components/character-book.js';
-import { SkillTreeUi, type SkillTreeModel } from './skill-tree-ui.js';
+import { SkillTreeUi, skillWindowRect, type SkillTreeModel } from './skill-tree-ui.js';
 import type { SkillPointNotice } from './skill-point-notice.js';
 import { StatisticsScreen, type StatisticsScreenModel } from './statistics-screen.js';
 import { type ProgressionTab } from './progression-tabs.js';
@@ -3327,7 +3327,8 @@ export class OverworldUi {
     if (this.openWindowValue === 'system') return this.layout.systemWindow;
     if (this.openWindowValue === 'settings') return this.layout.settingsWindow;
     if (this.openWindowValue === 'developer') return this.layout.developerWindow;
-    if (this.openWindowValue === 'character' || this.openWindowValue === 'skills'
+    if (this.openWindowValue === 'skills') return skillWindowRect(this.model.width, this.model.height);
+    if (this.openWindowValue === 'character'
       || this.openWindowValue === 'statistics' || this.openWindowValue === 'quests'||this.openWindowValue==='outdoor-rewards'||this.openWindowValue==='ferry') return this.layout.progressionWindow;
     return this.layout.window;
   }
