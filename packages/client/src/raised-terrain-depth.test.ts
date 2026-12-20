@@ -533,6 +533,11 @@ describe('World/Map & Terrain: raised-terrain depth entries', () => {
     expect(nearItems.some((item) => item.tie === '0-ladder:0:56:52')).toBe(false);
     expect(nearItems.some((item) => String(item.tie).includes(':52:'))).toBe(false);
 
+    const sightItems: WorldDepthItem[] = [];
+    enqueueRaisedTerrainDepth(sightItems, context, art, terrain, cache, 0, 0, 2, 1024, 1024,
+      undefined, undefined, { left: 96, top: 96, right: 256, bottom: 240 });
+    expect(sightItems.map(item => item.tie)).toEqual(nearItems.map(item => item.tie));
+
     // 2. Stationary frames hit chunk cache with ZERO elevation array reads!
     elevationReads = 0;
     for (let frame = 0; frame < 15; frame += 1) {

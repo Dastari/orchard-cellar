@@ -5026,10 +5026,11 @@ function renderFrame(alpha = 1): void {
   if (document.body.style.getPropertyValue('--map-clearance') !== mapClearance)
     document.body.style.setProperty('--map-clearance', mapClearance);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
+  const sightCrop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
+      scale, localX, projectedLocalY);
   const drawGround = (): void => {
     const groundStartedAt = performance.now();
-    const crop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
-      scale, localX, projectedLocalY);
+    const crop = sightCrop;
     const groundWidth = crop?.width ?? frame.layout.width;
     const groundHeight = crop?.height ?? frame.layout.height;
     const groundX = cameraX + (crop?.left ?? 0) / scale;
@@ -5122,7 +5123,7 @@ function renderFrame(alpha = 1): void {
 
   const painterBuildStartedAt = performance.now();
   const painterInput = {
-    terrain, cameraX, cameraY, frame, scale,
+    terrain, cameraX, cameraY, frame, scale, sightCrop,
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY,
     snapshot, celestialPass, activeSpaceDefinition, renderItems, weatherVisualTick,

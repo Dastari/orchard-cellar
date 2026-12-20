@@ -1,3 +1,4 @@
+import { TOPSIDE_SIGHT_RADIUS_TILES } from './topside-fog-subscriptions.js';
 import { SURVIVAL_CHUNK_TILES, SURVIVAL_WORLD_SIZE, OUTDOOR_SIGHT_PADDING_TILES } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -124,7 +125,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(18);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
     // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
-    expect(topsideSource).toContain('TOPSIDE_SIGHT_RADIUS_TILES = 24');
+    expect(TOPSIDE_SIGHT_RADIUS_TILES).toBe(24);
     expect(topsideSource).toContain('TOPSIDE_STATIC_RETENTION_MAX_MS = 60_000');
     expect(topsideSource).not.toContain('tables.rogueEnemyProfile');
     expect(topsideSource).toContain('tables.spacePortal');

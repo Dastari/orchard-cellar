@@ -20,7 +20,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
->;
+> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
@@ -44,22 +44,15 @@ function buildPrepareGameplayPainter(input: Inputs) {
     Math.abs(maxProjection),
     Math.abs(minProjection),
   );
-  const visible = visibleWorldBounds(
-    cameraX,
-    cameraY,
-    frame.layout.width,
-    frame.layout.height,
-    scale,
-    Math.max(64, terrainProjectionMargin),
-  );
-  const lightVisible = visibleWorldBounds(
-    cameraX,
-    cameraY,
-    frame.layout.width,
-    frame.layout.height,
-    scale,
-    (CAMPFIRE_LIGHT_RADIUS_TILES + 1) * 16,
-  );
+  // Limit candidate searches only. Draw commands keep the real camera origin
+  // so the same item never jumps when the sight edge begins to enter view.
+  const crop = input.sightCrop;
+  const left = cameraX + (crop?.left ?? 0) / scale;
+  const top = cameraY + (crop?.top ?? 0) / scale;
+  const width = crop?.width ?? frame.layout.width;
+  const height = crop?.height ?? frame.layout.height;
+  const visible = visibleWorldBounds(left, top, width, height, scale, Math.max(64, terrainProjectionMargin));
+  const lightVisible = visibleWorldBounds(left, top, width, height, scale, (CAMPFIRE_LIGHT_RADIUS_TILES + 1) * 16);
   // All non-ground world art (players, trees, items, future buildings/props/NPCs)
   // must enter this queue so weather and later depth layers cannot bypass it.
   const projectionAt = (worldX: number, worldFootY: number): number => (
@@ -114,6 +107,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       if (seasonalDynamic) celestialPass.renderer!.drawReceiver(context, x, y, level, face, draw);
       else draw();
     },
+    crop ? visibleWorldBounds(left, top, width, height, scale, 0) : undefined,
   );
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const lobby=activeHearthLobbyDefinition(snapshot.content.registry);
