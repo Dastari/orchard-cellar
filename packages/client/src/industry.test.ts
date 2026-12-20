@@ -142,7 +142,8 @@ describe('shared industry controls', () => {
         workshopAction: vi.fn(() => Promise.resolve()),
       };
 
-      const hud = industryHud(network);
+      const suspendPlay = vi.fn();
+      const hud = industryHud(network, suspendPlay);
       const snapshot = {
         identityHex: owner,
         players: new Map([[owner, { spaceId, x: 5 * TILE_SIZE_FIXED, y: 5 * TILE_SIZE_FIXED }]]),
@@ -176,7 +177,9 @@ describe('shared industry controls', () => {
 
       // Opening via Workshop menu trigger collapses menu, opens native overlay, and marks targeting active.
       menu.open = true;
+      expect(suspendPlay).not.toHaveBeenCalled();
       trigger.onclick?.();
+      expect(suspendPlay).toHaveBeenCalledOnce();
       expect(hud.enterpriseOpen).toBe(true);
       expect(hud.targeting).toBe(true);
       expect(menu.open).toBe(false);
@@ -204,6 +207,7 @@ describe('shared industry controls', () => {
       hud.sync(snapshot, cam, openMap, openMap, true, null, false);
       expect(hud.enterpriseOpen).toBe(true);
       expect(trigger.textContent).toBe('Staff & Treasury · 30b');
+      expect(suspendPlay).toHaveBeenCalledOnce();
 
       // Escape closes enterprise overlay and restores Workshop menu.
       host.dispatch('keydown', { key: 'Escape', defaultPrevented: false, stopPropagation: vi.fn() });

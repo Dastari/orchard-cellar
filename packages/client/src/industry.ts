@@ -67,7 +67,7 @@ export type IndustryNetwork = Pick<
 > &
   Partial<EnterpriseNetwork>;
 
-export function industryHud(network: IndustryNetwork) {
+export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) {
   const host = document.createElement('div');
   const menu = document.createElement('details');
   menu.className = 'workshop-menu';
@@ -132,6 +132,7 @@ export function industryHud(network: IndustryNetwork) {
     onOpenChange: (open) => {
       staffButton.setAttribute('aria-expanded', String(open));
       if (open) {
+        suspendPlay?.();
         cancel();
         control.choose(null);
         rail.closePanel();

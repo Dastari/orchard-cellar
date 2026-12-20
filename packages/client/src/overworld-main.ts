@@ -353,7 +353,17 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
-const industry = industryHud(network);
+const industry = industryHud(network, () => {
+  // A held key or thumb stick must not keep the owner walking during payroll.
+  retainedPointers.cancel();
+  releaseDefenseHold();
+  keys.clear();
+  touchControls.reset();
+  worldTouchInput.reset();
+  cancelBowChargePresentation();
+  clearPointerPresentation();
+  network.setMovementIntent('idle', false);
+});
 const donateApples = document.createElement('button');
 donateApples.className = 'willow-donation';
 donateApples.textContent = 'Donate 2 apples';
@@ -1657,7 +1667,7 @@ function updateDefenseHold(): void {
 }
 
 function directionFromKeys(): NetworkDirection {
-  if (overworldUi.openWindow !== null || overworldUi.blockingUpdatePromptVisible
+  if (industry.enterpriseOpen || overworldUi.openWindow !== null || overworldUi.blockingUpdatePromptVisible
     || characterNamePrompt.isActive || npcInteractionUi.active) return 'idle';
   if (touchControls.direction !== 'idle') return touchControls.direction;
   const up = keys.has('ArrowUp') || keys.has('KeyW');
@@ -5120,7 +5130,7 @@ function renderFrame(alpha = 1): void {
     industry.sync(snapshot, { spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale },
       worldCollision, boatCollision, canUseHomesteadBuildMode(snapshot),
       slot?.quantity ? {kind: slot.itemKind, count: slot.quantity} : null,
-      interfaceHidden || touchControlsBlocked());
+      interfaceHidden || anotherModalBlocksIndustry());
   } else industry.clear();
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
@@ -6816,7 +6826,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && documentIsFullscreen()) event.preventDefault();
 }, { capture: true });
 window.addEventListener('keydown', (event) => {
-  if (event.target === retainedText.input) return;
+  if (event.target === retainedText.input || industry.enterpriseOpen) return;
   if (!touchControlsBlocked() && magicBar.key(event)) { event.preventDefault(); return; }
   void audio.unlock().catch(() => undefined);
   if (!interfaceHidden) {
@@ -7411,6 +7421,9 @@ function dispatchTouchControlAction(action: TouchControlAction): void {
 }
 
 function touchControlsBlocked(): boolean {
+  return industry.enterpriseOpen || anotherModalBlocksIndustry();
+}
+function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
     || characterNamePrompt.isActive || npcInteractionUi.active || tradeUi.active || chatOverlay.isOpen
     || overworldUi.retainedConfirmationActive;
@@ -7623,7 +7636,7 @@ canvas.addEventListener('pointerdown', (event) => {
 function worldTouchActionAvailable(): boolean {
   // Hidden HUD alone allows world gestures; an open window, chat, or blocking
   // dialogue still owns input even if it appeared after this touch started.
-  return worldClientReady() && overworldUi.openWindow === null && !chatOverlay.isOpen
+  return !industry.enterpriseOpen && worldClientReady() && overworldUi.openWindow === null && !chatOverlay.isOpen
     && !chatInteractionBlocked() && latestSnapshot.rogueRun?.phase !== 'reward';
 }
 
