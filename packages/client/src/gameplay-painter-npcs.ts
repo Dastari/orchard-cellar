@@ -29,10 +29,31 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
     NPC_HIT_FLASH_MS, terrain,
   } = input;
-  if (!debugEntitiesHidden) for (const npc of snapshot.npcs) {
-    const rogueEnemyProfile = snapshot.rogueEnemyProfiles.get(npc.id) ?? snapshot.outdoorEnemyProfiles?.get(npc.id);
-    if (npc.rider !== undefined || (npc.health === 0 && rogueEnemyProfile === undefined)) continue;
+  if (!debugEntitiesHidden) {
+    const unitAlpha = alpha >= 0 && alpha <= 1;
+    const visibleMinXFixed = visible.left * FIXED_UNITS_PER_PIXEL;
+    const visibleMaxXFixed = visible.right * FIXED_UNITS_PER_PIXEL;
+    const visibleMinYFixed = visible.top * FIXED_UNITS_PER_PIXEL;
+    const visibleMaxYFixed = (visible.bottom + 3) * FIXED_UNITS_PER_PIXEL;
+    for (const npc of snapshot.npcs) {
+    if (npc.rider !== undefined) continue;
     const display = npcDisplay.get(npc.id);
+    if (unitAlpha) {
+      if (display === undefined) {
+        if (npc.x < visibleMinXFixed || npc.x > visibleMaxXFixed
+          || npc.y < visibleMinYFixed || npc.y > visibleMaxYFixed) continue;
+      } else {
+        const previous = previousNpcDisplay.get(npc.id) ?? display;
+        const maxX = Math.max(npc.x, previous.x, display.x);
+        const minX = Math.min(npc.x, previous.x, display.x);
+        const maxY = Math.max(npc.y, previous.y, display.y);
+        const minY = Math.min(npc.y, previous.y, display.y);
+        if (maxX < visibleMinXFixed || minX > visibleMaxXFixed
+          || maxY < visibleMinYFixed || minY > visibleMaxYFixed) continue;
+      }
+    }
+    const rogueEnemyProfile = snapshot.rogueEnemyProfiles.get(npc.id) ?? snapshot.outdoorEnemyProfiles?.get(npc.id);
+    if (npc.health === 0 && rogueEnemyProfile === undefined) continue;
     const rendered = display === undefined ? npc
       : interpolateFixedPosition(previousNpcDisplay.get(npc.id) ?? display, display, alpha);
     const gesture = residentActivity(npc);
@@ -172,6 +193,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     }, baseY, 'south', baseY, horseAdapter
       ? horseShadowBody(art, profile?.variant ?? 0, facing)
       : authoredWildlifeShadowBody(art, presentation!, profile?.variant ?? 0, facing, moving, npc.wanderDirection, inWater));
+    }
   }
 }
 
