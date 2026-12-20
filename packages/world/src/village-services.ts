@@ -121,7 +121,13 @@ export function tickSupper(
       service.seats.find((s) => s.phase === 'booked' && !used.has(s.seatId) && near(`seat:${s.seatId}`));
     if (!seat || !near(`seat:${seat.seatId}`)) continue;
     const cost =
-      seat.phase === 'paid' ? 0 : seat.priceBronze || (dish ? dishPriceBronze(dish, stock, service) : 0);
+      seat.phase === 'paid'
+        ? 0
+        : seat.priceBronze
+          ? seat.priceBronze + seat.drinkBronze
+          : dish
+            ? dishPriceBronze(dish, stock, service)
+            : 0;
     if (account.bronze < cost) continue;
     used.add(seat.seatId);
     guests.push({

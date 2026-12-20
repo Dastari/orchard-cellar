@@ -87,6 +87,22 @@ it('observes the cook and a guest in the inn and settles the household tab once 
   expect(first.service!.seats.every((s) => s.phase === 'booked')).toBe(true);
   diner.spaceId = first.service!.spaceId;
   expect(step().service!.seats[0]!.phase).toBe('seated');
+  // A player can add tea to the table. If another purchase leaves the
+  // household short, the full bill must wait without aborting the world tick.
+  let served = step();
+  expect(served.service!.seats[0]!.phase).toBe('served');
+  const duration = served.service!.seats[0]!.eatRequiredTicks;
+  for (let t = 0; t < duration; t += AUTHORITY_HZ) served = step();
+  const seat = served.service!.seats[0]!;
+  expect(seat.phase).toBe('eating');
+  expect(seat.eatTicks).toBe(duration);
+  seat.drink = 'orchard_tea';
+  seat.drinkBronze = 2;
+  household(served.economy!, guest.household).bronze = seat.priceBronze;
+  row.snapshot = JSON.stringify(served);
+  expect(step().service!.pantry.servedReceipts).toHaveLength(0);
+  household(served.economy!, guest.household).bronze = 120;
+  row.snapshot = JSON.stringify(served);
   for (let i = 0; i < 10; i++) step();
   const paid = step();
   const receipts = paid.service!.pantry.servedReceipts;
