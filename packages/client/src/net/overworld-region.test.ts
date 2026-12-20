@@ -76,6 +76,7 @@ describe('overworld regional subscriptions', () => {
 
   it('keeps only online presence global and streams world registries with the active region', () => {
     const source = readFileSync(new URL('./overworld-connection.ts', import.meta.url), 'utf8');
+    const topsideSource = readFileSync(new URL('./topside-fog-subscriptions.ts', import.meta.url), 'utf8');
     const globals = source.slice(
       source.indexOf('private subscribeGlobals'),
       source.indexOf('private subscribeSelf'),
@@ -86,6 +87,9 @@ describe('overworld regional subscriptions', () => {
     );
     expect(globals).not.toContain('tables.worldHive');
     expect(globals).not.toContain('tables.worldWildlifeProfile');
+    expect(globals).not.toContain('tables.activeFishingCasts');
+    expect(globals).not.toContain('tables.willowCart');
+    expect(globals).not.toContain('tables.ownShipment');
     expect(globals).toContain('row.online.eq(true)');
     expect(globals).toContain('onlineProfiles.rightSemijoin');
     expect(globals).toContain('tables.worldMerchant');
@@ -102,15 +106,14 @@ describe('overworld regional subscriptions', () => {
     expect(region).not.toContain('npcs.rightSemijoin');
     expect(region).toContain('tables.spacePortal.where');
     expect(region).toContain('tables.worldCampfireState');
-    expect(region).toContain('? [overworldHomesteads]');
-    expect(region).toContain(': []');
+    expect(region).toContain('tables.activeFishingCasts');
     expect(source).toContain('tables.ownCurrentHomestead');
     expect(source).toContain('connection.db.ownCurrentHomestead.spaceId.find(row.spaceId)');
     expect(source).toContain('connection.db.homestead.spaceId.find(row.spaceId)');
     expect(region).not.toContain('row.residenceSpaceId.eq(spaceId)');
     expect(region).toContain('rogueInstance');
     expect(region).toContain('? [positions, playerJumps, projectiles, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]');
-    expect(region).toContain('rogueInstance ? [] : [portals, campfires, ...homesteadQueries]');
+    expect(region).toContain('rogueInstance ? [] : [portals, campfires, fishingCasts]');
     expect(region).toContain('core world streaming remains active');
     expect(region).toContain('private subscribeCellarExcavations');
     expect(region).toContain('this.subscribeCellarExcavations(connection, spaceId');
@@ -118,8 +121,16 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(19);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(18);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
+    // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
+    expect(topsideSource).toContain('TOPSIDE_SIGHT_RADIUS_TILES = 24');
+    expect(topsideSource).toContain('TOPSIDE_STATIC_RETENTION_MAX_MS = 60_000');
+    expect(topsideSource).not.toContain('tables.rogueEnemyProfile');
+    expect(topsideSource).toContain('tables.spacePortal');
+    expect(topsideSource).toContain('row.fromTileX.gte');
+    expect(topsideSource).toContain('tables.activeFishingCasts');
+    expect(topsideSource).toContain('tables.willowCart');
   });
 
   it('subscribes to the complete cellar excavation set used by authority collision', () => {

@@ -127,7 +127,12 @@ async function hydrate(connection: FakeConnection): Promise<void> {
   connection.subscriptions[2]?.applied();
   await flush();
   // Auxiliary region metadata is optional; core rows must apply before ready.
-  expect(connection.subscriptions.length).toBeGreaterThanOrEqual(5);
+  expect(connection.subscriptions.length).toBeGreaterThanOrEqual(6);
+}
+function applyTopsideCore(connection: FakeConnection): void {
+  // Topside hydrates both static structures/collision ([4]) and dynamic actors ([6]) before ready.
+  connection.subscriptions[4]?.applied();
+  connection.subscriptions[6]?.applied();
 }
 
 describe('authenticated OverworldConnection recovery', () => {
@@ -154,7 +159,7 @@ describe('authenticated OverworldConnection recovery', () => {
   it('isolates cargo by hull and clears it across disconnects and reused NPC IDs', async () => {
     const network = create(); await flush();
     const first = connections[0]!;
-    await hydrate(first); first.subscriptions[4]?.applied(); await flush();
+    await hydrate(first); applyTopsideCore(first); await flush();
     const table = first.table('ownShipHolds');
     const hold = { boatId: 100n, id: 1n, owner: identity, capacity: 8, cells: [
       { index: 0, itemKind: 'apple', quantity: 3, durability: 0, lit: true },
@@ -176,7 +181,7 @@ describe('authenticated OverworldConnection recovery', () => {
     for (const index of [0, 1]) {
       const connection = connections[index]!;
       await hydrate(connection);
-      connection.subscriptions[4]?.applied(); await flush();
+      applyTopsideCore(connection); await flush();
       connection.table('ownShipHolds').inserted[0]!({ event: { id: 'hold' } }, hold);
       await flush();
       expect(network.view().shipHolds?.get(100n)).toEqual(hold);
@@ -194,6 +199,8 @@ describe('authenticated OverworldConnection recovery', () => {
     await hydrate(first);
     expect(network.gameplayReady).toBe(false);
     first.subscriptions[4]?.applied(); await flush();
+    expect(network.gameplayReady).toBe(false);
+    first.subscriptions[6]?.applied(); await flush();
     expect(network.gameplayReady).toBe(true);
     expect(clientErrorReporter.attach).toHaveBeenCalledOnce();
     first.table('worldCampfireState').inserted[0]?.({ event: { id: 'campfire' } }, { id: 7n });
@@ -220,11 +227,11 @@ describe('authenticated OverworldConnection recovery', () => {
     const second = connections[1]!;
     await hydrate(second);
     // Neither the old callback nor a second old disconnect can hydrate/drop the new generation.
-    first.subscriptions[4]?.applied(); first.disconnected(first, new Error('late-close'));
+    applyTopsideCore(first); first.disconnected(first, new Error('late-close'));
     first.table('ownActiveHearthStash').inserted[0]?.({event:{id:'late-stash'}},{identity,connectionId:first.connectionId});
     await flush();expect(network.view().hearthStashOpen).toBe(false);
     expect(network.gameplayReady).toBe(false);
-    second.subscriptions[4]?.applied(); await flush();
+    applyTopsideCore(second); await flush();
     expect(network.gameplayReady).toBe(true);
     expect(network.view().playerCells.get({ container: 'hotbar', index: 0 })).toMatchObject({ itemKind: 'axe', durability: 17, quantity: 1 });
     expect(network.view().playerCells.get({ container: 'stash', index: 3 })).toMatchObject({itemKind:'torch',quantity:1,durability:73,lit:false});
@@ -241,7 +248,7 @@ describe('authenticated OverworldConnection recovery', () => {
     const network = create(); await flush();
     const connection = connections[0]!;
     await hydrate(connection);
-    connection.subscriptions[4]?.applied(); await flush();
+    applyTopsideCore(connection); await flush();
     expect(network.gameplayReady).toBe(true);
     const own = () => network.view().players.get(identity.toHexString());
     expect(own()).toBeDefined();
@@ -274,7 +281,7 @@ describe('authenticated OverworldConnection recovery', () => {
     const network = create(); await flush();
     const connection = connections[0]!;
     await hydrate(connection);
-    connection.subscriptions[4]?.applied(); await flush();
+    applyTopsideCore(connection); await flush();
     expect(network.gameplayReady).toBe(true);
     const heartbeat = connection.reducers.heartbeat;
     heartbeat.mockClear();
@@ -356,12 +363,12 @@ describe('authenticated OverworldConnection recovery', () => {
 
   it('discards delayed commands and malformed old table callbacks instead of replaying them on the new socket', async () => {
     const network = create(); await flush();
-    const first = connections[0]!; await hydrate(first); first.subscriptions[4]?.applied(); await flush();
+    const first = connections[0]!; await hydrate(first); applyTopsideCore(first); await flush();
     // The command is queued on a microtask; loss before dispatch must prevent its reducer call.
     network.setMovementIntent('left', true);
     first.disconnected(first, new Error('restart'));
     await vi.advanceTimersByTimeAsync(501);
-    const second = connections[1]!; await hydrate(second); second.subscriptions[4]?.applied(); await flush();
+    const second = connections[1]!; await hydrate(second); applyTopsideCore(second); await flush();
     first.table('playerPosition').inserted[0]?.({ event: { id: 'stale-event' } }, { identity: null });
     await flush();
     expect(network.gameplayReady).toBe(true);
@@ -377,7 +384,7 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.gameplayReady).toBe(false);
     expect(network.view().error).toBe('subscription_hydration_failed');
     await vi.advanceTimersByTimeAsync(501);
-    const second = connections[1]!; await hydrate(second); second.subscriptions[4]?.applied(); await flush();
+    const second = connections[1]!; await hydrate(second); applyTopsideCore(second); await flush();
     expect(network.gameplayReady).toBe(true);
   });
 });
@@ -401,7 +408,7 @@ describe('container cells (Uncapped Storage step 4c)', () => {
     const network = new OverworldConnection('owner', () => undefined, 'http://example.test', 'world', new LatencyInjector(0, 0));
     networks.push(network); await flush();
     const connection = connections[0]!;
-    await hydrate(connection); connection.subscriptions[4]?.applied(); await flush();
+    await hydrate(connection); applyTopsideCore(connection); await flush();
     expect(network.gameplayReady).toBe(true);
     return { network, connection };
   }
