@@ -95,6 +95,19 @@ describe('world rejoin snapshot normalization', () => {
     expect(() => capture([{ ...hold, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:ownShipHolds');
   });
 
+  it('accepts empty freight on upgrade but detects lost cargo and changed manifests', () => {
+    const base = snapshot(), current = base.identities[0]!;
+    const legacy = { ...current.tables };
+    delete legacy['ownShipment'];
+    const before = parseWorldRejoinSnapshot({ ...base, identities: [{ ...current, tables: legacy }] });
+    const loaded = (quantity: number) => ({ ...base, identities: [{ ...current, tables: {
+      ...current.tables, ownShipment: [{ lotId: 'shipment/1', status: 'aboard_ship', itemKind: 'apple', quantity }],
+    } }] });
+    expect(compareWorldRejoinSnapshots(before, base)).toEqual([]);
+    for (const [a, b] of [[before, loaded(2)], [loaded(2), base], [loaded(2), loaded(1)], [base, before]] as const)
+      expect(compareWorldRejoinSnapshots(a, b)).toContainEqual(expect.objectContaining({ table: 'owner:ownShipment' }));
+  });
+
   it('allows only empty new holds across the ship upgrade and requires the view on fresh captures', () => {
     const base = snapshot();
     const current = base.identities[0]!;
@@ -148,8 +161,8 @@ describe('world rejoin snapshot normalization', () => {
   it('pins retirement continuity to the v2 generic-only chest surface', () => {
     expect(() => assertGenericOnlyRejoinContract()).not.toThrow();
     expect(RETIRED_CHEST_ACCESSORS).toEqual(['worldChest', 'ownActiveChest', 'ownOpenChestSlots']);
-    expect(REQUIRED_REJOIN_TABLES.map(({ accessor }) => accessor))
-      .not.toEqual(expect.arrayContaining(RETIRED_CHEST_ACCESSORS));
+    const required = REQUIRED_REJOIN_TABLES.map(({ accessor }) => accessor);
+    for (const accessor of RETIRED_CHEST_ACCESSORS) expect(required).not.toContain(accessor);
   });
 
   it('fails closed on a missing view, singleton row, or identity-scoped leak', () => {

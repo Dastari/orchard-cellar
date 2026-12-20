@@ -103,6 +103,10 @@ function object(value: unknown): Record<string, unknown> | null {
 
 /** V10 deployed schema decides transport; a failed/private new view never permits a legacy read. */
 export function rejoinMapTransport(schema: unknown): RejoinMapTransport {
+  return rejoinSchema(schema).transport;
+}
+
+function rejoinSchema(schema: unknown): { transport: RejoinMapTransport; shipment: boolean } {
   const sections = object(schema)?.['sections'];
   if (!Array.isArray(sections)) throw new Error('rejoin_map_schema_invalid');
   const section = (name: string): unknown => {
@@ -123,19 +127,27 @@ export function rejoinMapTransport(schema: unknown): RejoinMapTransport {
     if (typeof name !== 'string') throw new Error('rejoin_map_schema_invalid');
     return name;
   };
+  // The previous release has no commercial freight. Never silently retry
+  // without the sender view if the deployed schema declares it.
+  const freight = viewDefinitions.filter(value => canonical('Function', value) === 'own_shipment');
+  if (freight.length > 1 || (freight.length === 1 &&
+      (object(freight[0])?.['is_public'] !== true || object(freight[0])?.['is_anonymous'] !== false))) {
+    throw new Error('rejoin_shipment_view_invalid');
+  }
+  const shipment = freight.length === 1;
   const digest = viewDefinitions.filter(value => canonical('Function', value) === 'live_map_head');
   if (digest.length > 0) {
     if (digest.length !== 1 || object(digest[0])?.['is_public'] !== true || object(digest[0])?.['is_anonymous'] !== true) {
       throw new Error('rejoin_map_digest_not_public');
     }
-    return 'digest';
+    return { transport: 'digest', shipment };
   }
   const legacy = definitions.filter(value => canonical('Table', value) === 'live_map_document');
   const access = object(object(legacy[0])?.['table_access']);
   if (legacy.length !== 1 || access === null || Object.keys(access).length !== 1 || !Array.isArray(access['Public']) || access['Public'].length !== 0) {
     throw new Error('rejoin_map_public_transport_missing');
   }
-  return 'legacy-public';
+  return { transport: 'legacy-public', shipment };
 }
 
 const LEGACY_MAP_COLUMNS = ['map_id', 'revision', 'content_hash', 'document_json', 'asset_registry_revision', 'client_mutation_id', 'updated_by', 'updated_at'] as const;
@@ -213,8 +225,10 @@ function queryFor(accessor: string, identity: Identity): unknown {
   return (tables as unknown as Record<string, unknown>)[accessor];
 }
 
-function subscribe(client: ConnectedIdentity, label: string, transport: RejoinMapTransport): Promise<void> {
-  const queries = REQUIRED_REJOIN_TABLES.filter(({ accessor }) => transport === 'digest' || accessor !== 'liveMapDocument').map(({ accessor }) => queryFor(accessor, client.identity));
+function subscribe(client: ConnectedIdentity, label: string, { transport, shipment }: ReturnType<typeof rejoinSchema>): Promise<void> {
+  const queries = REQUIRED_REJOIN_TABLES.filter(({ accessor }) =>
+    (transport === 'digest' || accessor !== 'liveMapDocument') &&
+    (shipment || accessor !== 'ownShipment')).map(({ accessor }) => queryFor(accessor, client.identity));
   if (queries.some((query) => query === undefined)) throw new Error('required_subscription_query_missing');
   type SubscriptionQuery = Parameters<ReturnType<DbConnection['subscriptionBuilder']>['subscribe']>[0];
   return timeout(`subscription:${label}`, new Promise((resolve, reject) => {
@@ -242,11 +256,11 @@ export async function captureAll(savedCredentials: readonly RejoinCredential[]):
   try {
     const identities: WorldRejoinIdentitySnapshot[] = [];
     for (const credential of savedCredentials) {
-      const transport = rejoinMapTransport(await mapTransportJson(credential, 'schema'));
+      const schema = rejoinSchema(await mapTransportJson(credential, 'schema'));
       const client = await connect(credential);
       connected.push(client);
-      await subscribe(client, credential.label, transport);
-      const legacyRows = transport === 'legacy-public' ? legacyMapRowsFromSql(await mapTransportJson(credential, 'legacy')) : undefined;
+      await subscribe(client, credential.label, schema);
+      const legacyRows = schema.transport === 'legacy-public' ? legacyMapRowsFromSql(await mapTransportJson(credential, 'legacy')) : undefined;
       identities.push(captureIdentity(client, credential.label, legacyRows));
     }
     if (new Set(identities.map(({ identity }) => identity)).size !== identities.length) {
