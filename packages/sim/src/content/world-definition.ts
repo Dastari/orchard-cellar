@@ -12,7 +12,7 @@ type WildlifeLocomotion = 'walk' | 'swim' | 'hop' | 'flutter';
 type WildlifeSpecies = 'horse' | 'cow' | 'sheep' | 'pig' | 'chicken' | 'rooster'
   | 'duck' | 'goose' | 'swan' | 'frog' | 'mouse' | 'butterfly' | 'bee'
   | 'capybara' | 'camel' | 'scarab' | 'vulture' | 'snail';
-type SkillTrack = 'combat' | 'explorer' | 'farming';
+type SkillTrack = 'combat' | 'explorer' | 'farming' | 'magic';
 type SkillSpecialization = 'farming' | 'mining' | 'fishing' | 'woodcutting'
   | 'animal_husbandry' | 'exploration';
 
@@ -41,6 +41,18 @@ export const SKILL_NODE_CAPABILITIES = [
   'farming_barreling',
   'farming_harvest_festival',
   'farming_soil_whisperer',
+  'magic_fire_mastery',
+  'magic_fire_refund',
+  'magic_fire_tempo',
+  'magic_fire_recovery',
+  'magic_rain_mastery',
+  'magic_rain_refund',
+  'magic_rain_tempo',
+  'magic_rain_recovery',
+  'magic_wisp_mastery',
+  'magic_wisp_refund',
+  'magic_wisp_tempo',
+  'magic_wisp_recovery',
 ] as const;
 export type SkillNodeCapability = (typeof SKILL_NODE_CAPABILITIES)[number];
 

@@ -124,7 +124,7 @@ function paintDecorations(registry: ContentRegistry, decorations: readonly MapDe
   enqueueGameplayDecorations({
     collectLights: true, debugEntitiesHidden: false,
     activeSpaceDefinition: { spaceId: TOPSIDE_SPACE_ID, generator: 'survival_island' },
-    snapshot: { content: { registry }, placeables: [], homesteads: [], clock: { authorityTick: NIGHT } },
+    snapshot: { content: { registry }, portals: [], placeables: [], homesteads: [], clock: { authorityTick: NIGHT } },
     pointLights, projectedLight: (light: object, y?: number, x?: number) => ({ ...light, projectedY: y, projectedX: x }),
     homesteadSurroundingDecorations: () => [], seed: SURVIVAL_WORLD_SEED,
     topsideDecorations: () => decorations, topsideMapRecords: records, visible, lightVisible,

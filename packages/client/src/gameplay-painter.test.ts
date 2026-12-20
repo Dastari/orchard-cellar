@@ -12,6 +12,27 @@ function terrainFixture(): TerrainArray {
     dirtCliffRoles: new Uint8Array(16), dirtTerraces: new Uint8Array(16) };
 }
 describe('retained gameplay painter', () => {
+  it('skips offscreen receiver work after projection without losing order or shadow casters', () => {
+    const context = { save: vi.fn(), restore: vi.fn(), translate: vi.fn() };
+    const draw = vi.fn();
+    const drawWorldReceiver = vi.fn((_x: number, _y: number, paint: () => void) => paint());
+    const painter = createGameplayPainter({ terrain: terrainFixture(), context: context as unknown as CanvasRenderingContext2D,
+      scale: 2, seasonalDynamic: true, projectionAt: (x) => x === 24 ? 16 : 0, drawWorldReceiver });
+    for (const x of [8, 24]) {
+      painter.enqueueWorldDepth(x, 32, { footY: 32, tie: 'player:' + x,
+        visibleAtProjection: projection => projection === 16, draw });
+    }
+    const items = sortGameplayWorldDepthItems(painter.worldDepthItems);
+    expect(items.map(item => item.footY)).toEqual([16, 32]);
+    expect(painter.movingCelestialCasters).toHaveLength(2);
+    for (const item of items) item.draw();
+    expect(context.save).toHaveBeenCalledTimes(1);
+    expect(context.translate).toHaveBeenCalledWith(0, -32);
+    expect(drawWorldReceiver).toHaveBeenCalledTimes(1);
+    expect(draw).toHaveBeenCalledTimes(1);
+    expect(context.restore).toHaveBeenCalledTimes(1);
+  });
+
   it('matches shadow ownership descriptors to the actual projected enqueue boundary', () => {
     for (const level of [0, 1, 2]) {
       const terrain=terrainFixture();

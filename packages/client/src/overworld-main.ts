@@ -1,6 +1,6 @@
 import { industryHud } from './industry.js';
 import { installInnOrders } from './inn-orders.js';
-import { drawFreight, freightCollision, freightView } from './willow-freight.js';
+import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
@@ -8,11 +8,11 @@ import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveR
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
-import { runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
+import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
 import { timingLabels } from '@orchard/ui';
-import { TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
+import { hudHotbarSize, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtSlot, lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
@@ -21,7 +21,7 @@ import { TimingHoverIndex } from './content/timing-hover.js';
 import { cachedProcessorRuntime, projectProcessorTiming } from './content/processor-timing.js';
 import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
-import { worldActionPrompt } from './world-action-prompt.js';
+import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
@@ -123,6 +123,7 @@ import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js'
 import {
   DEFAULT_UI_SCALE,
   DEFAULT_WORLD_ZOOM,
+  canvasHostViewport,
   canvasSafeAreaInsets,
   easeWorldZoom,
   fittedUiScale,
@@ -350,8 +351,21 @@ let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
 const industry = industryHud(network);
+const donateApples = document.createElement('button');
+donateApples.className = 'willow-donation';
+donateApples.textContent = 'Donate 2 apples';
+donateApples.hidden = true;
+document.body.append(donateApples);
+function canDonateApples() {
+  return !touchControlsBlocked() && nearWillowCart(activeSpaceDefinition.spaceId, predicted?.position)
+    && freightView(network.willowCart)?.idle === true;
+}
+function donateToBramble() {
+  showResult(network.donateWillowApples(), '2 APPLES DONATED - STEP CLEAR OF CART');
+}
+donateApples.onclick = () => { if (canDonateApples()) donateToBramble(); };
 const magicBar = spellBar(spell => {
-  if (touchControlsBlocked() || !predicted || !latestSnapshot.clock) return;
+  if (touchControlsBlocked() || industry.targeting || !predicted || !latestSnapshot.clock) return;
   const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
   const y = latestCameraY + (worldPointer?.y ?? 0) / latestRenderedZoom;
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
@@ -851,9 +865,8 @@ function toggleHomesteadBuildMode(): void {
     homesteadBuildMode = true;
     homesteadBuildPalette.showCatalogue();
     retainedUi.focus('build-palette');
-    setToast(activeSpaceDefinition.generator === 'residence'
-      ? 'FURNISH — CHOOSE AN ITEM, THEN CLICK FLOOR, WALL OR TABLETOP'
-      : 'BUILD MODE — PICK FROM THE PALETTE, THEN CLICK A TILE', 'info', 150);
+    const hints = buildGuidance(touchControls.available);
+    setToast(activeSpaceDefinition.generator === 'residence' ? hints.furnish : hints.enter, 'info', 150);
   }
 }
 
@@ -1193,6 +1206,10 @@ const onlineRoster = new GameOnlinePlayers(kitArt, {
 });
 overworldUi.enableRetainedFeedback();
 const gameFeedback = new GameFeedback(kitArt, {
+  onOpenRewards: (sessionKey, count) => {
+    if (feedbackNoticeAvailable() && touchControls.available && sessionKey === feedbackSessionKey()
+      && skillPointNotice === null && latestSnapshot.outdoorRewards?.size === count) overworldUi.openWindow = 'outdoor-rewards';
+  },
   onOpenSkillNotice: expected => activateFeedbackNotice(expected, true),
   onDismissSkillNotice: expected => activateFeedbackNotice(expected, false),
 });
@@ -1333,6 +1350,12 @@ let nativeChatOwner = false;
 function handleRetainedTextBlur(): void {
   if (nativeChatOwner && !retainedPointers.hasCapture) chatOverlay.blurInput();
   nativeChatOwner = false;
+  // A deferred height change need not emit another resize after the keyboard closes.
+  const host = canvasHostViewport(canvas);
+  if (host.width !== renderer.cssWidth || host.height !== renderer.cssHeight) {
+    worldTouchInput.reset();
+    resize();
+  }
 }
 retainedText.input.addEventListener('blur', handleRetainedTextBlur);
 function syncRetainedText(): void {
@@ -1567,12 +1590,15 @@ function resize(): void {
   worldZoom = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoom));
 }
 
+function hudBottomInset(): number {
+  // Keep the world full bleed and reserve the gesture area only for touch UI.
+  return touchControls.available ? safeAreaInsets.bottom : 0;
+}
+
 function hudViewportCss(): { readonly width: number; readonly height: number } {
   return insetCanvasViewport(renderer.cssWidth, renderer.cssHeight, {
     ...safeAreaInsets,
-    // Bottom-anchored game HUD belongs on the Canvas edge. The home indicator
-    // remains an OS overlay instead of introducing a visible hotbar gutter.
-    bottom: 0,
+    bottom: hudBottomInset(),
   });
 }
 
@@ -1584,9 +1610,10 @@ function currentUiScale(): number {
 function softwareKeyboardInset(uiScale: number): number {
   if (!chatOverlay.isOpen || window.visualViewport === null) return 0;
   const visualBottom = window.visualViewport.offsetTop + window.visualViewport.height;
-  const obscuredCssPixels = Math.max(0, window.innerHeight - visualBottom);
-  // Small differences are browser chrome, not the software keyboard.
-  return obscuredCssPixels < 80 ? 0 : obscuredCssPixels / uiScale;
+  // The canvas may retain its pre-keyboard height until the editor loses focus.
+  const obscuredCssPixels = renderer.cssHeight - visualBottom;
+  // Ignore browser chrome and count the gesture area only once.
+  return obscuredCssPixels < 80 ? 0 : Math.max(0, obscuredCssPixels - hudBottomInset()) / uiScale;
 }
 
 const defenseHoldInput=new DefenseHoldInput(
@@ -2350,7 +2377,9 @@ function update(): void {
   }
   if (snapshot.connected && snapshot.identityHex !== null) {
     const count = snapshot.outdoorRewards?.size ?? 0;
-    if (count > outdoorRewardNoticeCount) setToast('EXPEDITION REWARDS READY [O]', 'success', 240);
+    if (count > outdoorRewardNoticeCount) {
+      setToast(touchControls.available ? 'TAP REWARDS TO COLLECT' : 'EXPEDITION REWARDS READY [O]', 'success', 240);
+    }
     outdoorRewardNoticeCount = count;
   }
   if (snapshot.connected && snapshot.fishingCast !== null
@@ -2504,9 +2533,11 @@ function update(): void {
   const mount = localMount(snapshot);
   const mounted = mount !== null;
   const walking = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
-  const legacyMovementCollision = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? boatCollision : walking;
-  const movementCollision = vesselCollision(runtimeActorCollision(snapshot.content.registry, legacyMovementCollision,
-    { kind: 'player', mount, effects: [...snapshot.effects] }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(walking, boatCollision)), mount?.kind);
+  const movement = movementPlanes(snapshot.content.registry, walking, boatCollision, snapshot.clock?.authorityTick ?? 0n);
+  const medium = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? 'water' : 'ground';
+  const movementCollision = vesselCollision(movement(medium, () => ({
+    kind: 'player', mount, effects: [...snapshot.effects],
+  })), mount?.kind);
   const sprintRequested = direction !== 'idle'
     && !mounted
     && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
@@ -2830,14 +2861,17 @@ function snapshotEffectModifiers(snapshot: OverworldView) {
   ));
 }
 
-function snapshotPlayerModifiers(snapshot: OverworldView) {
-  const loadout = compileEquipmentLoadout({
+function snapshotLoadout(snapshot: OverworldView) {
+  return compileEquipmentLoadout({
     registry:snapshot.content.registry, inventory:snapshot.playerCells.carried(),
     selectedSlot:optimisticSelectedSlot ?? snapshot.survival?.selectedSlot ?? 0,
     skillPriority:snapshot.equipmentSkillPriority??[],
     trainedRanks:Object.fromEntries([...snapshot.skillNodes].map(({nodeId,rank})=>[nodeId,rank])),
     bowDrawn:bowChargeStartedAtMs !== null,
   });
+}
+
+function snapshotPlayerModifiers(snapshot: OverworldView, loadout = snapshotLoadout(snapshot)) {
   const rogue: Modifier[] = [];
   for (const upgrade of snapshot.rogueRunUpgrades) {
     const definition = rogueUpgradeDefinition(snapshot.content.registry,upgrade.upgradeId);
@@ -2866,17 +2900,18 @@ function rogueMoveSpeedBonus(snapshot: OverworldView): number {
   ), 0);
 }
 
-function resolvedPlayerVitals(snapshot: OverworldView) {
+function resolvedPlayerVitals(snapshot: OverworldView, loadout?: ReturnType<typeof snapshotLoadout>) {
   const row = snapshot.stats;
   const characterBalance = runtimeCharacterCombatBalance(snapshot.content.registry);
   if (row === null || characterBalance === null) return null;
+  const modifiers = snapshotPlayerModifiers(snapshot, loadout);
   const resolved = resolveStatsWithProfile(characterBalance, {
     str: row.str, dex: row.dex, con: row.con, int: row.int, wis: row.wis, cha: row.cha,
-  }, snapshotPlayerModifiers(snapshot));
+  }, modifiers);
   const sprintDefinition = runtimeSprintAbilityDefinition(snapshot.content.registry);
   const sprint = sprintDefinition === null ? null
     : resolveSprintAbility(
-      sprintDefinition, resolved.attributes, snapshotPlayerModifiers(snapshot), characterBalance,
+      sprintDefinition, resolved.attributes, modifiers, characterBalance,
     );
   return {
     health: row.healthCenti, maxHealth: resolved.maxHealthCenti,
@@ -4158,9 +4193,10 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'horse': return localMount(snapshot) !== null
       ? `[E] DISMOUNT ${horseLabel(target.npc).toUpperCase()}`
       : `[E] RIDE ${horseLabel(target.npc).toUpperCase()}`;
-    case 'boat': return runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter === 'boat'
-      ? snapshot.shipHolds?.get(target.npc.id) ? '[E] LEAVE BOAT  [I] CARGO' : '[E] LEAVE BOAT'
-      : '[E] BOARD BOAT';
+    case 'boat':
+      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] BOARD BOAT';
+      if (!snapshot.shipHolds?.get(target.npc.id)) return '[E] LEAVE BOAT';
+      return touchControls.available ? '[E] LEAVE BOAT  TAP PURSE FOR CARGO' : '[E] LEAVE BOAT  [I] CARGO';
     case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n);
     case 'gatherable': return `[E] PICK UP ${target.presentation.promptLabel.toUpperCase()}`;
     case 'quest_item': return `[E] PICK UP ${liveItemLabel(snapshot, target.item.itemKind)}`;
@@ -4534,7 +4570,7 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
   if(homesteadBuildPalette.constructionTool!==null){
     const preview=constructionProposal?.preview??constructionPreviewAt(tile);
     constructionStatus={footprint:preview.footprint.length,materials:preview.failure===null?preview.materials:[],
-      notice:constructionRequests.pending?'WAITING FOR SERVER':preview.failure!==null?preview.failure.replaceAll('_',' ').toUpperCase():constructionProposal?'REACH, SPACE AND BAGS CHECKED ON APPLY':'CLICK TILE TO REVIEW BEFORE APPLY'};
+      notice:constructionRequests.pending?'WAITING FOR SERVER':preview.failure!==null?preview.failure.replaceAll('_',' ').toUpperCase():constructionProposal?'REACH, SPACE AND BAGS CHECKED ON APPLY':buildGuidance(touchControls.available).review};
     furnishingStatus=undefined;
     context.save();
     context.fillStyle=preview.failure===null?'rgba(220,180,70,0.3)':'rgba(190,48,61,0.4)';
@@ -4555,7 +4591,7 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
   const pickupFailure = picked ? furniturePickupFailure(picked, currentFurniture(), predicted?.position ?? { x: 0, y: 0 },
     furnitureCollision, latestSnapshot.activePlaceable?.id.toString() === picked.id) : 'Select furniture to pick up';
   furnishingStatus = furnitureMoves.pending ? 'WAITING FOR SERVER' : preview?.failure ?? (preview ? undefined : pickupFailure
-    ?? (selection.kind === 'move' ? 'SELECT FURNITURE TO MOVE' : 'PICK UP — BAG AND STORAGE CHECKED ON CLICK'));
+    ?? (selection.kind === 'move' ? 'SELECT FURNITURE TO MOVE' : buildGuidance(touchControls.available).pickup));
   const valid = preview ? preview.failure === null : picked === null || pickupFailure !== null ? false : null;
   context.save();
   for (const cell of item ? hearthFurnitureCells(item) : [tile]) {
@@ -4772,12 +4808,15 @@ function renderFrame(alpha = 1): void {
   const renderStarted = performance.now();
   let renderItems = 0;
   const snapshot = latestSnapshot;
-  magicBar.update(selectedItem(snapshot), touchControlsBlocked());
+  magicBar.update(selectedItem(snapshot), touchControlsBlocked() || industry.targeting);
+  const showDonation = touchControls.available && canDonateApples();
+  if (donateApples.hidden === showDonation) donateApples.hidden = !showDonation;
   const previousQuality = lightingQuality.effective;
   atlasPresentation.prepare(lightingQuality, lightingModel, lightingFailure);
   const frameLightingModel = atlasPresentation.model;
   lightingEffectsDisabled = lightingQuality.effective === 'basic';
   if (previousQuality !== lightingQuality.effective || atlasPresentation.modelChanged) {
+    if (renderDiagnostics.enabled) renderDiagnostics.reset();
     if (lightingEffectsDisabled) {
       releaseDynamicLighting();
       for (const stage of ['lightingBoundsResize', 'lightingOcclusionRaster', 'lightingSolve', 'lightingMerge', 'lightingUpload', 'lightingReceiver', 'lightingComposite'] as const) renderMetrics.resetStage(stage);
@@ -4927,6 +4966,15 @@ function renderFrame(alpha = 1): void {
     : { ...activeWeather, raining: false, cloudShadow: 0, cloudCover: 0, wind: 0 };
   const hudViewport = hudViewportCss();
   const uiScale = fittedUiScale(desiredUiScale, hudViewport.width, hudViewport.height);
+  // DOM controls share the canvas hotbar's footprint, including the second row or compact quest tracker.
+  const hudWidth = hudViewport.width / uiScale;
+  const compact = touchControls.available && touchControlsUseCompactLayout(hudWidth, hudViewport.height / uiScale);
+  const clearance = (hudHotbarSize(hudWidth, compact).height + (compact ? 52 : 12)) * uiScale + hudBottomInset() + 'px';
+  if (document.body.style.getPropertyValue('--hotbar-clearance') !== clearance)
+    document.body.style.setProperty('--hotbar-clearance', clearance);
+  const mapClearance = (compact ? 56 : 32) * uiScale + 'px';
+  if (document.body.style.getPropertyValue('--map-clearance') !== mapClearance)
+    document.body.style.setProperty('--map-clearance', mapClearance);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const drawGround = (): void => {
   const groundStartedAt = performance.now();
@@ -5052,7 +5100,9 @@ function renderFrame(alpha = 1): void {
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
-  const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightView(network.willowCart) : null;
+  const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+    ? freightView(network.willowCart, showDonation ? 'touch-ready' : touchControls.available ? 'touch' : 'keyboard')
+    : null;
   if (freight) {
     const [x,y] = freight.frame.cart;
     if (Math.abs(x-localX)<viewportWidth+96 && Math.abs(y-localY)<viewportHeight+96) {
@@ -5472,11 +5522,7 @@ function renderFrame(alpha = 1): void {
     ? null : interaction.prompt;
   const contextualPrompt = worldActionPrompt(nearbyPrompt, selectedUsePrompt ?? targetPrompt);
   const prompt = homesteadBuildMode
-    ? activeSpaceDefinition.generator === 'residence'
-      ? '[B] EXIT FURNISHING  [CLICK] PLACE / PICK UP / MOVE'
-      : contextualPrompt === null
-      ? '[B] EXIT BUILD MODE  [CLICK] BUILD  [F] CARRY / PLACE'
-      : `[B] EXIT BUILD MODE  ${contextualPrompt}`
+    ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : contextualPrompt;
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
   const activeProcessorTiming = snapshot.activePlaceable === null
@@ -5502,7 +5548,10 @@ function renderFrame(alpha = 1): void {
   const calendar = calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK);
   const weatherMode = worldWeatherMode();
   const onlinePlayers = onlinePlayerEntries(snapshot);
-  const playerVitals = resolvedPlayerVitals(snapshot);
+  // Use one projection for this frame. No equipment, draw or slot state is
+  // retained across predictions or authoritative inventory changes.
+  const playerLoadout = snapshotLoadout(snapshot);
+  const playerVitals = resolvedPlayerVitals(snapshot, playerLoadout);
   const ownProfile = snapshot.identityHex === null ? undefined : snapshot.profiles.get(snapshot.identityHex);
   const appearanceCatalog = runtimePlayerAppearanceCatalog(snapshot.content.registry);
   const appearance = ownAppearanceSelection(snapshot);
@@ -5520,12 +5569,9 @@ function renderFrame(alpha = 1): void {
   const skillRanks = [...snapshot.skillNodes]
     .filter((row) => isSkillTrack(row.track))
     .map((row) => ({ nodeId: row.nodeId, rank: row.rank }));
-  const personalFarmingSkills = farmingSkillEffects(snapshot.content.registry,
-    Object.fromEntries(skillRanks.map(row => [row.nodeId, row.rank])));
-  const skillCapabilities = runtimeSkillCapabilities(
-    snapshot.content.registry,
-    Object.fromEntries(skillRanks.map(({ nodeId, rank }) => [nodeId, rank])),
-  );
+  const trainedRanks = Object.fromEntries(skillRanks.map(({ nodeId, rank }) => [nodeId, rank]));
+  const personalFarmingSkills = farmingSkillEffects(snapshot.content.registry, trainedRanks);
+  const skillCapabilities = runtimeSkillCapabilities(snapshot.content.registry, trainedRanks);
   const targetVitals = selectedTargetVitals(snapshot);
   if (selectedEntityTarget !== null && targetVitals === undefined) selectedEntityTarget = null;
   // Keep the authored dialogue and the E/F action labels intact. Selection
@@ -5707,9 +5753,7 @@ function renderFrame(alpha = 1): void {
       nodes: snapshot.content.registry.compiled.skillNodes,
       tracks: skillTracks,
       ranks: skillRanks,
-      equipmentSkills:compileEquipmentLoadout({registry:snapshot.content.registry,inventory:snapshot.playerCells.carried(),skillPriority:snapshot.equipmentSkillPriority??[],
-        selectedSlot:optimisticSelectedSlot??snapshot.survival?.selectedSlot??0,
-        trainedRanks:Object.fromEntries(skillRanks.map(({nodeId,rank})=>[nodeId,rank])),bowDrawn:bowChargeStartedAtMs!==null}).skills,
+      equipmentSkills: playerLoadout.skills,
       balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     },
     statistics: {
@@ -6175,10 +6219,12 @@ function renderFrame(alpha = 1): void {
     gameFeedback.setBounds({ worldWidth: canvasUiWidth, worldHeight: canvasUiHeight, hudWidth: uiWidth, hudHeight: uiHeight });
     gameFeedback.update({ sessionKey: feedbackSessionKey(), reducedMotion: reducedMotionPreference.matches,
       world: { nameplates: feedbackNames, feedback: feedbackEntries, speech: feedbackSpeech, hint: feedbackHint, fishing: feedbackFishing },
-      hud: { ...feedbackHudProjection(feedbackNow, uiHeight), notice: skillPointNotice === null ? null : {
-        id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
-        y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4,
-      } },
+      hud: { ...feedbackHudProjection(feedbackNow, uiHeight),
+        touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: touchControlPreferences,
+        notice: skillPointNotice === null ? null : {
+          id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
+          y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4,
+        } },
     });
     retainedUi.reconcile();
     gameFeedback.roots.world.drawInContext(uiContext, feedbackNow);
@@ -6288,42 +6334,46 @@ function renderFrame(alpha = 1): void {
   if (!interfaceHidden && renderDiagnostics.enabled) {
     uiContext.save();
     uiContext.translate(uiOriginX, uiOriginY);
-    const metrics = renderMetricsSnapshot();
-    const net = network.metrics();
-    const ownPosition = network.ownPosition();
-    const remoteDepths = [...remoteBuffers.values()].map((buffer) => buffer.depth);
-    const remoteMin = remoteDepths.length === 0 ? 0 : Math.min(...remoteDepths);
-    const remoteMax = remoteDepths.length === 0 ? 0 : Math.max(...remoteDepths);
-    const activeModifiers = snapshotPlayerModifiers(snapshot);
-    const lines = [
-      `FRAME ${metrics.averageFrameMs.toFixed(2)} AVG ${metrics.worstFrameMs.toFixed(2)} WORST`,
-      `ITEMS ${metrics.renderItems} CHUNKS ${groundCache.residentCount} PARTICLES ${rain.activeCount}`,
-      `LIGHT ${dynamicLighting ? frameLightingModel.toUpperCase() : 'BASIC'} ${lightmap.averageMs.toFixed(2)}ms AVG ${lightmap.floodMs.toFixed(2)}ms FLOOD #${lightmap.fieldRebuilds}`,
-      `BND ${lightmap.boundsResizeMs.toFixed(2)} OCC ${lightmap.rasterizeMs.toFixed(2)} SOLVE ${lightmap.floodMs.toFixed(2)} MERGE ${lightmap.mergeMs.toFixed(2)}`,
-      `UP ${lightmap.uploadMs.toFixed(2)} REC ${lightmap.receiverMs.toFixed(2)} CMP ${lightmap.compositeMs.toFixed(2)} CACHE ${lightmap.occlusionCacheHits}/${lightmap.occlusionRebuilds}`,
-      `LIGHTS ${pointLights.length} VISITED ${lightmap.floodTexelsVisited}`,
-      `MOON ${lunarPhaseAtAuthorityTick(calendarTick).replaceAll('_', ' ').toUpperCase()} ${lunarIlluminationAtAuthorityTick(calendarTick)}/1000`,
-      `ZOOM ${worldZoom.toFixed(2)} K ${frame.layout.integerScale} DPR ${renderer.dpr.toFixed(2)}`,
-      `NET RTT ${net.rttMs.toFixed(0)}ms LAG ${net.lagMs}+/-${net.jitterMs}`,
-      `REPLAY ${net.replayDepth} ERROR ${net.reconciliationErrorFixed.toFixed(1)} FIXED`,
-      `REMOTE BUFFER ${remoteMin}-${remoteMax} REFRESH ${net.inputRefreshAgeSteps}/${INPUT_REFRESH_STEPS}`,
-      `HANDOVERS ${net.handoverCount}${net.persistentInputError === null ? '' : ` INPUT ${net.persistentInputError}`}`,
-      `SPACE ${net.spaceId} SUB/SPACE ${Object.entries(net.perSpaceSubscriptionCounts).map(([spaceId, count]) => `${spaceId}:${count}`).join(' ') || 'NONE'}`,
-      ownPosition === null
-        ? 'COORDINATES NOT READY'
-        : `COORD TILE X ${(ownPosition.x / TILE_SIZE_FIXED).toFixed(2)} Y ${(ownPosition.y / TILE_SIZE_FIXED).toFixed(2)}`,
-      `SUB QUERIES ${net.subscriptionQueryCount} CACHE POS ${net.cacheSizes['playerPosition']} RES ${net.cacheSizes['worldResource']} NPC ${net.cacheSizes['worldNpc']} HIVE ${net.cacheSizes['worldHive']}`,
-      `CACHE ITEM ${net.cacheSizes['worldItem']} CHEST ${net.cacheSizes['worldChest']} PROJ ${net.cacheSizes['worldProjectile']} CHAT ${net.cacheSizes['chat']}`,
-      `UNKNOWN ACTIONS ${[...unknownActionKinds].join(',') || 'NONE'}`,
-      `ENTITY ART ${debugEntitiesHidden ? 'HIDDEN' : 'VISIBLE'} [H]`,
-      ...(playerVitals === null || snapshot.stats === null ? ['STATS NOT READY'] : [
-        `ATTR STR ${snapshot.stats.str}->${playerVitals.attributes.str} DEX ${snapshot.stats.dex}->${playerVitals.attributes.dex} CON ${snapshot.stats.con}->${playerVitals.attributes.con}`,
-        `ATTR INT ${snapshot.stats.int}->${playerVitals.attributes.int} WIS ${snapshot.stats.wis}->${playerVitals.attributes.wis} CHA ${snapshot.stats.cha}->${playerVitals.attributes.cha}`,
-        `VITAL H ${playerVitals.health}/${playerVitals.maxHealth} M ${playerVitals.mana}/${playerVitals.maxMana} V ${playerVitals.vigour}/${playerVitals.maxVigour}`,
-        `EFFECTS ${[...snapshot.effects].map((effect) => effect.effectKind).join(',') || 'NONE'}`,
-        ...activeModifiers.map((modifier) => `MOD ${modifier.source} ${modifier.id} ${modifier.target} ${modifier.value}`),
-      ]),
-    ];
+    const lines = renderDiagnostics.lines(renderStarted, () => {
+      const metrics = renderMetricsSnapshot();
+      const net = network.metrics();
+      const ownPosition = network.ownPosition();
+      const remoteDepths = [...remoteBuffers.values()].map((buffer) => buffer.depth);
+      const remoteMin = remoteDepths.length === 0 ? 0 : Math.min(...remoteDepths);
+      const remoteMax = remoteDepths.length === 0 ? 0 : Math.max(...remoteDepths);
+      const activeModifiers = snapshotPlayerModifiers(snapshot, playerLoadout);
+      const gpu = metrics.worldPass.gpu;
+      const gpuTime = gpu?.gpuTimingAvailable && gpu.gpuTimeMs != null ? ' GPU ' + gpu.gpuTimeMs.toFixed(2) + 'MS' : '';
+      return [
+        `RENDER P95 ${metrics.frame.p95.toFixed(2)}MS ${metrics.worldPass.backend.toUpperCase()}${gpuTime}`,
+        `ITEMS ${metrics.renderItems} CHUNKS ${groundCache.residentCount} PARTICLES ${rain.activeCount}`,
+        `LIGHT ${dynamicLighting ? frameLightingModel.toUpperCase() : 'BASIC'} ${lightmap.averageMs.toFixed(2)}ms AVG ${lightmap.floodMs.toFixed(2)}ms FLOOD #${lightmap.fieldRebuilds}`,
+        `BND ${lightmap.boundsResizeMs.toFixed(2)} OCC ${lightmap.rasterizeMs.toFixed(2)} SOLVE ${lightmap.floodMs.toFixed(2)} MERGE ${lightmap.mergeMs.toFixed(2)}`,
+        `UP ${lightmap.uploadMs.toFixed(2)} REC ${lightmap.receiverMs.toFixed(2)} CMP ${lightmap.compositeMs.toFixed(2)} CACHE ${lightmap.occlusionCacheHits}/${lightmap.occlusionRebuilds}`,
+        `LIGHTS ${pointLights.length} VISITED ${lightmap.floodTexelsVisited}`,
+        `MOON ${lunarPhaseAtAuthorityTick(calendarTick).replaceAll('_', ' ').toUpperCase()} ${lunarIlluminationAtAuthorityTick(calendarTick)}/1000`,
+        `ZOOM ${worldZoom.toFixed(2)} K ${frame.layout.integerScale} DPR ${renderer.dpr.toFixed(2)}`,
+        `NET RTT ${net.rttMs.toFixed(0)}ms LAG ${net.lagMs}+/-${net.jitterMs}`,
+        `REPLAY ${net.replayDepth} ERROR ${net.reconciliationErrorFixed.toFixed(1)} FIXED`,
+        `REMOTE BUFFER ${remoteMin}-${remoteMax} REFRESH ${net.inputRefreshAgeSteps}/${INPUT_REFRESH_STEPS}`,
+        `HANDOVERS ${net.handoverCount}${net.persistentInputError === null ? '' : ` INPUT ${net.persistentInputError}`}`,
+        `SPACE ${net.spaceId} SUB/SPACE ${Object.entries(net.perSpaceSubscriptionCounts).map(([spaceId, count]) => `${spaceId}:${count}`).join(' ') || 'NONE'}`,
+        ownPosition === null
+          ? 'COORDINATES NOT READY'
+          : `COORD TILE X ${(ownPosition.x / TILE_SIZE_FIXED).toFixed(2)} Y ${(ownPosition.y / TILE_SIZE_FIXED).toFixed(2)}`,
+        `SUB QUERIES ${net.subscriptionQueryCount} CACHE POS ${net.cacheSizes['playerPosition']} RES ${net.cacheSizes['worldResource']} NPC ${net.cacheSizes['worldNpc']} HIVE ${net.cacheSizes['worldHive']}`,
+        `CACHE ITEM ${net.cacheSizes['worldItem']} CHEST ${net.cacheSizes['worldChest']} PROJ ${net.cacheSizes['worldProjectile']} CHAT ${net.cacheSizes['chat']}`,
+        `UNKNOWN ACTIONS ${[...unknownActionKinds].join(',') || 'NONE'}`,
+        `ENTITY ART ${debugEntitiesHidden ? 'HIDDEN' : 'VISIBLE'} [H]`,
+        ...(playerVitals === null || snapshot.stats === null ? ['STATS NOT READY'] : [
+          `ATTR STR ${snapshot.stats.str}->${playerVitals.attributes.str} DEX ${snapshot.stats.dex}->${playerVitals.attributes.dex} CON ${snapshot.stats.con}->${playerVitals.attributes.con}`,
+          `ATTR INT ${snapshot.stats.int}->${playerVitals.attributes.int} WIS ${snapshot.stats.wis}->${playerVitals.attributes.wis} CHA ${snapshot.stats.cha}->${playerVitals.attributes.cha}`,
+          `VITAL H ${playerVitals.health}/${playerVitals.maxHealth} M ${playerVitals.mana}/${playerVitals.maxMana} V ${playerVitals.vigour}/${playerVitals.maxVigour}`,
+          `EFFECTS ${[...snapshot.effects].map((effect) => effect.effectKind).join(',') || 'NONE'}`,
+          ...activeModifiers.map((modifier) => `MOD ${modifier.source} ${modifier.id} ${modifier.target} ${modifier.value}`),
+        ]),
+      ];
+    });
     const width = Math.max(...lines.map((line) => measurePixelText(line))) + 14;
     drawPixelPanel(uiContext, art.ui, 4, 27, width, lines.length * 9 + 8);
     for (let index = 0; index < lines.length; index += 1) {
@@ -6631,17 +6681,19 @@ pwaClient.subscribe((status) => {
 });
 
 function resizeForViewportChange(): void {
-  // iOS emits visual-viewport resize events while presenting its keyboard.
-  // Reallocating the Canvas during that focus transaction can dismiss the
-  // transparent native input. The full-bleed layout viewport has not changed;
-  // softwareKeyboardInset() already handles the reduced visible area.
-  if (document.activeElement instanceof HTMLInputElement
-    || document.activeElement instanceof HTMLTextAreaElement) return;
+  // Reallocating the canvas during keyboard presentation can dismiss the iOS
+  // editor. Rotation changes the host width, so fit that immediately even
+  // while editing. softwareKeyboardInset handles the keyboard-only case.
+  if ((document.activeElement instanceof HTMLInputElement
+    || document.activeElement instanceof HTMLTextAreaElement)
+    && canvasHostViewport(canvas).width === renderer.cssWidth) return;
   worldTouchInput.reset();
   resize();
 }
 
-installInnOrders(network, () => worldClientReady() && !interfaceHidden && !overworldUi.blockingUpdatePromptVisible);
+installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
+  && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
+  && !overworldUi.retainedConfirmationActive);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain
@@ -6746,11 +6798,9 @@ window.addEventListener('keydown', (event) => {
     if (retainedUi.key(event, 'hud-zoneMinimap') || retainedUi.key(event, 'hud-hotbarVitals') || retainedUi.key(event, 'hud-targetEffects')) {
       syncRetainedText(); event.preventDefault(); return;
     }
-    if (event.code === 'KeyJ' && event.shiftKey && !event.repeat && !chatOverlay.isOpen && !overworldUi.openWindow
-      && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && freightView(network.willowCart)?.idle
-      && predicted && Math.hypot(predicted.position.x/TILE_SIZE_FIXED-109.5,predicted.position.y/TILE_SIZE_FIXED-445.5)<=2) {
+    if (event.code === 'KeyJ' && event.shiftKey && !event.repeat && canDonateApples()) {
       event.preventDefault();
-      showResult(network.donateWillowApples(), '2 APPLES DONATED - STEP CLEAR OF CART');
+      donateToBramble();
       return;
     }
     if (event.code === 'Tab') {
@@ -7265,6 +7315,7 @@ window.addEventListener('keyup', (event) => {
 });
 document.addEventListener('visibilitychange', () => {
   weatherTickClock.pause();
+  if (renderDiagnostics.enabled) renderDiagnostics.reset();
   if (document.hidden) { retainedPointers.cancel(); releaseDefenseHold(); clearPointerPresentation(); }
 });
 window.addEventListener('keyup', (event) => keys.delete(event.code));
@@ -7502,9 +7553,9 @@ canvas.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     return;
   }
-  if (event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
+  if (event.pointerType !== 'touch' && event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && event.button === 0 && worldPointerAvailable) {
-    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY });
+    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY }, magicBar.pendingTarget);
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
     return;
@@ -7557,7 +7608,7 @@ function performWorldPointerAction(
           else {
             const definition = placeableObjectDefinition(latestSnapshot.content.registry, row);
             furnitureMoves.select({ ...row, kind: definition?.components.placement?.item.slice(5) ?? row.kind });
-            setToast('CHOOSE A DESTINATION — CLICK MOVE AGAIN TO CANCEL', 'info', 120);
+            setToast(buildGuidance(touchControls.available).move, 'info', 120);
           }
         } else {
           const moving = furnitureMoves.selected, current = latestSnapshot.placeables.get(moving.id);

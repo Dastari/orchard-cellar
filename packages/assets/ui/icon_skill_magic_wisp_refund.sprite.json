@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_wisp_refund",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........1.......",
+        ".......131......",
+        "....1.1371.1....",
+        "...1411751141...",
+        "...1113773111...",
+        "..133577775331..",
+        "...1057777501...",
+        "....11377011.1..",
+        "...1..1501.1161.",
+        "..161.101.1461..",
+        "..14611111461...",
+        "...146666641....",
+        "....1222221.....",
+        ".....11311......",
+        ".......1........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2bb9a1",
+    "1": "#36213e",
+    "2": "#6535ac",
+    "3": "#77ffce",
+    "4": "#a264ef",
+    "5": "#a3f5ff",
+    "6": "#dfb6ff",
+    "7": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    16,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_refund",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

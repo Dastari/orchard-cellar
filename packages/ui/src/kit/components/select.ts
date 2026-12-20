@@ -11,6 +11,7 @@ import { uiList } from './collections.js';
 import { uiPopover } from './overlays.js';
 export interface UiSelectOption { readonly value: string; readonly label: string; readonly group?: string; readonly disabled?: boolean }
 export interface UiSelectOptions {
+  readonly touch?: boolean;
   readonly id?: string; readonly label: string; readonly value?: string; readonly options: readonly UiSelectOption[];
   readonly placeholder?: string; readonly size?: UiControlSize; readonly disabled?: boolean; readonly tone?: UiTone; readonly layout?: UiStyle; readonly onChange?: (value: string) => void;
 }
@@ -18,10 +19,11 @@ export function uiSelect(options: UiSelectOptions): UiElement {
   let search = '', typed = -Infinity;
   const label = (value: string | undefined) => options.options.find(item => item.value === value)?.label ?? options.placeholder ?? 'Select...';
   const choose = (item: UiSelectOption) => { if (item.disabled) return; control.setProps({ value: item.value, label: item.label }); options.onChange?.(item.value); popup.close(); };
-  const list = uiList({ label: `${options.label} options`, items: options.options, key: item => item.value, layout: { height: uiFixed(Math.max(24, Math.min(144, options.options.length * 24))) },
+  const rowHeight = options.touch ? 36 : 24;
+  const list = uiList({ label: `${options.label} options`, items: options.options, rowHeight: uiFixed(rowHeight), key: item => item.value, layout: { height: uiFixed(Math.max(rowHeight, Math.min(144, options.options.length * rowHeight))) },
     render: item => uiText(`${item.group ? `${item.group}: ` : ''}${item.label}${item.disabled ? ' (unavailable)' : ''}`, { overflow: 'ellipsis' }), onSelect: (_keys, item) => choose(item) });
   const open = () => { list.setProps({ active: Math.max(0, options.options.findIndex(item => item.value === control.props['value'])) }); popup.open(control); };
-  const base = uiButton({ id: options.id, label: label(options.value), tone: options.tone, size: options.size, disabled: options.disabled, trailing: uiIcon({ lucide: 'chevronDown' }), layout: { width: 'grow', ...options.layout }, onPress: () => { if (popup.visible) popup.close(); else open(); } });
+  const base = uiButton({ id: options.id, label: label(options.value), tone: options.tone, size: options.size, disabled: options.disabled, trailing: uiIcon({ lucide: 'chevronDown' }), layout: { width: 'grow', ...(options.touch ? { height: uiFixed(rowHeight) } : {}), ...options.layout }, onPress: () => { if (popup.visible) popup.close(); else open(); } });
   const control = new UiElement({ ...base.hooks, kind: 'select', props: { ...base.props, selectionControl: true, value: options.value }, children: [...base.children], onKey(event, element) {
     if (['ArrowDown','ArrowUp','Home','End','PageDown','PageUp'].includes(event.key)) { if (!popup.visible) open(); else list.hooks.onKey?.(event, list); return true; }
     if (popup.visible && event.key === 'Enter') return list.hooks.onKey?.(event, list) ?? false;

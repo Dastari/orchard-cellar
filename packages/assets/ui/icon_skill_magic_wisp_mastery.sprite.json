@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_wisp_mastery",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........1.....",
+        "....1....131....",
+        "...161..1301....",
+        "....1.11351.1...",
+        ".....133701161..",
+        "....1377531.1...",
+        "...137777531....",
+        "..13777777531...",
+        "..15727727501...",
+        "..15727727501...",
+        "..11557755011...",
+        ".1411033001141..",
+        "..1.1122211.1...",
+        "...146666641....",
+        "....1122211.....",
+        "......111......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2bb9a1",
+    "1": "#36213e",
+    "2": "#6535ac",
+    "3": "#77ffce",
+    "4": "#a264ef",
+    "5": "#a3f5ff",
+    "6": "#dfb6ff",
+    "7": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    0,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_mastery",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

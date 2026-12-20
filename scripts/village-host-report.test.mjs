@@ -44,10 +44,40 @@ test('nested publication spans stay out of ticks and preserve time units', () =>
     [5, 5],
   );
 });
+test('reports the components of NPC work without double-counting the enclosing span', () => {
+  const rows = [1, 2].flatMap(id => {
+    const tick = fixture(id, id * 50000);
+    const spans = ['encounters', 'respawns', 'ambient', 'hazards', 'npc'].map((name, i) => ({
+      ts: id * 50000 + 1000 + i, message: `Timing span "profile.${name}": ${i === 4 ? 4 : 0.5}ms`,
+    }));
+    return [tick[0], ...spans, ...tick.slice(1)];
+  });
+  const stats = summarize(parse(rows).ticks, [[0, 0, 0], [120, 10, 1]]);
+  for (const name of ['encounters', 'respawns', 'ambient', 'hazards']) assert.deepEqual(stats[name], [0.5, 0.5, 0.5]);
+  assert.deepEqual(stats.npc, [4, 4, 4]);
+  assert.deepEqual(stats.npcOther.map(value => +value.toFixed(3)), [1.7, 1.7, 1.7]);
+  assert.deepEqual(stats.full, [5, 5, 5]);
+});
+
 test('scheduler warnings measure lateness independently of tick timings', () => {
   const line =
     '2026-12-19T01:09:20.311320Z WARN scheduled function `step_world` for database fixture is delayed by 0.108s, exceeding the 0.030s threshold';
   assert.deepEqual(parseWarnings([line, line.replace('step_world', 'other')]), [
     { at: Date.parse('2026-12-19T01:09:20.311Z'), delay: 108 },
   ]);
+});
+
+test('per-chunk measurements sum separately for publication and cold runtime, excluding staging', () => {
+  const copy = (reducer) => ({
+    ts: 11000, function: reducer, message: 'Timing span "profile.channelCopy": 250µs',
+  });
+  const tick = fixture(1, 10000);
+  const { publication, ticks } = parse([
+    copy('stage_world_chunk_blob'),
+    copy('publish_live_map_with_chunks'),
+    copy('publish_live_map_with_chunks'),
+    tick[0], copy('step_world'), ...tick.slice(1),
+  ]);
+  assert.equal(publication.channelCopy, 0.5);
+  assert.equal(ticks[0].channelCopy, 0.25);
 });

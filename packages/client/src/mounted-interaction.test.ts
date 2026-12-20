@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { worldActionPrompt } from './world-action-prompt.js';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, runtimeNpcMount, isMountWithinReach, TILE_SIZE_FIXED } from '@orchard/sim';
 import { selectedCellarToolAction, selectedFarmToolAction, swingKeyIntent } from './selected-item-use.js';
 
@@ -24,7 +24,7 @@ it.each(['horse', 'boat'])('makes E dismount a ridden %s before selecting the ho
 });
 
 
-it.each(['boat', 'orchard_sloop'])('offers E to board a freshly placed %s even with another launch selected', kind => {
+function boatFixture(kind: string) {
   const source = ts.createSourceFile('overworld-main.ts', readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
   const declarations = source.statements.filter(node => ts.isFunctionDeclaration(node)
     && (node.name?.text === 'targetBoat' || node.name?.text === 'interactionPrompt'));
@@ -32,12 +32,19 @@ it.each(['boat', 'orchard_sloop'])('offers E to board a freshly placed %s even w
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const noSelection = () => null;
-  const { targetBoat, interactionPrompt } = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach',
-    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', code)(
-    { position: { x: 0, y: 0 } }, noSelection, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection,
-  );
+  const touchControls = { available: false };
   const npc = { id: 100n, kind, x: 3 * TILE_SIZE_FIXED, y: 0, health: 3 };
   const snapshot = { content: { registry: bootstrapContentRegistry() }, npcs: [npc] };
+  const localMount = vi.fn<() => typeof npc | null>(() => null);
+  const { targetBoat, interactionPrompt } = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach',
+    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', 'touchControls', code)(
+    { position: { x: 0, y: 0 } }, localMount, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection, touchControls,
+  );
+  return { targetBoat, interactionPrompt, npc, snapshot, touchControls, localMount };
+}
+
+it.each(['boat', 'orchard_sloop'])('offers E to board a freshly placed %s even with another launch selected', kind => {
+  const { targetBoat, interactionPrompt, npc, snapshot } = boatFixture(kind);
   expect(targetBoat(snapshot)).toBe(npc);
   const prompt = interactionPrompt({ kind: 'boat', npc }, snapshot);
   expect(worldActionPrompt(prompt, '[F] LAUNCH BOAT')).toBe('[E] BOARD BOAT  [F] LAUNCH BOAT');
@@ -45,6 +52,23 @@ it.each(['boat', 'orchard_sloop'])('offers E to board a freshly placed %s even w
   expect(targetBoat({ ...snapshot, npcs: [{ ...npc, health: 0 }] })).toBeNull();
   npc.x++;
   expect(targetBoat(snapshot)).toBeNull();
+});
+
+it.each(['boat', 'orchard_sloop'])('shows the purse route only for touch players aboard a %s with cargo', kind => {
+  const { interactionPrompt, npc, snapshot, touchControls, localMount } = boatFixture(kind);
+  const target = { kind: 'boat', npc };
+  const withHold = { ...snapshot, shipHolds: new Map([[npc.id, { id: npc.id }]]) };
+  touchControls.available = true;
+  expect(interactionPrompt(target, withHold)).toBe('[E] BOARD BOAT');
+  localMount.mockReturnValue(npc);
+  expect(interactionPrompt(target, snapshot)).toBe('[E] LEAVE BOAT');
+  const prompt = interactionPrompt(target, withHold);
+  expect(prompt).toBe('[E] LEAVE BOAT  TAP PURSE FOR CARGO');
+  expect(worldActionPrompt(prompt, null)).toBe(prompt);
+  expect(worldActionPrompt(prompt, prompt)).toBe(prompt);
+  expect(worldActionPrompt(prompt, '[F] EAT APPLE')).toBe(`${prompt}  [F] EAT APPLE`);
+  touchControls.available = false;
+  expect(interactionPrompt(target, withHold)).toBe('[E] LEAVE BOAT  [I] CARGO');
 });
 
 it('does not offer E for a horse twenty tiles away, but offers it within two tiles', () => {

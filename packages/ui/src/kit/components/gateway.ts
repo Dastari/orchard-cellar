@@ -51,7 +51,7 @@ export function uiGateway(options: UiGatewayOptions): UiGatewayElement {
   const submit = () => { if (editor.snapshot().composing) return; invoke(model.localPreview ? 'continue-local' : model.signedIn ? 'enter-world' : 'sign-in'); };
   const controls = new Map<UiGatewayAction, UiElement>();
   const hero = (id: UiGatewayAction, label: string, width = 160) => { const button = uiHeroButton({ id: `gateway.${id}`, label, width, onPress: () => invoke(id) }); controls.set(id, button); return button; };
-  const link = (id: UiGatewayAction, label: string, light = false) => { const node = uiTextLink({ id: `gateway.${id}`, label, light, onPress: () => invoke(id) }); controls.set(id, node); return node; };
+  const link = (id: UiGatewayAction, label: string, light = false) => { const node = uiTextLink({ id: `gateway.${id}`, label, light, height: light ? 11 : 32, onPress: () => invoke(id) }); controls.set(id, node); return node; };
   const links = (...items: UiElement[]) => uiFlex({ direction: 'row', gap: 12, justify: 'center', shrink: 0 }, items);
 
   const notice = uiTitleNotice({ id: 'gateway.error' });

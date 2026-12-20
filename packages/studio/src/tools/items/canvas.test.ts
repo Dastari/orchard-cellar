@@ -1,4 +1,4 @@
-import type { CanvasTextEditor } from '@orchard/ui/studio';
+import { UiRoot, type CanvasTextEditor } from '@orchard/ui/studio';
 import { kitElements, pressKit, chooseKit, keyKit } from '../kit-test-driver.js';
 import { describe, expect, it, vi } from 'vitest';
 import { parseLifecycleSourceBundle } from '@orchard/lifecycle-authoring';
@@ -77,4 +77,97 @@ describe('Items & Recipes canvas tool', () => {
     expect(parsed.handlers.find(({itemId})=>itemId==='item:marlow_book')).toMatchObject({prompt:'READ RECIPE BOOK',source:recipeBookSource,triggers:['secondary']});
     expect(kitElements(surface).some(({id})=>id.includes('lifecycle-publish')||id.includes('candidate'))).toBe(false);
   });
+});
+
+it('reveals Discard on the first edit without replacing the focused field', () => {
+  const ctx = context();
+  const surface = buildItemsCanvasTool(ctx);
+  const root = new UiRoot({ scale: 2 });
+  root.resize(320, 568);
+  root.mount(surface.kit!.inspector!);
+  root.arrange();
+  const field = control(surface, 'field:displayName');
+  const discard = control(surface, 'discard-edits');
+  expect(discard.visible).toBe(false);
+  expect(root.focus.set(field)).toBe(true);
+  root.text('A');
+  root.arrange();
+  expect(discard.visible).toBe(true);
+  expect(discard.clip.height).toBeGreaterThanOrEqual(22);
+  expect(root.focus.current).toBe(field);
+  root.text('B');
+  expect(editor(surface, 'field:displayName').snapshot().value).toContain('AB');
+  root.key({ key: 'Backspace' });
+  root.key({ key: 'Backspace' });
+  root.arrange();
+  expect(discard.visible).toBe(false);
+  expect(root.focus.current).toBe(field);
+  // A navigation key may move focus before the next layout pass.
+  root.text('C');
+  const apply = control(surface, 'field:apply');
+  expect(root.focus.set(apply)).toBe(true);
+  root.arrange();
+  expect(root.focus.current).toBe(apply);
+  root.dispose();
+});
+
+it.each([[320, 568], [568, 320]])('confirms discarding Details edits by touch at %ix%i', (width, height) => {
+  const base = context();
+  const ctx = { ...base, workspaceBounds: { x: 0, y: 0, width, height } };
+  const initial = buildItemsCanvasTool(ctx);
+  const name = editor(initial, 'field:displayName');
+  const original = name.snapshot().value;
+  name.setValue('Unapplied name');
+  const surface = buildItemsCanvasTool(ctx);
+  const root = new UiRoot({ scale: 2 });
+  root.resize(width, height);
+  root.mount(surface.kit!.inspector!);
+  const touch = (suffix = '') => {
+    root.arrange();
+    const button = root.entries().find(({ element }) => element.id === 'items:discard-edits' + suffix)!.element;
+    expect(button.clip).toEqual(button.rect);
+    const { x, y, width: w, height: h } = button.rect;
+    expect(h).toBeGreaterThanOrEqual(22);
+    for (const type of ['down', 'up'] as const) root.pointer({ type, point: { x: x + w / 2, y: y + h / 2 },
+      pointerId: 1, button: 0, pointerType: 'touch', isPrimary: true });
+  };
+  touch();
+  touch(':keep');
+  expect(editor(surface, 'field:displayName').snapshot().value).toBe('Unapplied name');
+  touch();
+  touch(':confirm');
+  root.dispose();
+  expect(editor(buildItemsCanvasTool(ctx), 'field:displayName').snapshot().value).toBe(original);
+});
+
+it('keeps pending Details edits when filtering and restores the staged value on discard', () => {
+  const ctx = context();
+  let surface = buildItemsCanvasTool(ctx);
+  const original = editor(surface, 'field:displayName').snapshot().value;
+  editor(surface, 'field:displayName').setValue('Unapplied name');
+  editor(surface, 'query').setValue('no-such-item');
+  surface = buildItemsCanvasTool(ctx);
+  expect(editor(surface, 'field:displayName').snapshot().value).toBe('Unapplied name');
+  editor(surface, 'query').setValue('');
+  const root = new UiRoot({ scale: 1 });
+  root.resize(760, 520);
+  root.mount(surface.kit!.inspector!);
+  root.arrange();
+  const id = `${ctx.route.tool.id}:discard-edits`;
+  const trigger = root.entries().find(({ element }) => element.id === id)!.element;
+  root.focus.set(trigger);
+  const key = (key: string) => { root.key({ key }); root.arrange(); };
+  key('Enter');
+  expect(root.focus.current?.id).toBe(id + ':keep');
+  key('Escape');
+  expect(root.focus.current?.id).toBe(id);
+  expect(editor(surface, 'field:displayName').snapshot().value).toBe('Unapplied name');
+  key('Enter');
+  key('Tab');
+  expect(root.focus.current?.id).toBe(id + ':confirm');
+  key('Enter');
+  root.dispose();
+  surface = buildItemsCanvasTool(ctx);
+  expect(editor(surface, 'field:displayName').snapshot().value).toBe(original);
+  expect(control(surface, 'clear').disabled).toBe(true);
 });

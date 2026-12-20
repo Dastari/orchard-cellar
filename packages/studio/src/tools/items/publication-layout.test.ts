@@ -46,6 +46,10 @@ describe('actual Items publication layout (BUG-081)', () => {
           expect(element.clip, suffix).toEqual(element.rect);
           expect(element.rect.y + element.rect.height, suffix).toBeLessThanOrEqual(height! / 2);
         }
+        // Pixel font advance is six pixels, with six more on each button edge.
+        expect(control('new-item').rect.height).toBeGreaterThanOrEqual(22);
+        expect(control('new-item').rect.width).toBeGreaterThanOrEqual(42);
+        expect(control('new-recipe').rect.width).toBeGreaterThanOrEqual(54);
         expect(control('browser-table').rect.height).toBeGreaterThanOrEqual(48);
         expect(control('browser-table:rows').clip.height).toBeGreaterThan(0);
       } finally { root.dispose(); }

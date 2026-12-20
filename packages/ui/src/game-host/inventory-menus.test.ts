@@ -1,3 +1,4 @@
+import { touchMenu } from './touch-menu.fixture.js';
 import { GameOnlinePlayers } from './online-players.js';
 import { GameUiRuntime } from './runtime.js';
 import { nextHomesteadMemberRole } from '../overworld-ui.js';
@@ -875,6 +876,43 @@ describe('ship inventory', () => {
       expect(f.slot('equipment', 0)).toBeDefined();
       f.click(f.slot('backpack', 0), { shiftKey: true });
       expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('backpack', 0, ['hotbar']);
+    } finally { f.dispose(); }
+  });
+});
+
+describe.each([[240, 400], [400, 240], [320, 568], [568, 320]])('touch menus %sx%s', (width, height) => {
+  const phone = { width, height, touchControls: true };
+  it('moves both ways and splits cargo without desktop modifiers', () => {
+    const f = fixture('inventory', { ...phone, shipHold: { id: 42n, boatId: 100n, capacity: 8,
+      cells: [{ index: 7, itemKind: 'apple', quantity: 5, durability: 0, lit: true }] } });
+    try {
+      const tap = touchMenu(f.root);
+      tap('inventory.mode.Move');
+      tap(f.slot('backpack', 0));
+      tap(f.slot('cargo', 7));
+      expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('backpack', 0, ['cargo']);
+      expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('cargo', 7, ['backpack', 'hotbar']);
+      tap('inventory.mode.Split');
+      tap(f.slot('cargo', 7));
+      expect(f.handlers.inventoryCursorClick).toHaveBeenCalledExactlyOnceWith('cargo', 7, 'right');
+    } finally { f.dispose(); }
+  });
+
+  it('opens the recipe book and places a pattern by touch', () => {
+    const f = fixture('crafting', phone);
+    try {
+      const tap = touchMenu(f.root);
+      tap('crafting.recipe-book');
+      tap('crafting.recipes.place');
+      expect(f.handlers.ghostFillCraftingRecipe).toHaveBeenCalledExactlyOnceWith('planks');
+    } finally { f.dispose(); }
+  });
+
+  it('crafts the whole batch by touch', () => {
+    const f = fixture('crafting', { ...phone, inventory: [{ container: 'crafting', index: 0, itemKind: 'wood', quantity: 25 }] });
+    try {
+      touchMenu(f.root)('crafting.all');
+      expect(f.handlers.craftInventoryRecipe).toHaveBeenCalledExactlyOnceWith('planks', true);
     } finally { f.dispose(); }
   });
 });

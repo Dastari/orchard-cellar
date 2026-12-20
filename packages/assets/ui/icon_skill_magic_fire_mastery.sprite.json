@@ -1,0 +1,66 @@
+{
+  "name": "icon_skill_magic_fire_mastery",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........000...",
+        "........001110..",
+        ".....0.01233320.",
+        "....010234554320",
+        "....002345665420",
+        "...0123456665420",
+        "..01235466654320",
+        "..00024555443210",
+        ".01235434333210.",
+        "..023332222100..",
+        ".02322001100....",
+        "0120012000......",
+        ".000100.........",
+        "010.0...........",
+        ".0..............",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#36213e",
+    "1": "#a52642",
+    "2": "#ef4530",
+    "3": "#ff882b",
+    "4": "#ffcf49",
+    "5": "#fff493",
+    "6": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    0,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_fire_mastery",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

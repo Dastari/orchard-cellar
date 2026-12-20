@@ -54,3 +54,22 @@ it('reads a blob the origin does not serve (404 only) from the world database, v
  const refused=withDatabaseBlobFallback(origin,manifest,async()=>{throw new Error('chunk_blob_not_published');});
  await expect(refused(`/world/${manifest.spaceId}/${head.contentHash}.bin`,head.byteLength)).rejects.toMatchObject({message:'chunk_fetch_404',cause:new Error('chunk_blob_not_published')});
 });
+
+it('makes verified chunks available before a slow cache write and never persists a poisoned fetch', async () => {
+ const {manifest,blobs}=runtimeChunkFixture();
+ let finish!:()=>void;
+ const write=new Promise<void>(resolve=>{finish=resolve;});
+ const cache={get:async()=>undefined,put:vi.fn(()=>write),delete:async()=>{}};
+ const loader=new ChunkShadowLoader(manifest,async()=>blobs[0]!,cache);
+ loader.onInstall=vi.fn();
+ const loading=loader.updateView(0,0,0,0);
+ try{
+  await vi.waitFor(()=>expect(cache.put).toHaveBeenCalledOnce());
+  expect(loader.store.pinnedReady).toBe(true);
+  expect(loader.onInstall).toHaveBeenCalledOnce();
+ }finally{finish();await loading;}
+ const bad=new ChunkShadowLoader(manifest,async()=>new Uint8Array(blobs[0]!.length),cache);
+ await expect(bad.updateView(0,0,0,0)).rejects.toThrow();
+ expect(cache.put).toHaveBeenCalledOnce();
+ expect(bad.store.residentCount).toBe(0);
+});

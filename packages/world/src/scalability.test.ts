@@ -117,7 +117,7 @@ describe('Architecture/World-SpacetimeDB: stage-1 scalability rules', () => {
     expect(collision).toContain('liveMapRuntimeGeneratedResourceSuppressed(liveMapRuntime, resource.id)');
     // Resolve the published head once per tick, even when the selection is null.
     expect(tick.match(/\bliveIslandCollisionRuntime\s*\(/gu)).toHaveLength(1);
-    expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx)');
+    expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead)');
     expect(tick).toContain('seedTopsideResourcesOnce(ctx, tickLiveMapRuntime)');
     expect(tick).toContain('reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime)');
     expect(tick).not.toContain('compiledLiveIslandRuntime(ctx)');

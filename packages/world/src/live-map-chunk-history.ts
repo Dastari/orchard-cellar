@@ -19,20 +19,54 @@ export function chunkHistoryBlobReferences(manifests: Iterable<string>): Set<str
   return hashes;
 }
 
-/** Exact verification before clearing an old history document or accepting a new archive. */
-export function verifiedChunkHistoryDocument(revision: ChunkHistoryRevision, manifestJson: string,
-  readBlob: (hash: string) => Uint8Array | undefined, legacyDocument?: string): MapDocumentV3 {
+type BlobReader = (hash: string) => Uint8Array | undefined;
+
+function rebuildPinnedHistory(revision: ChunkHistoryRevision, manifestJson: string, readBlob: BlobReader): MapDocumentV3 {
   const manifest = validateRuntimeManifest(JSON.parse(manifestJson));
   if (manifest.spaceId !== 0 || manifest.sourceRevision !== revision.revision || manifest.sourceHash !== revision.contentHash) {
     throw new Error('chunk_history_head_mismatch');
   }
   const document = rebuildWorldChunkDocument(manifest, readBlob);
-  const head = liveMapHeadSource(document, revision.revision);
-  if (document.id !== revision.mapId || document.revision !== revision.revision || head.contentHash !== revision.contentHash) {
+  if (document.id !== revision.mapId || document.revision !== revision.revision) {
     throw new Error('chunk_history_document_mismatch');
   }
-  if (legacyDocument !== undefined && normalizedMapDocumentSha256(document) !== normalizedMapDocumentSha256(JSON.parse(legacyDocument) as object)) {
-    throw new Error('chunk_history_legacy_document_mismatch');
+  return document;
+}
+
+/** Only for the head being written in this transaction. Check the rebuilt bytes
+ * against the same canonical string we just hashed, without normalizing the
+ * entire island a second time. No trust in the stored row or the incoming manifest. */
+export function publicationMapHead(source: MapDocumentV3, revision: number) {
+  const head = liveMapHeadSource(source, revision);
+  const mapId = head.document.id;
+  function verifyArchive(history: ChunkHistoryRevision, manifestJson: string, readBlob: BlobReader,
+    stored: (ChunkHistoryRevision & { readonly documentJson: string }) | null): void {
+    if (history.mapId !== mapId || history.revision !== revision || history.contentHash !== head.contentHash
+      || stored === null || stored.mapId !== mapId || stored.revision !== revision || stored.contentHash !== head.contentHash) {
+      throw new Error('chunk_history_head_mismatch');
+    }
+    const rebuilt = rebuildPinnedHistory(history, manifestJson, readBlob);
+    if (stored.documentJson !== head.documentJson || JSON.stringify(rebuilt) !== head.documentJson) {
+      throw new Error('chunk_history_legacy_document_mismatch');
+    }
+  }
+  return { ...head, verifyArchive };
+}
+
+/** Retained archives and backfills always derive their head independently. */
+export function verifiedChunkHistoryDocument(revision: ChunkHistoryRevision, manifestJson: string,
+  readBlob: BlobReader, legacyDocument?: string): MapDocumentV3 {
+  const document = rebuildPinnedHistory(revision, manifestJson, readBlob);
+  const head = liveMapHeadSource(document, revision.revision);
+  if (head.contentHash !== revision.contentHash) {
+    throw new Error('chunk_history_document_mismatch');
+  }
+  if (legacyDocument !== undefined) {
+    // Only parse another full island when the stored representation differs.
+    const compact = JSON.stringify(document);
+    if (compact !== legacyDocument && compact !== JSON.stringify(JSON.parse(legacyDocument))) {
+      throw new Error('chunk_history_legacy_document_mismatch');
+    }
   }
   return document;
 }

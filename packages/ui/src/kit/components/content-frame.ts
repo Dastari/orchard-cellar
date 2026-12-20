@@ -32,6 +32,7 @@ export interface UiContentFrameOptions {
   /** Wearer preview for paper-doll panes. */
   readonly portrait?: UiElement;
   /** The selected hotbar slot, painted on the window's footer hotbar like the HUD's (-1 or omitted: none). */
+  readonly slotActions?: UiElement;
   readonly hotbarSelected?: () => number;
 }
 export interface UiContentFrameElement extends UiElement {
@@ -172,7 +173,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const backpackPane = definition.panes.find(isBackpack);
   const machine = UI_STATION_MACHINES[definition.id];
   const timingPane = definition.panes.find(pane => 'timing' in pane.bind);
-  const children: UiElement[] = [];
+  const children: UiElement[] = options.slotActions ? [options.slotActions] : [];
   // Panes honour visibleWhen: hidden panes leave the tree's reachable set (and prediction) entirely.
   const visible = <T extends UiElement>(pane: Pane, node: T): T => { if (pane.visibleWhen) refresh.push(() => { const display = shown(pane.visibleWhen) ? 'flex' : 'none'; if (node.style.display !== display) node.setStyle({ display }); }); return node; };
   // Buttons honour visibleWhen through the shared refresh list.

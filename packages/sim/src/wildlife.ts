@@ -588,6 +588,32 @@ function wildlifeStepCandidate(
   return { x: position.x + vector[0] * step, y: position.y + vector[1] * step };
 }
 
+// Active animals often stay on one tile for hundreds of ticks. Cache only
+// deterministic habitat checks, keeping generation scans and live collision
+// outside this bounded table. A hash collision simply replaces one entry.
+const movementHabitatCache = new Array<{
+  habitat: WildlifeHabitat;
+  seed: number;
+  tileX: number;
+  tileY: number;
+  allowed: boolean;
+} | undefined>(4096);
+
+function movementHabitatAllowsTile(
+  habitat: WildlifeHabitat,
+  seed: number,
+  tileX: number,
+  tileY: number,
+): boolean {
+  const slot = wildlifeHash(seed, tileX, tileY) % movementHabitatCache.length;
+  const cached = movementHabitatCache[slot];
+  if (cached !== undefined && cached.habitat === habitat && cached.seed === seed
+    && cached.tileX === tileX && cached.tileY === tileY) return cached.allowed;
+  const allowed = wildlifeHabitatAllowsTile(habitat, seed, tileX, tileY);
+  movementHabitatCache[slot] = { habitat, seed, tileX, tileY, allowed };
+  return allowed;
+}
+
 function wildlifeCandidateAllowed(
   position: Vec2Fixed,
   candidate: Vec2Fixed,
@@ -599,7 +625,7 @@ function wildlifeCandidateAllowed(
   const tileY = Math.floor(candidate.y / TILE_SIZE_FIXED);
   const airborneTraversalAllowed = definition.locomotion === 'flutter'
     && tileX >= 0 && tileY >= 0 && tileX < SURVIVAL_WORLD_SIZE && tileY < SURVIVAL_WORLD_SIZE;
-  if (!wildlifeHabitatAllowsTile(definition.habitat, seed, tileX, tileY)
+  if (!movementHabitatAllowsTile(definition.habitat, seed, tileX, tileY)
     && !airborneTraversalAllowed) return false;
   return definition.ignoresObstacles || movementPositionAllowed(position, candidate, collision);
 }
@@ -850,13 +876,13 @@ function stepAmbientWildlifeWithDefinition(
     && homeDistance > definition.speedFixed;
   const currentTileX = Math.floor(state.position.x / TILE_SIZE_FIXED);
   const currentTileY = Math.floor(state.position.y / TILE_SIZE_FIXED);
-  const currentHabitatAllowed = wildlifeHabitatAllowsTile(
+  const currentHabitatAllowed = movementHabitatAllowsTile(
     definition.habitat, seed, currentTileX, currentTileY,
   );
   if (!currentHabitatAllowed && definition.locomotion !== 'flutter') {
     const homeTileX = Math.floor(state.home.x / TILE_SIZE_FIXED);
     const homeTileY = Math.floor(state.home.y / TILE_SIZE_FIXED);
-    if (wildlifeHabitatAllowsTile(definition.habitat, seed, homeTileX, homeTileY)) {
+    if (movementHabitatAllowsTile(definition.habitat, seed, homeTileX, homeTileY)) {
       return {
         ...state,
         position: state.home,
@@ -1032,7 +1058,7 @@ function stepAmbientWildlifeWithDefinition(
   };
   const tileX = Math.floor(candidate.x / TILE_SIZE_FIXED);
   const tileY = Math.floor(candidate.y / TILE_SIZE_FIXED);
-  const habitatAllowed = wildlifeHabitatAllowsTile(definition.habitat, seed, tileX, tileY);
+  const habitatAllowed = movementHabitatAllowsTile(definition.habitat, seed, tileX, tileY);
   const airborneTraversalAllowed = definition.locomotion === 'flutter'
     && tileX >= 0 && tileY >= 0 && tileX < SURVIVAL_WORLD_SIZE && tileY < SURVIVAL_WORLD_SIZE;
   const collides = !definition.ignoresObstacles

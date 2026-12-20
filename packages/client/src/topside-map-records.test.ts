@@ -74,6 +74,18 @@ function recordingContext(): CanvasRenderingContext2D & { log: unknown[] } {
   }) as unknown as CanvasRenderingContext2D & { log: unknown[] };
 }
 
+/** Express a direct draw in the old painter's local coordinates. Keep the original
+ * golden sensitive to every source pixel, screen position, size and layer. */
+function legacyDrawTrace(log: unknown[], screenX: number, screenY: number): unknown[] {
+  const calls = structuredClone(log);
+  const draw = calls[0];
+  if (calls.length !== 1 || !Array.isArray(draw) || draw[0] !== 'drawImage' || draw.length !== 10) return calls;
+  draw[6] -= screenX;
+  draw[7] -= screenY;
+  return [['save'], ['translate', screenX, screenY], ['rotate', 0], ['scale', 1, 1],
+    ['rotate', 0], ['scale', 1, 1], draw, ['restore']];
+}
+
 /** Stable text: sorted keys, typed arrays as a digest, bigints spelled out. */
 function stable(value: unknown): string {
   return JSON.stringify(value, (_key, entry: unknown) => {
@@ -142,7 +154,7 @@ async function legacyOutputs(document: MapDocumentV3) {
       enqueue: (x, y, item) => {
         context.log.length = 0;
         item.draw();
-        items.push([x, y, item.footY, item.tie, item.depthPhase ?? null, structuredClone(context.log)]);
+        items.push([x, y, item.footY, item.tie, item.depthPhase ?? null, legacyDrawTrace(context.log, x * 2, y * 2)]);
       },
     });
     outputs[`objects/${timeMs}`] = items;

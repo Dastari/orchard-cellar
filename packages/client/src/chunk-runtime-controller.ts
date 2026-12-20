@@ -1,14 +1,13 @@
 import { worldChunkHash, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { DbConnection, SubscriptionHandle } from '@orchard/world-bindings';
-import type { WorldChunkHead } from '@orchard/world-bindings/types';
-import { validateRuntimeManifest, type ChunkCollisionSample, type ChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { chunkKey, validateRuntimeManifest, type ChunkCollisionSample, type ChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
 import type { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-terrain-store';
 import { ChunkShadowLoader, fetchChunkBlob, withDatabaseBlobFallback } from './chunk-shadow-loader.js';
 import { browserChunkBlobCache, type ChunkBlobCache, type IndexedDbChunkCache } from './chunk-shadow-cache.js';
 
 export type ChunkView = readonly [number, number, number, number];
 
-export function chunkRuntimeQueries(spaceId: bigint, bounds: ChunkView): readonly string[] {
+export function chunkRuntimeQueries(spaceId: bigint, bounds: ChunkView): readonly [string, string] {
   if (spaceId < 0n || !bounds.every(Number.isSafeInteger)) throw new Error('invalid_chunk_subscription');
   const [minX,minY,maxX,maxY] = bounds.map(value => Math.floor(value / 64)) as [number,number,number,number];
   return [`SELECT * FROM world_chunk_shadow WHERE space_id = ${spaceId}`,
@@ -102,6 +101,36 @@ export interface ChunkRuntimeControllerOptions {
 }
 
 interface ChunkBuffer { readonly revision: string; readonly spaceId: bigint; readonly manifest: WorldChunkManifest; readonly loader: ChunkShadowLoader }
+/** Manifest and regional heads have independent lifetimes and failure recovery. */
+class ChunkWatch {
+  #handle: SubscriptionHandle | undefined;
+  #generation = 0;
+  #query = '';
+  failed = false;
+
+  stop(): void {
+    this.#generation++;
+    if (this.#handle && !this.#handle.isEnded?.()) this.#handle.unsubscribe();
+    this.#handle = undefined;
+    this.#query = '';
+    this.failed = false;
+  }
+
+  follow(connection: DbConnection, query: string, applied: () => void, error: () => void): void {
+    if (query === this.#query) return;
+    this.stop();
+    const generation = this.#generation;
+    this.#query = query;
+    this.#handle = connection.subscriptionBuilder()
+      .onApplied(() => { if (generation === this.#generation && !this.failed) applied(); })
+      .onError(() => {
+        if (generation !== this.#generation) return;
+        this.failed = true;
+        error();
+      }).subscribe([query]);
+  }
+}
+
 interface ChunkInput { readonly connection: DbConnection; readonly spaceId: bigint; readonly bounds: ChunkView; readonly source: ChunkRuntimeSource }
 
 /** The view's centre chunks: the pin bounds before pinView adds its ring (the spawn chunk
@@ -147,10 +176,9 @@ export class ChunkRuntimeController {
   readonly #fetchBlob: (path: string, maxBytes: number) => Promise<Uint8Array>;
   readonly #cache: ChunkBlobCache | undefined;
   readonly #ownedCache: IndexedDbChunkCache | undefined;
-  #subscription: SubscriptionHandle | undefined;
-  #subscriptionFailed = false;
-  #subscriptionGeneration = 0;
-  #key = '';
+  readonly #publication = new ChunkWatch();
+  readonly #region = new ChunkWatch();
+  #parsed: { json: string; manifest: WorldChunkManifest; hashes: Map<string, string> } | undefined;
   #bound: DbConnection | undefined;
   #active: ChunkBuffer | undefined;
   #pending: ChunkBuffer | undefined;
@@ -204,6 +232,15 @@ export class ChunkRuntimeController {
   }
   update(connection: DbConnection, spaceId: bigint, bounds: ChunkView, source: ChunkRuntimeSource): void {
     if (this.#disposed) return;
+    const last = this.#latest;
+    // Table and authority events refresh independently. Never suppress recovery attempts.
+    if (!this.#busy && last?.connection === connection && last.spaceId === spaceId
+      && last.source.contentHash === source.contentHash && bounds.every((value, i) => value === last.bounds[i])
+      && (this.status.state === 'on' || this.status.state === 'stale' || this.status.state === 'shadow'
+        || this.status.state === 'off' || (this.status.state === 'awaiting_publication' && !this.#active))
+      && !this.#pending && !this.#publication.failed && !this.#region.failed && this.#assetValue !== null
+      && !(this.status.atlasPackFailures && !this.#atlasPackKey)
+      && effectiveChunkRuntimeMode(this.buildMode, this.#authority(connection)) === this.status.mode) return;
     this.#latest = { connection, spaceId, bounds, source };
     this.#apply();
   }
@@ -217,10 +254,8 @@ export class ChunkRuntimeController {
     if (this.#disposed || !this.#latest) return;
     // Authority changes also change the displayed state. Retain the terrain subscription's
     // failure separately so recovering one failed watch cannot hide the other's failure.
-    if (this.#subscriptionFailed) {
-      this.#subscriptionGeneration++;
-      this.#subscription?.unsubscribe(); this.#subscription = undefined; this.#key = ''; this.#subscriptionFailed = false;
-    }
+    if (this.#publication.failed) { this.#publication.stop(); this.#appliedSpace = undefined; }
+    if (this.#region.failed) this.#region.stop();
     this.#retryAuthority?.(this.#latest.connection);
     this.#apply();
   }
@@ -243,8 +278,14 @@ export class ChunkRuntimeController {
       this.status = { ...idleStatus(mode, 'idle'), swaps: this.status.swaps, staleObservations: this.status.staleObservations };
     }
     if (this.#bound !== connection) {
+      this.#publication.stop();
+      this.#region.stop();
+      this.#appliedSpace = undefined;
       this.#bound = connection;
-      const changed = () => { if (this.#latest) this.#latest = {...this.#latest}; void this.refresh(); };
+      const changed = () => {
+        if (this.#bound !== connection || this.#disposed) return;
+        this.#invalidate();
+      };
       connection.db.worldChunkShadow.onInsert(changed); connection.db.worldChunkShadow.onUpdate(changed); connection.db.worldChunkShadow.onDelete(changed);
       connection.db.worldChunkHead.onInsert(changed); connection.db.worldChunkHead.onUpdate(changed); connection.db.worldChunkHead.onDelete(changed);
     }
@@ -253,34 +294,24 @@ export class ChunkRuntimeController {
     let spaceChanged = false;
     for (const buffer of [this.#active, this.#pending]) if (buffer && buffer.spaceId !== input.spaceId) { this.#drop(buffer); spaceChanged = true; }
     if (spaceChanged) this.#epoch++;
-    const queries = chunkRuntimeQueries(input.spaceId, input.bounds), key = queries.join(';');
-    if (key !== this.#key) {
-      const generation = ++this.#subscriptionGeneration;
-      this.#subscription?.unsubscribe(); this.#key = key;
-      const spaceId = input.spaceId;
-      // Another space's manifest is not known yet, whatever this one showed before.
-      if (this.#appliedSpace !== spaceId) this.#appliedSpace = undefined;
-      this.#subscriptionFailed = false;
-      this.#subscription = connection.subscriptionBuilder().onApplied(() => {
-        // `on`: marked as new input (like the row listeners) so a pass that is busy right now
-        // re-runs and leaves `subscribing` (S4f). Shadow keeps its exact behaviour. A superseded
-        // subscription applying late says nothing about the current one.
-        if (this.#disposed || generation !== this.#subscriptionGeneration || this.#key !== key) return;
-        this.#appliedSpace = spaceId;
-        if (this.status.mode === 'on' && this.#latest) this.#latest = { ...this.#latest }; void this.refresh();
-      })
-        .onError(() => {
-          if (this.#disposed || generation !== this.#subscriptionGeneration || this.#key !== key) return;
-          this.#subscriptionFailed = true; this.status.state = 'subscription_error';
-        }).subscribe([...queries]);
-    }
+    const { spaceId } = input;
+    const [publication, region] = chunkRuntimeQueries(spaceId, input.bounds);
+    if (this.#appliedSpace !== spaceId) this.#appliedSpace = undefined;
+    const applied = () => this.#invalidate();
+    const failed = () => { this.status.state = 'subscription_error'; };
+    this.#publication.follow(connection, publication, () => {
+      this.#appliedSpace = spaceId;
+      applied();
+    }, failed);
+    this.#region.follow(connection, region, applied, failed);
     void this.refresh();
   }
   /** Rollback: release everything and stay idle until the authority allows chunks again. */
   #stop(): void {
-    this.#subscriptionGeneration++;
-    this.#subscription?.unsubscribe(); this.#subscription = undefined; this.#key = ''; this.#appliedSpace = undefined;
-    this.#subscriptionFailed = false;
+    this.#publication.stop();
+    this.#region.stop();
+    this.#appliedSpace = undefined;
+    this.#parsed = undefined;
     if (this.#active) this.#drop(this.#active);
     if (this.#pending) this.#drop(this.#pending);
     this.#epoch++;
@@ -306,6 +337,11 @@ export class ChunkRuntimeController {
       .catch(error => { this.#assetHash = undefined; throw error; });
     return this.#assetHash;
   }
+  // Mark work arriving during an async load so its result cannot be lost to the idle fast path.
+  #invalidate(): void {
+    if (this.#busy && this.#latest) this.#latest = { ...this.#latest };
+    void this.refresh();
+  }
   private async refresh(): Promise<void> {
     if (this.#busy || this.#disposed || !this.#latest || this.status.mode === 'off') return;
     this.#busy = true;
@@ -315,23 +351,43 @@ export class ChunkRuntimeController {
       else await this.#refreshShadow(input, epoch);
     } catch (error) { if (epoch === this.#epoch) this.status.state = error instanceof Error ? error.message : 'chunk_runtime_error'; }
     // Re-run for newer input, or for a mode change (rollback and re-activation) that raced this pass.
-    finally { this.#busy = false; if (!this.#disposed && (this.#latest !== input || this.#epoch !== epoch)) void this.refresh(); }
+    finally {
+      this.#busy = false;
+      if (this.#publication.failed || this.#region.failed) this.status.state = 'subscription_error';
+      if (!this.#disposed && (this.#latest !== input || this.#epoch !== epoch)) void this.refresh();
+    }
   }
   #readManifest(input: ChunkInput) {
     const row = input.connection.db.worldChunkShadow.spaceId.find(input.spaceId);
     if (!row) return undefined;
-    const manifest = validateRuntimeManifest(JSON.parse(row.manifestJson));
+    // Keep one validated publication.
+    if (this.#parsed?.json !== row.manifestJson) {
+      const manifest = validateRuntimeManifest(JSON.parse(row.manifestJson));
+      const hashes = new Map(manifest.chunks.map(head => [chunkKey(head.cx, head.cy), head.contentHash]));
+      this.#parsed = { json: row.manifestJson, manifest, hashes };
+    }
+    const { manifest, hashes } = this.#parsed;
     if (manifest.spaceId !== Number(input.spaceId)) throw new Error('chunk_manifest_space_mismatch');
     const reasons: ChunkStaleReason[] = [];
     if (row.contentHash !== input.source.contentHash) reasons.push('content');
-    const heads = [...input.connection.db.worldChunkHead.iter()].filter(head => head.spaceId === input.spaceId);
-    // Public regional heads must agree with the atomically published manifest.
-    const headsConsistent = !heads.some(head => head.revision !== row.revision
-      || !manifest.chunks.some(expected => expected.cx === head.cx && expected.cy === head.cy && expected.contentHash === head.contentHash));
-    return { row, manifest, reasons, heads, headsConsistent, revision: `${input.spaceId}:${row.revision}` };
+    const revision = `${input.spaceId}:${row.revision}`;
+    // In on mode the serving store follows its immutable manifest directly. Only
+    // replacement candidates and shadow diagnostics consume regional heads.
+    if (this.status.mode === 'on' && revision === this.#active?.revision) {
+      return { manifest, reasons, heads: EMPTY_KEYS, headsConsistent: true, revision };
+    }
+    const heads = new Set<string>();
+    let headsConsistent = true;
+    for (const head of input.connection.db.worldChunkHead.iter()) {
+      if (head.spaceId !== input.spaceId) continue;
+      const key = chunkKey(head.cx, head.cy);
+      if (head.revision !== row.revision || hashes.get(key) !== head.contentHash) headsConsistent = false;
+      heads.add(key);
+    }
+    return { manifest, reasons, heads, headsConsistent, revision };
   }
-  #pinnedHeadsPublished(buffer: ChunkBuffer, heads: readonly WorldChunkHead[], revision: number): boolean {
-    return buffer.loader.store.pinnedKeys.every(key => heads.some(head => `${head.cx}:${head.cy}` === key && head.revision === revision));
+  #pinnedHeadsPublished(buffer: ChunkBuffer, heads: ReadonlySet<string>): boolean {
+    return buffer.loader.store.pinnedKeys.every(key => heads.has(key));
   }
   #report(buffer: ChunkBuffer | undefined): void {
     this.status.readyChunks = buffer?.loader.store.residentCount ?? 0;
@@ -343,7 +399,7 @@ export class ChunkRuntimeController {
   async #refreshShadow(input: ChunkInput, epoch: number): Promise<void> {
     const published = this.#readManifest(input);
     if (!published) { this.status.state = 'awaiting_publication'; return; }
-    const { manifest, reasons, heads, headsConsistent, revision, row } = published;
+    const { manifest, reasons, heads, headsConsistent, revision } = published;
     if (reasons.length > 0) {
       if (this.#active) this.#drop(this.#active);
       if (this.#pending) this.#drop(this.#pending);
@@ -360,7 +416,7 @@ export class ChunkRuntimeController {
     const buffer = this.#active!;
     if (!headsConsistent) throw new Error('chunk_head_revision_mismatch');
     buffer.loader.store.pinView(...input.bounds);
-    if (!this.#pinnedHeadsPublished(buffer, heads, row.revision)) { this.status.state = 'awaiting_heads'; return; }
+    if (!this.#pinnedHeadsPublished(buffer, heads)) { this.status.state = 'awaiting_heads'; return; }
     await buffer.loader.updateView(...input.bounds);
     if (!this.#disposed && epoch === this.#epoch && this.#active === buffer) { this.status.state = 'shadow'; this.#report(buffer); }
   }
@@ -377,7 +433,7 @@ export class ChunkRuntimeController {
       if (this.#active) this.#loadPinnedAtlasPacks(this.#active);
       return;
     }
-    const { manifest, heads, headsConsistent, revision, row } = published;
+    const { manifest, heads, headsConsistent, revision } = published;
     const reasons = [...published.reasons];
     // The atlas check is rendering-only diagnostics: it runs beside loading and never
     // delays the first chunks (S4f). Its result is applied by the next refresh.
@@ -401,7 +457,7 @@ export class ChunkRuntimeController {
       try {
         if (requireHeads) {
           buffer.loader.store.pinView(...input.bounds);
-          if (!this.#pinnedHeadsPublished(buffer, heads, row.revision)) { state ||= 'awaiting_heads'; return; }
+          if (!this.#pinnedHeadsPublished(buffer, heads)) { state ||= 'awaiting_heads'; return; }
           // Spawn readiness (S4f): with nothing serving yet, the first revision serves as soon as
           // the view's centre chunks (the spawn chunk and its ring) are resident; the rest of the
           // window keeps loading behind it. A later revision still waits for every pinned chunk.
@@ -456,7 +512,7 @@ export class ChunkRuntimeController {
     this.#assetChecking = true;
     this.#assetRevision().then(value => {
       this.#assetValue = value; this.#assetChecking = false;
-      if (!this.#disposed) void this.refresh();
+      if (!this.#disposed) this.#invalidate();
     }, () => {
       // Stale ('asset') until a later refresh retries; a failure never re-triggers one itself.
       this.#assetValue = null; this.#assetChecking = false;
@@ -487,7 +543,7 @@ export class ChunkRuntimeController {
     return sample;
   }
   dispose(): void {
-    this.#disposed = true; this.#subscription?.unsubscribe();
+    this.#disposed = true; this.#publication.stop(); this.#region.stop(); this.#parsed = undefined;
     this.#stopAuthority?.(); this.#stopAuthority = undefined;
     if (this.#active) this.#drop(this.#active);
     if (this.#pending) this.#drop(this.#pending);

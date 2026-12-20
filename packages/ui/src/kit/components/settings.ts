@@ -15,6 +15,7 @@ export const UI_SETTINGS_TABS = ['gameplay', 'controls', 'video', 'audio', 'inte
 export type UiSettingsTab = (typeof UI_SETTINGS_TABS)[number];
 export type UiAudioBus = 'master' | 'music' | 'sfx';
 export interface UiSettingsModel {
+  readonly touchControls?: boolean;
   readonly audioVolumes: Readonly<Record<UiAudioBus, number>>;
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
   readonly nameplatesVisible?: boolean;
@@ -68,26 +69,38 @@ const caption = (text: string) => uiText(text.toUpperCase(), { wrap: true, layou
  * immediately; reserved preferences stay visible but disabled. */
 export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   let selected = options.tab ?? 'gameplay', currentModel = options.model, compact = false;
+  const touchMode = options.model.touchControls === true;
+  const tabWidth = touchMode ? 84 : TAB_WIDTH;
+  const tabHeight = touchMode ? 36 : 24;
+  const panelHeight = touchMode ? 7 * tabHeight + 7 * 2 + 8 : PANEL.height;
   const toggle = (id: string | undefined, label: string, onChange?: (value: boolean) => void, disabled = false) =>
-    uiSwitch({ id, label, bare: true, coloured: true, disabled, onChange });
+    uiSwitch({ id, label, bare: true, coloured: true, disabled, onChange, layout: touchMode ? { height: uiFixed(32), shrink: 0 } : undefined });
   const volumes = new Map<UiAudioBus, { slider: UiElement; mute: UiElement; value: UiElement }>();
   const audio = (['master', 'music', 'sfx'] as const).map(bus => {
     const label = bus === 'sfx' ? 'Effects' : bus === 'master' ? 'Master' : 'Music';
     const slider = uiSlider({ id: `settings.volume.${bus}`, label: `${label.toUpperCase()} VOLUME`, min: 0, max: 1, step: .01,
-      onChange: value => options.onVolume(bus, value), layout: { grow: 1, basis: uiFixed(64), height: uiFixed(26) } });
+      onChange: value => options.onVolume(bus, value), layout: { grow: 1, basis: uiFixed(64), height: uiFixed(touchMode ? 36 : 26) } });
     const value = uiText('', { align: 'right', layout: { width: uiFixed(26) } });
     const mute = uiMuteButton({ id: `settings.mute.${bus}`, label, kind: bus === 'music' ? 'music' : 'sound', muted: () => currentModel.audioVolumes[bus] <= .001, onToggle: () => options.onMute(bus) });
     volumes.set(bus, { slider, mute, value });
-    return uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [mute, uiText(label.toUpperCase(), { layout: { width: uiFixed(52) } }).setProps({ ink: UI_SETTINGS_INKS.label }), slider, value]);
+    const title = uiText(label.toUpperCase(), { layout: { width: uiFixed(52) } }).setProps({ ink: UI_SETTINGS_INKS.label });
+    if (touchMode) {
+      mute.setStyle({ width: uiFixed(36), height: uiFixed(36) });
+      title.setStyle({ width: 'grow' });
+      return uiFlex({ alignSelf: 'stretch', shrink: 0 }, [
+        uiFlex({ direction: 'row', gap: 4, align: 'center', width: 'grow' }, [mute, title, value]), slider,
+      ]);
+    }
+    return uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [mute, title, slider, value]);
   });
   const music = toggle('settings.background.music', 'MUSIC IN BACKGROUND', value => options.onBackground('music', value));
   const sounds = toggle('settings.background.sounds', 'SOUNDS IN BACKGROUND', value => options.onBackground('sounds', value));
   const nameplates = toggle('settings.nameplates', 'PLAYER NAMEPLATES', options.onNameplates);
   const display = uiText('');
-  const lighting = uiSelect({id:'settings.lighting',label:'Lighting model',options:[{value:'classic',label:'CLASSIC'},{value:'unified',label:'UNIFIED V2'}],onChange:value=>{if(value==='classic'||value==='unified')options.onLighting(value);}});
-  const lightingMode = uiSelect({ id: 'settings.lighting-mode', label: 'Lighting', options: ['basic', 'classic', 'dynamic'].map(value => ({ value, label: value.toUpperCase() })),
+  const lighting = uiSelect({touch: touchMode, id:'settings.lighting',label:'Lighting model',options:[{value:'classic',label:'CLASSIC'},{value:'unified',label:'UNIFIED V2'}],onChange:value=>{if(value==='classic'||value==='unified')options.onLighting(value);}});
+  const lightingMode = uiSelect({ touch: touchMode, id: 'settings.lighting-mode', label: 'Lighting', options: ['basic', 'classic', 'dynamic'].map(value => ({ value, label: value.toUpperCase() })),
     onChange: value => { if (value === 'basic' || value === 'classic' || value === 'dynamic') options.onLightingMode?.(value); } });
-  const worldScale = uiSelect({ id: 'settings.world-scale', label: 'World scale', options: ['1x', '2x', 'native'].map(value => ({ value, label: value.toUpperCase() })),
+  const worldScale = uiSelect({ touch: touchMode, id: 'settings.world-scale', label: 'World scale', options: ['1x', '2x', 'native'].map(value => ({ value, label: value.toUpperCase() })),
     onChange: value => { if (value === '1x' || value === '2x' || value === 'native') options.onWorldScale?.(value); } });
   const cap = toggle('settings.presentation-cap', '30 HZ CAP', enabled => options.onPresentationCap?.(enabled ? '30hz' : 'off'));
   const webgl = toggle('settings.experimental-webgl', 'EXPERIMENTAL WEBGL RENDERER', enabled => options.onExperimentalWebGL?.(enabled));
@@ -95,22 +108,27 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const swap = toggle('settings.touch-swap', 'SWAP MOVEMENT / ACTIONS',
     swapped => options.onTouchPreferences?.({ ...(currentModel.touchPreferences ?? { swapped: false, bottomOffset: 0 }), swapped }));
   const offsetValue = uiText('', { align: 'right', layout: { width: uiFixed(26) } });
-  const offset = uiSlider({ id: 'settings.touch-offset', label: 'BOTTOM OFFSET', min: 0, max: 120, step: 1, layout: { width: uiFixed(96), height: uiFixed(26) },
+  const offset = uiSlider({ id: 'settings.touch-offset', label: 'BOTTOM OFFSET', min: 0, max: 120, step: 1, layout: { width: uiFixed(96), height: uiFixed(touchMode ? 36 : 26) },
     onChange: bottomOffset => options.onTouchPreferences?.({ ...(currentModel.touchPreferences ?? { swapped: false, bottomOffset: 0 }), bottomOffset: Math.round(bottomOffset) }) });
-  const row = (label: string, control: UiElement, hint?: string) => uiSettingRow(label, control, hint);
+  const selectRow = (label: string, select: UiElement) => {
+    if (!touchMode) return uiSettingRow(label, select);
+    return uiFlex({ gap: 2, alignSelf: 'stretch', shrink: 0 }, [caption(label), select]);
+  };
+  const row = (label: string, control: UiElement, hint?: string) => uiSettingRow(label, control, hint, { wrap: touchMode });
   const touch = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', shrink: 0 }, [row('Swap movement and actions', swap),
-    row('Bottom offset', uiFlex({ direction: 'row', gap: 4, align: 'center' }, [offset, offsetValue])), caption('Pinch the world to zoom.')]);
-  const rendering = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', shrink: 0 }, [row('Lighting', lightingMode), row('World scale', worldScale), row('30 Hz frame cap', cap), row('Experimental WebGL', webgl), fallback]);
+    ...(touchMode ? [caption('Bottom offset'), uiFlex({ direction: 'row', gap: 4, width: 'grow', align: 'center' }, [offset.setStyle({ width: 'grow' }), offsetValue])]
+      : [row('Bottom offset', uiFlex({ direction: 'row', gap: 4, align: 'center' }, [offset, offsetValue]))]), caption('Pinch the world to zoom.')]);
+  const rendering = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', shrink: 0 }, [selectRow('Lighting', lightingMode), selectRow('World scale', worldScale), row('30 Hz frame cap', cap), row('Experimental WebGL', webgl), fallback]);
   // Reserved preferences read as settings with their current value, greyed until they are implemented.
-  const reserved = (rows: readonly (readonly [string, string])[]) => rows.map(([label, value]) => row(label, uiSettingValue(value)));
+  const reserved = (rows: readonly (readonly [string, string])[]) => rows.map(([label, value]) => row(label, uiSettingValue(value, { width: touchMode ? Math.max(56, value.length * 6 + 16) : 132 })));
   const later = () => caption('Configuration support is reserved for a later update.');
   const page = (children: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, children);
   const pages: Record<UiSettingsTab, UiElement> = {
     gameplay: page([row('Player nameplates', nameplates, 'Same as pressing N'),
       ...([['Show tutorial hints', true], ['Confirm rare item drops', true], ['Auto-sort pickups', false], ['Hold to harvest', false]] as const).map(([label, value]) => {
-        const control = toggle(undefined, label.toUpperCase(), undefined, true); control.setProps({ value }, false); return uiSettingRow(label, control, undefined, { muted: true }); })]),
+        const control = toggle(undefined, label.toUpperCase(), undefined, true); control.setProps({ value }, false); return uiSettingRow(label, control, undefined, { muted: true, wrap: touchMode }); })]),
     controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Nameplates', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
-    video: page([display, uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [row('Lighting model', lighting)]), rendering,
+    video: page([display, uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [selectRow('Lighting model', lighting)]), rendering,
       ...reserved([['Pixel scaling', 'Integer'], ['World zoom', 'Auto'], ['UI scale', 'Auto'], ['Weather detail', 'High']])]),
     audio: page([...audio, row('Music in background', music), row('Sounds in background', sounds)]),
     interface: page([...reserved([['HUD visibility', 'Full'], ['Minimap', 'Expanded'], ['Chat timestamps', 'Off'], ['Tooltip delay', 'Short'], ['Item labels', 'On'], ['UI safe area', 'Auto']]), later()]),
@@ -122,7 +140,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const scroll = uiPageScroll({ id: 'settings.page', label: 'Settings page' }, pageHost);
   scroll.setProps({ touchScroll: true });
   // The page is the classic thin-framed inset with a faint parchment wash.
-  const panel = new UiNode({ kind: 'settings-page', style: { display: 'flex', direction: 'column', gap: 4, padding: { left: 8, right: 8, top: 8, bottom: 8 }, width: uiFixed(PANEL.width), height: uiFixed(PANEL.height), maxWidth: { mode: 'percent', fraction: 1 }, shrink: 1 },
+  const panel = new UiNode({ kind: 'settings-page', style: { display: 'flex', direction: 'column', gap: 4, padding: { left: 8, right: 8, top: 8, bottom: 8 }, width: uiFixed(PANEL.width), height: uiFixed(panelHeight), maxWidth: { mode: 'percent', fraction: 1 }, shrink: 1 },
     children: [heading, scroll],
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
@@ -131,14 +149,22 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     } });
   const tabs = uiFlex({ id: 'settings.pages', direction: 'column', gap: 2, shrink: 0 });
   // The tab column matches the page's height; on short screens it scrolls too, so the window never does.
-  const tabColumn = uiScrollArea({ width: uiFixed(TAB_WIDTH), height: uiFixed(PANEL.height), shrink: 0, padding: 0 }, [tabs]);
+  const tabColumn = uiScrollArea({ width: uiFixed(tabWidth + (touchMode ? 8 : 0)), height: uiFixed(panelHeight), shrink: 0, padding: touchMode ? { right: 8 } : 0 }, [tabs]);
   tabColumn.setProps({ touchScroll: true });
   // Tabs are built once per glyph mode; their active state is live, so moving the selection keeps focus.
+  // A swipe over non-interactive page text clears pointer focus. Let the modal
+  // restore the active tab without scrolling the column back to Gameplay.
+  const syncTabFocus = () => {
+    if (touchMode) for (const tab of tabs.children) {
+      tab.setProps({ skipAutoFocus: tab.id !== 'settings.pages:tab:' + selected }, false);
+    }
+  };
   const buildTabs = () => {
     for (const child of [...tabs.children]) child.dispose();
-    tabs.replaceChildren([...UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], glyph: TAB_FACES[id][1], active: () => id === selected, iconOnly: compact, onPress: () => selectSettingsTab(id) })),
+    tabs.replaceChildren([...UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], glyph: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })),
       // Back sits at the foot of the column, level with the page's bottom edge.
-      uiFlex({ height: uiFixed(Math.max(8, PANEL.height - 7 * 24 - 7 * 2)) }, []), uiMenuTab({ id: 'settings.back', label: 'BACK', glyph: 'back', active: false, iconOnly: compact, onPress: options.onBack })]);
+      uiFlex({ height: uiFixed(Math.max(8, panelHeight - 7 * tabHeight - 7 * 2)) }, []), uiMenuTab({ id: 'settings.back', label: 'BACK', glyph: 'back', active: false, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: options.onBack })]);
+    syncTabFocus();
   };
   // Up and Down on a focused tab move the selection and the focus through the column.
   Object.assign(tabs.hooks, { onKey: (event: { readonly key: string }) => {
@@ -153,10 +179,11 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   };
   function selectSettingsTab(tab: UiSettingsTab): void {
     const changed = tab !== selected; selected = tab;
-    if (changed) { options.onTab?.(selected); showPage(); }
+    if (changed) { options.onTab?.(selected); syncTabFocus(); showPage(); }
     for (const tab of tabs.children) tab.invalidate();
   }
   const frame = uiWindow({ id: 'game.settings', title: 'SETTINGS', closeLabel: 'Close settings', onClose: options.onBack, layout: { direction: 'row', gap: 8, align: 'start' }, children: [tabColumn, panel] });
+  if (touchMode) frame.children.find(child => child.id === 'game.settings.close')?.setStyle({ width: uiFixed(32), height: uiFixed(32) });
   if (options.layout) frame.setStyle(options.layout);
   const updateSettings=(model:UiSettingsModel)=>{
     currentModel = model;
@@ -179,12 +206,12 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   };
   const setSettingsViewport = (viewportWidth: number, viewportHeight: number) => {
     // 8px viewport margin, 48px of window chrome and ribbon.
-    const height = uiFixed(Math.max(96, Math.min(PANEL.height, Math.floor(viewportHeight) - 56)));
+    const height = uiFixed(Math.max(96, Math.min(panelHeight, Math.floor(viewportHeight) - 56)));
     panel.setStyle({ height }); tabColumn.setStyle({ height });
-    const narrow = viewportWidth < 420;
+    const narrow = !touchMode && viewportWidth < 420;
     if (narrow !== compact) { compact = narrow; tabColumn.setStyle({ width: uiFixed(compact ? 24 : TAB_WIDTH) }); buildTabs(); }
-    // The page narrows with the viewport: 8px margins, the tab column, its gap and about 28px of wood.
-    panel.setStyle({ width: uiFixed(Math.max(160, Math.min(PANEL.width, Math.floor(viewportWidth) - (compact ? 24 : TAB_WIDTH) - 8 - 44))) });
+    // The page narrows with the viewport: 8px margins, the tab column, its gap and the window chrome.
+    panel.setStyle({ width: uiFixed(Math.max(160, Math.min(PANEL.width, Math.floor(viewportWidth) - (compact ? 24 : tabWidth) - 8 - (touchMode ? 64 : 44)))) });
   };
   buildTabs(); showPage(); updateSettings(options.model);
   return Object.defineProperty(Object.assign(frame,{updateSettings,setSettingsViewport,toggleNameplates(){nameplates.hooks.onKey?.({key:'Enter'},nameplates);},selectSettingsTab}),'selectedTab',{get:()=>selected}) as unknown as UiSettingsElement;

@@ -2,6 +2,8 @@ vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { expect, it, vi } from 'vitest';
 import {
   activeEquipmentSlotAccepts,
+  bootstrapContentRegistry,
+  AUTHORITY_TICKS_PER_DAY,
   cropDefinition,
   TILE_SIZE_FIXED as T,
   TOPSIDE_SPACE_ID,
@@ -9,8 +11,11 @@ import {
 import { interruptMagic, requestMagic, stepMagic } from './overworld-magic.js';
 import type { MagicServices, WorldReducerContext } from './index.js';
 
-function fixture() {
-  const owner = { isEqual: (other: unknown) => other === owner };
+function fixture(ranks: Record<string, number> = {}) {
+  const xp = vi.fn();
+  const marks = new Map<string, { id: string; day: bigint }>();
+  const save = (row: { id: string; day: bigint }) => marks.set(row.id, row);
+  const owner = { toHexString: () => 'caster', isEqual: (other: unknown) => other === owner };
   const p = {
     identity: owner,
     x: T * 2.5,
@@ -51,6 +56,7 @@ function fixture() {
   const ctx = {
     sender: owner,
     db: {
+      magic_practice: { insert: save, id: { find: (id: string) => marks.get(id), update: save } },
       player_position: identity(p),
       player_stats: identity(stats),
       player_public: identity({ online: true }),
@@ -86,8 +92,11 @@ function fixture() {
       },
     },
   } as unknown as WorldReducerContext;
-  const damage = vi.fn(() => 1);
+  const damage = vi.fn<(...args: unknown[]) => number>(() => 1);
   const services = {
+    contentRegistry: bootstrapContentRegistry,
+    playerSkillRanks: () => ranks,
+    grantSkillExperience: xp,
     selectedInventorySlot: () => slot,
     equipmentInventorySlot: () => ({ quantity: 0 }),
     writeInventorySlot: (_ctx: unknown, row: object) => Object.assign(slot, row),
@@ -110,6 +119,8 @@ function fixture() {
   } as unknown as MagicServices;
   return {
     casts,
+    xp,
+    clock,
     slot,
     stats,
     p,
@@ -161,6 +172,9 @@ it('charges once, retains cooldown across retries and credits the original caste
   expect(() => f.send('fire')).toThrow();
   f.step(52);
   expect(f.damage).toHaveBeenCalledTimes(4);
+  expect(f.damage.mock.calls.every(args => args[7] === 'magic')).toBe(true);
+  expect(f.xp).toHaveBeenCalledTimes(1);
+  expect(f.xp.mock.calls[0]?.slice(1)).toEqual([f.p.identity, 'magic', 10n]);
   expect(f.damage.mock.calls[0]).toContain(f.p.identity);
   expect(f.casts.size).toBe(0);
 });
@@ -176,6 +190,7 @@ it('does not debit on cancellation, movement, damage or focus loss', () => {
     f.step(20);
     expect(f.casts.size).toBe(0);
     expect(f.stats.manaCenti).toBe(5000);
+    expect(f.xp).not.toHaveBeenCalled();
   }
 });
 it('allows an untrained scroll exactly once at release, follows across chunks and expires', () => {
@@ -191,6 +206,7 @@ it('allows an untrained scroll exactly once at release, follows across chunks an
   f.step(17);
   expect(f.casts.get(1n)?.chunkX).toBe(1);
   f.step(216);
+  expect(f.xp).not.toHaveBeenCalled();
   expect(f.casts.size).toBe(0);
 });
 it('rechecks LOS and ownership and only waters confirmed dry cells', () => {
@@ -201,13 +217,15 @@ it('rechecks LOS and ownership and only waters confirmed dry cells', () => {
   f.send('rain');
   f.step(20);
   expect(f.soil.watered).toBe(true);
+  expect(f.xp.mock.calls[0]?.slice(1)).toEqual([f.p.identity, 'magic', 5n]);
   expect(f.casts.get(1n)?.cells).toBe(16);
   const g = fixture();
   g.send('rain');
   g.step(16);
-  g.crop.owner = { isEqual: () => false };
+  g.crop.owner = { toHexString: () => 'other', isEqual: () => false };
   g.step(20);
   expect(g.soil.watered).toBe(false);
+  expect(g.xp).not.toHaveBeenCalled();
 });
 it('rejects distant targets, insufficient mana and dodged impacts', () => {
   const f = fixture();
@@ -219,6 +237,7 @@ it('rejects distant targets, insufficient mana and dodged impacts', () => {
   f.npc.x += T * 2;
   f.step(50);
   expect(f.damage).not.toHaveBeenCalled();
+  expect(f.xp).not.toHaveBeenCalled();
   f.stats.manaCenti = 0;
   expect(() => f.send('wisp')).toThrow();
 });
@@ -236,4 +255,65 @@ it('interrupts only uncommitted charges on disconnect and rejects a replay on re
   expect(f.casts.get(1n)?.release).toBe(17n);
   expect(f.stats.manaCenti).toBe(4200);
   expect(() => f.send('wisp')).toThrow();
+});
+
+it('snapshots Firebolt perks at release and grants no XP for zero damage', () => {
+  const ranks = { magic_fire_mastery: 2, magic_fire_refund: 1, magic_fire_tempo: 2 };
+  const f = fixture(ranks);
+  f.damage.mockReturnValue(0);
+  f.send('fire');
+  f.step(16);
+  ranks.magic_fire_mastery = 0;
+  expect(f.stats.manaCenti).toBe(3900);
+  expect(f.book.fire).toBe(40n);
+  f.step(52);
+  expect(f.damage.mock.calls[0]).toContain(1800);
+  expect(f.damage).toHaveBeenCalledTimes(1);
+  expect(f.xp).not.toHaveBeenCalled();
+});
+
+it('reaches the outer ring only at rank three and keeps its mask through a respec', () => {
+  const ranks = { magic_rain_mastery: 2 };
+  const f = fixture(ranks);
+  f.npc.x -= 2 * T;
+  expect(() => f.send('rain')).toThrow();
+  ranks.magic_rain_mastery = 3;
+  f.send('rain');
+  f.step(16);
+  ranks.magic_rain_mastery = 0;
+  f.step(20);
+  expect(f.book.rain).toBe(61n);
+  expect(f.casts.get(1n)?.power).toBe(1 << 14);
+  expect(f.xp).toHaveBeenCalledTimes(1);
+});
+
+it('credits a focused wisp once per day across disconnects and subsequent releases', () => {
+  const f = fixture({ magic_wisp_mastery: 1 });
+  f.send('wisp');
+  f.step(16);
+  expect(f.casts.get(1n)?.expires).toBe(416n);
+  f.disconnect();
+  f.step(420);
+  f.send('wisp');
+  f.step(426);
+  expect(f.xp).toHaveBeenCalledTimes(1);
+  expect(f.xp.mock.calls[0]?.slice(1)).toEqual([f.p.identity, 'magic', 20n]);
+  f.clock.authorityTick = BigInt(AUTHORITY_TICKS_PER_DAY);
+  f.send('wisp');
+  f.step(AUTHORITY_TICKS_PER_DAY + 6);
+  expect(f.xp).toHaveBeenCalledTimes(2);
+});
+
+it('caps practice per enemy and plot while still applying subsequent valid casts', () => {
+  for (const spell of ['fire', 'rain'] as const) {
+    const f = fixture();
+    f.send(spell);
+    f.step(90);
+    f.soil.watered = false;
+    f.send(spell);
+    f.step(150);
+    if (spell === 'fire') expect(f.damage).toHaveBeenCalledTimes(8);
+    else expect(f.soil.watered).toBe(true);
+    expect(f.xp).toHaveBeenCalledTimes(1);
+  }
 });

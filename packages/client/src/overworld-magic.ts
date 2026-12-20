@@ -1,6 +1,7 @@
+import './overworld-magic.css';
 import { defaults, paintMagic, ramps, type MagicFrame } from '@orchard/engine/pixel-magic';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
-import { spells, type Spell, type Point } from '@orchard/sim/pixel-magic';
+import { spells, WIDE_RAIN, type Spell, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
 // Compositor contract: projected world pixels, keyed by identity hex. Supply
@@ -95,10 +96,14 @@ export function magicScene(
       y: origin.y + (aim.y - origin.y) * progress,
     };
     const cells: Point[] = [];
-    if (spell === 'rain')
-      for (let i = 0; i < 9; i++)
-        if (c.cells & (1 << i))
-          cells.push(point(c.aimX / U + ((i % 3) - 1) * 16, c.aimY / U + (Math.floor(i / 3) - 1) * 16));
+    if (spell === 'rain') {
+      const wide = c.cells === WIDE_RAIN;
+      const mask = wide ? c.power : c.cells;
+      const radius = wide ? 2 : 1, width = radius * 2 + 1;
+      for (let i = 0; i < width * width; i++)
+        if (mask & (1 << i))
+          cells.push(point(c.aimX / U + ((i % width) - radius) * 16, c.aimY / U + (Math.floor(i / width) - radius) * 16));
+    }
     if (spell === 'wisp' && !actor) continue;
     frames.push({
       hand,
@@ -168,17 +173,23 @@ export function spellBar(send: (spell: Command) => void) {
   const bar = document.createElement('div');
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Spells');
-  bar.style.cssText =
-    'position:fixed;z-index:4;top:8%;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;display:flex;justify-content:center;flex-wrap:wrap';
+  bar.className = 'spell-bar';
   document.body.append(bar);
   let mode = '',
-    armed: Spell | undefined;
+    armed: { spell: Spell } | undefined;
   function choose(spell: Command) {
-    if (spell === 'fire' || spell === 'rain') armed = armed === spell ? undefined : spell;
+    if (spell === 'fire' || spell === 'rain') armed = armed?.spell === spell ? undefined : { spell };
     else {
       armed = undefined;
       send(spell);
     }
+  }
+  function target() {
+    if (!armed) return false;
+    const cmd = armed.spell;
+    armed = undefined;
+    send(cmd);
+    return true;
   }
   const actions: Command[] = ['fire', 'rain', 'wisp', 'cancel'];
   return {
@@ -200,20 +211,19 @@ export function spellBar(send: (spell: Command) => void) {
           mode === 'learn' ? ['learn'] : mode === 'scroll' ? ['wisp', 'cancel'] : mode ? actions : [];
         for (const cmd of commands) {
           const button = document.createElement('button');
-          button.style.cssText =
-            'background:#281c31;color:#ffe9bc;border:2px solid #ad8854;padding:8px 5px;font:bold clamp(10px,1.3vw,14px) monospace;cursor:pointer';
-          button.textContent =
-            cmd === 'learn'
-              ? 'Read primer [Shift+1]'
-              : cmd === 'cancel'
-                ? 'Cancel'
-                : actions.indexOf(cmd) + 1 + ' ' + spells[cmd].name + ' · ' + spells[cmd].cost / 100;
-          button.title =
-            cmd === 'learn'
-              ? 'Learn all three spells'
-              : cmd === 'cancel'
-                ? 'Interrupt charge'
-                : 'Shift+' + (actions.indexOf(cmd) + 1) + ' · ' + spells[cmd].name;
+          const shortcut = document.createElement('span');
+          const key = 'Shift+' + (cmd === 'learn' ? 1 : actions.indexOf(cmd) + 1);
+          const label = cmd === 'learn' ? 'Read primer' : cmd === 'cancel' ? 'Cancel' : spells[cmd].name;
+          shortcut.textContent = key;
+          button.append(label);
+          if (cmd !== 'learn' && cmd !== 'cancel') {
+            const cost = document.createElement('small');
+            cost.textContent = spells[cmd].cost / 100 + ' mana';
+            button.append(cost);
+          }
+          button.append(shortcut);
+          button.setAttribute('aria-keyshortcuts', key);
+          button.title = cmd === 'learn' ? 'Learn all three spells' : cmd === 'cancel' ? 'Interrupt charge' : label;
           button.onclick = () => choose(cmd);
           button.dataset.spell = cmd;
           bar.append(button);
@@ -221,10 +231,9 @@ export function spellBar(send: (spell: Command) => void) {
       }
       if (mode)
         for (const b of bar.querySelectorAll('button')) {
-          const selected = b.dataset.spell === armed;
+          const selected = b.dataset.spell === armed?.spell;
           if (b.getAttribute('aria-pressed') === String(selected)) continue;
           b.setAttribute('aria-pressed', String(selected));
-          b.style.background = selected ? '#734887' : '#281c31';
         }
     },
     key(e: KeyboardEvent) {
@@ -237,12 +246,14 @@ export function spellBar(send: (spell: Command) => void) {
       }
       return true;
     },
-    target() {
-      if (!armed) return false;
-      const cmd = armed;
-      armed = undefined;
-      send(cmd);
-      return true;
+    // The gesture belongs to this particular arming, even if a different
+    // finger changes the spell or reopens the same bar before release.
+    get pendingTarget() {
+      const request = armed;
+      return request && (() => {
+        if (armed === request) target();
+      });
     },
+    target,
   };
 }

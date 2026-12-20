@@ -15,7 +15,7 @@ export function parse(lines) {
   const ticks = [],
     publication = {};
   let tick;
-  for (const { ts, message, level } of lines) {
+  for (const { ts, message, level, function: reducer } of lines) {
     assert(level !== 'Panic', 'host panic');
     if (message.startsWith('profile.begin ')) {
       assert(!tick);
@@ -27,8 +27,9 @@ export function parse(lines) {
     const match = /Timing span "(?:profile|step_world)\.(\w+)": ([\d.]+)(ns|µs|ms|s)$/.exec(message);
     if (match) {
       const [, key, value, unit] = match;
-      const target = ['prepare', 'chunks', 'commit'].includes(key) ? publication : tick;
-      if (target) target[key] = Number(value) * { ns: 1e-6, µs: 0.001, ms: 1, s: 1000 }[unit];
+      if (!tick && reducer && reducer !== 'publish_live_map_with_chunks') continue;
+      const target = tick ?? publication;
+      target[key] = (target[key] ?? 0) + Number(value) * { ns: 1e-6, µs: 0.001, ms: 1, s: 1000 }[unit];
       if (key === 'prepare') publication.start = ts / 1000 - publication.prepare;
       if (key === 'commit') publication.end = ts / 1000;
     }
@@ -40,6 +41,10 @@ export function parse(lines) {
         assert.equal(id, prev.id + 1);
         tick.gap = tick.start - prev.start;
         tick.outside = tick.start - prev.end;
+      }
+      if (Number.isFinite(tick.npc) && Number.isFinite(tick.ambient)) {
+        tick.npcOther = tick.npc - ['encounters', 'respawns', 'economy', 'ambient', 'hazards']
+          .reduce((total, key) => total + (tick[key] ?? 0), 0);
       }
       ticks.push({ ...tick, id, calendar, active, end: ts / 1000 });
       tick = undefined;
@@ -80,7 +85,12 @@ export function summarize(rows, samples) {
     'movement',
     'projectiles',
     'npc',
+    'encounters',
+    'respawns',
     'economy',
+    'ambient',
+    'hazards',
+    'npcOther',
   ]) {
     const a = rows
       .map((r) => r[k])
@@ -160,6 +170,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     'seed',
     active.find((t) => t.seed),
   );
+  // Report spikes even if the host stalls before a complete window.
+  detail('first slow NPC tick', loaded.find((t) => t.npc > 50));
+  detail('max NPC tick', loaded.reduce((max, t) => !max || t.npc > max.npc ? t : max, undefined));
   // Three contiguous 120-tick windows around 18:00. Omit the first 40 ticks
   // after publication from steady-state comparisons.
   const phasesToReport = {

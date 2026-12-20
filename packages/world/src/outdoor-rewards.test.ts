@@ -48,6 +48,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active'){
     rewardJson:JSON.stringify({revision:'test-v1',combatExperience:24,drops:[{itemKind:'stone',minimum:2,maximum:2,chanceBasisPoints:10000}]}),
     respawnAfterTick:0n,respawnDelayTicks:6000n});
   const statistics:Array<{identity:string;kind:string;value:bigint;subject:string}>=[];
+  const xpTracks=new Map<string,string>();
   const xp=new Map<string,bigint>();let locked=false;let recoveryAvailable=true;
   type Npc={id:bigint;kind:string;spaceId:number;health:number;x:number;y:number;moving:boolean;wanderDirection:string;authorityTick:bigint;lastHitCritical:boolean};
   const npcs=new Map<bigint,Npc>();
@@ -75,12 +76,15 @@ function fixture(contentMode:'active'|'missing'|'retired'='active'){
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,outdoorCollisionMap:()=>collision,outdoorRecoveryPosition:()=>recoveryAvailable?{x:0,y:0}:null,
     updateWorldNpc:(_ctx:unknown,npc:Npc)=>npcs.set(npc.id,npc),recordPlayerStatistic:(_ctx:unknown,identity:Identity,kind:string,value:bigint,_tick:bigint,subject:string)=>statistics.push({identity:identity.toHexString(),kind,value,subject}),requireAuthorizedSender:()=>{},
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},contentRegistry:()=>registry,
-    grantSkillExperience:(_ctx:unknown,identity:Identity,_track:string,amount:bigint)=>xp.set(identity.toHexString(),(xp.get(identity.toHexString())??0n)+amount),
+    grantSkillExperience:(_ctx:unknown,identity:Identity,track:string,amount:bigint)=>{
+      xpTracks.set(identity.toHexString(),track);
+      xp.set(identity.toHexString(),(xp.get(identity.toHexString())??0n)+amount);
+    },
     loadPlayerInventory:()=>({containers,builds:{}}),activeItemContainerContent:()=>sim.itemContainerContentResolver(registry),
     writePlayerInventory:(_ctx:unknown,_rows:unknown,_old:unknown,next:typeof containers)=>{containers=next;},
     updateEquippedForIdentity:()=>{},stashOverflow:()=>{throw new Error('unexpected_overflow');},
   });
-  return {ctx,api,statistics,sender,other,encounters,contributions,completions,claims,xp,player,collision,npcs,profiles,
+  return {ctx,api,statistics,sender,other,encounters,contributions,completions,claims,xp,xpTracks,player,collision,npcs,profiles,
     spawn:(id:bigint,health:number)=>{
       const npc:Npc={id,kind:'slime_small_red',spaceId:sim.TOPSIDE_SPACE_ID,health,x:unit*4,y:unit*4,
         moving:false,wanderDirection:'idle',authorityTick:100n,lastHitCritical:false};
@@ -112,6 +116,16 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.statistics).toHaveLength(2);expect(f.claims.id.find(claim.id)!.claimed).toBe(false);
     f.empty();f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});
     expect(f.statistics).toHaveLength(2);
+  });
+  it('credits a spell finisher to Magic without redirecting another contributor’s Combat award',()=>{
+    const f=fixture();
+    f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.sender,500,100n);
+    f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.other,500,101n,'magic');
+    expect(f.xpTracks.get(f.sender.toHexString())).toBe('combat');
+    expect(f.xpTracks.get(f.other.toHexString())).toBe('magic');
+    const paid=new Map(f.xp);
+    f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.other,500,102n,'magic');
+    expect(f.xp).toEqual(paid);
   });
   it('does not award introductory clear credit for another camp or an ineligible contributor',()=>{
     const f=fixture();f.api.persistOutdoorEncounterDamage(f.ctx,'camp',f.sender,1000,100n);expect(f.statistics).toEqual([]);

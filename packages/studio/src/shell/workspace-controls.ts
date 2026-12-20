@@ -1,8 +1,26 @@
 import { ui, uiFixed, type UiElement, type UiIconSource } from '@orchard/ui/studio';
+import type { StudioCanvasToolSurface } from './canvas-tool.js';
 import type { StudioWorkspaceView } from './workspace-layout.js';
+
+/** On phones, keep the filter form and results in one vertical scroll area.
+ * A floating controls drawer can consume the entire results width. */
+export function studioStackOperationControls(surface: StudioCanvasToolSurface): StudioCanvasToolSurface {
+  if (!surface.kit?.controls) return surface;
+  if (surface.kit.workspace && surface.kit.workspace.kind !== 'scroll-area') return surface;
+  const { controls, ...kit } = surface.kit;
+  // Unavailable tools put their explanation in the controls alone.
+  const workspace = kit.workspace ?? ui.scrollArea({ width: 'grow', height: 'grow', padding: 8 }, []);
+  controls.setStyle({ shrink: 0 });
+  workspace.replaceChildren([controls, ...workspace.children]);
+  return { ...surface, kit: { ...kit, workspace } };
+}
 
 /** Discoverable shared controls, kept outside the tool's scrolling drawers. */
 export function studioWorkspaceToolbar(options: {
+  readonly compact?: boolean;
+  readonly operations?: boolean;
+  readonly title?: string;
+  readonly readOnly?: boolean;
   readonly view: StudioWorkspaceView;
   readonly onView: (view: StudioWorkspaceView) => void;
   readonly onCommands: () => void;
@@ -13,25 +31,45 @@ export function studioWorkspaceToolbar(options: {
   readonly onReset: () => void;
   readonly notice?: string | null;
 }): UiElement {
-  const layouts = ui.button({ id: 'studio-workspace-layouts', label: 'Layouts', size: 'sm', onPress: () => menu.open(layouts) });
+  const commands = ui.tooltip('Command palette · Ctrl+K', ui.button({
+    id: 'studio-workspace-commands', label: options.compact ? 'Tools' : 'Commands',
+    tone: 'primary', size: options.compact ? 'md' : 'sm', onPress: options.onCommands,
+  }));
+  // A select reserves 52 logical pixels for its chevron and label margins.
+  // The longest selection, Inspector, needs another 53 pixels at 1×.
+  const viewWidth = 106, layoutWidth = 48, panelGap = 2;
+  const layouts = ui.button({
+    id: 'studio-workspace-layouts', label: options.compact ? 'Layout' : 'Layouts', tone: 'neutral', size: options.compact ? 'md' : 'sm',
+    layout: options.compact ? { width: uiFixed(layoutWidth), shrink: 0 } : undefined, onPress: () => menu.open(layouts),
+  });
   const menu = ui.menu({ id: 'studio-workspace-layout-menu', anchor: layouts, width: uiFixed(200), items: [
     { id: 'split', label: options.splitOpen ? 'Close split workspace' : 'Split workspace', onSelect: options.onSplit },
     { id: 'save', label: 'Save named layout', onSelect: options.onSave },
     { id: 'restore', label: 'Restore named layout', onSelect: options.onRestore },
     { id: 'reset', label: 'Reset workspace layout', onSelect: options.onReset },
   ] });
-  return ui.flex({ id: 'studio-workspace-toolbar', width: 'grow', gap: 4, padding: 4, shrink: 0 }, [
-    ui.flex({ direction: 'row', wrap: true, width: 'grow', gap: 4, shrink: 0 }, [
-    ui.select({ id: 'studio-workspace-view', label: 'Workspace panels', size: 'sm', value: options.view,
-      layout: { width: uiFixed(100), shrink: 0 }, options: [
-        { value: 'both', label: 'Both panels' }, { value: 'controls', label: 'Library' },
-        { value: 'inspector', label: 'Inspector' }, { value: 'none', label: 'Hide panels' },
-      ], onChange: value => options.onView(value as StudioWorkspaceView) }),
-    ui.tooltip('Command palette · Ctrl+K', ui.button({ id: 'studio-workspace-commands', label: 'Commands', size: 'sm', onPress: options.onCommands })),
-    layouts, menu,
-    ]),
-    ...(options.notice ? [ui.text(options.notice, { id: 'studio-map-warning', wrap: true, layout: { width: 'grow' } })] : []),
-  ]);
+  const view = ui.select({ id: 'studio-workspace-view', label: 'Workspace panels', size: 'sm', value: options.view,
+    layout: options.compact ? { width: 'grow', minWidth: uiFixed(viewWidth), height: uiFixed(24) } : { width: uiFixed(108), shrink: 0 },
+    options: [
+      { value: 'both', label: 'Auto' }, { value: 'controls', label: options.operations ? 'Controls' : 'Library' },
+      { value: 'inspector', label: 'Inspector' }, { value: 'none', label: 'Canvas' },
+    ], onChange: value => options.onView(value as StudioWorkspaceView) });
+  const heading = [
+    ...(options.title ? [ui.text(options.title, { id: 'studio-tool-title', role: 'header', overflow: 'ellipsis',
+      layout: { minWidth: uiFixed(80), width: 'grow' } })] : []),
+    ...(options.readOnly ? [ui.text('Read only', { wrap: false })] : []),
+  ];
+  // Wrap the selector and Layout as a pair, keeping room for both on the second row.
+  const controls = options.compact
+    ? [ui.flex({ width: 'grow', minWidth: uiFixed(96), padding: { left: 6 } }, heading), commands,
+      ui.flex({ direction: 'row', width: 'grow', minWidth: uiFixed(viewWidth + panelGap + layoutWidth), gap: panelGap }, [view, layouts])]
+    : [...heading, view, commands, layouts];
+  return ui.frame({ id: 'studio-workspace-toolbar', style: 'parchment', padding: options.compact ? 2 : 8,
+    layout: { width: 'grow', gap: 4, shrink: 0 }, children: [
+      ui.flex({ direction: 'row', wrap: true, align: 'center', width: 'grow', gap: 4, shrink: 0,
+        padding: options.compact ? { top: 4, bottom: 4 } : 0 }, [...controls, menu]),
+      ...(options.notice ? [ui.text(options.notice, { id: 'studio-map-warning', wrap: true, layout: { width: 'grow' } })] : []),
+  ] });
 }
 
 /** Keep the original action and its keyboard semantics while presenting a tool icon. */
@@ -50,9 +88,20 @@ export function studioActionBar(actions: readonly UiElement[]): UiElement {
 
 /** Libraries scroll independently; publication controls stay within reach. */
 export function studioLibraryDrawer(header: readonly UiElement[], library: UiElement, footer: readonly UiElement[]): UiElement {
-  library.setStyle({ width: 'grow', height: 'grow', minHeight: uiFixed(48), shrink: 1 });
-  return ui.flex({ width: 'grow', height: 'grow', gap: 8 }, [
-    ui.flex({ width: 'grow', gap: 4, shrink: 0 }, header), library,
+  // The inner list already reserves the vertical scrollbar. A second
+  // gutter forces the single Name column to scroll sideways on narrow rails.
+  if (library.kind === 'table') library.setStyle({ padding: { bottom: 16 } });
+  library.setStyle({ width: 'grow', height: 'grow', minHeight: uiFixed(library.kind === 'table' ? 68 : 88), shrink: 0 });
+  return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [
+    ui.scrollArea({ width: 'grow', height: 'fit', padding: { right: 4 }, gap: 4, shrink: 1 }, header), library,
     ui.flex({ width: 'grow', gap: 4, shrink: 0 }, footer),
   ]);
+}
+
+/** In landscape the header, list and footer cannot all fit at once.
+ * Keep a usable list and scroll the entire panel from its margins or actions. */
+export function studioDrawerContent(content: UiElement, short: boolean): UiElement {
+  if (!short) return content;
+  content.setStyle({ height: uiFixed(276), shrink: 0 });
+  return ui.scrollArea({ width: 'grow', height: 'grow', padding: { right: 4 } }, [content]);
 }

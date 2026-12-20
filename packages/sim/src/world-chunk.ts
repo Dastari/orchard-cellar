@@ -184,6 +184,7 @@ export interface WorldChunkManifest {
 }
 const MAGIC = new Uint8Array([79, 67, 67, 72, 78, 75, 1, 0]);
 const PREFIX_SIZE = 44;
+const littleEndian = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 const MAX_BYTES = 32 * 1024 * 1024;
 const CELL_COUNT = WORLD_CHUNK_STRIDE ** 2;
 const encoder = new TextEncoder();
@@ -277,6 +278,18 @@ function checkRecords(records: readonly unknown[], cx: number, cy: number): void
 }
 // Scan the channel directly to avoid a callback per cell on every decode.
 function exceedsLimit(array: ChunkArray, limit: number): boolean {
+  // Binary planes only allow the low bit of each byte. The repeated mask
+  // checks all four lanes independently on either endian. Encoders may pass
+  // unaligned views. Check the partial words at both ends byte by byte.
+  if (limit === 1 && array instanceof Uint8Array && array.length >= 4) {
+    const start = (4 - array.byteOffset % 4) % 4;
+    const count = Math.floor((array.length - start) / 4);
+    for (let i = 0; i < start; i++) if (array[i]! > 1) return true;
+    for (let i = start + count * 4; i < array.length; i++) if (array[i]! > 1) return true;
+    const words = new Uint32Array(array.buffer, array.byteOffset + start, count);
+    for (let i = 0; i < words.length; i++) if (words[i]! & 0xfefefefe) return true;
+    return false;
+  }
   for (let i = 0; i < array.length; i++) if (array[i]! > limit) return true;
   return false;
 }
@@ -597,7 +610,43 @@ export function encodeWorldChunk(chunk: Omit<WorldChunk, 'contentHash'>): Uint8A
   bytes.set(sha256(bytes.subarray(40)), 8);
   return bytes;
 }
+export interface ChunkBlobReader {
+  (hash: string): Uint8Array | undefined;
+  readonly decoded?: WeakMap<Uint8Array, WorldChunk>;
+}
+
+/** One synchronous publication over immutable, content-addressed rows. Never
+ * retain the reader across transactions. Larger publications stream the excess. */
+export function publicationBlobReader(read: ChunkBlobReader): ChunkBlobReader {
+  const rows = new Map<string, Uint8Array>();
+  let remaining = 40 * 1024 * 1024;
+  return Object.assign((hash: string) => {
+    const hit = rows.get(hash);
+    if (hit) return hit;
+    const bytes = read(hash);
+    if (bytes && bytes.byteLength <= remaining) {
+      rows.set(hash, bytes);
+      remaining -= bytes.byteLength;
+    }
+    return bytes;
+  }, { decoded: new WeakMap<Uint8Array, WorldChunk>() });
+}
+
+export function decodePublicationChunk(bytes: Uint8Array, hash: string, reader?: ChunkBlobReader, storage: 'owned' | 'borrow' = 'owned'): WorldChunk {
+  // Publication caches outlive the immediate consumer, so always own those arrays.
+  if (storage === 'borrow' && !reader?.decoded) return decodeChannels(bytes, hash, true);
+  const hit = reader?.decoded?.get(bytes);
+  if (hit?.contentHash === hash) return hit;
+  const chunk = decodeWorldChunk(bytes, hash);
+  reader?.decoded?.set(bytes, chunk);
+  return chunk;
+}
+
 export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): WorldChunk {
+  return decodeChannels(bytes, expectedHash, false);
+}
+
+function decodeChannels(bytes: Uint8Array, expectedHash: string | undefined, borrow: boolean): WorldChunk {
   if (bytes.length < PREFIX_SIZE || bytes.length > MAX_BYTES || MAGIC.some((value, index) => bytes[index] !== value)) throw new TypeError('Invalid world chunk envelope');
   // One SHA-256 pass: the header digest and the content address are the same hash.
   const digest = sha256(bytes.subarray(40));
@@ -620,8 +669,20 @@ export function decodeWorldChunk(bytes: Uint8Array, expectedHash?: string): Worl
     const length = entry['length'];
     const size = entry['type'] === 'i16' ? 2 : 1;
     if (offset + length * size > bytes.length) throw new TypeError('Truncated chunk channel');
-    const array = size === 1 ? Uint8Array.from(bytes.subarray(offset, offset + length)) : new Int16Array(length);
-    if (size === 2) for (let index = 0; index < length; index++) array[index] = view.getInt16(offset + index * 2, true);
+    // The wire representation is little-endian. Odd signed channels need a
+    // copy even for synchronous consumers because Int16Array requires alignment.
+    let array: ChunkArray;
+    const start = bytes.byteOffset + offset;
+    if (borrow && size === 1) array = new Uint8Array(bytes.buffer, start, length);
+    else if (borrow && littleEndian && start % 2 === 0) array = new Int16Array(bytes.buffer, start, length);
+    else if (size === 1 || littleEndian) {
+      const source = new Uint8Array(bytes.buffer, bytes.byteOffset + offset, length * size);
+      const owned = new Uint8Array(source);
+      array = size === 1 ? owned : new Int16Array(owned.buffer);
+    } else {
+      array = new Int16Array(length);
+      for (let index = 0; index < length; index++) array[index] = view.getInt16(offset + index * 2, true);
+    }
     arrays[entry['name']] = array;
     offset += length * size;
   }

@@ -230,3 +230,16 @@ describe('#270 review', () => {
     root.dispose();
   });
 });
+
+it('returns to the first matching row when searching deep in a pack', () => {
+  const f = mount(1000);
+  f.scroll(330);
+  const input = f.root.entries().find(entry => entry.element.id === 'bag.filter')!.element;
+  f.root.focus.set(input, 'keyboard');
+  f.root.text('apple');
+  f.root.arrange();
+  expect(f.area.scroll.y).toBe(0);
+  expect(bindingOf(f.shown()[0]!)).toBe(0);
+  expect(f.root.focus.current).toBe(input);
+  f.root.dispose();
+});

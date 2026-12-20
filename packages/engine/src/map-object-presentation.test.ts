@@ -65,7 +65,7 @@ vi.mock('@orchard/ui', async (original) => {
       metadata: {
         variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:{},
         image: `${name}.png`,
-        animations: { burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
+        animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
         animationMeta: { sway: { fps: 5 } },
         states: { base: frame(64, name === 'tile_native_ground_fixture' ? 16 : 32), on: frame(80, 40) },
       },
@@ -305,6 +305,19 @@ function goldenJson(value: unknown): string {
 }
 
 describe('map object presentation', () => {
+  it('retains colour-only shadows but invalidates a changed mask with the same dimensions', async () => {
+    const base = fixtureDocument();
+    const tree = prefab('tree', { placements: [
+      placement('canopy', 'tree_canopy_fixture', { kind: 'animation', name: 'shimmer' }),
+    ] });
+    const records = { ...base, prefabs: [tree], objects: [base.objects[0]!] };
+    await preloadMapObjectAssets(records);
+    // The fixture's binary mask repeats every three atlas columns.
+    const key = (timeMs: number) => mapObjectLightFrameKey(records, registry, timeMs);
+    expect(key(200)).toEqual(key(0));
+    expect(key(400)).not.toEqual(key(0));
+  });
+
   it('matches the golden recorded from the pre-split live-map-runtime (c2e85788)', async () => {
     const output = await fullOutput(fixtureDocument(), adapterApi);
     expect(output.ready).toBe(true);
@@ -452,8 +465,52 @@ it('aligns native ground tiles and their emissive source to the logical cell wit
   expect(item.spec.footY).toBe(176);
   expect(item.calls.find(c=>Array.isArray(c)&&c[0]==='ground-source')).toEqual(['ground-source',160,160,{a:1,b:0,c:0,d:1}]);
   expect((item.calls.find(c=>Array.isArray(c)&&c[0]==='drawImage') as unknown[])[7]).toBe(-16);
+
+  // The gameplay painter uses an upright receiver. With no flat callback,
+  // the same native tile needs only one draw at its zoomed screen position.
+  const context = recordingContext();
+  enqueueMapObjects(map, {
+    context, cameraX: 3.25, cameraY: -2.25, scale: 2, timeMs: 0,
+    visible: () => true, enqueue: (_x, _y, queued) => queued.draw(),
+  });
+  expect(context.log).toEqual([
+    ['drawImage', expect.anything(), 64, 0, 16, 16, 314, 325, 32, 32],
+  ]);
 });
 
+
+it('clips the projected destination, retaining single-pixel overlaps and transformed artwork', async () => {
+  const tile = prefab('ground-clip', { placements: [
+    placement('tile', 'tile_native_ground_fixture', { kind: 'state', name: 'base' }, { layer: 'ground' }),
+  ] });
+  const map: MapObjectRecords = { id: 'clip', layers: [{ id: 'ground', order: 0 }], prefabs: [tile], objects: [
+    { id: 'tile', prefabId: tile.id, prefabRevision: tile.revision, tileX: 10, tileY: 10,
+      elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true },
+  ] };
+  await preloadMapObjectAssets(map);
+  const queue = (cameraX: number, cameraY: number, records = map) => {
+    const items: WorldDepthItem[] = [];
+    enqueueMapObjects(records, {
+      context: recordingContext(), cameraX, cameraY, scale: 2, timeMs: 0, viewport: { width: 64, height: 64 },
+      visible: () => true, enqueue: (_x, _y, item) => items.push(item),
+    });
+    expect(items).toHaveLength(1);
+    return items[0]!.visibleAtProjection;
+  };
+  // The logical cell spans [160,176). Camera coordinates are rounded at 2x.
+  expect(queue(128, 160)!(0)).toBe(false);
+  expect(queue(128.5, 160)!(0)).toBe(true);
+  expect(queue(175.5, 160)!(0)).toBe(true);
+  expect(queue(176, 160)!(0)).toBe(false);
+  const raised = queue(160, 112)!;
+  expect(raised(16)).toBe(false);
+  expect(raised(16.5)).toBe(true);
+  expect(raised(63.5)).toBe(true);
+  expect(raised(64)).toBe(false);
+  expect(queue(160, 192)!(-16)).toBe(false);
+  expect(queue(160, 192)!(-16.5)).toBe(true);
+  expect(queue(0, 0, { ...map, objects: [{ ...map.objects[0]!, quarterTurns: 1 }] })).toBeUndefined();
+});
 
 it('emits bounded native lava lights from the selected mask and keeps a fall from blocking its own seed',async()=>{
  const lava=prefab('lava',{placements:[placement('lava','tile_cf_volcano_design_sheet',{kind:'state',name:'base'},{visual:{kind:'variant',name:'base',frameIndex:1},layer:'ground'})]});
@@ -467,4 +524,117 @@ it('emits bounded native lava lights from the selected mask and keeps a fall fro
  expect(lights[0]).toMatchObject({worldX:136,worldY:136,receiverDirectionWorldY:144,terrainContactX:136,color:{r:251,g:107,b:29},radiusTiles:5,intensityPerMille:450});
  expect(lights[1]).toMatchObject({terrainContactX:264,radiusTiles:4,intensityPerMille:700});
  expect(mapObjectLightOccluders(records,{version:1} as TerrainArray,directSampler,registry,0)).toEqual([]);
+});
+
+// Optional CPU benchmark. Keep the archived placement density and prefab ordering,
+// but use one fixture sprite so the draw list does not depend on an installed atlas.
+it.skipIf(!process.env.ORCHARD_RESIDENT_MAP)('profiles archived object submission through moving and stationary views', async () => {
+  const map: MapObjectRecords = JSON.parse(readFileSync(process.env.ORCHARD_RESIDENT_MAP!, 'utf8'));
+  const prefabs = map.prefabs.map(p => ({ ...p, placements: p.placements.map(part => ({
+    ...part, assetName: 'bench_tree', visual: { kind: 'state' as const, name: 'base', frameIndex: 0 },
+  })) }));
+  for (const [x, y] of [[710, 120], [153, 409]] as const) {
+    const records = { ...map, prefabs, objects: map.objects.filter(o => Math.abs(o.tileX - x) < 64 && Math.abs(o.tileY - y) < 64) };
+    await preloadMapObjectAssets(records);
+    const context = recordingContext();
+    for (const moving of [false, true]) {
+      const durations = [];
+      let submitted = 0;
+      for (let i = 0; i < 110; i++) {
+        const cameraX = x * 16 + (moving ? i * 2 : 0);
+        const cameraY = y * 16;
+        const start = performance.now();
+        submitted += enqueueMapObjects(records, {
+          context, cameraX, cameraY, scale: 1, timeMs: i * 16,
+          visible: (px, py) => Math.abs(px - cameraX) < 480 && Math.abs(py - cameraY) < 270,
+          enqueue: () => {},
+        });
+        if (i >= 10) durations.push(performance.now() - start);
+      }
+      expect(submitted).toBeGreaterThan(0);
+      durations.sort((a,b) => a-b);
+      console.log({x, moving, objects: records.objects.length, submitted, p50: durations[49], p95: durations[94]});
+    }
+  }
+}, 120000);
+
+it('resolves receiver flags independently for each registry drawing the same map stamps', async () => {
+  const records = plainRecords(fixtureDocument());
+  const map = { ...records, objects: records.objects.filter(object => object.id === 'lamp-home') };
+  await preloadMapObjectAssets(map);
+  const lamp = registry.objects.get('object:furniture_rustic_standing_lamp')!;
+  const objects = new Map(registry.objects);
+  objects.set(lamp.id, {
+    ...lamp,
+    components: { ...lamp.components, lighting: { receivesGlobal: false, castsShadow: 'none' } },
+  });
+  const unlit = { ...registry, objects };
+  for (const contentRegistry of [unlit, registry, undefined, unlit]) {
+    const context = recordingContext();
+    enqueueMapObjects(map, {
+      context, contentRegistry, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0,
+      visible: () => true, enqueue: (_x, _y, item) => item.draw(),
+    });
+    expect(context.log).toContainEqual([
+      'drawImage', expect.objectContaining({ receivesGlobal: contentRegistry !== unlit }),
+      64, 0, 16, 32, expect.any(Number), expect.any(Number), 16, 32,
+    ]);
+  }
+});
+
+it('matches fresh draw commands after panning and advancing the animation and lamp clocks', async () => {
+  const records = plainRecords(fixtureDocument());
+  await preloadMapObjectAssets(records);
+  function render(map: MapObjectRecords, cameraX: number, timeMs: number, hour: number) {
+    const context = recordingContext();
+    const items: WorldDepthItem[] = [];
+    enqueueMapObjects(map, {
+      context, cameraX, cameraY: 135.25, scale: 2, timeMs, calendarTick: tick(hour),
+      viewport: { width: 320, height: 768 }, visible: () => true,
+      enqueue: (_x, _y, item) => items.push(item),
+    });
+    for (const item of items) if (item.visibleAtProjection?.(8) !== false) item.draw();
+    return context.log;
+  }
+  const first = render(records, 150, 0, 12);
+  const second = render(records, 161.25, 200, 22);
+  expect(second).not.toEqual(first);
+  expect(second).toEqual(render({ ...records }, 161.25, 200, 22));
+  expect(render(records, 150, 0, 12)).toEqual(first);
+});
+
+// Isolate submission and projected culling from canvas and GPU timings.
+it.skipIf(!process.env.ORCHARD_MAP_QUEUE_PROFILE)('profiles dense native tile queues during camera motion', async () => {
+  const tile = prefab('dense', { placements: [
+    placement('ash', 'tile_cf_volcano_design_sheet', { kind: 'state', name: 'base' },
+      { visual: { kind: 'variant', name: 'base', frameIndex: 0 }, layer: 'ground' }),
+  ] });
+  const map: MapObjectRecords = {
+    id: 'dense', layers: [{ id: 'ground', order: 0 }], prefabs: [tile],
+    objects: Array.from({ length: 80 * 48 }, (_, i): MapObjectInstance => ({
+      id: 'summit-' + i, prefabId: tile.id, prefabRevision: tile.revision, tileX: i % 80, tileY: Math.floor(i / 80),
+      elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true,
+    })),
+  };
+  await preloadMapObjectAssets(map);
+  const context = recordingContext();
+  const items: WorldDepthItem[] = [];
+  const times: number[] = [];
+  let count = 0;
+  for (let i = 0; i < 550; i++) {
+    const cameraX = 80 + (i % 300) / 2;
+    const cameraY = 80 + (i % 120) / 2;
+    items.length = 0;
+    const start = performance.now();
+    enqueueMapObjects(map, {
+      context, cameraX, cameraY, scale: 1, timeMs: i * 16, viewport: { width: 960, height: 540 },
+      visible: (x, y) => Math.abs(x - cameraX - 480) < 560 && Math.abs(y - cameraY - 270) < 350,
+      enqueue: (_x, _y, item) => items.push(item),
+    });
+    for (const item of items) if (item.visibleAtProjection!(16)) count++;
+    if (i >= 50) times.push(performance.now() - start);
+  }
+  times.sort((a, b) => a - b);
+  process.stdout.write(JSON.stringify({ count, p50: times[249], p95: times[474] }) + '\n');
+  expect(count).toBe(1_161_668);
 });

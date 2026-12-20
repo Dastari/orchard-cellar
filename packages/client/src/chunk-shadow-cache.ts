@@ -17,7 +17,7 @@ const LEGACY_CHUNK_CACHE_DATABASE = 'orchard-world-chunks-v1';
 export const CHUNK_CACHE_MAX_BYTES = 64 * 1024 * 1024;
 export const CHUNK_CACHE_MAX_ENTRIES = 256;
 
-/** Small metadata row: eviction and pruning walk these with cursors and never load blobs. */
+/** Small metadata row: eviction and pruning inspect these without loading blobs. */
 interface ChunkBlobMeta { hash: string; spaceId: number; byteLength: number; touched: number }
 interface ChunkBlobRow { hash: string; bytes: ArrayBuffer }
 
@@ -110,28 +110,41 @@ export class IndexedDbChunkCache implements ChunkBlobCache {
     try {
       const transaction = database.transaction(['blobs', 'meta'], 'readwrite');
       const blobs = transaction.objectStore('blobs'), meta = transaction.objectStore('meta');
-      // Oldest first; only metadata rows are visited.
-      const older: ChunkBlobMeta[] = [];
-      let count = 1, size = owned.byteLength;
+      const write = (older: ChunkBlobMeta[]) => {
+        let count = 1, size = owned.byteLength;
+        for (const row of older) {
+          if (row.hash !== hash) { count++; size += row.byteLength; }
+        }
+        for (const row of older) {
+          if (size <= this.maxBytes && count <= this.maxEntries) break;
+          if (row.hash === hash) continue;
+          blobs.delete(row.hash); meta.delete(row.hash); size -= row.byteLength; count--;
+        }
+        blobs.put({ hash, bytes: owned } satisfies ChunkBlobRow);
+        meta.put({ hash, spaceId, byteLength: owned.byteLength, touched: this.#touch() } satisfies ChunkBlobMeta);
+      };
       const evict = () => {
-        const cursorRequest = meta.index('touched').openCursor();
-        cursorRequest.onsuccess = () => {
-          const cursor = cursorRequest.result;
-          if (cursor) {
-            const row = cursor.value as ChunkBlobMeta;
-            if (row.hash !== hash) { older.push(row); count++; size += row.byteLength; }
-            cursor.continue();
+        // One event instead of one per resident chunk. Read only the small metadata
+        // index in LRU order, with one extra row to detect a larger writer's budget.
+        const index = meta.index('touched');
+        const request = index.getAll(undefined, CHUNK_CACHE_MAX_ENTRIES + 1);
+        request.onsuccess = () => {
+          if (request.result.length <= CHUNK_CACHE_MAX_ENTRIES) {
+            write(request.result);
             return;
           }
-          for (const row of older) {
-            if (size <= this.maxBytes && count <= this.maxEntries) break;
-            blobs.delete(row.hash); meta.delete(row.hash); size -= row.byteLength; count--;
-          }
-          blobs.put({ hash, bytes: owned } satisfies ChunkBlobRow);
-          meta.put({ hash, spaceId, byteLength: owned.byteLength, touched: this.#touch() } satisfies ChunkBlobMeta);
+          // Never compute eviction from a truncated list.
+          const older: ChunkBlobMeta[] = [];
+          const scan = index.openCursor();
+          scan.onsuccess = () => {
+            const cursor = scan.result;
+            if (!cursor) { write(older); return; }
+            older.push(cursor.value);
+            cursor.continue();
+          };
         };
       };
-      // Apply batched read touches first; the cursor opens after their writes, so it sees them.
+      // Apply batched read touches first; the index read runs after their writes, so it sees them.
       const touches = [...this.#touches]; this.#touches.clear();
       if (touches.length === 0) evict();
       touches.forEach(([touchedHash, touched], index) => {
@@ -161,23 +174,45 @@ export class IndexedDbChunkCache implements ChunkBlobCache {
       const transaction = database.transaction(['blobs', 'meta'], 'readwrite');
       const blobs = transaction.objectStore('blobs'), meta = transaction.objectStore('meta');
       const indexed = new Set<string>();
-      const metaCursor = meta.openCursor();
-      metaCursor.onsuccess = () => {
-        const cursor = metaCursor.result;
-        if (cursor) {
-          const row = cursor.value as ChunkBlobMeta;
-          if (row.spaceId === spaceId && !keep.has(row.hash)) { cursor.delete(); blobs.delete(row.hash); }
-          else indexed.add(row.hash);
-          cursor.continue();
+      const visit = (row: ChunkBlobMeta) => {
+        if (row.spaceId === spaceId && !keep.has(row.hash)) {
+          meta.delete(row.hash);
+          blobs.delete(row.hash);
+        } else indexed.add(row.hash);
+      };
+      // A swap starts this transaction immediately before further pinned reads.
+      // Batch metadata and keys only. An older or larger cache can exceed the
+      // usual cap, so never sweep against a truncated metadata set.
+      const limit = CHUNK_CACHE_MAX_ENTRIES + 1;
+      const sweep = () => {
+        const keys = blobs.getAllKeys(undefined, limit);
+        keys.onsuccess = () => {
+          if (keys.result.length < limit) {
+            for (const key of keys.result) if (!indexed.has(String(key))) blobs.delete(key);
+            return;
+          }
+          const scan = blobs.openKeyCursor();
+          scan.onsuccess = () => {
+            const cursor = scan.result;
+            if (!cursor) return;
+            if (!indexed.has(String(cursor.primaryKey))) blobs.delete(cursor.primaryKey);
+            cursor.continue();
+          };
+        };
+      };
+      const rows = meta.getAll(undefined, limit);
+      rows.onsuccess = () => {
+        if (rows.result.length < limit) {
+          rows.result.forEach(visit);
+          sweep();
           return;
         }
-        // Keys only: sweep any blob that lost its metadata row.
-        const blobKeys = blobs.openKeyCursor();
-        blobKeys.onsuccess = () => {
-          const keyCursor = blobKeys.result;
-          if (!keyCursor) return;
-          if (!indexed.has(String(keyCursor.primaryKey))) blobs.delete(keyCursor.primaryKey);
-          keyCursor.continue();
+        const scan = meta.openCursor();
+        scan.onsuccess = () => {
+          const cursor = scan.result;
+          if (!cursor) { sweep(); return; }
+          visit(cursor.value);
+          cursor.continue();
         };
       };
       await completion(transaction);

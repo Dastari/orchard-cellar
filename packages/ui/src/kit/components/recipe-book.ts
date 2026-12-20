@@ -7,7 +7,7 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import { paintUiSkin, uiSkinFrame, uiElementUpperCase } from './art.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { uiFrame } from './frame.js';
-import { uiFlex } from './layout.js';
+import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
 import { uiInput } from './input.js';
@@ -28,6 +28,7 @@ export interface UiRecipeBookOptions {
   readonly artwork?: UiSlotOptions['artwork']; readonly query?: string;
   readonly onSelect: (id: string) => void; readonly onPlace: (id: string) => void;
   readonly onQuery?: (query: string) => void; readonly onClose?: () => void;
+  readonly compactHeight?: number;
   readonly layout?: UiStyle;
 }
 const INK = '#3f2832', MUTED = '#9e5f45', GOOD = '#265c42', BAD = '#9e2835';
@@ -74,41 +75,59 @@ export interface UiRecipeBookElement extends UiElement {
   updateRecipeBook(recipes: readonly UiRecipeBookEntry[]): void;
 }
 export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement {
-  let page = 0, query = options.query ?? '', recipes = options.recipes, selected = options.selected ?? options.recipes[0]?.id ?? null;
+  let query = options.query ?? '', recipes = options.recipes, selected = options.selected ?? options.recipes[0]?.id ?? null;
   const selectedId = () => selected;
   const visible = () => recipes.filter(entry => entry.name.toLowerCase().includes(query.trim().toLowerCase()));
+  let page = Math.max(0, Math.floor(visible().findIndex(entry => entry.id === selected) / ROWS_PER_PAGE));
   // Selection is the book's own state; choosing a line only turns the right-hand page.
-  const choose = (id: string) => { selected = id; refresh(); options.onSelect(id); };
+  const choose = (id: string) => {
+    selected = id;
+    list.invalidateRoot?.(false);
+    refreshDetail(recipes.find(entry => entry.id === id) ?? null);
+    options.onSelect(id);
+  };
   const rowOptions = { ...options, onSelect: choose };
   const list = uiFlex({ direction: 'column', gap: 0, height: uiFixed(ROWS_PER_PAGE * 16), shrink: 0 }, []);
   const pager = uiText('', { align: 'center', layout: { width: 'grow' } });
-  const right = uiFlex({ direction: 'column', gap: 4, width: uiFixed(128), shrink: 0 }, []);
+  const right = uiScrollArea({ label: 'Recipe details', gap: 4, width: uiFixed(128), height: uiFixed(164), padding: { right: 12 }, shrink: 0 });
   const detail = (entry: UiRecipeBookEntry | null): UiElement[] => entry ? [
-    uiFlex({ direction: 'row', gap: 6, align: 'center' }, [
+    uiFlex({ direction: 'row', gap: 6, align: 'center', shrink: 0 }, [
       uiSlot({ label: entry.name, stack: entry.output, artwork: options.artwork }),
-      uiFlex({ direction: 'column', gap: 2, width: uiFixed(94) }, [
+      uiFlex({ direction: 'column', gap: 2, width: uiFixed(82) }, [
         // The recipe's name is a heading (approved in caps), though it wraps.
         uiText(entry.name, { wrap: true, maxLines: 2, textCase: 'upper' }),
         uiText(entry.output.quantity > 1 ? `Makes ${entry.output.quantity}` : 'Makes 1', { role: 'caption' }),
       ]),
     ]),
-    uiText('NEEDS', { role: 'label' }),
+    uiText('NEEDS', { role: 'label', layout: { shrink: 0 } }),
     ...entry.ingredients.map(ingredient => ingredientRow(ingredient, options)),
-    ...((entry.status === 'locked' || entry.status === 'station') ? [uiText(entry.reason ?? (entry.station ? `Use a ${entry.station}` : 'Not available yet'), { wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink: '#9e2835' })]
+    ...((entry.status === 'locked' || entry.status === 'station') ? [uiText(entry.reason ?? (entry.station ? `Use a ${entry.station}` : 'Not available yet'), { wrap: true, layout: { alignSelf: 'stretch', shrink: 0 } }).setProps({ ink: '#9e2835' })]
       : entry.station ? [uiText(`Use a ${entry.station}`, { wrap: true })] : []),
-    uiFlex({ direction: 'row', justify: 'end', alignSelf: 'stretch' }, [
+    uiFlex({ direction: 'row', shrink: 0, justify: 'end', alignSelf: 'stretch' }, [
       uiButton({ id: options.id ? `${options.id}.place` : undefined, label: 'Place in grid', tone: 'primary', size: 'md', disabled: entry.status === 'locked' || entry.status === 'station', onPress: () => options.onPlace(entry.id) }),
     ]),
   ] : [uiText('Choose a recipe to see what it needs.', { wrap: true, textCase: 'as-authored' })];
-  let shown = '';
+  // Retain the placement button across identical snapshots and the focused row across selections.
+  let shown = '', detailId: string | undefined;
+  const refreshDetail = (entry: UiRecipeBookEntry | null) => {
+    const key = JSON.stringify(entry);
+    if (key === shown) return;
+    if (entry?.id !== detailId) right.scroll.y = 0;
+    detailId = entry?.id;
+    shown = key;
+    const previous = [...right.children];
+    right.replaceChildren(detail(entry));
+    for (const child of previous) child.dispose();
+  };
   const refresh = () => {
     const rows = visible(), pages = Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE)); page = Math.min(page, pages - 1);
     for (const child of [...list.children]) child.dispose();
-    list.replaceChildren(rows.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE).map(entry => recipeRow(entry, () => entry.id === selectedId(), rowOptions)));
+    const current = rows.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
+    if (!current.some(entry => entry.id === selected)) selected = current[0]?.id ?? null;
+    list.replaceChildren(current.length ? current.map(entry => recipeRow(entry, () => entry.id === selectedId(), rowOptions))
+      : [uiText(query.trim() ? 'No matches' : 'No recipes', { align: 'center' })]);
     pager.setProps({ text: `${page + 1} / ${pages}` });
-    // The detail page only rebuilds when its recipe or that recipe's needs change, keeping button presses alive.
-    const entry = recipes.find(recipe => recipe.id === selectedId()) ?? null, key = JSON.stringify(entry);
-    if (key !== shown) { shown = key; const previous = [...right.children]; right.replaceChildren(detail(entry)); for (const child of previous) child.dispose(); }
+    refreshDetail(current.find(recipe => recipe.id === selected) ?? null);
   };
   const search = uiInput({ id: options.id ? `${options.id}.search` : undefined, label: 'Search recipes', placeholder: 'Search', value: query, maxLength: 24, clearable: true, leading: uiGlyph('glyph.search'),
     onChange(value) { query = value; page = 0; refresh(); options.onQuery?.(value); } });
@@ -125,7 +144,12 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
   const close = options.onClose ? uiBookTabClose({ label: 'Close recipe book', onPress: options.onClose }) : null;
   close?.setStyle({ position: 'absolute', inset: { right: 24, top: 0 } });
   // Two 128px leaves either side of a 24px spine, inside the book's 16px margins.
-  const book = uiFrame({ id: options.id, style: 'book', padding: 16, layout: { direction: 'row', gap: 24, width: uiFixed(312), height: uiFixed(196), ...options.layout }, children: [left, right] });
+  // On narrow phones use one scrolling parchment so neither page hangs off the right edge.
+  const book = options.compactHeight !== undefined
+    ? uiFrame({ id: options.id, style: 'parchment', padding: 16,
+      layout: { direction: 'column', overflow: 'scroll-y', gap: 8, width: uiFixed(180), height: uiFixed(options.compactHeight) },
+      children: [left, right] })
+    : uiFrame({ id: options.id, style: 'book', padding: 16, layout: { direction: 'row', gap: 24, width: uiFixed(312), height: uiFixed(196), ...options.layout }, children: [left, right] });
   book.setProps({ label: 'Recipe book' });
   // The tab rises 16px above the cover; its foot tucks behind the book's top edge.
   // Chrome offsets resolve against the content box, so the cover sits in a padded column and the tab stays unclipped.
@@ -160,8 +184,9 @@ export function uiBookTabClose(options: { readonly label: string; readonly onPre
       if (!art) return;
       // The foot tucks 4px behind the cover; hovering or focusing lifts the tab three pixels.
       const r = element.rect, raised = (hovered || focused) && !pressed, height = raised ? r.height : r.height - 3;
-      paintUiBookTab(context, art.skin.book, raised ? 'tab.cream_raised' : 'tab.cream', r.x, r.y + r.height, height);
-      paintUiSkin(context, art.skin.icon, 'glyph.cross.red', { x: r.x + 2, y: r.y + r.height - height + 3, width: 16, height: 16 });
+      const x = r.x + Math.floor((r.width - 20) / 2);
+      paintUiBookTab(context, art.skin.book, raised ? 'tab.cream_raised' : 'tab.cream', x, r.y + r.height, height);
+      paintUiSkin(context, art.skin.icon, 'glyph.cross.red', { x: x + 2, y: r.y + r.height - height + 3, width: 16, height: 16 });
     },
   });
 }

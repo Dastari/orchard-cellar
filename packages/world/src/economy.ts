@@ -1,3 +1,4 @@
+import type { Provisions } from './resident-provisions.js';
 import type { HarvestTimes } from './village-inputs.js';
 import { AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
 import { applyDelivery, createDeliveryLedger, type DeliveryLedger } from '@orchard/sim/living/ledger';
@@ -13,6 +14,7 @@ import type { InnState } from './inn-orders.js';
 import type { ResidentPayroll, ShiftSample } from './resident-payroll.js';
 
 export interface Economy {
+  provisions?: Provisions;
   harvest?: HarvestTimes;
   payroll?: ResidentPayroll;
   merchant: DeliveryLedger;
@@ -26,6 +28,7 @@ export interface Economy {
     spent: number;
     meals: number;
     drinks?: number;
+    sponsored?: number;
     lastConsumption?: number;
   }[];
 }

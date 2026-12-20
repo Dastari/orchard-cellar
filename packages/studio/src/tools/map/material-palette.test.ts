@@ -21,6 +21,6 @@ describe('semantic material palette',()=>{
   for(const n of [1,2,3,4])expect(choices.find(c=>c.id===`stone_${n}`)?.patch.surfaceFamily).toBe(`grass_${n}`);
  });
  it('keeps medium icons fixed while growing column count',()=>{
-  expect(mapPaletteColumns(95)).toBe(3);expect(mapPaletteColumns(180)).toBe(3);expect(mapPaletteColumns(290)).toBe(6);
+  expect(mapPaletteColumns(72)).toBe(1);expect(mapPaletteColumns(95)).toBe(2);expect(mapPaletteColumns(180)).toBe(3);expect(mapPaletteColumns(290)).toBe(6);
  });
 });

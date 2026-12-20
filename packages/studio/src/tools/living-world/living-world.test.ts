@@ -1,5 +1,5 @@
 import { readTownRevision, reviewTown, verifyTownPackage, type TownPackage } from './publication.js';
-import { studioToolIcon } from '@orchard/ui/studio';
+import { UiRoot, studioToolIcon } from '@orchard/ui/studio';
 import { registerBuiltinStudioCanvasTools } from '../../shell/builtin-canvas-tools.js';
 import { StudioCanvasToolRegistry } from '../../shell/canvas-tool-registry.js';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -107,7 +107,9 @@ it('changes home, station, worker and destination using town-local selectors', (
   app.press('production');
   choose('station', 'store');
   app.press('shifts');
-  choose('resident', example(registry).towns[0]!.residents[1]!.runtimeId);
+  const worker = example(registry).towns[0]!.residents[1]!.runtimeId;
+  const name = [...registry.npcs.values()].find(npc => npc.runtimeId === worker)!.displayName;
+  choose('resident', name);
   app.press('freight');
   choose('destination', 'store');
   app.press('export');
@@ -336,4 +338,38 @@ it('verifies the exact shared revision without accepting another editor’s save
   );
   saved.towns[0]!.shifts[0]!.payBronze++;
   expect(() => readTownRevision(target, JSON.stringify(saved), raw)).toThrow(/changed/);
+});
+
+it('duplicates a shift as an independent editable record and can undo the copy', () => {
+  const app = mount();
+  app.press('shifts');
+  app.press('copy');
+  app.set('field-payBronze', '77');
+  app.press('export');
+  const [first, copy] = decode(app.read('json')).towns[0]!.shifts;
+  expect(copy!.id).not.toBe(first!.id);
+  expect(copy!.service).toBe(first!.service);
+  expect(copy!.payBronze).toBe(77);
+  expect(first!.payBronze).not.toBe(77);
+  app.press('undo');
+  app.press('export');
+  expect(decode(app.read('json')).towns[0]!.shifts).toEqual([first]);
+  const locked = mount(true);
+  locked.press('shifts');
+  expect(locked.control('copy').disabled).toBe(true);
+});
+
+it.each([224, 278, 720])('keeps town and record action captions readable in a %ipx workspace', width => {
+  const workspace = mount().render().kit!.workspace!;
+  const root = new UiRoot({ scale: 2 });
+  root.resize(width, 420);
+  root.mount(workspace);
+  try {
+    root.arrange();
+    for (const id of ['preview', 'run', 'undo', 'skip-25', 'skip-50', 'skip-75', 'add', 'remove']) {
+      const action = root.entries().find(entry => entry.element.id === 'lw-' + id)!.element;
+      expect(action.rect.width, id).toBeGreaterThanOrEqual(action.label.length * 6 + 12);
+      expect(action.rect.x + action.rect.width, id).toBeLessThanOrEqual(width / 2);
+    }
+  } finally { root.dispose(); }
 });

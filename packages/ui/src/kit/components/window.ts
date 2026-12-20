@@ -154,7 +154,10 @@ export function uiGlyphButton(options: { readonly glyph: string; readonly label:
     paint(element, { context, art, hovered, focused }) {
       if (!art || art.missingArt || (element.disabled && options.hideWhenDisabled)) return;
       const r = element.rect, state = element.disabled ? 'disabled' : pressed ? 'pressed' : 'idle';
-      const face = chrome === 'none' ? r : { x: r.x + 4, y: r.y + 4, width: 16, height: 16 };
+      const face = chrome === 'none' ? r : {
+        x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2),
+        width: 16, height: 16,
+      };
       context.save(); if (element.disabled) context.globalAlpha *= .5;
       if (chrome !== 'none') paintUiSkin(context, art.skin.button, `primary.sm.square.${state}`, face);
       paintUiSkin(context, art.skin.icon, options.glyph, { ...face, y: face.y + (pressed ? 1 : 0) });

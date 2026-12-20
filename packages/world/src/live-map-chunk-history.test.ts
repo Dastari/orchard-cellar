@@ -3,10 +3,42 @@ import { describe, expect, it, vi } from 'vitest';
 import { canonicalChunkJson } from '@orchard/sim/world-chunk';
 import { createLiveIslandMapDocument, liveMapHeadSource, parseMapDocumentV3, serializeMapDocumentV3 } from '@orchard/sim';
 import { chunkHistoryFixture } from './live-map-chunk-history.fixture.js';
-import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
+import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
 import { planChunkStage, CHUNK_STAGE_TTL_MICROS } from './content/chunk-shadow-runtime.js';
 
 describe('S7c chunk manifest history', () => {
+  it('accepts a new archive only for the exact head written by this publication', () => {
+    const { head, manifestJson, readBlob, document } = chunkHistoryFixture();
+    const { verifyArchive } = publicationMapHead(document, head.revision);
+    verifyArchive(head, manifestJson, readBlob, head);
+    expect(() => verifyArchive(head, manifestJson, readBlob, null)).toThrow('head_mismatch');
+    for (const change of [{ mapId: 'other' }, { revision: 8 }, { contentHash: 'stale' }]) {
+      const other = { ...head, ...change };
+      expect(() => verifyArchive(other, manifestJson, readBlob, head)).toThrow('head_mismatch');
+      expect(() => verifyArchive(head, manifestJson, readBlob, other)).toThrow('head_mismatch');
+    }
+    expect(() => verifyArchive(head, manifestJson, readBlob, { ...head, documentJson: '{}' })).toThrow('legacy_document_mismatch');
+    expect(() => verifyArchive(head, manifestJson, () => undefined, head)).toThrow();
+  });
+
+  it('rejects an internally valid second island even if its manifest claims the new publication pin', () => {
+    const { head, document } = chunkHistoryFixture();
+    const other = chunkHistoryFixture(head.revision, { ...document, cells: { '1,2': { elevation: 2 } } });
+    const { verifyArchive } = publicationMapHead(document, head.revision);
+    const forged = canonicalChunkJson({ ...other.manifest, sourceHash: head.contentHash });
+    expect(() => verifyArchive(head, forged, other.readBlob, head)).toThrow('legacy_document_mismatch');
+  });
+
+  it('avoids reparsing an exact transport copy and still rejects damaged legacy JSON', () => {
+    const { head, manifestJson, readBlob, document } = chunkHistoryFixture();
+    const parse = vi.spyOn(JSON, 'parse');
+    try {
+      expect(verifiedChunkHistoryDocument(head, manifestJson, readBlob, head.documentJson)).toEqual(document);
+      expect(parse.mock.calls.some(([json]) => json === head.documentJson)).toBe(false);
+    } finally { parse.mockRestore(); }
+    expect(() => verifiedChunkHistoryDocument(head, manifestJson, readBlob, head.documentJson.slice(0, -1))).toThrow(SyntaxError);
+  });
+
   it('verifies compact and pretty legacy documents exactly before their copies can retire', () => {
     const { head, manifestJson, readBlob, document } = chunkHistoryFixture();
     expect(verifiedChunkHistoryDocument(head, manifestJson, readBlob, head.documentJson)).toEqual(document);
@@ -97,7 +129,7 @@ describe('S7c chunk manifest history', () => {
     expect(restore).toContain('requireSameChunkAssetRevision');
     expect(restore).toContain('commitWorldChunkShadow');
     expect(restore).toContain('requireServableChunkPublication');
-    expect(restore).toContain('}, true)');
+    expect(restore).toContain('authoredRestoreRetry: true');
     const commit = source.slice(source.indexOf('function commitLiveMapSnapshot'), source.indexOf('function liveMapRevisionDocument'));
     expect(commit).toContain('authoredRestoreRetry = false');
     expect(commit).toContain('chunkHistoryRestoreRetryMatches(existing.documentJson, document)');

@@ -3,7 +3,7 @@ import { CanvasTextEditor } from '../runtime/text-editor.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
-import { uiButton } from './button.js';
+import { uiButton, type UiButtonOptions } from './button.js';
 import { uiInput, uiTextArea } from './input.js';
 import { uiCheckbox } from './forms.js';
 import { uiSelect } from './select.js';
@@ -54,6 +54,16 @@ export interface UiSchemaFormOptions {
   readonly onOpenReference?: (id: string) => void; readonly onChange?: () => void;
   readonly onApply: (value: unknown) => void;
 }
+/** Full-width actions follow the inspector width. The first line keeps
+ * the standard 24px button height and each extra line extends the hit area. */
+function formButton(options: Pick<UiButtonOptions, 'id' | 'label' | 'disabled' | 'onPress'>): UiElement {
+  const text = uiText(options.label, { role: 'label', align: 'center', wrap: true, layout: { width: 'grow' } });
+  return uiButton({ ...options, label: '', ariaLabel: options.label,
+    layout: { width: 'grow', height: 'fit', padding: 0, shrink: 0 },
+    children: [uiFlex({ width: 'grow', padding: { top: 8, bottom: 6, left: 6, right: 6 } }, [text])],
+  });
+}
+
 export function uiSchemaForm(options: UiSchemaFormOptions): UiElement {
   const { state, graph } = options;
   const change = (path: Path, value: unknown) => {
@@ -62,7 +72,7 @@ export function uiSchemaForm(options: UiSchemaFormOptions): UiElement {
     catch (cause) { state.error = cause instanceof Error ? cause.message : String(cause); error.setProps({ text: state.error }); }
   };
   const error = uiText(state.error, { id: `${options.id}:error`, wrap: true });
-  const action = (id: string, label: string, callback: () => void, disabled = false) => uiButton({ id, label, disabled: options.readOnly || disabled, onPress: () => {
+  const action = (id: string, label: string, callback: () => void, disabled = false) => formButton({ id, label, disabled: options.readOnly || disabled, onPress: () => {
     if (options.readOnly || disabled) return;
     try { callback(); error.setProps({ text: state.error }); } catch (cause) { state.error = cause instanceof Error ? cause.message : String(cause); error.setProps({ text: state.error }); }
   } });
@@ -73,7 +83,7 @@ export function uiSchemaForm(options: UiSchemaFormOptions): UiElement {
     const grouped = !ungrouped && ((schema.type === 'array' && Array.isArray(value) && value.length > 4) || (schema.type === 'object' && path.length > 1));
     if (grouped) {
       const expanded = state.expanded.has(keyOf(path));
-      return uiFlex({ width: 'grow', gap: 4 }, [uiButton({ id: `${id}:expand`, label: `${expanded ? 'Hide' : 'Show'} ${label}`, onPress: () => {
+      return uiFlex({ width: 'grow', gap: 4 }, [formButton({ id: `${id}:expand`, label: `${expanded ? 'Hide' : 'Show'} ${label}`, onPress: () => {
         if (expanded) state.expanded.delete(keyOf(path)); else state.expanded.add(keyOf(path)); rebuild();
       } }), ...(expanded ? [render(schemaId, path, label, depth, true)] : [])]);
     }
@@ -111,9 +121,13 @@ export function uiSchemaForm(options: UiSchemaFormOptions): UiElement {
       const editor = state.editor(path, schema.type === 'number');
       if (schema.type === 'string') state.strings.set(keyOf(path), path);
       const props = { id, label, editor, readOnly: options.readOnly, layout: { width: 'grow' as const }, onChange: (text: string) => {
-        if (options.readOnly || schema.type === 'number') return;
-        const parent = state.get(path.slice(0, -1)) as Record<string | number, unknown>;
-        if (!path.length) state.value = text; else parent[path.at(-1)!] = text;
+        if (options.readOnly) return;
+        // Numeric text remains in its editor until commit, including partial values like "-".
+        if (schema.type !== 'number') {
+          const parent = state.get(path.slice(0, -1)) as Record<string | number, unknown>;
+          if (!path.length) state.value = text; else parent[path.at(-1)!] = text;
+        }
+        options.onChange?.();
       } };
       return uiFlex({ width: 'grow', gap: 2 }, [uiText(label), schema.type === 'string' && (['body','summary','description','text'].includes(String(path.at(-1))) || String(value).length > 100) ? uiTextArea({ ...props, rows: 4 }) : uiInput(props)]);
     }
@@ -173,13 +187,16 @@ export function uiArrayEditor<T>(options: {
   readonly render: (value: T, index: number) => UiElement; readonly create: () => T;
   readonly beforeChange?: () => void; readonly onChange: (values: readonly T[]) => void; readonly onError?: (message: string) => void;
 }): UiElement {
-  const action = (suffix: string, label: string, update: (values: T[]) => T[], disabled = false) => uiButton({
-    id: `${options.id}:${suffix}`, label, disabled: options.readOnly || disabled, onPress: () => {
-      if (options.readOnly || disabled) return;
-      try { options.beforeChange?.(); options.onChange(update([...options.values])); }
-      catch (cause) { options.onError?.(cause instanceof Error ? cause.message : String(cause)); }
-    },
-  });
+  const action = (suffix: string, label: string, update: (values: T[]) => T[], disabled = false) => {
+    const button = suffix === 'add' ? formButton : uiButton;
+    return button({
+      id: `${options.id}:${suffix}`, label, disabled: options.readOnly || disabled, onPress: () => {
+        if (options.readOnly || disabled) return;
+        try { options.beforeChange?.(); options.onChange(update([...options.values])); }
+        catch (cause) { options.onError?.(cause instanceof Error ? cause.message : String(cause)); }
+      },
+    });
+  };
   return uiFlex({ width: 'grow', gap: 4 }, [uiText(`${options.label} (${options.values.length})`),
     ...options.values.map((value, index) => uiFlex({ width: 'grow', gap: 4, padding: { left: 4 } }, [options.render(value, index),
       uiFlex({ direction: 'row', wrap: true, gap: 2 }, [

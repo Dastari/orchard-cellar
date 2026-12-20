@@ -62,6 +62,20 @@ describe('narrative authoring canvas tools', () => {
     expect(kitElements(surface).some(({ id }) => id==='game.dialogue' || id.endsWith('narrative:dialogue-end'))).toBe(true);
   });
 
+  it('grows touch replies to fit the narrow phone preview', () => {
+    const surface = buildNarrativeCanvasTool(context('/author/dialogue'));
+    const root = new UiRoot({ scale: 2 });
+    root.resize(278, 510);
+    root.mount(surface.kit!.workspace!);
+    try {
+      root.arrange();
+      const choices = kitElements(surface).filter(node => node.id.startsWith('dialogue:'));
+      expect(choices.length).toBeGreaterThan(0);
+      for (const choice of choices) expect(choice.rect.height).toBeGreaterThanOrEqual(32);
+      expect(choices.some(choice => choice.rect.height > 32)).toBe(true);
+    } finally { root.dispose(); }
+  });
+
   it('previews dialogue replies in their authored case, as the game shows them (owner item 10)', async () => {
     const art = await uiTestArt();
     const surface = buildNarrativeCanvasTool(context('/author/dialogue'));
@@ -126,4 +140,32 @@ describe('narrative authoring canvas tools', () => {
     expect(editor(surface,'definition-json').snapshot().value)
       .toContain('New NPC');
   });
+});
+
+it('keeps invalid JSON through search until explicitly discarded', () => {
+  const ctx = context('/author/npcs');
+  let surface = buildNarrativeCanvasTool(ctx);
+  const initial = editor(surface, 'definition-json').snapshot().value;
+  editor(surface, 'definition-json').setValue('{incomplete');
+  editor(surface, 'query').setValue('no-matching-npc');
+  surface = buildNarrativeCanvasTool(ctx);
+  expect(editor(surface, 'definition-json').snapshot().value).toBe('{incomplete');
+  editor(surface, 'query').setValue('');
+  pressKit(surface, `${ctx.route.tool.id}:discard-edits`);
+  pressKit(surface, `${ctx.route.tool.id}:discard-edits:confirm`);
+  surface = buildNarrativeCanvasTool(ctx);
+  expect(editor(surface, 'definition-json').snapshot().value).toBe(initial);
+});
+
+it('opens the exact linked dialogue from NPC connections', () => {
+  const ctx = context('/author/npcs');
+  let surface = buildNarrativeCanvasTool(ctx);
+  editor(surface, 'query').setValue('npc:marlow');
+  surface = buildNarrativeCanvasTool(ctx);
+  const npc = JSON.parse(editor(surface, 'definition-json').snapshot().value);
+  chooseKit(surface, `${ctx.route.tool.id}-narrative:tabs:mode`, 'Connections');
+  surface = buildNarrativeCanvasTool(ctx);
+  action(surface, `connections:${npc.dialogue}`);
+  expect(ctx.controller.activeRoute().path).toBe('/author/dialogue');
+  expect(ctx.controller.selection.current()).toMatchObject({ id: npc.dialogue });
 });

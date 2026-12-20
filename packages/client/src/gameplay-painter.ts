@@ -68,6 +68,7 @@ export function createGameplayPainter(input: GameplayPainterInput) {
       elevationLayer: Math.ceil(Math.max(0, elevation - 0.001)),
       depthPhase: item.depthPhase ?? 'entity',
       draw: () => {
+        if (item.visibleAtProjection && !item.visibleAtProjection(projection)) return;
         const nested = beginPainterItem(context);
         try {
           context.translate(0, -projection * scale);

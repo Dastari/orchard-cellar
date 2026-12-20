@@ -138,19 +138,22 @@ export function uiHeroButton(options: { readonly id?: string; readonly label: st
 }
 
 /** Understated text link for secondary title actions ("Create account", "Recover"). `light` links sit on the world. */
-export function uiTextLink(options: { readonly id?: string; readonly label: string; readonly onPress: () => void; readonly light?: boolean }): UiElement {
+export function uiTextLink(options: { readonly id?: string; readonly label: string; readonly onPress: () => void; readonly light?: boolean; readonly height?: number }): UiElement {
   const gesture = releaseGesture(options.onPress);
-  return new UiElement({ id: options.id, kind: 'link', label: options.label, focusable: true, pointerMode: 'capture', style: { height: uiFixed(11), shrink: 0 },
-    measure(element) { const width = element.label.length * 6 + 1; return { min: { width, height: 11 }, preferred: { width, height: 11 } }; },
+  const height = options.height ?? 11;
+  return new UiElement({ id: options.id, kind: 'link', label: options.label, focusable: true, pointerMode: 'capture', style: { height: uiFixed(height), shrink: 0 },
+    measure(element) { const width = element.label.length * 6 + 1; return { min: { width, height }, preferred: { width, height } }; },
     onPointer: (event, element) => gesture.onPointer(event, element),
     onKey: (event, element) => gesture.onKey(event, element),
     paint(element, { context, art, hovered, focused }) {
-      if (!art) return; const r = element.rect, active = (hovered || focused) && !element.disabled;
+      if (!art) return;
+      const r = element.rect, y = r.y + Math.floor((r.height - 11) / 2);
+      const active = (hovered || focused) && !element.disabled;
       const ink = element.disabled ? (options.light ? '#c9c1b0' : '#a08268') : active ? (options.light ? GOLD_LIGHT : '#9e2835') : options.light ? '#fff6e0' : '#743f39';
-      if (options.light) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) drawPixelText(context, art.pixel, element.label, r.x + dx, r.y + dy, { color: PLUM });
-      drawPixelText(context, art.pixel, element.label, r.x, r.y, { color: ink });
-      if (options.light) { context.fillStyle = PLUM; context.fillRect(r.x - 1, r.y + 8, r.width + 1, 3); }
-      context.fillStyle = ink; context.fillRect(r.x, r.y + 9, r.width - 1, 1);
+      if (options.light) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) drawPixelText(context, art.pixel, element.label, r.x + dx, y + dy, { color: PLUM });
+      drawPixelText(context, art.pixel, element.label, r.x, y, { color: ink });
+      if (options.light) { context.fillStyle = PLUM; context.fillRect(r.x - 1, y + 8, r.width + 1, 3); }
+      context.fillStyle = ink; context.fillRect(r.x, y + 9, r.width - 1, 1);
     } });
 }
 

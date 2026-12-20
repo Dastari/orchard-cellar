@@ -91,7 +91,74 @@ describe('production quest log retained adapter (Quests chapter of the player bo
     log.update(quests.map(quest => ({ ...quest, pinned: true })));
     expect(node(log, 'quests.pin').props['label']).toBe('Unpin');
     press(log, 'quests.pin'); expect(setPinned).toHaveBeenLastCalledWith('quest29', false);
-    press(log, 'quests.drop'); expect(drop).toHaveBeenCalledExactlyOnceWith('quest29');
+    press(log, 'quests.drop'); expect(drop).not.toHaveBeenCalled();
+    press(log, 'quests.confirm'); expect(drop).toHaveBeenCalledExactlyOnceWith('quest29');
+  });
+
+  it.each([[320, 180], [320, 568], [390, 797], [844, 390]])(
+    'keeps confirmation visible and separate from repeated taps at %i by %i', (width, height) => {
+      const { log, drop, setPinned } = fixture(quests, width, height);
+      const root = log.root;
+      const touch = (type: 'down' | 'move' | 'up', position: { x: number; y: number }) =>
+        root.pointer({ type, point: position, pointerId: 5, button: 0, pointerType: 'touch', isPrimary: true });
+      const tap = (position: { x: number; y: number }) => { touch('down', position); touch('up', position); };
+      const trigger = node(log, 'quests.drop');
+      const pin = node(log, 'quests.pin');
+      expect(trigger.rect.height).toBeGreaterThanOrEqual(height < 240 ? 24 : 36);
+      expect(trigger.rect.x - pin.rect.x - pin.rect.width).toBeGreaterThanOrEqual(8);
+      const original = point(trigger);
+      tap(original);
+      const confirm = node(log, 'quests.confirm'), cancel = node(log, 'quests.cancel');
+      expect(root.focus.current).toBe(cancel);
+      for (const button of [confirm, cancel]) {
+        expect(button.clip).toEqual(button.rect);
+        expect(button.rect.height).toBe(36);
+        expect(button.rect.width).toBeGreaterThanOrEqual(72);
+      }
+      expect(confirm.rect.x + confirm.rect.width).toBeLessThan(trigger.rect.x);
+      const image = canvas(width, height);
+      glyphs = [];
+      log.draw(image.getContext('2d') as unknown as CanvasRenderingContext2D);
+      expect(glyphs).toContain('font_5x7');
+      const directory = process.env['ORCHARD_QUEST_HELP_EVIDENCE'];
+      if (directory) { mkdirSync(directory, { recursive: true }); writeFileSync(`${directory}/quest-confirm-${width}x${height}.png`, image.toBuffer('image/png')); }
+      tap(original);
+      expect(drop).not.toHaveBeenCalled();
+      // On short screens the second tap may reach Cancel. Start fresh either way.
+      log.focus();
+      tap(original);
+      const target = point(node(log, 'quests.confirm'));
+      touch('down', target); touch('move', { ...target, y: target.y + 10 }); touch('up', target);
+      expect(drop).not.toHaveBeenCalled();
+      tap(point(node(log, 'quests.cancel')));
+      expect(drop).not.toHaveBeenCalled();
+      tap(original);
+      const commit = point(node(log, 'quests.confirm'));
+      tap(commit);
+      tap(commit);
+      expect(drop).toHaveBeenCalledExactlyOnceWith('quest0');
+      expect(setPinned).not.toHaveBeenCalled();
+    },
+  );
+
+  it('cancels with Escape, ignores key repeat and retires confirmation when the quest changes', () => {
+    const { log, drop, close } = fixture();
+    press(log, 'quests.drop'); log.root.arrange();
+    expect(log.root.focus.current?.id).toBe('quests.cancel');
+    log.root.key({ key: 'Escape' }); log.root.arrange();
+    expect(close).not.toHaveBeenCalled();
+    expect(log.root.focus.current?.id).toBe('quests.drop');
+    press(log, 'quests.drop');
+    const confirm = node(log, 'quests.confirm');
+    log.root.focus.set(confirm);
+    log.root.key({ key: 'Enter', repeat: true });
+    const p = point(confirm);
+    log.root.pointer({ type: 'down', point: p, pointerId: 1, button: 0 });
+    log.update(quests.slice(1));
+    log.root.pointer({ type: 'up', point: p, pointerId: 1, button: 0 });
+    expect(log.selectedQuest).toBe('quest1');
+    expect(drop).not.toHaveBeenCalled();
+    expect(node(log, 'quests.drop').disabled).toBe(false);
   });
 
   it('retires captured actions when their quest disappears, handles empty data and cancellation', () => {

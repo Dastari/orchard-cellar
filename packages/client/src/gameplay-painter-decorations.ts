@@ -73,8 +73,9 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
         pointLights.push(projectedLight(light,light.receiverDirectionWorldY,light.terrainContactX));
     }
   }
-  const furnitureScene = collectLights
-    ? hearthFurnitureScene(snapshot.content.registry, snapshot.placeables) : null;
+  // Only emitting furniture needs the support graph. Keep it local to this
+  // frame so moving or detaching a lamp immediately changes its light.
+  let furnitureScene: ReturnType<typeof hearthFurnitureScene> | undefined;
   if (collectLights) for (const placeable of snapshot.placeables) {
     if (placeable.carriedBy !== undefined) continue;
     const presentation = objectPresentations.resolve(snapshot.content, placeable);
@@ -82,20 +83,24 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       ? presentation.light === null ? null
         : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n, presentation.light)
       : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n);
-    const furniture = furnitureScene?.get(placeable.id.toString());
+    if (light === null) continue;
+    let contactY: number | undefined;
     if (hearthFurnitureShapeForPlaceable(snapshot.content.registry, placeable) !== null) {
+      furnitureScene ??= hearthFurnitureScene(snapshot.content.registry, snapshot.placeables);
+      const furniture = furnitureScene.get(placeable.id.toString());
       if (!furniture) continue;
       const parent = snapshot.placeables.get(BigInt(furniture.rootId));
       const parentPresentation = parent ? objectPresentations.resolve(snapshot.content, parent) : null;
       if (!parentPresentation?.stateJsonValid || !parentPresentation.sprite?.asset) continue;
       if (!presentation.stateJsonValid || !presentation.sprite?.asset) continue;
-      if (light !== null) light = { ...light, worldX: furniture.anchor.x,
+      contactY = furniture.contact.y;
+      light = { ...light, worldX: furniture.anchor.x,
         worldY: light.worldY + furniture.anchor.y - (placeable.tileY + 1) * 16,
-        receiverDirectionWorldY: furniture.contact.y };
+        receiverDirectionWorldY: contactY };
     }
-    if (light !== null && worldPointVisible(light.worldX, light.worldY, lightVisible)) {
+    if (worldPointVisible(light.worldX, light.worldY, lightVisible)) {
       pointLights.push(projectedLight(light.profile === 'flame' ? { ...light, color: { r: 255, g: 142, b: 62 } } : light,
-        furniture?.contact.y));
+        contactY));
     }
   }
   if (!debugEntitiesHidden && (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
@@ -110,6 +115,9 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       .filter(plan => plan.spaceId === activeSpaceDefinition.spaceId)
       .map(plan => [plan.runtimeId, plan]));
     for (const decoration of decorations) {
+    const decorationX = decoration.tileX * 16 + 8;
+    const decorationY = (decoration.tileY + 1) * 16;
+    if (!worldPointVisible(decorationX, decorationY, visible)) continue;
     if (generatedSuppressions.has(String(decoration.id))
       || generatedSuppressions.has(`decoration-${decoration.id}`)
       || generatedSuppressions.has(`decoration:${decoration.id}`)) continue;
@@ -118,9 +126,6 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       && campfirePlan.tileY === decoration.tileY) continue;
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
-    const decorationX = decoration.tileX * 16 + 8;
-    const decorationY = (decoration.tileY + 1) * 16;
-    if (!worldPointVisible(decorationX, decorationY, visible)) continue;
     enqueueWorldDepth(decorationX, decorationY, {
       footY: overworldPoiDecorationDepthY(decoration.kind, decorationY),
       tie: decoration.landmark === undefined

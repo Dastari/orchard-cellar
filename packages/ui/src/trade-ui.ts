@@ -60,6 +60,7 @@ export class TradeUi {
   /** Windows fit their content, capped by the viewport; a compact screen scrolls the window's body (BUG-067). */
   private fit(): void {
     const { width, height } = this.viewport;
+    this.trade?.setTradeViewport(width);
     this.trade?.setStyle({ maxWidth: uiFixed(Math.max(0, width - 8)), maxHeight: uiFixed(Math.max(0, height - 8)) });
   }
   resize(width: number, height: number): void {

@@ -38,7 +38,9 @@ describe('authored static surface projection', () => {
   it('does not restore exact surface-kind collision branches', () => {
     const world = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
     expect(world).not.toContain("surface.kind === 'wooden_table'");
-    expect(world).toContain('runtimeSpaceSurfaceObstacle(contentRegistry(ctx), surface)');
+    const collision = world.slice(world.indexOf('function collisionForSpace('), world.indexOf('function waterCollisionForSpace('));
+    expect(collision).toContain('const registry = contentRegistry(ctx)');
+    expect(collision).toContain('runtimeSpaceSurfaceObstacle(registry, surface)');
     expect(world).toContain('runtimeSpaceSurfaceDefinition(contentRegistry(ctx), surface)');
   });
 });

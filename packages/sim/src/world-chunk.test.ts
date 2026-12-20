@@ -7,6 +7,9 @@ import { TILE_SIZE_FIXED } from './state.js';
 import { encodeWorldChunk as legacyEncodeWorldChunk } from './world-chunk.schema1-legacy.fixture.js';
 import { decodeWorldChunk as deployedDecodeWorldChunk } from './world-chunk.authority1-deployed.fixture.js';
 
+// Vitest runs in Node. Keep the simulation's browser-only type environment.
+declare const Buffer: { alloc(size: number): Uint8Array };
+
 function fixture(): Omit<WorldChunk, 'contentHash'> {
   return { schema: 1, spaceId: 1, cx: -1, cy: 2, assetRevision: 'assets-a',
     arrays: { biome: new Uint8Array(WORLD_CHUNK_STRIDE ** 2).fill(4), elevation: new Int16Array(WORLD_CHUNK_STRIDE ** 2).fill(-7) },
@@ -19,8 +22,19 @@ describe('world chunk binary format', () => {
     const bytes = encodeWorldChunk(input);
     const view = new Uint8Array(bytes.length + 3); view.set(bytes, 3);
     const decoded = decodeWorldChunk(view.subarray(3));
+    view.fill(0); // A recycled input buffer must not change either channel.
     expect(decoded).toEqual({ ...input, contentHash: expect.stringMatching(/^[a-f0-9]{64}$/u) });
     expect(decodeWorldChunk(bytes, decoded.contentHash)).toEqual(decoded);
+  });
+  it('owns each channel independently when decoding a Node Buffer subarray', () => {
+    const input = fixture();
+    const bytes = encodeWorldChunk(input);
+    const storage = Buffer.alloc(bytes.length + 10);
+    storage.set(bytes, 5);
+    const { arrays } = decodeWorldChunk(storage.subarray(5, 5 + bytes.length));
+    storage.fill(0);
+    expect(arrays).toEqual(input.arrays);
+    expect(arrays['biome']!.buffer).not.toBe(arrays['elevation']!.buffer);
   });
   it('matches portable SHA-256 on the exact view, including an unaligned chunk payload', () => {
     const bytes = encodeWorldChunk(fixture());

@@ -1,0 +1,65 @@
+{
+  "name": "icon_skill_magic_rain_refund",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........2.......",
+        ".......242......",
+        "......2432......",
+        ".....245302.....",
+        "....24553302....",
+        "..222453330222..",
+        ".24424333002442.",
+        "2433233001123342",
+        "2302220111222302",
+        ".23342222224302.",
+        "..203334433302..",
+        "...2220000022...",
+        "...24442224432..",
+        "..23000333302...",
+        "...222211122....",
+        ".......222......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#286eda",
+    "1": "#354191",
+    "2": "#36213e",
+    "3": "#38c4fa",
+    "4": "#a3f5ff",
+    "5": "#fffbea"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-skills.png",
+  "sourcePath": "art/custom/magic-skills.png",
+  "sourceRegion": [
+    16,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_rain_refund",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

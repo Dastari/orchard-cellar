@@ -58,6 +58,7 @@ type Rows = {
   inn?: string;
 };
 const bench = process.env.ORCHARD_AUTHORITY_BENCH === '1';
+const evening = bench && process.env.ORCHARD_AUTHORITY_EVENING === '1';
 const roster = residents.residentRoster;
 function connect(rows: Rows, registry: typeof content) {
   const save = (r: Routine) => rows.saves.set(r.key, r);
@@ -113,7 +114,7 @@ function distribution(values: number[]) {
   };
 }
 
-it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
+it.each(evening ? [500] : bench ? [16, 50, 100, 250, 500] : [16, 50])(
   'runs the shared town planner and inn for %i residents across restart',
   (size) => {
     const registry = { ...content };
@@ -172,8 +173,10 @@ it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
       const initial = new Map(rows.actors);
       const step = connect(rows, registry);
       const first = new Map<bigint, number>();
-      const ticks = bench ? Math.max(400, size * 2) : size * 2;
+      // Optional sustained run follows the same 18:00 crowd through midnight.
+      const ticks = evening ? 4500 : bench ? Math.max(400, size * 2) : size * 2;
       const times: number[] = [];
+      const queues = new Map<string, { maxAge: number; waitingTicks: number; stillWaiting: number }>();
       let peakQueued = 0,
         peakOtherWaiting = 0,
         maxQueueAge = 0;
@@ -195,7 +198,16 @@ it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
           const queue = JSON.parse(r.state).autonomy?.queue;
           if (queue) {
             queued++;
-            maxQueueAge = Math.max(maxQueueAge, start + i - queue.since + 1);
+            const age = start + i - queue.since + 1;
+            maxQueueAge = Math.max(maxQueueAge, age);
+            // Fixture IDs start with a numeric interior ID. Keep the report
+            // independent of map coordinates and separate from door traffic.
+            const kind = /^\d+\//.test(queue.resource) ? 'fixture' : queue.resource.split('/')[0];
+            const stats = queues.get(kind) ?? { maxAge: 0, waitingTicks: 0, stillWaiting: 0 };
+            stats.maxAge = Math.max(stats.maxAge, age);
+            stats.waitingTicks++;
+            if (i === ticks - 1) stats.stillWaiting++;
+            queues.set(kind, stats);
           } else waiting++;
         }
         peakQueued = Math.max(peakQueued, queued);
@@ -265,6 +277,7 @@ it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
             peakQueued,
             peakOtherWaiting,
             maxQueueAge,
+            queues: Object.fromEntries(queues),
             routeMs: distribution(routeMs),
             firstRouteTicks,
             restoreMs,
@@ -277,15 +290,21 @@ it.each(bench ? [16, 50, 100, 250, 500] : [16, 50])(
       expect(departures.length).toBeGreaterThan(0);
       // Every resident finishing at 18:00 must get a turn and physically leave.
       expect(late.map((p) => p.id)).toEqual([]);
-      // The 500-resident run continues for 250 ticks after the fire shift.
+      // The 500-resident run continues for at least 250 ticks after the fire shift.
       // Its later departures used to disappear from the percentile entirely.
       if (size === 500) {
         expect(later.length).toBeGreaterThan(0);
         expect(later.filter((p) => !first.has(p.id)).map((p) => p.id)).toEqual([]);
       }
+      if (evening) {
+        expect(nonMovers).toEqual([]);
+        // Extra actors share just 16 beds. Bed queues are expected, whereas
+        // a remaining route or doorway wait at midnight signals a stall.
+        for (const kind of ['door', 'route']) expect(queues.get(kind)?.stillWaiting ?? 0).toBe(0);
+      }
     } finally {
       vi.restoreAllMocks();
     }
   },
-  bench ? 120000 : undefined,
+  evening ? 360000 : bench ? 120000 : undefined,
 );

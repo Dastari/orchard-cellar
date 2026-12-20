@@ -16,6 +16,13 @@ export interface StudioLiveContentSnapshot {
   readonly message: string;
 }
 
+// Only retain the last verified registry per connection. The wire rows are
+// mutable in some adapters, so keep detached copies of the four parser inputs.
+const verified = new WeakMap<StudioLiveAdapter, {
+  readonly snapshot: StudioLiveContentSnapshot;
+  readonly source: readonly { id: string; kind: string; slug: string; json: string }[];
+}>();
+
 /** Bootstrap content is intentionally not returned here. Callers may select it
  * only for `offline`; every adapter-backed state remains fail-closed. */
 export function studioLiveContentSnapshot(adapter: StudioLiveAdapter | null): StudioLiveContentSnapshot {
@@ -43,15 +50,26 @@ export function studioLiveContentSnapshot(adapter: StudioLiveAdapter | null): St
     definitions: null, message: 'WAITING FOR COMPLETE LIVE CONTENT',
   };
   try {
+    const contentKey = `${head.revision}:${head.contentHash}`;
+    const cached = verified.get(adapter);
+    if (cached?.snapshot.contentKey === contentKey && cached.source.length === rows.length
+      && cached.source.every((row, i) => {
+        const current = rows[i];
+        return current && row.id === current.id && row.kind === current.kind
+          && row.slug === current.slug && row.json === current.json;
+      })) return cached.snapshot;
+
     const sourceRows = rows.map(({ id, kind, slug, json }) => ({ id, kind, slug, json }));
     if (contentDefinitionRowsHash(sourceRows) !== head.contentHash) throw new Error('content_hash_mismatch');
     const built = buildContentRegistry(sourceRows);
     if (!built.report.valid) throw new Error('content_registry_invalid');
-    return {
-      mode: 'ready', contentKey: `${head.revision}:${head.contentHash}`,
+    const snapshot: StudioLiveContentSnapshot = Object.freeze({
+      mode: 'ready', contentKey,
       definitions: Object.freeze([...built.registry.definitions.values()]),
       message: 'LIVE CONTENT READY',
-    };
+    });
+    verified.set(adapter, { source: sourceRows, snapshot });
+    return snapshot;
   } catch {
     return {
       mode: 'unavailable', contentKey: `unavailable:${head.revision}:${head.contentHash}`,
@@ -65,10 +83,7 @@ export function studioLiveContentStatusSurface(
 ): StudioCanvasToolSurface {
   const status = (region: string) => ui.flex({ width: 'grow', height: 'grow', gap: 8, align: 'center', justify: 'center' }, [
     ui.icon({ lucide: snapshot.mode === 'loading' ? 'load' : 'collision' }),
-    ui.text(snapshot.message, { id: `live-content-${snapshot.mode}-${region}`, role: 'header', align: 'center' }),
-    ui.text('Connected tools do not substitute bundled content while the live registry is incomplete.', {
-      id: `live-content-boundary-${region}`, align: 'center', wrap: true,
-    }),
+    ui.text(snapshot.message, { id: `live-content-${snapshot.mode}-${region}`, role: 'header', align: 'center', wrap: true }),
   ]);
   return { kit: { controls: status('controls'), workspace: status('workspace') } };
 }

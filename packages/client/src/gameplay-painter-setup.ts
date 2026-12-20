@@ -119,6 +119,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
   if (!debugEntitiesHidden && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
     renderItems += enqueueMapObjects(topsideMapRecords, {
       context,
+      viewport: frame.layout,
       cameraX,
       cameraY,
       scale,

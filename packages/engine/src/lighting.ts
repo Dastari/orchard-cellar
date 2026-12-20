@@ -69,6 +69,7 @@ interface RasterizedOcclusionLayer {
 /** Quarter-tile spatial sampling keeps flood work bounded; 8-bit falloff,
  * fractional seeds and bilinear composition provide smooth visual movement. */
 export const LIGHT_TEXELS_PER_TILE = 4;
+const MAX_RECEIVER_LIGHT_LEVELS = 8;
 export const LIGHTMAP_TEXELS_PER_TILE = LIGHT_TEXELS_PER_TILE;
 export const LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL = 4;
 
@@ -322,6 +323,8 @@ export class TileLightmap {
   private lastOcclusionMap: LightOcclusionMap | null = null;
   private lastLightingModel: LightingModel = 'classic';
   private haloVisible = false;
+  private pendingOverlay: RgbColor | null = null;
+  private readonly spareLayers: RasterizedOcclusionLayer[] = [];
   private preparedMinTileX = 0;
   private preparedMinTileY = 0;
   private preparedTileWidth = 1;
@@ -332,6 +335,7 @@ export class TileLightmap {
 
   /** Drop all lighting-only backing stores without allocating replacements. */
   reset(): void {
+    this.pendingOverlay = null; this.spareLayers.length = 0;
     this.receiverRevisionValue++;
     if (this.surfaces !== null) {
       this.surfaces.canvas.width = this.surfaces.canvas.height = 0;
@@ -435,7 +439,16 @@ export class TileLightmap {
     const signature = this.lightSignature(lights);
     const occlusionWindowChanged = minTileX !== this.lastMinTileX || minTileY !== this.lastMinTileY
       || occlusionMap !== this.lastOcclusionMap;
-    if (occlusionWindowChanged) this.occlusionLayers.clear();
+    if (occlusionWindowChanged) {
+      // Rasterization overwrites all owner fields and the live prefix of indices.
+      // On tile crossings each lit elevation needs a full set of arrays again.
+      const limit = lights.length === 0 ? 1 : MAX_RECEIVER_LIGHT_LEVELS;
+      for (const layer of this.occlusionLayers.values()) {
+        if (this.spareLayers.length >= limit) break;
+        this.spareLayers.push(layer);
+      }
+      this.occlusionLayers.clear();
+    }
     // An empty local field has identical samples at every world position.
     // A resize still invalidates the signature, and losing the last source
     // must clear any previous illumination before reusing this field.
@@ -446,7 +459,7 @@ export class TileLightmap {
     if (rebuild) {
       this.fieldRebuildsValue += 1;
       this.receiverRevisionValue++;
-      this.lightPixels.fill(0);
+      if (!retainReceiverFields) this.lightPixels.fill(0);
       this.haloPixels.fill(0);
       for (const facePixels of this.southFacePixelsByElevation.values()) facePixels.fill(0);
       if (!retainReceiverFields) { this.receiverPixelsByElevation.clear(); this.receiverFaceRgbByElevation.clear(); }
@@ -463,7 +476,7 @@ export class TileLightmap {
         group.push(light);
         lightsByElevation.set(elevation, group);
       }
-      if (retainReceiverFields && lightsByElevation.size > 8) throw new Error('receiver_light_level_budget_exceeded');
+      if (retainReceiverFields && lightsByElevation.size > MAX_RECEIVER_LIGHT_LEVELS) throw new Error('receiver_light_level_budget_exceeded');
       for (const layers of [this.receiverPixelsByElevation, this.receiverFaceRgbByElevation]) {
         for (const level of layers.keys()) if (!lightsByElevation.has(level)) layers.delete(level);
       }
@@ -514,13 +527,10 @@ export class TileLightmap {
           );
           this.floodTexelsVisitedValue += this.flood.lastVisitedTexels;
         }
-        if (retainReceiverFields) for (let offset = 0; offset < this.lightPixels.length; offset += 4) {
-          this.lightPixels[offset] = Math.max(this.lightPixels[offset]!, receiverPixels[offset]!);
-          this.lightPixels[offset + 1] = Math.max(this.lightPixels[offset + 1]!, receiverPixels[offset + 1]!);
-          this.lightPixels[offset + 2] = Math.max(this.lightPixels[offset + 2]!, receiverPixels[offset + 2]!);
-        }
         floodMilliseconds += performance.now() - floodStartedAt;
       }
+      // Keep at most one unused layer when the number of elevations drops.
+      if (this.spareLayers.length > 1) this.spareLayers.length = 1;
       this.floodMsValue = floodMilliseconds;
       this.rasterizeMsValue = rasterizeMilliseconds;
       this.lastMinTileX = minTileX;
@@ -531,31 +541,57 @@ export class TileLightmap {
       this.retainedReceiverFields = retainReceiverFields;
       this.haloVisible = lights.some((light) => light.profile === 'flame' || light.profile === 'pulse');
       const uploadStartedAt = performance.now();
-      if (this.haloVisible && this.haloImage !== null) this.haloContext.putImageData(this.haloImage, 0, 0);
+      if (!retainReceiverFields && this.haloVisible && this.haloImage !== null) this.haloContext.putImageData(this.haloImage, 0, 0);
       this.uploadMsValue = performance.now() - uploadStartedAt;
-    }
-    if (this.image === null || this.haloImage === null) {
-      return;
-    }
-    const ambientSignature = ambient.r << 16 | ambient.g << 8 | ambient.b;
-    if (rebuild || ambientSignature !== this.lastAmbientSignature) {
-      const mergeStartedAt = performance.now();
-      fillLightmap(this.pixels, ambient);
-      for (let offset = 0; offset < this.pixels.length; offset += 4) {
-        this.pixels[offset] = Math.max(this.pixels[offset] ?? 0, this.lightPixels[offset] ?? 0);
-        this.pixels[offset + 1] = Math.max(this.pixels[offset + 1] ?? 0, this.lightPixels[offset + 1] ?? 0);
-        this.pixels[offset + 2] = Math.max(this.pixels[offset + 2] ?? 0, this.lightPixels[offset + 2] ?? 0);
-      }
-      this.mergeMsValue = performance.now() - mergeStartedAt;
-      const uploadStartedAt = performance.now();
-      this.context.putImageData(this.image, 0, 0);
-      this.uploadMsValue += performance.now() - uploadStartedAt;
-      this.lastAmbientSignature = ambientSignature;
     }
     this.preparedMinTileX = minTileX;
     this.preparedMinTileY = minTileY;
     this.preparedTileWidth = tileWidth;
     this.preparedTileHeight = tileHeight;
+    // Seasonal rendering consumes receiver RGB and draws its own flame glows.
+    // Materialize the legacy multiply/halo only if a legacy consumer asks for it.
+    const signatureRgb = ambient.r << 16 | ambient.g << 8 | ambient.b;
+    if (rebuild || signatureRgb !== this.lastAmbientSignature) {
+      if (retainReceiverFields) this.pendingOverlay = { ...ambient };
+      else {
+        this.pendingOverlay = null;
+        this.prepareOverlay(ambient);
+      }
+      this.lastAmbientSignature = signatureRgb;
+    }
+  }
+
+  private resolveOverlay(): void {
+    const ambient = this.pendingOverlay;
+    if (ambient === null) return;
+    this.lightPixels.fill(0);
+    for (const receiver of this.receiverPixelsByElevation.values()) {
+      for (let i = 0; i < receiver.length; i += 4) {
+        this.lightPixels[i] = Math.max(this.lightPixels[i]!, receiver[i]!);
+        this.lightPixels[i + 1] = Math.max(this.lightPixels[i + 1]!, receiver[i + 1]!);
+        this.lightPixels[i + 2] = Math.max(this.lightPixels[i + 2]!, receiver[i + 2]!);
+      }
+    }
+    if (this.haloVisible && this.haloImage !== null) this.haloContext.putImageData(this.haloImage, 0, 0);
+    this.prepareOverlay(ambient);
+    this.pendingOverlay = null;
+  }
+
+  private prepareOverlay(ambient: RgbColor): void {
+    if (this.image === null || this.haloImage === null) {
+      return;
+    }
+    const mergeStartedAt = performance.now();
+    fillLightmap(this.pixels, ambient);
+    for (let offset = 0; offset < this.pixels.length; offset += 4) {
+      this.pixels[offset] = Math.max(this.pixels[offset] ?? 0, this.lightPixels[offset] ?? 0);
+      this.pixels[offset + 1] = Math.max(this.pixels[offset + 1] ?? 0, this.lightPixels[offset + 1] ?? 0);
+      this.pixels[offset + 2] = Math.max(this.pixels[offset + 2] ?? 0, this.lightPixels[offset + 2] ?? 0);
+    }
+    this.mergeMsValue = performance.now() - mergeStartedAt;
+    const uploadStartedAt = performance.now();
+    this.context.putImageData(this.image, 0, 0);
+    this.uploadMsValue += performance.now() - uploadStartedAt;
   }
 
   composite(
@@ -568,6 +604,7 @@ export class TileLightmap {
       this.recordLightmapFrame();
       return;
     }
+    this.resolveOverlay();
     const compositeStartedAt = performance.now();
     target.save();
     // Filter only the low-resolution light overlay. Terrain and sprites are
@@ -631,6 +668,7 @@ export class TileLightmap {
     elevationLayer = 0,
   ): number {
     const startedAt = performance.now();
+    this.resolveOverlay();
     const unrestricted = this.samplePreparedLuma(this.pixels, worldX, projectedWorldY, true);
     const facePixels = this.southFacePixelsByElevation.get(elevationLayer);
     const ambientLevel = perceivedLight(ambient);
@@ -660,6 +698,33 @@ export class TileLightmap {
     let pixels = layers.get(elevation);
     if (pixels === undefined || pixels.length !== size) { pixels = new Uint8ClampedArray(size); layers.set(elevation, pixels); }
     return pixels;
+  }
+
+  /** Copy aligned ground samples directly, including transparent-to-black
+   * margins outside the prepared flood. Fractional projections stay bilinear. */
+  writeReceiverPlane(pixels: Uint8ClampedArray, left: number, top: number, width: number, height: number,
+    step: number, elevation: number): void {
+    const source = this.receiverPixelsByElevation.get(elevation);
+    const sx = lightmapCoordinate(left + step / 2, this.preparedMinTileX, LIGHT_TEXELS_PER_TILE);
+    const sy = lightmapCoordinate(top + step / 2, this.preparedMinTileY, LIGHT_TEXELS_PER_TILE);
+    if (source && (step !== 16 / LIGHT_TEXELS_PER_TILE || !Number.isInteger(sx) || !Number.isInteger(sy))) {
+      for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i += 4) {
+        const c = this.sampleReceiverLight(left + (x + .5) * step, top + (y + .5) * step, elevation);
+        pixels[i] = c.r; pixels[i + 1] = c.g; pixels[i + 2] = c.b; pixels[i + 3] = 255;
+      }
+      return;
+    }
+    pixels.fill(0);
+    if (source) {
+      const stride = this.preparedTileWidth * LIGHT_TEXELS_PER_TILE;
+      const start = Math.max(0, -sx), end = Math.min(width, stride - sx);
+      const bottom = Math.min(height, this.preparedTileHeight * LIGHT_TEXELS_PER_TILE - sy);
+      if (start < end) for (let y = Math.max(0, -sy); y < bottom; y++) {
+        const row = (sy + y) * stride + sx;
+        pixels.set(source.subarray((row + start) * 4, (row + end) * 4), (y * width + start) * 4);
+      }
+    }
+    for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
   }
 
   /** Pure RGB sampling of the requested receiver plane, with no emitter loop.
@@ -706,13 +771,14 @@ export class TileLightmap {
       this.occlusionCacheHitsValue += 1;
       return cached;
     }
+    const spare = this.spareLayers.pop();
     const cellCount = width * height;
-    const occlusion = new Uint8Array(cellCount);
-    const trunkOwners = new Uint16Array(cellCount);
-    const receiverOwners = new Uint16Array(cellCount);
-    const relitReceiverOwners = new Uint16Array(cellCount);
-    const trunkCellIndices = new Uint32Array(cellCount);
-    const occlusionPrefix = new Uint32Array((width + 1) * (height + 1));
+    const occlusion = spare?.occlusion ?? new Uint8Array(cellCount);
+    const trunkOwners = spare?.trunkOwners ?? new Uint16Array(cellCount);
+    const receiverOwners = spare?.receiverOwners ?? new Uint16Array(cellCount);
+    const relitReceiverOwners = spare?.relitReceiverOwners ?? new Uint16Array(cellCount);
+    const trunkCellIndices = spare?.trunkCellIndices ?? new Uint32Array(cellCount);
+    const occlusionPrefix = spare?.occlusionPrefix ?? new Uint32Array((width + 1) * (height + 1));
     const trunkCellCount = rasterizeLightOcclusion(
       occlusion,
       width,
@@ -780,6 +846,7 @@ export class TileLightmap {
 
   private resize(width: number, height: number): void {
     if (this.canvas.width === width && this.canvas.height === height && this.image !== null) return;
+    this.spareLayers.length = 0;
     this.canvas.width = width;
     this.canvas.height = height;
     this.haloCanvas.width = width;

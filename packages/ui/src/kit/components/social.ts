@@ -1,15 +1,12 @@
-import { itemDefinition } from '@orchard/sim/item-containers';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
-import type { LoadedAsset } from '../../assets.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { paintUiSkin, uiSkinFrame, uiElementUpperCase } from './art.js';
 import { uiFlex } from './layout.js';
-import { uiRichText } from './text.js';
-import { uiCurrency } from './currency.js';
-import { uiItemFrame } from './inventory.js';
+import { UI_TEXT_METRICS } from '../tokens.js';
+import { uiRichText, uiText, uiTextLines } from './text.js';
 import { uiGlyphButton } from './window.js';
 import type { UiTextLinkTarget } from '../../design-system/rich-text.js';
 
@@ -17,17 +14,17 @@ const INK = '#3f2832', MUTED = '#9e5f45';
 
 type Press = (event: Parameters<NonNullable<UiElement['hooks']['onPointer']>>[0], element: UiElement) => boolean;
 /** Release-inside activation shared by the custom controls in this module. */
-function pressHooks(onPress: () => void, enabled: () => boolean = () => true): { onPointer: Press; onKey: (event: { readonly key: string }) => boolean; readonly pressed: () => boolean } {
+function pressHooks(onPress: () => void, enabled: () => boolean = () => true): { onPointer: Press; onKey: (event: { readonly key: string; readonly repeat?: boolean }) => boolean; readonly pressed: () => boolean } {
   let pressed = false;
   return {
     onPointer(event, element) {
-      if (!enabled()) return false;
+      if (!enabled()) { pressed = false; return false; }
       if (event.type === 'down' && event.button === 0) { pressed = true; event.capture(); element.invalidateRoot?.(false); return true; }
       if (event.type === 'up' && pressed) { pressed = false; event.release(); element.invalidateRoot?.(false); if (containsPoint(element.clip, event.point)) onPress(); return true; }
-      if (event.type === 'cancel') { pressed = false; event.release(); return true; }
+      if (event.type === 'cancel') { pressed = false; event.release(); element.invalidateRoot?.(false); return true; }
       return pressed;
     },
-    onKey(event) { if (!enabled() || (event.key !== 'Enter' && event.key !== ' ')) return false; onPress(); return true; },
+    onKey(event) { if (!enabled() || (event.key !== 'Enter' && event.key !== ' ')) return false; if (!event.repeat) onPress(); return true; },
     pressed: () => pressed,
   };
 }
@@ -61,10 +58,19 @@ export function uiFolderTabs(options: { readonly id?: string; readonly tabs: rea
 }
 
 /** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. */
-export function uiChoiceButton(options: { readonly id?: string; readonly index?: number; readonly label: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+export function uiChoiceButton(options: { readonly id?: string; readonly index?: number; readonly trailingSpace?: number; readonly wrap?: boolean; readonly label: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+  const leading = options.index === undefined ? 8 : 24;
+  const trailing = options.trailingSpace ?? 8;
+  const { lineHeight } = UI_TEXT_METRICS.body;
+  const wrappedLines = (label: string, width: number) => uiTextLines(label, width - leading - trailing, 'body');
   const hooks = pressHooks(options.onPress, () => node.disabled !== true);
   const node: UiElement = new UiElement({ id: options.id, kind: 'button', label: options.index !== undefined ? `${options.index}. ${options.label}` : options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture',
-    props: { tone: options.tone ?? 'primary', buttonSurface: true, label: options.label }, style: { height: uiFixed(20), alignSelf: 'stretch', shrink: 0, ...options.layout }, ...hooks,
+    props: { tone: options.tone ?? 'primary', buttonSurface: true, label: options.label }, style: { height: options.wrap ? 'fit' : uiFixed(20), alignSelf: 'stretch', shrink: 0, ...options.layout }, ...hooks,
+    measure: options.wrap ? (element, available) => {
+      const lines = wrappedLines(String(element.props['label'] ?? options.label), available.width);
+      const height = lines.length * lineHeight + 10;
+      return { min: { width: 0, height }, preferred: { width: available.width, height } };
+    } : undefined,
     paint(element, { context, art, hovered, focused }) {
       if (!art) return;
       // Label and tone are live props so hosts can relabel a retained button.
@@ -72,9 +78,13 @@ export function uiChoiceButton(options: { readonly id?: string; readonly index?:
       const r = element.rect, state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle', drop = hooks.pressed() ? 1 : 0;
       paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted' : tone}.md.chamfered.${state}`, r);
       const ink = tone === 'primary' ? INK : '#fff6e0';
+      const text = uiElementUpperCase(element) ? label.toUpperCase() : label;
+      const lines = options.wrap ? wrappedLines(text, r.width)
+        : [fitPixelText(text, r.width - leading - trailing, 1, art.pixel.font)];
+      const labelY = r.y + Math.floor((r.height - 8 - (lines.length - 1) * lineHeight) / 2) + drop;
       let x = r.x + 8;
-      if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, r.y + 6 + drop, { color: tone === 'primary' ? MUTED : ink }); x += 16; }
-      drawPixelText(context, art.pixel, fitPixelText(uiElementUpperCase(element) ? label.toUpperCase() : label, r.x + r.width - x - 8, 1, art.pixel.font), x, r.y + 6 + drop, { color: ink });
+      if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, labelY, { color: tone === 'primary' ? MUTED : ink }); x += 16; }
+      for (const [i, line] of lines.entries()) drawPixelText(context, art.pixel, line, x, labelY + i * lineHeight, { color: ink });
       if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
     } });
   return node;
@@ -118,38 +128,15 @@ export function uiQuantityStepper(options: { readonly id?: string; readonly valu
     } });
 }
 
-/** One shop line: item art, name, unit price in coins and the quantity stepper. */
-export function uiShopRow(options: { readonly itemKind: string; readonly name: string; readonly unitPrice: number; readonly quantity: number; readonly max: number; readonly owned?: number;
-  readonly asset?: LoadedAsset; readonly onQuantity: (value: number) => void; readonly selected?: boolean }): UiElement {
-  const art = new UiElement({ kind: 'item-image', label: options.name, style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 },
-    paint(element, { context }) {
-      const frame = options.asset && uiItemFrame(options.asset, itemDefinition(options.itemKind)?.iconAnimation); if (!options.asset || !frame) return;
-      const f = Math.min(1, 16 / frame.width, 16 / frame.height), w = Math.round(frame.width * f), h = Math.round(frame.height * f);
-      context.drawImage(options.asset.image, frame.x, frame.y, frame.width, frame.height, element.rect.x + Math.floor((20 - w) / 2), element.rect.y + Math.floor((20 - h) / 2), w, h);
-    } });
-  const name = new UiElement({ kind: 'text', label: options.name, style: { grow: 1, height: uiFixed(20) },
-    paint(element, { context, art: kit }) {
-      if (!kit) return; const r = element.rect;
-      const caps = uiElementUpperCase(element);
-      drawPixelText(context, kit.pixel, fitPixelText(caps ? options.name.toUpperCase() : options.name, r.width, 1, kit.pixel.font), r.x, r.y + (options.owned !== undefined ? 2 : 6), { color: INK });
-      if (options.owned !== undefined) drawPixelText(context, kit.pixel, caps ? `YOU HAVE ${options.owned}` : `You have ${options.owned}`, r.x, r.y + 11, { color: MUTED });
-    } });
-  return new UiElement({ kind: 'shop-row', label: `${options.name}, ${options.unitPrice} bronze`, props: { selected: options.selected ?? false },
-    style: { display: 'flex', direction: 'row', gap: 4, align: 'center', height: uiFixed(22), alignSelf: 'stretch', shrink: 0, padding: { left: 2, right: 2 } },
-    children: [art, name, uiCurrency({ bronze: options.unitPrice }), uiQuantityStepper({ value: options.quantity, max: options.max, onChange: options.onQuantity })],
-    paint(element, { context, hovered }) {
-      const r = element.rect;
-      if (options.quantity > 0 || hovered) { context.fillStyle = options.quantity > 0 ? '#e4a672' : 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x, r.y, r.width, r.height); }
-      context.fillStyle = '#e4a672'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1);
-    } });
-}
-
 /** Classic settings inks: brown caps labels, a lighter brown for hints and a greyed brown for reserved rows. */
 export const UI_SETTINGS_INKS = Object.freeze({ label: '#6b4428', hint: '#8c5d3a', muted: '#8c6c54' });
 /** Settings line: caps label (and optional hint) on the left, its control on the right. */
-export function uiSettingRow(label: string, control: UiElement, hint?: string, options: { readonly muted?: boolean } = {}): UiElement {
+export function uiSettingRow(label: string, control: UiElement, hint?: string, options: { readonly muted?: boolean; readonly wrap?: boolean } = {}): UiElement {
   const caps = label.toUpperCase(), note = hint?.toUpperCase();
-  const text = new UiElement({ kind: 'text', label, style: { grow: 1, height: uiFixed(note ? 20 : 18) },
+  const text = options.wrap ? uiFlex({ width: 'grow', gap: 2 }, [
+    uiText(caps, { wrap: true, layout: { width: 'grow' } }).setProps({ ink: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label }),
+    ...(note ? [uiText(note, { wrap: true, layout: { width: 'grow' } }).setProps({ ink: UI_SETTINGS_INKS.hint })] : []),
+  ]) : new UiElement({ kind: 'text', label, style: { grow: 1, height: uiFixed(note ? 20 : 18) },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
       drawPixelText(context, art.pixel, fitPixelText(caps, r.width, 1, art.pixel.font), r.x, r.y + (note ? 1 : 6), { color: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label });
@@ -213,7 +200,7 @@ export function uiMuteButton(options: { readonly id?: string; readonly label: st
   return new UiElement({ id: options.id, kind: 'button', label: `${muted() ? 'Unmute' : 'Mute'} ${options.label}`, focusable: true, pointerMode: 'capture', props: { tone: muted() ? 'danger' : 'success', buttonSurface: true, label: muted() ? 'UNMUTE' : 'MUTE' },
     style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 }, ...hooks,
     paint(element, { context, art, hovered, focused }) {
-      if (!art) return; const r = element.rect, face = { x: r.x + 2, y: r.y + 2, width: 16, height: 16 }, state = hooks.pressed() ? 'pressed' : 'idle';
+      if (!art) return; const r = element.rect, face = { x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2), width: 16, height: 16 }, state = hooks.pressed() ? 'pressed' : 'idle';
       const off = muted(); paintUiSkin(context, art.skin.button, `${off ? 'danger' : 'success'}.sm.square.${state}`, face);
       const glyph = creamGlyph(art.skin.icon, `audio.${options.kind}.success`); if (glyph) context.drawImage(glyph, face.x, face.y + (hooks.pressed() ? 1 : 0));
       if (off) { context.fillStyle = '#fff6e0'; for (let i = 0; i < 10; i++) context.fillRect(face.x + 3 + i, face.y + 3 + i, 1, 1); }
@@ -226,7 +213,7 @@ export function uiOfferCard(options: { readonly rarity: 'common' | 'uncommon' | 
   /** Card and buy-button ids; `disabled` locks an affordable offer (for example while a choice is pending). */
   readonly id?: string; readonly buyId?: string; readonly disabled?: boolean;
   /** Replaces the price on an affordable button, such as `Choose` for a free boon. */
-  readonly buyLabel?: string; readonly layout?: UiStyle }): UiElement {
+  readonly buyLabel?: string; readonly layout?: UiStyle }) {
   const inks = { common: '#b7aa91', uncommon: '#63c74d', rare: '#5a8ee0', epic: '#b56be0', legendary: '#f6b83f' } as const;
   const line = (text: string, ink: string) => new UiElement({ kind: 'text', label: text, props: { text, ink }, style: { alignSelf: 'stretch', shrink: 0 },
     measure(_element, available) { const rows = Math.max(1, Math.ceil(text.length * 6 / Math.max(6, available.width))); return { min: { width: 0, height: rows * 10 }, preferred: { width: available.width, height: rows * 10 } }; },
@@ -242,11 +229,12 @@ export function uiOfferCard(options: { readonly rarity: 'common' | 'uncommon' | 
       if (!art) return; const r = element.rect, tone = options.affordable ? 'success' : 'muted', state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle';
       paintUiSkin(context, art.skin.button, `${tone}.md.chamfered.${state}`, r);
       const text = options.affordable ? options.buyLabel ?? options.price : `Needs ${options.price}`, w = measurePixelText(text, 1, art.pixel.font);
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - w) / 2), r.y + 6, { color: options.affordable ? '#fff6e0' : '#3f2832' });
+      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - w) / 2), r.y + Math.floor((r.height - 7) / 2), { color: options.affordable ? '#fff6e0' : '#3f2832' });
       if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
     } });
-  return new UiElement({ id: options.id, kind: 'offer-card', label: `${options.rarity} ${options.name}`, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(116), height: uiFixed(104), shrink: 0, ...options.layout },
+  const card = new UiElement({ id: options.id, kind: 'offer-card', label: `${options.rarity} ${options.name}`, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(116), height: uiFixed(104), shrink: 0, ...options.layout },
     // A growing spacer keeps every card's price button on the same baseline.
     children: [line(`${options.hotkey ? `${options.hotkey}  ` : ''}${options.rarity.toUpperCase()}`, inks[options.rarity]), line(options.name, '#f4f1e8'), line(options.effect, '#a9a3b8'), uiFlex({ grow: 1 }, []), buy],
     paint(element, { context, art }) { if (art) paintUiSkin(context, art.skin.frame, `tooltip_dark.${options.rarity}`, element.rect); } });
+  return Object.assign(card, { buy });
 }

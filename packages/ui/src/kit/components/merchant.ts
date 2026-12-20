@@ -39,6 +39,7 @@ export interface UiMerchantModel {
     readonly filter: string;
     readonly title?: string;
     readonly compact?: boolean;
+    readonly touch?: boolean;
     readonly sealsAvailable?: boolean;
     readonly notice?: string;
     /** The Sell tab picks from the player's inventory with the shared pane (BUG-067): what the player carries, by
@@ -86,11 +87,13 @@ export interface UiMerchantElement extends UiElement {
 }
 const INK = '#3f2832', MUTED = '#9e5f45', LIST_WIDTH = 300, SELL_LIST_WIDTH = 210, SELL_VISIBLE_ROWS = 4, ROW_HEIGHT = 22, VISIBLE_ROWS = 7;
 /** A bare glyph stepper button: minus or plus ink, faded when it cannot step; keeps shift/ctrl modifiers. */
-function stepButton(id: string, glyph: string, label: string, onPress: (event: UiButtonModifiers) => void): UiElement {
-    return uiButton({ id, label: '', ariaLabel: label, onPress, layout: { width: uiFixed(16), height: uiFixed(16), padding: 0, shrink: 0 },
+function stepButton(id: string, glyph: string, label: string, size: number, onPress: (event: UiButtonModifiers) => void): UiElement {
+    return uiButton({ id, label: '', ariaLabel: label, onPress, layout: { width: uiFixed(size), height: uiFixed(size), padding: 0, shrink: 0 },
         face: (element, { context, art, hovered, focused, pressed, disabled }) => {
             const r = element.rect; context.save(); if (disabled) context.globalAlpha *= .35;
-            paintUiSkin(context, art.skin.icon, glyph, { ...r, y: r.y + (pressed ? 1 : 0) });
+            // Keep the pixel glyph native inside a larger touch target.
+            paintUiSkin(context, art.skin.icon, glyph, { x: r.x + (r.width - 16) / 2,
+                y: r.y + (r.height - 16) / 2 + (pressed ? 1 : 0), width: 16, height: 16 });
             context.restore();
             if ((hovered || focused) && !disabled) { context.fillStyle = focused ? '#fff6e0' : '#feae34'; context.fillRect(r.x + 3, r.y + r.height - 1, r.width - 6, 1); }
         } });
@@ -203,15 +206,16 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             ? uiButton({ id: `merchant.inspect:${row.itemKind}`, label: row.name, ariaLabel: `Inspect ${row.name}`, onPress: () => options.onInspect?.(row.itemKind), layout: { width: 'grow', height: uiFixed(20), padding: 0 },
                 face: (element, { context, art: kit, hovered, focused }) => paintName(element, context, kit.pixel, hovered || focused) })
             : new UiElement({ kind: 'text', label: row.name, style: { width: 'grow', height: uiFixed(20) }, paint(element, { context, art: kit }) { if (kit) paintName(element, context, kit.pixel, false); } });
-        const minus = stepButton(`merchant.minus:${row.itemKind}`, 'glyph.minus', `Decrease ${row.name}`, event => adjust(row.itemKind, -1, event));
-        const plus = stepButton(`merchant.plus:${row.itemKind}`, 'glyph.plus', `Increase ${row.name}`, event => adjust(row.itemKind, 1, event));
+        const stepSize = model.touch ? (model.tab === 'sell' ? 28 : 34) : 16;
+        const minus = stepButton(`merchant.minus:${row.itemKind}`, 'glyph.minus', `Decrease ${row.name}`, stepSize, event => adjust(row.itemKind, -1, event));
+        const plus = stepButton(`merchant.plus:${row.itemKind}`, 'glyph.plus', `Increase ${row.name}`, stepSize, event => adjust(row.itemKind, 1, event));
         const count = new UiElement({ kind: 'quantity', label: 'Quantity', style: { width: uiFixed(20), height: uiFixed(16), shrink: 0 },
             paint(element, { context, art: kit }) {
                 if (!kit) return; const quantity = current(row.itemKind)?.quantity ?? 0, text = String(quantity), w = measurePixelText(text, 1, kit.pixel.font);
                 drawPixelText(context, kit.pixel, text, element.rect.x + Math.floor((20 - w) / 2), element.rect.y + 5, { color: quantity ? INK : MUTED });
             } });
         const line = new UiElement({ kind: 'shop-row', label: `${row.name}, ${uiPurseLabel(BigInt(row.unitPrice))}`,
-            style: { display: 'flex', direction: 'row', gap: 4, align: 'center', height: uiFixed(ROW_HEIGHT), alignSelf: 'stretch', shrink: 0, padding: { left: 2, right: 2 } },
+            style: { display: 'flex', direction: 'row', gap: 4, align: 'center', height: uiFixed(model.touch ? 38 : ROW_HEIGHT), alignSelf: 'stretch', shrink: 0, padding: { left: 2, right: 2 } },
             children: [art, uiTooltip(`${row.name}${row.ownedQuantity === undefined ? '' : ` / OWNED ${row.ownedQuantity}`}`, name, { grow: 1, height: uiFixed(20) }), uiCurrency({ bronze: row.unitPrice }),
                 uiFlex({ direction: 'row', align: 'center', shrink: 0 }, [minus, count, plus])],
             paint(element, { context, hovered }) {
@@ -256,7 +260,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         const items = next.rows.reduce((sum, row) => sum + row.quantity, 0), verb = next.tab === 'buy' ? 'Buy' : 'Sell';
         commit.setProps({ label: next.pending ? 'Processing' : items > 0 ? `${verb} ${items} item${items === 1 ? '' : 's'}` : verb }).setDisabled(!next.canCommit || next.pending);
         // Owned counts and quantities paint live, so only the set of wares rebuilds the list (keeping focus and held steppers).
-        const nextKey = JSON.stringify([next.tab, next.filter, next.compact, next.rows.map(row => [row.itemKind, row.name, row.unitPrice, row.maximumQuantity, row.ownedQuantity !== undefined])]);
+        const nextKey = JSON.stringify([next.tab, next.filter, next.compact, next.touch, next.rows.map(row => [row.itemKind, row.name, row.unitPrice, row.maximumQuantity, row.ownedQuantity !== undefined])]);
         if (nextKey !== key) {
             key = nextKey;
             if (reset) { list.scroll.y = 0; list.scroll.x = 0; }

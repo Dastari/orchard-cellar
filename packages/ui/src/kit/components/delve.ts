@@ -51,6 +51,8 @@ export function uiDelveHud(run: UiDelveRun, layout?: UiStyle) {
 export function uiDelveRewards(options: UiDelveRewardsOptions) {
   let model = options.model;
   let cardsKey = '';
+  let offers: ReturnType<typeof uiOfferCard>[] = [];
+  let layoutKey = '';
   const notice = uiText('', { id: 'delve.notice', wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ tone: 'danger' });
   const cards = uiFlex({ id: 'delve.cards', direction: 'row', gap: 6 });
   const progress = uiText('', { id: 'delve.progress', role: 'label', layout: { grow: 1 } });
@@ -88,7 +90,20 @@ export function uiDelveRewards(options: UiDelveRewardsOptions) {
       if (!(typeof reserved === 'object' && reserved.mode === 'fixed' && reserved.size === top)) reserve.setStyle({ height: uiFixed(top) });
       // Cards sit in a row when three fit beside each other (plus the window's chrome), otherwise they stack.
       const count = Math.max(1, model.offers.length), direction = count * 116 + (count - 1) * 6 + 56 <= available.width ? 'row' : 'column';
-      if (cards.style.direction !== direction) cards.setStyle({ direction });
+      const stacked = direction === 'column';
+      // Keep 48px of window padding, 8px of outer margin and room for the scrollbar.
+      const width = stacked ? Math.max(116, Math.min(268, available.width - 72)) : 116;
+      const compact = stacked || available.height < 400;
+      const key = `${direction}:${width}:${compact}`;
+      if (layoutKey !== key) {
+        layoutKey = key;
+        cards.setStyle({ direction });
+        for (const card of offers) {
+          card.setStyle({ width: uiFixed(width) });
+          card.buy.setStyle({ height: uiFixed(compact ? 44 : 20), shrink: 0 });
+        }
+        skip.setStyle({ height: uiFixed(compact ? 44 : 24) });
+      }
       return { min: { width: 0, height: 0 }, preferred: available };
     },
     paint(element, { context }) {
@@ -112,7 +127,8 @@ export function uiDelveRewards(options: UiDelveRewardsOptions) {
     if (key === cardsKey) return;
     cardsKey = key;
     for (const child of [...cards.children]) child.dispose();
-    cards.replaceChildren(model.offers.map((offer, index) => {
+    layoutKey = '';
+    offers = model.offers.map((offer, index) => {
       const definition = rogueUpgradeDefinition(registry, offer.upgradeId);
       const rarity = OFFER_RARITIES.find(value => value === offer.rarity) ?? 'common';
       const magnitude = `${Math.round(offer.magnitudePermille / 10)}%`;
@@ -125,7 +141,8 @@ export function uiDelveRewards(options: UiDelveRewardsOptions) {
         // Long live names grow the card rather than spill past its price.
         layout: { height: 'fit', minHeight: uiFixed(104) },
         onBuy: () => choose(offer.slot) });
-    }));
+    });
+    cards.replaceChildren(offers);
   };
   updateDelveRewards(model);
   return Object.assign(gate, { updateDelveRewards, scrollArea: scroll });

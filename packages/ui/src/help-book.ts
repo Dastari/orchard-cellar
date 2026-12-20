@@ -3,6 +3,7 @@ import type { UiTextLinkTarget } from './design-system/rich-text.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiGameBookPage } from './kit/components/character-book.js';
 import { uiHelpBook, type UiHelpBookElement, type UiHelpBookOptions } from './kit/components/help-book.js';
+import { scrollUiElement } from './kit/layout/scroll.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
 import { centreGameBook, gameBookSize } from './quest-log.js';
@@ -12,6 +13,7 @@ export { HELP_TOPICS } from './help-topics.js';
 export class HelpBook {
   readonly root: UiRoot;
   private placed: UiRect | undefined;
+  private touch = false;
   private page: { readonly width: number; readonly height: number } | undefined;
   private readonly view: UiHelpBookElement;
 
@@ -24,11 +26,14 @@ export class HelpBook {
   get chapter(): string { return this.view.chapter; }
   get topic(): string { return this.view.topic; }
   reset(): void { this.view.reset(); }
-  setBounds(frame: UiRect, viewportWidth: number, viewportHeight: number): void {
+  setBounds(frame: UiRect, viewportWidth: number, viewportHeight: number, touch = false): void {
     const previousFocus = this.root.focus.current;
     this.root.resize(viewportWidth, viewportHeight);
     const page = uiGameBookPage(viewportWidth, viewportHeight);
-    if (!this.page || this.page.width !== page.width || this.page.height !== page.height) { this.page = page; this.view.setBookPage(page); }
+    const resized = !this.page || this.page.width !== page.width || this.page.height !== page.height || this.touch !== touch;
+    if (resized) {
+      this.page = page; this.touch = touch; this.view.setBookPage(page, touch);
+    }
     const placed = centreGameBook(frame, gameBookSize(page), viewportWidth, viewportHeight);
     if (!this.placed || this.placed.x !== placed.x || this.placed.y !== placed.y || this.placed.width !== placed.width || this.placed.height !== placed.height) {
       this.placed = placed;
@@ -36,6 +41,16 @@ export class HelpBook {
         width: uiFixed(placed.width), height: uiFixed(placed.height) });
     }
     this.root.arrange();
+    // Rotation can shorten the left leaf while the current topic remains open.
+    if (touch && resized) {
+      const entries = this.root.entries();
+      const list = entries.find(entry => entry.element.id === 'game.help.topics')?.element;
+      const row = entries.find(entry => entry.element.id === 'game.help.topic.' + this.topic)?.element;
+      if (list && row && row.clip.height < row.rect.height) {
+        scrollUiElement(list, 0, list.scroll.y + row.rect.y - list.contentRect.y);
+        this.root.arrange();
+      }
+    }
     if (previousFocus && !this.root.focus.current) {
       const replacement = this.root.entries().find(entry => entry.element.id === previousFocus.id && !entry.element.disabled)?.element;
       if (replacement) this.root.focus.set(replacement); else this.view.focusBook();

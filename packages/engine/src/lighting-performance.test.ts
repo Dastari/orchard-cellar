@@ -1,0 +1,124 @@
+import { createCanvas, ImageData } from '@napi-rs/canvas';
+import { afterEach, expect, it, vi } from 'vitest';
+import { celestialLightingAtCalendar } from './celestial-lighting.js';
+import { TileLightmap } from './lighting.js';
+import { CelestialReceiverScene } from './receiver-lighting.js';
+import type { TerrainArray } from './terrain.js';
+import { CoverageTextures } from './webgl/coverage-textures.js';
+import { WorldLightingRenderer } from './world-lighting-renderer.js';
+
+const terrain = { width: 128, height: 128, baseDatum: 0 } as TerrainArray;
+const sky = celestialLightingAtCalendar({ continuousDay: 30, clockHours: 12, lunarProgress: .5, lunarIllumination: 1 });
+const light = { worldX: 64, worldY: 64, radiusTiles: 5, profile: 'flame' as const, color: { r: 255, g: 110, b: 50 } };
+function canvasGlobals() {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  vi.stubGlobal('ImageData', ImageData);
+}
+afterEach(() => vi.unstubAllGlobals());
+
+it('reuses all occlusion buffers when the camera crosses tiles with multiple lit elevations', () => {
+  canvasGlobals();
+  const map = new TileLightmap();
+  const lights = [0, 1, 2].map(elevationLayer => ({ ...light, elevationLayer, worldX: 128 }));
+  const prepare = (x: number) => map.prepare(terrain, x, 48, 1, 96, 96, sky.combined, lights, null, 'unified', true);
+  prepare(48);
+  // Every newly allocated layer would need a prefix table and trunk indices.
+  let allocations = 0;
+  vi.stubGlobal('Uint32Array', class extends Uint32Array {
+    constructor(length: number) { super(length); allocations++; }
+  });
+  for (const x of [64, 80, 64, 48]) {
+    prepare(x);
+    for (const level of [0, 1, 2]) expect(map.sampleReceiverLight(128, 64, level).r).toBeGreaterThan(200);
+  }
+  expect(allocations).toBe(0);
+});
+
+it('copies aligned samples and interpolates fractional projections including margins and absent levels', () => {
+  canvasGlobals();
+  const map = new TileLightmap();
+  map.prepare(terrain, 48, 48, 1, 96, 96, sky.combined, [light], null, 'unified', true);
+  const pixels = new Uint8ClampedArray(64 * 64 * 4);
+  for (const [top, level] of [[-16, 0], [-15.5, 0], [-16, 1]] as const) {
+    map.writeReceiverPlane(pixels, -16, top, 64, 64, 4, level);
+    const expected = new Uint8ClampedArray(pixels.length);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const { r, g, b } = map.sampleReceiverLight(x * 4 - 14, y * 4 + 2 + top, level);
+      expected.set([r, g, b, 255], (y * 64 + x) * 4);
+    }
+    expect(Buffer.from(pixels).equals(Buffer.from(expected))).toBe(true);
+  }
+});
+
+it('materializes the latest legacy overlay and halo on demand across camera and mode changes', () => {
+  canvasGlobals();
+  const deferred = new TileLightmap(), classic = new TileLightmap();
+  const render = (map: TileLightmap, x: number, retain: boolean) => {
+    const ctx = createCanvas(96, 96).getContext('2d');
+    ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 96, 96);
+    map.prepare(terrain, x, 48, 1, 96, 96, { r: 15, g: x, b: 60 }, [light], null, 'unified', retain);
+    map.composite(ctx as unknown as CanvasRenderingContext2D, x, 48, 1);
+    return Buffer.from(ctx.getImageData(0, 0, 96, 96).data);
+  };
+  deferred.prepare(terrain, 0, 0, 1, 96, 96, sky.combined, [], null, 'unified', true);
+  for (const [x, retain] of [[48, true], [64, true], [65, true], [65, false], [48, true]] as const) {
+    expect(render(deferred, x, retain).equals(render(classic, x, false))).toBe(true);
+  }
+});
+
+it('reuses scratch dimensions without reusing mutable source pixels', () => {
+  canvasGlobals();
+  const world = new WorldLightingRenderer(terrain);
+  world.begin(sky, [], [], new TileLightmap(), 0, 0, 128, 128, 1);
+  const tile = createCanvas(32, 16), ctx = tile.getContext('2d');
+  const draw = (width: number) => world.groundSource({
+    image: tile as unknown as CanvasImageSource, width, height: 16, x: 0, y: 0,
+  }, 0, 0, 0).image as unknown as typeof tile;
+  ctx.fillStyle = 'red'; ctx.fillRect(0, 0, 32, 16);
+  const first = draw(16);
+  expect(first.getContext('2d').getImageData(0, 0, 1, 1).data[0]).toBeGreaterThan(0);
+  draw(32); ctx.clearRect(0, 0, 32, 16);
+  expect(draw(16)).toBe(first);
+  expect(first.getContext('2d').getImageData(0, 0, 1, 1).data[3]).toBe(0);
+  world.reset(); expect(world.bytes).toBe(0);
+});
+
+it('uploads only changed channels, including eviction, failed upload retry and context restoration', () => {
+  const gl = { createTexture: () => ({}), activeTexture: vi.fn(), bindTexture: vi.fn(), pixelStorei: vi.fn(),
+    texParameteri: vi.fn(), texImage2D: vi.fn(), texSubImage2D: vi.fn(), getError: vi.fn(() => 0), NO_ERROR: 0 };
+  const textures = new CoverageTextures(gl as unknown as WebGL2RenderingContext);
+  const scene = new CelestialReceiverScene(4);
+  const field = (revision: number, x = 0) => scene.rawFieldCached(revision, x, 0, 16, 16, 0, 4);
+  scene.prepareSplit(sky, [], [], 1);
+  textures.bind(field(1)); expect(gl.texImage2D).toHaveBeenCalledTimes(4);
+  scene.prepareSplit({ ...sky, diffuse: { ...sky.diffuse, b: 1 } }, [], [], 1);
+  textures.bind(field(1)); expect(textures.uploads).toBe(4);
+  textures.bind(field(2)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(1);
+  const caster = { owner: 1, worldX: 8, worldY: 8, baseHeightSubunits: 0, heightSubunits: 8,
+    footprint: { left: -2, right: 2, top: -2, bottom: 1 }, contact: true };
+  scene.prepareSplit(sky, [], [caster], 1);
+  textures.bind(field(2)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(4);
+  for (let i = 1; i <= 8; i++) field(2, i * 64);
+  textures.bind(field(2)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(5);
+  gl.getError.mockReturnValueOnce(1);
+  expect(() => textures.bind(field(3))).toThrow('webgl_coverage_upload_error');
+  textures.bind(field(3)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(7);
+  textures.invalidate(); textures.bind(field(3)); expect(gl.texImage2D).toHaveBeenCalledTimes(8);
+});
+
+it('skips stationary actor clustering until a foot, local field, sky or window changes', () => {
+  const scene = new CelestialReceiverScene(4);
+  const caster = { owner: 1, worldX: 8, worldY: 8, baseHeightSubunits: 0, heightSubunits: 8,
+    footprint: { left: -2, right: 2, top: -2, bottom: 1 }, contact: true };
+  function draw(x: number, left: number, local: number, b = 1) {
+    scene.prepareSplit({ ...sky, diffuse: { ...sky.diffuse, b } }, [], [{ ...caster, worldX: x }], 1);
+    return scene.actorShadowStamps(scene.rasterizeCached(local, left, 0, 32, 32, 0, 4), 0);
+  }
+  for (let i = 0; i < 120; i++) draw(8, 0, 1);
+  expect(scene.diagnostics.stampLayouts).toBe(1);
+  expect(draw(8.1, 0, 1)[0]!.anchorX).toBe(8.1);
+  draw(8.1, 0, 2); draw(8.1, 0, 2, 2);
+  expect(draw(8.1, 256, 2, 2)).toHaveLength(0);
+  expect(draw(8.1, 0, 2, 2)).toHaveLength(1);
+  expect(scene.diagnostics.stampLayouts).toBe(6);
+});

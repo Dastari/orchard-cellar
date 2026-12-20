@@ -1,4 +1,4 @@
-import { worldChunkHasAuthority, WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, WORLD_CHUNK_VOID, decodeWorldChunk, type WorldChunk, type WorldChunkAuthorityObstacle,
+import { worldChunkHasAuthority, WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, WORLD_CHUNK_VOID, decodePublicationChunk, type ChunkBlobReader, type WorldChunk, type WorldChunkAuthorityObstacle,
   type WorldChunkAuthoritySuppressedObstacle, type WorldChunkManifest } from './world-chunk.js';
 import type { CollisionObstacle } from './state.js';
 
@@ -27,10 +27,13 @@ export function validateRuntimeManifest(raw: unknown): WorldChunkManifest {
   }
   return value;
 }
-export function verifyRuntimeChunk(bytes: Uint8Array, manifest: WorldChunkManifest, cx: number, cy: number): WorldChunk {
+/** Borrow only for synchronous consumption of immutable bytes. Borrowed
+ * channels may alias the input and must never be retained or written. */
+export function verifyRuntimeChunk(bytes: Uint8Array, manifest: WorldChunkManifest, cx: number, cy: number, reader?: ChunkBlobReader,
+  storage: 'owned' | 'borrow' = 'owned'): WorldChunk {
   const head = manifest.chunks.find(row => row.cx === cx && row.cy === cy);
   if (!head || bytes.byteLength !== head.byteLength || bytes.byteLength > CHUNK_RUNTIME_MAX_BLOB_BYTES) throw new Error('chunk_size_or_head_mismatch');
-  const chunk = decodeWorldChunk(bytes, head.contentHash);
+  const chunk = decodePublicationChunk(bytes, head.contentHash, reader, storage);
   if (chunk.spaceId !== manifest.spaceId || chunk.cx !== cx || chunk.cy !== cy || chunk.assetRevision !== manifest.assetRevision
     || chunk.mediumSchema !== 1) throw new Error('chunk_revision_mismatch');
   return chunk;

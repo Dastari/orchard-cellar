@@ -302,7 +302,9 @@ export function industryHud(network: OverworldConnection) {
     }
     if (!menu.open || !workshop || !canBuild || rail.active || rail.riding(id)) cancel();
     menu.hidden = !workshop || !canBuild || rail.riding(id);
-    summary.textContent = workshop?.automated ? 'Workshop' : 'Workshop · hand mill';
+    const label = workshop?.automated ? 'Workshop' : 'Hand mill';
+    const text = menu.open ? 'Close ' + label + ' ×' : label;
+    if (summary.textContent !== text) summary.textContent = text;
   }
   function pointer(
     screenX: number,
@@ -371,6 +373,9 @@ export function industryHud(network: OverworldConnection) {
     draw,
     pointer,
     cancel,
+    get targeting() {
+      return !host.hidden && (rail.active || (menu.open && !menu.hidden));
+    },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),
     riding: () => !!actor && rail.riding(actor),

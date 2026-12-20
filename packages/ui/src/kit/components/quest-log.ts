@@ -1,13 +1,14 @@
 import type { QuestLogEntry, QuestLogCallbacks } from '../../quest-log.js';
 import { insetRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
-import { uiPaddingInsets, type UiStyle } from '../layout/box.js';
+import { uiFixed, uiPaddingInsets, type UiStyle } from '../layout/box.js';
 import { measureUiElement } from '../layout/measure.js';
 import { scrollUiElement } from '../layout/scroll.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText, uiTextLines } from './text.js';
 import { UI_TEXT_METRICS } from '../tokens.js';
 import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
+import { uiWindow } from './window.js';
 import { uiButton } from './button.js';
 import type { UiBookWindowElement } from './book-window.js';
 import { uiGameBook, uiGameBookPage, uiPageHeading, uiPageLabel, uiPageRow, type UiGameBookChapter } from './character-book.js';
@@ -117,7 +118,11 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
   const detailColumn = uiFlex({ direction: 'column', gap: 4, alignSelf: 'stretch' });
   const details = uiPageScroll({ id: 'quests.details', label: 'Quest details' }, detailColumn);
   const headingHost = uiFlex({ direction: 'column', alignSelf: 'stretch', shrink: 0 });
-  const actions = uiFlex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch', shrink: 0 });
+  const actions = uiFlex({ direction: 'row', gap: 8, alignSelf: 'stretch', shrink: 0 });
+  const actionHeight = (height: number) => uiFixed(height < 160 ? 24 : 36);
+  let height = actionHeight((options.page ?? uiGameBookPage(640, 400)).height);
+  // A drag that returns to the button is still a drag, not a release to activate.
+  const drag = { threshold: 5 };
   const left = uiFlex({ direction: 'column', gap: 2, width: 'grow', height: 'grow' }, [uiPageHeading('Quests'), list]);
   const right = uiFlex({ direction: 'column', gap: 4, width: 'grow', height: 'grow' }, [headingHost, details, actions]);
 
@@ -147,12 +152,15 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
 
   const renderDetails = () => {
     const quest = current();
+    if (pending && (pending.id !== quest?.id || pending.state !== quest.state || pending.title !== quest.title)) {
+      dismissConfirmation();
+    }
     // A press captured for a removed/previous quest must never command its successor.
     if (actionId !== selected || !pin || !drop) {
       actionId = selected;
       for (const child of [...actions.children]) child.dispose();
-      pin = uiButton({ id: 'quests.pin', label: 'Pin', tone: 'primary', size: 'sm', onPress: () => { const quest = current(); if (quest) options.setPinned(quest.id, !quest.pinned); } });
-      drop = uiButton({ id: 'quests.drop', label: 'Abandon', tone: 'danger', size: 'sm', onPress: () => { const quest = current(); if (quest) options.drop(quest.id); } });
+      pin = uiButton({ id: 'quests.pin', label: 'Pin', tone: 'primary', drag, layout: { height, grow: 1 }, onPress: () => { const quest = current(); if (quest) options.setPinned(quest.id, !quest.pinned); } });
+      drop = uiButton({ id: 'quests.drop', label: 'Abandon', tone: 'danger', drag, layout: { height, grow: 1 }, onPress: askToAbandon });
       actions.append(pin).append(drop);
     }
     pin.setDisabled(!quest); drop.setDisabled(!quest); pin.setProps({ label: quest?.pinned ? 'Unpin' : 'Pin' });
@@ -196,12 +204,55 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
 
   const book: UiBookWindowElement = uiGameBook({ id: 'quests.book', active: 'quests', left, right, page: options.page ?? uiGameBookPage(640, 400),
     onNavigate: options.onNavigate, onClose: options.onClose });
+  let pending: QuestLogEntry | null = null;
+  const question = uiText('', { wrap: true, align: 'center', layout: { width: 'grow' } });
+  const dismissConfirmation = () => {
+    pending = null;
+    prompt.setStyle({ visible: false });
+    book.setStyle({ visible: true });
+  };
+  const cancel = uiButton({ id: 'quests.cancel', label: 'Cancel', tone: 'primary', drag,
+    layout: { height: uiFixed(36), grow: 1 },
+    onPress: () => { dismissConfirmation(); drop?.requestFocus(); } });
+  // Keep confirmation on the left, away from the original right-hand Abandon target.
+  const confirm = uiButton({ id: 'quests.confirm', label: 'Abandon', tone: 'danger', drag,
+    layout: { height: uiFixed(36), grow: 1 },
+    onPress: () => {
+      const quest = pending;
+      if (!quest || current()?.id !== quest.id) return;
+      dismissConfirmation();
+      rows.get(quest.id)?.element.requestFocus();
+      options.drop(quest.id);
+    } });
+  const prompt = uiWindow({ id: 'quests.confirmation', title: 'Abandon quest?',
+    layout: { width: uiFixed(216), gap: 8 }, children: [
+      question,
+      uiText('You will lose progress and may lose quest items.', { wrap: true, layout: { width: 'grow' } }),
+      uiFlex({ direction: 'row', gap: 12, alignSelf: 'stretch' }, [confirm, cancel]),
+    ] });
+  prompt.setStyle({ visible: false });
+  function askToAbandon() {
+    const quest = current();
+    if (!quest || pending) return;
+    pending = quest;
+    question.setProps({ text: quest.title });
+    book.setStyle({ visible: false });
+    prompt.setStyle({ visible: true });
+    cancel.requestFocus();
+  }
+  const setBookPage = (page: { width: number; height: number }) => {
+    book.setBookPage(page);
+    height = actionHeight(page.height);
+    pin?.setStyle({ height });
+    drop?.setStyle({ height });
+  };
   const host = new UiElement({ id: 'game.quests', kind: 'quest-log', label: 'Quests',
-    style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', ...options.layout }, children: [book],
+    style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', ...options.layout }, children: [book, prompt], props: { singlePointer: true },
+    onKeyCapture: event => !!event.repeat && (event.key === 'Enter' || event.key === ' '),
     pointerMode: 'capture', onPointer: () => true, onWheel: () => true,
-    onDismiss: () => options.onClose?.() });
+    onDismiss: () => { if (pending) { dismissConfirmation(); drop?.requestFocus(); } else options.onClose?.(); } });
   updateQuests(entries);
-  const focusQuests = () => { const row = selected ? rows.get(selected)?.element : undefined; (row ?? pin)?.requestFocus(); };
-  return Object.defineProperty(Object.assign(host, { select, updateQuests, focusQuests, setBookPage: book.setBookPage }),
+  const focusQuests = () => { if (pending) dismissConfirmation(); const row = selected ? rows.get(selected)?.element : undefined; (row ?? pin)?.requestFocus(); };
+  return Object.defineProperty(Object.assign(host, { select, updateQuests, focusQuests, setBookPage }),
     'selectedQuest', { get: () => selected }) as UiQuestLogElement;
 }

@@ -1,3 +1,7 @@
+import { ui, UiRoot } from '@orchard/ui/studio';
+import { StudioShellController } from '../../shell/controller.js';
+import { kitElement, pressKit } from '../kit-test-driver.js';
+import { buildCharacterCanvasTool } from './canvas.js';
 import { describe, expect, it } from 'vitest';
 import { CharacterStudioModel, CHARACTER_TOOL_REGISTRATION } from './model.js';
 import { characterRigAssetIds, characterRigAudit } from './canvas.js';
@@ -20,4 +24,67 @@ describe('Character Studio tool', () => {
     expect(characterRigAssetIds()).toContain('wearable_cf_plate_chest');
     expect(characterRigAssetIds()).toContain('tool_cf_wooden_bow_action');
   });
+});
+
+it('swaps two outfits without changing the preview action', () => {
+  const controller = new StudioShellController(async () => { throw Error('offline'); });
+  controller.navigate('/author/character');
+  const bounds = { x: 0, y: 0, width: 280, height: 520 };
+  const render = () => buildCharacterCanvasTool({
+    controller, bounds, workspaceBounds: bounds, controlsBounds: bounds,
+    route: controller.activeRoute(), invalidate: () => {},
+  });
+  const press = (id: string) => pressKit(render(), 'character-' + id);
+  const head = () => kitElement(render(), 'character-loadout-head')!.label;
+  const original = head();
+  press('remember');
+  expect(kitElement(render(), 'character-swap')!.disabled).toBe(true);
+  press('equipment-helm_gold');
+  expect(head()).toBe('Gold Helm');
+  press('swap');
+  expect(head()).toBe(original);
+  press('swap');
+  expect(head()).toBe('Gold Helm');
+});
+
+it.each([
+  ['inspector', 'swap'],
+  ['controls', 'scale'],
+] as const)('scrolls the %s drawer to reach %s on a short phone', (side, target) => {
+  const controller = new StudioShellController(async () => { throw Error('offline'); });
+  controller.navigate('/author/character');
+  const bounds = { x: 0, y: 0, width: 667, height: 270 };
+  const surface = buildCharacterCanvasTool({
+    controller, bounds, workspaceBounds: bounds, controlsBounds: bounds,
+    route: controller.activeRoute(), invalidate: () => {},
+  });
+  const root = new UiRoot({ scale: 2 });
+  root.tree.setProps({ touchScroll: true });
+  root.resize(bounds.width, bounds.height);
+  root.mount(ui.workbench({
+    navigation: [], workspace: surface.kit!.workspace!,
+    [side]: { surface: 'parchment_plain', title: side === 'controls' ? '' : 'Inspector', fill: true, content: surface.kit![side]! },
+  }));
+  try {
+    root.arrange();
+    if (side === 'inspector') {
+      const long = kitElement(surface, 'character-equipment-raven_helm_ivory')!;
+      const short = kitElement(surface, 'character-equipment-helm_iron')!;
+      expect(long.rect.height).toBeGreaterThan(short.rect.height);
+      expect(kitElement(surface, 'character-equipment-raven_helm_bone')!.rect.y)
+        .toBeGreaterThanOrEqual(long.rect.y + long.rect.height);
+    }
+    const action = kitElement(surface, 'character-' + target)!;
+    const x = action.rect.x + action.rect.width / 2;
+    expect(action.clip.height).toBeLessThan(action.rect.height);
+    for (let i = 0; i < 16; i++) {
+      const touch = { pointerId: 1, button: 0, pointerType: 'touch' as const };
+      root.pointer({ ...touch, type: 'down', point: { x, y: 103 } });
+      root.pointer({ ...touch, type: 'move', point: { x, y: 38 } });
+      root.pointer({ ...touch, type: 'up', point: { x, y: 38 } });
+      root.arrange();
+    }
+    expect(action.clip).toEqual(action.rect);
+    expect(action.rect.height).toBeGreaterThanOrEqual(22);
+  } finally { root.dispose(); }
 });
