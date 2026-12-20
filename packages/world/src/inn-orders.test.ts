@@ -258,4 +258,27 @@ describe('Willowharbour inn reducer', () => {
     expect(() => act('accept')).toThrow('open order');
     expect(orders.innBoard(state(), 'alice')).toContain('Insufficient funds');
   });
+
+  it('routes evening supper service verbs through the inn reducer with physical reach and board projection', () => {
+    const { act, state, balances } = world();
+    const diningTable = site(65520, 9, 22);
+    expect(() => act('service/open', landing)).toThrow('Visit the inn');
+    act('service/open', kitchen);
+    const seatId = state().service!.seats[0]!.seatId;
+
+    expect(() => act(`service/seat/${seatId}`, landing)).toThrow('dining table');
+    act(`service/seat/${seatId}`, diningTable, 'alice');
+    expect(() => act(`service/seat/${seatId}`, diningTable, 'bob')).toThrow('not available');
+
+    act(`service/serve/${seatId}`, kitchen, 'alice');
+    act(`service/eat/${seatId}/60`, diningTable, 'alice');
+    act(`service/pay/${seatId}`, diningTable, 'alice');
+    expect(orders.innBoard(state(), 'bob')).not.toContain('alice');
+    expect(orders.innBoard(state(), 'alice')).toContain('Willow Lantern supper');
+
+    act(`service/leave/${seatId}`, diningTable, 'alice');
+    act(`service/clean/${seatId}`, diningTable, 'bob');
+    expect(balances.get('bob')).toBe(2n);
+    expect(state().service!.seats[0]!.phase).toBe('cleared');
+  });
 });
