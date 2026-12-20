@@ -18,6 +18,7 @@ import type {
   ResolvedRuleFrame,
   TerrainOverride,
   TerrainTransition,
+  TerrainTransitionLane,
 } from '@orchard/sim';
 import { CAVE_RAISED_CLIFF_TILE_SET } from '@orchard/sim/cave-autotile';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
@@ -675,9 +676,7 @@ function plateauRampRoleAt(
   tileX: number,
   tileY: number,
 ): RaisedTerrainRampRole | null {
-  const lane = terrainTransitionLaneAt(
-    terrain.terrainTransitions ?? [], contourLevel, tileX, tileY,
-  );
+  const lane = terrainTransitionLaneAtCached(terrain, contourLevel, tileX, tileY);
   if (lane === null) return null;
   return `ramp_${lane.endpoint === 'upper' ? 'top' : 'bottom'}_${lane.position}`;
 }
@@ -693,6 +692,43 @@ const transitionsByTileCache = new WeakMap<
   TerrainArray,
   Map<number, readonly TerrainTransition[]>
 >();
+const transitionLaneCache = new WeakMap<
+  TerrainArray,
+  Map<string, TerrainTransitionLane | null>
+>();
+const elevationCacheRevision = new WeakMap<TerrainArray, number>();
+
+/** Monotonic per-terrain revision incremented by `invalidateTerrainElevationCaches`.
+ * Presentation caches combine this with `terrain.version` so in-place editor
+ * edits invalidate even without creating a new `TerrainArray`. */
+export function terrainElevationCacheRevision(terrain: TerrainArray): number {
+  return elevationCacheRevision.get(terrain) ?? 0;
+}
+
+/** O(1) fast-path wrapper around `terrainTransitionLaneAt` using the per-tile
+ * transition index so non-transition tiles skip scanning all map transitions. */
+export function terrainTransitionLaneAtCached(
+  terrain: TerrainArray,
+  contourLevel: number,
+  tileX: number,
+  tileY: number,
+): TerrainTransitionLane | null {
+  const transitions = terrain.terrainTransitions;
+  if (transitions === undefined || transitions.length === 0) return null;
+  const atTile = terrainTransitionsByTile(terrain).get(terrainSparseKey(terrain, tileX, tileY));
+  if (atTile === undefined) return null;
+  let lanes = transitionLaneCache.get(terrain);
+  if (lanes === undefined) {
+    lanes = new Map();
+    transitionLaneCache.set(terrain, lanes);
+  }
+  const key = `${contourLevel}:${tileX}:${tileY}`;
+  const cached = lanes.get(key);
+  if (cached !== undefined) return cached;
+  const lane = terrainTransitionLaneAt(transitions, contourLevel, tileX, tileY);
+  lanes.set(key, lane);
+  return lane;
+}
 
 function plateauGridFor(terrain: TerrainArray): RaisedTerrainGrid {
   let grid = plateauGridCache.get(terrain);
@@ -1077,6 +1113,8 @@ export function invalidateTerrainElevationCaches(terrain: TerrainArray): void {
   contourPlanCache.delete(terrain);
   plateauGridCache.delete(terrain);
   transitionsByTileCache.delete(terrain);
+  transitionLaneCache.delete(terrain);
+  elevationCacheRevision.set(terrain, (elevationCacheRevision.get(terrain) ?? 0) + 1);
 }
 
 /** Background faces are returned deepest-to-nearest for correct compositing. */
