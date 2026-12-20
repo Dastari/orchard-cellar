@@ -1,4 +1,4 @@
-import { type Exploration, type Sight, SightProjection, within } from './exploration.js';
+import { type Exploration, type Sight, SightProjection, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
@@ -5027,73 +5027,89 @@ function renderFrame(alpha = 1): void {
     document.body.style.setProperty('--map-clearance', mapClearance);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const drawGround = (): void => {
-  const groundStartedAt = performance.now();
-  renderItems += groundCache.draw(context, art, terrain, cameraX, cameraY, scale, frame.layout.width, frame.layout.height);
-  renderItems += drawAnimatedTerrain(
-    context,
-    art,
-    terrain,
-    cameraX,
-    cameraY,
-    scale,
-    viewportWidth,
-    viewportHeight,
-    weatherVisualTick * AUTHORITY_TICK_MS,
-    renderWeather.wind,
-    renderWeather.windDirectionX,
-  );
-  renderItems += drawInsetGround(
-    context,
-    art.dirtTerrace,
-    art.farmlandGrassInset,
-    activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
-      ? [
-          ...survivalLandmarkPathTiles(
-            activeTopsideLandmarks(snapshot), 'automated_campfire',
-          ),
-          ...[...snapshot.homesteads].map((home) => ({
-            tileX: home.overworldTileX, tileY: home.overworldTileY + 1,
-          })),
-        ]
-      : activeSpaceDefinition.generator === 'homestead' ? homesteadPathTiles(activeSpaceDefinition.sizeTiles) : [],
-    cameraX,
-    cameraY,
-    scale,
-    frame.layout.width,
-    frame.layout.height,
-  );
-  const authoredFarmerSoil = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
-    ? topsideDecorations(snapshot)
-      .filter((decoration) => decoration.kind.startsWith('farm_crop_'))
-      .map((decoration) => ({
-        tileX: decoration.tileX,
-        tileY: decoration.tileY,
-        watered: decoration.role === 'soil.watered',
-      }))
-    : [];
-  renderItems += drawFarmSoil(
-    context,
-    art.farmland,
-    art.farmlandWet,
-    art.farmlandGrassInset,
-    [
-      ...authoredFarmerSoil,
-      ...[...snapshot.soil].map((soil) => ({
-        ...soil,
-        watered: soil.watered && renderAuthorityTick < soil.wateredAtTick + CROP_WATERING_TICKS * BigInt(4 + Math.min(3, estateFarmingSkills(snapshot).tenderHand)) / 4n,
-      })),
-    ],
-    cameraX,
-    cameraY,
-    scale,
-    frame.layout.width,
-    frame.layout.height,
-  );
-  if (homesteadBuildMode) {
-    drawHomesteadBuildGrid(context, cameraX, cameraY, scale);
-    renderItems += 1;
-  }
-  renderMetrics.recordStage('ground', performance.now() - groundStartedAt);
+    const groundStartedAt = performance.now();
+    const crop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
+      scale, localX, projectedLocalY);
+    const groundWidth = crop?.width ?? frame.layout.width;
+    const groundHeight = crop?.height ?? frame.layout.height;
+    const groundX = cameraX + (crop?.left ?? 0) / scale;
+    const groundY = cameraY + (crop?.top ?? 0) / scale;
+    if (crop) {
+      context.save();
+      context.translate(crop.left, crop.top);
+    }
+    try {
+      if (groundWidth && groundHeight) {
+        renderItems += groundCache.draw(context, art, terrain, groundX, groundY, scale, groundWidth, groundHeight);
+        renderItems += drawAnimatedTerrain(
+          context,
+          art,
+          terrain,
+          groundX,
+          groundY,
+          scale,
+          groundWidth / scale,
+          groundHeight / scale,
+          weatherVisualTick * AUTHORITY_TICK_MS,
+          renderWeather.wind,
+          renderWeather.windDirectionX,
+        );
+        renderItems += drawInsetGround(
+          context,
+          art.dirtTerrace,
+          art.farmlandGrassInset,
+          activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+            ? [
+                ...survivalLandmarkPathTiles(
+                  activeTopsideLandmarks(snapshot), 'automated_campfire',
+                ),
+                ...[...snapshot.homesteads].map((home) => ({
+                  tileX: home.overworldTileX, tileY: home.overworldTileY + 1,
+                })),
+              ]
+            : activeSpaceDefinition.generator === 'homestead' ? homesteadPathTiles(activeSpaceDefinition.sizeTiles) : [],
+          groundX,
+          groundY,
+          scale,
+          groundWidth,
+          groundHeight,
+        );
+        const authoredFarmerSoil = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+          ? topsideDecorations(snapshot)
+            .filter((decoration) => decoration.kind.startsWith('farm_crop_'))
+            .map((decoration) => ({
+              tileX: decoration.tileX,
+              tileY: decoration.tileY,
+              watered: decoration.role === 'soil.watered',
+            }))
+          : [];
+        renderItems += drawFarmSoil(
+          context,
+          art.farmland,
+          art.farmlandWet,
+          art.farmlandGrassInset,
+          [
+            ...authoredFarmerSoil,
+            ...[...snapshot.soil].map((soil) => ({
+              ...soil,
+              watered: soil.watered && renderAuthorityTick < soil.wateredAtTick + CROP_WATERING_TICKS * BigInt(4 + Math.min(3, estateFarmingSkills(snapshot).tenderHand)) / 4n,
+            })),
+          ],
+          groundX,
+          groundY,
+          scale,
+          groundWidth,
+          groundHeight,
+        );
+      }
+    } finally {
+      if (crop) context.restore();
+    }
+    if (homesteadBuildMode) {
+      drawHomesteadBuildGrid(context, cameraX, cameraY, scale);
+      renderItems += 1;
+    }
+    renderMetrics.recordStage('ground', performance.now() - groundStartedAt);
   };
   let weatherStageMs = 0;
   const weatherFollowStartedAt = performance.now();

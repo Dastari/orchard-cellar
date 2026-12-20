@@ -1,8 +1,9 @@
+import { drawAnimatedTerrain, type AnimatedTerrainArt } from '@orchard/engine/animated-terrain';
 import { createCanvas } from '@napi-rs/canvas';
 import type { TerrainArray } from '@orchard/engine/terrain-sampling';
 import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { afterEach, expect, it, vi } from 'vitest';
-import { Exploration, SightProjection, within, SIGHT_TILES } from './exploration.js';
+import { Exploration, SightProjection, visibleGround, within, SIGHT_TILES } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
 import { KeyedStore } from './net/keyed-store.js';
 import type { OverworldView } from './net/overworld-connection.js';
@@ -236,4 +237,81 @@ it('never replaces a remembered shore with the empty channels of an uninstalled 
   expect(memory.color(66, 32)).toEqual(shore);
   memory.observe(border, next, records, homes);
   expect(memory.color(66, 32)).toEqual(memory.color(62, 32));
+});
+
+it('skips ground outside the fog guard while preserving the phase of scrolling pixels at different zooms', () => {
+  expect(visibleGround(0, 0, 640, 480, 1, 320, 240)).toBeNull();
+  for (const scale of [1, 2, 3])
+    for (const shift of [0, 0.25, 0.5, 0.75, 1, 15, 16, 17, 64]) {
+      const cx = 1000 + shift,
+        cy = 2000 + shift;
+      const px = 2024 + shift / 2,
+        py = 2576 + shift / 2;
+      const crop = visibleGround(cx, cy, 2048 * scale, 1152 * scale, scale, px, py)!;
+      expect(crop.width * crop.height).toBeLessThan(2048 * 1152 * scale ** 2 * 0.3);
+      for (const offset of [-384, 0, 384]) {
+        const sx = (px + offset - cx) * scale,
+          sy = (py + offset - cy) * scale;
+        expect(sx).toBeGreaterThan(crop.left);
+        expect(sx).toBeLessThan(crop.left + crop.width);
+        expect(sy).toBeGreaterThan(crop.top);
+        expect(sy).toBeLessThan(crop.top + crop.height);
+        expect(Math.round((px + offset - (cx + crop.left / scale)) * scale) + crop.left).toBe(Math.round(sx));
+        expect(Math.round((py + offset - (cy + crop.top / scale)) * scale) + crop.top).toBe(Math.round(sy));
+      }
+    }
+});
+
+it('draws fewer ocean sprites with byte-identical pixels through the feathered sight edge', () => {
+  const tile = createCanvas(16, 16);
+  tile.getContext('2d').fillRect(0, 0, 16, 16);
+  const frames = [{ x: 0, y: 0, width: 16, height: 16 }];
+  const asset = { image: tile, metadata: { animations: { sway: frames, flow: frames, base: frames } } };
+  const art = {
+    waterfallFlow: asset,
+    waterRockFlow: asset,
+    grassTuft: asset,
+    oceanSurfaceDecorations: [asset],
+  } as unknown as AnimatedTerrainArt;
+  const terrain = {
+    ...land(0, 192),
+    height: 128,
+    biomes: new Uint8Array(192 * 128),
+    elevations: new Int16Array(192 * 128),
+  };
+  const memory = new Exploration(192, 128);
+  const w = 1920,
+    h = 1080,
+    x = 350,
+    y = 251,
+    px = 1308,
+    py = 812;
+  const draw = (cull: boolean) => {
+    const ctx = createCanvas(w, h).getContext('2d') as unknown as CanvasRenderingContext2D;
+    const area = cull ? visibleGround(x, y, w, h, 1, px, py) : null;
+    const dx = area?.left ?? 0,
+      dy = area?.top ?? 0;
+    ctx.save();
+    ctx.translate(dx, dy);
+    const draws = drawAnimatedTerrain(
+      ctx,
+      art,
+      terrain,
+      x + dx,
+      y + dy,
+      1,
+      area?.width ?? w,
+      area?.height ?? h,
+      500,
+    );
+    ctx.restore();
+    memory.draw(ctx, x, y, w, h, 1, px, py);
+    return { draws, pixels: ctx.getImageData(0, 0, w, h).data };
+  };
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  const full = draw(false),
+    cropped = draw(true);
+  expect(full.draws).toBeGreaterThan(0);
+  expect(cropped.draws).toBeLessThan(full.draws / 2);
+  expect(full.pixels.every((byte, index) => byte === cropped.pixels[index])).toBe(true);
 });

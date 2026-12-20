@@ -412,3 +412,24 @@ function surface(width: number, height: number) {
   canvas.height = height;
   return canvas.getContext('2d') ?? undefined;
 }
+
+// The screen-space fog is opaque beyond sight. Restrict ground work to the
+// sight bounding box plus two tiles for scrolling and rounding.
+// Translate by whole world pixels so a 3x pass never rounds a one-third offset twice.
+export function visibleGround(
+  cameraX: number,
+  cameraY: number,
+  width: number,
+  height: number,
+  scale: number,
+  px: number,
+  py: number,
+) {
+  const radius = (SIGHT_TILES + 2) * 16;
+  const left = Math.max(0, Math.floor(px - cameraX - radius) * scale);
+  const top = Math.max(0, Math.floor(py - cameraY - radius) * scale);
+  const right = Math.min(width, Math.ceil(px - cameraX + radius) * scale);
+  const bottom = Math.min(height, Math.ceil(py - cameraY + radius) * scale);
+  if (left === 0 && top === 0 && right === width && bottom === height) return null;
+  return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
