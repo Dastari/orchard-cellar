@@ -152,6 +152,7 @@ it('keeps invalid JSON through search until explicitly discarded', () => {
   expect(editor(surface, 'definition-json').snapshot().value).toBe('{incomplete');
   editor(surface, 'query').setValue('');
   pressKit(surface, `${ctx.route.tool.id}:discard-edits`);
+  pressKit(surface, `${ctx.route.tool.id}:discard-edits:confirm`);
   surface = buildNarrativeCanvasTool(ctx);
   expect(editor(surface, 'definition-json').snapshot().value).toBe(initial);
 });
