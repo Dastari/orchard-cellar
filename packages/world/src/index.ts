@@ -5,6 +5,14 @@ import {
   applyPlayerWorkshopCommand, automationUnlocked, loadWorkshop, stepWorkshop,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
+import { withWorkshopCollision } from './enterprise.js';
+import {
+  activeEnterpriseSpaces,
+  buildOwnEnterpriseViewSnapshot,
+  resolveEnterpriseResidentTargets,
+  runEnterpriseCommand,
+  stepWorldEnterprises,
+} from './enterprise-authority.js';
 import { innAttendance, openInn, type InnState } from './inn-orders.js';
 import { tickSupper } from './village-services.js';
 import { workNotice, runWorkOrder } from './shortage-board.js';
@@ -3188,6 +3196,35 @@ const workshop = table(
     lastTick: t.u64(), sleeping: t.bool(), receipt: t.string(),
   },
 );
+const workshop_enterprise = table(
+  {
+    name: 'workshop_enterprise',
+    public: false,
+    indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }],
+  },
+  {
+    spaceId: t.u16().primaryKey(),
+    owner: t.string(),
+    stateJson: t.string(),
+    receipt: t.string(),
+    lastTick: t.u64(),
+    sleeping: t.bool(),
+  },
+);
+const workshop_enterprise_worker = table(
+  {
+    name: 'workshop_enterprise_worker',
+    public: false,
+    indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }],
+  },
+  {
+    residentId: t.string().primaryKey(),
+    spaceId: t.u16(),
+    owner: t.string(),
+    contractId: t.string(),
+    status: t.string(),
+  },
+);
 const rail_network = table(
   { name: 'rail_network' },
   { spaceId: t.u16().primaryKey(), revision: t.u32(), active: t.bool(), stateJson: t.string() },
@@ -3196,6 +3233,8 @@ const rail_receipt = table({ name: 'rail_receipt' }, { id: t.string().primaryKey
 const rail_rider = table({ name: 'rail_rider' }, { identity: t.identity().primaryKey(), spaceId: t.u16() });
 const spacetimedb = schema({
   workshop,
+  workshop_enterprise,
+  workshop_enterprise_worker,
   rail_network,
   rail_receipt,
   rail_rider,
@@ -26059,7 +26098,7 @@ export const stepWorld = spacetimedb.reducer(
       }
     }
     tickStageTiming(telemetryTimingSample, 'collision');
-    // Simulate only occupied spaces, before collecting the movement snapshots.
+    // Simulate occupied spaces plus active enterprise plots, before collecting movement snapshots.
     if (authorityTick * AUTHORITY_TICK_MICROS % 100_000n === 0n) {
       const spaces = new Set<number>();
       for (const presence of activePresences) {
@@ -26067,6 +26106,7 @@ export const stepWorld = spacetimedb.reducer(
         if (player && player.spaceId >= FIRST_HOMESTEAD_SPACE_ID) spaces.add(player.spaceId);
       }
       stepRailways(ctx, spaces);
+      for (const spaceId of activeEnterpriseSpaces(ctx)) spaces.add(spaceId);
       for (const spaceId of spaces) {
         const row = ctx.db.workshop.spaceId.find(spaceId);
         if (!row || row.sleeping) continue;
@@ -26703,20 +26743,55 @@ export const stepWorld = spacetimedb.reducer(
     const automatedLandmarks = runtimeLandmarkCampfirePlans(contentRegistry(ctx));
     const npcLifecycleHandlers = tickLifecycleHandlers;
     const residentMaps = new Map<number, CollisionMap>();
+    const homesteadBaseMaps = new Map<number, CollisionMap>();
+    const homesteadGroundMap = (space: number): CollisionMap | null => {
+      if (space < FIRST_HOMESTEAD_SPACE_ID || ctx.db.homestead.spaceId.find(space) === null) return null;
+      let base = homesteadBaseMaps.get(space);
+      if (!base) {
+        const ground = collisionForSpace(ctx, space, undefined, undefined, null);
+        base = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, undefined, ground));
+        homesteadBaseMaps.set(space, base);
+      }
+      return base;
+    };
     const townRow = ctx.db.active_town.slot.find(0);
     const additional = townRuntime(ctx, activeContentRegistry, townRow);
     if (townRow?.enabled && !additional.compiled)
       stopTown(additional.actors, authorityTick, npc => updateWorldNpc(ctx, npc));
+    const enterpriseTargetForNpc = resolveEnterpriseResidentTargets(
+      ctx,
+      activeContentRegistry,
+      authorityTick,
+      calendarTick,
+      {
+        memberAllowed: railMember,
+        homesteadCollision: homesteadGroundMap,
+      },
+    );
     const climates = new Map<number, ResidentLocation>();
     const residents = tickResidentEconomy(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
       if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
       let map = residentMaps.get(space);
       if (!map) {
-        const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
-        const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
-        map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
-        // Read the post-movement footprint, including when nobody is on the street.
-        if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
+        const home = space >= FIRST_HOMESTEAD_SPACE_ID ? ctx.db.homestead.spaceId.find(space) : null;
+        if (home !== null) {
+          const base = homesteadGroundMap(space);
+          if (!base) return null;
+          map = base;
+          const wRow = ctx.db.workshop.spaceId.find(space);
+          if (wRow) {
+            map = withWorkshopCollision(
+              map,
+              loadWorkshop({ claim: { owner: home.owner.toHexString(), type: 'plot', id: String(space) }, spaceId: space, row: wRow }),
+            );
+          }
+        } else {
+          const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
+          const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
+          map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+          // Read the post-movement footprint, including when nobody is on the street.
+          if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
+        }
         residentMaps.set(space, map);
       }
       return runtimeActorCollision(activeContentRegistry, map, { kind: 'definition', definitionId }, authorityTick);
@@ -26739,7 +26814,24 @@ export const stepWorld = spacetimedb.reducer(
         ? tickLiveMapRuntime?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED))
         : undefined;
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
-    });
+    }, enterpriseTargetForNpc);
+    const occupiedHomesteadSpaces = new Set<number>();
+    for (const spaceId of playersBySpace.keys()) {
+      if (spaceId >= FIRST_HOMESTEAD_SPACE_ID) occupiedHomesteadSpaces.add(spaceId);
+    }
+    stepWorldEnterprises(
+      ctx,
+      activeContentRegistry,
+      authorityTick,
+      calendarTick,
+      occupiedHomesteadSpaces,
+      {
+        workshopStore: (spaceId) =>
+          serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore() ?? null,
+        homesteadCollision: homesteadGroundMap,
+        topsideCollision: () => residentMaps.get(TOPSIDE_SPACE_ID) ?? null,
+      },
+    );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
     const authoredDuty = (npc: WorldNpcRow, resident: boolean) => {
       // Fin is an authored worker, not a wanderer. His persisted activity and
@@ -27588,6 +27680,59 @@ export const workshopAction = spacetimedb.reducer({ commandJson: t.string() }, (
     });
   } catch (error) {
     throw new SenderError(error instanceof Error ? error.message : 'workshop_rejected');
+  }
+});
+
+function enterpriseAuthorityDeps(ctx: WorldReducerContext) {
+  return {
+    memberAllowed: railMember,
+    homesteadForSpace,
+    workshopStore: (spaceId: number, position?: PlayerPositionRow) =>
+      serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore(position) ?? null,
+    homesteadCollision: (spaceId: number) => {
+      const ground = collisionForSpace(ctx, spaceId, undefined, undefined, null);
+      return traversalSolidGeometry(ground, waterCollisionForSpace(ctx, spaceId, null, undefined, ground));
+    },
+    calendarTick: () => cropCalendarTick(ctx),
+  };
+}
+
+export const ownEnterprise = spacetimedb.view(
+  { name: 'own_enterprise', public: true },
+  t.array(t.object('EnterpriseSnapshot', { snapshotJson: t.string() })),
+  (ctx) => {
+    const viewCtx = ctx as unknown as WorldReducerContext;
+    const snapshot = buildOwnEnterpriseViewSnapshot(
+      viewCtx,
+      contentRegistry(viewCtx),
+      enterpriseAuthorityDeps(viewCtx),
+    );
+    return snapshot ? [{ snapshotJson: JSON.stringify(snapshot) }] : [];
+  },
+);
+
+export const enterpriseCommand = spacetimedb.reducer({ commandJson: t.string() }, (ctx, { commandJson }) => {
+  try {
+    runEnterpriseCommand(ctx, contentRegistry(ctx), commandJson, {
+      ...enterpriseAuthorityDeps(ctx),
+      requireAuthorizedSender: () =>
+        requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender)),
+      requirePlayerReady: () => {
+        if (
+          mountedNpcFor(ctx, ctx.sender) ||
+          handsOccupiedFor(ctx, ctx.sender) ||
+          ctx.db.player_seat.identity.find(ctx.sender) ||
+          ctx.db.rail_rider.identity.find(ctx.sender) ||
+          (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0
+        ) {
+          throw new Error('enterprise_unavailable');
+        }
+      },
+      requireWorldModificationAuthorized: (position) => requireWorldModificationAuthorized(ctx, position),
+    });
+  } catch (error) {
+    if (error instanceof SenderError) throw error;
+    throw new SenderError(error instanceof Error ? error.message : 'enterprise_rejected');
   }
 });
 

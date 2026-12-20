@@ -1,3 +1,4 @@
+import { FIRST_HOMESTEAD_SPACE_ID } from '@orchard/sim';
 import { fixtureAt } from './resident-autonomy.js';
 import { present, site, type Site } from './resident-route.js';
 import type { residentStep } from './residents.js';
@@ -65,7 +66,15 @@ export function townContention(
     const crossing = next.spaceId !== npc.spaceId;
     const moved = !present(npc, next);
     const target = moved ? key(next) : '';
-    const door = doors.get(target);
+    const homesteadDoor =
+      crossing &&
+      !doors.has(target) &&
+      npc.spaceId !== plan.home?.position.spaceId &&
+      next.spaceId !== plan.home?.position.spaceId &&
+      (npc.spaceId >= FIRST_HOMESTEAD_SPACE_ID || next.spaceId >= FIRST_HOMESTEAD_SPACE_ID)
+        ? 'homestead/' + Math.max(npc.spaceId, next.spaceId)
+        : undefined;
+    const door = doors.get(target) ?? homesteadDoor;
     const blocked = (id: string) => claims.has(id) && claims.get(id) !== plan.id;
     const wait =
       resource && blocked(resource)

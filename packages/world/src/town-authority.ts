@@ -1,5 +1,11 @@
-import { AUTHORITY_TICKS_PER_DAY as day, dayProgressAtClockTime, type ContentRegistry } from '@orchard/sim';
+import {
+  AUTHORITY_TICKS_PER_DAY as day,
+  FIRST_HOMESTEAD_SPACE_ID,
+  dayProgressAtClockTime,
+  type ContentRegistry,
+} from '@orchard/sim';
 import { townKey, validateTownPackage, type TownPackage } from '@orchard/sim/living/towns';
+import type { Wellbeing } from '../../sim/src/living/needs.js';
 import type { WorldReducerContext } from './index.js';
 import { site, present } from './resident-route.js';
 import {
@@ -11,7 +17,7 @@ import {
   type tickResidents,
 } from './residents.js';
 
-import { residentFurniture } from './resident-housing.js';
+import { rentalFerry, residentFurniture } from './resident-housing.js';
 import { villageHousing } from '../../sim/src/living/harbour.js';
 import { publicResidentCue } from './resident-projection.js';
 import { createBoundedSocialHooks, recordReciprocatedVisit } from './resident-social.js';
@@ -24,6 +30,37 @@ type Context = WorldReducerContext;
 type MovementPlan = Parameters<typeof residentStep>[0];
 type Member = { town: string; id: bigint; legacyRole?: string };
 type Routine = NonNullable<ReturnType<Context['db']['town_routine']['key']['find']>>;
+/** Server-only read of a resident's current Wellbeing from persisted town/legacy routine state.
+ * Never project raw Wellbeing scores to clients. */
+export function readResidentWellbeing(
+  ctx: Context,
+  role: string,
+  npcId: bigint,
+  town = 'willowharbour',
+): Wellbeing | null {
+  const row = ctx.db.town_routine.key.find(townKey(town, 'resident', String(npcId)));
+  let raw = row?.state;
+  if (!raw && town === 'willowharbour' && role) {
+    const legacy = ctx.db.resident_routine.role.find(role);
+    if (legacy && legacy.npcId === npcId) raw = legacy.state;
+  }
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<State>;
+    const person = parsed?.person;
+    if (!person || !person.levels || !person.remainder || !Array.isArray(person.urgent)) return null;
+    return {
+      levels: person.levels,
+      remainder: person.remainder,
+      urgent: person.urgent,
+      mood: person.mood,
+      happiness: person.happiness,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function routineStore(ctx: Context, member: Member) {
   const { town, id, legacyRole } = member;
   const key = townKey(town, 'resident', String(id));
@@ -525,6 +562,7 @@ export function tickTownResidents(
     if (!portals.has(id)) portals.set(id, ctx.db.space_portal.id.find(id));
     return portals.get(id) ?? null;
   }
+  const enterpriseFerry = hooks.ferry !== undefined ? hooks.ferry : rentalFerry(registry);
   let planned = false;
   const first = Number(authority % BigInt(groups.length || 1));
   for (const group of [...groups.slice(first), ...groups.slice(0, first)]) {
@@ -617,6 +655,13 @@ export function tickTownResidents(
         }
         continue;
       }
+      const enterprise = hooks.enterpriseTarget?.(member.id);
+      const inHomestead =
+        npc.spaceId !== 0 &&
+        npc.spaceId !== plan.home?.position.spaceId &&
+        npc.spaceId !== plan.post.spaceId &&
+        npc.spaceId >= FIRST_HOMESTEAD_SPACE_ID &&
+        lookup(npc.spaceId * 2 + 1)?.fromSpace === npc.spaceId;
       // An outdoor relief worker must first return through their own door.
       const returning =
         npc.spaceId === 0 && plan.post.spaceId !== 0 && plan.home?.position.spaceId === plan.post.spaceId;
@@ -658,6 +703,8 @@ export function tickTownResidents(
         old &&
         plan.home &&
         !held &&
+        !enterprise &&
+        !inHomestead &&
         !state.autonomy?.queue &&
         !returning &&
         !(npc.wanderDirection !== 'working' && time >= plan.start - 600 && time < plan.end) &&
@@ -672,6 +719,11 @@ export function tickTownResidents(
 
       // A restart or interruption cannot accrue an unattended activity.
       if (elapsed > 1 && !stable) state.person.current = null;
+      const stepHooks: ResidentHooks = {
+        ...socialHooks(plan, state),
+        ...(enterprise ? { enterprise } : {}),
+        ...(enterpriseFerry !== undefined ? { ferry: enterpriseFerry } : {}),
+      };
       const step = residentStep(
         movement,
         npc,
@@ -687,7 +739,7 @@ export function tickTownResidents(
           return true;
         },
         Math.min(20, elapsed),
-        socialHooks(plan, state),
+        stepHooks,
       );
       const next = coordinate(plan, state, npc, step, held);
       const cue = publicResidentCue(residentCue(state));

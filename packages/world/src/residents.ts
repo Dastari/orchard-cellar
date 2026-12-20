@@ -10,6 +10,7 @@ import {
 export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
 import {
   AUTHORITY_TICKS_PER_DAY as day,
+  FIRST_HOMESTEAD_SPACE_ID,
   FIXED_UNITS_PER_PIXEL as pixel,
   dayProgressAtClockTime,
   runtimeLandmarkCampfirePlans,
@@ -149,23 +150,47 @@ export function residentStreetRows(
   additional: ReturnType<typeof import('./town-authority.js').compileTownRoster> = [],
 ) {
   const points = [];
+  const ferry = rentalFerry(registry);
   for (const p of residentRoster(registry)) {
-    if (!p.home || p.post.spaceId === p.home.position.spaceId) continue;
+    if (!p.home) continue;
     const npc = ctx.db.world_npc.id.find(p.id);
     if (npc?.spaceId === 0) points.push(npc);
-    const exit =
-      npc?.spaceId === p.home.position.spaceId
-        ? p.home.exit
-        : npc?.spaceId === p.post.spaceId
-          ? p.home.duty?.exit
-          : null;
-    if (exit)
+    if (
+      npc &&
+      npc.spaceId !== 0 &&
+      npc.spaceId !== p.home.position.spaceId &&
+      npc.spaceId !== p.post.spaceId &&
+      npc.spaceId >= FIRST_HOMESTEAD_SPACE_ID
+    ) {
+      const homesteadExit = ctx.db.space_portal.id.find(npc.spaceId * 2 + 1);
+      if (homesteadExit && homesteadExit.fromSpace === npc.spaceId && homesteadExit.toSpace === 0) {
+        points.push({
+          chunkX: Math.floor(homesteadExit.toTileX / SURVIVAL_CHUNK_TILES),
+          chunkY: Math.floor(homesteadExit.toTileY / SURVIVAL_CHUNK_TILES),
+        });
+      }
+    }
+    if (p.post.spaceId !== p.home.position.spaceId) {
+      const exit =
+        npc?.spaceId === p.home.position.spaceId
+          ? p.home.exit
+          : npc?.spaceId === p.post.spaceId
+            ? p.home.duty?.exit
+            : null;
+      if (exit)
+        points.push({
+          chunkX: Math.floor(exit.toTileX / SURVIVAL_CHUNK_TILES),
+          chunkY: Math.floor(exit.toTileY / SURVIVAL_CHUNK_TILES),
+        });
+    } else if (npc?.spaceId === p.home.position.spaceId) {
       points.push({
-        chunkX: Math.floor(exit.toTileX / SURVIVAL_CHUNK_TILES),
-        chunkY: Math.floor(exit.toTileY / SURVIVAL_CHUNK_TILES),
+        chunkX: Math.floor(p.home.exit.toTileX / SURVIVAL_CHUNK_TILES),
+        chunkY: Math.floor(p.home.exit.toTileY / SURVIVAL_CHUNK_TILES),
       });
-    if (npc?.spaceId === 0 && p.home.ferry) {
-      for (const { from, to } of Object.values(p.home.ferry)) {
+    }
+    const crossingFerry = p.home.ferry ?? ferry;
+    if (npc?.spaceId === 0 && crossingFerry) {
+      for (const { from, to } of Object.values(crossingFerry)) {
         if (present(npc, from))
           points.push({
             chunkX: Math.floor(to.x / tile / SURVIVAL_CHUNK_TILES),
@@ -237,6 +262,28 @@ function door(
   };
 }
 
+function homesteadDoor(
+  spaceId: number,
+  outside: boolean,
+  lookup: (id: number) => Portal | null,
+) {
+  if (spaceId < FIRST_HOMESTEAD_SPACE_ID) return null;
+  const exit = lookup(spaceId * 2 + 1);
+  if (!exit || exit.fromSpace !== spaceId || exit.toSpace !== 0) return null;
+  if (!outside) {
+    return {
+      from: site(spaceId, exit.fromTileX, exit.fromTileY),
+      to: site(0, exit.toTileX, exit.toTileY),
+    };
+  }
+  const enter = lookup(spaceId * 2);
+  if (!enter || enter.fromSpace !== 0 || enter.toSpace !== spaceId) return null;
+  return {
+    from: site(0, enter.fromTileX, enter.fromTileY),
+    to: site(spaceId, enter.toTileX, enter.toTileY),
+  };
+}
+
 export function newRoutine(id: bigint): State {
   return {
     person: createResident(Number(id)),
@@ -286,10 +333,18 @@ export function residentStep(
   });
   const home = plan.home;
   state.bed = '';
+  const inHomestead =
+    npc.spaceId !== 0 &&
+    npc.spaceId !== home?.position.spaceId &&
+    npc.spaceId !== plan.post.spaceId &&
+    homesteadDoor(npc.spaceId, false, lookup) !== null;
   const invalid =
     !home ||
     !npc.health ||
-    (npc.spaceId !== 0 && npc.spaceId !== plan.post.spaceId && npc.spaceId !== home.position.spaceId);
+    (npc.spaceId !== 0 &&
+      npc.spaceId !== plan.post.spaceId &&
+      npc.spaceId !== home.position.spaceId &&
+      !inHomestead);
   // The calendar wraps at 06:00. Leave before dawn to reach the fire by 06:06.
   const early = tendsFire(plan) && time >= at(3);
   const night = (time >= at(22) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
@@ -369,66 +424,117 @@ export function residentStep(
     a.thought = paused ? 'I am taking a moment.' : 'I cannot follow my routine.';
     return stop('idle');
   }
-  const decision = [
-    mode,
-    plan.stationRole,
-    ...p.urgent,
-    !!hooks.raining,
-    !!hooks.hot,
-    !!hooks.cold,
-    !!hooks.sheltered,
-  ].join('/');
-  if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
-    a.decision = decision;
-    a.reconsider = p.tick + 120;
-    // In worlds without inventory, avoid sending commuters back across
-    // the sea for purchases that can never be completed.
-    const sites =
-      home.ferry && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
-    const chosen = chooseTrip(p, a, mode, plan.post, sites, npc, hooks, collision);
-    if (
-      !chosen ||
-      !a.trip ||
-      chosen.offer.id !== a.trip.offer.id ||
-      !present(chosen.destination, a.trip.destination) ||
-      chosen.counterpart !== a.trip.counterpart
-    )
-      p.current = null;
-    if (chosen) a.trip = chosen;
-    else delete a.trip;
-  }
-  const goal = a.trip?.destination ?? home.position;
-  const serving =
-    a.trip?.offer.activity === 'service' && onShift(plan, time) && present(npc, goal) && !npc.moving;
-  coverage(serving);
-  if (present(npc, goal)) {
-    state.path = [];
-    state.goal = '';
-    delete state.trail;
-    if (!a.trip) return stop(mode === 'duty' || night ? 'blocked' : 'home');
-    const { offer } = a.trip;
-    if (npc.moving || (offer.activity === 'service' && !serving)) return stop('waiting');
-    p.current ??= { offer, endTick: p.tick + offer.durationTicks };
-    if (offer.activity === 'sleep') {
-      state.bed = home.id;
-      return stop('sleep');
+  const enterprise = hooks.enterprise;
+  const enterpriseActive =
+    !!enterprise &&
+    !night &&
+    mode !== 'duty' &&
+    !early &&
+    p.urgent.length === 0 &&
+    time >= enterprise.departTick &&
+    time < enterprise.endTick &&
+    homesteadDoor(enterprise.spaceId, true, lookup) !== null;
+  let goal: Site;
+  if (enterpriseActive) {
+    delete a.trip;
+    delete a.decision;
+    p.current = null;
+    coverage(false);
+    goal = enterprise.workpoint;
+    if (present(npc, goal)) {
+      const mapHere = collision(npc.spaceId);
+      if (!mapHere || positionCollides(npc, mapHere)) return stop('blocked');
+      state.path = [];
+      state.goal = '';
+      delete state.trail;
+      if (npc.moving) return stop('waiting');
+      return {
+        x: npc.x,
+        y: npc.y,
+        spaceId: npc.spaceId,
+        moving: false,
+        facing: enterprise.facing,
+        wanderDirection: 'working',
+      };
     }
-    return stop(serving ? (fishing(plan, npc.wanderDirection) ? npc.wanderDirection : 'working') : 'break');
+  } else {
+    const decision = [
+      mode,
+      plan.stationRole,
+      ...p.urgent,
+      !!hooks.raining,
+      !!hooks.hot,
+      !!hooks.cold,
+      !!hooks.sheltered,
+    ].join('/');
+    if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
+      a.decision = decision;
+      a.reconsider = p.tick + 120;
+      // In worlds without inventory, avoid sending commuters back across
+      // the sea for purchases that can never be completed.
+      const sites =
+        home.ferry && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
+      const chosen = chooseTrip(p, a, mode, plan.post, sites, npc, hooks, collision);
+      if (
+        !chosen ||
+        !a.trip ||
+        chosen.offer.id !== a.trip.offer.id ||
+        !present(chosen.destination, a.trip.destination) ||
+        chosen.counterpart !== a.trip.counterpart
+      )
+        p.current = null;
+      if (chosen) a.trip = chosen;
+      else delete a.trip;
+    }
+    goal = a.trip?.destination ?? home.position;
+    const serving =
+      a.trip?.offer.activity === 'service' && onShift(plan, time) && present(npc, goal) && !npc.moving;
+    coverage(serving);
+    if (present(npc, goal)) {
+      state.path = [];
+      state.goal = '';
+      delete state.trail;
+      if (!a.trip) return stop(mode === 'duty' || night ? 'blocked' : 'home');
+      const { offer } = a.trip;
+      if (npc.moving || (offer.activity === 'service' && !serving)) return stop('waiting');
+      p.current ??= { offer, endTick: p.tick + offer.durationTicks };
+      if (offer.activity === 'sleep') {
+        state.bed = home.id;
+        return stop('sleep');
+      }
+      return stop(serving ? (fishing(plan, npc.wanderDirection) ? npc.wanderDirection : 'working') : 'break');
+    }
   }
   // Inside a building, local activities do not depend on the street being
   // available. Before leaving, validate both ends of the entire commute.
   const travelling = !npc.spaceId || npc.spaceId !== goal.spaceId;
   const homeDoor = travelling ? door(home, home.position.spaceId, !npc.spaceId, lookup) : null;
   const dutyDoor = travelling && home.duty ? door(home.duty, plan.post.spaceId, !npc.spaceId, lookup) : null;
-  if (travelling && (!homeDoor || home.ferry === null || (home.duty !== undefined && !dutyDoor))) {
+  const doorLeg =
+    npc.spaceId === goal.spaceId
+      ? null
+      : npc.spaceId !== 0
+        ? npc.spaceId === home.position.spaceId
+          ? homeDoor
+          : npc.spaceId === plan.post.spaceId
+            ? dutyDoor
+            : homesteadDoor(npc.spaceId, false, lookup)
+        : goal.spaceId === home.position.spaceId
+          ? homeDoor
+          : goal.spaceId === plan.post.spaceId
+            ? dutyDoor
+            : homesteadDoor(goal.spaceId, true, lookup);
+  if (
+    travelling &&
+    !inHomestead &&
+    (!homeDoor || home.ferry === null || (home.duty !== undefined && !dutyDoor))
+  ) {
     delete a.decision;
     a.thought = 'I cannot get through the door.';
     return stop('blocked');
   }
-  const interior = npc.spaceId || goal.spaceId;
-  const doorLeg =
-    npc.spaceId === goal.spaceId ? null : interior === home.position.spaceId ? homeDoor : dutyDoor;
-  const ferry = home.ferry && crossing(home.ferry, npc, doorLeg?.from ?? goal);
+  const ferryNet = home.ferry !== undefined ? home.ferry : hooks.ferry;
+  const ferry = ferryNet && crossing(ferryNet, npc, doorLeg?.from ?? goal);
   const portal = ferry || doorLeg;
   if (!portal && npc.spaceId !== goal.spaceId) return stop('blocked');
   const target = portal?.from ?? goal;
