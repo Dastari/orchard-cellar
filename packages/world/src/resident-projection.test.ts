@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { newRoutine, residentCue } from './residents.js';
-import { publicResidentCue, visibleGear } from './resident-projection.js';
+import { publicPlayerDialogueCue, publicResidentCue, visibleGear } from './resident-projection.js';
+import { residentDialogueCue } from './resident-social.js';
 
 it('projects gestures and broad mood only, even during a private activity', () => {
   const state = newRoutine(1n);
@@ -43,4 +44,35 @@ it('only includes worn, slot-matched visible kinds in equipment order', () => {
     }),
   ).toBe('hearth_common_head,hearth_rare_feet,hearth_legendary_body');
   expect(visibleGear()).toBe('');
+});
+
+it('projects public social visits while keeping private activities and diagnostics out of public cues', () => {
+  const state = newRoutine(7n);
+  state.person.current = {
+    offer: { id: 'visit', activity: 'visit', durationTicks: 60 },
+    endTick: 60,
+  };
+  expect(publicResidentCue(residentCue(state))).toEqual({
+    residentAction: 'visit',
+    residentMood: 'bright',
+  });
+
+  state.person.current.offer.activity = 'care';
+  expect(publicResidentCue(residentCue(state))).toEqual({
+    residentAction: '',
+    residentMood: 'bright',
+  });
+
+  const fullCue = residentDialogueCue(state, { playerId: 'player-1' });
+  const projected = publicPlayerDialogueCue(fullCue);
+  expect(Object.keys(projected).sort()).toEqual([
+    'availability',
+    'greeting',
+    'memoryCue',
+    'remark',
+    'tone',
+  ]);
+  expect(projected.availability).toBe('busy');
+  expect(projected.memoryCue).toBeNull();
+  expect(projected.greeting + ' ' + projected.remark).not.toMatch(/care|toilet|wash/i);
 });
