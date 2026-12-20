@@ -21,6 +21,7 @@ export const ActiveDialogue = __t.object("ActiveDialogue", {
   npcId: __t.u64(),
   dialogueId: __t.string(),
   nodeId: __t.string(),
+  socialGreeting: __t.string(),
 });
 export type ActiveDialogue = __Infer<typeof ActiveDialogue>;
 

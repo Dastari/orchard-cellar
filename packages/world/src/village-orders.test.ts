@@ -34,7 +34,8 @@ function fixture(){
     player_known_recipe:{id:{find:(id:string)=>known.get(id)??null},insert:(row:{id:string;recipeId:string;identity:typeof owner})=>{writes.push('knowledge');known.set(row.id,row);}},
     player_wallet:{identity:{find:()=>wallet,update:(next:typeof wallet)=>{writes.push('wallet');wallet=next;}}},
     player_village_order_receipt:{identity:{find:receiptRead,update:(next:Receipt)=>{writes.push('receipt');receipt=next;}},insert:(next:Receipt)=>{writes.push('receipt');receipt=next;}}}};
-  const dependencies={...sim,SenderError:Error,contentRegistry:()=>registry,requireAuthorizedSender:vi.fn(),
+  const rememberInteraction=vi.fn();
+  const dependencies={...sim,rememberInteraction,cropCalendarTick:()=>80n,SenderError:Error,contentRegistry:()=>registry,requireAuthorizedSender:vi.fn(),
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},
     npcWithinInteractionReach:()=>inReach,advancePlayerStats:()=>({healthCenti:alive?100:0}),
     mountedNpcFor:()=>mounted?{}:null,handsOccupiedFor:()=>hands,villageOrderVintageRank:()=>0,
@@ -46,7 +47,7 @@ function fixture(){
     fulfillVillageOrder:(ctx:unknown,args:{orderId:string;expectedRevision:bigint;expectedContentHash:string;expectedTotalBronze:bigint})=>void;
     ownVillageOrders:(ctx:unknown)=>Array<{id:string;revision:bigint;totalBronze:bigint;learnedMeals:string[];milestoneTitle:string}>};
   const request={orderId:'market_carrots',expectedRevision:0n,expectedContentHash:registry.contentHash,expectedTotalBronze:530n};
-  return {ctx,other,npc,position,active,registry,api,writes,statistics,receiptRead,request,
+  return {ctx,other,npc,rememberInteraction,position,active,registry,api,writes,statistics,receiptRead,request,
     snapshot:()=>structuredClone({inventory,wallet,progress:progress===null?null:{rawKinds:progress.rawKinds,preservedKinds:progress.preservedKinds,bottleDelivered:progress.bottleDelivered},known:[...known.keys()],receipt:receipt===null?null:{revision:receipt.revision,lastOrderId:receipt.lastOrderId}}),
     restock:(kind:string,quantity:number)=>{inventory={...inventory,hotbar:{id:'hotbar',capacity:1,slots:[{itemKind:kind,quantity}]}};},
     corruptProgress:()=>{progress={identity:owner,rawKinds:['carrot','carrot'],preservedKinds:[],bottleDelivered:false};},
@@ -59,6 +60,7 @@ describe('actual village order reducer and private quote view with fake database
     expect(after.inventory.hotbar?.slots[0]?.quantity).toBe(20);expect(after.inventory.backpack?.slots[0]?.quantity).toBe(40);
     expect(f.writes).toEqual(['inventory','wallet','receipt','progress']);expect(f.statistics).toHaveBeenCalledTimes(3);
     expect(()=>f.deliver()).toThrow('order_changed');expect(f.snapshot()).toEqual(after);
+    expect(f.rememberInteraction).toHaveBeenCalledExactlyOnceWith(f.ctx,80n,{kind:'player_favour',npcId:f.npc.id,favour:'delivery'});
     f.deliver({...f.request,expectedRevision:1n});expect(f.snapshot().receipt?.revision).toBe(2n);
   });
   it('rejects stale revisions across order types and merchants before all three stores change',()=>{

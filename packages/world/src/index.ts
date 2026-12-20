@@ -10,6 +10,7 @@ import { workNotice, runWorkOrder } from './shortage-board.js';
 import { changeTownActivation } from './town-activation.js';
 import { stopTown, townRuntime } from './town-runtime.js';
 import { publishTown } from './town-publication.js';
+import { rememberInteraction } from './town-social.js';
 import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
@@ -2833,6 +2834,7 @@ const active_dialogue = table(
     npcId: t.u64(),
     dialogueId: t.string(),
     nodeId: t.string(),
+    socialGreeting: t.string().default(''),
   },
 );
 
@@ -20790,6 +20792,9 @@ export const interactNpc = spacetimedb.reducer(
       npcId,
       dialogueId: merchant.dialogueId,
       nodeId: definition.initialNodeId,
+      socialGreeting: rememberInteraction(ctx, cropCalendarTick(ctx), {
+        kind: 'dialogue_open', npcId, dialogueId: merchant.dialogueId,
+      }),
     };
     if (current === null) ctx.db.active_dialogue.insert(next);
     else ctx.db.active_dialogue.identity.update(next);
@@ -20825,6 +20830,12 @@ export const chooseDialogueOption = spacetimedb.reducer(
     )) throw new SenderError('dialogue_choice_unavailable');
     raiseDialogueChoiceEvent(ctx, active.npcId, active.nodeId, choiceId);
     if(choice.quest?.action==='accept')creditQuestAcceptanceAtNpc(ctx,choice.quest.questId,active.npcId,authorityTick);
+    rememberInteraction(ctx, cropCalendarTick(ctx), {
+      kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId,
+      nodeId: active.nodeId, choiceId: choice.id,
+      ...(choice.tone && { tone: choice.tone }),
+      ...(choice.quest?.action && { questAction: choice.quest.action }),
+    });
     if (choice.nextNodeId === null) {
       ctx.db.active_dialogue.identity.delete(ctx.sender);
       recordPlayerStatistic(
@@ -20833,7 +20844,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
       );
       return;
     }
-    ctx.db.active_dialogue.identity.update({ ...active, nodeId: choice.nextNodeId });
+    ctx.db.active_dialogue.identity.update({ ...active, nodeId: choice.nextNodeId, socialGreeting: '' });
     recordPlayerStatistic(
       ctx, ctx.sender, 'dialogue_choices', 1n,
       authorityTick,
@@ -20844,7 +20855,16 @@ export const chooseDialogueOption = spacetimedb.reducer(
 export const closeNpcDialogue = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
   const active = ctx.db.active_dialogue.identity.find(ctx.sender);
-  if (active !== null) ctx.db.active_dialogue.identity.delete(ctx.sender);
+  if (active !== null) {
+    const dialogue = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
+    // Leaving a shop or a conversation after replying is a normal goodbye.
+    if (dialogue?.initialNodeId === active.nodeId && dialogue.nodes[active.nodeId]?.mode !== 'shop') {
+      rememberInteraction(ctx, cropCalendarTick(ctx), {
+        kind: 'dialogue_close', npcId: active.npcId, dialogueId: active.dialogueId, completed: false,
+      });
+    }
+    ctx.db.active_dialogue.identity.delete(ctx.sender);
+  }
 });
 
 const PLAYER_TRADE_REACH_FIXED = 3 * TILE_SIZE_FIXED;
@@ -21494,7 +21514,7 @@ function updateEquippedFromInventory(
  * and commit inventory, deed claim, currency, and statistics in one reducer
  * transaction. Any rejection rolls the entire cart back. */
 function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
-  const { merchant } = activeMerchantSession(ctx, true);
+  const { merchant, active } = activeMerchantSession(ctx, true);
   const registry = contentRegistry(ctx);
   const stockedItems = new Set<string>(runtimeMerchantOffers(registry, merchant.shopId));
   if (lines.some((line) => !stockedItems.has(line.itemKind))) {
@@ -21546,13 +21566,14 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', planned.totalBronze, authorityTick);
+  rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 /** Sales remove the exact mixed cart from the current authoritative hotbar and
  * backpack snapshot before paying anything. Moving or dropping an item before
  * this reducer executes therefore rejects the whole stale cart. */
 function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
-  activeMerchantSession(ctx, true);
+  const { active } = activeMerchantSession(ctx, true);
   const inventory = loadPlayerInventory(ctx, ctx.sender);
   const planned = planMerchantSale(
     inventory.containers, lines, merchantContent(ctx), inventory.containers.backpack!.capacity,
@@ -21595,6 +21616,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
     recordPlayerStatistic(ctx, ctx.sender, 'items_sold', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', saleTotal, authorityTick);
+  rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 const innTown = 'willowharbour';
@@ -21680,6 +21702,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
     const rewards=villageOrderRewards(registry,nextProgress,known);
     writePlayerInventory(ctx, inventory,inventory.containers,plan.containers);
     ctx.db.player_wallet.identity.update({...wallet,balanceBronze:plan.nextBalanceBronze});
+    rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'delivery' });
     const nextReceipt={identity:ctx.sender,revision:plan.nextRevision,lastOrderId:orderId,completedTick:tick};
     if(receipt===null)ctx.db.player_village_order_receipt.insert(nextReceipt);
     else ctx.db.player_village_order_receipt.identity.update(nextReceipt);

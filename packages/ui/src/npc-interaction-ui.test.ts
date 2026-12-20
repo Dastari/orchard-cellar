@@ -337,7 +337,8 @@ it('filters the Sell pane by the live content names and marks the selected hotba
 });
 
 it.each([[240, 400], [400, 180]])('reaches replies and close by touch alone at %ix%i', (width, height) => {
-    const { ui, callbacks } = fixture({ width, height, touchControls: true, dialogueId: 'willow_innkeeper', nodeId: 'greeting' });
+    const { ui, callbacks } = fixture({ width, height, touchControls: true, dialogueId: 'willow_innkeeper', nodeId: 'greeting', socialGreeting: 'That delivery you brought through made my day easier.' });
+    expect(node(ui, 'dialogue.speech').label).toMatch(/^That delivery you brought through made my day easier\. .+/);
     const gesture = (x: number, y: number, dy = 0) => {
         for (const type of ['down', 'move', 'up'] as const)
             ui.root.pointer({ type, pointerType: 'touch', pointerId: 1, button: 0, point: { x, y: type === 'down' ? y : y + dy } });

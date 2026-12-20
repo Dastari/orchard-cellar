@@ -127,6 +127,7 @@ export function rogueRunRequiresRegionRefresh(
 }
 
 export interface ActiveDialogue {
+  readonly socialGreeting?: string;
   readonly identity: Identity;
   readonly npcId: bigint;
   readonly dialogueId: string;

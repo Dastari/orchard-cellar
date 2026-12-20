@@ -5877,6 +5877,7 @@ function renderFrame(alpha = 1): void {
     dialogueId: snapshot.activeDialogue.dialogueId,
     shopId: snapshot.merchants.get(snapshot.activeDialogue.npcId)?.shopId,
     nodeId: snapshot.activeDialogue.nodeId,
+    socialGreeting: snapshot.activeDialogue.socialGreeting ?? '',
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),
     inventoryRevision: snapshot.playerCells.revision,

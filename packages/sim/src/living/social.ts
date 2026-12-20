@@ -683,7 +683,10 @@ export function buildDialogueCue(ctx: DialogueCueContext): ResidentDialogueCue {
   }
 
   // 3. Find the most relevant public memory: prefer a memory with this counterpart, else recent social memory.
-  const activeMemories = memories.filter((m) => m.expiresTick > nowTick);
+  const activeMemories = memories.filter((m) =>
+    m.expiresTick > nowTick &&
+    (m.counterpart === counterpartId || (m.actorKind !== 'player' && !isPlayerCounterpart(m.counterpart))),
+  );
   const directMemory = counterpartId
     ? [...activeMemories].reverse().find((m) => m.counterpart === counterpartId && publicMemoryLabel(m, ctx.peerName))
     : undefined;
