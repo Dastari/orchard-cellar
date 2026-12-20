@@ -58,9 +58,20 @@ export function uiQuestTracker(options: UiQuestTrackerOptions): UiQuestTrackerEl
           face: (element, { context, art, hovered, focused }) => {
             const r = element.rect, font = art.pixel.font, line = UI_QUEST_TRACKER_METRICS.line, lit = hovered || focused;
             const quest = current.entry, objectives = quest.objectives.length ? quest.objectives : ['No objectives'];
+            const clipBottom = element.clip.y + element.clip.height;
             let y = r.y + UI_QUEST_TRACKER_METRICS.rowPadding + 2;
+            const compactSingleLine = element.clip.height > 0 && element.clip.height < line * 2;
+            if (compactSingleLine) {
+              const summary = `${quest.title.toUpperCase()} · ${objectives[0]}`;
+              drawOutlinedPixelText(context, art.pixel, fitPixelText(summary, r.width - 4, 1, font), r.x + 2, y, { color: lit ? UI_QUEST_INK.lit : UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
+              return;
+            }
             drawOutlinedPixelText(context, art.pixel, fitPixelText(quest.title.toUpperCase(), r.width - 4, 1, font), r.x + 2, y, { color: lit ? UI_QUEST_INK.lit : UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
-            for (const text of objectives) { y += line; drawOutlinedPixelText(context, art.pixel, fitPixelText(`- ${text}`, r.width - 8, 1, font), r.x + 6, y, { color: quest.complete ? UI_QUEST_INK.done : UI_QUEST_INK.objective, outlineColor: UI_QUEST_INK.outline }); }
+            for (const text of objectives) {
+              y += line;
+              if (element.clip.height > 0 && y + 7 > clipBottom) break;
+              drawOutlinedPixelText(context, art.pixel, fitPixelText(`- ${text}`, r.width - 8, 1, font), r.x + 6, y, { color: quest.complete ? UI_QUEST_INK.done : UI_QUEST_INK.objective, outlineColor: UI_QUEST_INK.outline });
+            }
           } });
         row = { button, content, key: '', current }; rows.set(id, row);
       }

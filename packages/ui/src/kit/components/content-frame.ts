@@ -173,7 +173,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const backpackPane = definition.panes.find(isBackpack);
   const machine = UI_STATION_MACHINES[definition.id];
   const timingPane = definition.panes.find(pane => 'timing' in pane.bind);
-  const children: UiElement[] = options.slotActions ? [options.slotActions] : [];
+  const children: UiElement[] = [];
   // Panes honour visibleWhen: hidden panes leave the tree's reachable set (and prediction) entirely.
   const visible = <T extends UiElement>(pane: Pane, node: T): T => { if (pane.visibleWhen) refresh.push(() => { const display = shown(pane.visibleWhen) ? 'flex' : 'none'; if (node.style.display !== display) node.setStyle({ display }); }); return node; };
   // Buttons honour visibleWhen through the shared refresh list.
@@ -233,10 +233,18 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const hotbarSelected = options.hotbarSelected;
   if (hotbar && hotbarSelected) refresh.push(() => { if (hotbar.props['selected'] !== hotbarSelected()) hotbar.invalidate(); });
   const storage = options.aliases.entity === 'chest';
+  // Keep touch slot-action pills (Stack / Split / Move) in their own top strip above the
+  // side-by-side panes so landscape chests never leave an empty column beneath the pills.
+  const bodyLayout: UiStyle = options.slotActions
+    ? { direction: 'column', gap: 8, align: 'start' }
+    : { direction: 'row', wrap: true, gap: 16, align: 'start' };
+  const bodyChildren = options.slotActions
+    ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start' }, children)]
+    : children;
   const frame = uiWindow({ id: definition.id, title: definition.title, frame: storage ? 'crate' : 'wood', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),
     // and stack on screens too narrow for both.
-    layout: { direction: 'row', wrap: true, gap: 16, align: 'start' }, children, footer: hotbar });
+    layout: bodyLayout, children: bodyChildren, footer: hotbar });
   // Hosts may position the window, but it always sizes itself to its content.
   if (options.layout) frame.setStyle({ ...frame.style, ...options.layout, width: frame.style.width, height: frame.style.height });
   const updateState = (next: NonNullable<UiContentFrameOptions['state']>): void => { state = next; for (const update of refresh) update(); };

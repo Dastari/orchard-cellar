@@ -88,7 +88,7 @@ export function uiWorkbench(options: UiWorkbenchOptions): UiElement {
       onWheel: () => true,
       children: [uiFrame({ style: definition.surface ?? 'wood_parchment', ...(definition.title ? { header: { title: definition.title } } : {}), layout: { width: 'grow', height: 'grow' },
         children: [region(side, definition.fill
-          ? uiFlex({width:'grow',height:'grow',padding:{right:8}},[definition.content])
+          ? uiFlex({width:'grow',height:'grow'},[definition.content])
           : uiScrollArea({ width: 'grow', height: 'grow', gap: 4 }, [uiFlex({ width: 'grow', padding: { right: 8 } }, [definition.content])]))],
       })],
     });

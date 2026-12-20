@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, AUTHORITY_TICKS_PER_DAY as day } from '@orchard/sim';
+import { canBuyProvision, household as householdAccount, transfer } from './economy.js';
 import {
   advanceEconomy,
   openInn,
@@ -153,4 +154,19 @@ it('requires physical return of an expired resident lot and keeps its space free
   expect(returned.fish.bins[0]!.units).toBe(6);
   expect(returned.economy!.households).toEqual([]);
   expect(total(returned)).toBe(550);
+});
+
+it('respects discretionary staple reserves when quoting inn meals and orchard tea', () => {
+  const s = sample(openInn(registry), 0);
+  s.cooked = 3; // marketPrice(16, 3, 3) = 12
+  s.tea = 12; // marketPrice(4, 12, 12) = 3
+  const buyer = householdAccount(s.economy!, 'buyer');
+  transfer(s.fish.accounts[0]!, buyer, 15);
+  expect(canBuyProvision(s, registry, 'buyer', 'meal')).toBe(true);
+  expect(canBuyProvision(s, registry, 'buyer', 'meal', 3)).toBe(true);
+  expect(canBuyProvision(s, registry, 'buyer', 'meal', 4)).toBe(false);
+  expect(canBuyProvision(s, registry, 'buyer', 'drink', 12)).toBe(true);
+  expect(canBuyProvision(s, registry, 'buyer', 'drink', 13)).toBe(false);
+  expect(canBuyProvision(s, registry, 'buyer', 'drink', -1)).toBe(false);
+  expect(total(s)).toBe(550);
 });

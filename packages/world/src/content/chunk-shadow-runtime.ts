@@ -14,7 +14,9 @@ export function validateShadowPublication(input: { manifestJson: string; content
     if (total > 128 * 1024 * 1024) throw new Error('chunk_shadow_publication_too_large');
     const bytes = readBlob(head.contentHash);
     if (!bytes) throw new Error('chunk_shadow_blob_missing');
-    verifyRuntimeChunk(bytes,manifest,head.cx,head.cy,readBlob);
+    // The decoded chunk is validated and discarded immediately; borrow avoids copying
+    // every channel array (~28 MiB per 169-chunk publication).
+    verifyRuntimeChunk(bytes, manifest, head.cx, head.cy, readBlob, 'borrow');
   }
   return manifest;
 }

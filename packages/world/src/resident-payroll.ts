@@ -1,4 +1,9 @@
-import { AUTHORITY_HZ, AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
+import {
+  AUTHORITY_HZ,
+  AUTHORITY_TICKS_PER_DAY as day,
+  TILE_SIZE_FIXED,
+  type ContentRegistry,
+} from '@orchard/sim';
 import { spendable } from '@orchard/sim/living/production';
 import { villageHousing } from '../../sim/src/living/harbour.js';
 import { household, transfer } from './economy.js';
@@ -62,17 +67,43 @@ export function sampleResidentShifts(
   return { calendar, workers };
 }
 
+const tileDistance = (ax: number, ay: number, bx: number, by: number) =>
+  Math.abs(ax - bx) + Math.abs(ay - by);
+
+function commuteTiles(p: ReturnType<typeof residentRoster>[number]) {
+  const home = p.home;
+  if (!home || p.post.spaceId === home.position.spaceId) return 0;
+  const destX = home.duty ? home.duty.enter.fromTileX : Math.floor(p.post.x / TILE_SIZE_FIXED);
+  const destY = home.duty ? home.duty.enter.fromTileY : Math.floor(p.post.y / TILE_SIZE_FIXED);
+  if (home.ferry) {
+    const { from, to } = home.ferry.outbound;
+    return (
+      tileDistance(
+        home.exit.toTileX,
+        home.exit.toTileY,
+        Math.floor(from.x / TILE_SIZE_FIXED),
+        Math.floor(from.y / TILE_SIZE_FIXED),
+      ) +
+      tileDistance(Math.floor(to.x / TILE_SIZE_FIXED), Math.floor(to.y / TILE_SIZE_FIXED), destX, destY)
+    );
+  }
+  return tileDistance(home.exit.toTileX, home.exit.toTileY, destX, destY);
+}
+
 const rosters = new WeakMap<ContentRegistry, ReturnType<typeof payrollRoster>>();
 function payrollRoster(registry: ContentRegistry) {
   const homes = villageHousing(registry);
   const members = new Map(homes.assignments.map((a) => [BigInt(a.runtimeId), a.household]));
   const posts = residentRoster(registry).filter((p) => !piecework.has(p.role) && p.home && members.has(p.id));
-  // Exclude the fire tender's six-hour gap between duties on the split
-  // shift. Keep ordinary short breaks inside the contracted shift.
+  // Exclude the fire tender's six-hour gap between duties on the split shift,
+  // and account for mandatory outdoor/ferry commute distance capped at half
+  // the active shift so every post still requires sustained attendance.
   const shifts = posts.map((p) => {
     const pause = p.role === 'marlow' && p.start === 0 ? day / 4 : 0;
     const slots = Math.ceil(p.end / AUTHORITY_HZ) - Math.floor(p.start / AUTHORITY_HZ);
-    return { ...p, workSlots: slots - Math.floor(pause / AUTHORITY_HZ) };
+    const active = slots - Math.floor(pause / AUTHORITY_HZ);
+    const commute = Math.min(Math.floor(active / 2), commuteTiles(p));
+    return { ...p, workSlots: active - commute };
   });
   return {
     members,
@@ -84,7 +115,8 @@ function payrollRoster(registry: ContentRegistry) {
 function open(s: InnState, roles: string[]): ResidentPayroll {
   // One opening warrant per post from uncommitted inn cash, at most two
   // shifts each. Keep the next kitchen batch and posted purchases covered.
-  const purchases = s.economy!.orders.reduce((n, o) => n + (o.business === 'inn' ? o.budgetBronze : 0), 0);
+  const e = s.economy!;
+  const purchases = e.orders.reduce((n, o) => n + (o.business === 'inn' ? o.budgetBronze : 0), 0);
   const free = Math.max(0, spendable(s.fish, 'inn') - purchases - 12);
   const opening = Math.min(2, Math.floor(free / (roles.length * wage))) * wage;
   const employers = roles.map((role) => {
@@ -98,7 +130,15 @@ function open(s: InnState, roles: string[]): ResidentPayroll {
     if (opening) transfer(s.fish.accounts[0]!, employer, opening);
     return employer;
   });
-  return { lastSlot: -1, employers };
+  return {
+    lastSlot: -1,
+    employers,
+    capital: {
+      inn: s.fish.accounts[0]!.bronze,
+      farm: s.farm.ledger.accounts.find((a) => a.id === 'farm')!.bronze,
+      merchant: e.merchant.accounts[0]!.bronze,
+    },
+  };
 }
 
 // Close the previous trading period once, before the new day's attendance.

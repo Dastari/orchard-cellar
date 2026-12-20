@@ -35,12 +35,12 @@ export function studioCommandDialog(palette: StudioCommandPalette, run: (id: str
       if (first) execute(first.id);
     } });
   const content = ui.flex({ width: 'grow', height: 'grow', gap }, [query, list]);
-  const dialog = ui.dialog({ id: 'studio-commands', title: 'Commands', children: [content] });
+  const dialog = ui.dialog({ id: 'studio-commands', title: 'Commands', surface: 'parchment_plain', padding: 8, children: [content] });
   search('');
   const resize = (width: number, focusedId?: string, height = Infinity) => {
-    // In landscape a software keyboard can leave less than one result row
-    // below search. Put the two controls side by side without replacing input.
-    const sideBySide = width >= 568 && height < 280;
+    // In short landscape viewports (568×320 or above a phone keyboard), put search
+    // beside the results so several command rows stay visible without replacing input.
+    const sideBySide = width >= 568 && height <= 320;
     if (width === viewportWidth && horizontal === sideBySide) return;
     horizontal = sideBySide;
     content.setStyle({ direction: horizontal ? 'row' : 'column' });

@@ -359,16 +359,19 @@ export function canBuyProvision(
   registry: ContentRegistry,
   id: string,
   activity: 'meal' | 'drink',
+  reserve = 0,
 ) {
   const h = s.economy?.households.find((h) => h.id === id);
-  if (!h) return false;
+  if (!h || !Number.isSafeInteger(reserve) || reserve < 0) return false;
+  const budget = h.bronze - reserve;
+  if (budget < 1) return false;
   if (activity === 'drink') {
     const { stock, cost } = teaQuote(s);
-    return stock > 0 && h.bronze >= cost;
+    return stock > 0 && budget >= cost;
   }
   return (['cooked_fish', 'pantry_lunch'] as const).some((item) => {
     const { units, cost, food } = mealQuote(s, registry, item);
-    return !!food && units > 0 && h.bronze >= cost;
+    return !!food && units > 0 && budget >= cost;
   });
 }
 

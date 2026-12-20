@@ -122,8 +122,6 @@ interface RuntimeEntry {
   readonly resolution: ChunkRuntimeResolution;
 }
 
-const MEDIA = ['ground', 'water'] as const;
-
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -226,17 +224,23 @@ export class ChunkAuthorityDispatcher {
     }
     // Compiled always sets both. Without them liveMapCollisionForSpace's `{ ...base, ...authored }`
     // keeps the generated base's value, whose transitions could open ramps compiled blocks.
-    const missingGround = (['terrainMinimumElevation', 'terrainTransitions', 'elevations', 'terrainPlaneBlocked'] as const)
-      .filter(field => runtime.ground[field] === undefined);
-    if (missingGround.length > 0) return { ok: false, reason: 'ground_fields_missing', detail: missingGround.join(','), key: runtime.key };
+    const ground = runtime.ground;
+    if (ground.terrainMinimumElevation === undefined || ground.terrainTransitions === undefined
+      || ground.elevations === undefined || ground.terrainPlaneBlocked === undefined) {
+      const missingGround = (['terrainMinimumElevation', 'terrainTransitions', 'elevations', 'terrainPlaneBlocked'] as const)
+        .filter(field => ground[field] === undefined);
+      return { ok: false, reason: 'ground_fields_missing', detail: missingGround.join(','), key: runtime.key };
+    }
     // Presence is fixed at publication. A content publication that adds or removes the traversal policy
     // since then is lag like any other (SW-D2): the pinned channels keep serving, exactly what every
     // client collides with, until the chunks are republished. Never unservable (review of #294).
     const active = source.traversalPolicyActive();
-    const mismatched = MEDIA.filter(medium => (runtime[medium].traversalChannels !== undefined) !== active);
-    if (mismatched.length > 0) lag.push('traversal_policy');
+    const groundMismatch = (runtime.ground.traversalChannels !== undefined) !== active;
+    const waterMismatch = (runtime.water.traversalChannels !== undefined) !== active;
+    if (groundMismatch || waterMismatch) lag.push('traversal_policy');
     if (lag.length === 0) return resolution;
-    const traversalDetail = mismatched.length === 0 ? undefined : `traversal ${mismatched.join(',')}: chunks ${!active}, registry ${active}`;
+    const traversalDetail = !(groundMismatch || waterMismatch) ? undefined
+      : `traversal ${groundMismatch && waterMismatch ? 'ground,water' : groundMismatch ? 'ground' : 'water'}: chunks ${!active}, registry ${active}`;
     return { ...resolution, lag, lagDetail: [lagDetail, traversalDetail].filter(part => part !== undefined).join('; ') };
   }
 

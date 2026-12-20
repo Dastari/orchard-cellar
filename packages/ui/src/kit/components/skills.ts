@@ -78,7 +78,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       drawPixelText(context, art.pixel, caption, r.x + Math.floor((r.width - measurePixelText(caption, 1, art.pixel.font)) / 2), r.y + (short ? 1 : 17), { color: '#743f39' });
       context.fillStyle = '#e4a672'; context.fillRect(r.x + 8, r.y + r.height - 2, r.width - 16, 1);
     } });
-  const xp = uiLiveBookBar({ id: 'skills.xp', colour: 'gold', label: () => capped() ? 'MAX LEVEL' : `${xpSpan().value} / ${xpSpan().span} XP`, right: () => `Lv ${level(track)}`,
+  const xp = uiLiveBookBar({ id: 'skills.xp', colour: 'gold', label: () => capped() ? 'MAX LEVEL' : `${xpSpan().value} / ${xpSpan().span} XP`, right: () => '',
     fraction: () => capped() ? 1 : Number(xpSpan().value) / Number(xpSpan().span) });
   const title = uiText('', { role: 'label', wrap: true, textCase: 'upper' }), live = uiText('', { wrap: true });
   const rank = uiText('', { wrap: true }), gear = uiText('', { wrap: true }), description = uiText('', { wrap: true });
@@ -132,15 +132,15 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     graph.updateRanks(ranks(), selected);
     if (listMode) updateList();
     const node = selectedNode();
-    title.setProps({ text: node?.name ?? `${trackName(track)} tree` }); emblem.invalidate(); pips.label = node && !node.root ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : ''; pips.invalidate();
+    title.setProps({ text: node?.name ?? 'Select a skill' }); emblem.invalidate(); pips.label = node && !node.root ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : ''; pips.invalidate();
     cost.setProps({ text: node && !node.root ? `Cost ${node.pointCost} point${node.pointCost === 1 ? '' : 's'}` : '' });
-    live.setProps({ text: node ? skillNodeIsImplemented(node) ? '' : 'Planned skill. No effect yet.' : 'Choose a skill' });
+    live.setProps({ text: node ? skillNodeIsImplemented(node) ? '' : 'Planned skill. No effect yet.' : '' });
     rank.setProps({ text: node?.root ? 'Always owned' : node ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : '' });
     const equipment = model.equipmentSkills;
     gear.setProps({ text: node?.gearBoostable && equipment ? `${equipment.trained[node.id] ?? 0} TRAINED + ${equipment.bonuses[node.id] ?? 0} GEAR = ${equipment.effective[node.id] ?? 0} EFFECTIVE (MAX ${equipment.maximums[node.id] ?? node.maxRank})` : '' });
     description.setProps({ text: node?.description ?? (listMode
-      ? 'Scroll through the skills. Select a row to see its effects and requirements.'
-      : 'Gold skills are available. Green skills are owned. Drag to pan or choose List to browse by name.') });
+      ? 'Select a row to inspect or learn.'
+      : 'Gold: available. Green: owned. Drag to pan or open List.') });
     const owned = ownedSkillNodesWithPrerequisites(model.nodes, ranks());
     const name = (id: string) => model.nodes.find(candidate => candidate.id === id)?.name ?? id;
     const missing = node?.prerequisites?.filter(id => !owned.has(id)) ?? [];

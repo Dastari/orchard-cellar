@@ -82,8 +82,14 @@ export function uiZoneHeader(options: UiZoneHeaderOptions & { readonly reserve?:
     paint(element, { context, art, hovered, focused }) {
       if (!art) return; const r = element.rect; paintFlag(context, art, r);
       // The writable face runs 27px in from each tail and from 3px below the top to above the lower folds.
-      const text = fitPixelText(title, r.width - 54, 1, art.pixel.headerFont), width = measurePixelText(text, 1, art.pixel.headerFont);
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - width) / 2), r.y + 8, { font: 'header', color: hovered || focused ? '#9e2835' : '#4d2e22' });
+      // When a narrow phone banner would truncate the large header font, step down to the crisp body font.
+      const headerRoom = Math.max(0, r.width - 54);
+      const useCompactFont = measurePixelText(title, 1, art.pixel.headerFont) > headerRoom;
+      const font = useCompactFont ? art.pixel.font : art.pixel.headerFont;
+      const text = fitPixelText(title, Math.max(0, r.width - (useCompactFont ? 36 : 54)), 1, font);
+      const width = measurePixelText(text, 1, font);
+      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - width) / 2), r.y + (useCompactFont ? 10 : 8),
+        { font: useCompactFont ? 'body' : 'header', color: hovered || focused ? '#9e2835' : '#4d2e22' });
     },
   });
   const collapsed = hudButton({ get activateOn() { return options.activateOn ?? 'down'; }, id: 'hud.zone.expand', ariaLabel: 'Expand zone name', label: '', onPress: options.onToggle,

@@ -184,13 +184,20 @@ const stampLists = new WeakMap<MapObjectRecords, readonly DrawStamp[]>();
 // Both revisions are immutable. Keep only a boolean for stamps actually drawn,
 // without keeping a retired registry or a discarded map window alive.
 const receiverFlags = new WeakMap<ContentRegistry, WeakMap<DrawStamp, boolean>>();
-function stampReceivesGlobal(stamp: DrawStamp, registry: ContentRegistry | undefined): boolean {
-  if (!registry) return true;
+function registryReceiverFlags(registry: ContentRegistry): WeakMap<DrawStamp, boolean> {
   let flags = receiverFlags.get(registry);
   if (!flags) {
     flags = new WeakMap();
     receiverFlags.set(registry, flags);
   }
+  return flags;
+}
+function stampReceivesGlobal(
+  stamp: DrawStamp,
+  registry: ContentRegistry | undefined,
+  flags: WeakMap<DrawStamp, boolean> | undefined,
+): boolean {
+  if (!registry || !flags) return true;
   const cached = flags.get(stamp);
   if (cached !== undefined) return cached;
   const { placement } = stamp.appearance;
@@ -268,6 +275,7 @@ export function enqueueMapObjects(
 ): number {
   if (records === null) return 0;
   const connections = mapObjectConnectionMasks(options.connectionDocument ?? records);
+  const flags = options.contentRegistry ? registryReceiverFlags(options.contentRegistry) : undefined;
   let count = 0;
   for (const stamp of drawStamps(records)) {
     const { worldX, worldFootY } = stamp;
@@ -306,7 +314,7 @@ export function enqueueMapObjects(
         const [a,b]=vector(1,0),[c,d]=vector(0,1),[left,top]=vector(-asset.anchor[0],-asset.anchor[1]+groundTopOffset);
         groundTransform=original=>groundSpriteSource(options.context,original,worldX+left,worldFootY+top,{a,b,c,d});
       }
-      const receivesGlobal = stampReceivesGlobal(stamp, options.contentRegistry);
+      const receivesGlobal = stampReceivesGlobal(stamp, options.contentRegistry, flags);
       const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
       if (seaSize) {
         drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,

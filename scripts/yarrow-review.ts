@@ -17,14 +17,27 @@ import {
 } from '../packages/engine/src/overworld-art.js';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { candidateMap, candidateRegistry } from './second-town.js';
+import {
+  candidateMap,
+  candidateRegistry,
+  YARROW_EDIT_BOUNDS,
+  YARROW_GENERATED_SUPPRESSIONS,
+} from './second-town.js';
 import { site, route } from '../packages/world/src/resident-route.js';
 import { compiledLiveIslandRuntime } from '../packages/studio/src/world-chunks/compiled-island.js';
+import { runtimeSuppressesGeneratedResource } from '../packages/world/src/content/live-island-composition.js';
 import {
+  AUTHORITY_TICKS_PER_DAY,
+  TILE_SIZE_FIXED,
+  compileMapDocument,
+  dayProgressAtClockTime,
+  mapStreetlampPlans,
   serializeMapDocumentV3,
   positionCollides,
   runtimeHearthFerryNetwork,
   HEARTH_DELVE_APPROACH,
+  type CollisionMap,
+  type CollisionObstacle,
 } from '@orchard/sim';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -66,16 +79,44 @@ const raw = readFileSync(input, 'utf8');
 const map = candidateMap(raw),
   registry = candidateRegistry();
 const original = parseMapDocumentV3(raw);
+const inEditBounds = (tileX: number, tileY: number) =>
+  tileX >= YARROW_EDIT_BOUNDS.minX &&
+  tileX <= YARROW_EDIT_BOUNDS.maxX &&
+  tileY >= YARROW_EDIT_BOUNDS.minY &&
+  tileY <= YARROW_EDIT_BOUNDS.maxY;
+
 const additions = map.objects.filter((o) => o.id.startsWith('yarrow-'));
-assert.deepEqual(additions.map((o) => o.id).sort(), ['yarrow-barn', 'yarrow-general-store']);
+const buildings = additions.filter((o) => o.id === 'yarrow-barn' || o.id === 'yarrow-general-store');
+assert.deepEqual(buildings.map((o) => o.id).sort(), ['yarrow-barn', 'yarrow-general-store']);
+for (const obj of additions) {
+  assert(
+    inEditBounds(obj.tileX, obj.tileY),
+    `Yarrow object ${obj.id} at (${obj.tileX},${obj.tileY}) outside bounded edit zone`,
+  );
+}
+
+const addedCellKeys = Object.keys(map.cells).filter((k) => !(k in original.cells));
+const originalTerrain = compileMapDocument(terrainDocumentForMapV3(original));
+for (const key of addedCellKeys) {
+  const [x, y] = key.split(',').map(Number) as [number, number];
+  assert(inEditBounds(x, y), `Yarrow cell (${key}) outside bounded edit zone`);
+  const baseSurface = originalTerrain.surfaces[y * originalTerrain.width + x];
+  assert.equal(baseSurface, 'grass', `Yarrow pathway cell (${key}) overwrote non-grass surface ${baseSurface}`);
+}
+
 const originalIds = new Set(original.generatedSuppressions);
 assert.deepEqual(
   map.generatedSuppressions.filter((id) => !originalIds.has(id)).sort(),
-  ['resource-297486', 'resource-298316', 'resource-300827'],
+  [...YARROW_GENERATED_SUPPRESSIONS].sort(),
+);
+
+const restoredCells = Object.fromEntries(
+  Object.entries(map.cells).filter(([k]) => k in original.cells),
 );
 assert.deepEqual(
   {
     ...map,
+    cells: restoredCells,
     objects: map.objects.filter((o) => !additions.includes(o)),
     generatedSuppressions: map.generatedSuppressions.filter((id) => originalIds.has(id)),
   },
@@ -83,13 +124,19 @@ assert.deepEqual(
   'unrelated map change',
 );
 
+const originalStreetlamps = mapStreetlampPlans(original);
+const candidateStreetlamps = mapStreetlampPlans(map);
+const yarrowStreetlamps = candidateStreetlamps.filter((p) => p.objectId.startsWith('yarrow-'));
+assert.equal(candidateStreetlamps.length, originalStreetlamps.length + yarrowStreetlamps.length);
+assert(yarrowStreetlamps.length >= 5, 'Expected Yarrow Fold town streetlamps');
+
 const terrainDoc = terrainDocumentForMapV3(map);
 // Use publication collision including authored dock walkability and traversal channels.
 const island = compiledLiveIslandRuntime(
   { revision: map.revision, contentHash: 'yarrow-review', documentJson: serializeMapDocumentV3(map) },
   registry,
 );
-assert(island);
+if (!island) throw Error('Failed to compile live island runtime');
 const collision = island.ground;
 const seed = map.provenance.generatorSeed!;
 const suppressed = new Set(map.generatedSuppressions);
@@ -97,11 +144,13 @@ const r = { minX: 398, maxX: 520, minY: 298, maxY: 426 };
 type Tile = { tileX: number; tileY: number };
 const nearby = ({ tileX: x, tileY: y }: Tile) =>
   x >= r.minX - 6 && x <= r.maxX + 6 && y >= r.minY - 6 && y <= r.maxY + 6;
-const resources = island.generatedResources().filter((o) => !suppressed.has('resource-' + o.id));
+const resources = island
+  .generatedResources()
+  .filter((o) => !runtimeSuppressesGeneratedResource(island, BigInt(o.id)));
 const decor = generateSurvivalProceduralDecorations(seed, registry).filter(
   (o) => ![String(o.id), 'decoration-' + o.id, 'decoration:' + o.id].some((id) => suppressed.has(id)),
 );
-const fresh = {
+const fresh: CollisionMap = {
   ...collision,
   obstacles: [
     ...(collision.obstacles ?? []),
@@ -112,13 +161,19 @@ const fresh = {
   ],
 };
 
+function solidTileObstacle(t: Tile): CollisionObstacle {
+  const left = t.tileX * TILE_SIZE_FIXED;
+  const top = t.tileY * TILE_SIZE_FIXED;
+  return { left, top, right: left + TILE_SIZE_FIXED - 1, bottom: top + TILE_SIZE_FIXED - 1 };
+}
+
 mkdirSync(output);
 const network = runtimeHearthFerryNetwork(registry)!;
 const tile = (x: number, y: number) => ({ tileX: x, tileY: y });
 const point = (t: Tile) => site(0, t.tileX, t.tileY);
 const key = (t: Tile) => [t.tileX, t.tileY].join(',');
 const orchard = network.byId.get('orchard')!;
-// Independent checkpoints along the resident route, from the lake to Cliffside.
+// Independent checkpoints along the resident route, from the lake to Cliffside / Delve.
 const trail = [
   tile(406, 305),
   tile(429, 305),
@@ -141,7 +196,8 @@ for (const id of ['willowharbour', 'cinderwake']) {
   both(stop.arrival, stop.threshold);
 }
 const doors: Tile[] = [];
-const footprints = additions.map((o) => {
+const migrationSpots: Tile[] = [];
+const footprints = buildings.map((o) => {
   const prefab = map.prefabs.find((p) => p.id === o.prefabId)!;
   const left = o.tileX - prefab.pivot.tileX,
     top = o.tileY - prefab.pivot.tileY;
@@ -153,10 +209,14 @@ const footprints = additions.map((o) => {
   const enter = space.portals!.find((p) => p.fromSpace === 'space:island')!,
     exit = space.portals!.find((p) => p.toSpace === 'space:island')!;
   const door = tile(enter.fromTileX, enter.fromTileY),
-    landing = tile(exit.toTileX, exit.toTileY);
+    landing = tile(exit.toTileX, exit.toTileY),
+    walkSouth = tile(enter.fromTileX, enter.fromTileY + 2),
+    visitEast = tile(enter.fromTileX + 3, enter.fromTileY + 2);
   assert.deepEqual(door, tile(o.tileX, o.tileY + 1));
   doors.push(door);
-  both(door, landing, trail[3]!);
+  migrationSpots.push(walkSouth, visitEast);
+  both(door, landing, walkSouth, trail[3]!);
+  both(landing, visitEast);
   return {
     id: o.id,
     left,
@@ -173,7 +233,27 @@ const footprints = additions.map((o) => {
     resources: resources.filter(inside),
   };
 });
-function check(world: typeof collision) {
+// Direct link between the two Yarrow doors along the village lane.
+both(doors[0]!, tile(468, 363), doors[1]!);
+
+// Legacy homes: verify every legacy Willowharbour exterior portal pair stays unobstructed.
+const legacyHomes: { spaceId: string; door: string; landing: string; blocked: boolean }[] = [];
+for (const space of registry.spaces.values()) {
+  if (space.id.startsWith('space:yarrow_') || space.id === 'space:island') continue;
+  const enter = space.portals?.find((p) => p.fromSpace === 'space:island');
+  const exit = space.portals?.find((p) => p.toSpace === 'space:island');
+  if (!enter || !exit) continue;
+  const d = tile(enter.fromTileX, enter.fromTileY);
+  const l = tile(exit.toTileX, exit.toTileY);
+  legacyHomes.push({
+    spaceId: space.id,
+    door: key(d),
+    landing: key(l),
+    blocked: positionCollides(point(d), fresh) || positionCollides(point(l), fresh),
+  });
+}
+
+function check(world: CollisionMap) {
   const blocked = (t: Tile) => positionCollides(point(t), world);
   const failed = legs
     .filter(([a, b]) => blocked(a) || blocked(b) || !route(world, point(a), point(b)).length)
@@ -185,20 +265,61 @@ function check(world: typeof collision) {
         if (blocked(tile(x, y))) blockedTiles.push(key(tile(x, y)));
     return { door: key(d), blockedTiles };
   });
-  return { failed, clearances };
+  const blockedMigrationSpots = migrationSpots.filter(blocked).map(key);
+  return { failed, clearances, blockedMigrationSpots };
 }
-// This is a diagnostic report. Preserve both images even when a route fails.
+
+// Retained-obstruction fixtures:
+// 1. Compatible side-yard retained builds (e.g. chests/posts outside lanes and clearances) + suppressed resource rows.
+const retainedSideYardTiles = [tile(454, 364), tile(464, 367), tile(481, 359)];
+const retainedCompatible: CollisionMap = {
+  ...fresh,
+  obstacles: [...(fresh.obstacles ?? []), ...retainedSideYardTiles.map(solidTileObstacle)],
+};
+// 2. Conflict probe: retained player builds blocking the store landing (474,362) and east neck (485,365).
+const retainedConflictTiles = [tile(474, 362), tile(485, 365)];
+const retainedConflictProbe: CollisionMap = {
+  ...fresh,
+  obstacles: [...(fresh.obstacles ?? []), ...retainedConflictTiles.map(solidTileObstacle)],
+};
+
+const retained = {
+  compatibleSideYardTiles: retainedSideYardTiles.map(key),
+  compatible: check(retainedCompatible),
+  conflictProbeTiles: retainedConflictTiles.map(key),
+  conflictProbe: check(retainedConflictProbe),
+};
+
+const preservedMatureWoodland = [
+  292483, 294982, 292496, 295825, 298323, 291673, 292507, 295844, 296676, 299974, 301642, 304133, 304975,
+  304982, 302498, 307484,
+].map((id) => ({
+  id,
+  present: resources.some((res) => res.id === id),
+}));
+
+// This is a diagnostic report. Preserve renders even when a check fails.
 const report = {
   scenario:
-    'Authored collision alone and with all unsuppressed mature seed resources. No persisted player state.',
+    'Authored collision, mature seed resources, legacy homes, streetlamps, and retained-obstruction fixtures. No live state access.',
   bounds: r,
   seed,
+  addedObjectCount: additions.length,
+  addedCellCount: addedCellKeys.length,
+  addedSuppressions: [...YARROW_GENERATED_SUPPRESSIONS],
+  yarrowStreetlamps: yarrowStreetlamps.map((p) => ({ id: p.objectId, tileX: p.tileX, tileY: p.tileY })),
+  preservedMatureWoodland,
+  legacyHomes,
   footprints,
   legs: legs.map((pair) => pair.map(key)),
   authored: check(collision),
   fresh: check(fresh),
+  retained,
 };
-console.log(report.authored, report.fresh);
+console.log(report.authored, report.fresh, {
+  retainedCompatibleFailed: report.retained.compatible.failed.length,
+  retainedConflictProbeFailed: report.retained.conflictProbe.failed.length,
+});
 await writeFile(resolve(output, 'collision.json'), JSON.stringify(report, null, 2) + '\n');
 
 class LocalImage extends Image {
@@ -242,12 +363,39 @@ const document = map;
 const terrain = terrainArrayForMapDocument(terrainDoc, undefined, map, {
   includeTerrainPlaneCollision: false,
 });
-for (const label of ['day', 'night']) {
+
+const middayTick = BigInt(Math.round(dayProgressAtClockTime(12) * AUTHORITY_TICKS_PER_DAY));
+const midnightTick = BigInt(Math.round(dayProgressAtClockTime(0) * AUTHORITY_TICKS_PER_DAY));
+
+// Verify Yarrow streetlamps emit point lights at midnight and stay off at midday.
+const middayLights = mapObjectPointLights(document, registry, middayTick, false).filter((l) =>
+  inEditBounds(Math.floor(l.worldX / 16), Math.floor(l.worldY / 16)),
+);
+const midnightLights = mapObjectPointLights(document, registry, midnightTick, false).filter((l) =>
+  inEditBounds(Math.floor(l.worldX / 16), Math.floor(l.worldY / 16)),
+);
+assert.equal(middayLights.length, 0, 'Expected Yarrow streetlamps unlit at midday');
+assert.equal(midnightLights.length, yarrowStreetlamps.length, 'Expected every Yarrow streetlamp lit at midnight');
+
+function scaleCrop(source: Canvas, tileX: number, tileY: number, tilesW: number, tilesH: number, zoom: number) {
+  const srcX = (tileX - r.minX) * 16;
+  const srcY = (tileY - r.minY) * 16;
+  const srcW = tilesW * 16;
+  const srcH = tilesH * 16;
+  const out = createCanvas(srcW * zoom, srcH * zoom);
+  const outCtx = out.getContext('2d') as unknown as CanvasRenderingContext2D;
+  outCtx.imageSmoothingEnabled = false;
+  outCtx.drawImage(source as unknown as CanvasImageSource, srcX, srcY, srcW, srcH, 0, 0, srcW * zoom, srcH * zoom);
+  return out;
+}
+
+for (const label of ['day', 'night'] as const) {
   const name = 'yarrow';
   const width = (r.maxX - r.minX + 1) * 16,
     height = (r.maxY - r.minY + 1) * 16,
     cameraX = r.minX * 16,
     cameraY = r.minY * 16;
+  const calendarTick = label === 'night' ? midnightTick : middayTick;
   const canvas = createCanvas(width, height),
     ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
   ctx.imageSmoothingEnabled = false;
@@ -255,7 +403,7 @@ for (const label of ['day', 'night']) {
     queue: WorldDepthItem[] = [];
   let lighting: WorldLightingRenderer | undefined, lightmap: TileLightmap | undefined;
   if (label === 'night') {
-    const lights = mapObjectPointLights(document, registry, 0n, true).map((light) =>
+    const lights = mapObjectPointLights(document, registry, midnightTick, false).map((light) =>
       projectPointLightToTerrain(
         light,
         terrain,
@@ -360,6 +508,7 @@ for (const label of ['day', 'night']) {
       cameraY,
       scale: 1,
       timeMs,
+      calendarTick,
       visible: (x, y) =>
         x >= cameraX - 96 && x <= cameraX + width + 96 && y >= cameraY - 96 && y <= cameraY + height + 96,
       enqueue,
@@ -368,7 +517,7 @@ for (const label of ['day', 'night']) {
       const x = o.tileX * 16 + 8,
         y = (o.tileY + 1) * 16;
       const def = runtimeResourceDefinition(registry, o);
-      assert(def, o.kind);
+      if (!def) throw Error('Missing resource definition ' + o.kind);
       enqueue(x, y, {
         footY: y,
         tie: 'resource:' + o.id,
@@ -421,15 +570,38 @@ for (const label of ['day', 'night']) {
   }
   frame(canvas, cameraX, cameraY, 0, document);
   await writeFile(resolve(output, `${name}-${label}.png`), canvas.toBuffer('image/png'));
-  const detail = createCanvas(576, 320);
-  detail
-    .getContext('2d')
-    .drawImage(canvas, (450 - r.minX) * 16, (350 - r.minY) * 16, 576, 320, 0, 0, 576, 320);
+  // 1x native close-up of the village center & doors (576x320)
+  const detail = scaleCrop(canvas, 450, 350, 36, 20, 1);
   await writeFile(resolve(output, 'doors-' + label + '.png'), detail.toBuffer('image/png'));
-  console.log(`${name} ${label}: ${queue.length} depth entries`);
+  // 3x crisp pixel-art gameplay-scale viewport (1440x864 covering 30x18 tiles)
+  const gameplay = scaleCrop(canvas, 453, 351, 30, 18, 3);
+  await writeFile(resolve(output, 'gameplay-' + label + '.png'), gameplay.toBuffer('image/png'));
+  // 2x gameplay-scale east approach toward Delve (1152x640 covering 36x20 tiles)
+  const approach = scaleCrop(canvas, 455, 353, 36, 20, 2);
+  await writeFile(resolve(output, 'gameplay-approach-' + label + '.png'), approach.toBuffer('image/png'));
+  console.log(`${name} ${label}: ${queue.length} depth entries, ${label === 'night' ? midnightLights.length : 0} local lights`);
 }
-for (const check of [report.authored, report.fresh]) {
-  assert.deepEqual(check.failed, []);
-  for (const door of check.clearances) assert.deepEqual(door.blockedTiles, []);
+
+for (const res of [report.authored, report.fresh, report.retained.compatible]) {
+  assert.deepEqual(res.failed, []);
+  assert.deepEqual(res.blockedMigrationSpots, []);
+  for (const door of res.clearances) assert.deepEqual(door.blockedTiles, []);
 }
-for (const building of footprints) assert.deepEqual(building.foundationResources, []);
+assert(
+  report.retained.conflictProbe.failed.length > 0,
+  'Expected retained-obstruction conflict probe to detect blocked route',
+);
+assert(
+  report.retained.conflictProbe.clearances.some((c) => c.blockedTiles.includes('474,362')),
+  'Expected retained-obstruction conflict probe to detect blocked store landing',
+);
+for (const building of footprints) {
+  assert.deepEqual(building.foundationResources, []);
+  assert.deepEqual(building.resources, [], `Unexpected resource overlapping ${building.id} footprint`);
+}
+for (const tree of preservedMatureWoodland) {
+  assert(tree.present, `Expected mature woodland tree ${tree.id} to remain preserved`);
+}
+for (const home of legacyHomes) {
+  assert.equal(home.blocked, false, `Legacy home ${home.spaceId} door or landing blocked`);
+}
