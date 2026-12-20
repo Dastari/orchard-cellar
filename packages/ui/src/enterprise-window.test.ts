@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { UiRoot } from './kit/runtime/root.js';
 import {
   enterpriseControlHitBounds,
+  uiEnterpriseModalHost,
   uiEnterpriseWindow,
   type EnterpriseUiCallbacks,
   type EnterpriseUiModel,
@@ -113,6 +114,7 @@ function makeCallbacks(): EnterpriseUiCallbacks {
     onClose: vi.fn(),
     onFund: vi.fn(),
     onWithdraw: vi.fn(),
+    onSetMandate: vi.fn(),
     onPauseBusiness: vi.fn(),
     onResumeBusiness: vi.fn(),
     onOfferShift: vi.fn(),
@@ -208,9 +210,88 @@ describe('native framed workshop enterprise UI', () => {
 
     // Narrow mobile viewport (360px) lays out cleanly inside viewport bounds without clipping controls.
     root.resize(360, 640);
-    frame.setEnterpriseViewport(360);
+    frame.setEnterpriseViewport(360, 640);
     root.arrange();
     expect(frame.rect.width).toBeLessThanOrEqual(360);
+    expect(frame.rect.height).toBeLessThanOrEqual(640);
+    root.dispose();
+  });
+
+  it('locks mutating controls while busy or stale, supports mandate renewal, and handles modal backdrop/Escape dismiss', () => {
+    const callbacks = makeCallbacks();
+    const root = new UiRoot({ scale: 1 });
+    root.resize(640, 360);
+
+    const frame = uiEnterpriseWindow({
+      model: sampleModel({ mandateExpired: true, mandateRemainingLabel: 'Expired' }),
+      callbacks,
+      viewportWidth: 640,
+      viewportHeight: 360,
+    });
+    const modal = uiEnterpriseModalHost(frame, callbacks.onClose);
+    root.mount(modal);
+    root.arrange();
+
+    // Mandate renewal button is active when expired and dispatches revision-fenced mandate update.
+    pressButton(root, 'enterprise.mandate.renew');
+    expect(callbacks.onSetMandate).toHaveBeenCalledWith(280, 1_728_000, 4);
+
+    // Stale state renders banner and disables all mutating controls while keeping close usable.
+    frame.updateEnterprise(
+      sampleModel({
+        stale: true,
+        staleReason: 'Reconnecting - waiting for latest workshop state...',
+      }),
+    );
+    root.arrange();
+    expect(root.entries().some((e) => e.element.id === 'enterprise.stale.banner')).toBe(true);
+    const fundBtn = root.entries().map((e) => e.element).find((el) => el.id === 'enterprise.fund.10');
+    const dismissBtn = root.entries().map((e) => e.element).find((el) => el.id === 'enterprise.contract.emp:1.dismiss');
+    expect(fundBtn?.disabled).toBe(true);
+    expect(dismissBtn?.disabled).toBe(true);
+
+    // Clicking inside the wood window does not close; clicking backdrop outside does close.
+    root.pointer({
+      type: 'down',
+      point: { x: frame.rect.x + 20, y: frame.rect.y + 40 },
+      pointerId: 1,
+      button: 0,
+    });
+    root.pointer({
+      type: 'up',
+      point: { x: frame.rect.x + 20, y: frame.rect.y + 40 },
+      pointerId: 1,
+      button: 0,
+    });
+    expect(callbacks.onClose).not.toHaveBeenCalled();
+
+    root.pointer({
+      type: 'down',
+      point: { x: 2, y: 2 },
+      pointerId: 2,
+      button: 0,
+    });
+    root.pointer({
+      type: 'up',
+      point: { x: 2, y: 2 },
+      pointerId: 2,
+      button: 0,
+    });
+    expect(callbacks.onClose).toHaveBeenCalledTimes(1);
+
+    // Escape closes when no dismiss confirmation is active.
+    frame.updateEnterprise(sampleModel({ stale: false }));
+    root.arrange();
+    root.focus.set(frame, 'keyboard');
+    root.key({ key: 'Escape' });
+    expect(callbacks.onClose).toHaveBeenCalledTimes(2);
+
+    // Phone landscape (568x320) stays capped inside viewport height with scrollable body.
+    root.resize(568, 320);
+    frame.setEnterpriseViewport(568, 320);
+    root.arrange();
+    expect(frame.rect.width).toBeLessThanOrEqual(568);
+    expect(frame.rect.height).toBeLessThanOrEqual(320);
     root.dispose();
   });
 
