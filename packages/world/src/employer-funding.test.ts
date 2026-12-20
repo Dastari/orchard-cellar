@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { AUTHORITY_HZ as hz, AUTHORITY_TICKS_PER_DAY as day, bootstrapContentRegistry } from '@orchard/sim';
 import { advanceEconomy, openInn, purchaseHouseholdDrink, type InnState } from './inn-orders.js';
 import { consumeTea, household, quoteSupplies, transfer } from './economy.js';
-import { settleResidentShifts } from './resident-payroll.js';
+import { residentPayrollStatus, settleResidentShifts } from './resident-payroll.js';
+import { buyStaple, tendProvisions } from './resident-provisions.js';
 import { residentRoster } from './residents.js';
 import { steepTicks } from './tea-supply.js';
 
@@ -127,5 +128,44 @@ it('adopts legacy tills once and keeps sales behind freight, operating cash and 
   expect(payroll.employers.filter((p) => p.funded)).toHaveLength(1);
   poll(4);
   expect(inn.bronze).toBe(52);
+  audit(s);
+});
+
+it('depletes employer funding during a provisions outage and recovers all 13 shifts across restarts', () => {
+  let s = advanceEconomy(registry, openInn(registry), { town, tick: 0, revision: 0 });
+  const allRoles = residentRoster(registry);
+  const shiftWorkers = new Map(allRoles.map((p) => [p.role, p.id]));
+  const attendDay = (d: number, reload: boolean) => {
+    const tick = d * day;
+    for (let t = tick; t < tick + day; t += hz) {
+      if (reload && t === tick + day / 2) s = restart(s);
+      settleResidentShifts(s, registry, { calendar: BigInt(t), workers: shiftWorkers });
+    }
+  };
+  // Spend opening warrants over days 0..1 with no sales, causing full depletion on day 2.
+  attendDay(0, false);
+  attendDay(1, false);
+  settleResidentShifts(s, registry, { calendar: BigInt(2 * day), workers: shiftWorkers });
+  expect(s.economy!.payroll!.employers.every((p) => !p.funded)).toBe(true);
+  expect(residentPayrollStatus(s)).toContain('Underfunded shifts');
+  audit(s);
+
+  // Restore garden/cistern provisions through attended work and let households spend
+  // their earned wages on market-priced fare and basic staples across a cold restart.
+  tendProvisions(s.economy!, registry, 2 * day);
+  for (let d = 2; d < 12; d++) {
+    tendProvisions(s.economy!, registry, d * day + 10);
+    let purchaseTick = d * day + 20;
+    for (const h of s.economy!.households) {
+      for (let i = 0; i < 4; i++) {
+        const price = h.bronze >= 7 ? 2 : 1;
+        buyStaple(s, h.id, i % 2 === 0 ? 'meal' : 'drink', purchaseTick++, price);
+      }
+    }
+    attendDay(d, d === 6);
+    audit(s);
+  }
+  expect(s.economy!.payroll!.employers.filter((p) => p.funded)).toHaveLength(13);
+  expect(residentPayrollStatus(s)).toBe('');
   audit(s);
 });

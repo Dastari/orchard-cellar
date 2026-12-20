@@ -242,3 +242,66 @@ it('pays a full split shift from one warrant without requiring attendance during
   expect(s.economy!.households.find((h) => h.id === household(post.role))!.earned).toBe(8);
   expect(total(s)).toBe(550);
 });
+
+it('credits remote ferry commuters for mandatory commute distance while capping daily pay at one warrant', () => {
+  const bob = posts.find((p) => p.role === 'farmer_bob')!;
+  const delve = posts.find((p) => p.role === 'delve_quartermaster')!;
+  const smith = posts.find((p) => p.role === 'smith')!;
+  const s = start();
+  const sampleWorkers = new Map([
+    [bob.role, bob.id],
+    [delve.role, delve.id],
+    [smith.role, smith.id],
+  ]);
+  // Attend 140 seconds (a realistic commuter on-site shift after ferry travel).
+  for (let i = 0; i < 140; i++) {
+    settleResidentShifts(s, registry, {
+      calendar: BigInt(bob.start + i * hz),
+      workers: sampleWorkers,
+    });
+  }
+  const bobEarned = s.economy!.households.find((h) => h.id === household(bob.role))!.earned;
+  const delveEarned = s.economy!.households.find((h) => h.id === household(delve.role))!.earned;
+  const smithEarned = s.economy!.households.find((h) => h.id === household(smith.role))!.earned;
+  expect(bobEarned).toBeGreaterThanOrEqual(5);
+  expect(delveEarned).toBeGreaterThanOrEqual(5);
+  expect(bobEarned).toBeGreaterThan(smithEarned);
+  expect(bobEarned).toBeLessThanOrEqual(8);
+  expect(total(s)).toBe(550);
+
+  // Full shift attendance still never exceeds one 8-bronze warrant per day.
+  const full = restart(start());
+  for (let t = bob.start; t < bob.end; t += hz) {
+    settleResidentShifts(full, registry, {
+      calendar: BigInt(t),
+      workers: new Map([[bob.role, bob.id]]),
+    });
+  }
+  expect(full.economy!.households.find((h) => h.id === household(bob.role))!.earned).toBe(8);
+  expect(total(full)).toBe(550);
+});
+
+it('records post-opening capital so day-one trading proceeds can renew shifts on day two', () => {
+  const s = start();
+  settleResidentShifts(s, registry, { calendar: BigInt(0), workers: new Map() });
+  const payroll = s.economy!.payroll!;
+  expect(payroll.capital).toEqual({
+    inn: s.fish.accounts[0]!.bronze,
+    farm: s.farm.ledger.accounts.find((a) => a.id === 'farm')!.bronze,
+    merchant: s.economy!.merchant.accounts[0]!.bronze,
+  });
+  // Drain one employer warrant and simulate day-one trading sales back into the inn.
+  const emp = payroll.employers[0]!;
+  emp.bronze = 0;
+  s.fish.accounts[0]!.bronze += 8;
+  // Rebalance conservation by taking those 8 from opening warrant transferred above.
+  const moved = emp.opening;
+  s.fish.accounts[0]!.bronze -= 8;
+  const inn = s.fish.accounts[0]!;
+  inn.bronze += moved;
+  expect(total(s)).toBe(550);
+  settleResidentShifts(s, registry, { calendar: BigInt(day), workers: new Map() });
+  expect(emp.funded).toBe(true);
+  expect(emp.bronze).toBe(8);
+  expect(total(s)).toBe(550);
+});

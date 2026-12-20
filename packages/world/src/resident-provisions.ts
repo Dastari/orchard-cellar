@@ -51,23 +51,28 @@ export function canBuyStaple(e: Economy | undefined, id: string, kind: Kind) {
   return !!e?.provisions && e.provisions[kind] > 0 && !!payer(e, id);
 }
 
-export function buyStaple(s: InnState, id: string, kind: Kind, tick: number) {
+export function buyStaple(s: InnState, id: string, kind: Kind, tick: number, price = 1) {
   const e = s.economy;
   const stock = e?.provisions;
   if (
     !e ||
     !stock ||
     !(stock[kind] > 0) ||
+    !Number.isSafeInteger(price) ||
+    price < 1 ||
     !Number.isSafeInteger(tick) ||
     !Number.isSafeInteger(s.revision + 1)
   )
     return;
-  const from = payer(e, id);
+  // Market-priced fare (price > 1) is strictly self-funded; only basic
+  // 1-bronze staples may fall back to a neighbour's mutual-aid savings.
+  const own = e.households.find((h) => h.id === id);
+  const from = price === 1 ? payer(e, id) : own && own.bronze >= price ? own : undefined;
   if (!from) return;
   const h = household(e, id);
   if ((h.lastConsumption ?? -1) >= tick) return;
-  transfer(from, s.fish.accounts[0]!, 1);
-  from.spent++;
+  transfer(from, s.fish.accounts[0]!, price);
+  from.spent += price;
   if (from !== h) h.sponsored = (h.sponsored ?? 0) + 1;
   stock[kind]--;
   stock.sold++;
@@ -81,7 +86,7 @@ export function buyStaple(s: InnState, id: string, kind: Kind, tick: number) {
       household: id,
       payer: from.id,
       item: kind === 'meal' ? 'turnip' : 'water',
-      bronze: 1,
+      bronze: price,
       tick,
       revision: s.revision,
     }),

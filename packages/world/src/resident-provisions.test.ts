@@ -75,3 +75,46 @@ it('limits the supplier share to attended work and one third of realized sales a
   settleResidentShifts(s, registry, sample(start + day));
   expect(e.payroll!.staples?.remaining).toBe(0);
 });
+
+it('keeps market-priced fare strictly self-funded and preserves 1-bronze mutual aid', () => {
+  const s = openInn(registry);
+  const e = activateEconomy(s);
+  tendProvisions(e, registry, 0);
+  const cash = s.fish.accounts[0]!;
+  const before = cash.bronze;
+  const wealthy = household(e, 'wealthy');
+  const modest = household(e, 'modest');
+  transfer(cash, wealthy, 10);
+  transfer(cash, modest, 1);
+
+  // Market-priced fare (2 bronze) requires own funds and never drafts a neighbour.
+  expect(buyStaple(s, 'modest', 'meal', 1, 2)).toBeUndefined();
+  expect(wealthy.bronze).toBe(10);
+  expect(modest.sponsored).toBeUndefined();
+
+  // Reject invalid prices without mutating stock or cash.
+  expect(buyStaple(s, 'wealthy', 'meal', 1, 0)).toBeUndefined();
+  expect(buyStaple(s, 'wealthy', 'meal', 1, -2)).toBeUndefined();
+  expect(buyStaple(s, 'wealthy', 'meal', 1, 1.5)).toBeUndefined();
+
+  // A household with sufficient funds pays the 2-bronze market price into the inn till.
+  const paid = buyStaple(s, 'wealthy', 'meal', 2, 2);
+  expect(paid?.consumed).toBe(true);
+  expect(JSON.parse(paid!.receipt)).toMatchObject({
+    household: 'wealthy',
+    payer: 'wealthy',
+    item: 'turnip',
+    bronze: 2,
+  });
+  expect(wealthy).toMatchObject({ bronze: 8, spent: 2, meals: 1 });
+  expect(cash.bronze).toBe(before - 9);
+  expect(e.provisions).toMatchObject({ meal: 127, sold: 1 });
+
+  // Basic 1-bronze staples still support neighbour sponsorship when empty.
+  expect(buyStaple(s, 'modest', 'drink', 3, 1)?.consumed).toBe(true);
+  expect(modest.bronze).toBe(0);
+  expect(buyStaple(s, 'modest', 'meal', 4, 1)?.consumed).toBe(true);
+  expect(modest).toMatchObject({ bronze: 0, meals: 1, drinks: 1, sponsored: 1 });
+  expect(wealthy).toMatchObject({ bronze: 7, spent: 3 });
+  expect(cash.bronze).toBe(before - 7);
+});
