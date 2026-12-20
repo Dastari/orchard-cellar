@@ -59,12 +59,12 @@ describe('retained receiver uploads', () => {
       renderer.begin(sky, [], [{ ...caster, worldX: 50 + frame / 1000 }], local, 0, 0, 100, 100, 1);
       renderer.compositeGround(context, 1);
     }
-    // Walking never re-merges or re-uploads the plane. One stamp surface is
-    // uploaded once, then again only when the rounded foot crosses x = 50.5.
+    // Walking in open ground never re-merges or re-uploads the plane, and
+    // translation-invariant open actor stamps upload once instead of per pixel.
     expect(renderer.scene.diagnostics.staticCoverageBuilds).toBe(coverageBefore);
     expect(renderer.scene.diagnostics.rgbMerges).toBe(mergesBefore);
     expect(planeUploads()).toBe(planeBefore);
-    expect(upload.mock.calls.length - uploadBefore).toBe(2);
+    expect(upload.mock.calls.length - uploadBefore).toBe(1);
     expect(create).toHaveBeenCalledTimes(2); expect(allocations).toBe(2);
     const stampDraws = (context.drawImage as ReturnType<typeof vi.fn>).mock.calls.filter(([image]) => image === create.mock.results[1]!.value);
     expect(stampDraws).toHaveLength(600);

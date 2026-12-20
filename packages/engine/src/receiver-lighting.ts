@@ -168,6 +168,8 @@ export class CelestialReceiverScene {
   private rasterBytes = 0;
   private rasterCount = 0;
   private readonly coverageFields = new Map<number, CoveragePlane[]>();
+  private readonly recycledCoverage: ReceiverCoverageChannels[] = [];
+  private readonly recycledRasterArrays: Uint8ClampedArray<ArrayBuffer>[] = [];
   private coverageBytes = 0;
   private coverageCount = 0;
   private readonly stampPools = new Map<number, { stamps: ActorShadowStamp[]; scene: number; fixed: number; local: number }>();
@@ -565,10 +567,20 @@ export class CelestialReceiverScene {
       while (this.coverageBytes + bytes * 4 > 8 * 1024 * 1024 || this.coverageCount >= 64) {
         const oldest = this.coverageFields.keys().next().value;
         if (oldest === undefined) break;
-        for (const entry of this.coverageFields.get(oldest)!) { this.coverageBytes -= entry.bytes; this.coverageCount--; }
+        for (const entry of this.coverageFields.get(oldest)!) {
+          this.coverageBytes -= entry.bytes; this.coverageCount--;
+          if (this.recycledCoverage.length < 4) this.recycledCoverage.push(entry.target);
+        }
         this.coverageFields.delete(oldest);
       }
-      const target = createReceiverCoverage(width * height);
+      let target: ReceiverCoverageChannels | undefined;
+      for (let i = this.recycledCoverage.length - 1; i >= 0; i--) {
+        if (this.recycledCoverage[i]!.sun.length === width * height) {
+          target = this.recycledCoverage.splice(i, 1)[0];
+          break;
+        }
+      }
+      target ??= createReceiverCoverage(width * height);
       coverage = { left, top, width, height, receiverHeight, step, signature: key.copy(), target, targetGeneration: -1,
         next: null, nextJob: -1, fixed: target, from: null, blend: null, fadeId: -1, shownStep: -1, fixedVersion: ++this.version,
         working: null, uploadVersion: 0, workingVersion: -1, movingRevision: -1, spare: [], usedFrame: this.frame, bytes };
@@ -627,11 +639,23 @@ export class CelestialReceiverScene {
       while (this.rasterBytes + bytes > 16 * 1024 * 1024 || this.rasterCount >= 64) {
         const oldest = this.rasters.keys().next().value;
         if (oldest === undefined) break;
-        for (const old of this.rasters.get(oldest)!) { this.rasterBytes -= old.raster.pixels.byteLength + old.raster.local.byteLength; this.rasterCount--; }
+        for (const old of this.rasters.get(oldest)!) {
+          this.rasterBytes -= old.raster.pixels.byteLength + old.raster.local.byteLength; this.rasterCount--;
+          if (this.recycledRasterArrays.length < 8) {
+            this.recycledRasterArrays.push(old.raster.pixels, old.raster.local);
+          }
+        }
         this.rasters.delete(oldest);
       }
-      entry = { signature, raster: { left, top, width, height, step, pixels: new Uint8ClampedArray(width * height * 4),
-        local: new Uint8ClampedArray(width * height * 4), revision: 0, localVersion: 0 },
+      const needed = width * height * 4;
+      const takeRasterArray = (): Uint8ClampedArray<ArrayBuffer> => {
+        for (let i = this.recycledRasterArrays.length - 1; i >= 0; i--) {
+          if (this.recycledRasterArrays[i]!.length === needed) return this.recycledRasterArrays.splice(i, 1)[0]!;
+        }
+        return new Uint8ClampedArray(needed);
+      };
+      entry = { signature, raster: { left, top, width, height, step, pixels: takeRasterArray(),
+        local: takeRasterArray(), revision: 0, localVersion: 0 },
         plane: null, planeVersion: -1, skyRevision: -1, localRevision: Number.NaN };
       const bucket = this.rasters.get(hash);
       if (bucket === undefined) this.rasters.set(hash, [entry]); else bucket.push(entry);
@@ -674,7 +698,8 @@ export class CelestialReceiverScene {
     const sky = this.skyValue;
     buildActorShadowStamps({ casters: prepared.moving, receiverHeight, bounds: plane, coverage: plane.fixed, local: raster.local,
       sky: { diffuse: sky.diffuse, sun: sky.sun.illumination, moon: sky.moon.illumination },
-      context: [raster.left, raster.top, raster.width, raster.height, raster.step, this.skyRevision, plane.fixedVersion, raster.localVersion], pool });
+      context: [raster.left, raster.top, raster.width, raster.height, raster.step, this.skyRevision, plane.fixedVersion, raster.localVersion],
+      localizedContext: true, pool });
     entry.scene = this.revision; entry.fixed = plane.fixedVersion; entry.local = raster.localVersion;
     return pool;
   }
@@ -759,6 +784,7 @@ export class CelestialReceiverScene {
     this.generation++; this.revision++; this.skyRevision++; this.staticGeneration++;
     this.prepared.clear(); this.preparedBytes = 0; this.rasters.clear(); this.rasterBytes = 0; this.rasterCount = 0;
     this.coverageFields.clear(); this.coverageBytes = 0; this.coverageCount = 0; this.skySignature = []; this.movingSignature = [];
+    this.recycledCoverage.length = 0; this.recycledRasterArrays.length = 0;
     this.staticCasters = EMPTY_CASTERS; this.movingCasters = EMPTY_CASTERS; this.staticIdentity = undefined; this.skyValue = null; this.uprightDiffuse = null; this.geometryKey = -1;
     this.tableSkyRevision = -1; this.skyDiffuseR = this.skyDiffuseG = this.skyDiffuseB = 0; this.sunActiveOmni = this.moonActiveOmni = false;
     this.displaySun = null; this.displayMoon = null; this.pending = null; this.fade = null; this.stampPools.clear();
