@@ -18722,7 +18722,12 @@ export const ownShipment = spacetimedb.view(
     lotId: t.string(), status: t.string(), itemKind: t.string(), quantity: t.u32(),
     destination: t.string(), atQuay: t.bool(),
   })),
-  ctx => railMember(ctx.db.membership.identity.find(ctx.sender)) ? shipmentNotice(ctx.db, ctx.sender) : [],
+  ctx => {
+    // shipFreight also permits local players on development worlds without enrollment.
+    const member = ctx.db.membership.identity.find(ctx.sender);
+    if (member === null ? productionAuthEnabled() : !railMember(member)) return [];
+    return shipmentNotice(ctx.db, ctx.sender);
+  },
 );
 
 export const shipFreight = spacetimedb.reducer({ action: t.string(), expectedLot: t.string() }, (ctx, request) => {

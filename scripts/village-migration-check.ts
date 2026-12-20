@@ -683,17 +683,15 @@ async function verifyVillageServicesSmoke() {
   });
 
   // --- 3. Commercial freight shipment (ownShipment owner-only, Bramble cart haul, sloop load) ---
-  // NOTE: own_shipment gates on railMember(membership !== null). In disposable/dev mode only
-  // the bootstrapped owner (client 0) has a membership row while regular player client 1 has
-  // membership === null; run the connected freight lifecycle as client 0 (enrolled member) and
-  // verify owner-only privacy against client 1.
+  // BUG-119: client 1 has no membership row in this local fixture. The enrolled
+  // owner (client 0) must still see none of that player's private shipment.
   await until('willow_cart initialized idle', () => {
-    const cart = db(0).willowCart.id.find(0);
+    const cart = db(1).willowCart.id.find(0);
     return !!cart && JSON.parse(cart.motion).stage === 'idle';
   });
-  await admin({ slot: { player: 0, area: 'backpack', index: 0, itemKind: 'apple', quantity: 4 } });
-  await admin({ slot: { player: 0, area: 'hotbar', index: 0, itemKind: 'orchard_sloop', quantity: 1 } });
-  await until('seeded freight apples and sloop', () => itemCount(0, 'apple') >= 4 && itemCount(0, 'orchard_sloop') >= 1);
+  await admin({ slot: { player: 1, area: 'backpack', index: 0, itemKind: 'apple', quantity: 4 } });
+  await admin({ slot: { player: 1, area: 'hotbar', index: 0, itemKind: 'orchard_sloop', quantity: 1 } });
+  await until('seeded freight apples and sloop', () => itemCount(1, 'apple') >= 4 && itemCount(1, 'orchard_sloop') >= 1);
 
   const shipFreight = (i: number, action: string, expectedLot: string) =>
     (clients[i]!.connection.reducers as unknown as {
@@ -701,37 +699,37 @@ async function verifyVillageServicesSmoke() {
     }).shipFreight({ action, expectedLot });
 
   // Out-of-reach / indoors guard before visiting stable loading pad.
-  await assert.rejects(shipFreight(0, 'orchard', ''), /player_not_ready|Visit the stable loading pad/);
+  await assert.rejects(shipFreight(1, 'orchard', ''), /player_not_ready|Visit the stable loading pad/);
 
-  // Keep client 1 clear of Willowharbour cart road; place client 0 at stable loading pad (109, 445).
-  await visit(1, { spaceId: TOPSIDE_SPACE_ID, tileX: 105, tileY: 445 });
-  await admin({ player: 0, point: { spaceId: TOPSIDE_SPACE_ID, tileX: 109, tileY: 445 } });
-  const applesBeforeDispatch = itemCount(0, 'apple');
+  // Keep client 0 clear of Willowharbour cart road; place client 1 at stable loading pad (109, 445).
+  await visit(0, { spaceId: TOPSIDE_SPACE_ID, tileX: 105, tileY: 445 });
+  await admin({ player: 1, point: { spaceId: TOPSIDE_SPACE_ID, tileX: 109, tileY: 445 } });
+  const applesBeforeDispatch = itemCount(1, 'apple');
 
-  await shipFreight(0, 'orchard', '');
-  await until('shipment cart_in_transit', () => shipments(0).length === 1, 20000);
-  const transit = verifyShipmentOwnerScoping(shipments(0), shipments(1), {
+  await shipFreight(1, 'orchard', '');
+  await until('shipment cart_in_transit', () => shipments(1).length === 1, 20000);
+  const transit = verifyShipmentOwnerScoping(shipments(1), shipments(0), {
     status: 'cart_in_transit',
     itemKind: 'apple',
     quantity: 2,
     destination: 'orchard',
     atQuay: false,
   });
-  assert.equal(itemCount(0, 'apple'), applesBeforeDispatch - 2, 'Expected 2 apples debited at dispatch');
-  await assert.rejects(shipFreight(0, 'orchard', ''), /Shipment changed/);
-  await assert.rejects(shipFreight(0, 'orchard', transit.lotId), /Finish the current shipment first/);
+  assert.equal(itemCount(1, 'apple'), applesBeforeDispatch - 2, 'Expected 2 apples debited at dispatch');
+  await assert.rejects(shipFreight(1, 'orchard', ''), /Shipment changed/);
+  await assert.rejects(shipFreight(1, 'orchard', transit.lotId), /Finish the current shipment first/);
   // Step clear of Bramble's swept cart corridor while waiting for quay staging.
-  await visit(0, { spaceId: TOPSIDE_SPACE_ID, tileX: 106, tileY: 445 });
-  await until('Bramble cart moving', () => JSON.parse(db(0).willowCart.id.find(0)!.motion).stage !== 'idle');
+  await visit(1, { spaceId: TOPSIDE_SPACE_ID, tileX: 106, tileY: 445 });
+  await until('Bramble cart moving', () => JSON.parse(db(1).willowCart.id.find(0)!.motion).stage !== 'idle');
   console.log('Bramble dispatched commercial lot', transit.lotId, 'waiting for quay arrival...');
 
   // Bramble travels both Willowharbour legs (~75s at 20Hz) to willowharbour:freight_quay.
   await until(
     'shipment staged_at_quay',
-    () => shipments(0)[0]?.status === 'staged_at_quay' && shipments(0)[0]?.atQuay === true,
+    () => shipments(1)[0]?.status === 'staged_at_quay' && shipments(1)[0]?.atQuay === true,
     180000,
   );
-  verifyShipmentOwnerScoping(shipments(0), shipments(1), {
+  verifyShipmentOwnerScoping(shipments(1), shipments(0), {
     lotId: transit.lotId,
     status: 'staged_at_quay',
     itemKind: 'apple',
@@ -741,11 +739,11 @@ async function verifyVillageServicesSmoke() {
   });
   console.log('PASS #488 Bramble staged commercial shipment at Willowharbour quay', transit.lotId);
 
-  // Move client 0 to Willowharbour freight pier deck (219, 401), launch Orchard Sloop in adjacent berth water, mount & load.
-  await admin({ player: 0, point: { spaceId: TOPSIDE_SPACE_ID, tileX: 219, tileY: 401 } });
-  await clients[0]!.connection.reducers.selectHotbar({ slot: 0 });
+  // Move client 1 to Willowharbour freight pier deck (219, 401), launch Orchard Sloop in adjacent berth water, mount & load.
+  await admin({ player: 1, point: { spaceId: TOPSIDE_SPACE_ID, tileX: 219, tileY: 401 } });
+  await clients[1]!.connection.reducers.selectHotbar({ slot: 0 });
   const existingBoatIds = new Set(
-    [...db(0).worldNpc.iter()].filter((n) => n.kind === 'orchard_sloop').map((n) => n.id),
+    [...db(1).worldNpc.iter()].filter((n) => n.kind === 'orchard_sloop').map((n) => n.id),
   );
   let launched = false;
   for (const [tileX, tileY] of [
@@ -754,7 +752,7 @@ async function verifyVillageServicesSmoke() {
     [219, 404],
   ] as const) {
     try {
-      await clients[0]!.connection.reducers.useSelected({
+      await clients[1]!.connection.reducers.useSelected({
         verb: 'place',
         targetKind: '',
         entityId: 0n,
@@ -777,16 +775,16 @@ async function verifyVillageServicesSmoke() {
   assert(launched, 'Failed to launch orchard_sloop at Willowharbour freight pier');
   await until(
     'launched orchard_sloop at quay',
-    () => [...db(0).worldNpc.iter()].some((n) => n.kind === 'orchard_sloop' && !existingBoatIds.has(n.id)),
+    () => [...db(1).worldNpc.iter()].some((n) => n.kind === 'orchard_sloop' && !existingBoatIds.has(n.id)),
     30000,
   );
-  const boat = [...db(0).worldNpc.iter()].find((n) => n.kind === 'orchard_sloop' && !existingBoatIds.has(n.id))!;
-  await clients[0]!.connection.reducers.interactHorse({ horseId: boat.id });
-  await until('mounted sloop', () => db(0).worldNpc.id.find(boat.id)?.rider?.toHexString() === clients[0]!.identityHex);
+  const boat = [...db(1).worldNpc.iter()].find((n) => n.kind === 'orchard_sloop' && !existingBoatIds.has(n.id))!;
+  await clients[1]!.connection.reducers.interactHorse({ horseId: boat.id });
+  await until('mounted sloop', () => db(1).worldNpc.id.find(boat.id)?.rider?.toHexString() === clients[1]!.identityHex);
 
-  await shipFreight(0, 'load', transit.lotId);
-  await until('shipment aboard_ship', () => shipments(0)[0]?.status === 'aboard_ship');
-  verifyShipmentOwnerScoping(shipments(0), shipments(1), {
+  await shipFreight(1, 'load', transit.lotId);
+  await until('shipment aboard_ship', () => shipments(1)[0]?.status === 'aboard_ship');
+  verifyShipmentOwnerScoping(shipments(1), shipments(0), {
     lotId: transit.lotId,
     status: 'aboard_ship',
     itemKind: 'apple',
@@ -797,16 +795,16 @@ async function verifyVillageServicesSmoke() {
   await until(
     'ship hold contains manifested apples',
     () =>
-      [...db(0).ownShipHolds.iter()].some(
+      [...db(1).ownShipHolds.iter()].some(
         (h) => h.boatId === boat.id && h.cells.some((c) => c.itemKind === 'apple' && c.quantity >= 2),
       ),
   );
   // Cannot unload at origin quay (must reach destination port).
-  await assert.rejects(shipFreight(0, 'unload', transit.lotId), /port|berth|destination|quay/i);
+  await assert.rejects(shipFreight(1, 'unload', transit.lotId), /port|berth|destination|quay/i);
 
-  // Dismount sloop cleanly so client 0 is back on foot for Yarrow verification.
-  await clients[0]!.connection.reducers.interactHorse({ horseId: boat.id });
-  await until('dismounted sloop', () => db(0).worldNpc.id.find(boat.id)?.rider === undefined);
+  // Dismount sloop cleanly so client 1 is back on foot for Yarrow verification.
+  await clients[1]!.connection.reducers.interactHorse({ horseId: boat.id });
+  await until('dismounted sloop', () => db(1).worldNpc.id.find(boat.id)?.rider === undefined);
   console.log('PASS #488 commercial freight cart-to-ship load & hold guard verified', transit.lotId, 'boat', boat.id);
 }
 
