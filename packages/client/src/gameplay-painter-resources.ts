@@ -53,6 +53,9 @@ function buildEnqueueGameplayResources(input: Inputs): void {
   if (!debugEntitiesHidden) for (const resource of [
     ...worldResourcesIncludingPersonalQuest(snapshot), ...homesteadSurroundingResources(seed),
   ]) {
+    const resourceX = resource.tileX * 16 + 8;
+    const resourceY = (resource.tileY + 1) * 16;
+    if (!worldPointVisible(resourceX, resourceY, visible)) continue;
     if (liveMapSuppressesGeneratedResource(snapshot, resource.id)) continue;
     const definition = runtimeResourceDefinition(snapshot.content.registry, resource);
     if (definition === null) continue;
@@ -64,9 +67,6 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       : { ...definition.visual, asset: appearance.sprite.asset };
     const visualScale = appearance?.sprite?.scale ?? 1;
     const visualKind = resolvedVisual.asset;
-    const resourceX = resource.tileX * 16 + 8;
-    const resourceY = (resource.tileY + 1) * 16;
-    if (!worldPointVisible(resourceX, resourceY, visible)) continue;
     if (!resource.depleted && definition.visual.kind === 'tree'
       && (resource as RenderWorldResource).ambientOnly !== true) {
       windTrees.push({
@@ -144,12 +144,12 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');
   }
   if (!debugEntitiesHidden) for (const crop of snapshot.crops) {
-    const definition = cropDefinitionForSnapshot(snapshot, crop.cropKind);
-    const soil = snapshot.soil.get(crop.id);
-    if (definition === null || soil === undefined) continue;
     const x = crop.tileX * 16 + 8;
     const y = (crop.tileY + 1) * 16;
     if (!worldPointVisible(x, y, visible)) continue;
+    const definition = cropDefinitionForSnapshot(snapshot, crop.cropKind);
+    const soil = snapshot.soil.get(crop.id);
+    if (definition === null || soil === undefined) continue;
     const growth = cropGrowthAt(
       definition,
       crop.growthTicks,
@@ -183,11 +183,11 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     });
   }
   if (!debugEntitiesHidden) for (const item of snapshot.worldItems) {
-    const definition = runtimeItemDefinition(snapshot.content.registry, item.itemKind);
-    if (definition === null) continue;
     const x = item.x / FIXED_UNITS_PER_PIXEL;
     const y = item.y / FIXED_UNITS_PER_PIXEL;
     if (!worldPointVisible(x, y, visible)) continue;
+    const definition = runtimeItemDefinition(snapshot.content.registry, item.itemKind);
+    if (definition === null) continue;
     const age = Number((snapshot.clock?.authorityTick ?? item.droppedAtTick) - item.droppedAtTick);
     const arcHeight = age >= 0 && age < 8 ? Math.round(Math.sin(age / 8 * Math.PI) * 8) : 0;
     const itemLight = snapshot.content.registry.items.get(`item:${item.itemKind}`)?.light;
