@@ -35,28 +35,39 @@ export function studioWorkspaceToolbar(options: {
     id: 'studio-workspace-commands', label: options.compact ? 'Tools' : 'Commands',
     tone: 'primary', size: options.compact ? 'md' : 'sm', onPress: options.onCommands,
   }));
-  const layouts = ui.button({ id: 'studio-workspace-layouts', label: options.compact ? 'Layout' : 'Layouts', tone: 'neutral', size: options.compact ? 'md' : 'sm', onPress: () => menu.open(layouts) });
+  // A select reserves 52 logical pixels for its chevron and label margins.
+  // The longest selection, Inspector, needs another 53 pixels at 1×.
+  const viewWidth = 106, layoutWidth = 48, panelGap = 2;
+  const layouts = ui.button({
+    id: 'studio-workspace-layouts', label: options.compact ? 'Layout' : 'Layouts', tone: 'neutral', size: options.compact ? 'md' : 'sm',
+    layout: options.compact ? { width: uiFixed(layoutWidth), shrink: 0 } : undefined, onPress: () => menu.open(layouts),
+  });
   const menu = ui.menu({ id: 'studio-workspace-layout-menu', anchor: layouts, width: uiFixed(200), items: [
     { id: 'split', label: options.splitOpen ? 'Close split workspace' : 'Split workspace', onSelect: options.onSplit },
     { id: 'save', label: 'Save named layout', onSelect: options.onSave },
     { id: 'restore', label: 'Restore named layout', onSelect: options.onRestore },
     { id: 'reset', label: 'Reset workspace layout', onSelect: options.onReset },
   ] });
-  return ui.frame({ id: 'studio-workspace-toolbar', style: 'parchment', padding: 8,
+  const view = ui.select({ id: 'studio-workspace-view', label: 'Workspace panels', size: 'sm', value: options.view,
+    layout: options.compact ? { width: 'grow', minWidth: uiFixed(viewWidth), height: uiFixed(24) } : { width: uiFixed(108), shrink: 0 },
+    options: [
+      { value: 'both', label: 'Auto' }, { value: 'controls', label: options.operations ? 'Controls' : 'Library' },
+      { value: 'inspector', label: 'Inspector' }, { value: 'none', label: 'Canvas' },
+    ], onChange: value => options.onView(value as StudioWorkspaceView) });
+  const heading = [
+    ...(options.title ? [ui.text(options.title, { id: 'studio-tool-title', role: 'header', overflow: 'ellipsis',
+      layout: { minWidth: uiFixed(80), width: 'grow' } })] : []),
+    ...(options.readOnly ? [ui.text('Read only', { wrap: false })] : []),
+  ];
+  // Wrap the selector and Layout as a pair, keeping room for both on the second row.
+  const controls = options.compact
+    ? [ui.flex({ width: 'grow', minWidth: uiFixed(96), padding: { left: 6 } }, heading), commands,
+      ui.flex({ direction: 'row', width: 'grow', minWidth: uiFixed(viewWidth + panelGap + layoutWidth), gap: panelGap }, [view, layouts])]
+    : [...heading, view, commands, layouts];
+  return ui.frame({ id: 'studio-workspace-toolbar', style: 'parchment', padding: options.compact ? 2 : 8,
     layout: { width: 'grow', gap: 4, shrink: 0 }, children: [
-      ui.flex({ direction: 'row', wrap: true, align: 'center', width: 'grow', gap: 4, shrink: 0 }, [
-        ...(options.title ? [ui.text(options.title, { id: 'studio-tool-title', role: 'header', overflow: 'ellipsis',
-          layout: { minWidth: uiFixed(80), width: 'grow' } })] : []),
-        ...(options.readOnly ? [ui.text('Read only', { wrap: false })] : []),
-        ...(options.compact ? [commands] : []),
-        ui.select({ id: 'studio-workspace-view', label: 'Workspace panels', size: 'sm', value: options.view,
-          layout: options.compact ? { width: 'grow', minWidth: uiFixed(80), height: uiFixed(24) } : { width: uiFixed(108), shrink: 0 }, options: [
-            { value: 'both', label: 'Auto' }, { value: 'controls', label: options.operations ? 'Controls' : 'Library' },
-            { value: 'inspector', label: 'Inspector' }, { value: 'none', label: 'Canvas' },
-          ], onChange: value => options.onView(value as StudioWorkspaceView) }),
-        ...(!options.compact ? [commands] : []),
-        layouts, menu,
-      ]),
+      ui.flex({ direction: 'row', wrap: true, align: 'center', width: 'grow', gap: 4, shrink: 0,
+        padding: options.compact ? { top: 4, bottom: 4 } : 0 }, [...controls, menu]),
       ...(options.notice ? [ui.text(options.notice, { id: 'studio-map-warning', wrap: true, layout: { width: 'grow' } })] : []),
   ] });
 }
