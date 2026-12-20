@@ -44,9 +44,13 @@ export interface SkillTreeNavigation {
 }
 
 export function skillWindowRect(width: number, height: number): UiRect {
-  const w = Math.max(0, Math.min(960, width - 12));
+  // Reclaim the outer frame margin on the narrowest phones (e.g. 320×568 and 568×320)
+  // so details do not clip Reset by 2px and landscape zoom controls stay full 36px touch height.
+  const compactPhone = Math.min(width, height) <= 350 && Math.max(width, height) >= 480 && height >= 280;
+  const inset = compactPhone ? 0 : 12;
+  const w = Math.max(0, Math.min(960, width - inset));
   // In a single column the tree and details share the available height.
-  const h = Math.max(0, Math.min(w < 480 ? 840 : 600, height - 12));
+  const h = Math.max(0, Math.min(w < 480 ? 840 : 600, height - inset));
   return { x: Math.round((width - w) / 2), y: Math.round((height - h) / 2), width: w, height: h };
 }
 
