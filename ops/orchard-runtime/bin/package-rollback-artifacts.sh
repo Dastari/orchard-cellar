@@ -19,9 +19,15 @@ required_paths=(
   package-lock.json
   tsconfig.base.json
   scripts/spacetime-build-checked.sh
+  scripts/world-module-source-manifest.sh
   spacetime.json
   spacetime.local.json
   packages/assets/content
+  packages/assets/props/vehicle_orchard_sloop.ship.json
+  packages/studio/package.json
+  packages/studio/tsconfig.json
+  packages/studio/src/tools/living-world/model.ts
+  packages/studio/src/tools/living-world/publication.ts
   packages/world/package.json
   packages/world/tsconfig.json
   packages/world/src
@@ -144,10 +150,7 @@ git_head=unavailable
 git_dirty=unknown
 if git -C "$repository" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   git_head=$(git -C "$repository" rev-parse HEAD)
-  if [[ -z "$(git -C "$repository" status --porcelain=v1 -- \
-      package.json package-lock.json scripts/spacetime-build-checked.sh \
-      spacetime.json spacetime.local.json tsconfig.base.json \
-      packages/assets/content packages/world packages/sim)" ]]; then
+  if [[ -z "$(git -C "$repository" status --porcelain=v1 -- "${required_paths[@]}")" ]]; then
     git_dirty=false
   else
     git_dirty=true
@@ -171,16 +174,17 @@ fi
   printf 'npm_version=%s\n' "$npm_version"
   printf 'spacetime_binary_sha256=%s\n' "$spacetime_binary_sha256"
   printf 'deployed_module_restore=spacetime-data.tar.gz control-db plus program-bytes\n'
-  printf 'world_source_scope=repository package manifests, SpaceTimeDB configuration, committed content pack, world source/build, sim source, and checked build wrapper\n'
+  printf 'world_source_scope=world module manifest inputs including ship metadata, Studio town validation, and world build output\n'
   printf 'static_restore_scope=packages/client/dist and packages/studio/dist\n'
 } > "$archive_root/PROVENANCE"
 chmod 0600 "$archive_root/PROVENANCE"
 
 (
   cd "$archive_root"
-  find . -type f ! -name FILE-SHA256SUMS -print0 \
+  find . -type f -print0 \
     | LC_ALL=C sort -z \
-    | xargs -0 sha256sum > FILE-SHA256SUMS
+    | xargs -0 sha256sum > "$staging_root/checksums"
+  mv "$staging_root/checksums" FILE-SHA256SUMS
   sha256sum -c FILE-SHA256SUMS >/dev/null
   chmod 0600 FILE-SHA256SUMS
 )
