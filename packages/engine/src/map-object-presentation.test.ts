@@ -67,9 +67,16 @@ vi.mock('@orchard/ui', async (original) => {
         image: `${name}.png`,
         animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
         animationMeta: { sway: { fps: 5 } },
-        states: { base: frame(64, name === 'tile_native_ground_fixture' ? 16 : 32), on: frame(80, 40) },
+        states: {
+          base: name === 'huge_canopy_fixture'
+            ? { x: 0, y: 0, width: 160, height: 240, durationTicks: 1 }
+            : frame(64, name === 'tile_native_ground_fixture' ? 16 : 32),
+          on: frame(80, 40),
+        },
       },
-      anchor: name === 'tile_native_ground_fixture'||name==='tile_cf_volcano_design_sheet' ? [8,15] : name.length % 2 === 0 ? [8, 31] : [7, 29],
+      anchor: name === 'huge_canopy_fixture'
+        ? [80, 232]
+        : name === 'tile_native_ground_fixture'||name==='tile_cf_volcano_design_sheet' ? [8,15] : name.length % 2 === 0 ? [8, 31] : [7, 29],
     }),
   };
 });
@@ -637,4 +644,225 @@ it.skipIf(!process.env.ORCHARD_MAP_QUEUE_PROFILE)('profiles dense native tile qu
   times.sort((a, b) => a - b);
   process.stdout.write(JSON.stringify({ count, p50: times[249], p95: times[474] }) + '\n');
   expect(count).toBe(1_161_668);
+});
+
+describe('measured map-object spatial lookup and viewport culling', () => {
+  it('matches full-scan edge equivalence across transforms, elevations and zoom while bounding work on stationary and scrolling frames', async () => {
+    const densePrefab = prefab('dense-prop', {
+      placements: [placement('body', 'tree_trunk_fixture', { kind: 'state', name: 'base' })],
+    });
+    const objects: MapObjectInstance[] = [];
+    for (let tileY = 0; tileY < 48; tileY += 1) {
+      for (let tileX = 0; tileX < 48; tileX += 1) {
+        objects.push({
+          id: `obj-${tileX}-${tileY}`,
+          prefabId: densePrefab.id,
+          prefabRevision: densePrefab.revision,
+          tileX,
+          tileY,
+          elevation: 0,
+          layer: 'objects',
+          quarterTurns: ((tileX + tileY) % 4) as 0 | 1 | 2 | 3,
+          flipX: (tileX & 1) === 1,
+          scale: (tileX % 7 === 0 && tileY % 7 === 0) ? 2 : 1,
+          enabled: true,
+        });
+      }
+    }
+    const records: MapObjectRecords = {
+      id: 'spatial-edge-test',
+      layers: [{ id: 'objects', order: 1 }],
+      prefabs: [densePrefab],
+      objects,
+    };
+    await preloadMapObjectAssets(records);
+    const projectionAt = (x: number, y: number) => (((x >> 4) + (y >> 4)) % 3 - 1) * 16;
+
+    for (const scale of [1, 2, 3]) {
+      const viewport = { width: 160 * scale, height: 120 * scale };
+      for (const step of [0, 0.5, 1, 15.5, 16, 17]) {
+        const cameraX = 240 + step;
+        const cameraY = 240 + step;
+        const visibleBounds = {
+          left: cameraX - 64,
+          top: cameraY - 64,
+          right: cameraX + viewport.width / scale + 64,
+          bottom: cameraY + viewport.height / scale + 64,
+        };
+        const culledContext = recordingContext();
+        const culledTies: string[] = [];
+        let projectionCalls = 0;
+        enqueueMapObjects(records, {
+          context: culledContext,
+          viewport,
+          visibleBounds,
+          projectionAt: (x, y) => { projectionCalls += 1; return projectionAt(x, y); },
+          projectionRange: { min: -16, max: 16 },
+          cameraX,
+          cameraY,
+          scale,
+          timeMs: 0,
+          visible: (x, y) => x >= visibleBounds.left && x <= visibleBounds.right && y >= visibleBounds.top && y <= visibleBounds.bottom,
+          enqueue: (_x, _y, item) => {
+            culledTies.push(String(item.tie));
+            item.draw();
+          },
+        });
+        // Full-scan reference: check every object's exact transformed bounds against viewport.
+        const fullContext = recordingContext();
+        const fullTies: string[] = [];
+        enqueueMapObjects(records, {
+          context: fullContext,
+          cameraX,
+          cameraY,
+          scale,
+          timeMs: 0,
+          visible: () => true,
+          enqueue: (x, y, item) => {
+            const stampObject = records.objects.find((entry) => `live-map:00:object:${entry.id}:body` === item.tie)!;
+            const screenX = Math.round((x - cameraX) * scale);
+            const screenY = Math.round((y - cameraY) * scale);
+            const proj = projectionAt(x, y);
+            const objectScale = stampObject.scale ?? 1;
+            const rotate = (vx: number, vy: number, turns: number): readonly [number, number] => (
+              turns === 0 ? [vx, vy] : turns === 1 ? [-vy, vx] : turns === 2 ? [-vx, -vy] : [vy, -vx]
+            );
+            const [a, b] = rotate(stampObject.flipX ? -objectScale : objectScale, 0, stampObject.quarterTurns);
+            const [c, d] = rotate(0, objectScale, stampObject.quarterTurns);
+            // tree_trunk_fixture has length 18 (even) -> anchor [8, 31], frame 16x32
+            const x0 = -8, x1 = 8, y0 = -31, y1 = 1;
+            const left = screenX + (Math.min(a * x0, a * x1) + Math.min(c * y0, c * y1)) * scale;
+            const right = screenX + (Math.max(a * x0, a * x1) + Math.max(c * y0, c * y1)) * scale;
+            const top = screenY + (Math.min(b * x0, b * x1) + Math.min(d * y0, d * y1) - proj) * scale;
+            const bottom = screenY + (Math.max(b * x0, b * x1) + Math.max(d * y0, d * y1) - proj) * scale;
+            if (left < viewport.width && right > 0 && top < viewport.height && bottom > 0) {
+              fullTies.push(String(item.tie));
+              item.draw();
+            }
+          },
+        });
+        expect(culledTies).toEqual(fullTies);
+        expect(culledContext.log).toEqual(fullContext.log);
+        expect(culledTies.length).toBeLessThan(records.objects.length * 0.15);
+        expect(projectionCalls).toBeLessThan(records.objects.length * 0.25);
+      }
+    }
+
+    // Measure stationary vs seamless scrolling work over 30 frames.
+    let stationaryEnqueued = 0;
+    let stationaryProjCalls = 0;
+    let scrollingEnqueued = 0;
+    let scrollingProjCalls = 0;
+    const viewport = { width: 320, height: 240 };
+    for (let frame = 0; frame < 30; frame += 1) {
+      stationaryEnqueued += enqueueMapObjects(records, {
+        context: recordingContext(), viewport, cameraX: 256, cameraY: 256, scale: 2, timeMs: frame * 16,
+        projectionAt: (x, y) => { stationaryProjCalls += 1; return projectionAt(x, y); },
+        projectionRange: { min: -16, max: 16 },
+        visible: () => true, enqueue: () => undefined,
+      });
+      const camX = 200 + frame * 4;
+      const camY = 200 + frame * 3;
+      scrollingEnqueued += enqueueMapObjects(records, {
+        context: recordingContext(), viewport, cameraX: camX, cameraY: camY, scale: 2, timeMs: frame * 16,
+        projectionAt: (x, y) => { scrollingProjCalls += 1; return projectionAt(x, y); },
+        projectionRange: { min: -16, max: 16 },
+        visible: () => true, enqueue: () => undefined,
+      });
+    }
+    expect(stationaryEnqueued / 30).toBeLessThan(200);
+    expect(scrollingEnqueued / 30).toBeLessThan(200);
+    expect(stationaryProjCalls / 30).toBeLessThan(400);
+    expect(scrollingProjCalls / 30).toBeLessThan(400);
+  });
+
+  it('preserves huge sprite overhangs and transparent canopy layers even when feet lie well past the default margin', async () => {
+    const giantCanopy = prefab('giant-canopy', {
+      placements: [placement('canopy', 'huge_canopy_fixture', { kind: 'state', name: 'base' }, { layer: 'canopy' })],
+    });
+    const records: MapObjectRecords = {
+      id: 'huge-overhang-test',
+      layers: [{ id: 'canopy', order: 2 }],
+      prefabs: [giantCanopy],
+      objects: [
+        // Foot at worldX = 168, worldFootY = 400. Sprite is 160x240 anchored at [80, 232],
+        // so its canopy reaches up to y = 168 and x in [88, 248].
+        {
+          id: 'giant-1', prefabId: giantCanopy.id, prefabRevision: giantCanopy.revision,
+          tileX: 10, tileY: 24, elevation: 0, layer: 'canopy', quarterTurns: 0, flipX: false, scale: 1, enabled: true,
+        },
+        // Scale 2x variant at worldX = 648, worldFootY = 640 -> canopy reaches up to y = 176 (464px overhang!).
+        {
+          id: 'giant-2x', prefabId: giantCanopy.id, prefabRevision: giantCanopy.revision,
+          tileX: 40, tileY: 39, elevation: 0, layer: 'canopy', quarterTurns: 0, flipX: false, scale: 2, enabled: true,
+        },
+      ],
+    };
+    await preloadMapObjectAssets(records);
+    const runAt = (cameraX: number, cameraY: number, scale: number) => {
+      const viewport = { width: 160 * scale, height: 120 * scale };
+      const tightVisible = {
+        left: cameraX - 64, top: cameraY - 64,
+        right: cameraX + 160 + 64, bottom: cameraY + 120 + 64,
+      };
+      const items: WorldDepthItem[] = [];
+      enqueueMapObjects(records, {
+        context: recordingContext(), viewport, visibleBounds: tightVisible,
+        projectionAt: () => 0, projectionRange: { min: 0, max: 0 },
+        cameraX, cameraY, scale, timeMs: 0,
+        visible: (x, y) => x >= tightVisible.left && x <= tightVisible.right && y >= tightVisible.top && y <= tightVisible.bottom,
+        enqueue: (_x, _y, item) => items.push(item),
+      });
+      return items.map((item) => item.tie);
+    };
+    // Viewport y in [49, 169): 1px overlap with giant-1's top (168) even though its foot (400) is 231px below viewport!
+    expect(runAt(80, 49, 1)).toEqual(['live-map:00:object:giant-1:canopy']);
+    expect(runAt(80, 49, 2)).toEqual(['live-map:00:object:giant-1:canopy']);
+    // 1px further north: viewport y in [48, 168) misses giant-1's top (168).
+    expect(runAt(80, 48, 1)).toEqual([]);
+    // 2x giant canopy: foot at 640 (400+ px below screen!), top at 176 overlaps viewport y in [57, 177).
+    expect(runAt(560, 57, 2)).toEqual(['live-map:00:object:giant-2x:canopy']);
+    expect(runAt(560, 56, 2)).toEqual([]);
+  });
+
+  it('spatially queries mapObjectPointLights without dropping offscreen light contributors reaching the viewport', async () => {
+    const torch = prefab('torch', {
+      placements: [placement('flame', 'prop_cf_standing_torch', { kind: 'animation', name: 'burn' })],
+    });
+    const objects: MapObjectInstance[] = [];
+    for (let i = 0; i < 64; i += 1) {
+      objects.push({
+        id: `torch-${i}`, prefabId: torch.id, prefabRevision: torch.revision,
+        tileX: i * 10, tileY: 10, elevation: 0, layer: 'objects',
+        quarterTurns: 0, flipX: false, scale: 1, enabled: true,
+      });
+    }
+    const records: MapObjectRecords = {
+      id: 'light-spatial-test',
+      layers: [{ id: 'objects', order: 1 }],
+      prefabs: [torch],
+      objects,
+    };
+    await preloadMapObjectAssets(records);
+    // Viewport near torch-20 (worldX = 200*16 + 8 = 3208) with torch-21 offscreen to the right (3368)
+    const bounds = { left: 3120, top: 80, right: 3320, bottom: 280 };
+    const allLights = mapObjectPointLights(records, registry, tick(22), true);
+    const expectedReaching = allLights.filter((light) => (
+      light.worldX >= bounds.left - light.radiusTiles * 16
+      && light.worldX <= bounds.right + light.radiusTiles * 16
+      && light.worldY >= bounds.top - light.radiusTiles * 16
+      && light.worldY <= bounds.bottom + light.radiusTiles * 16
+    ));
+    const spatialLights = mapObjectPointLights(records, registry, tick(22), true, bounds);
+    const spatialReaching = spatialLights.filter((light) => (
+      light.worldX >= bounds.left - light.radiusTiles * 16
+      && light.worldX <= bounds.right + light.radiusTiles * 16
+      && light.worldY >= bounds.top - light.radiusTiles * 16
+      && light.worldY <= bounds.bottom + light.radiusTiles * 16
+    ));
+    expect(allLights).toHaveLength(64);
+    expect(spatialLights.length).toBeLessThan(12);
+    expect(expectedReaching.length).toBeGreaterThan(0);
+    expect(spatialReaching).toEqual(expectedReaching);
+  });
 });
