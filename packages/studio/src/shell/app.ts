@@ -222,7 +222,10 @@ export class StudioShellApp {
     if (this.canvas.height !== Math.round(height*dpr)) this.canvas.height = Math.round(height*dpr);
     this.#root.resize(width,height,dpr);
     const compact = width < 640;
-    const short = height < (compact ? 600 : 520);
+    // The object palette can scroll its own asset list on portrait phones.
+    // Reserve the extra drawer scroll only for heights that need it.
+    const objectPalette = this.controller.activeRoute().tool.id === 'object';
+    const short = height < (compact ? (objectPalette ? 560 : 600) : 520);
     // Portrait phones (320×568, 390×844) have enough vertical space for the inspector's
     // own schema-form scroll area without wrapping it in a second outer scroll container.
     const shortInspector = height < 420;

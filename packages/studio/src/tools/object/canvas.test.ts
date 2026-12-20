@@ -199,3 +199,18 @@ describe('Object Studio inspector responsive layout', () => {
     expect(kitElement(surface, 'object-behaviour-remove')?.props['label']).toBe('Remove');
   });
 });
+
+it('keeps Place asset and the library visible together on a 320 × 568 phone', () => {
+  const surface = seedBarnAndStamp(createContext());
+  const root = new UiRoot({ scale: 1 });
+  root.resize(90, 196);
+  root.mount(surface.kit!.controls!);
+  root.arrange();
+  const placement = kitElement(surface, 'object-prefab-stamp')!;
+  const library = kitElement(surface, 'object-assets')!;
+  expect(placement.clip.height).toBe(placement.rect.height);
+  expect(placement.clip.width).toBe(placement.rect.width);
+  expect(library.clip.height).toBeGreaterThanOrEqual(48);
+  expect(library.rect.y + library.rect.height).toBeLessThanOrEqual(placement.rect.y);
+  expect(kitElement(surface, 'object-asset-query')!.clip.height).toBeGreaterThanOrEqual(20);
+});

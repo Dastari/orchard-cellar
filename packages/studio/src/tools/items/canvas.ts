@@ -381,10 +381,10 @@ export function buildItemsCanvasTool(context: StudioCanvasToolContext): StudioCa
     {id:'lifecycle',label:'Lifecycle',content:kit.text('Edit and test callbacks in the workspace.',{wrap:true})},
   ]});
   const [kindPicker, queryInput, noteInput, rebase, clear, publish] = controls.children;
-  const createActions = kit.flex({ direction: 'row', width: 'grow', gap: 4, shrink: 0 },
+  const createActions = studioActionBar(
     (['item', 'recipe'] as const).map(kind => kit.button({
       id: id('new-' + kind), label: kind === 'item' ? '+Item' : '+Recipe', ariaLabel: 'New ' + kind,
-      size: 'md', tone: 'primary', disabled: access === 'read_only', layout: { grow: kind === 'item' ? 4 : 5, basis: uiFixed(0) },
+      size: 'md', tone: 'primary', disabled: access === 'read_only', layout: { grow: 1, basis: uiFixed(kind === 'item' ? 48 : 60) },
       onPress: () => {
         try { createDefinition(kind); context.invalidate(); }
         catch (error) { report(context, 'New ' + kind + ' failed', error); }

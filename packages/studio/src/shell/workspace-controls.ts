@@ -93,11 +93,11 @@ export function studioActionBar(actions: readonly UiElement[]): UiElement {
 }
 
 /** Libraries scroll independently; publication controls stay within reach. */
-export function studioLibraryDrawer(header: readonly UiElement[], library: UiElement, footer: readonly UiElement[]): UiElement {
+export function studioLibraryDrawer(header: readonly UiElement[], library: UiElement, footer: readonly UiElement[], minimumHeight = library.kind === 'table' ? 68 : 88): UiElement {
   // The inner list already reserves the vertical scrollbar. A second
   // gutter forces the single Name column to scroll sideways on narrow rails.
   if (library.kind === 'table') library.setStyle({ padding: { bottom: 16 } });
-  library.setStyle({ width: 'grow', height: 'grow', minHeight: uiFixed(library.kind === 'table' ? 68 : 88), shrink: 0 });
+  library.setStyle({ width: 'grow', height: 'grow', minHeight: uiFixed(minimumHeight), shrink: 0 });
   return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [
     ui.scrollArea({ width: 'grow', height: 'fit', padding: { right: 4 }, gap: 4, shrink: 1 }, header), library,
     ui.flex({ width: 'grow', gap: 4, shrink: 0 }, footer),
