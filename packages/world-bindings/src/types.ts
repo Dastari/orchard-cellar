@@ -941,6 +941,9 @@ export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 export const OwnShipHolds = __t.object("OwnShipHolds", {});
 export type OwnShipHolds = __Infer<typeof OwnShipHolds>;
 
+export const OwnShipment = __t.object("OwnShipment", {});
+export type OwnShipment = __Infer<typeof OwnShipment>;
+
 export const OwnStats = __t.object("OwnStats", {});
 export type OwnStats = __Infer<typeof OwnStats>;
 
@@ -1567,6 +1570,16 @@ export const ShipHold = __t.object("ShipHold", {
   },
 });
 export type ShipHold = __Infer<typeof ShipHold>;
+
+export const ShipmentNotice = __t.object("ShipmentNotice", {
+  lotId: __t.string(),
+  status: __t.string(),
+  itemKind: __t.string(),
+  quantity: __t.u32(),
+  destination: __t.string(),
+  atQuay: __t.bool(),
+});
+export type ShipmentNotice = __Infer<typeof ShipmentNotice>;
 
 export const SoilDecayTimer = __t.object("SoilDecayTimer", {
   scheduledId: __t.u64(),

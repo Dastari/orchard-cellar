@@ -1,0 +1,96 @@
+import {
+  AUTHORITY_HZ,
+  AUTHORITY_TICKS_PER_DAY as day,
+  bootstrapContentRegistry,
+  TILE_SIZE_FIXED,
+} from '@orchard/sim';
+import { it, expect } from 'vitest';
+import { villageHousing } from '../../sim/src/living/harbour.js';
+import { defaultEveningWindow, decodeInnServiceNotice } from '../../sim/src/living/inn-service.js';
+import { residentRoster } from './residents.js';
+import { activateEconomy, household } from './economy.js';
+import { openInn, innBoard, type InnState } from './inn-orders.js';
+import { evening, tickSupper } from './village-services.js';
+
+const registry = bootstrapContentRegistry();
+const start = defaultEveningWindow(0).openTick;
+it('opens once on the calendar clock without replaying yesterday’s meals', () => {
+  const original = openInn(registry);
+  expect(evening(registry, original, 100, start - 1)).toBe(original);
+  const first = evening(registry, original, 101, start);
+  expect(first.service!.window.openTick).toBe(101);
+  expect(evening(registry, first, 150, start + 49)).toBe(first);
+  expect(decodeInnServiceNotice(innBoard(first, 'p', false))).toBeNull();
+  expect(decodeInnServiceNotice(innBoard(first, 'p'))?.revision).toBe(first.revision);
+  first.service!.pantry.openingReady = 0;
+  first.service!.pantry.openingInbound = 0;
+  first.service!.delivery.carryoverTomorrow = 2;
+  const second = evening(registry, first, day + 101, day + start);
+  expect(second.service!.pantry).toMatchObject({
+    openingReady: 0,
+    openingInbound: 0,
+    carryoverFromYesterday: 2,
+  });
+  expect(evening(registry, second, day + 120, start)).toBe(second);
+});
+
+it('observes the cook and a guest in the inn and settles the household tab once across snapshots', () => {
+  const plan = residentRoster(registry).find((p) => p.role === 'cook')!;
+  const guest = villageHousing(registry).assignments.find((a) => BigInt(a.runtimeId) !== plan.id)!;
+  const state = openInn(registry);
+  activateEconomy(state);
+  household(state.economy!, guest.household).bronze = 120;
+  const cook = { ...plan.post, id: plan.id, health: 100, moving: false, wanderDirection: 'working' };
+  const diner = {
+    spaceId: 0,
+    id: BigInt(guest.runtimeId),
+    x: 9.5 * TILE_SIZE_FIXED,
+    y: 22.5 * TILE_SIZE_FIXED,
+    health: 100,
+    moving: false,
+    wanderDirection: 'break',
+  };
+  let row = { town: 'willowharbour', snapshot: JSON.stringify(state) };
+  let clock = BigInt(Math.max(start, plan.start));
+  const ctx = {
+    db: {
+      inn_supply: {
+        town: {
+          find: () => row,
+          update: (next: typeof row) => {
+            row = next;
+          },
+        },
+      },
+      active_dialogue: { by_npc: { filter: () => [] } },
+      world_npc: { id: { find: (id: bigint) => (id === cook.id ? cook : id === diner.id ? diner : null) } },
+      town_routine: {
+        key: {
+          find: () => ({
+            npcId: cook.id,
+            calendarTick: clock,
+            state: JSON.stringify({
+              autonomy: { attending: true, station: { role: 'cook', post: plan.post } },
+            }),
+          }),
+        },
+      },
+    },
+  } as unknown as Parameters<typeof tickSupper>[0];
+  function step() {
+    tickSupper(ctx, registry, clock, clock);
+    clock += BigInt(AUTHORITY_HZ);
+    return JSON.parse(row.snapshot) as InnState;
+  }
+  clock += BigInt(AUTHORITY_HZ) - (clock % BigInt(AUTHORITY_HZ));
+  const first = step();
+  expect(first.service!.seats.every((s) => s.phase === 'booked')).toBe(true);
+  diner.spaceId = first.service!.spaceId;
+  expect(step().service!.seats[0]!.phase).toBe('seated');
+  for (let i = 0; i < 10; i++) step();
+  const paid = step();
+  const receipts = paid.service!.pantry.servedReceipts;
+  expect(receipts).toHaveLength(1);
+  expect(receipts[0]!.payerId).toBe(guest.household);
+  expect(household(paid.economy!, guest.household).bronze).toBe(120 - receipts[0]!.totalBronze);
+});

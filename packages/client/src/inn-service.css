@@ -275,3 +275,17 @@
     font-size: 14px;
   }
 }
+
+/* Use the job board's one scroll surface, including on small phones. */
+.inn-orders > .inn-service {
+  position: static;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.inn-orders > .inn-service[hidden] { display: none; }
+.inn-orders > .inn-service > summary { flex-wrap: wrap; min-height: 44px; }

@@ -32,6 +32,7 @@ import {
   type FreightVessel,
 } from "./freight.js";
 import { ensureShipHold, pilotHold } from "./ship-cargo.js";
+import { checkManifest, freightAction, recoverManifest, shipmentNotice } from "./player-freight.js";
 
 vi.mock("spacetimedb/server", () => ({ SenderError: Error }));
 
@@ -509,4 +510,43 @@ describe("authoritative commercial freight journey", () => {
       ).toBe(true);
     },
   );
+});
+
+
+it.each(['orchard','cinderwake'])('ships a private player lot to %s and prevents duplicate withdrawal', (destination)=>{
+  const f=makeWorldFixture();
+  let bag=2;
+  const access={
+    atStable:()=>true, atPort:()=>false, boat:null as FreightVessel|null,
+    take:(_item:string,count:number)=>{bag-=count;},
+    give:(_item:string,count:number)=>{bag+=count;return true;},
+  };
+  function act(action:string,expectedLot=shipmentNotice(f.db,owner)[0]?.lotId??''){
+    freightAction(f.db,registry,owner,{action,expectedLot},access);
+  }
+  act(destination);
+  expect(bag).toBe(0);
+  expect(()=>act(destination,'')).toThrow('Shipment changed');
+  expect(shipmentNotice(f.db,stranger)).toEqual([]);
+  for(let i=2;i<2200 && shipmentNotice(f.db,owner)[0]?.status!=='staged_at_quay';i++) f.stepWorld(i);
+  ensureShipHold(f.db,500n,'orchard_sloop',owner);
+  access.boat=makeBoat(500n,221,400);
+  act('load');
+  expect(()=>checkManifest(f.db,owner,500n,[{itemKind:'apple',quantity:1}])).toThrow('Unload');
+  checkManifest(f.db,owner,500n,[{itemKind:'apple',quantity:2}]);
+  expect(()=>act('unload')).toThrow();
+  if(destination==='cinderwake'){
+    recoverManifest(f.db,500n,4000n);
+    recoverManifest(f.db,500n,4001n);
+    expect(shipmentNotice(f.db,owner)[0]?.status).toBe('recovered');
+    expect(f.overflowRows).toMatchObject([{itemKind:'apple',quantity:2}]);
+    return;
+  }
+  access.boat=makeBoat(500n,407,317);
+  act('unload');
+  expect(()=>act('unload')).toThrow();
+  act('collect');
+  expect(()=>act('collect')).toThrow();
+  expect(bag).toBe(2);
+  expect(shipmentNotice(f.db,owner)[0]?.status).toBe('collected');
 });

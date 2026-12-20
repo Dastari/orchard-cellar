@@ -1,4 +1,5 @@
 import { industryHud } from './industry.js';
+import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
@@ -5100,6 +5101,17 @@ function renderFrame(alpha = 1): void {
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
+  const supper = supperProjection();
+  if (supper && supper.spaceId === activeSpaceDefinition.spaceId) {
+    if (!supperArtLoading) {
+      supperArtLoading = true;
+      void loadInnServiceArt().then(art => { supperArt = art; });
+    }
+    const camera = { spaceId: supper.spaceId, cameraX, cameraY, scale };
+    for (const item of innServiceDepthItems(supper, camera, supperArt, performance.now())) {
+      worldDepthItems.push({ ...item, draw: () => item.draw(context) });
+    }
+  }
   const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
     ? freightView(network.willowCart, showDonation ? 'touch-ready' : touchControls.available ? 'touch' : 'keyboard')
     : null;
@@ -6692,7 +6704,9 @@ function resizeForViewportChange(): void {
   resize();
 }
 
-installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
+let supperArt: Awaited<ReturnType<typeof loadInnServiceArt>> | undefined;
+let supperArtLoading = false;
+const supperProjection = installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
   && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
   && !overworldUi.retainedConfirmationActive);
 window.addEventListener('resize', resizeForViewportChange);

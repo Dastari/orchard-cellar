@@ -205,6 +205,7 @@ import SetTradeOfferItemReducer from "./set_trade_offer_item_reducer";
 import SetWorldTimeReducer from "./set_world_time_reducer";
 import SetWorldWeatherReducer from "./set_world_weather_reducer";
 import SetWorldWindDirectionReducer from "./set_world_wind_direction_reducer";
+import ShipFreightReducer from "./ship_freight_reducer";
 import SitHearthFurnitureReducer from "./sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "./skip_rogue_reward_reducer";
 import SortMenuContainerReducer from "./sort_menu_container_reducer";
@@ -323,6 +324,7 @@ import OwnRogueRunRow from "./own_rogue_run_table";
 import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
+import OwnShipmentRow from "./own_shipment_table";
 import OwnStatsRow from "./own_stats_table";
 import OwnStudioScopeGrantsRow from "./own_studio_scope_grants_table";
 import OwnSupportGrantRow from "./own_support_grant_table";
@@ -1413,6 +1415,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipHoldsRow),
+  ownShipment: __table({
+    name: 'own_shipment',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShipmentRow),
   ownStats: __table({
     name: 'own_stats',
     indexes: [
@@ -1672,6 +1681,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_world_time", SetWorldTimeReducer),
   __reducerSchema("set_world_weather", SetWorldWeatherReducer),
   __reducerSchema("set_world_wind_direction", SetWorldWindDirectionReducer),
+  __reducerSchema("ship_freight", ShipFreightReducer),
   __reducerSchema("sit_hearth_furniture", SitHearthFurnitureReducer),
   __reducerSchema("skip_rogue_reward", SkipRogueRewardReducer),
   __reducerSchema("sort_menu_container", SortMenuContainerReducer),

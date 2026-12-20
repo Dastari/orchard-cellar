@@ -443,7 +443,7 @@ export function runInn(
   return { state: s, pay };
 }
 
-export function innBoard(s: InnState, actor: string) {
+export function innBoard(s: InnState, actor: string, includeService = true) {
   const line = (l: DeliveryLedger) => {
     const j = l.jobs[0];
     return j
@@ -521,7 +521,7 @@ export function innBoard(s: InnState, actor: string) {
         ' bronze ' +
         (last.worker === 'porter/' + actor ? 'to you' : 'paid')
       : '',
-    s.service ? innServiceBoardSuffix(s, actor) : '',
+    includeService && s.service ? innServiceBoardSuffix(s, actor) : '',
   ]
     .filter(Boolean)
     .join('\n');

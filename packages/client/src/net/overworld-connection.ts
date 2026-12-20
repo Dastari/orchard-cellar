@@ -1266,6 +1266,10 @@ export class OverworldConnection {
     return this.reducer((connection) => connection.reducers.removeHomesteadMember({ identity, kick }));
   }
   dropSelected(): Promise<void> { return this.reducer((c) => c.reducers.dropSelected({})); }
+  get shipment() { return this.connection?.db.ownShipment.iter().next().value ?? null; }
+  shipFreight(action: string, expectedLot: string): Promise<void> {
+    return this.reducer(c => c.reducers.shipFreight({action, expectedLot}));
+  }
   get willowCart() { return this.connection?.db.willowCart.id.find(0) ?? null; }
   donateWillowApples(): Promise<void> { return this.reducer(c => c.reducers.donateWillowApples({})); }
   pickupWorldItem(itemId: bigint): Promise<void> { return this.reducer((c) => c.reducers.pickupWorldItem({ itemId })); }
@@ -1455,7 +1459,7 @@ export class OverworldConnection {
       onlineProfiles,
       onlineAppearances,
       tables.activeFishingCasts,
-      tables.willowCart,
+      tables.willowCart, tables.ownShipment,
       tables.worldWind,
       tables.worldSeed,
       tables.worldMerchant,

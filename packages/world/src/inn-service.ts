@@ -221,6 +221,8 @@ export function initEveningService(
     ...(options.window !== undefined ? { window: options.window } : {}),
   };
   const service = createInnService(createOpts);
+  // A new evening must never move yesterday's delivered lot twice.
+  service.pantry.lastObservedReceiptId = state.service?.pantry.lastObservedReceiptId ?? null;
   state.service = service;
   syncInnService(registry, state, tick);
   return service;
@@ -1121,6 +1123,7 @@ export function runInnServiceAction(
   switch (verb) {
     case 'open': {
       requireRule(serviceAt('kitchen') || serviceAt('counter') || serviceAt('dining'), 'Visit the inn to open supper service');
+      requireRule(!input.service, 'Service has already opened');
       const { state } = openEveningServiceCommand(registry, input, {
         town: input.fish.town,
         revision,
@@ -1198,6 +1201,7 @@ export function runInnServiceAction(
         extra === 'delivery_missed' || extra === 'out_of_stock' || extra === 'kitchen_closed'
           ? extra
           : undefined;
+      requireRule(serviceAt(`seat:${seatId}`) || serviceAt('dining'), 'Return to your table');
       const { state } = leaveTable(registry, input, {
         town: input.fish.town,
         revision,

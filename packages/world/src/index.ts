@@ -6,6 +6,7 @@ import {
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
 import { innAttendance, openInn, type InnState } from './inn-orders.js';
+import { tickSupper } from './village-services.js';
 import { workNotice, runWorkOrder } from './shortage-board.js';
 import { changeTownActivation } from './town-activation.js';
 import { stopTown, townRuntime } from './town-runtime.js';
@@ -16,7 +17,9 @@ import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
-import { moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
+import { checkManifest, freightAction, recoverManifest, shipmentNotice } from './player-freight.js';
+import { vesselAtPort } from '@orchard/sim/living/freight';
+import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import {
@@ -27,7 +30,7 @@ import {
   type RailwayState,
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
-import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
+import { ensureShipHold, pilotHold } from './ship-cargo.js';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
 import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
@@ -4370,7 +4373,7 @@ function sinkBoat(
       });
     }
   }
-  recoverShipCargo(ctx.db, boat.id);
+  recoverManifest(ctx.db, boat.id, authorityTick);
   ctx.db.world_npc.id.delete(boat.id);
 }
 
@@ -6851,7 +6854,10 @@ function writeOpenMenuInventory(
     const after = containers[menu.cargo.id];
     if (!hold || !after) throw new SenderError('cargo_unavailable');
     const cells = withSenderErrors(() => cargoChanges(hold, after, runtimeStoredStackCodec(contentRegistry(ctx))));
-    if (cells) ctx.db.ship_hold.id.update({ ...hold, cells });
+    if (cells) {
+      checkManifest(ctx.db, hold.owner, hold.boatId, cells);
+      ctx.db.ship_hold.id.update({ ...hold, cells });
+    }
   }
   writePlayerInventory(ctx, menu.inventory, menu.inventory.containers, containers);
   updateEquippedForIdentity(ctx, ctx.sender, containers);
@@ -18671,6 +18677,36 @@ export const usePortal = spacetimedb.reducer(
   },
 );
 
+export const ownShipment = spacetimedb.view(
+  { name: 'own_shipment', public: true },
+  t.array(t.object('ShipmentNotice', {
+    lotId: t.string(), status: t.string(), itemKind: t.string(), quantity: t.u32(),
+    destination: t.string(), atQuay: t.bool(),
+  })),
+  ctx => railMember(ctx.db.membership.identity.find(ctx.sender)) ? shipmentNotice(ctx.db, ctx.sender) : [],
+);
+
+export const shipFreight = spacetimedb.reducer({ action: t.string(), expectedLot: t.string() }, (ctx, request) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (!position || position.spaceId !== TOPSIDE_SPACE_ID || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
+    throw new SenderError('player_not_ready');
+  requireWorldModificationAuthorized(ctx, position);
+  const mount = mountedNpcFor(ctx, ctx.sender);
+  if ((mount && !riddenShipHold(ctx)) || handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  const pickup = { x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED };
+  freightAction(ctx.db, contentRegistry(ctx), ctx.sender, request, {
+    boat: mount,
+    atStable: () => !mount && Math.hypot(position.x - pickup.x, position.y - pickup.y) <= 2 * TILE_SIZE_FIXED
+      && !combatSegmentObstructed(position, pickup, collisionForSpace(ctx, TOPSIDE_SPACE_ID)),
+    atPort: id => vesselAtPort(position, resolvePortBerth(id)),
+    take: (item, quantity) => removePlayerCarriedItem(ctx, item, quantity),
+    give: (item, quantity) => insertPlayerCarriedItem(ctx, item, quantity),
+  });
+  refreshSenderQuestsFromInventory(ctx);
+});
+
 export const donateWillowApples = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
@@ -21625,7 +21661,7 @@ export const ownInnBoard = spacetimedb.view({ name:'own_inn_board', public:true 
     const row = ctx.db.inn_supply.town.find(innTown);
     if (!row) return [{ revision:0, notice:'Check the board for today’s orders.' }];
     const state: InnState = JSON.parse(row.snapshot);
-    return [{ revision:state.revision, notice:workNotice(ctx,contentRegistry(ctx),state) }];
+    return [{ revision:state.revision, notice:workNotice(ctx,contentRegistry(ctx),state,!!state.service && ctx.db.player_position.identity.find(ctx.sender)?.spaceId === state.service.spaceId) }];
   });
 
 export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}, (ctx,{action,revision}) => {
@@ -21658,6 +21694,16 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
       debit:(item,count)=>{ removePlayerCarriedItem(ctx,item,count); changed=true; },
     });
     if (result.state === state) return;
+    if ('chargeBronze' in result && result.chargeBronze > 0) {
+      const cost = BigInt(result.chargeBronze);
+      if (wallet.balanceBronze < cost) throw new SenderError('insufficient_bronze');
+      const survival = ctx.db.player_survival.identity.find(ctx.sender);
+      if (!survival) throw new SenderError('player_not_ready');
+      ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze - cost });
+      ctx.db.player_survival.identity.update({
+        ...survival, hungerCenti: Math.min(HUNGER_MAX_CENTI, survival.hungerCenti + result.restoreCenti),
+      });
+    }
     if (result.learned) recordPlayerStatistic(ctx,ctx.sender,'recipes_learned',BigInt(result.learned),tick);
     if (changed) refreshSenderQuestsFromInventory(ctx);
     if (result.pay) {
@@ -26694,6 +26740,7 @@ export const stepWorld = spacetimedb.reducer(
         : undefined;
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
     });
+    tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
     const authoredDuty = (npc: WorldNpcRow, resident: boolean) => {
       // Fin is an authored worker, not a wanderer. His persisted activity and
       // deadline keep every client on the same cast -> wait -> reel -> rest

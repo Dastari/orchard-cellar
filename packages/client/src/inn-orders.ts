@@ -1,4 +1,10 @@
 import './inn-orders.css';
+import { createInnServiceWidget, type InnServiceWidget } from './inn-service.js';
+import {
+  decodeInnServiceNotice,
+  innServiceMarker,
+  type InnServiceProjection,
+} from '../../sim/src/living/inn-service.js';
 import { boardAction, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
 import { TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldConnection } from './net/overworld-connection.js';
@@ -20,7 +26,10 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
   const heading = document.createElement('summary');
   heading.textContent = 'Kitchen, farm and ferry controls';
   legacy.append(heading, notice, controls);
-  panel.append(title, work, feedback, legacy);
+  const freight = document.createElement('section');
+  panel.append(title, freight, feedback, work, legacy);
+  let supper: InnServiceWidget | undefined;
+  let projection: InnServiceProjection | null = null;
   let last = '';
   let conversation: string | undefined;
   let previousOpen = false;
@@ -84,6 +93,9 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
   window.setInterval(() => {
     const data = visible() ? network.innBoard : null;
     if (!data) {
+      projection = null;
+      supper?.setVisible(false);
+      freight.replaceChildren();
       last = '';
       work.replaceChildren();
       feedback.textContent = '';
@@ -109,9 +121,82 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     }
     const tick = Number(view.clock?.authorityTick ?? 0n);
     const live = parsed.offers.filter((o) => o.status === 'returning' || tick < o.deadlineTick);
-    const key = JSON.stringify([board.notice, issuer, live.length, view.identityHex]);
+    const stable = p.spaceId === 0 && near(109, 445);
+    const shipment = network.shipment;
+    const shipping =
+      stable || (p.spaceId === 0 && shipment && !['collected', 'recovered'].includes(shipment.status));
+    const key = JSON.stringify([
+      board.notice,
+      board.revision,
+      p.spaceId,
+      issuer,
+      live.length,
+      view.identityHex,
+      stable,
+      shipment,
+    ]);
     if (last !== key) {
       last = key;
+      freight.replaceChildren();
+      if (shipping) {
+        const label = document.createElement('p');
+        freight.append(label);
+        const freightButton = (text: string, action: string) => {
+          const b = document.createElement('button');
+          b.textContent = text;
+          b.onclick = async () => {
+            if (busy) return;
+            busy = true;
+            feedback.textContent = 'Checking cargo…';
+            try {
+              await network.shipFreight(action, shipment?.lotId ?? '');
+              feedback.textContent = 'Shipment updated.';
+            } catch (e) {
+              feedback.textContent = e instanceof Error ? e.message : 'Freight unavailable.';
+            } finally {
+              busy = false;
+            }
+          };
+          freight.append(b);
+        };
+        if (!shipment || ['collected', 'recovered'].includes(shipment.status)) {
+          label.textContent = 'Ship two apples by cart and boat. Choose the receiving port.';
+          freightButton('Orchard', 'orchard');
+          freightButton('Cinderwake', 'cinderwake');
+        } else {
+          const destination =
+            shipment.destination === 'orchard' ? 'Orchard (407,317)' : 'Cinderwake (644,207)';
+          switch (shipment.status) {
+            case 'cart_in_transit':
+              label.textContent = 'Bramble is hauling your apples to the quay.';
+              freightButton('Return to stable', 'cancel');
+              break;
+            case 'returning_by_cart':
+              label.textContent = 'Bramble is returning your cargo to the stable.';
+              break;
+            case 'staged_at_quay':
+              label.textContent = 'Bring your boat to Willowharbour pier (219,400).';
+              freightButton('Load two apples', 'load');
+              freightButton('Cancel shipment', 'cancel');
+              break;
+            case 'aboard_ship':
+              label.textContent = 'Two apples aboard. Sail to ' + destination + '.';
+              freightButton('Unload at depot', 'unload');
+              break;
+            case 'cancelled':
+            case 'delivered':
+              label.textContent =
+                'Collect at ' +
+                (shipment.status === 'delivered'
+                  ? destination
+                  : shipment.atQuay
+                    ? 'Willowharbour pier (219,400)'
+                    : 'the stable (109,445)') +
+                '.';
+              freightButton('Collect apples', 'collect');
+          }
+        }
+      }
       const sites: Record<string, string> = {
         landing: 'Ferry landing (204,400)',
         kitchen: 'Nell’s kitchen (165,390)',
@@ -125,7 +210,20 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
         id.replaceAll('_', ' ');
       title.textContent =
         (issuer ? name(issuer) + ' · ' : '') + 'Willowharbour work · ' + parsed.reputation + ' reputation';
-      notice.textContent = parsed.notice;
+      if (shipping && !issuer) title.textContent = 'Freight & work';
+      notice.textContent = parsed.notice.split(innServiceMarker, 1)[0] ?? '';
+      const service = decodeInnServiceNotice(board.notice, board.revision);
+      projection = service?.spaceId === p.spaceId ? service : null;
+      if (projection && !supper) {
+        supper = createInnServiceWidget({
+          container: panel,
+          send: (action, revision) => network.innOrder(action, revision),
+        });
+        panel.insertBefore(supper.element, work);
+      }
+      supper?.render(projection, npc?.id);
+      supper?.setVisible(!!projection);
+      if (projection) title.textContent = 'Willow Lantern · Supper & work';
       renderTownBoard(
         work,
         live,
@@ -140,11 +238,14 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     }
     panel.hidden = !(
       issuer ||
+      shipping ||
       parsed.offers.some((o) => o.status === 'yours' || o.status === 'returning') ||
+      projection ||
       p.spaceId === 65520 ||
       (p.spaceId === 0 && (near(204, 400) || near(128, 457) || near(165, 390))) ||
       board.notice.includes('(yours)')
     );
     revision = board.revision;
   }, 300);
+  return () => projection;
 }
