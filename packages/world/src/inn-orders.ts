@@ -31,13 +31,22 @@ import {
 } from '@orchard/sim/living/ledger';
 import { farmProduction, type ProductionState } from '@orchard/sim/living/production';
 import { cookSupper } from '@orchard/sim/living/supper';
+import {
+  bindAttendancePosition,
+  innServiceBoardSuffix,
+  runInnServiceAction,
+  syncInnService,
+  type InnServiceAttendance,
+  type InnServiceState,
+} from './inn-service.js';
+export type { InnServiceAttendance, InnServiceState } from './inn-service.js';
 
 const town = 'willowharbour';
 const lease = 600 * AUTHORITY_HZ;
 type Position = { spaceId: number; x: number; y: number };
 export type Attendance = (site: 'landing' | 'kitchen' | 'farm') => boolean;
 export function innAttendance(registry: ContentRegistry, position: Position): Attendance {
-  return (site) => {
+  const fn: Attendance = (site) => {
     const ferry = runtimeHearthFerryNetwork(registry);
     const point =
       site === 'landing'
@@ -50,12 +59,15 @@ export function innAttendance(registry: ContentRegistry, position: Position): At
       tileTargetWithinFixedReach(position.x, position.y, point, 2 * TILE_SIZE_FIXED)
     );
   };
+  bindAttendancePosition(fn, position);
+  return fn;
 }
 
 export interface InnState {
   economy?: Economy;
   tea?: number;
   teaSupply?: TeaSupply;
+  service?: InnServiceState;
   revision: number;
   fish: DeliveryLedger;
   farm: ProductionState;
@@ -141,14 +153,17 @@ function review(s: InnState, registry: ContentRegistry, tick: number) {
       );
     compact(ledger);
   }
+  if (s.service) syncInnService(registry, s, tick);
   if (s.fireStart !== null) {
-    const result = cookSupper(registry, s.fireStart, 3, tick);
-    if (result.cooked === 3) {
+    const batch = s.fish.bins[1]!.units > 0 ? Math.min(3, s.fish.bins[1]!.units) : 3;
+    const result = cookSupper(registry, s.fireStart, batch, tick);
+    if (result.cooked === batch) {
       s.fish.bins[1]!.units = 0;
-      s.cooked += 3;
+      s.cooked += batch;
       s.fireStart = null;
     }
   }
+  if (s.service) syncInnService(registry, s, tick);
   if (
     !s.fish.jobs.length &&
     s.fireStart === null &&
@@ -253,6 +268,9 @@ export interface InnContext {
   at: Attendance;
   learned: boolean;
   debit: (item: string, count: number) => void;
+  atService?: InnServiceAttendance;
+  debitBronze?: (bronze: number) => void;
+  requestId?: string;
 }
 export function runInn(
   registry: ContentRegistry,
@@ -261,6 +279,11 @@ export function runInn(
   action: string,
   ctx: InnContext,
 ) {
+  if (action.startsWith('service/')) {
+    const res = runInnServiceAction(registry, input, revision, action, ctx);
+    review(res.state, registry, ctx.tick);
+    return res;
+  }
   requireCondition(input.revision === revision, 'Order changed. Check the board.');
   const s: InnState = JSON.parse(JSON.stringify(input));
   const { tick, actor, at, debit } = ctx;
@@ -283,6 +306,7 @@ export function runInn(
       if (
         input.revision &&
         input.fireStart === s.fireStart &&
+        JSON.stringify(input.service) === JSON.stringify(s.service) &&
         JSON.stringify(input.economy?.orders) === JSON.stringify(s.economy?.orders) &&
         JSON.stringify(input.fish.jobs) === JSON.stringify(s.fish.jobs) &&
         JSON.stringify(input.farm.ledger.jobs) === JSON.stringify(s.farm.ledger.jobs)
@@ -497,6 +521,7 @@ export function innBoard(s: InnState, actor: string) {
         ' bronze ' +
         (last.worker === 'porter/' + actor ? 'to you' : 'paid')
       : '',
+    s.service ? innServiceBoardSuffix(s, actor) : '',
   ]
     .filter(Boolean)
     .join('\n');
