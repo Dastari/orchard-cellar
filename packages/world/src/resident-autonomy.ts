@@ -149,7 +149,10 @@ function remember(a: Autonomy, tick: number, cause: string, counterpart: string,
 }
 
 export function failed(a: Autonomy, p: Resident, activity: Activity, reason: string) {
-  a.retry[activity] = p.tick + (activity === 'drink' || activity === 'meal' ? 1500 : 300);
+  // A neighbour can finish a short break while a visitor is in transit.
+  // Allow two game hours for a new window before leaving work again.
+  const wait = activity === 'drink' || activity === 'meal' || activity === 'visit' ? 1500 : 300;
+  a.retry[activity] = p.tick + wait;
   for (const g of a.desires) if (g.target === activity && g.status === 'active') g.blocked = reason;
   remember(a, p.tick, reason, '', -20);
   a.reason = reason;
