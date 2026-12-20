@@ -124,7 +124,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const later = () => caption('Configuration support is reserved for a later update.');
   const page = (children: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, children);
   const pages: Record<UiSettingsTab, UiElement> = {
-    gameplay: page([row('Player nameplates', nameplates, 'Same as pressing N'),
+    gameplay: page([row('Player nameplates', nameplates, touchMode ? undefined : 'Same as pressing N'),
       ...([['Show tutorial hints', true], ['Confirm rare item drops', true], ['Auto-sort pickups', false], ['Hold to harvest', false]] as const).map(([label, value]) => {
         const control = toggle(undefined, label.toUpperCase(), undefined, true); control.setProps({ value }, false); return uiSettingRow(label, control, undefined, { muted: true, wrap: touchMode }); })]),
     controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Nameplates', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
@@ -149,8 +149,14 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     } });
   const tabs = uiFlex({ id: 'settings.pages', direction: 'column', gap: 2, shrink: 0 });
   // The tab column matches the page's height; on short screens it scrolls too, so the window never does.
-  const tabColumn = uiScrollArea({ width: uiFixed(tabWidth + (touchMode ? 8 : 0)), height: uiFixed(panelHeight), shrink: 0, padding: touchMode ? { right: 8 } : 0 }, [tabs]);
+  // In touch mode, pin Back beneath the scrollable tab list so Back is never half-clipped on short landscape phones.
+  const tabColumn = uiScrollArea({ width: uiFixed(tabWidth + (touchMode ? 8 : 0)), height: touchMode ? 'grow' : uiFixed(panelHeight), shrink: touchMode ? 1 : 0, padding: touchMode ? { right: 8 } : 0 }, [tabs]);
   tabColumn.setProps({ touchScroll: true });
+  let pinBack = touchMode;
+  const backFooter = uiFlex({ direction: 'column', shrink: 0, width: uiFixed(tabWidth) });
+  const sidebar = touchMode
+    ? uiFlex({ direction: 'column', gap: 4, width: uiFixed(tabWidth + 8), height: uiFixed(panelHeight), shrink: 0 }, [tabColumn, backFooter])
+    : tabColumn;
   // Tabs are built once per glyph mode; their active state is live, so moving the selection keeps focus.
   // A swipe over non-interactive page text clears pointer focus. Let the modal
   // restore the active tab without scrolling the column back to Gameplay.
@@ -161,9 +167,18 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   };
   const buildTabs = () => {
     for (const child of [...tabs.children]) child.dispose();
-    tabs.replaceChildren([...UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], glyph: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })),
-      // Back sits at the foot of the column, level with the page's bottom edge.
-      uiFlex({ height: uiFixed(Math.max(8, panelHeight - 7 * tabHeight - 7 * 2)) }, []), uiMenuTab({ id: 'settings.back', label: 'BACK', glyph: 'back', active: false, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: options.onBack })]);
+    for (const child of [...backFooter.children]) child.dispose();
+    const back = uiMenuTab({ id: 'settings.back', label: 'BACK', glyph: 'back', active: false, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: options.onBack });
+    if (pinBack) {
+      tabs.replaceChildren(UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], glyph: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })));
+      backFooter.setStyle({ display: 'flex' });
+      backFooter.replaceChildren([back]);
+    } else {
+      backFooter.setStyle({ display: 'none' });
+      tabs.replaceChildren([...UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], glyph: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })),
+        // Back sits at the foot of the column, level with the page's bottom edge.
+        uiFlex({ height: uiFixed(Math.max(8, panelHeight - 7 * tabHeight - 7 * 2)) }, []), back]);
+    }
     syncTabFocus();
   };
   // Up and Down on a focused tab move the selection and the focus through the column.
@@ -182,7 +197,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     if (changed) { options.onTab?.(selected); syncTabFocus(); showPage(); }
     for (const tab of tabs.children) tab.invalidate();
   }
-  const frame = uiWindow({ id: 'game.settings', title: 'SETTINGS', closeLabel: 'Close settings', onClose: options.onBack, layout: { direction: 'row', gap: 8, align: 'start' }, children: [tabColumn, panel] });
+  const frame = uiWindow({ id: 'game.settings', title: 'SETTINGS', closeLabel: 'Close settings', onClose: options.onBack, layout: { direction: 'row', gap: 8, align: 'start' }, children: [sidebar, panel] });
   if (touchMode) frame.children.find(child => child.id === 'game.settings.close')?.setStyle({ width: uiFixed(32), height: uiFixed(32) });
   if (options.layout) frame.setStyle(options.layout);
   const updateSettings=(model:UiSettingsModel)=>{
@@ -207,9 +222,17 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const setSettingsViewport = (viewportWidth: number, viewportHeight: number) => {
     // 8px viewport margin, 48px of window chrome and ribbon.
     const height = uiFixed(Math.max(96, Math.min(panelHeight, Math.floor(viewportHeight) - 56)));
-    panel.setStyle({ height }); tabColumn.setStyle({ height });
+    panel.setStyle({ height });
+    if (touchMode) sidebar.setStyle({ height });
+    else tabColumn.setStyle({ height });
     const narrow = !touchMode && viewportWidth < 420;
-    if (narrow !== compact) { compact = narrow; tabColumn.setStyle({ width: uiFixed(compact ? 24 : TAB_WIDTH) }); buildTabs(); }
+    const nextPinBack = touchMode && viewportHeight >= 240;
+    if (narrow !== compact || nextPinBack !== pinBack) {
+      compact = narrow;
+      pinBack = nextPinBack;
+      if (!touchMode) tabColumn.setStyle({ width: uiFixed(compact ? 24 : TAB_WIDTH) });
+      buildTabs();
+    }
     // The page narrows with the viewport: 8px margins, the tab column, its gap and the window chrome.
     panel.setStyle({ width: uiFixed(Math.max(160, Math.min(PANEL.width, Math.floor(viewportWidth) - (compact ? 24 : tabWidth) - 8 - (touchMode ? 64 : 44)))) });
   };

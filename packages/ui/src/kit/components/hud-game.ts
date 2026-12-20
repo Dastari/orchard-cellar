@@ -205,10 +205,16 @@ export function uiHudPurse(options: { readonly balance: () => bigint; readonly o
     paint(element, { context, art }) { if (art) paintUiSkin(context, art.skin.frame, 'thin', element.rect); } });
 }
 
-/** The HUD plaque face: the pack's peach slot, a centred symbol, a hotkey in the corner and the selector corners on hover. */
+/** The HUD plaque face: the pack's peach slot for square icon plaques, or a 9-sliced peach button
+ * when stretched into a compact text tab/toggle, with a hotkey in the corner and selector corners on hover. */
 export function paintUiHudPlaque(context: CanvasRenderingContext2D, art: UiButtonFacePaint['art'], r: UiRect, options: { readonly icon?: string; readonly hotkey?: string; readonly pressed?: boolean; readonly lit?: boolean; readonly disabled?: boolean }): void {
   context.save(); if (options.disabled) context.globalAlpha *= .6;
-  paintUiSkin(context, art.skin.slot, 'slot.idle.0', r);
+  const stretchedTextPlaque = !options.icon && (r.width > 34 || r.height < 24);
+  if (stretchedTextPlaque) {
+    paintUiSkin(context, art.skin.button, `primary.md.chamfered.${options.pressed ? 'pressed' : 'idle'}`, r);
+  } else {
+    paintUiSkin(context, art.skin.slot, 'slot.idle.0', r);
+  }
   if (options.icon) paintUiSkin(context, art.skin.icon, options.icon, { x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2) + (r.height > 26 ? 1 : 0) + (options.pressed ? 1 : 0), width: 16, height: 16 });
   if (options.hotkey) drawOutlinedPixelText(context, art.pixel, options.hotkey, r.x + 3, r.y + 3, { color: '#fff6e0', outlineColor: '#b86f50' });
   context.restore();

@@ -60,7 +60,7 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
       const result = uiSlot({ label: 'Craft result', activateOn: 'up', artwork: options.artwork, iconAnimation: options.iconAnimation, contentRegistry: options.contentRegistry, stack: () => snapshot.output,
         onPress: event => { if (snapshot.output && !snapshot.requirement) options.onCraft(event.shiftKey === true); },
       }); results.push(result);
-      const craftAll = options.slotActions ? uiButton({ id: 'crafting.all', label: 'Craft all', size: 'sm',
+      const craftAll = options.slotActions ? uiButton({ id: 'crafting.all', label: 'Craft all', size: 'md',
         onPress: () => { if (snapshot.output && !snapshot.requirement) options.onCraft(true); } }) : null;
       if (craftAll) results.push(craftAll);
       const patternRow = uiFlex({ direction: 'row', align: 'center', gap: 6 }, [grid, uiGlyph('glyph.play'), uiTooltip(() => snapshot.requirement ?? RESULT_HINT, result)]);

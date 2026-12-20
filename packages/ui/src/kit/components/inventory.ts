@@ -491,6 +491,8 @@ export interface UiInventoryGridOptions {
   readonly columns?: number | 'auto'; readonly slotSize?: UiControlSize | 'auto'; readonly gap?: 0 | 2 | 4;
   /** Logical recipes must retain their authored rows/columns when compact. */
   readonly fixedColumns?: boolean;
+  /** Snap a 10-slot hotbar from 6–9 narrow columns to a balanced 5×2 grid instead of orphan slots. */
+  readonly balancedWrap?: boolean;
   readonly controller?: UiInventoryController; readonly artwork?: UiSlotOptions['artwork']; readonly layout?: UiStyle; readonly hotkeys?: boolean;
   /** Item art for every cell; preferred over artwork, iconAnimation and contentRegistry. */
   readonly art?: UiSlotArt;
@@ -558,8 +560,11 @@ export function uiInventoryGrid(options: UiInventoryGridOptions): UiElement {
         if (Math.ceil(count / columns) * (height + gap) - gap <= available.height && width <= available.width) { factor = candidate; break; }
       }
       const width = 28 * factor, slotHeight = 31 * factor;
-      const columns = options.fixedColumns && Number.isFinite(requested) ? requested
+      let columns = options.fixedColumns && Number.isFinite(requested) ? requested
         : Math.max(1, Math.min(count || 1, requested, Math.floor((available.width + gap) / (width + gap))));
+      if (options.balancedWrap && !options.fixedColumns && count === 10 && requested === 10 && columns < 10 && columns >= 5) {
+        columns = 5;
+      }
       const key = `${factor}:${columns}`;
       if (key !== previous) { previous = key; element.setStyle({ columns, columnWidth: uiFixed(width), minColumnWidth: uiFixed(width), rowHeight: uiFixed(slotHeight) });
         for (const child of element.children) child.setStyle({ width: uiFixed(width), height: uiFixed(slotHeight) });

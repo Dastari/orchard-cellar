@@ -6,6 +6,7 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { paintUiMissingArt, paintUiSkin, uiSkinFrame } from './art.js';
 import { uiFlex } from './layout.js';
+import { paintUiScrollbar } from './scroll-art.js';
 
 /** Game window chrome: wood posts and top board around parchment, the centred title
  * ribbon straddling the top board and a wooden close plaque on the top-right post.
@@ -110,8 +111,16 @@ export function uiWindow(options: UiWindowOptions): UiWindowElement {
   // The divider spans the window; the hotbar row centres beneath it.
   const footer = options.footer ? uiFlex({ direction: 'column', gap: 4, shrink: 0, align: 'center' }, [uiWindowDivider(), options.footer]) : null;
   // Windows fit their content but never exceed the viewport: a taller body scrolls inside the chrome.
-  const content = uiFlex({ direction: 'column', gap: 8, padding: WINDOW_PADDING, overflow: 'scroll-y', maxHeight: { mode: 'percent', fraction: 1 } }, [body, ...(footer ? [footer] : [])]);
-  content.setProps({ touchScroll: true });
+  // Paint the shared wood scroll rail only when the window actually overflows vertically.
+  const content = new UiElement({
+    kind: 'flex',
+    props: { touchScroll: true, scrollbarWidth: 10 },
+    style: { display: 'flex', direction: 'column', gap: 8, padding: WINDOW_PADDING, overflow: 'scroll-y', maxHeight: { mode: 'percent', fraction: 1 } },
+    children: [body, ...(footer ? [footer] : [])],
+    paintOverlay(element, { context, art }) {
+      if (element.scroll.maxY > 0) paintUiScrollbar(element, context, art);
+    },
+  });
   const window = new UiElement({ id: options.id, kind: 'window', label: options.title, props: { tone: 'primary', surface: 'wood_parchment', accent: options.accent ?? 'none', textCase: 'upper' },
     style: { display: 'stack', overflow: 'clip', alignSelf: 'center', maxHeight: { mode: 'percent', fraction: 1 }, maxWidth: { mode: 'percent', fraction: 1 } },
     // Reading order: title, body, footer, then the close button last in tab order.
