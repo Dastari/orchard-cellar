@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, worldChunkHash, WORLD_CHUNK_STRIDE, WORLD_CHUNK_VOID, type ChunkArray, type WorldChunkManifest,
   type WorldChunkRecord } from '@orchard/sim/world-chunk';
 import { createLiveIslandMapDocument, resolvedMapBiomeAt } from '@orchard/sim';
-import { assembleChunkLiveIslandRuntime, compareLiveIslandRuntime, composeChunkIslandCollision, documentStaticView,
+import { assembleChunkLiveIslandRuntime, chunkResourceDigestIssue, compareLiveIslandRuntime, composeChunkIslandCollision, documentStaticView,
   LIVE_ISLAND_OUTSIDE_MAP_BIOME } from './chunk-authority-runtime.js';
 
 const CELLS = WORLD_CHUNK_STRIDE ** 2;
@@ -263,5 +263,23 @@ describe('assembleChunkLiveIslandRuntime', () => {
     const runtime = assembleChunkLiveIslandRuntime(manifest, readBlob, registry);
     expect(runtime.complete).toBe(false);
     expect(runtime.issues).toEqual([{ kind: 'record_order', detail: 'authority.ground.obstacle' }]);
+  });
+
+  it('S3c: resource digest verification matches canonicalChunkJson for both sorted and unsorted key order', () => {
+    const { manifest } = island();
+    const unsorted = RESOURCES.map(r => ({
+      suppressed: r.suppressed,
+      kind: r.kind,
+      id: r.id,
+      effectiveTile: { tileY: r.effectiveTile.tileY, tileX: r.effectiveTile.tileX },
+      generatedTile: { tileY: r.generatedTile.tileY, tileX: r.generatedTile.tileX },
+      ...(r.nodeClass === undefined ? {} : { nodeClass: r.nodeClass }),
+      ...(r.richness === undefined ? {} : { richness: r.richness }),
+      ...(r.spawnSiteId === undefined ? {} : { spawnSiteId: r.spawnSiteId }),
+      ...(r.activationOrdinal === undefined ? {} : { activationOrdinal: r.activationOrdinal }),
+    }));
+    expect(chunkResourceDigestIssue(manifest, RESOURCES)).toBeUndefined();
+    expect(chunkResourceDigestIssue(manifest, unsorted)).toBeUndefined();
+    expect(chunkResourceDigestIssue(manifest, [{ ...unsorted[0]!, id: 999 }, unsorted[1]!])).toContain('hash');
   });
 });
