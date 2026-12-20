@@ -6128,7 +6128,8 @@ function renderFrame(alpha = 1): void {
       projectionAt,
     });
     if (hoveredProcessor !== null) {
-      const result = processorTiming(snapshot, hoveredProcessor, authorityTick);
+      const result = inSight(hoveredProcessor.tileX * 16 + 8, hoveredProcessor.tileY * 16 + 8)
+        ? processorTiming(snapshot, hoveredProcessor, authorityTick) : null;
       if (result !== null) {
         const x = hoveredProcessor.tileX * 16 + 8, y = (hoveredProcessor.tileY + 1) * 16;
         const labels = timingLabels(result.timing);
