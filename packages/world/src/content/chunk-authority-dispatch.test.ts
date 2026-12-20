@@ -540,7 +540,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(new Set(receivers)).toEqual(new Set(['runtime?.combatPolicy', 'runtime?.combatRegions', 'liveIslandCollisionRuntime(ctx)?.combatPolicy',
         'topsideLiveMapRuntime?.combatPolicy', 'tickLiveMapRuntime?.combatPolicy']));
       const tick = text.slice(text.indexOf('export const stepWorld ='));
-      expect(tick).toContain('if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,prefetchedTopsideRuntime=liveIslandCollisionRuntime(ctx));');
+      expect(tick).toContain('if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);');
       expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy);');
       expect(tick).not.toContain('liveIslandCombatPolicy(ctx)');
       expect(tick).not.toContain('sampleRuntime(');
@@ -588,12 +588,14 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       let runtime: { key: string; generatedResources(): { id: number }[] } | null = null;
       const reconcile = vi.fn(() => { rows.add(10n); rows.add(11n); });
       const lookups = vi.fn((id: bigint) => rows.has(id) ? { id } : null);
-      const seed = new Function('liveIslandCollisionRuntime', 'reconcileGeneratedSurvivalResources', code)(() => runtime, reconcile) as (ctx: unknown) => void;
+      const seedOnce = new Function('reconcileGeneratedSurvivalResources', code)(reconcile) as (ctx: unknown, selected: unknown) => void;
+      const seed = (ctx: unknown) => seedOnce(ctx, runtime);
       const ctx = { db: { world_resource: { id: { find: lookups } } } };
       seed(ctx); expect(reconcile).not.toHaveBeenCalled(); // unservable: nothing to seed from
       runtime = { key: 'k1', generatedResources: () => [{ id: 10 }, { id: 11 }] };
       rows.add(900n); // a planted tree or hearth row
       seed(ctx); expect(reconcile).toHaveBeenCalledTimes(1);
+      expect(reconcile).toHaveBeenCalledWith(ctx, runtime);
       rows.delete(10n); rows.delete(11n); // the seeding tick rolled back
       seed(ctx); expect(reconcile).toHaveBeenCalledTimes(2);
       seed(ctx); expect(reconcile).toHaveBeenCalledTimes(2); // rows seen: flagged for this runtime
@@ -616,7 +618,11 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(reconcile.indexOf('if (liveMapRuntime === null) return;')).toBeLessThan(reconcile.indexOf('ctx.db.world_resource.id.delete'));
       expect(functionText('seedTopsideResourcesOnce')).toContain('if (runtime === null || topsideResourcesSeededFor === runtime.key) return;');
       const tick = text.slice(text.indexOf('export const stepWorld ='));
-      expect(tick).toContain('seedTopsideResourcesOnce(ctx);');
+      expect(tick.match(/liveIslandCollisionRuntime\(ctx\)/gu)).toHaveLength(1);
+      expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx);');
+      expect(tick).toContain('seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');
+      expect(tick).toContain('reconcileGeneratedSurvivalResources(ctx, tickLiveMapRuntime);');
+      expect(tick).toContain('const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null;');
       expect(functionText('settleTownStreetlamps')).toContain('mapStreetlampPlans(runtime.staticView)');
       const stash = functionText('hearthStashWithinReach');
       expect(stash.match(/liveIslandCollisionRuntime\(ctx\)/gu)).toHaveLength(1);

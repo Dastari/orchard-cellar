@@ -1,3 +1,4 @@
+import type { HarvestTimes } from './village-inputs.js';
 import { AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
 import { applyDelivery, createDeliveryLedger, type DeliveryLedger } from '@orchard/sim/living/ledger';
 import {
@@ -12,6 +13,7 @@ import type { InnState } from './inn-orders.js';
 import type { ResidentPayroll, ShiftSample } from './resident-payroll.js';
 
 export interface Economy {
+  harvest?: HarvestTimes;
   payroll?: ResidentPayroll;
   merchant: DeliveryLedger;
   orders: Shortage[];
@@ -85,7 +87,7 @@ export function activateEconomy(s: InnState) {
   return e;
 }
 
-function gap(s: InnState, item: SupplyItem) {
+export function gap(s: InnState, item: SupplyItem) {
   const row = target(s, item);
   const returning =
     item === 'raw_fish'
@@ -178,6 +180,7 @@ export function wholesale(s: InnState, tick: number) {
 }
 
 export interface EconomyAttendance {
+  reeling?: boolean;
   payroll?: ShiftSample;
   farm?: { household: string; learned: boolean };
   kitchen?: string;
