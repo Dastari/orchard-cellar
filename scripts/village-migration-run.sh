@@ -31,8 +31,8 @@ mkdir packages scripts node_modules node_modules/@orchard
 for dep in "$deps"/*; do
   [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
 done
-baseline=96639660e48794ddd7b8de0e6d1f39462aada578
-candidate=df5852ae87d50d850fe12a2e4a18b575fbb33833
+baseline=${VILLAGE_MIGRATION_BASELINE:-6be9665d8240f477f3d882a7099e67bcebf8e278}
+candidate=${VILLAGE_MIGRATION_CANDIDATE:-$(git -C "$root" rev-parse HEAD)}
 for name in world sim lifecycle-authoring world-bindings studio engine ui; do
   ln -s "$work/packages/$name" node_modules/@orchard/
 done
@@ -89,16 +89,20 @@ publish() {
     tail -25 publish.log
     exit 1
   fi
+  if grep -E '(^Error: Uncaught|^Error: Errors occurred:|could not extract schema|Build failed)' publish.log >/dev/null; then
+    tail -25 publish.log
+    exit 1
+  fi
   grep -E "Created new database|Updated database|Migrat|Updating database" publish.log || true
 }
 snapshot() {
-  for table in town_routine player_appearance world_npc world_clock world_environment town_payroll; do
+  for table in town_routine player_appearance world_npc active_dialogue world_clock world_environment town_payroll; do
     jq -r '"Authorization: Bearer " + .token' identity-0.json | curl --noproxy '*' -fsS -H @- \
       --data-binary "SELECT * FROM $table" "$host/v1/database/$database/sql" > "$1-$table.json"
   done
 }
 run() {
-  cp "$root"/scripts/village-migration-*.ts scripts/
+  cp "$root"/scripts/village-migration-check.ts "$root"/scripts/village-migration-helpers.ts scripts/
   git -C "$root" show "$candidate:scripts/second-town.ts" > scripts/second-town.ts
   timeout 600 node node_modules/tsx/dist/cli.mjs scripts/village-migration-check.ts "$port" "$1" "$map"
 }
