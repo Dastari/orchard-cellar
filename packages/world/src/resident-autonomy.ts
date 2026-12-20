@@ -62,6 +62,18 @@ export interface SocialEncounterEvent {
   valence: number;
   destination: Site;
 }
+export interface EnterpriseResidentTarget {
+  readonly spaceId: number;
+  readonly workpoint: Site;
+  readonly facing: string;
+  readonly departTick: number;
+  readonly startTick: number;
+  readonly endTick: number;
+}
+export interface ResidentFerryCrossing {
+  readonly outbound: { readonly from: Site; readonly to: Site };
+  readonly inbound: { readonly from: Site; readonly to: Site };
+}
 export interface ResidentHooks {
   /** Roster-approved substitute for a post in the same space. Supply while assigned. */
   cover?: { worker: bigint; forNpc: bigint };
@@ -70,6 +82,12 @@ export interface ResidentHooks {
   cold?: boolean;
   sheltered?: boolean;
   climate?: (actor: Site) => ResidentClimate;
+  /** Active off-duty player workshop shift target for this resident. */
+  enterprise?: EnterpriseResidentTarget;
+  /** Per-resident lookup for active player workshop shift targets. */
+  enterpriseTarget?: (npcId: bigint) => EnterpriseResidentTarget | undefined;
+  /** Cross-island ferry network used for off-duty enterprise commutes and return paths. */
+  ferry?: ResidentFerryCrossing | null;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
   canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
   consume?: (

@@ -86,6 +86,7 @@ export function tickResidentEconomy(
   raining: boolean,
   compiled?: Scheduler[7],
   climate?: ResidentHooks['climate'],
+  enterpriseTarget?: ResidentHooks['enterpriseTarget'],
 ) {
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
@@ -104,6 +105,7 @@ export function tickResidentEconomy(
   const hooks: ResidentHooks = {
     raining,
     ...(climate && { climate }),
+    ...(enterpriseTarget && { enterpriseTarget }),
     ...residentCare(
       registry,
       () => state,
