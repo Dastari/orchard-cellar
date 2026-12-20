@@ -1,3 +1,5 @@
+import { type Exploration, type Sight, SightProjection, within } from './exploration.js';
+import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders } from './inn-orders.js';
@@ -451,6 +453,19 @@ const characterNamePrompt = new CharacterNamePrompt(
   },
 );
 let latestSnapshot = network.view();
+const journal = new ExplorationJournal();
+const explorationWorld = JSON.stringify([
+  import.meta.env['VITE_SPACETIMEDB_URI'] ?? location.origin,
+  import.meta.env['VITE_SPACETIMEDB_DATABASE'] ?? 'orchard-cellar-world',
+]);
+const sightProjection = new SightProjection();
+window.addEventListener('pagehide', () => journal.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) journal.flush(); });
+let explored: Exploration | undefined;
+let sight: Sight | undefined;
+function inSight(x: number, y: number) {
+  return !sight || within(sight, x / 16, y / 16);
+}
 // Bind commands to the hull shown in the frame, even if the next snapshot changes mounts before delivery.
 let shownCargoId: bigint | undefined;
 function inventoryAddress(container: string): string {
@@ -1021,6 +1036,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     version,
     centerTileX,
     centerTileY,
+    identityHex, explored?.revision,
     pixelsPerTile,
     Math.ceil(rect.width),
     Math.ceil(rect.height),
@@ -1035,7 +1051,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
       cacheContext.imageSmoothingEnabled = false;
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
-          cacheContext.fillStyle = terrainColorAt(terrain, firstTileX + column, firstTileY + row);
+          const x = firstTileX + column, y = firstTileY + row;
+          cacheContext.fillStyle = explored && sight && !within(sight, x + 0.5, y + 0.5)
+            ? explored.color(x, y) : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(
             Math.floor(column * pixelsPerTile),
             Math.floor(row * pixelsPerTile),
@@ -1049,6 +1067,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   }
   context.drawImage(minimapTerrainCache.canvas, Math.floor(rect.x), Math.floor(rect.y));
   const marker = (worldX: number, worldY: number, color: string, size: number): void => {
+    if (!inSight(worldX, worldY)) return;
     const x = rect.x + rect.width / 2 + (worldX / 16 - centerTileX) * pixelsPerTile;
     const y = rect.y + rect.height / 2 + (worldY / 16 - centerTileY) * pixelsPerTile;
     if (x < rect.x || y < rect.y || x >= rect.x + rect.width || y >= rect.y + rect.height) return;
@@ -4808,7 +4827,7 @@ function renderFrame(alpha = 1): void {
   resetTopsideMapResolution();
   const renderStarted = performance.now();
   let renderItems = 0;
-  const snapshot = latestSnapshot;
+  let snapshot = latestSnapshot;
   magicBar.update(selectedItem(snapshot), touchControlsBlocked() || industry.targeting);
   const showDonation = touchControls.available && canDonateApples();
   if (donateApples.hidden === showDonation) donateApples.hidden = !showDonation;
@@ -4920,7 +4939,27 @@ function renderFrame(alpha = 1): void {
     worldSource.advance(snapshot.content.registry);
     resetTopsideMapResolution();
   }
+  const island = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID;
   const terrain = renderTerrainFor(snapshot);
+  sight = island ? { x: localX / 16, y: localY / 16 } : undefined;
+  explored = undefined;
+  if (sight) {
+    const size = activeSpaceDefinition.sizeTiles;
+    const terrainWindow = worldSource.servedWindow;
+    const records = topsideMapRecords(snapshot);
+    const identity = snapshot.identityHex;
+    if (identity) {
+      const world = snapshot.worldSeed;
+      explored = journal.open(JSON.stringify([explorationWorld, identity, world?.seed ?? seed, world?.version ?? SURVIVAL_WORLD_VERSION,
+        TOPSIDE_SPACE_ID, size]), size, size);
+      if (records && terrainWindow?.terrain === terrain && renderedLocal && localAuthority?.spaceId === TOPSIDE_SPACE_ID) {
+        explored.observe(sight, terrain, records, snapshot.homesteads, snapshot,
+          terrainWindow.missing ? terrainWindow.present : undefined);
+      }
+      journal.schedule();
+    }
+    snapshot = sightProjection.project(snapshot, sight);
+  }
   // Chunk window moves (S4c) drop only the ground chunks whose data changed.
   worldSource.drainGroundInvalidations((region) => {
     groundCache.invalidateRegion(region.minX, region.minY, region.maxX, region.maxY);
@@ -5117,14 +5156,14 @@ function renderFrame(alpha = 1): void {
     : null;
   if (freight) {
     const [x,y] = freight.frame.cart;
-    if (Math.abs(x-localX)<viewportWidth+96 && Math.abs(y-localY)<viewportHeight+96) {
+    if (inSight(x,y) && Math.abs(x-localX)<viewportWidth+96 && Math.abs(y-localY)<viewportHeight+96) {
       nameplates.push({x, y: y-14, name: freight.name});
       worldDepthItems.push({footY:y+12, tie:'willow-cart', elevationLayer:0, depthPhase:'entity',
         draw:()=>drawFreight(context,freight,cameraX,cameraY,scale)});
     }
   }
   for(const attack of snapshot.enemyAttacks??[]) {
-    if(attack.spaceId!==activeSpaceDefinition.spaceId)continue;
+    if(attack.spaceId!==activeSpaceDefinition.spaceId || (sight && !snapshot.npcs.get(attack.npcId)))continue;
     worldDepthItems.push({
       // All caps on this elevation draw first; floor intent stays beneath actors.
       footY:(terrain.worldHeight??terrain.height)*16+16,elevationLayer:attack.elevation,depthPhase:'surface',
@@ -5142,6 +5181,7 @@ function renderFrame(alpha = 1): void {
     if(!summon&&!guardian)continue;
     const x=(summon?profile.summonX:npc!.x)/FIXED_UNITS_PER_PIXEL;
     const y=(summon?profile.summonY:npc!.y)/FIXED_UNITS_PER_PIXEL;
+    if (!inSight(x,y)) continue;
     const elevation=terrain.elevations?.[terrainIndexAt(terrain,Math.floor(x/16),Math.floor(y/16))]??0;
     worldDepthItems.push({footY:(terrain.worldHeight??terrain.height)*16+16,elevationLayer:elevation,depthPhase:'surface',tie:`warden-cue:${profile.npcId}`,
       draw:()=>summon?drawOutdoorSummonMark(context,x,y-projectionAt(x,y),renderAuthorityTick,profile.summonTick,cameraX,cameraY,scale)
@@ -5150,7 +5190,7 @@ function renderFrame(alpha = 1): void {
   latestTargetableEntities = targetableEntities;
   // Lighting needs the caster's projected position before the depth pass.
   // The compositor only fills in grip and tip coordinates while drawing players.
-  const casts = [...network.magicCasts()];
+  const casts = [...network.magicCasts()].filter(c => inSight(c.x / FIXED_UNITS_PER_PIXEL, c.y / FIXED_UNITS_PER_PIXEL));
   for (const light of wispLights(casts, activeSpaceDefinition.spaceId, renderAuthorityTick, renderedPlayerAnchors)) pointLights.push({
     worldX: light.x, worldY: light.y, radiusTiles: 3.4, color: {r: 160, g: 255, b: 215}, profile: 'steady',
   });
@@ -5396,6 +5436,7 @@ function renderFrame(alpha = 1): void {
       context.restore();
     }
   }
+  explored?.draw(context, cameraX, cameraY, frame.layout.width, frame.layout.height, scale, localX, projectedLocalY);
   const finalWorldCompositeStartedAt = performance.now();
   renderer.compositeWorld();
   hasRenderedWorldFrame = true;
@@ -6018,7 +6059,7 @@ function renderFrame(alpha = 1): void {
       latestCameraX + worldPointer.x / latestRenderedZoom,
       latestCameraY + worldPointer.y / latestRenderedZoom,
     ) : null;
-  if (hoveredDetectedOre !== null) {
+  if (hoveredDetectedOre !== null && inSight(hoveredDetectedOre.tileX * 16 + 8, hoveredDetectedOre.tileY * 16 + 8)) {
     const title = `${hoveredDetectedOre.oreKind.replace(/^ore_/, '').toUpperCase()} VEIN`;
     const distance = `${hoveredDetectedOre.distanceTiles.toFixed(1)} TILES AWAY`;
     const worldX = hoveredDetectedOre.tileX * 16 + 8, worldY = hoveredDetectedOre.tileY * 16 + 8;
@@ -6027,6 +6068,7 @@ function renderFrame(alpha = 1): void {
       y: (worldY - cameraY - 22) * worldZoom / uiScale };
   }
   if (hoveredDetectedOre === null && !interfaceHidden && hoveredInteractionTile !== null && worldPointer !== null
+    && inSight(hoveredInteractionTile.tileX * 16 + 8, hoveredInteractionTile.tileY * 16 + 8)
     && overworldUi.openWindow === null && !chatOverlay.isOpen) {
     const hoveredMiningResource = worldResourcesIncludingPersonalQuest(snapshot).find((resource) => (
       !resource.depleted
@@ -6101,7 +6143,7 @@ function renderFrame(alpha = 1): void {
         spaceId: activeSpaceDefinition.spaceId, crops: snapshot.crops, resources: snapshot.resources,
         resourceVisible: row => !liveMapSuppressesGeneratedResource(snapshot, row.id),
         x: cameraX + worldPointer.x / worldZoom, y: cameraY + worldPointer.y / worldZoom, projectionAt });
-      if (target !== null) {
+      if (target !== null && inSight(target.row.tileX*16+8,target.row.tileY*16+8)) {
         const row = target.row;
         const definition = target.kind === 'crop' ? cropDefinitionForSnapshot(snapshot, target.row.cropKind) : null;
         const soil = target.kind === 'crop' ? snapshot.soil.get(target.row.id) : undefined;
@@ -6145,6 +6187,7 @@ function renderFrame(alpha = 1): void {
         : snapshot.combatTargets.get(combatText.targetId);
       const worldX = (target?.x ?? combatText.x) / FIXED_UNITS_PER_PIXEL;
       const worldY = (target?.y ?? combatText.y) / FIXED_UNITS_PER_PIXEL;
+      if (!inSight(worldX, worldY)) continue;
       const projection = projectionAt(worldX, worldY);
       const screenX = (worldX - cameraX) * worldZoom / uiScale;
       const screenY = (worldY - projection - cameraY - 35 - progress * 13) * worldZoom / uiScale;
