@@ -219,11 +219,14 @@ it('sustains autonomous purchases, needs and staffing across a cold restart', ()
       expect(r.satiety, r.role).toBeGreaterThan(0);
       expect(r.hydration, r.role).toBeGreaterThan(0);
     }
-  // The archived commute previously required 152 neighbour purchases,
-  // 145 for four working households. Count cumulative receipts only once.
+  // The archived commute previously required 152 neighbour purchases (72 after
+  // fractional wages). With commute-adjusted shift denominators, discretionary
+  // reserves and market-priced fare, mutual aid is limited to day-one startup.
   if (fixture) {
+    const dayOneSponsored = history[0]!.reduce((sum, r) => sum + r.sponsored, 0);
     const sponsored = history.at(-1)!.reduce((sum, r) => sum + r.sponsored, 0);
-    expect(sponsored).toBeLessThan(100);
+    expect(sponsored).toBeLessThan(20);
+    expect(sponsored - dayOneSponsored).toBe(0);
   }
   for (const [i, r] of history.at(-1)!.entries()) {
     const before = history.at(-3)![i]!;
