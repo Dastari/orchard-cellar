@@ -24,63 +24,106 @@ export class ChunkShadowLoader {
     if (this.#disposed) return;
     this.store.pinView(minX,minY,maxX,maxY); const generation = ++this.#generation;
     if (this.store.pinnedReady) return;
-    const keys = new Set(this.store.pinnedKeys);
-    const queue = this.store.manifest.chunks.filter(head => keys.has(chunkKey(head.cx,head.cy)));
+    const queue = this.store.manifest.chunks.filter(head => this.store.isPinned(chunkKey(head.cx, head.cy)) && !this.store.peekChunk(head.cx, head.cy));
     if (nearestFirst) {
       const centreX = (minX + maxX) / 2 / 64 - 0.5, centreY = (minY + maxY) / 2 / 64 - 0.5;
       const distance = (head: { cx: number; cy: number }) => Math.max(Math.abs(head.cx - centreX), Math.abs(head.cy - centreY));
       queue.sort((a, b) => distance(a) - distance(b));
     }
+    const persist: Promise<void>[] = [];
+    // Batch persistent cache lookups in one readonly transaction when supported,
+    // eliminating per-chunk readonly/readwrite transaction contention on cold and warm loads.
+    let networkQueue = queue;
+    if (this.cache?.getMany && queue.length > 0) {
+      const lookupHashes: string[] = [];
+      for (const head of queue) {
+        if (!this.#inflight.has(head.contentHash)) lookupHashes.push(head.contentHash);
+      }
+      if (lookupHashes.length > 0) {
+        let cachedBlobs: ReadonlyMap<string, Uint8Array> | undefined;
+        try { cachedBlobs = await this.cache.getMany(lookupHashes); } catch { cachedBlobs = undefined; }
+        if (this.#disposed || generation !== this.#generation) return;
+        if (cachedBlobs && cachedBlobs.size > 0) {
+          const remaining: typeof queue = [];
+          for (const head of queue) {
+            if (this.#disposed || generation !== this.#generation) return;
+            if (this.store.chunkAt(head.cx, head.cy)) continue;
+            const cached = cachedBlobs.get(head.contentHash);
+            if (!cached) { remaining.push(head); continue; }
+            try {
+              const installed = this.#accept(cached, head.cx, head.cy);
+              this.#failed.delete(chunkKey(head.cx, head.cy));
+              if (installed) this.onInstall?.();
+            } catch {
+              try { await this.cache.delete(head.contentHash); } catch { /* optional cache */ }
+              remaining.push(head);
+            }
+          }
+          networkQueue = remaining;
+        }
+      }
+    }
+    const skipCacheRead = Boolean(this.cache?.getMany);
     let cursor = 0;
     // One update at a time is enforced by the controller. A superseded view stops scheduling.
     const worker = async () => {
-      while (cursor < queue.length && !this.#disposed && generation === this.#generation) {
+      while (cursor < networkQueue.length && !this.#disposed && generation === this.#generation) {
         while (this.#inflight.size >= 2) await Promise.race(this.#inflight.values());
         if (this.#disposed || generation !== this.#generation) return;
-        const head = queue[cursor++]!;
+        const head = networkQueue[cursor++]!;
         if (this.store.chunkAt(head.cx,head.cy)) continue;
         let pending = this.#inflight.get(head.contentHash);
         if (!pending) {
-          pending = this.load(head.cx,head.cy,head.contentHash,head.byteLength);
+          pending = this.load(head.cx,head.cy,head.contentHash,head.byteLength,skipCacheRead,persist);
           this.#inflight.set(head.contentHash,pending);
           void pending.finally(() => this.#inflight.delete(head.contentHash)).catch(() => undefined);
         }
         await pending;
       }
     };
-    await Promise.all([worker(),worker()]);
+    try {
+      await Promise.all([worker(), worker()]);
+    } finally {
+      if (persist.length > 0) await Promise.all(persist);
+    }
   }
-  private async load(cx: number,cy: number,hash: string,size: number): Promise<void> {
-    try { await this.loadVerified(cx,cy,hash,size); }
-    catch (error) { this.#failed.add(chunkKey(cx,cy)); throw error; }
-  }
-  private async loadVerified(cx: number,cy: number,hash: string,size: number): Promise<void> {
-    const key = chunkKey(cx,cy);
+  #accept(bytes: Uint8Array, cx: number, cy: number): boolean {
+    const key = chunkKey(cx, cy);
     // install verifies the hash, coordinates, schema and revision before mutating the store.
     // Superseded loads still need verification before they can enter persistent storage.
-    const accept = (bytes: Uint8Array) => {
-      if (this.#disposed || !this.store.pinnedKeys.includes(key)) {
-        verifyRuntimeChunk(bytes,this.store.manifest,cx,cy);
-        return false;
-      }
-      this.store.install(bytes,cx,cy);
-      return true;
-    };
+    if (this.#disposed || !this.store.isPinned(key)) {
+      verifyRuntimeChunk(bytes, this.store.manifest, cx, cy);
+      return false;
+    }
+    this.store.install(bytes, cx, cy);
+    return true;
+  }
+  private async load(cx: number,cy: number,hash: string,size: number,skipCacheRead: boolean,persist: Promise<void>[]): Promise<void> {
+    try { await this.loadVerified(cx,cy,hash,size,skipCacheRead,persist); }
+    catch (error) { this.#failed.add(chunkKey(cx,cy)); throw error; }
+  }
+  private async loadVerified(cx: number,cy: number,hash: string,size: number,skipCacheRead: boolean,persist: Promise<void>[]): Promise<void> {
+    const key = chunkKey(cx,cy);
     let installed: boolean | undefined;
-    try {
-      const cached = await this.cache?.get(hash);
-      if (cached) installed = accept(cached);
-    } catch { try { await this.cache?.delete(hash); } catch { /* optional cache */ } }
+    if (!skipCacheRead) {
+      try {
+        const cached = await this.cache?.get(hash);
+        if (cached) installed = this.#accept(cached, cx, cy);
+      } catch { try { await this.cache?.delete(hash); } catch { /* optional cache */ } }
+    }
     let fetched: Uint8Array | undefined;
     if (installed === undefined) {
       fetched = await this.fetchBlob(chunkBlobPath(this.store.manifest.spaceId,hash),size);
-      installed = accept(fetched);
+      installed = this.#accept(fetched, cx, cy);
     }
     this.#failed.delete(key);
     if (installed) this.onInstall?.();
-    // Notify spawn readiness before persistence, but retain the two-worker write bound.
-    if (fetched) {
-      try { await this.cache?.put(hash,fetched,this.store.manifest.spaceId); } catch { /* memory copy remains usable */ }
+    // Notify spawn readiness before persistence, and let IndexedDbChunkCache coalesce
+    // concurrent writes without blocking the two fetch workers on per-chunk fsyncs.
+    if (fetched && this.cache) {
+      try {
+        persist.push(Promise.resolve(this.cache.put(hash, fetched, this.store.manifest.spaceId)).catch(() => undefined));
+      } catch { /* memory copy remains usable */ }
     }
   }
 }
@@ -99,6 +142,8 @@ export async function fetchChunkBlob(path: string,maxBytes: number): Promise<Uin
         parts.push(next.value);
       }
     } finally { await reader.cancel(); }
+    if (parts.length === 0) return new Uint8Array(0);
+    if (parts.length === 1) return parts[0]!;
     const bytes = new Uint8Array(length); let offset = 0;
     for (const part of parts) { bytes.set(part,offset); offset += part.length; }
     return bytes;

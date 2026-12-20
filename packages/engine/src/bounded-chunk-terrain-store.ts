@@ -18,6 +18,7 @@ export class BoundedChunkTerrainStore {
   get residentCount(): number { return this.#chunks.size; }
   get residentBytes(): number { return this.#bytes; }
   get pinnedKeys(): readonly string[] { return [...this.#pins]; }
+  isPinned(key: string): boolean { return this.#pins.has(key); }
   /** Bumped by every new install (a render window rebuilds when a missing chunk arrives). */
   get installs(): number { return this.#installs; }
   /** The resident chunk, without refreshing its LRU position. */
@@ -52,7 +53,10 @@ export class BoundedChunkTerrainStore {
     for (const victim of victims) this.#chunks.delete(victim);
     this.#bytes = size + bytes.byteLength; this.#chunks.set(key, { chunk, bytes: bytes.byteLength }); this.#installs++;
   }
-  get pinnedReady(): boolean { return [...this.#pins].every(key => this.#chunks.has(key)); }
+  get pinnedReady(): boolean {
+    for (const key of this.#pins) if (!this.#chunks.has(key)) return false;
+    return true;
+  }
   get pinnedPackIds(): readonly string[] {
     return [...new Set([...this.#pins].flatMap(key => this.#chunks.get(key)?.chunk.atlasPackIds ?? []))].sort();
   }

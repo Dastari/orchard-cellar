@@ -141,4 +141,36 @@ describe('failure tolerance',()=>{
   await new Promise<void>(resolve=>{const tx=db.transaction('meta','readwrite');tx.objectStore('meta').delete('a');tx.oncomplete=()=>resolve();});db.close();
   expect(await cache.get('a')).toBeUndefined();
  });
+ it('batches readonly getMany reads, repairs inconsistent rows, and coalesces putMany under hard limits',async()=>{
+  let now=0;const clock=vi.spyOn(Date,'now').mockImplementation(()=>++now);
+  try{
+   const factory=new IDBFactory(),cache=new IndexedDbChunkCache(factory,6,3);
+   await cache.putMany([
+    {hash:'a',bytes:new Uint8Array([1,2])},
+    {hash:'b',bytes:new Uint8Array([3,4])},
+    {hash:'c',bytes:new Uint8Array([5,6])},
+   ]);
+   const {IDBDatabase}=await import('fake-indexeddb');const txSpy=vi.spyOn(IDBDatabase.prototype,'transaction');
+   const batch=await cache.getMany(['a','b','missing']);
+   expect(txSpy.mock.calls.map(call=>call[1])).toEqual(['readonly']);
+   txSpy.mockRestore();
+   expect(batch.get('a')).toEqual(new Uint8Array([1,2]));
+   expect(batch.get('b')).toEqual(new Uint8Array([3,4]));
+   expect(batch.has('missing')).toBe(false);
+   // 'a' and 'b' were touched after 'c' was written, so 'c' evicts first on overflow.
+   await cache.putMany([{hash:'d',bytes:new Uint8Array([7,8])}]);
+   expect(await cache.get('c')).toBeUndefined();
+   expect(await cache.get('a')).toEqual(new Uint8Array([1,2]));
+   expect(await cache.get('d')).toEqual(new Uint8Array([7,8]));
+   // Corrupt metadata/blob mismatch is detected and cleaned during getMany.
+   const db=await new Promise<IDBDatabase>(resolve=>{const r=factory.open('orchard-world-chunks-v2',1);r.onsuccess=()=>resolve(r.result);});
+   await new Promise<void>(resolve=>{const tx=db.transaction('meta','readwrite');tx.objectStore('meta').delete('a');tx.oncomplete=()=>resolve();});
+   db.close();
+   const after=await cache.getMany(['a','d']);
+   expect(after.has('a')).toBe(false);
+   expect(after.get('d')).toEqual(new Uint8Array([7,8]));
+   expect(await cache.get('a')).toBeUndefined();
+   cache.close();
+  }finally{clock.mockRestore();}
+ });
 });

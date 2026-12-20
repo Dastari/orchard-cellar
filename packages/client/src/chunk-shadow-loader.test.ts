@@ -73,3 +73,26 @@ it('makes verified chunks available before a slow cache write and never persists
  expect(cache.put).toHaveBeenCalledOnce();
  expect(bad.store.residentCount).toBe(0);
 });
+
+it('uses batched getMany cache reads for warm installs and repairs corrupt entries without extra fetches', async () => {
+ const {manifest,blobs}=runtimeChunkFixture([[0,0],[1,0]]);
+ const stored=new Map<string,Uint8Array>([
+  [manifest.chunks[0]!.contentHash, blobs[0]!],
+  [manifest.chunks[1]!.contentHash, new Uint8Array([9,9,9])],
+ ]);
+ const cache={
+  get:vi.fn(async(h:string)=>stored.get(h)),
+  getMany:vi.fn(async(hashes:readonly string[])=>new Map(hashes.flatMap(h=>stored.has(h)?[[h,stored.get(h)!] as const]:[]))),
+  put:vi.fn(async(h:string,b:Uint8Array)=>{stored.set(h,b);}),
+  delete:vi.fn(async(h:string)=>{stored.delete(h);}),
+ };
+ const fetch=vi.fn(async(path:string)=>blobs[manifest.chunks.findIndex(h=>path.includes(h.contentHash))]!);
+ const loader=new ChunkShadowLoader(manifest,fetch,cache);
+ await loader.updateView(0,0,64,0);
+ expect(cache.getMany).toHaveBeenCalledOnce();
+ expect(cache.get).not.toHaveBeenCalled();
+ expect(cache.delete).toHaveBeenCalledWith(manifest.chunks[1]!.contentHash);
+ expect(fetch).toHaveBeenCalledOnce();
+ expect(cache.put).toHaveBeenCalledWith(manifest.chunks[1]!.contentHash,blobs[1]!,manifest.spaceId);
+ expect(loader.store.pinnedReady).toBe(true);
+});
