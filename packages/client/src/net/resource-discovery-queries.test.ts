@@ -1,17 +1,30 @@
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Identity } from 'spacetimedb';
 import {
-  bootstrapContentRegistry, instanceSpaceRowFor, runtimeResourcePerception,
-  SURVIVAL_CHUNK_TILES, SURVIVAL_WORLD_SIZE, TILE_SIZE_FIXED,
+  bootstrapContentRegistry, bootstrapContentRows, contentDefinitionRowsHash,
+  runtimeResourcePerception, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
 } from '@orchard/sim';
-import { tables } from '@orchard/world-bindings';
-import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
+import { CLIENT_CONTENT_ENGINE_VERSION } from '../content/live-content.js';
+import { LatencyInjector } from './netcode.js';
 import {
-  outsideRegionCenterDeadband, regionSubscriptionQueryCount,
-  REGION_CENTER_DEADBAND_TILES, subscriptionChunkBounds, viewRadiusForViewport,
+  OverworldConnection,
+  REGION_CENTER_DEADBAND_TILES,
+  viewRadiusForViewport,
 } from './overworld-connection.js';
 import { resourceDiscoveryQueries, resourceDiscoveryRadii } from './resource-discovery-queries.js';
+
+const mocked = vi.hoisted(() => ({ build: vi.fn(), ensure: vi.fn() }));
+vi.mock('@orchard/world-bindings', async (original) => ({
+  ...await original<object>(), DbConnection: { builder: () => mocked.build() },
+}));
+vi.mock('@orchard/auth', () => ({
+  oidcConfigured: true, localProfilesEnabled: false,
+  readOidcSession: () => ({ subject: 'discovery-owner', idToken: 'test-token' }),
+  ensureOidcSession: mocked.ensure,
+}));
+vi.mock('../client-error-reporter.js', () => ({
+  clientErrorReporter: { attach: vi.fn(), detach: vi.fn(), capture: vi.fn() },
+}));
 
 const registry = bootstrapContentRegistry();
 const ownedRanks = { prospector: 1, ore_sense: 1, deep_ore_sense: 1, ore_identification: 1, ore_mapping: 1, seasoned_angler: 1, fishing_mapping: 1 };
@@ -58,75 +71,169 @@ describe('resource-only discovery subscriptions', () => {
     expect(fishOnly[0]!.toSql()).not.toContain("'ore_");
   });
 
-  it('replaces discovery queries through the actual atomic region handover and counts both subscriptions', () => {
-    const source = ts.createSourceFile('overworld-connection.ts', readFileSync(new URL('./overworld-connection.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-    let method: ts.MethodDeclaration | undefined;
-    const visit = (node: ts.Node): void => {
-      if (ts.isMethodDeclaration(node) && node.name.getText(source) === 'subscribeRegion') method = node;
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-    if (method?.body === undefined) throw new Error('region method missing');
-    const javascript = ts.transpileModule(`function subscribeRegion(connection, position, force = false) ${method.body.getText(source)}`, {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-    }).outputText;
-    type Handle = { sql: string[]; active: boolean; closed: boolean; apply: () => void; isActive: () => boolean; unsubscribe: () => void };
-    const handles: Handle[] = [];
-    const connection = { subscriptionBuilder: () => {
-      let onApplied: (() => void) | undefined;
-      const builder = {
-        onApplied: (callback: () => void) => { onApplied = callback; return builder; },
-        onError: () => builder,
-        subscribe: (queries: readonly { toSql: () => string }[]) => {
-          const handle: Handle = {
-            sql: queries.map((query) => query.toSql()), active: false, closed: false,
-            apply: () => { handle.active = true; onApplied?.(); },
-            isActive: () => handle.active && !handle.closed,
-            unsubscribe: () => { if (!handle.active) throw new Error('early unsubscribe'); handle.closed = true; },
+  describe('atomic topside handover for discovery queries', () => {
+    const networks: OverworldConnection[] = [];
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.stubGlobal('window', globalThis);
+      vi.stubGlobal('document', { hidden: false });
+      vi.stubGlobal('navigator', { onLine: true });
+      mocked.ensure.mockReset().mockResolvedValue({ subject: 'discovery-owner', idToken: 'test-token' });
+    });
+    afterEach(() => {
+      for (const network of networks.splice(0)) network.dispose();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('replaces discovery queries through the actual atomic region handover and counts both subscriptions', async () => {
+      type Callback = (...args: unknown[]) => void;
+      type Handle = { sql: string[]; active: boolean; closed: boolean; apply: () => void; isActive: () => boolean; unsubscribe: () => void };
+      const handles: Handle[] = [];
+      const tableMap = new Map<string, { rows: Record<string, unknown>[]; inserted: Callback[]; updated: Callback[]; deleted: Callback[]; iter: () => Iterable<Record<string, unknown>>; onInsert: (cb: Callback) => void; onUpdate: (cb: Callback) => void; onDelete: (cb: Callback) => void }>();
+      const table = (name: string) => {
+        let entry = tableMap.get(name);
+        if (entry === undefined) {
+          const base = {
+            rows: [] as Record<string, unknown>[],
+            inserted: [] as Callback[],
+            updated: [] as Callback[],
+            deleted: [] as Callback[],
+            iter() { return this.rows; },
+            onInsert(cb: Callback) { this.inserted.push(cb); },
+            onUpdate(cb: Callback) { this.updated.push(cb); },
+            onDelete(cb: Callback) { this.deleted.push(cb); },
           };
-          handles.push(handle); return handle;
+          const index = { find: () => base.rows[0] ?? null };
+          entry = new Proxy(base, { get: (target, key) => key in target ? Reflect.get(target, key) : index });
+          tableMap.set(name, entry);
+        }
+        return entry;
+      };
+      let onConnect: Callback = () => undefined;
+      const connection = {
+        db: new Proxy({}, { get: (_target, key) => table(String(key)) }),
+        reducers: {
+          acknowledgeInventoryProtocol: vi.fn(async () => undefined),
+          setInput: vi.fn(async () => undefined),
+          heartbeat: vi.fn(async () => undefined),
+        },
+        disconnect: vi.fn(),
+        connectionId: { isEqual: () => true, toHexString: () => 'conn' },
+        isSocketClosed: false,
+        subscriptionBuilder: () => {
+          let onApplied: (() => void) | undefined;
+          const builder = {
+            onApplied: (cb: () => void) => { onApplied = cb; return builder; },
+            onError: () => builder,
+            subscribe: (queries: readonly { toSql?: () => string }[]) => {
+              const handle: Handle = {
+                sql: queries.map((query) => typeof query.toSql === 'function' ? query.toSql() : String(query)),
+                active: false,
+                closed: false,
+                apply: () => { handle.active = true; onApplied?.(); },
+                isActive: () => handle.active && !handle.closed,
+                unsubscribe: () => { if (!handle.active) throw new Error('early unsubscribe'); handle.closed = true; },
+              };
+              handles.push(handle);
+              return handle;
+            },
+          };
+          return builder;
         },
       };
-      return builder;
-    } };
-    const position = { spaceId: 0, x: 320 * TILE_SIZE_FIXED, y: 320 * TILE_SIZE_FIXED, chunkX: 20, chunkY: 20 };
-    const state = {
-      content: { state: { registry } }, skillNodes: Object.entries(ownedRanks).map(([nodeId, rank]) => ({ nodeId, rank })),
-      rogueRun: null, homesteads: new Map(), viewRadius: { x: 2, y: 2 }, chunkRuntimeMode: 'off',
-      subscribedSpaceId: 0, region: [0, 0], subscribedRadius: { x: 0, y: 0 },
-      subscribedSpaceDefinitionKey: '', subscribedCenterTiles: null, pendingRegion: null,
-      regionSubscription: null, regionAuxiliarySubscription: null,
-      pendingRegionQueryCount: 0, activeRegionQueryCount: 0, handoverCount: 0, resourceRevisionValue: 0,
-      subscribeCellarExcavations: () => undefined, updateChunkRuntime: () => undefined, ownPosition: () => position,
-      currentConnection: (candidate: typeof connection) => candidate === connection,
-      incoming: (candidate: typeof connection, fn: () => void) => { if (candidate === connection) fn(); },
-      initialRegionHydrated: false, maybeGameplayReady: () => undefined, onChanged: () => undefined,
-      subscribeRegion: (_connection: typeof connection, _position: typeof position, force = false) => { void force; },
-    };
-    const dependencies = {
-      clientSpaceDefinition, spaceStreamingKey, instanceSpaceRowFor, runtimeResourcePerception,
-      resourceDiscoveryRadii, resourceDiscoveryQueries, tables, TILE_SIZE_FIXED, SURVIVAL_WORLD_SIZE,
-      SURVIVAL_CHUNK_TILES, REGION_CENTER_DEADBAND_TILES, TOPSIDE_SPACE_ID: 0,
-      outsideRegionCenterDeadband, subscriptionChunkBounds, regionSubscriptionQueryCount,
-    };
-    const subscribe = new Function(...Object.keys(dependencies), `${javascript}; return subscribeRegion;`)(...Object.values(dependencies)) as (this: typeof state, conn: typeof connection, row: typeof position, force?: boolean) => void;
-    state.subscribeRegion = (conn, row, force = false) => subscribe.call(state, conn, row, force);
-    state.subscribeRegion(connection, position);
-    expect(state.pendingRegionQueryCount).toBe(22);
-    handles[0]!.apply(); handles[1]!.apply();
-    expect(state.activeRegionQueryCount).toBe(22);
-    expect(handles[1]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "magic_cast"'))).toHaveLength(1);
-    expect(handles[1]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(3);
-    state.skillNodes = [];
-    state.subscribeRegion(connection, position, true);
-    expect(state.pendingRegionQueryCount).toBe(20);
-    expect(state.activeRegionQueryCount).toBe(22);
-    expect(handles[1]!.closed).toBe(false);
-    handles[2]!.apply(); handles[3]!.apply();
-    expect(handles[1]!.closed).toBe(true);
-    expect(state.activeRegionQueryCount).toBe(20);
-    expect(state.pendingRegionQueryCount).toBe(0);
-    expect(handles[3]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
-    expect(state.resourceRevisionValue).toBe(2);
+      const identity = Identity.fromString('2'.padStart(64, '0'));
+      const contentRows = bootstrapContentRows();
+      const position = {
+        identity, spaceId: TOPSIDE_SPACE_ID, chunkX: 20, chunkY: 20,
+        x: 320 * TILE_SIZE_FIXED, y: 320 * TILE_SIZE_FIXED, facing: 'down', actionKind: 'none',
+      };
+      table('worldClock').rows = [{ id: 0, authorityTick: 100n }];
+      table('worldEnvironment').rows = [{ id: 0 }];
+      table('worldSeed').rows = [{ id: 0, seed: 42 }];
+      table('playerPosition').rows = [position];
+      table('ownSurvival').rows = [{ identity }];
+      table('ownCharacterProfile').rows = [{ identity }];
+      table('ownMembership').rows = [{ identity }];
+      table('ownPlayerSkillNodes').rows = Object.entries(ownedRanks).map(([nodeId, rank]) => ({
+        id: `${identity.toHexString()}:${nodeId}`, identity, nodeId, rank,
+      }));
+      table('runtimeContentDefinitions').rows = contentRows.map((row) => ({ ...row }));
+      table('contentHead').rows = [{
+        packId: 'live', revision: 1n, engineVersion: CLIENT_CONTENT_ENGINE_VERSION,
+        contentHash: contentDefinitionRowsHash(contentRows), definitionCount: contentRows.length,
+      }];
+      mocked.build.mockImplementation(() => {
+        const builder = {
+          withUri: () => builder,
+          withDatabaseName: () => builder,
+          withToken: () => builder,
+          onConnect: (cb: Callback) => { onConnect = cb; return builder; },
+          onDisconnect: () => builder,
+          onConnectError: () => builder,
+          build: () => connection,
+        };
+        return builder;
+      });
+
+      const network = new OverworldConnection('owner', () => undefined, 'http://example.test', 'world', new LatencyInjector(0, 0));
+      networks.push(network);
+      await vi.advanceTimersByTimeAsync(5);
+      await onConnect(connection, identity, 'test-token');
+      handles[0]!.apply();
+      handles[1]!.apply();
+      await vi.advanceTimersByTimeAsync(5);
+      handles[2]!.apply();
+      await vi.advanceTimersByTimeAsync(5);
+
+      // handles[3]=static aux, handles[4]=static core, handles[5]=dynamic aux, handles[6]=dynamic core
+      expect(handles).toHaveLength(7);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(22);
+      handles[3]!.apply();
+      handles[4]!.apply();
+      handles[5]!.apply();
+      handles[6]!.apply();
+      await vi.advanceTimersByTimeAsync(5);
+
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(22);
+      expect(handles[4]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
+      expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "magic_cast"'))).toHaveLength(1);
+      expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(2);
+
+      // Removing ore_mapping drops ore discovery (22 -> 21) via atomic dynamic handover while
+      // keeping active + pending counted; then removing fishing_mapping drops the last discovery query (21 -> 20).
+      const skillTable = table('ownPlayerSkillNodes');
+      const oreMappingRow = skillTable.rows.find((row) => row.nodeId === 'ore_mapping')!;
+      skillTable.deleted[0]?.({ event: { id: 'del-ore-mapping' } }, oreMappingRow);
+      await vi.advanceTimersByTimeAsync(5);
+
+      expect(handles).toHaveLength(9);
+      // Both active (22) and pending dynamic replacement (12: 10 core + 1 fishing aux + 1 fish discovery) are counted.
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(22 + 12);
+      expect(handles[6]!.closed).toBe(false);
+      handles[7]!.apply();
+      handles[8]!.apply();
+      await vi.advanceTimersByTimeAsync(5);
+
+      expect(handles[6]!.closed).toBe(true);
+      expect(handles[4]!.closed).toBe(false);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(21);
+      expect(handles[8]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
+
+      const fishMappingRow = skillTable.rows.find((row) => row.nodeId === 'fishing_mapping')!;
+      skillTable.deleted[0]?.({ event: { id: 'del-fishing-mapping' } }, fishMappingRow);
+      await vi.advanceTimersByTimeAsync(5);
+
+      expect(handles).toHaveLength(11);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(21 + 11);
+      expect(handles[8]!.closed).toBe(false);
+      handles[9]!.apply();
+      handles[10]!.apply();
+      await vi.advanceTimersByTimeAsync(5);
+
+      expect(handles[8]!.closed).toBe(true);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(20);
+      expect(handles[10]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(0);
+    });
   });
 });
