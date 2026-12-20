@@ -126,6 +126,7 @@ import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
+import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
@@ -289,6 +290,7 @@ import OwnContentRevisionsRow from "./own_content_revisions_table";
 import OwnCookingJobRow from "./own_cooking_job_table";
 import OwnCurrentHomesteadRow from "./own_current_homestead_table";
 import OwnEffectsRow from "./own_effects_table";
+import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
@@ -1170,6 +1172,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnEffectsRow),
+  ownEnterprise: __table({
+    name: 'own_enterprise',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnEnterpriseRow),
   ownEquipmentPreferences: __table({
     name: 'own_equipment_preferences',
     indexes: [
@@ -1602,6 +1611,7 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
+  __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),

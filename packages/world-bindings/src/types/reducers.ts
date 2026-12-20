@@ -98,6 +98,7 @@ import DonateWillowApplesReducer from "../donate_willow_apples_reducer";
 import DropInventoryCursorReducer from "../drop_inventory_cursor_reducer";
 import DropSelectedReducer from "../drop_selected_reducer";
 import EditResidenceArchitectureReducer from "../edit_residence_architecture_reducer";
+import EnterpriseCommandReducer from "../enterprise_command_reducer";
 import FillCraftingRecipeReducer from "../fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "../fulfill_village_order_reducer";
 import GatherWorldResourceReducer from "../gather_world_resource_reducer";
@@ -287,6 +288,7 @@ export type DonateWillowApplesParams = __Infer<typeof DonateWillowApplesReducer>
 export type DropInventoryCursorParams = __Infer<typeof DropInventoryCursorReducer>;
 export type DropSelectedParams = __Infer<typeof DropSelectedReducer>;
 export type EditResidenceArchitectureParams = __Infer<typeof EditResidenceArchitectureReducer>;
+export type EnterpriseCommandParams = __Infer<typeof EnterpriseCommandReducer>;
 export type FillCraftingRecipeParams = __Infer<typeof FillCraftingRecipeReducer>;
 export type FulfillVillageOrderParams = __Infer<typeof FulfillVillageOrderReducer>;
 export type GatherWorldResourceParams = __Infer<typeof GatherWorldResourceReducer>;

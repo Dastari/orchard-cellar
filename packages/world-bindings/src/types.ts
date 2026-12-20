@@ -388,6 +388,11 @@ export const EnemyAttack = __t.object("EnemyAttack", {
 });
 export type EnemyAttack = __Infer<typeof EnemyAttack>;
 
+export const EnterpriseSnapshot = __t.object("EnterpriseSnapshot", {
+  snapshotJson: __t.string(),
+});
+export type EnterpriseSnapshot = __Infer<typeof EnterpriseSnapshot>;
+
 export const EntityTimer = __t.object("EntityTimer", {
   scheduledId: __t.u64(),
   scheduledAt: __t.scheduleAt(),
@@ -835,6 +840,9 @@ export type OwnCurrentHomestead = __Infer<typeof OwnCurrentHomestead>;
 
 export const OwnEffects = __t.object("OwnEffects", {});
 export type OwnEffects = __Infer<typeof OwnEffects>;
+
+export const OwnEnterprise = __t.object("OwnEnterprise", {});
+export type OwnEnterprise = __Infer<typeof OwnEnterprise>;
 
 export const OwnEquipmentPreferences = __t.object("OwnEquipmentPreferences", {});
 export type OwnEquipmentPreferences = __Infer<typeof OwnEquipmentPreferences>;
@@ -1741,6 +1749,25 @@ export const Workshop = __t.object("Workshop", {
   receipt: __t.string(),
 });
 export type Workshop = __Infer<typeof Workshop>;
+
+export const WorkshopEnterprise = __t.object("WorkshopEnterprise", {
+  spaceId: __t.u16(),
+  owner: __t.string(),
+  stateJson: __t.string(),
+  receipt: __t.string(),
+  lastTick: __t.u64(),
+  sleeping: __t.bool(),
+});
+export type WorkshopEnterprise = __Infer<typeof WorkshopEnterprise>;
+
+export const WorkshopEnterpriseWorker = __t.object("WorkshopEnterpriseWorker", {
+  residentId: __t.string(),
+  spaceId: __t.u16(),
+  owner: __t.string(),
+  contractId: __t.string(),
+  status: __t.string(),
+});
+export type WorkshopEnterpriseWorker = __Infer<typeof WorkshopEnterpriseWorker>;
 
 export const WorkshopSnapshot = __t.object("WorkshopSnapshot", {
   spaceId: __t.u16(),
