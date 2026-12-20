@@ -1,3 +1,5 @@
+import { chunkWindowForView, chunkWindowKey, chunkWindowTileBounds } from '@orchard/engine/chunk-terrain-window';
+import { sightTileBounds } from './exploration-policy.js';
 import { drawAnimatedTerrain, type AnimatedTerrainArt } from '@orchard/engine/animated-terrain';
 import { createCanvas } from '@napi-rs/canvas';
 import type { TerrainArray } from '@orchard/engine/terrain-sampling';
@@ -314,4 +316,24 @@ it('draws fewer ocean sprites with byte-identical pixels through the feathered s
   expect(full.draws).toBeGreaterThan(0);
   expect(cropped.draws).toBeLessThan(full.draws / 2);
   expect(full.pixels.every((byte, index) => byte === cropped.pixels[index])).toBe(true);
+});
+
+it('retains the sight disk while reducing terrain window changes on a wide-screen crossing', () => {
+  const size = 832;
+  let previous, focused;
+  let wideMoves = 0, focusedMoves = 0;
+  for (let x = 0.5; x < size; x++) {
+    // A 3840 x 2160 camera at one world pixel per screen pixel.
+    const wide = chunkWindowForView({ minX: x - 120, maxX: x + 120, minY: 332, maxY: 468 }, size, size, previous);
+    const bounds = sightTileBounds(x, 400);
+    const next = chunkWindowForView(bounds, size, size, focused);
+    const kept = chunkWindowTileBounds(next, size, size);
+    expect(kept.minX).toBeLessThanOrEqual(Math.max(0, bounds.minX - 32));
+    expect(kept.maxX).toBeGreaterThanOrEqual(Math.min(size - 1, bounds.maxX + 32));
+    if (previous && chunkWindowKey(wide) !== chunkWindowKey(previous)) wideMoves++;
+    if (focused && chunkWindowKey(next) !== chunkWindowKey(focused)) focusedMoves++;
+    previous = wide;
+    focused = next;
+  }
+  expect(focusedMoves).toBeLessThan(wideMoves);
 });

@@ -1,3 +1,4 @@
+import { sightTileBounds } from './exploration-policy.js';
 import { type Exploration, type Sight, SightProjection, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
@@ -2076,6 +2077,7 @@ function treeLightOccluders(snapshot: OverworldView, terrain: TerrainArray): Lig
  * the same layout and clamping as the render camera, with the unprojected foot
  * (the terrain projection is a few tiles, well inside the window margin). */
 function estimatedCameraTiles(localX: number, localY: number): TileBounds {
+  if (!lightingPreview) return sightTileBounds(localX / 16, localY / 16);
   const layout = worldPassLayout(renderer.cssWidth, renderer.cssHeight, renderer.dpr, worldZoom, renderer.worldScale);
   const viewportWidth = layout.width / layout.integerScale;
   const viewportHeight = layout.height / layout.integerScale;
