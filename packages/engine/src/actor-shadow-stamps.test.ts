@@ -38,18 +38,26 @@ describe('native-pixel actor shadow stamps', () => {
     expect(darkened).toBeGreaterThan(20);
   });
 
-  it('keeps pixel bytes while an actor moves within a pixel and rebuilds when it crosses one', () => {
+  it('reuses open-ground stamp bytes across translation and rebuilds when entering static shadow or local light', () => {
     const scene = new CelestialReceiverScene(4);
-    scene.prepareSplit(noon, [], [actor], 1);
+    const tree: DirectionalCaster = { owner: 'tree', worldX: 160, worldY: 100, baseHeightSubunits: 0, heightSubunits: 12,
+      footprint: { left: -4, top: -3, right: 4, bottom: 2 }, contact: true };
+    scene.prepareSplit(noon, [tree], [actor], 1);
     const raster = scene.rasterizeCached(1, 0, 0, 64, 64, 0, 4);
     const [stamp] = scene.actorShadowStamps(raster, 0), revision = stamp!.revision;
-    scene.prepareSplit(noon, [], [{ ...actor, worldX: 100.45, worldY: 100.2 }], 1);
+    // Sub-pixel motion keeps bytes and updates only the interpolated anchor.
+    scene.prepareSplit(noon, [tree], [{ ...actor, worldX: 100.45, worldY: 100.2 }], 1);
     expect(scene.actorShadowStamps(raster, 0)[0]).toBe(stamp);
     expect(stamp!.revision).toBe(revision); expect(stamp!.anchorX).toBe(100.45);
-    scene.prepareSplit(noon, [], [{ ...actor, worldX: 101.2 }], 1);
+    // Walking across uniform open ground keeps identical bytes without re-uploading.
+    scene.prepareSplit(noon, [tree], [{ ...actor, worldX: 70.2 }], 1);
+    expect(scene.actorShadowStamps(raster, 0)[0]).toBe(stamp);
+    expect(stamp!.revision).toBe(revision);
+    // Stepping into a static tree's shadow neighborhood rebuilds the stamp accurately.
+    scene.prepareSplit(noon, [tree], [{ ...actor, worldX: 160.2 }], 1);
     expect(scene.actorShadowStamps(raster, 0)[0]).toBe(stamp);
     expect(stamp!.revision).not.toBe(revision);
-    scene.prepareSplit(noon, [], [], 1);
+    scene.prepareSplit(noon, [tree], [], 1);
     expect(scene.actorShadowStamps(raster, 0)).toHaveLength(0);
   });
 

@@ -1,7 +1,11 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
+import { FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
 import { afterEach, expect, it, vi } from 'vitest';
 import { celestialLightingAtCalendar } from './celestial-lighting.js';
-import { TileLightmap } from './lighting.js';
+import { DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
+import { createLightOcclusionMap, type LightTrunkOccluder } from './light-occlusion.js';
+import { TileLightmap, type PointLight } from './lighting.js';
+import { blitReceiverCoverage, contactCoverage, createReceiverCoverage } from './receiver-coverage.js';
 import { CelestialReceiverScene } from './receiver-lighting.js';
 import type { TerrainArray } from './terrain.js';
 import { CoverageTextures } from './webgl/coverage-textures.js';
@@ -27,9 +31,9 @@ it('reuses all occlusion buffers when the camera crosses tiles with multiple lit
   vi.stubGlobal('Uint32Array', class extends Uint32Array {
     constructor(length: number) { super(length); allocations++; }
   });
-  for (const x of [64, 80, 64, 48]) {
+  for (const x of [64, 80, 128, 192, 128, 64, 48]) {
     prepare(x);
-    for (const level of [0, 1, 2]) expect(map.sampleReceiverLight(128, 64, level).r).toBeGreaterThan(200);
+    if (x <= 128) for (const level of [0, 1, 2]) expect(map.sampleReceiverLight(128, 64, level).r).toBeGreaterThan(200);
   }
   expect(allocations).toBe(0);
 });
@@ -219,4 +223,155 @@ it('matches sampleCombined across day/dusk/night and reuses prebuilt prepared pl
     );
   }
   scene.reset(); reference.reset();
+});
+
+it('culls offscreen flickering lights by viewport reach and preserves bit-for-bit parity with blockers and elevations', () => {
+  canvasGlobals();
+  const wideTerrain: TerrainArray = {
+    spaceId: 0, seed: 1, version: 1, width: 128, height: 128,
+    defaultCliffFamily: 'stone_1', projectionStyle: 'raised', baseDatum: 0,
+    biomes: new Uint8Array(128 * 128).fill(SURVIVAL_BIOMES.indexOf('plains')),
+    blocked: new Uint8Array(128 * 128), horseJumpableTerrain: new Uint8Array(128 * 128),
+    elevations: new Int16Array(128 * 128), dirtCliffRoles: new Uint8Array(128 * 128), dirtTerraces: new Uint8Array(128 * 128),
+  };
+  for (let y = 10; y < 18; y++) for (let x = 10; x < 24; x++) wideTerrain.elevations[y * 128 + x] = 1;
+  const unit = FIXED_UNITS_PER_PIXEL;
+  const opaque = new Uint8Array(16 * 16).fill(1);
+  const trunks: LightTrunkOccluder[] = [
+    {
+      obstacle: { left: 196 * unit, right: 204 * unit, top: 196 * unit, bottom: 204 * unit },
+      receiver: { left: 192, top: 188, width: 16, height: 16, opaque },
+      footX: 200, footY: 204, shadowMode: 'column', elevationLayer: 0,
+    },
+    {
+      obstacle: { left: 240 * unit, right: 248 * unit, top: 210 * unit, bottom: 218 * unit },
+      receiver: { left: 236, top: 202, width: 16, height: 16, opaque },
+      footX: 244, footY: 218, shadowMode: 'silhouette', elevationLayer: 1,
+    },
+  ];
+  const occlusion = createLightOcclusionMap(wideTerrain, [
+    { left: 220 * unit, right: 228 * unit, top: 180 * unit, bottom: 188 * unit },
+  ], [], trunks);
+
+  const visibleSteady: PointLight[] = [
+    { worldX: 180, worldY: 196, radiusTiles: 6, color: { r: 255, g: 180, b: 90 }, profile: 'steady', elevationLayer: 0 },
+    { worldX: 220, worldY: 200, radiusTiles: 5, color: { r: 140, g: 200, b: 255 }, profile: 'steady', elevationLayer: 1 },
+  ];
+  const map = new TileLightmap();
+  const run = (strength: number, camX = 128, includeMoving = false) => {
+    const lights: PointLight[] = [
+      ...visibleSteady,
+      // Far offscreen flickering emitter: well beyond viewport + guard band + radius reach.
+      { worldX: 1600, worldY: 1600, radiusTiles: 8, strengthPerMille: strength, color: { r: 255, g: 120, b: 40 }, profile: 'flame', elevationLayer: 0 },
+      ...(includeMoving ? [{ worldX: 210 + (strength - 900) / 5, worldY: 196, radiusTiles: 4, strengthPerMille: strength, color: { r: 255, g: 150, b: 60 }, profile: 'flame' as const, elevationLayer: 0 }] : []),
+    ];
+    map.prepare(wideTerrain, camX, 128, 1, 256, 256, sky.combined, lights, occlusion, 'unified', true);
+    return lights;
+  };
+  run(900);
+  const buildsBefore = map.fieldRebuilds;
+  const revBefore = map.receiverRevision;
+  const occBefore = map.occlusionRebuilds;
+  // Flickering offscreen emitter triggers zero rebuilds, zero revision bumps, zero occlusion rebuilds.
+  for (let s = 910; s <= 1020; s += 10) run(s, 128);
+  expect(map.fieldRebuilds).toBe(buildsBefore);
+  expect(map.receiverRevision).toBe(revBefore);
+  expect(map.occlusionRebuilds).toBe(occBefore);
+
+  // Panning within the 64px scrolling guard band (128..191) triggers zero rebuilds.
+  for (let x = 132; x < 192; x += 8) run(950, x);
+  expect(map.fieldRebuilds).toBe(buildsBefore);
+  expect(map.occlusionRebuilds).toBe(occBefore);
+
+  // Moving/flickering on-screen light + elevation 0/1 parity against fresh lightmap.
+  const activeLights = run(965, 160, true);
+  const fresh = new TileLightmap();
+  fresh.prepare(wideTerrain, 160, 128, 1, 256, 256, sky.combined, activeLights, occlusion, 'unified', true);
+  for (const level of [0, 1]) {
+    const a = new Uint8ClampedArray(64 * 64 * 4), b = new Uint8ClampedArray(64 * 64 * 4);
+    map.writeReceiverPlane(a, 128, 128, 64, 64, 4, level);
+    fresh.writeReceiverPlane(b, 128, 128, 64, 64, 4, level);
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+    for (let x = 144; x <= 288; x += 16) for (let y = 144; y <= 288; y += 16) {
+      expect(map.sampleReceiverLight(x, y, level, 'south')).toEqual(fresh.sampleReceiverLight(x, y, level, 'south'));
+    }
+  }
+  // Moving emitter changes elevation 0 -> elevation 1 stays cached and accurate.
+  const movedElev = [
+    ...visibleSteady,
+    { worldX: 230, worldY: 204, radiusTiles: 5, strengthPerMille: 970, color: { r: 255, g: 140, b: 60 }, profile: 'flame' as const, elevationLayer: 1 },
+  ];
+  map.prepare(wideTerrain, 160, 128, 1, 256, 256, sky.combined, movedElev, occlusion, 'unified', true);
+  const freshElev = new TileLightmap();
+  freshElev.prepare(wideTerrain, 160, 128, 1, 256, 256, sky.combined, movedElev, occlusion, 'unified', true);
+  for (const level of [0, 1]) {
+    const a = new Uint8ClampedArray(64 * 64 * 4), b = new Uint8ClampedArray(64 * 64 * 4);
+    map.writeReceiverPlane(a, 128, 128, 64, 64, 4, level);
+    freshElev.writeReceiverPlane(b, 128, 128, 64, 64, 4, level);
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+  }
+  map.reset(); fresh.reset(); freshElev.reset();
+});
+
+it('matches blitReceiverCoverage bit-for-bit against direct mask and contact sampling for integer and fractional casters', () => {
+  const day = celestialLightingAtCalendar({ continuousDay: 30, clockHours: 14, lunarProgress: 0.5, lunarIllumination: 1 });
+  const night = celestialLightingAtCalendar({ continuousDay: 30, clockHours: 23, lunarProgress: 0.5, lunarIllumination: 1 });
+  const cache = new DirectionalShadowCache();
+  const casters: DirectionalCaster[] = [
+    { owner: 1, worldX: 80, worldY: 80, baseHeightSubunits: 0, heightSubunits: 12, footprint: { left: -6, right: 6, top: -4, bottom: 2 }, contact: true },
+    { owner: 2, worldX: 96.375, worldY: 84.625, baseHeightSubunits: 0, heightSubunits: 10, footprint: { left: -5, right: 5, top: -3, bottom: 2 }, contact: true },
+  ];
+  const bounds = { left: 32, top: 32, width: 32, height: 32, receiverHeight: 0, step: 4 };
+  for (const lighting of [day, night]) {
+    const items = casters.map(caster => ({
+      caster,
+      sun: cache.get(caster, lighting.sun, 0, 4),
+      moon: cache.get(caster, lighting.moon, 0, 4),
+    }));
+    const actual = createReceiverCoverage(bounds.width * bounds.height);
+    blitReceiverCoverage(actual, items, bounds);
+    const expected = createReceiverCoverage(bounds.width * bounds.height);
+    for (let y = 0; y < bounds.height; y++) for (let x = 0; x < bounds.width; x++) {
+      const wx = bounds.left + (x + 0.5) * bounds.step, wy = bounds.top + (y + 0.5) * bounds.step;
+      const idx = y * bounds.width + x;
+      for (const item of items) {
+        expected.sun[idx] = Math.max(expected.sun[idx]!, Math.round(sampleDirectionalMask(item.sun, item.caster, wx, wy, bounds.step) * 255));
+        expected.moon[idx] = Math.max(expected.moon[idx]!, Math.round(sampleDirectionalMask(item.moon, item.caster, wx, wy, bounds.step) * 255));
+        expected.contact[idx] = Math.max(expected.contact[idx]!, Math.round(contactCoverage(item.caster, wx, wy, bounds.receiverHeight) * 255));
+      }
+    }
+    expect(Buffer.from(actual.sun).equals(Buffer.from(expected.sun))).toBe(true);
+    expect(Buffer.from(actual.moon).equals(Buffer.from(expected.moon))).toBe(true);
+    expect(Buffer.from(actual.contact).equals(Buffer.from(expected.contact))).toBe(true);
+  }
+});
+
+it('culls off-viewport flame glows and off-viewport actor stamps without uploading them', () => {
+  let uploads = 0;
+  vi.stubGlobal('ImageData', ImageData);
+  vi.stubGlobal('document', {
+    createElement() {
+      const canvas = createCanvas(1, 1);
+      const ctx = canvas.getContext('2d'), put = ctx.putImageData.bind(ctx);
+      ctx.putImageData = ((...args: Parameters<typeof put>) => { uploads++; put(...args); }) as typeof put;
+      return canvas;
+    },
+  });
+  const world = new WorldLightingRenderer(terrain), map = new TileLightmap();
+  const drawImage = vi.fn();
+  const ctx = { save: vi.fn(), restore: vi.fn(), drawImage } as unknown as CanvasRenderingContext2D;
+  const offscreenActor: DirectionalCaster = {
+    owner: 'guard-band-actor', worldX: 112, worldY: 112, baseHeightSubunits: 0, heightSubunits: 8,
+    footprint: { left: -4, right: 4, top: -2, bottom: 1 }, contact: true,
+  };
+  const offscreenFlame: PointLight = { worldX: 500, worldY: 500, radiusTiles: 6, color: { r: 255, g: 140, b: 60 }, profile: 'flame' };
+  // Camera viewport is [192..288] x [192..288]; actor at (112,112) is inside the 64px guard band plane [128..384], not in viewport.
+  map.prepare(terrain, 192, 192, 1, 96, 96, sky.combined, [offscreenFlame], null, 'unified', true);
+  world.begin(sky, [], [offscreenActor], map, 192, 192, 96, 96, 1);
+  world.compositeGround(ctx, 1, 0);
+  world.compositeFlameGlows(ctx, [offscreenFlame], 1);
+  // Only the ground plane uploaded (1 upload); off-viewport actor stamp and flame glow were skipped.
+  expect(uploads).toBe(1);
+  expect(drawImage).toHaveBeenCalledTimes(1);
+  world.reset(); map.reset();
 });
