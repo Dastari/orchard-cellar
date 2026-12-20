@@ -122,3 +122,101 @@ it('skips stationary actor clustering until a foot, local field, sky or window c
   expect(draw(8.1, 0, 2, 2)).toHaveLength(1);
   expect(scene.diagnostics.stampLayouts).toBe(6);
 });
+
+it('caches steady lights per elevation across flickering updates while matching fresh floods bit-for-bit', () => {
+  canvasGlobals();
+  const steadyLights = [
+    { ...light, worldX: 48, worldY: 48, radiusTiles: 6, elevationLayer: 0 },
+    { ...light, worldX: 96, worldY: 64, radiusTiles: 5, profile: 'steady' as const, elevationLayer: 0 },
+    { ...light, worldX: 80, worldY: 96, radiusTiles: 5, color: { r: 120, g: 180, b: 255 }, elevationLayer: 0 },
+    { ...light, worldX: 72, worldY: 72, radiusTiles: 5, elevationLayer: 1 },
+  ];
+  const cached = new TileLightmap();
+  const prepareWith = (map: TileLightmap, strength: number, cameraX = 16) => {
+    const dynamic = { ...light, worldX: 64, worldY: 64, radiusTiles: 5, strengthPerMille: strength, elevationLayer: 0 };
+    map.prepare(terrain, cameraX, 16, 1, 128, 128, sky.combined, [...steadyLights, dynamic], null, 'unified', true);
+  };
+  prepareWith(cached, 900);
+  const firstVisited = cached.floodTexelsVisited;
+  const elev1RevBefore = cached.receiverRevisionForElevation(1);
+  // Second frame primes the steady cache for elevation 0; elevation 1 is unchanged.
+  prepareWith(cached, 940);
+  expect(cached.receiverRevisionForElevation(1)).toBe(elev1RevBefore);
+  // Third frame reuses the steady snapshot and floods only the flickering light.
+  prepareWith(cached, 980);
+  expect(cached.receiverRevisionForElevation(1)).toBe(elev1RevBefore);
+  expect(cached.floodTexelsVisited).toBeLessThan(firstVisited / 2);
+
+  // Verify bit-for-bit equality against a fresh TileLightmap for receiver samples,
+  // ground plane writes, and deferred legacy composite (including flame halos).
+  const fresh = new TileLightmap();
+  prepareWith(fresh, 980);
+  for (const level of [0, 1]) {
+    const a = new Uint8ClampedArray(32 * 32 * 4), b = new Uint8ClampedArray(32 * 32 * 4);
+    cached.writeReceiverPlane(a, 16, 16, 32, 32, 4, level);
+    fresh.writeReceiverPlane(b, 16, 16, 32, 32, 4, level);
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+    for (const receiver of ['flat', 'south'] as const) {
+      for (let x = 24; x <= 112; x += 16) for (let y = 24; y <= 112; y += 16) {
+        expect(cached.sampleReceiverLight(x, y, level, receiver)).toEqual(fresh.sampleReceiverLight(x, y, level, receiver));
+      }
+    }
+  }
+  const renderOverlay = (map: TileLightmap) => {
+    const ctx = createCanvas(128, 128).getContext('2d');
+    ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 128, 128);
+    map.composite(ctx as unknown as CanvasRenderingContext2D, 16, 16, 1);
+    return Buffer.from(ctx.getImageData(0, 0, 128, 128).data);
+  };
+  expect(renderOverlay(cached).equals(renderOverlay(fresh))).toBe(true);
+
+  // Camera movement cleanly invalidates the steady cache and matches fresh output.
+  prepareWith(cached, 920, 32);
+  const movedFresh = new TileLightmap();
+  prepareWith(movedFresh, 920, 32);
+  expect(cached.sampleReceiverLight(64, 64, 0, 'south')).toEqual(movedFresh.sampleReceiverLight(64, 64, 0, 'south'));
+  expect(cached.sampleReceiverLight(72, 72, 1, 'flat')).toEqual(movedFresh.sampleReceiverLight(72, 72, 1, 'flat'));
+  cached.reset(); fresh.reset(); movedFresh.reset();
+});
+
+it('matches sampleCombined across day/dusk/night and reuses prebuilt prepared planes on geometry swap', () => {
+  const now = 0;
+  const scene = new CelestialReceiverScene(4, undefined, undefined, { budgetMs: 0, fadeMs: 400, fadeSteps: 4, clock: () => now });
+  const casters = Array.from({ length: 20 }, (_, i) => ({
+    owner: i + 1, worldX: 32 + (i % 5) * 24, worldY: 32 + Math.floor(i / 5) * 24,
+    baseHeightSubunits: 0, heightSubunits: 12,
+    footprint: { left: -4, right: 4, top: -3, bottom: 2 }, contact: true,
+  }));
+  const morning = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 9, lunarProgress: 0, lunarIllumination: 0 });
+  const dusk = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 19, lunarProgress: 0.5, lunarIllumination: 1 });
+  const night = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 23.5, lunarProgress: 0.5, lunarIllumination: 1 });
+  const afternoon = celestialLightingAtCalendar({ continuousDay: 3.5, clockHours: 15, lunarProgress: 0, lunarIllumination: 0 });
+  const local = { r: 60, g: 40, b: 20 };
+
+  for (const lighting of [morning, dusk, night]) {
+    scene.prepareSplit(lighting, casters, [], 1);
+    for (const receiver of ['south', 'omni', 'flat'] as const) {
+      for (let x = 24; x <= 128; x += 16) for (let y = 24; y <= 112; y += 16) {
+        expect(scene.sampleCombinedAt(x, y, 0, receiver, 1, local)).toEqual(
+          scene.sampleCombined({ worldX: x, worldY: y, heightSubunits: 0, receiver, owner: 1 }, local),
+        );
+      }
+    }
+  }
+
+  // Geometry swap hands over prebuilt height planes without an extra synchronous rebuild.
+  scene.prepareSplit(morning, casters, [], 2);
+  scene.sampleCombinedAt(40, 40, 0, 'south', undefined, local);
+  scene.rasterizeCached(1, 0, 0, 32, 32, 0, 4);
+  const moved = { ...morning, sun: { ...morning.sun, direction: afternoon.sun.direction, altitude: afternoon.sun.altitude } };
+  while (scene.diagnostics.geometrySwaps === 0) scene.prepareSplit(moved, casters, [], 2);
+  // Sample immediately after swap matches a fresh scene prepared with the new angle.
+  const reference = new CelestialReceiverScene(4);
+  reference.prepare(moved, casters);
+  for (let x = 24; x <= 128; x += 16) for (let y = 24; y <= 112; y += 16) {
+    expect(scene.sampleCombinedAt(x, y, 0, 'south', 1, local)).toEqual(
+      reference.sampleCombined({ worldX: x, worldY: y, heightSubunits: 0, receiver: 'south', owner: 1 }, local),
+    );
+  }
+  scene.reset(); reference.reset();
+});

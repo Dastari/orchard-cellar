@@ -51,6 +51,8 @@ export class WorldLightingRenderer {
   private lightmap: TileLightmap | null = null;
   private localSourceRevision = -1;
   private localRevision = 0;
+  private readonly levelLocalRevisions = new Map<number, { source: number; revision: number }>();
+  private readonly localScratch = { r: 0, g: 0, b: 0 };
   receiverMs = 0;
   mergeMs = 0;
   uploadMs = 0;
@@ -62,7 +64,10 @@ export class WorldLightingRenderer {
     cameraX: number, cameraY: number, width: number, height: number, staticIdentity?: number): void {
     this.receiverMs = this.mergeMs = this.uploadMs = 0;
     this.scene.prepareSplit(sky, fixed, moving, staticIdentity);
-    if (this.lightmap !== lightmap || this.localSourceRevision !== lightmap.receiverRevision) {
+    if (this.lightmap !== lightmap) {
+      this.levelLocalRevisions.clear();
+      this.localRevision++; this.localSourceRevision = lightmap.receiverRevision;
+    } else if (this.localSourceRevision !== lightmap.receiverRevision) {
       this.localRevision++; this.localSourceRevision = lightmap.receiverRevision;
     }
     this.lightmap = lightmap; this.cameraX = cameraX; this.cameraY = cameraY; this.width = width; this.height = height;
@@ -78,17 +83,26 @@ export class WorldLightingRenderer {
       top: Math.floor(this.mapper.logicalY(this.cameraY, level) / snap) * snap - snap,
       width: (Math.ceil(this.width / snap) + 3) * snap / step, height: (Math.ceil(this.height / snap) + 3) * snap / step, step };
   }
+  private localRevisionForLevel(level: number): number {
+    const source = this.lightmap!.receiverRevisionForElevation(level);
+    let entry = this.levelLocalRevisions.get(level);
+    if (entry === undefined) {
+      entry = { source, revision: ++this.localRevision };
+      this.levelLocalRevisions.set(level, entry);
+    } else if (entry.source !== source) {
+      entry.source = source;
+      entry.revision = ++this.localRevision;
+    }
+    return entry.revision;
+  }
   drawReceiver(context: CanvasRenderingContext2D, x: number, y: number, level: number,
     receiver: LightingReceiverClass, draw: () => void): void {
     if (receiver === 'flat') {
       withGroundSpriteSource(context, (source, left, top,basis) => this.groundSource(source, left, top, level,basis), draw);
       return;
     }
-    const started = performance.now();
-    const local = this.lightmap!.sampleReceiverLight(x, this.mapper.projectedY(y, level), level, receiver);
-    const color = this.scene.sampleCombined({ worldX: x, worldY: y, heightSubunits: this.mapper.heightAtLevel(level),
-      receiver, owner: lightingOwner(x, y) }, local);
-    this.receiverMs += performance.now() - started;
+    const local = this.lightmap!.sampleReceiverLightInto(this.localScratch, x, this.mapper.projectedY(y, level), level, receiver);
+    const color = this.scene.sampleCombinedAt(x, y, this.mapper.heightAtLevel(level), receiver, lightingOwner(x, y), local);
     withWorldReceiverLight(context, this.frames, color, draw);
   }
   private plane(level: number): Plane {
@@ -100,7 +114,7 @@ export class WorldLightingRenderer {
     // Projection is constant across this entire receiver plane. Resolving
     // terrain metadata for every texel dominated stationary light updates.
     const projection = this.mapper.projectionAtLevel(level);
-    const raster = this.scene.rasterizeCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
+    const raster = this.scene.rasterizeCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
       { write: pixels => this.lightmap!.writeReceiverPlane(pixels, left, top - projection, width, height, step, level) });
     this.mergeMs += performance.now() - mergeStarted;
     let upload = this.uploads.get(level);
@@ -225,7 +239,7 @@ export class WorldLightingRenderer {
       // GPU fields still carry moving coverage; their stamp path is a follow-up.
       const { left, top, width, height, step } = this.window(level);
       const projection = this.mapper.projectionAtLevel(level);
-      const field = this.scene.rawFieldCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
+      const field = this.scene.rawFieldCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
         { write: pixels => this.lightmap!.writeReceiverPlane(pixels, left, top - projection, width, height, step, level) });
       return webglFrameSource(target, source, { ground: { field, worldX: x, worldY: y, ...(basis?{basis}:{}) } })!;
     }
@@ -295,7 +309,7 @@ export class WorldLightingRenderer {
     for (const { canvas } of this.uploads.values()) canvas.width = canvas.height = 0;
     this.uploads.clear();
     for (const canvas of this.runCanvases.values()) canvas.width = canvas.height = 0;
-    this.runCanvases.clear(); this.runBytes = 0; this.lightmap = null;
+    this.runCanvases.clear(); this.runBytes = 0; this.lightmap = null; this.levelLocalRevisions.clear();
     if (this.flameGlow !== null) this.flameGlow.width = this.flameGlow.height = 0;
     this.flameGlow = null;
   }
