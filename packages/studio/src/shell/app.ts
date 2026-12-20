@@ -223,8 +223,11 @@ export class StudioShellApp {
     this.#root.resize(width,height,dpr);
     const compact = width < 640;
     const short = height < (compact ? 600 : 520);
+    // Portrait phones (320×568, 390×844) have enough vertical space for the inspector's
+    // own schema-form scroll area without wrapping it in a second outer scroll container.
+    const shortInspector = height < 420;
     const route = this.controller.activeRoute(), key = JSON.stringify([route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
-    const layout = JSON.stringify([short, compact]);
+    const layout = JSON.stringify([short, shortInspector, compact]);
     // Keep the native editor and its selection alive while a phone keyboard
     // or rotation changes breakpoints. Route and session changes still win.
     if (key !== this.#shellKey || (layout !== this.#shellLayout && !this.#palette?.dialog.visible)) {
@@ -236,7 +239,7 @@ export class StudioShellApp {
       }
       this.#shellKey = key;
       this.#shellLayout = layout;
-      this.buildShell(compact, short);
+      this.buildShell(compact, short, shortInspector);
       this.#dirtyTools = true;
     }
     if (this.#palette?.dialog.visible) this.#palette.resize(width, this.#root.focus.current?.id, height);
@@ -260,7 +263,7 @@ export class StudioShellApp {
     // Persistent notices have no countdown to animate.
     if (this.#root.entries().some(({element})=>element !== this.#notices.persistent && element.hooks.animated && element.clip.width>0 && element.clip.height>0)) this.schedule();
   }
-  private buildShell(compact: boolean, short: boolean): void {
+  private buildShell(compact: boolean, short: boolean, shortInspector: boolean): void {
     for (const child of [...this.#root.tree.children]) child.dispose(); this.#palette = null; this.#regions = {};
     this.#controls = ui.flex({ width: 'grow', height: 'grow' }); this.#inspector = ui.flex({ width: 'grow',height:'grow' });
     this.#workspace = ui.stack({ width: 'grow', height: 'grow' }); this.#secondary = ui.stack({ width: 'grow', height: 'grow' });
@@ -299,10 +302,11 @@ export class StudioShellApp {
     });
     const library = ['map','items','npc-studio','dialogue-graph','quest-editor','world-tables','pack-studio','object'].includes(route.tool.id);
     const authoring = library && route.tool.id !== 'object';
+    const compactInspectorTitle = (compact || short) && this.#workspaceView === 'inspector';
     this.#root.mount(ui.flex({width:'grow',height:'grow'},[toolbar,ui.workbench({ navigation: this.routeNavigation(),
       workspace, minWorkspaceWidth: uiFixed(160), activeDrawer: compact && this.#workspaceView === 'both' ? 'none' : this.#activeDrawer,
       controls:{title:'',surface:'parchment_plain',fill:library || route.tool.id === 'character',visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:studioDrawerContent(this.#controls, short && library)},
-      inspector:{title:route.tool.id==='map'?'':'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:authoring || route.tool.id === 'character',visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:studioDrawerContent(this.#inspector, short && authoring)},
+      inspector:{title:route.tool.id==='map' || compactInspectorTitle ? '' : 'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:authoring || route.tool.id === 'character',visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:studioDrawerContent(this.#inspector, shortInspector && authoring)},
       onRegionArrange:(name,rect)=>{this.#regions[name]=physical(rect);this.#dirtyTools=true;},
       onRegionVisibility:(name,visible)=>{if(!visible)delete this.#regions[name];this.#dirtyTools=true;},
       onDrawerResize:(side,width)=>{this.#drawerWidths[side==='controls'?'left':'right']=width.size*2;this.persistDrawers();this.render();},
@@ -375,7 +379,9 @@ export class StudioShellApp {
     } });
     return [ui.frame({style:'grey_plain',layout:{width:'grow',height:'grow'}}),...(surface?.kit?.workspace ? [surface.kit.workspace] : surface ? [
       ui.viewport({label:'Spatial workspace',coordinateScale:2,background:this.controller.gridVisible()?'checkerboard':'none',render:context=>{if(this.#art)surface.draw?.(context,this.#art);}}),
-    ]:[ui.text('Loading workspace')]),...(surface?.kit?.annotations?[surface.kit.annotations]:[]),...(surface?.kit?.overlays?[surface.kit.overlays]:[])];
+    ]:[ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center', padding: 12 }, [
+      ui.text('Loading workspace…', { align: 'center', wrap: true, layout: { width: 'grow' } }),
+    ])]),...(surface?.kit?.annotations?[surface.kit.annotations]:[]),...(surface?.kit?.overlays?[surface.kit.overlays]:[])];
   }
   private routeNavigation(): readonly UiWorkbenchNavigation[] {
     return this.controller.tools.routes(this.controller.session.snapshot().role)

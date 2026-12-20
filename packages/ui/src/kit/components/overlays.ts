@@ -3,7 +3,7 @@ import { layoutUiAnchoredRect } from '../../design-system/layout.js';
 import { UiElement, type UiElementOptions } from '../runtime/element.js';
 import { measureUiElement } from '../layout/measure.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { UI_MOTION, type UiTone } from '../tokens.js';
+import { UI_MOTION, type UiSpace, type UiSurfaceStyle, type UiTone } from '../tokens.js';
 import { UI_TONE_FACES } from '../skin/contrast.js';
 import { uiFrame } from './frame.js';
 import { uiFlex } from './layout.js';
@@ -57,11 +57,11 @@ export function uiContextMenu(child: UiElement, items: readonly UiMenuItem[]): U
   }); return wrapper;
 }
 export interface UiDialogOptions {
-  readonly id?: string; readonly title: string; readonly tone?: UiTone; readonly children: readonly UiElement[];
+  readonly id?: string; readonly title: string; readonly tone?: UiTone; readonly surface?: UiSurfaceStyle; readonly padding?: UiSpace; readonly children: readonly UiElement[];
   readonly open?: boolean; readonly dismissOnBackdrop?: boolean; readonly onClose?: () => void; readonly layout?: UiStyle;
 }
 export function uiDialog(options: UiDialogOptions): UiOverlay {
-  const body = uiFrame({ tone: options.tone ?? 'neutral', header: { title: options.title, closable: true, onClose: () => dialog.close() },
+  const body = uiFrame({ tone: options.tone ?? 'neutral', ...(options.surface ? { style: options.surface } : {}), ...(options.padding !== undefined ? { padding: options.padding } : {}), header: { title: options.title, closable: true, onClose: () => dialog.close() },
     layout: { position: 'absolute', inset: { left: 8, top: 8 }, width: uiFixed(300), height: 'fit', gap: 8, ...options.layout }, children: options.children });
   const dialog = new UiOverlay({ id: options.id, kind: 'dialog', label: options.title,
     style: { position: 'fixed', zLayer: 'modal', visible: options.open ?? false, inset: { left: 0, top: 0 }, width: 'grow', height: 'grow', display: 'stack' }, children: [body],
