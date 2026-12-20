@@ -171,7 +171,10 @@ export function planTerrain(input: TerrainPlanInput): TerrainPlanDraw[] {
   cache.draw(c2d, art, terrain, 0, 0, 1, w, h);
   const groundCount = ctx.draws.length;
   const items: WorldDepthItem[] = [];
-  enqueueRaisedTerrainDepth(items, c2d, art, terrain, cache, 0, 0, 1, w, h);
+  // This records the entire authored plan, including cliff feet and caps that
+  // extend beyond the document edges. Gameplay alone has a cropped viewport.
+  enqueueRaisedTerrainDepth(items, c2d, art, terrain, cache, 0, 0, 1, w, h, undefined, undefined,
+    { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity });
   for (const item of sortWorldDepthItems(items)) {
     ctx.tie = String(item.tie);
     item.draw();

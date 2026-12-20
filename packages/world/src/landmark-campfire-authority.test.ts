@@ -25,5 +25,7 @@ it('uses active landmark lifecycle authority for materialization, targeting, ren
   expect(world).toContain('ensureLandmarkCampfireStates(ctx');
   expect(world).toContain('ensureLandmarkPlaceables(ctx');
   expect(main).toContain('runtimeLandmarkCampfirePlans(snapshot.content.registry)');
-  expect(painter).toContain('runtimeLandmarkCampfirePlans(snapshot.content.registry)');
+  expect(painter).toContain('cachedLandmarkCampfires(snapshot.content.registry, activeSpaceDefinition.spaceId)');
+  expect(painter).toContain('runtimeLandmarkCampfirePlans(registry)');
+  expect(painter).toContain('landmarkCampfires.get(BigInt(decoration.id))');
 });
