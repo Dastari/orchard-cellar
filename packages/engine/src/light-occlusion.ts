@@ -317,39 +317,46 @@ function rasterizeSpriteBlocker(
   height: number,
   originPixelX: number,
   originPixelY: number,
+  maxWorldX: number,
+  maxWorldY: number,
   texelPixels: number,
   occluder: LightSpriteOccluder,
   blocker: number,
 ): void {
+  if (occluder.left >= maxWorldX || occluder.left + occluder.width <= originPixelX
+    || occluder.top >= maxWorldY || occluder.top + occluder.height <= originPixelY) return;
   const minX = Math.max(0, Math.floor((occluder.left - originPixelX) / texelPixels));
   const minY = Math.max(0, Math.floor((occluder.top - originPixelY) / texelPixels));
   const maxX = Math.min(width - 1, Math.ceil((occluder.left + occluder.width - originPixelX) / texelPixels) - 1);
   const maxY = Math.min(height - 1, Math.ceil((occluder.top + occluder.height - originPixelY) / texelPixels) - 1);
-  for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) {
-    const sourceLeft = Math.max(0, Math.floor(originPixelX + x * texelPixels - occluder.left));
-    const sourceTop = Math.max(0, Math.floor(originPixelY + y * texelPixels - occluder.top));
-    const sourceRight = Math.min(
-      occluder.width,
-      Math.ceil(originPixelX + (x + 1) * texelPixels - occluder.left),
-    );
-    const sourceBottom = Math.min(
-      occluder.height,
-      Math.ceil(originPixelY + (y + 1) * texelPixels - occluder.top),
-    );
-    let opaquePixels = 0;
-    let sampledPixels = 0;
-    for (let sourceY = sourceTop; sourceY < sourceBottom; sourceY += 1) {
-      const row = sourceY * occluder.width;
-      for (let sourceX = sourceLeft; sourceX < sourceRight; sourceX += 1) {
-        sampledPixels += 1;
-        opaquePixels += occluder.opaque[row + sourceX] ?? 0;
+  if (minX > maxX || minY > maxY) return;
+  const occWidth = occluder.width, occHeight = occluder.height, opaque = occluder.opaque;
+  const occLeft = occluder.left, occTop = occluder.top;
+  for (let y = minY; y <= maxY; y += 1) {
+    const worldTop = originPixelY + y * texelPixels;
+    const sourceTop = Math.max(0, Math.floor(worldTop - occTop));
+    const sourceBottom = Math.min(occHeight, Math.ceil(worldTop + texelPixels - occTop));
+    if (sourceTop >= sourceBottom) continue;
+    const dstRow = y * width;
+    for (let x = minX; x <= maxX; x += 1) {
+      const worldLeft = originPixelX + x * texelPixels;
+      const sourceLeft = Math.max(0, Math.floor(worldLeft - occLeft));
+      const sourceRight = Math.min(occWidth, Math.ceil(worldLeft + texelPixels - occLeft));
+      if (sourceLeft >= sourceRight) continue;
+      let opaquePixels = 0;
+      const sampledPixels = (sourceBottom - sourceTop) * (sourceRight - sourceLeft);
+      for (let sourceY = sourceTop; sourceY < sourceBottom; sourceY += 1) {
+        const row = sourceY * occWidth;
+        for (let sourceX = sourceLeft; sourceX < sourceRight; sourceX += 1) {
+          opaquePixels += opaque[row + sourceX]!;
+        }
       }
+      if (opaquePixels * 4 < sampledPixels) continue;
+      const index = dstRow + x;
+      if (blocker === LIGHT_SPRITE_BLOCKER
+        && (target[index] === LIGHT_HARD_BLOCKER || target[index] === LIGHT_CLIFF_FACE_BLOCKER)) continue;
+      target[index] = blocker;
     }
-    if (sampledPixels === 0 || opaquePixels * 4 < sampledPixels) continue;
-    const index = y * width + x;
-    if (blocker === LIGHT_SPRITE_BLOCKER
-      && (target[index] === LIGHT_HARD_BLOCKER || target[index] === LIGHT_CLIFF_FACE_BLOCKER)) continue;
-    target[index] = blocker;
   }
 }
 
@@ -407,24 +414,36 @@ export function rasterizeLightOcclusion(
   const texelPixels = 16 / texelsPerTile;
   const originPixelX = minTileX * 16;
   const originPixelY = minTileY * 16;
-  for (const occluder of map.terrainOccluders ?? []) {
-    if ((occluder.elevationLayer ?? 0) !== elevationLayer) continue;
-    rasterizeSpriteBlocker(
-      target,
-      width,
-      height,
-      originPixelX,
-      originPixelY,
-      texelPixels,
-      occluder,
-      LIGHT_CLIFF_FACE_BLOCKER,
-    );
+  const maxWorldX = originPixelX + width * texelPixels;
+  const maxWorldY = originPixelY + height * texelPixels;
+  const terrainOccluders = map.terrainOccluders;
+  if (terrainOccluders !== undefined) {
+    for (let i = 0; i < terrainOccluders.length; i += 1) {
+      const occluder = terrainOccluders[i]!;
+      if ((occluder.elevationLayer ?? 0) !== elevationLayer) continue;
+      rasterizeSpriteBlocker(
+        target,
+        width,
+        height,
+        originPixelX,
+        originPixelY,
+        maxWorldX,
+        maxWorldY,
+        texelPixels,
+        occluder,
+        LIGHT_CLIFF_FACE_BLOCKER,
+      );
+    }
   }
-  for (const obstacle of map.softObstacles) {
+  const softObstacles = map.softObstacles;
+  for (let i = 0; i < softObstacles.length; i += 1) {
+    const obstacle = softObstacles[i]!;
     const left = obstacle.left / FIXED_UNITS_PER_PIXEL;
-    const top = obstacle.top / FIXED_UNITS_PER_PIXEL;
     const rightExclusive = (obstacle.right + 1) / FIXED_UNITS_PER_PIXEL;
+    if (left >= maxWorldX || rightExclusive <= originPixelX) continue;
+    const top = obstacle.top / FIXED_UNITS_PER_PIXEL;
     const bottomExclusive = (obstacle.bottom + 1) / FIXED_UNITS_PER_PIXEL;
+    if (top >= maxWorldY || bottomExclusive <= originPixelY) continue;
     const minX = Math.max(0, Math.floor((left - originPixelX) / texelPixels));
     const minY = Math.max(0, Math.floor((top - originPixelY) / texelPixels));
     const maxX = Math.min(width - 1, Math.ceil((rightExclusive - originPixelX) / texelPixels) - 1);
@@ -439,21 +458,27 @@ export function rasterizeLightOcclusion(
     }
   }
 
-  for (const occluder of map.spriteOccluders) {
+  const spriteOccluders = map.spriteOccluders;
+  for (let i = 0; i < spriteOccluders.length; i += 1) {
+    const occluder = spriteOccluders[i]!;
     if ((occluder.elevationLayer ?? 0) !== elevationLayer) continue;
     rasterizeSpriteBlocker(
-      target, width, height, originPixelX, originPixelY, texelPixels,
+      target, width, height, originPixelX, originPixelY, maxWorldX, maxWorldY, texelPixels,
       occluder, LIGHT_SPRITE_BLOCKER,
     );
   }
 
-  for (const [trunkIndex, trunk] of map.trunkOccluders.entries()) {
+  const trunkOccluders = map.trunkOccluders;
+  for (let trunkIndex = 0; trunkIndex < trunkOccluders.length; trunkIndex += 1) {
+    const trunk = trunkOccluders[trunkIndex]!;
     if (trunk.occludesLocalLight === false) continue;
     if ((trunk.elevationLayer ?? 0) !== elevationLayer) continue;
     const owner = trunkIndex + 1;
     if (owner > 0xffff) break;
     const receiver = trunk.receiver;
     if (trunk.shadowMode === 'silhouette' && receiver !== null) {
+      if (receiver.left >= maxWorldX || receiver.left + receiver.width <= originPixelX
+        || receiver.top >= maxWorldY || receiver.top + receiver.height <= originPixelY) continue;
       const receiverMinX = Math.max(0, Math.floor((receiver.left - originPixelX) / texelPixels));
       const receiverMinY = Math.max(0, Math.floor((receiver.top - originPixelY) / texelPixels));
       const receiverMaxX = Math.min(
@@ -464,72 +489,81 @@ export function rasterizeLightOcclusion(
         height - 1,
         Math.ceil((receiver.top + receiver.height - originPixelY) / texelPixels) - 1,
       );
-      for (let y = receiverMinY; y <= receiverMaxY; y += 1) for (let x = receiverMinX; x <= receiverMaxX; x += 1) {
-        const sourceLeft = Math.max(0, Math.floor(originPixelX + x * texelPixels - receiver.left));
-        const sourceTop = Math.max(0, Math.floor(originPixelY + y * texelPixels - receiver.top));
-        const sourceRight = Math.min(
-          receiver.width,
-          Math.ceil(originPixelX + (x + 1) * texelPixels - receiver.left),
-        );
-        const sourceBottom = Math.min(
-          receiver.height,
-          Math.ceil(originPixelY + (y + 1) * texelPixels - receiver.top),
-        );
-        let opaquePixels = 0;
-        let sampledPixels = 0;
-        for (let sourceY = sourceTop; sourceY < sourceBottom; sourceY += 1) {
-          const row = sourceY * receiver.width;
-          for (let sourceX = sourceLeft; sourceX < sourceRight; sourceX += 1) {
-            sampledPixels += 1;
-            opaquePixels += receiver.opaque[row + sourceX] ?? 0;
+      const recWidth = receiver.width, recHeight = receiver.height, recOpaque = receiver.opaque;
+      const recLeft = receiver.left, recTop = receiver.top;
+      for (let y = receiverMinY; y <= receiverMaxY; y += 1) {
+        const worldTop = originPixelY + y * texelPixels;
+        const sourceTop = Math.max(0, Math.floor(worldTop - recTop));
+        const sourceBottom = Math.min(recHeight, Math.ceil(worldTop + texelPixels - recTop));
+        if (sourceTop >= sourceBottom) continue;
+        const dstRow = y * width;
+        for (let x = receiverMinX; x <= receiverMaxX; x += 1) {
+          const worldLeft = originPixelX + x * texelPixels;
+          const sourceLeft = Math.max(0, Math.floor(worldLeft - recLeft));
+          const sourceRight = Math.min(recWidth, Math.ceil(worldLeft + texelPixels - recLeft));
+          if (sourceLeft >= sourceRight) continue;
+          let opaquePixels = 0;
+          const sampledPixels = (sourceBottom - sourceTop) * (sourceRight - sourceLeft);
+          for (let sourceY = sourceTop; sourceY < sourceBottom; sourceY += 1) {
+            const row = sourceY * recWidth;
+            for (let sourceX = sourceLeft; sourceX < sourceRight; sourceX += 1) {
+              opaquePixels += recOpaque[row + sourceX]!;
+            }
           }
-        }
-        if (sampledPixels === 0 || opaquePixels * 4 < sampledPixels) continue;
-        const index = y * width + x;
-        if (target[index] === LIGHT_HARD_BLOCKER) continue;
-        if (target[index] !== LIGHT_SPRITE_BLOCKER && trunkCellIndices !== null
-          && trunkCellCount < trunkCellIndices.length) {
-          trunkCellIndices[trunkCellCount] = index;
-          trunkCellCount += 1;
-        }
-        target[index] = LIGHT_SPRITE_BLOCKER;
-        if (trunkOwners !== null) trunkOwners[index] = owner;
-        if (receiverOwners !== null) receiverOwners[index] = owner;
-        if (relitReceiverOwners !== null && opaquePixels === sampledPixels) {
-          relitReceiverOwners[index] = owner;
+          if (opaquePixels * 4 < sampledPixels) continue;
+          const index = dstRow + x;
+          if (target[index] === LIGHT_HARD_BLOCKER) continue;
+          if (target[index] !== LIGHT_SPRITE_BLOCKER && trunkCellIndices !== null
+            && trunkCellCount < trunkCellIndices.length) {
+            trunkCellIndices[trunkCellCount] = index;
+            trunkCellCount += 1;
+          }
+          target[index] = LIGHT_SPRITE_BLOCKER;
+          if (trunkOwners !== null) trunkOwners[index] = owner;
+          if (receiverOwners !== null) receiverOwners[index] = owner;
+          if (relitReceiverOwners !== null && opaquePixels === sampledPixels) {
+            relitReceiverOwners[index] = owner;
+          }
         }
       }
       continue;
     }
     const obstacle = trunk.obstacle;
     const left = obstacle.left / FIXED_UNITS_PER_PIXEL;
-    const top = obstacle.top / FIXED_UNITS_PER_PIXEL;
     const rightExclusive = (obstacle.right + 1) / FIXED_UNITS_PER_PIXEL;
+    const top = obstacle.top / FIXED_UNITS_PER_PIXEL;
     const bottomExclusive = (obstacle.bottom + 1) / FIXED_UNITS_PER_PIXEL;
-    const minX = Math.max(0, Math.floor((left - originPixelX) / texelPixels));
-    const minY = Math.max(0, Math.floor((top - originPixelY) / texelPixels));
-    const maxX = Math.min(width - 1, Math.ceil((rightExclusive - originPixelX) / texelPixels) - 1);
-    const maxY = Math.min(height - 1, Math.ceil((bottomExclusive - originPixelY) / texelPixels) - 1);
-    for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) {
-      const index = y * width + x;
-      if (target[index] === LIGHT_HARD_BLOCKER) continue;
-      // Column casters still use the ordinary opaque visibility blocker: the
-      // obstacle above is only the collision-width trunk base, and symmetric
-      // shadowcasting fills the complete umbra between its boundary rays.
-      // LIGHT_TRUNK_BLOCKER is the legacy ray-stamped fallback for callers
-      // without an explicit shadow mode; routing columns through it produces
-      // visibly hollow, parallel shadow lines at oblique light angles.
+    if (left < maxWorldX && rightExclusive > originPixelX && top < maxWorldY && bottomExclusive > originPixelY) {
+      const minX = Math.max(0, Math.floor((left - originPixelX) / texelPixels));
+      const minY = Math.max(0, Math.floor((top - originPixelY) / texelPixels));
+      const maxX = Math.min(width - 1, Math.ceil((rightExclusive - originPixelX) / texelPixels) - 1);
+      const maxY = Math.min(height - 1, Math.ceil((bottomExclusive - originPixelY) / texelPixels) - 1);
       const blocker = trunk.shadowMode === 'column' ? LIGHT_SPRITE_BLOCKER : LIGHT_TRUNK_BLOCKER;
-      if (target[index] === LIGHT_SPRITE_BLOCKER && blocker !== LIGHT_SPRITE_BLOCKER) continue;
-      if (target[index] !== blocker && trunkCellIndices !== null
-        && trunkCellCount < trunkCellIndices.length) {
-        trunkCellIndices[trunkCellCount] = index;
-        trunkCellCount += 1;
+      for (let y = minY; y <= maxY; y += 1) {
+        const dstRow = y * width;
+        for (let x = minX; x <= maxX; x += 1) {
+          const index = dstRow + x;
+          if (target[index] === LIGHT_HARD_BLOCKER) continue;
+          // Column casters still use the ordinary opaque visibility blocker: the
+          // obstacle above is only the collision-width trunk base, and symmetric
+          // shadowcasting fills the complete umbra between its boundary rays.
+          // LIGHT_TRUNK_BLOCKER is the legacy ray-stamped fallback for callers
+          // without an explicit shadow mode; routing columns through it produces
+          // visibly hollow, parallel shadow lines at oblique light angles.
+          if (target[index] === LIGHT_SPRITE_BLOCKER && blocker !== LIGHT_SPRITE_BLOCKER) continue;
+          if (target[index] !== blocker && trunkCellIndices !== null
+            && trunkCellCount < trunkCellIndices.length) {
+            trunkCellIndices[trunkCellCount] = index;
+            trunkCellCount += 1;
+          }
+          target[index] = blocker;
+          if (trunkOwners !== null) trunkOwners[index] = owner;
+        }
       }
-      target[index] = blocker;
-      if (trunkOwners !== null) trunkOwners[index] = owner;
     }
     if (receiver === null || receiverOwners === null) continue;
+    if (receiver.left >= maxWorldX || receiver.left + receiver.width <= originPixelX
+      || receiver.top >= maxWorldY || receiver.top + receiver.height <= originPixelY) continue;
     const receiverMinX = Math.max(0, Math.floor((receiver.left - originPixelX) / texelPixels));
     const receiverMinY = Math.max(0, Math.floor((receiver.top - originPixelY) / texelPixels));
     const receiverMaxX = Math.min(
@@ -540,30 +574,32 @@ export function rasterizeLightOcclusion(
       height - 1,
       Math.ceil((receiver.top + receiver.height - originPixelY) / texelPixels) - 1,
     );
-    for (let y = receiverMinY; y <= receiverMaxY; y += 1) for (let x = receiverMinX; x <= receiverMaxX; x += 1) {
-      const sourceLeft = Math.max(0, Math.floor(originPixelX + x * texelPixels - receiver.left));
-      const sourceTop = Math.max(0, Math.floor(originPixelY + y * texelPixels - receiver.top));
-      const sourceRight = Math.min(
-        receiver.width,
-        Math.ceil(originPixelX + (x + 1) * texelPixels - receiver.left),
-      );
-      const sourceBottom = Math.min(
-        receiver.height,
-        Math.ceil(originPixelY + (y + 1) * texelPixels - receiver.top),
-      );
-      let opaquePixels = 0;
-      let sampledPixels = 0;
-      for (let sourceY = sourceTop; sourceY < sourceBottom; sourceY += 1) {
-        const row = sourceY * receiver.width;
-        for (let sourceX = sourceLeft; sourceX < sourceRight; sourceX += 1) {
-          sampledPixels += 1;
-          opaquePixels += receiver.opaque[row + sourceX] ?? 0;
+    const recWidth = receiver.width, recHeight = receiver.height, recOpaque = receiver.opaque;
+    const recLeft = receiver.left, recTop = receiver.top;
+    for (let y = receiverMinY; y <= receiverMaxY; y += 1) {
+      const worldTop = originPixelY + y * texelPixels;
+      const sourceTop = Math.max(0, Math.floor(worldTop - recTop));
+      const sourceBottom = Math.min(recHeight, Math.ceil(worldTop + texelPixels - recTop));
+      if (sourceTop >= sourceBottom) continue;
+      const dstRow = y * width;
+      for (let x = receiverMinX; x <= receiverMaxX; x += 1) {
+        const worldLeft = originPixelX + x * texelPixels;
+        const sourceLeft = Math.max(0, Math.floor(worldLeft - recLeft));
+        const sourceRight = Math.min(recWidth, Math.ceil(worldLeft + texelPixels - recLeft));
+        if (sourceLeft >= sourceRight) continue;
+        let opaquePixels = 0;
+        const sampledPixels = (sourceBottom - sourceTop) * (sourceRight - sourceLeft);
+        for (let sourceY = sourceTop; sourceY < sourceBottom; sourceY += 1) {
+          const row = sourceY * recWidth;
+          for (let sourceX = sourceLeft; sourceX < sourceRight; sourceX += 1) {
+            opaquePixels += recOpaque[row + sourceX]!;
+          }
         }
-      }
-      const index = y * width + x;
-      if (sampledPixels > 0 && opaquePixels * 4 >= sampledPixels) receiverOwners[index] = owner;
-      if (relitReceiverOwners !== null && sampledPixels > 0 && opaquePixels === sampledPixels) {
-        relitReceiverOwners[index] = owner;
+        const index = dstRow + x;
+        if (opaquePixels * 4 >= sampledPixels) receiverOwners[index] = owner;
+        if (relitReceiverOwners !== null && opaquePixels === sampledPixels) {
+          relitReceiverOwners[index] = owner;
+        }
       }
     }
   }
@@ -578,12 +614,16 @@ export function buildLightOcclusionPrefix(
 ): void {
   const stride = width + 1;
   if (target.length < stride * (height + 1)) return;
-  target.fill(0);
+  target.fill(0, 0, stride);
   for (let y = 0; y < height; y += 1) {
     let rowCount = 0;
+    const maskRow = y * width;
+    const prevRow = y * stride;
+    const currRow = prevRow + stride;
+    target[currRow] = 0;
     for (let x = 0; x < width; x += 1) {
-      if (mask[y * width + x] !== LIGHT_OPEN) rowCount += 1;
-      target[(y + 1) * stride + x + 1] = (target[y * stride + x + 1] ?? 0) + rowCount;
+      if (mask[maskRow + x] !== LIGHT_OPEN) rowCount += 1;
+      target[currRow + x + 1] = target[prevRow + x + 1]! + rowCount;
     }
   }
 }
