@@ -459,6 +459,7 @@ export class OverworldConnection {
   private readonly timeRecoverySubscriptions: SubscriptionHandle[] = [];
   private globalSubscription: SubscriptionHandle | null = null;
   private selfSubscription: SubscriptionHandle | null = null;
+  private enterpriseSubscription?: { handle?: SubscriptionHandle; ready: boolean };
   private regionSubscription: SubscriptionHandle | null = null;
   private regionAuxiliarySubscription: SubscriptionHandle | null = null;
   private cellarExcavationSubscription: SubscriptionHandle | null = null;
@@ -814,6 +815,7 @@ export class OverworldConnection {
   }
 
   private releaseConnection(): void {
+    this.enterpriseSubscription = undefined;
     const connection = this.connection;
     this.chunkRuntime?.dispose(); this.chunkRuntime = undefined;
     this.connection = null;
@@ -1141,6 +1143,45 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.combatDefense({action, aimX, aimY, sequence}));
   }
   travelHearthFerry(fromDock:string,toDock:string):Promise<void> {return this.reducer(connection=>connection.reducers.travelHearthFerry({fromDock,toDock}));}
+  /** The owner view depends on the world clock and workshop inventory. Keep it
+   * off the gameplay stream until the Workshop drawer or staff modal needs it. */
+  setEnterpriseVisible(visible: boolean): void {
+    const connection = this.connection;
+    const current = this.enterpriseSubscription;
+    if (!visible || !connection || !this.gameplayReady) {
+      if (current?.ready && current.handle?.isActive()) current.handle.unsubscribe();
+      this.enterpriseSubscription = undefined;
+      return;
+    }
+    if (current) return;
+    const slot: { handle?: SubscriptionHandle; ready: boolean } = { ready: false };
+    this.enterpriseSubscription = slot;
+    slot.handle = connection.subscriptionBuilder()
+      .onApplied(() => {
+        if (!this.currentConnection(connection)) return;
+        if (this.enterpriseSubscription !== slot) {
+          if (slot.handle?.isActive()) slot.handle.unsubscribe();
+          return;
+        }
+        slot.ready = true;
+        this.onChanged();
+      })
+      .onError(() => {
+        if (this.enterpriseSubscription !== slot) return;
+        slot.ready = false;
+        this.onChanged();
+      })
+      .subscribe([tables.ownEnterprise]);
+  }
+  get enterpriseSnapshotJson(): string | null {
+    if (!this.connection || !this.gameplayReady || !this.enterpriseSubscription?.ready) return null;
+    for (const row of this.connection.db.ownEnterprise.iter()) return row.snapshotJson;
+    return null;
+  }
+  enterpriseCommand(commandJson: string): Promise<void> {
+    if (this.enterpriseSnapshotJson === null) return Promise.reject(new Error('enterprise_unavailable'));
+    return this.reducer(connection => connection.reducers.enterpriseCommand({ commandJson }));
+  }
   industryRows(spaceId: number) {
     if (!this.connection || !this.gameplayReady) return null;
     const railway = this.connection.db.activeRailway.iter().next().value;

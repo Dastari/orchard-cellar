@@ -1,3 +1,5 @@
+import { tables } from '@orchard/world-bindings';
+import { buildTopsideDynamicQueries, buildTopsideStaticQueries, topsideDynamicWindowBounds, topsideStaticWindowBounds } from '../packages/client/src/net/topside-fog-subscriptions.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,6 +20,27 @@ const atlas = new Uint8Array();
 let contentHash: string;
 try {
   await world.connection.reducers.acknowledgeInventoryProtocol({ version: CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION });
+  // Run the actual SDK query builder against the disposable world. Unit tests of
+  // query text alone cannot catch unsupported view predicates or SQL plans.
+  if (process.argv[3] === '--fog-only') {
+    const dynamic = buildTopsideDynamicQueries(topsideDynamicWindowBounds(109, 445));
+    const stationary = buildTopsideStaticQueries(topsideStaticWindowBounds(109, 445));
+    for (const [group, queries] of Object.entries({
+      actors: dynamic.core, fishing: dynamic.auxiliary,
+      structures: stationary.core, portals: stationary.auxiliary, workshop: [tables.ownEnterprise],
+    })) {
+      await new Promise<void>((resolve, reject) => {
+        world.connection.subscriptionBuilder()
+          .onApplied(() => resolve())
+          .onError(ctx => reject(new Error(group + ' ' + String(ctx.event))))
+          .subscribe(queries);
+      });
+      console.log('Subscription accepted', group, queries.length);
+    }
+    assert.equal([...world.connection.db.ownEnterprise.iter()].length, 0);
+    world.connection.disconnect();
+    process.exit(0);
+  }
   await subscribeChunkInputs(world);
   await publishFixtureMap(world, readFileSync(process.argv[3]!, 'utf8').trim(), 0, process.cwd() + '/fixture',
     { assetRevision: worldChunkHash(atlas) });

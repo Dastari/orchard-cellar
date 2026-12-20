@@ -60,12 +60,12 @@ export function pointerInFrame(x: number, y: number, zoom: number, scale: number
 }
 
 /** Minimal network surface required by the workshop, railway, and enterprise HUDs.
- * Parent wires `enterpriseSnapshotJson` and `enterpriseCommand` onto OverworldConnection. */
+ * The owner snapshot is subscribed only while its controls are visible. */
 export type IndustryNetwork = Pick<
   OverworldConnection,
   'industryRows' | 'railwayAction' | 'workshopAction' | 'sessionGeneration'
 > &
-  Partial<EnterpriseNetwork>;
+  Partial<EnterpriseNetwork & Pick<OverworldConnection, 'setEnterpriseVisible'>>;
 
 export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) {
   const host = document.createElement('div');
@@ -166,6 +166,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   function resetWorkshopSession(clearEnterprise: boolean) {
     cancel();
     if (clearEnterprise) {
+      network.setEnterpriseVisible?.(false);
       reopenMenuOnEnterpriseClose = false;
       enterprise.clear();
       staffButton.hidden = true;
@@ -375,6 +376,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         workshop: current?.works,
       });
     }
+    network.setEnterpriseVisible?.(!!workshop && !!current && !hidden && canBuild && !rail.riding(id)
+      && home.spaceId === spaceId && (menu.open || enterprise.open));
     if (workshop && current) {
       const enterpriseJson = network.enterpriseSnapshotJson ?? null;
       enterprise.sync({

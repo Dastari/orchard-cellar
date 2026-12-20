@@ -2,8 +2,8 @@ import { SURVIVAL_CHUNK_TILES, SURVIVAL_WORLD_SIZE, TILE_SIZE_FIXED, TOPSIDE_SPA
 import { occupiedFreight, parked as parkedWillowCart, roads as willowCartRoads } from '@orchard/sim/living/freight';
 import { tables } from '@orchard/world-bindings';
 
-/** Authoritative topside exploration sight radius in tiles, centered on the local player. */
-export const TOPSIDE_SIGHT_RADIUS_TILES = 24;
+import { TOPSIDE_SIGHT_RADIUS_TILES } from '../exploration-policy.js';
+export { TOPSIDE_SIGHT_RADIUS_TILES };
 /** Dynamic moving-actor deadband before issuing a new atomic handover (tiles). */
 export const TOPSIDE_DYNAMIC_DEADBAND_TILES = 4;
 /** Extra margin beyond sight + deadband for smooth movement & handover RTT (tiles). */

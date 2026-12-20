@@ -6,8 +6,12 @@ umask 077
 exec 9>/tmp/orchard-village-bench.lock
 flock 9
 root=$(cd "$(dirname "$0")/.." && pwd)
-map=$(realpath "${1:?Pass the local live-map.json archive path}")
-test -f "$map"
+if [[ ${1:-} == --fog-only ]]; then
+  map=--fog-only
+else
+  map=$(realpath "${1:?Pass the local live-map.json archive path or --fog-only}")
+  test -f "$map"
+fi
 bin=${SPACETIME_BIN_DIR:-$HOME/.local/share/spacetime/bin/current}
 deps=${STAGE_ONE_NODE_MODULES:-$root/node_modules}
 test -x "$bin/spacetimedb-standalone"
@@ -90,7 +94,8 @@ publish() {
   grep -E "Created new database|Updated database|Migrat|Updating database" publish.log || true
 }
 publish HEAD
-mkdir -p packages/client/src
-cp "$root"/packages/client/src/{chunk-runtime-controller,chunk-shadow-loader,chunk-shadow-cache}.ts packages/client/src/
+mkdir -p packages/client/src/net
+cp "$root"/packages/client/src/net/topside-fog-subscriptions.ts packages/client/src/net/
+cp "$root"/packages/client/src/{chunk-runtime-controller,chunk-shadow-loader,chunk-shadow-cache,exploration-policy}.ts packages/client/src/
 cp "$root"/scripts/benchmark-streaming-host.ts scripts/
 timeout 300 node node_modules/tsx/dist/cli.mjs scripts/benchmark-streaming-host.ts "$port" "$map"

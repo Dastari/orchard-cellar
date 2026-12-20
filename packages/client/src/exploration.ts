@@ -12,7 +12,8 @@ import type { TopsideMapRecords } from './topside-map-records.js';
 import type { OverworldView } from './net/overworld-connection.js';
 import { KeyedStore, type ReadonlyKeyedStore } from './net/keyed-store.js';
 
-export const SIGHT_TILES = 24;
+import { TOPSIDE_SIGHT_RADIUS_TILES as SIGHT_TILES } from './exploration-policy.js';
+export { SIGHT_TILES };
 const radius2 = SIGHT_TILES ** 2;
 const ROOF = 254,
   WALL = 255,

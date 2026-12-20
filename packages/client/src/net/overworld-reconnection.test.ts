@@ -54,7 +54,7 @@ class FakeConnection {
   readonly subscriptions: FakeSubscription[] = [];
   readonly tableMap = new Map<string, FakeTable>();
   readonly db = new Proxy({}, { get: (_target, key) => this.table(String(key)) });
-  readonly reducers = { acknowledgeInventoryProtocol:vi.fn(async(args:unknown)=>{ void args; }), setInput: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined),
+  readonly reducers = { enterpriseCommand: vi.fn(async (value: unknown) => { void value; }), acknowledgeInventoryProtocol:vi.fn(async(args:unknown)=>{ void args; }), setInput: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined),
     useSelected: vi.fn(async (args: unknown) => { void args; }),
     ...Object.fromEntries(CONTAINER_REDUCERS.map(name => [name, vi.fn(async (args: unknown) => { void args; })])) as Record<ContainerReducer, ReturnType<typeof vi.fn>> };
   readonly disconnect = vi.fn();
@@ -155,6 +155,35 @@ describe('authenticated OverworldConnection recovery', () => {
     const network = new OverworldConnection('owner', () => undefined, 'http://example.test', 'world', new LatencyInjector(0, 0));
     networks.push(network); return network;
   }
+
+  it('only streams the workshop owner snapshot while requested and releases late subscriptions', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!;
+    await hydrate(first); applyTopsideCore(first); await flush();
+    const count = first.subscriptions.length;
+    first.table('ownEnterprise').rows = [{ snapshotJson: 'owner-only' }];
+    expect(network.enterpriseSnapshotJson).toBeNull();
+    network.setEnterpriseVisible(true);
+    network.setEnterpriseVisible(true);
+    expect(first.subscriptions.length).toBe(count + 1);
+    const late = first.subscriptions[count]!;
+    network.setEnterpriseVisible(false);
+    late.applied();
+    expect(late.active).toBe(false);
+    expect(network.enterpriseSnapshotJson).toBeNull();
+    network.setEnterpriseVisible(true);
+    const current = first.subscriptions[count + 1]!;
+    current.applied();
+    expect(network.enterpriseSnapshotJson).toBe('owner-only');
+    const command = network.enterpriseCommand('command');
+    await flush(); await command;
+    expect(first.reducers.enterpriseCommand).toHaveBeenCalledWith({ commandJson: 'command' });
+    network.setEnterpriseVisible(false);
+    expect(current.active).toBe(false);
+    expect(network.enterpriseSnapshotJson).toBeNull();
+    await expect(network.enterpriseCommand('closed')).rejects.toThrow('enterprise_unavailable');
+    expect(first.reducers.enterpriseCommand).toHaveBeenCalledTimes(1);
+  });
 
   it('isolates cargo by hull and clears it across disconnects and reused NPC IDs', async () => {
     const network = create(); await flush();
