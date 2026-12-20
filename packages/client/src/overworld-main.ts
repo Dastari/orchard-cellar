@@ -365,7 +365,7 @@ function donateToBramble() {
 }
 donateApples.onclick = () => { if (canDonateApples()) donateToBramble(); };
 const magicBar = spellBar(spell => {
-  if (touchControlsBlocked() || !predicted || !latestSnapshot.clock) return;
+  if (touchControlsBlocked() || industry.targeting || !predicted || !latestSnapshot.clock) return;
   const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
   const y = latestCameraY + (worldPointer?.y ?? 0) / latestRenderedZoom;
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
@@ -4808,7 +4808,7 @@ function renderFrame(alpha = 1): void {
   const renderStarted = performance.now();
   let renderItems = 0;
   const snapshot = latestSnapshot;
-  magicBar.update(selectedItem(snapshot), touchControlsBlocked());
+  magicBar.update(selectedItem(snapshot), touchControlsBlocked() || industry.targeting);
   const showDonation = touchControls.available && canDonateApples();
   if (donateApples.hidden === showDonation) donateApples.hidden = !showDonation;
   const previousQuality = lightingQuality.effective;
@@ -7553,9 +7553,9 @@ canvas.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     return;
   }
-  if (event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
+  if (event.pointerType !== 'touch' && event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && event.button === 0 && worldPointerAvailable) {
-    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY });
+    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY }, magicBar.pendingTarget);
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
     return;

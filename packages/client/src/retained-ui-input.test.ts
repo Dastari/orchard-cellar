@@ -1,6 +1,8 @@
+import { WorldTouchInput, WORLD_TOUCH_HOLD_MS } from './world-touch-input.js';
+import { spellBar } from './overworld-magic.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
-import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
+import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../../ui/src/overworld-ui.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
 import type { UiSkin } from '../../ui/src/skin.js';
@@ -38,6 +40,68 @@ function pointer(type: string, id = 1, x = 10, y = 10, altKey = true): PointerEv
     button: 0, shiftKey: false, altKey, ctrlKey: false, metaKey: false,
   }) as PointerEvent;
 }
+
+it('resolves armed touch spells only after a completed world tap', () => {
+  vi.useFakeTimers();
+  const send = vi.fn(), world = vi.fn(), zoomTo = vi.fn(), aim = vi.fn();
+  const buttons: { dataset: { spell?: string }; onclick(): void }[] = [];
+  const bar = { setAttribute() {}, replaceChildren() { buttons.length = 0; },
+    append(button: typeof buttons[number]) { buttons.push(button); }, querySelectorAll: () => buttons };
+  vi.stubGlobal('document', { body: { append() {} }, createElement: (tag: string) => tag === 'div' ? bar
+    : { append() {}, setAttribute() {}, getAttribute() {}, dataset: {} } });
+  try {
+    const magicBar = spellBar(send);
+    const choose = (spell: string) => buttons.find(b => b.dataset.spell === spell)!.onclick();
+    magicBar.update('aether_primer', false);
+    choose('learn');
+    magicBar.update('ash_wand', false);
+    choose('wisp');
+    expect(send.mock.calls).toEqual([['learn'], ['wisp']]);
+    send.mockClear();
+    const worldTouchInput = new WorldTouchInput({ canAct: () => true, getZoom: () => 2, zoomTo,
+      aim, tap: world, hold: world, releaseHold: world });
+    const down = (pointerId: number, x = 100) => {
+      const point = { pointerId, x, y: 150 };
+      const deps = { event: pointer('pointerdown', pointerId, x, point.y), magicBar, worldTouchInput,
+        retainedUi: { clearFocus() {} }, syncRetainedText() {}, chatOverlay: { isOpen: false }, audio: { unlock: async () => {} },
+        touchControls: { notePointerType() {}, visible: true }, syncTouchControls() {}, touchControlsBlocked: () => false,
+        pointerUiPosition: () => [x, point.y], pointerCanvasPosition: () => [x, point.y],
+        interfaceHidden: false, overworldUi: { systemCursorDown() {}, pointerBuildControl: () => false, pointerDown: () => false, openWindow: null },
+        retainedPointers: { dispatch: () => false }, terrainInspectorPointerDown: () => false,
+        characterNamePrompt: { isActive: false }, npcInteractionUi: { active: false }, debugCollision: false,
+        refreshHoveredInteractionTile() {}, canvas: { setPointerCapture() {} }, worldTouchActionAvailable: () => true,
+        latestRenderedZoom: 2, industry: { pointer: () => false }, performWorldPointerAction: world };
+      new Function(...Object.keys(deps), `let worldPointer=null;${productionPointerDown}`)(...Object.values(deps));
+      return point;
+    };
+    choose('rain');
+    const first = down(1), second = down(2, 200);
+    expect(send).not.toHaveBeenCalled();
+    worldTouchInput.pointerMove({ ...second, x: 250 });
+    expect(zoomTo).toHaveBeenCalledWith(3);
+    worldTouchInput.pointerUp(second);
+    worldTouchInput.pointerUp(first);
+    worldTouchInput.pointerUp(down(3), true);
+    worldTouchInput.pointerUp({ ...down(4), x: 150 });
+    const cancelled = down(5);
+    magicBar.update('ash_wand', true);
+    expect(buttons).toHaveLength(0);
+    magicBar.update('ash_wand', false);
+    choose('rain');
+    worldTouchInput.pointerUp(cancelled);
+    const hold = down(6);
+    vi.advanceTimersByTime(WORLD_TOUCH_HOLD_MS);
+    worldTouchInput.pointerUp(hold);
+    const tap = down(7);
+    expect(send).not.toHaveBeenCalled();
+    const release = { ...tap, x: tap.x + 3 };
+    worldTouchInput.pointerUp(release);
+    expect(aim).toHaveBeenLastCalledWith(release);
+    expect(aim.mock.invocationCallOrder.at(-1)!).toBeLessThan(send.mock.invocationCallOrder[0]!);
+    expect(send).toHaveBeenCalledExactlyOnceWith('rain');
+    expect(world).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+});
 
 function fixture() {
   const target = new EventTarget(), captures = new Set<number>(), calls: string[] = [];
@@ -345,7 +409,8 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
   let [width, height] = viewport();
   const art = await uiTestArt(), registry = bootstrapContentRegistry();
   const purchaseSkillNode = vi.fn(), action = vi.fn(), world = vi.fn();
-  const callbacks = new Proxy({ purchaseSkillNode }, {
+  const selectHotbar = vi.fn();
+  const callbacks = new Proxy({ purchaseSkillNode, selectHotbar }, {
     get: (source, key) => Reflect.get(source, key) ?? (() => {}),
   }) as unknown as OverworldUiCallbacks;
   vi.stubGlobal('document', { createElement: () => createCanvas(1, 1), querySelector: () => null });
@@ -354,7 +419,9 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
   const vitals = { playerId: 'self', health: 300, maxHealth: 1000, mana: 400, maxMana: 1000, vigour: 500, maxVigour: 1000 };
   const model: OverworldUiModel = {
     width, height, connected: true, playerCount: 1, selectedSlot: 0, touchControls: true, vitals,
-    inventory: [], hasBackpack: true, audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
+    inventory: [{ container: 'hotbar', index: 2, itemKind: 'aether_primer', quantity: 1 },
+      { container: 'equipment', index: 3, itemKind: 'ash_wand', quantity: 1 }],
+    hasBackpack: true, audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
     dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
     quests: [{ id: 'first', title: 'First steps', summary: 'Meet the villagers', state: 'active', pinned: false, objectives: [], rewards: [] }],
     contentRegistry: registry, character: { ...vitals, displayName: 'Mara', appearanceCatalog: runtimePlayerAppearanceCatalog(registry)!,
@@ -423,6 +490,9 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     expect(world).not.toHaveBeenCalled();
   };
   try {
+    gesture(hud.hotbarVitals, 'game.hud.hotbar.slot.2');
+    gesture(hud.hotbarVitals, 'game.hud.weapon');
+    expect(selectHotbar.mock.calls).toEqual([[2], [MAIN_HAND_SELECTED_SLOT]]);
     gesture(hud.hotbarVitals, 'game.hud.system');
     gesture(system, 'game-menu.skills');
     expect(ui.openWindow).toBe('skills');

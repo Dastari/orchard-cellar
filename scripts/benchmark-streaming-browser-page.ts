@@ -113,7 +113,21 @@ export async function run(manifest: WorldChunkManifest, reload: boolean) {
     await move('after-eviction', [2], 25);
     await move('full-outbound', [3,4,5,6,7,8,9,10], 40);
     await move('full-return', [9,8,7,6,5,4,3,2], 0);
-    await cache.prune(manifest.spaceId, new Set(manifest.chunks.map(h => h.contentHash)));
+    const keep = new Set(manifest.chunks.map(h => h.contentHash));
+    // A manifest swap starts a write transaction without awaiting it. Time
+    // the next pinned read too, since it queues behind both object stores.
+    const swap = async () => {
+      const start = performance.now();
+      const [, retained] = await Promise.all([cache.prune(manifest.spaceId, keep), cache.get(head.contentHash)]);
+      const elapsed = +(performance.now() - start).toFixed(2);
+      check(retained && retained.byteLength === head.byteLength, 'swap lost the pinned entry');
+      return elapsed;
+    };
+    const first = await swap();
+    report.push({ phase: 'prune-and-read', ms: [first], ...await inventory() });
+    const repeated = [];
+    for (let i = 0; i < 12; i++) repeated.push(await swap());
+    report.push({ phase: 'retained-swap-and-read', ms: repeated, ...await inventory() });
     check(!cache.failures && (await inventory()).entries === 65, 'stale entries after prune');
     reconnect();
     await move('pruned-reconnect', [2], 0);

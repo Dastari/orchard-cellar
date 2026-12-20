@@ -38,7 +38,7 @@ async function fixture(parentState = '{}', missingParentAsset = false, includeKe
     activeSpaceDefinition: { generator: 'debug_flat', spaceId: 30000 }, pointLights: lights,
     projectedLight: (light: PointLight, sample?: number) => { samples.push(sample); return light; },
   };
-  return { input, queued, lights, samples };
+  return { input, queued, lights, samples, lamp, table };
 }
 function render(f: Awaited<ReturnType<typeof fixture>>) {
   vi.mocked(drawAuthoredOverworldObject).mockClear();
@@ -47,6 +47,27 @@ function render(f: Awaited<ReturnType<typeof fixture>>) {
   enqueueGameplayDecorations(f.input as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
 }
 describe('actual furniture painter producers', () => {
+  it('skips the support graph when dark and resolves moved or detached lights on the next frame', async () => {
+    const { input, lights, lamp, table } = await fixture();
+    const collect = () => {
+      lights.length = 0;
+      enqueueGameplayDecorations(input as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
+      return lights;
+    };
+    const litState = lamp.stateJson;
+    lamp.stateJson = '{"lit":false,"hearthFurnitureSupportId":"1"}';
+    const scans = vi.spyOn(input.snapshot.placeables, Symbol.iterator);
+    expect(collect()).toEqual([]);
+    expect(scans).toHaveBeenCalledTimes(1);
+    scans.mockRestore();
+    lamp.stateJson = litState;
+    expect(collect()).toMatchObject([{ worldX: 88, worldY: 56 }]);
+    table.tileX++;
+    lamp.tileX++;
+    expect(collect()).toMatchObject([{ worldX: 104, worldY: 56 }]);
+    lamp.stateJson = '{"lit":true}';
+    expect(collect()).toEqual([]);
+  });
   it('renders the earned planter through the authored furniture pipeline', async () => {
     const f = await fixture('{}', false, true); render(f);
     expect(f.queued.some(item => item.tie === 'placeable:4')).toBe(true);

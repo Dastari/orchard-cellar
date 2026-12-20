@@ -373,6 +373,9 @@ export function industryHud(network: OverworldConnection) {
     draw,
     pointer,
     cancel,
+    get targeting() {
+      return !host.hidden && (rail.active || (menu.open && !menu.hidden));
+    },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),
     riding: () => !!actor && rail.riding(actor),
