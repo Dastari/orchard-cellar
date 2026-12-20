@@ -10,7 +10,7 @@ import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type UnifiedLightReceiver
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import { enqueueMapObjects } from '@orchard/engine/map-object-presentation';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
-import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
+import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -35,10 +35,15 @@ function buildPrepareGameplayPainter(input: Inputs) {
     renderItems,
   } = input;
   const baseDatum = terrainBaseDatum(terrain);
+  const minElevation = terrainMinimumElevation(terrain);
+  const maxElevation = terrainMaximumElevation(terrain);
+  const visualProjectionRows = terrainVisualProjectionRowsPerLevel(terrain);
+  const minProjection = (minElevation - baseDatum) * visualProjectionRows * 16;
+  const maxProjection = (maxElevation - baseDatum) * visualProjectionRows * 16;
   const terrainProjectionMargin = Math.max(
-    Math.abs(terrainMaximumElevation(terrain) - baseDatum),
-    Math.abs(terrainMinimumElevation(terrain) - baseDatum),
-  ) * terrainVisualProjectionRowsPerLevel(terrain) * 16;
+    Math.abs(maxProjection),
+    Math.abs(minProjection),
+  );
   const visible = visibleWorldBounds(
     cameraX,
     cameraY,
@@ -74,6 +79,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
   });
   const { worldDepthItems, movingCelestialCasters, enqueueWorldDepth } = createGameplayPainter({
     terrain, context, scale, seasonalDynamic, projectionAt,
+    projectionFromElevation: (elevation) => terrainProjectedDepthForElevation(terrain, elevation),
     // Preserve the original late-bound receiver closure, assigned below.
     drawWorldReceiver: (x, y, draw, face) => drawWorldReceiver(x, y, draw, face),
   });
@@ -120,6 +126,9 @@ function buildPrepareGameplayPainter(input: Inputs) {
     renderItems += enqueueMapObjects(topsideMapRecords, {
       context,
       viewport: frame.layout,
+      visibleBounds: visible,
+      projectionAt,
+      projectionRange: { min: minProjection, max: maxProjection },
       cameraX,
       cameraY,
       scale,

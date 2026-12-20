@@ -63,7 +63,21 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     context, horseAnimationFrame, cameraX, cameraY, scale,
     reducedMotionPreference, frameLightingModel, drawSouthFacingReceiver, objectPresentations,
   } = input;
-  if (!debugEntitiesHidden) for (const player of snapshot.players) {
+  if (!debugEntitiesHidden) {
+    let mountsByRider: Map<string, typeof snapshot.npcs extends Iterable<infer T> ? T : never> | undefined;
+    const mountForRider = (riderHex: string) => {
+      if (mountsByRider === undefined) {
+        mountsByRider = new Map();
+        for (const npc of snapshot.npcs) {
+          if (npc.rider !== undefined) {
+            const hex = npc.rider.toHexString();
+            if (!mountsByRider.has(hex)) mountsByRider.set(hex, npc);
+          }
+        }
+      }
+      return mountsByRider.get(riderHex) ?? null;
+    };
+    for (const player of snapshot.players) {
     const id = player.identity.toHexString();
     const local = id === snapshot.identityHex;
     if (input.passengerAt?.(local, player.x, player.y)) continue;
@@ -74,8 +88,6 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const renderedRemote = display === null || previousDisplay === null
       ? null
       : interpolateFixedPosition(previousDisplay, display, alpha);
-    const mount = offline ? null : snapshot.npcs.find((npc) => npc.rider?.toHexString() === id) ?? null;
-    const mountVariant = mount === null ? 0 : wildlifeProfile(snapshot, mount.id)?.variant ?? 0;
     const jumpState = snapshot.playerJumps.get(id);
     const jumpPresentation = jumpState === undefined ? null : horseJumpPose(
       jumpState?.fromX,
@@ -96,6 +108,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const terrainContactY = seated?.anchor.y ?? terrainContactWorldYForPlayer(footY);
     const playerProjection = projectionAt(x, terrainContactY);
     renderedPlayerAnchors.set(id, { x, y: y - playerProjection });
+    const inView = worldPointVisible(x, y, visible);
+    const inLightView = collectLights && !offline && player.actionKind !== 'sitting' && worldPointVisible(x, y, lightVisible);
+    if (!inView && !inLightView) continue;
     const localOffHandLight = local ? equippedLightRow(snapshot) : null;
     const localSelectedKind = selectedItem(snapshot);
     const localSelectedDefinition = local
@@ -112,8 +127,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       ? lightPreviewKind !== null || (localOffHandLight?.itemKind === equipped
         && localOffHandLight.lit !== false)
       : display?.equippedLit ?? player.equippedLit);
-    if (collectLights && !offline && player.actionKind!=='sitting' && equippedLight !== undefined && equippedLit
-      && worldPointVisible(x, y, lightVisible)) {
+    if (inLightView && equippedLight !== undefined && equippedLit) {
       const [lightX, lightY] = playerLightPosition(x, y);
       const flicker = equippedLight.profile === 'flicker'
         ? deterministicFlameFlicker(
@@ -136,7 +150,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         profile: equippedLight.profile === 'flicker' ? 'flame' : 'steady',
       }, terrainContactY));
     }
-    if (!worldPointVisible(x, y, visible)) continue;
+    if (!inView) continue;
+    const mount = offline ? null : mountForRider(id);
+    const mountVariant = mount === null ? 0 : wildlifeProfile(snapshot, mount.id)?.variant ?? 0;
     if (!local && !offline) targetableEntities.push({
       target: { kind: 'player', id }, x, y: y - playerProjection,
       halfWidth: mount === null ? 8 : 16, height: mount === null ? 24 : 32,
@@ -355,6 +371,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'
         ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined);
+    }
   }
 }
 

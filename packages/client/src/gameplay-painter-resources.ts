@@ -13,6 +13,88 @@ import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
 import type { GameplayPainterInputs, RenderWorldResource } from './gameplay-painter-inputs.js';
 
+const RESOURCE_CELL_PIXELS = 256;
+const RESOURCE_CELL_BIAS = 0x100000;
+const RESOURCE_CELL_STRIDE = 0x200000;
+function resourceCellKey(cellX: number, cellY: number): number {
+  return (cellY + RESOURCE_CELL_BIAS) * RESOURCE_CELL_STRIDE + (cellX + RESOURCE_CELL_BIAS);
+}
+
+interface IndexedResource {
+  readonly order: number;
+  readonly resource: RenderWorldResource;
+}
+interface ResourceSpatialIndex {
+  readonly cells: ReadonlyMap<number, readonly IndexedResource[]>;
+  readonly minCellX: number;
+  readonly maxCellX: number;
+  readonly minCellY: number;
+  readonly maxCellY: number;
+}
+const seenResourceLists = new WeakSet<readonly RenderWorldResource[]>();
+const resourceSpatialCache = new WeakMap<readonly RenderWorldResource[], ResourceSpatialIndex>();
+
+function visibleResourceList(
+  list: readonly RenderWorldResource[],
+  visible: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+): readonly RenderWorldResource[] {
+  if (list.length < 64) return list;
+  let index = resourceSpatialCache.get(list);
+  if (index === undefined) {
+    // Only index lists reused across frames so per-frame fresh arrays pay zero build cost.
+    if (!seenResourceLists.has(list)) {
+      seenResourceLists.add(list);
+      return list;
+    }
+    const cells = new Map<number, IndexedResource[]>();
+    let minCellX = Number.POSITIVE_INFINITY;
+    let maxCellX = Number.NEGATIVE_INFINITY;
+    let minCellY = Number.POSITIVE_INFINITY;
+    let maxCellY = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < list.length; i += 1) {
+      const resource = list[i]!;
+      const x = resource.tileX * 16 + 8;
+      const y = (resource.tileY + 1) * 16;
+      const cellX = Math.floor(x / RESOURCE_CELL_PIXELS);
+      const cellY = Math.floor(y / RESOURCE_CELL_PIXELS);
+      if (cellX < minCellX) minCellX = cellX;
+      if (cellX > maxCellX) maxCellX = cellX;
+      if (cellY < minCellY) minCellY = cellY;
+      if (cellY > maxCellY) maxCellY = cellY;
+      const key = resourceCellKey(cellX, cellY);
+      let bucket = cells.get(key);
+      if (bucket === undefined) {
+        bucket = [];
+        cells.set(key, bucket);
+      }
+      bucket.push({ order: i, resource });
+    }
+    index = { cells, minCellX, maxCellX, minCellY, maxCellY };
+    resourceSpatialCache.set(list, index);
+  }
+  const startX = Math.max(index.minCellX, Math.floor(visible.left / RESOURCE_CELL_PIXELS));
+  const endX = Math.min(index.maxCellX, Math.floor(visible.right / RESOURCE_CELL_PIXELS));
+  const startY = Math.max(index.minCellY, Math.floor(visible.top / RESOURCE_CELL_PIXELS));
+  const endY = Math.min(index.maxCellY, Math.floor(visible.bottom / RESOURCE_CELL_PIXELS));
+  if (startX > endX || startY > endY) return [];
+  if (startX === index.minCellX && endX === index.maxCellX
+    && startY === index.minCellY && endY === index.maxCellY) return list;
+  const matched: IndexedResource[] = [];
+  let ordered = true;
+  let lastOrder = -1;
+  for (let cellY = startY; cellY <= endY; cellY += 1) {
+    for (let cellX = startX; cellX <= endX; cellX += 1) {
+      const bucket = index.cells.get(resourceCellKey(cellX, cellY));
+      if (bucket === undefined) continue;
+      if (bucket[0]!.order < lastOrder) ordered = false;
+      for (let i = 0; i < bucket.length; i += 1) matched.push(bucket[i]!);
+      lastOrder = bucket[bucket.length - 1]!.order;
+    }
+  }
+  if (!ordered) matched.sort((a, b) => a.order - b.order);
+  return matched.map(entry => entry.resource);
+}
+
 type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'worldResourcesIncludingPersonalQuest' | 'snapshot' | 'homesteadSurroundingResources' | 'seed' |
   'liveMapSuppressesGeneratedResource' | 'visible' | 'windTrees' | 'renderWeather' | 'weatherVisualTick' |
@@ -50,9 +132,12 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     cropGreenhouseProtectedForSnapshot, collectLights, lightVisible, pointLights,
     projectedLight, objectPresentations,
   } = input;
-  if (!debugEntitiesHidden) for (const resource of [
-    ...worldResourcesIncludingPersonalQuest(snapshot), ...homesteadSurroundingResources(seed),
-  ]) {
+  if (!debugEntitiesHidden) {
+    const resourceLists: readonly (readonly RenderWorldResource[])[] = [
+      worldResourcesIncludingPersonalQuest(snapshot),
+      homesteadSurroundingResources(seed),
+    ];
+    for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, visible)) {
     const resourceX = resource.tileX * 16 + 8;
     const resourceY = (resource.tileY + 1) * 16;
     if (!worldPointVisible(resourceX, resourceY, visible)) continue;
@@ -142,6 +227,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         drawTree();
       },
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');
+    }
   }
   if (!debugEntitiesHidden) for (const crop of snapshot.crops) {
     const x = crop.tileX * 16 + 8;
@@ -185,13 +271,13 @@ function buildEnqueueGameplayResources(input: Inputs): void {
   if (!debugEntitiesHidden) for (const item of snapshot.worldItems) {
     const x = item.x / FIXED_UNITS_PER_PIXEL;
     const y = item.y / FIXED_UNITS_PER_PIXEL;
-    if (!worldPointVisible(x, y, visible)) continue;
+    const inView = worldPointVisible(x, y, visible);
+    const maybeLit = collectLights && item.lit && lightVisible !== undefined && worldPointVisible(x, y, lightVisible);
+    if (!inView && !maybeLit) continue;
     const definition = runtimeItemDefinition(snapshot.content.registry, item.itemKind);
     if (definition === null) continue;
-    const age = Number((snapshot.clock?.authorityTick ?? item.droppedAtTick) - item.droppedAtTick);
-    const arcHeight = age >= 0 && age < 8 ? Math.round(Math.sin(age / 8 * Math.PI) * 8) : 0;
     const itemLight = snapshot.content.registry.items.get(`item:${item.itemKind}`)?.light;
-    if (collectLights && itemLight !== undefined && item.lit && worldPointVisible(x, y, lightVisible)) {
+    if (maybeLit && itemLight !== undefined) {
       const flicker = itemLight.profile === 'flicker'
         ? deterministicFlameFlicker(item.id, visualTickClock.renderTick)
         : { radiusOffset: 0, strengthPerMille: 1000 };
@@ -206,6 +292,9 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         profile: itemLight.profile === 'flicker' ? 'flame' : 'steady',
       }));
     }
+    if (!inView) continue;
+    const age = Number((snapshot.clock?.authorityTick ?? item.droppedAtTick) - item.droppedAtTick);
+    const arcHeight = age >= 0 && age < 8 ? Math.round(Math.sin(age / 8 * Math.PI) * 8) : 0;
     const landedArrowDirection = runtimeIsRecoverableProjectileItem(
       snapshot.content.registry, item.itemKind, item.durability,
     )

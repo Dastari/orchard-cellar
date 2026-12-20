@@ -15,6 +15,8 @@ interface GameplayPainterInput {
   readonly scale: number;
   readonly seasonalDynamic: boolean;
   readonly projectionAt: (worldX: number, worldFootY: number) => number;
+  /** Optional elevation-to-projection mapper to avoid sampling terrain twice per item. */
+  readonly projectionFromElevation?: (elevation: number) => number;
   readonly drawWorldReceiver: (footX: number, footY: number, draw: () => void, face?: UnifiedLightReceiver) => void;
 }
 interface PainterStorage {
@@ -25,9 +27,17 @@ interface PainterStorage {
 }
 const storage = new WeakMap<CanvasRenderingContext2D, PainterStorage>();
 const queueIdentities = new WeakMap<WorldDepthItem[], WorldItemIdentities>();
+function isStaticItemTie(name: string): boolean {
+  const colon = name.indexOf(':');
+  if (colon < 0) return true;
+  const prefix = name.slice(0, colon);
+  return prefix !== 'player' && prefix !== 'npc' && prefix !== 'merchant'
+    && prefix !== 'rogue-enemy' && prefix !== 'boat' && prefix !== 'combat-target'
+    && prefix !== 'hive' && prefix !== 'placeable';
+}
 /** Reuse the frame queue while retaining the established painter order. */
 export function createGameplayPainter(input: GameplayPainterInput) {
-  const { terrain, context, scale, seasonalDynamic, projectionAt, drawWorldReceiver } = input;
+  const { terrain, context, scale, seasonalDynamic, projectionAt, projectionFromElevation, drawWorldReceiver } = input;
   protocolPainterWitness?.begin(terrain, context, scale);
   let retained = storage.get(context);
   if (retained === undefined) {
@@ -48,8 +58,15 @@ export function createGameplayPainter(input: GameplayPainterInput) {
     shadowBody?: ActorShadowBody,
   ): void => {
     const elevation = terrainProjectedElevationAtFoot(terrain, worldX, terrainSampleY);
-    const projection = projectionAt(worldX, terrainSampleY);
-    const identity = identities.get(item.debugTie ?? String(item.tie));
+    const projection = projectionFromElevation !== undefined
+      ? projectionFromElevation(elevation)
+      : projectionAt(worldX, terrainSampleY);
+    const tieName = item.debugTie ?? String(item.tie);
+    if (item.visibleAtProjection !== undefined && isStaticItemTie(tieName)
+      && !item.visibleAtProjection(projection)) {
+      return;
+    }
+    const identity = identities.get(tieName);
     if (seasonalDynamic && identity.kind !== WorldItemKind.Static) {
       // Upright actor volumes follow the interpolated contact each frame. Their
       // artwork/animation is lit independently of the ground shadow footprint.

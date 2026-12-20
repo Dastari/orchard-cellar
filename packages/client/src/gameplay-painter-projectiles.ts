@@ -32,6 +32,9 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     hit: boolean,
     foregroundDepthY?: number,
   ): void => {
+    const physicalX = physicalXFixed / FIXED_UNITS_PER_PIXEL;
+    const physicalY = physicalYFixed / FIXED_UNITS_PER_PIXEL;
+    if (!worldPointVisible(physicalX, physicalY, visible)) return;
     const arc = bowProjectileArcPresentation(
       { x: physicalXFixed, y: physicalYFixed },
       { x: velocityX, y: velocityY },
@@ -39,11 +42,8 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
       progress,
       flightTicks,
     );
-    const physicalX = physicalXFixed / FIXED_UNITS_PER_PIXEL;
-    const physicalY = physicalYFixed / FIXED_UNITS_PER_PIXEL;
     const renderX = arc.point.x / FIXED_UNITS_PER_PIXEL;
     const renderY = arc.point.y / FIXED_UNITS_PER_PIXEL;
-    if (!worldPointVisible(physicalX, physicalY, visible)) return;
     enqueueWorldDepth(physicalX, physicalY, {
       footY: foregroundDepthY ?? physicalY,
       tie,
@@ -61,8 +61,26 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
       ),
     });
   };
-  if (!debugEntitiesHidden) for (const projectile of snapshot.projectiles) {
+  if (!debugEntitiesHidden) {
+    let riders: Set<string> | undefined;
+    const ownerMounted = (ownerHex: string): boolean => {
+      if (riders === undefined) {
+        riders = new Set();
+        for (const npc of snapshot.npcs) {
+          if (npc.rider !== undefined) riders.add(npc.rider.toHexString());
+        }
+      }
+      return riders.has(ownerHex);
+    };
+    for (const projectile of snapshot.projectiles) {
     const display = projectileDisplay.get(projectile.id);
+    const physicalXFixed = display?.x ?? projectile.x;
+    const physicalYFixed = display?.y ?? projectile.y;
+    if (!worldPointVisible(
+      physicalXFixed / FIXED_UNITS_PER_PIXEL,
+      physicalYFixed / FIXED_UNITS_PER_PIXEL,
+      visible,
+    )) continue;
     const ownerHex = projectile.owner.toHexString();
     const state = display?.state ?? projectile.state;
     const velocity = {
@@ -87,16 +105,17 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
       : embeddedTarget.y / FIXED_UNITS_PER_PIXEL + 1;
     enqueueProjectileVisual(
       `projectile:${projectile.id}`,
-      display?.x ?? projectile.x,
-      display?.y ?? projectile.y,
+      physicalXFixed,
+      physicalYFixed,
       velocity.x,
       velocity.y,
-      snapshot.npcs.find((npc) => npc.rider?.toHexString() === ownerHex) !== undefined,
+      ownerMounted(ownerHex),
       progress,
       flightTicks,
       state === 'hit',
       embeddedTargetDepthY,
     );
+    }
   }
   if (!debugEntitiesHidden && pendingBowProjectile !== null) {
     const projectileNowMs = performance.now();
