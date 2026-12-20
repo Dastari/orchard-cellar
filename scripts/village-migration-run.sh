@@ -32,7 +32,7 @@ for dep in "$deps"/*; do
   [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
 done
 baseline=96639660e48794ddd7b8de0e6d1f39462aada578
-candidate=a4896adc8524cb7e2350b9c3f0234ecc7538f282
+candidate=417b1917f728ccea4493a8bb1c9e3eeb6e064fa5
 for name in world sim lifecycle-authoring world-bindings studio engine ui; do
   ln -s "$work/packages/$name" node_modules/@orchard/
 done
@@ -99,6 +99,7 @@ snapshot() {
 }
 run() {
   cp "$root"/scripts/village-migration-*.ts scripts/
+  git -C "$root" show "$candidate:scripts/second-town.ts" > scripts/second-town.ts
   timeout 600 node node_modules/tsx/dist/cli.mjs scripts/village-migration-check.ts "$port" "$1" "$map"
 }
 publish "$baseline"
@@ -110,3 +111,6 @@ run upgrade
 stop
 start
 run restart
+stop
+start
+run yarrow-restart

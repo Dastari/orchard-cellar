@@ -68,8 +68,17 @@ const map = candidateMap(raw),
 const original = parseMapDocumentV3(raw);
 const additions = map.objects.filter((o) => o.id.startsWith('yarrow-'));
 assert.deepEqual(additions.map((o) => o.id).sort(), ['yarrow-barn', 'yarrow-general-store']);
+const originalIds = new Set(original.generatedSuppressions);
 assert.deepEqual(
-  { ...map, objects: map.objects.filter((o) => !additions.includes(o)) },
+  map.generatedSuppressions.filter((id) => !originalIds.has(id)).sort(),
+  ['resource-297486', 'resource-298316', 'resource-300827'],
+);
+assert.deepEqual(
+  {
+    ...map,
+    objects: map.objects.filter((o) => !additions.includes(o)),
+    generatedSuppressions: map.generatedSuppressions.filter((id) => originalIds.has(id)),
+  },
   original,
   'unrelated map change',
 );
@@ -419,3 +428,8 @@ for (const label of ['day', 'night']) {
   await writeFile(resolve(output, 'doors-' + label + '.png'), detail.toBuffer('image/png'));
   console.log(`${name} ${label}: ${queue.length} depth entries`);
 }
+for (const check of [report.authored, report.fresh]) {
+  assert.deepEqual(check.failed, []);
+  for (const door of check.clearances) assert.deepEqual(door.blockedTiles, []);
+}
+for (const building of footprints) assert.deepEqual(building.foundationResources, []);
