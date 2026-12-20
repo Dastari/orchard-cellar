@@ -19,6 +19,11 @@ import {
 } from "@orchard/sim/living/freight";
 import type { WorldReducerContext } from "./index.js";
 import type { LiveIslandCollisionRuntime } from "./content/chunk-authority-runtime.js";
+import {
+  advanceCommercialFreightCart,
+  isCommercialShipmentRow,
+} from "./freight-transport.js";
+import { WAREHOUSE_ROW_PREFIX } from "./warehouse.js";
 
 export function vehicleAt(ctx: WorldReducerContext): Freight | null {
   const row = ctx.db.willow_cart.id.find(0);
@@ -38,6 +43,7 @@ export function reserveFreight(
   if (
     current?.stage !== "idle" ||
     job.fromId !== "stable" ||
+    job.lotId.startsWith(WAREHOUSE_ROW_PREFIX) ||
     ctx.db.freight_lot.id.find(job.lotId)
   )
     throw new SenderError("freight_unavailable");
@@ -64,7 +70,12 @@ export function reserveFreight(
 }
 export function readFreightReceipt(ctx: WorldReducerContext, job: CartJob) {
   const row = ctx.db.freight_lot.id.find(job.lotId);
-  return row ? freightReceipt(JSON.parse(row.ledger), job) : null;
+  if (!row) return null;
+  const parsed: unknown = JSON.parse(row.ledger);
+  if (isCommercialShipmentRow(parsed)) {
+    return parsed.cartLedger ? freightReceipt(parsed.cartLedger, job) : null;
+  }
+  return freightReceipt(parsed as DeliveryLedger, job);
 }
 type Actor = { x: number; y: number };
 export function moveFreight(
@@ -98,20 +109,31 @@ export function moveFreight(
     });
   } else if (current.stage !== "idle") {
     const row = ctx.db.freight_lot.id.find(current.state.job.lotId)!;
-    const ledger: DeliveryLedger = JSON.parse(row.ledger);
-    const next = stepFreight(current, ledger, tick, check);
-    if (next.ledger !== ledger)
-      ctx.db.freight_lot.id.update({
-        ...row,
-        ledger: JSON.stringify(next.ledger),
+    const parsed: unknown = JSON.parse(row.ledger);
+    if (isCommercialShipmentRow(parsed)) {
+      vehicle = advanceCommercialFreightCart(
+        ctx.db,
+        current,
+        parsed,
+        tick,
+        check,
+      ).vehicle;
+    } else {
+      const ledger = parsed as DeliveryLedger;
+      const next = stepFreight(current, ledger, tick, check);
+      if (next.ledger !== ledger)
+        ctx.db.freight_lot.id.update({
+          ...row,
+          ledger: JSON.stringify(next.ledger),
+        });
+      vehicle = next.vehicle;
+      const cart = ctx.db.willow_cart.id.find(0)!;
+      ctx.db.willow_cart.id.update({
+        ...cart,
+        motion: JSON.stringify(vehicle),
+        ...(freightFrame(vehicle).empty ? { item: "", quantity: 0 } : {}),
       });
-    vehicle = next.vehicle;
-    const cart = ctx.db.willow_cart.id.find(0)!;
-    ctx.db.willow_cart.id.update({
-      ...cart,
-      motion: JSON.stringify(vehicle),
-      ...(freightFrame(vehicle).empty ? { item: "", quantity: 0 } : {}),
-    });
+    }
   }
   return withFreightCollision(ground, vehicle);
 }
@@ -125,3 +147,6 @@ export function withFreightCollision(ground: CollisionMap, vehicle: Freight | nu
   );
   return { ...ground, obstacles: [...(ground.obstacles ?? []), ...body] };
 }
+
+export * from "./warehouse.js";
+export * from "./freight-transport.js";
