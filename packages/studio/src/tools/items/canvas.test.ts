@@ -79,6 +79,38 @@ describe('Items & Recipes canvas tool', () => {
   });
 });
 
+it('reveals Discard on the first edit without replacing the focused field', () => {
+  const ctx = context();
+  const surface = buildItemsCanvasTool(ctx);
+  const root = new UiRoot({ scale: 2 });
+  root.resize(320, 568);
+  root.mount(surface.kit!.inspector!);
+  root.arrange();
+  const field = control(surface, 'field:displayName');
+  const discard = control(surface, 'discard-edits');
+  expect(discard.visible).toBe(false);
+  expect(root.focus.set(field)).toBe(true);
+  root.text('A');
+  root.arrange();
+  expect(discard.visible).toBe(true);
+  expect(discard.clip.height).toBeGreaterThanOrEqual(22);
+  expect(root.focus.current).toBe(field);
+  root.text('B');
+  expect(editor(surface, 'field:displayName').snapshot().value).toContain('AB');
+  root.key({ key: 'Backspace' });
+  root.key({ key: 'Backspace' });
+  root.arrange();
+  expect(discard.visible).toBe(false);
+  expect(root.focus.current).toBe(field);
+  // A navigation key may move focus before the next layout pass.
+  root.text('C');
+  const apply = control(surface, 'field:apply');
+  expect(root.focus.set(apply)).toBe(true);
+  root.arrange();
+  expect(root.focus.current).toBe(apply);
+  root.dispose();
+});
+
 it.each([[320, 568], [568, 320]])('confirms discarding Details edits by touch at %ix%i', (width, height) => {
   const base = context();
   const ctx = { ...base, workspaceBounds: { x: 0, y: 0, width, height } };

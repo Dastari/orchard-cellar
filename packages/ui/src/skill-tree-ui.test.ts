@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { BOOTSTRAP_PROGRESSION, SKILL_NODE_DEFINITIONS, skillNodesForTrack, type SkillNodeDefinition } from '@orchard/sim';
+import * as pixelUi from './pixel-ui.js';
 import { skillCaptionRects } from './kit/components/skill-graph.js';
 import { SkillTreeUi, type SkillTreeModel } from './skill-tree-ui.js';
 import { uiTestArt, uiTestAsset } from './kit/lab/testing/art.js';
@@ -235,6 +236,29 @@ it('names skills only in open space clear of adjacent nodes, links and other lab
   expect(skillCaptionRects(bounds, [slot(18), slot(60)], [], [50, 55])[0]).toBeNull();
 });
 
+it('paints every Magic name beside its icon across rotation on a compact phone', () => {
+  const f = fixture(568, 320);
+  f.ui.selectTrack('magic');
+  const draw = vi.spyOn(pixelUi, 'drawPixelText');
+  try {
+    for (const [width, height] of [[568, 320], [320, 568], [568, 320]] as const) {
+      f.ui.setBounds(frame(width, height), width, height);
+      draw.mockClear();
+      f.paint();
+      const graph = f.node('skills.graph').rect;
+      for (const node of skillNodesForTrack('magic')) {
+        const slot = f.node('skill:' + node.id).rect;
+        const label = draw.mock.calls.filter(([, , , x, y]) =>
+          x >= slot.x + slot.width && x <= slot.x + slot.width + 6 &&
+          y >= slot.y && y < slot.y + slot.height && y < graph.y + graph.height);
+        expect(label.map(([, , text]) => text).join(' '), node.id).toBe(node.name);
+      }
+    }
+  } finally {
+    draw.mockRestore();
+  }
+});
+
 it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [915, 430], [932, 430]])(
   'browses, scrolls, inspects and learns Magic with touch alone at %ix%i', (width, height) => {
     const f = fixture(width, height, { ...model(), tracks: [{ ...model().tracks[0]!, track: 'magic' }] });
@@ -254,8 +278,11 @@ it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [915, 430],
       ...(width < 480 ? ['skills.previous', 'skills.next'] : ['skills.track.magic'])]) {
       const button = f.node(id);
       expect(button.clip, id).toEqual(button.rect);
-      expect(button.clip.height, id).toBeGreaterThanOrEqual(height === 320 && id.startsWith('skills.zoom') ? 28 : 36);
+      expect(button.clip.height, id).toBeGreaterThanOrEqual(36);
       expect(button.clip.width, id).toBeGreaterThanOrEqual(width === 320 ? 30 : 36);
+    }
+    if ((width === 320 && height === 568) || (width === 568 && height === 320)) {
+      expect(f.node('game.skills').rect).toEqual({ x: 0, y: 0, width, height });
     }
     if (width < 480) {
       gesture('skills.next');
@@ -286,6 +313,10 @@ it.each([[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [915, 430],
     expect(target.clip).toEqual(target.rect);
     gesture(target.id);
     expect(target.props['selected']).toBe(true);
+    if (width === 320 && height === 568) {
+      expect(f.node('skills.details').scroll.maxY).toBe(0);
+      expect(f.node('skills.reset').clip).toEqual(f.node('skills.reset').rect);
+    }
     f.paint();
     expect(f.purchase).not.toHaveBeenCalled();
     gesture('skills.learn');

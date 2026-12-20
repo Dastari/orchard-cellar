@@ -21,6 +21,7 @@ export function hasPendingFields(draft: CanvasTextEditor): boolean {
 /** A schema-backed draft projection. Apply uses the host's existing domain validator. */
 export function studioDefinitionFields(context: StudioCanvasToolContext, options: {
   readonly id: string; readonly draft: CanvasTextEditor; readonly readOnly: boolean;
+  readonly onChange?: () => void;
   readonly definitions?: readonly SupportedContentDefinition[]; readonly apply: () => void;
 }): UiElement {
   const retained = forms.get(options.draft) ?? { source: '', form: null, parseError: '' };
@@ -42,7 +43,7 @@ export function studioDefinitionFields(context: StudioCanvasToolContext, options
   const uses = contentReferenceIndex(CONTENT_FIELD_SCHEMAS, definitions).get(value.id ?? '') ?? [];
   return ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [
     uiSchemaForm({ id: options.id, graph: CONTENT_FIELD_SCHEMAS, schema, state: retained.form, readOnly: options.readOnly,
-      references, onOpenReference: open, previewReference: id => {
+      references, onChange: options.onChange, onOpenReference: open, previewReference: id => {
         const definition = definitions.find(entry => entry.id === id);
         if (!definition) return undefined;
         const preview = studioDefinitionPreview(context, definition); preview.setStyle({ height: uiFixed(96), shrink: 0 }); return preview;

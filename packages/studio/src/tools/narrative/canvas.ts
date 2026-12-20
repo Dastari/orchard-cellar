@@ -272,7 +272,7 @@ export function buildNarrativeCanvasTool(context: StudioCanvasToolContext): Stud
     ...snapshot.validation.warnings.map((issue,index)=>({id:`narrative:warning:${index}`,severity:'warning' as const,message:issue.message})),
   ]);
   const inspector=studioSelectionEditor({id:id('tabs'),label:'Narrative editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[
-    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
+    {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),onChange:review.onFieldsChanged,draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
     {id:'editor',label:'JSON',content:editor},
     {id:'history',label:'History',content:kit.scrollArea({width:'grow',height:'grow',gap:8},[
       controls.children[8]!,
