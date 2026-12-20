@@ -60,8 +60,16 @@ export function freightLedger(item: string, quantity: number) {
 }
 export interface Freight {
   state: CartState;
-  stage: "outbound" | "turn" | "back" | "idle";
+  stage: "outbound" | "turn" | "back" | "returning" | "idle";
   leg: 0 | 1;
+}
+export interface StepFreightOptions {
+  siteCheck?: (site: string) => string | undefined;
+}
+export interface CancelFreightResult {
+  vehicle: Freight;
+  ledger: DeliveryLedger;
+  status: "cancelled" | "returning" | "already_idle";
 }
 export function dispatchFreight(
   job: CartJob,
@@ -176,11 +184,120 @@ export const parked: Freight = {
   ).initial,
 };
 
+function startPackingReturn(
+  job: CartJob,
+  ledger: DeliveryLedger,
+  tick: number,
+  quantity: number,
+): { vehicle: Freight; ledger: DeliveryLedger } {
+  const returnJob: CartJob = {
+    ...job,
+    jobId: job.jobId + "/return",
+    fromId: "packing",
+    toId: "stable",
+  };
+  const base = { town: returnJob.townId, job: returnJob.jobId };
+  const offered = applyDelivery(ledger, tick, {
+    ...base,
+    kind: "offer",
+    request: returnJob.jobId + "/offer",
+    payer: "yard",
+    source: "packing",
+    destination: "stable",
+    quantity,
+    wage: 0,
+  });
+  const claimed = applyDelivery(offered.state, tick, {
+    ...base,
+    kind: "claim",
+    request: returnJob.jobId + "/claim",
+    worker: team,
+    generation: 1,
+    expires: Number.MAX_SAFE_INTEGER,
+  });
+  const picked = applyDelivery(claimed.state, tick, {
+    ...base,
+    kind: "pickup",
+    request: returnJob.jobId + "/pickup",
+    site: "packing",
+    worker: team,
+    generation: 1,
+  });
+  return {
+    vehicle: {
+      stage: "returning",
+      leg: 0,
+      state: {
+        job: returnJob,
+        tick,
+        progress: cartRun(returnJob, roads[0]).end,
+        obstruction: null,
+      },
+    },
+    ledger: picked.state,
+  };
+}
+
+/** Cancel an active cart dispatch before delivery to the freight quay.
+ * Pre-pickup cancellations abort immediately; loaded carts reverse back to origin. */
+export function cancelFreight(
+  vehicle: Freight,
+  ledger: DeliveryLedger,
+  tick: number,
+): CancelFreightResult {
+  const { stage, leg, state } = vehicle;
+  const { job } = state;
+  if (stage === "idle") {
+    return { vehicle, ledger, status: "already_idle" };
+  }
+  if (stage === "returning") {
+    return { vehicle, ledger, status: "returning" };
+  }
+  if (stage === "back" || (stage === "turn" && leg === 1)) {
+    throw Error("freight_already_delivered");
+  }
+  const active = ledger.jobs.find((j) => j.id === job.jobId);
+  if (stage === "turn" && leg === 0) {
+    const first = freightReceipt(ledger, job);
+    if (!first) throw Error("freight_unavailable");
+    const ret = startPackingReturn(job, ledger, tick, first.quantity);
+    return { ...ret, status: "returning" };
+  }
+  if (!active) throw Error("freight_unavailable");
+  const cancelled = applyDelivery(ledger, tick, {
+    town: job.townId,
+    job: job.jobId,
+    kind: "cancel",
+    generation: active.generation,
+    request: job.jobId + "/cancel",
+  }).state;
+  if (active.phase === "assigned") {
+    if (leg === 0) {
+      return { vehicle: parked, ledger: cancelled, status: "cancelled" };
+    }
+    const ret = startPackingReturn(job, cancelled, tick, active.quantity);
+    return { ...ret, status: "returning" };
+  }
+  if (active.phase === "carrying") {
+    return {
+      vehicle: {
+        ...vehicle,
+        stage: "returning",
+        state: { ...state, tick, obstruction: null },
+      },
+      ledger: cancelled,
+      status: "returning",
+    };
+  }
+  throw Error("freight_already_delivered");
+}
+
 export function stepFreight(
   vehicle: Freight,
   ledger: DeliveryLedger,
   tick: number,
   check: Clearance,
+  options?: StepFreightOptions,
 ) {
   const { state, stage, leg } = vehicle,
     { job } = state;
@@ -190,7 +307,12 @@ export function stepFreight(
     vehicle: { ...vehicle, state: { ...state, tick, obstruction } },
     ledger,
   });
-  const reverse = stage === "back" || (stage === "turn" && leg === 1);
+  const siteBlocked = (site: string) =>
+    ledger.bins.find((b) => b.id === site)?.blocked
+      ? "depot"
+      : options?.siteCheck?.(site);
+  const reverse =
+    stage === "back" || stage === "returning" || (stage === "turn" && leg === 1);
   const progress = state.progress + (reverse ? -1 : 1);
   const next: Freight = {
     ...vehicle,
@@ -200,7 +322,33 @@ export function stepFreight(
     const reason = check(tile);
     if (reason) return blocked(reason);
   }
-  if (stage === "turn") {
+  if (stage === "returning") {
+    for (const tile of freightFrame(next).reserved) {
+      const reason = check(tile);
+      if (reason) return blocked(reason);
+    }
+    if (progress <= 0) {
+      const active = ledger.jobs.find((j) => j.id === job.jobId);
+      if (!active) throw Error("freight_unavailable");
+      const targetSite = leg === 1 ? "packing" : "stable";
+      const depotReason = siteBlocked(targetSite);
+      if (depotReason) return blocked(depotReason);
+      const kind = active.phase === "returning" ? "return" : "deliver";
+      const updated = applyDelivery(ledger, tick, {
+        kind,
+        site: targetSite,
+        request: job.jobId + "/" + kind,
+        town: job.townId,
+        job: job.jobId,
+        generation: active.generation,
+        worker: team,
+      }).state;
+      if (leg === 1) {
+        return startPackingReturn(job, updated, tick, active.quantity);
+      }
+      return { vehicle: parked, ledger: updated };
+    }
+  } else if (stage === "turn") {
     for (const tile of freightFrame(next).reserved) {
       const reason = check(tile);
       if (reason) return blocked(reason);
@@ -254,8 +402,8 @@ export function stepFreight(
     if (pickup || result.receipt) {
       const kind = pickup ? "pickup" : "deliver",
         site = pickup ? job.fromId : job.toId;
-      if (ledger.bins.find((b) => b.id === site)?.blocked)
-        return blocked("depot");
+      const depotReason = siteBlocked(site);
+      if (depotReason) return blocked(depotReason);
       ledger = applyDelivery(ledger, tick, {
         kind,
         site,
@@ -299,3 +447,6 @@ export function occupiedFreight(vehicle: Freight) {
     ...(distance % 1 ? poses[Math.ceil(distance)]!.swept : []),
   ];
 }
+
+export * from "./warehouse.js";
+export * from "./transport.js";

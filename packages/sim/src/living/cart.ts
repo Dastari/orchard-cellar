@@ -1,16 +1,19 @@
 // Structural input from surveyCart. Keep offline navigation and Node out of the sim.
-type Tile = readonly [number, number];
-type Pose = {
+export type CartTile = readonly [number, number];
+type Tile = CartTile;
+export type CartPose = {
   cart: Tile;
   horse: Tile;
   hitch: readonly Tile[];
   swept: readonly Tile[];
 };
-type Survey = {
+type Pose = CartPose;
+export type CartSurvey = {
   status: string;
   poses: readonly Pose[];
   unload: { worker: Tile; load: Tile } | undefined;
 };
+type Survey = CartSurvey;
 export type CartJob = {
   townId: string;
   jobId: string;
@@ -24,8 +27,11 @@ export type CartState = {
   progress: number;
   obstruction: string | null;
 };
-const service = 16,
-  stride = 8;
+export type CartReceipt = CartJob & { tick: number; load: Tile };
+export const CART_SERVICE_TICKS = 16;
+export const CART_STRIDE_TICKS = 8;
+const service = CART_SERVICE_TICKS,
+  stride = CART_STRIDE_TICKS;
 export function cartRun(job: CartJob, route: Survey, startTick = 0) {
   const { poses } = route;
   if (route.status !== "delivered" || !poses.length || !route.unload)
@@ -125,5 +131,49 @@ export function cartRun(job: CartJob, route: Survey, startTick = 0) {
         progress === end ? { ...job, tick, load: unload.load } : undefined,
     };
   }
-  return { initial, advance, sample, end };
+  // Reverse one tick toward origin for cancelled/returning loads, checking
+  // clearance on both current and target footprints without skipping blocks.
+  function retreat(
+    state: CartState,
+    tick: number,
+    check: (tile: Tile) => string | undefined,
+  ) {
+    if (
+      state.job.jobId !== job.jobId ||
+      state.job.townId !== job.townId ||
+      state.job.lotId !== job.lotId ||
+      state.job.fromId !== job.fromId ||
+      state.job.toId !== job.toId
+    )
+      throw Error("Mismatched cart dispatch");
+    if (tick <= state.tick) return { state, returned: state.progress === 0 };
+    if (state.progress <= 0) {
+      return {
+        state: { ...state, tick, progress: 0, obstruction: null },
+        returned: true,
+      };
+    }
+    const targetProgress = state.progress - 1;
+    const candidate: CartState = {
+      ...state,
+      tick,
+      progress: targetProgress,
+      obstruction: null,
+    };
+    for (const tile of [
+      ...sample(state).reserved,
+      ...sample(candidate).reserved,
+    ]) {
+      const obstruction = check(tile);
+      if (obstruction) {
+        return {
+          state: { ...state, tick, obstruction },
+          returned: false,
+        };
+      }
+    }
+    return { state: candidate, returned: targetProgress === 0 };
+  }
+  return { initial, advance, retreat, sample, end };
 }
+export type CartFrame = ReturnType<ReturnType<typeof cartRun>["sample"]>;
