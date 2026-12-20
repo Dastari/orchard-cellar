@@ -10,9 +10,14 @@ import { key, type RailWorld } from '@orchard/sim/railway';
 import { drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { playerLook, drawWorldResident } from './gameplay-residents.js';
 import type { OverworldConnection, OverworldView } from './net/overworld-connection.js';
+import {
+  EnterpriseOverlayHost,
+  enterpriseMachineStaffSummary,
+  type EnterpriseNetwork,
+} from './enterprise.js';
 import { RailwayClient, type RailProjection } from './railway.js';
 import { Workshop, type WorkshopSnapshot } from './workshop.js';
-import { workshopPanel } from './workshop-panel.js';
+import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
 import {
   drawWorkshop,
   loadWorkshopArt,
@@ -54,20 +59,36 @@ export function pointerInFrame(x: number, y: number, zoom: number, scale: number
   return { x: (x * scale) / zoom, y: (y * scale) / zoom };
 }
 
-export function industryHud(network: OverworldConnection) {
+/** Minimal network surface required by the workshop, railway, and enterprise HUDs.
+ * Parent wires `enterpriseSnapshotJson` and `enterpriseCommand` onto OverworldConnection. */
+export type IndustryNetwork = Pick<
+  OverworldConnection,
+  'industryRows' | 'railwayAction' | 'workshopAction' | 'sessionGeneration'
+> &
+  Partial<EnterpriseNetwork>;
+
+export function industryHud(network: IndustryNetwork) {
   const host = document.createElement('div');
   const menu = document.createElement('details');
   menu.className = 'workshop-menu';
   const summary = document.createElement('summary');
   summary.textContent = 'Workshop';
+  const staffButton = document.createElement('button');
+  staffButton.type = 'button';
+  staffButton.className = 'workshop-enterprise-trigger';
+  staffButton.textContent = 'Staff & Treasury';
+  staffButton.setAttribute('aria-haspopup', 'dialog');
+  staffButton.setAttribute('aria-expanded', 'false');
+  staffButton.hidden = true;
   const feedback = document.createElement('div');
   feedback.setAttribute('role', 'status');
-  menu.append(summary, feedback);
+  menu.append(summary, staffButton, feedback);
   host.append(menu);
   host.hidden = menu.hidden = true;
   document.body.append(host);
   const rail = new RailwayClient(host, (args) => network.railwayAction(args.commandJson));
   let scope = '',
+    plotScope = '',
     art: WorkshopArt | undefined,
     loading = false;
   let panel: ReturnType<typeof workshopPanel> | undefined;
@@ -82,6 +103,7 @@ export function industryHud(network: OverworldConnection) {
   let terrain: RailWorld | undefined;
   let actor = '';
   let latestRevision = -1;
+  let reopenMenuOnEnterpriseClose = false;
   const passengerPositions = new Set<string>();
   const control = new Workshop(
     () => current!,
@@ -99,13 +121,61 @@ export function industryHud(network: OverworldConnection) {
     control.cancel();
     if (current) panel?.refresh();
   }
-  function clear() {
+  const enterprise = new EnterpriseOverlayHost({
+    host,
+    sendCommand: (commandJson) => {
+      if (typeof network.enterpriseCommand !== 'function') {
+        return Promise.reject(new Error('Workshop staff controls are unavailable on this connection.'));
+      }
+      return network.enterpriseCommand(commandJson);
+    },
+    onOpenChange: (open) => {
+      staffButton.setAttribute('aria-expanded', String(open));
+      if (open) {
+        cancel();
+        control.choose(null);
+        rail.closePanel();
+        reopenMenuOnEnterpriseClose = menu.open;
+        menu.open = false;
+      } else if (reopenMenuOnEnterpriseClose && !menu.hidden && !host.hidden) {
+        reopenMenuOnEnterpriseClose = false;
+        menu.open = true;
+        if (!staffButton.hidden) staffButton.focus?.();
+        else summary.focus?.();
+      } else {
+        reopenMenuOnEnterpriseClose = false;
+      }
+    },
+  });
+  const enterpriseHooks: WorkshopEnterpriseHooks = {
+    isAvailable: () => enterprise.available,
+    readMachineStaff: (machine) => enterpriseMachineStaffSummary(enterprise.snapshot, machine),
+    openEnterprise: (opts) => {
+      if (!enterprise.openModal(opts)) {
+        feedback.textContent = enterprise.lastError ?? 'Workshop staff data is still loading.';
+      }
+    },
+  };
+  staffButton.onclick = () => {
+    feedback.textContent = '';
+    if (!enterprise.openModal()) {
+      feedback.textContent = enterprise.lastError ?? 'Workshop staff data is still loading.';
+    }
+  };
+  function resetWorkshopSession(clearEnterprise: boolean) {
     cancel();
+    if (clearEnterprise) {
+      reopenMenuOnEnterpriseClose = false;
+      enterprise.clear();
+      staffButton.hidden = true;
+      staffButton.setAttribute('aria-expanded', 'false');
+    }
     if (!scope) return;
     rail.clear();
     control.choose(null);
     control.target = null;
     scope = signature = railJson = workJson = actor = '';
+    if (clearEnterprise) plotScope = '';
     current = terrain = view = camera = undefined;
     host.hidden = menu.hidden = true;
     menu.open = false;
@@ -115,6 +185,9 @@ export function industryHud(network: OverworldConnection) {
     passengerPositions.clear();
     latestRevision = -1;
     if (!art) loading = false;
+  }
+  function clear() {
+    resetWorkshopSession(true);
   }
   function openArt() {
     if (art || loading) return;
@@ -129,16 +202,24 @@ export function industryHud(network: OverworldConnection) {
   }
   menu.addEventListener('toggle', () => {
     if (menu.open) {
+      if (enterprise.open) enterprise.closeModal();
       rail.closePanel();
       panel?.refresh();
     } else control.choose(null);
   });
   host.addEventListener('click', () => {
-    if (rail.active) menu.open = false;
+    if (rail.active) {
+      menu.open = false;
+      if (enterprise.open) enterprise.closeModal();
+    }
   });
   host.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') {
+      if (enterprise.open) {
+        if (!e.defaultPrevented) enterprise.closeModal();
+        return;
+      }
       menu.open = false;
       rail.closePanel();
     }
@@ -163,9 +244,12 @@ export function industryHud(network: OverworldConnection) {
       clear();
       return;
     }
-    const session = id + '/' + spaceId + '/' + network.sessionGeneration;
+    const nextPlotScope = id + '/' + spaceId;
+    const session = nextPlotScope + '/' + network.sessionGeneration;
     if (scope !== session) {
-      clear();
+      const plotChanged = plotScope !== nextPlotScope;
+      resetWorkshopSession(plotChanged);
+      plotScope = nextPlotScope;
       scope = session;
       actor = id;
     }
@@ -269,19 +353,9 @@ export function industryHud(network: OverworldConnection) {
       };
       openArt();
       if (art && !panel) {
-        panel = workshopPanel(control, art);
+        panel = workshopPanel(control, art, enterpriseHooks);
         menu.append(panel.element);
       }
-      const stamp = [
-        current.works.revision,
-        selected?.kind,
-        selected?.count,
-        workshop.automated,
-        player.x,
-        player.y,
-      ].join('/');
-      if (menu.open && signature !== stamp) panel?.refresh();
-      signature = stamp;
     } else if (current) {
       control.choose(null);
       current = undefined;
@@ -300,7 +374,37 @@ export function industryHud(network: OverworldConnection) {
         workshop: current?.works,
       });
     }
-    if (!menu.open || !workshop || !canBuild || rail.active || rail.riding(id)) cancel();
+    if (workshop && current) {
+      const enterpriseJson = network.enterpriseSnapshotJson ?? null;
+      enterprise.sync({
+        owner: id,
+        spaceId,
+        sessionGeneration: network.sessionGeneration,
+        snapshotJson: enterpriseJson,
+        fallbackWorks: current.works,
+        canManage: canBuild && !rail.riding(id),
+        hidden,
+      });
+      staffButton.hidden = !enterprise.available;
+      const triggerText = enterprise.triggerLabel;
+      if (staffButton.textContent !== triggerText) staffButton.textContent = triggerText;
+      const stamp = [
+        current.works.revision,
+        selected?.kind,
+        selected?.count,
+        workshop.automated,
+        player.x,
+        player.y,
+        enterprise.available,
+        enterprise.snapshot?.state.revision ?? -1,
+      ].join('/');
+      if (menu.open && signature !== stamp) panel?.refresh();
+      signature = stamp;
+    } else {
+      enterprise.clear();
+      staffButton.hidden = true;
+    }
+    if (!menu.open || !workshop || !canBuild || rail.active || rail.riding(id) || enterprise.open) cancel();
     menu.hidden = !workshop || !canBuild || rail.riding(id);
     const label = workshop?.automated ? 'Workshop' : 'Hand mill';
     const text = menu.open ? 'Close ' + label + ' ×' : label;
@@ -313,6 +417,10 @@ export function industryHud(network: OverworldConnection) {
     phase: 'down' | 'move' | 'up',
     pointerId: number,
   ) {
+    if (enterprise.open) {
+      cancel(pointerId);
+      return false;
+    }
     if (beltPointer !== null && beltPointer !== pointerId) return true;
     const click = phase === 'down';
     if (phase === 'up') {
@@ -374,7 +482,10 @@ export function industryHud(network: OverworldConnection) {
     pointer,
     cancel,
     get targeting() {
-      return !host.hidden && (rail.active || (menu.open && !menu.hidden));
+      return !host.hidden && (enterprise.open || rail.active || (menu.open && !menu.hidden));
+    },
+    get enterpriseOpen() {
+      return enterprise.open;
     },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),

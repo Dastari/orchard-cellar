@@ -1,7 +1,18 @@
-import { accepts, cost, parts, visual, type Stack } from '@orchard/sim/automation';
+import { accepts, cost, parts, visual, type Machine, type Stack } from '@orchard/sim/automation';
 import { drawWorkshopIcon, type WorkshopArt } from './workshop-render.js';
 import type { Workshop } from './workshop.js';
 import './workshop.css';
+
+export interface WorkshopEnterpriseHooks {
+  readonly isAvailable?: () => boolean;
+  readonly readMachineStaff?: (machine: Pick<Machine, 'id' | 'kind'>) => {
+    readonly supported: boolean;
+    readonly staffed: boolean;
+    readonly detailLine: string | null;
+    readonly buttonLabel: string;
+  };
+  readonly openEnterprise?: (options?: { readonly tab?: 'staff' | 'hire'; readonly machineId?: number }) => void;
+}
 
 function label(value: string) {
   return value.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
@@ -27,7 +38,7 @@ function button(title: string, action: () => void) {
 }
 
 /** Mount in the caller's HUD. Refresh after hover/select and each authority snapshot. */
-export function workshopPanel(controller: Workshop, art: WorkshopArt) {
+export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise?: WorkshopEnterpriseHooks) {
   const element = document.createElement('section');
   element.className = 'workshop';
   element.setAttribute('aria-label', 'Workshop');
@@ -116,6 +127,7 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt) {
             ? label(m.kind) + ' · ' + label(m.status)
             : 'Select a machine on the ground.'));
     if (status.textContent !== message) status.textContent = message;
+    const staffInfo = m && enterprise?.isAvailable?.() ? enterprise.readMachineStaff?.(m) : undefined;
     detail.textContent = m
       ? [
           label(m.direction) + ' · Power ' + m.power + ' · Steam ' + m.steam,
@@ -128,9 +140,19 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt) {
             ' samples)',
           'Input · ' + stock(m.input),
           'Output · ' + stock(m.output),
+          ...(staffInfo?.detailLine ? [staffInfo.detailLine] : []),
         ].join('\n')
       : '';
-    const key = JSON.stringify([identity, m?.enabled, m?.input, m?.output, selected]);
+    const key = JSON.stringify([
+      identity,
+      m?.enabled,
+      m?.input,
+      m?.output,
+      selected,
+      staffInfo?.supported ?? false,
+      staffInfo?.staffed ?? false,
+      staffInfo?.buttonLabel ?? null,
+    ]);
     if (key === lastActions) return;
     lastActions = key;
     const focused = actions.contains(document.activeElement) ? document.activeElement?.textContent : null;
@@ -153,6 +175,13 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt) {
       actions.append(
         button('Withdraw 1 ' + label(kind), () => controller.act('withdraw', { kind, count: 1 })),
       );
+    if (staffInfo?.supported && enterprise?.openEnterprise) {
+      actions.append(
+        button(staffInfo.buttonLabel, () =>
+          enterprise.openEnterprise?.({ tab: staffInfo.staffed ? 'staff' : 'hire', machineId: m.id }),
+        ),
+      );
+    }
     actions.append(
       button(m.enabled ? 'Stop' : 'Start', () => controller.act(m.enabled ? 'stop' : 'start')),
       button('Remove', () => controller.act('remove')),
