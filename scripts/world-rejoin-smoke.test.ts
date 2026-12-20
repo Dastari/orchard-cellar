@@ -15,9 +15,11 @@ const sqlResult = () => [{ schema: { elements: names.map((name, index) => ({ nam
   rows: [['live-island', 13, 'map-hash', body, 'art-revision', 'edit-13', [`0x${actor.toHexString()}`], [1790000000000001]]] }];
 const schema = (modern = false, privateLegacy = modern) => ({ sections: [
   { Tables: [{ source_name: 'live_map_document', table_access: privateLegacy ? { Private: [] } : { Public: [] } }] },
-  ...(modern ? [{ Views: [{ source_name: 'liveMapHead', is_public: true, is_anonymous: true }] }] : []),
+  ...(modern ? [{ Views: [{ source_name: 'liveMapHead', is_public: true, is_anonymous: true },
+    { source_name: 'ownShipment', is_public: true, is_anonymous: false }] }] : []),
   { ExplicitNames: { entries: [{ Table: { source_name: 'live_map_document', canonical_name: 'live_map_document' } },
-    { Function: { source_name: 'liveMapHead', canonical_name: 'live_map_head' } }] } },
+    { Function: { source_name: 'liveMapHead', canonical_name: 'live_map_head' } },
+    { Function: { source_name: 'ownShipment', canonical_name: 'own_shipment' } }] } },
 ] });
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -56,7 +58,7 @@ function fixture(modern = false, digestRows?: readonly unknown[]) {
 
 it('captures the legacy public map through SQL and all remaining continuity views through the SDK', async () => {
   const world = fixture();
-  expect(REQUIRED_REJOIN_TABLES).toHaveLength(45);
+  expect(REQUIRED_REJOIN_TABLES).toHaveLength(46);
   const cells = [{ index: 7, itemKind: 'wood', quantity: 3, durability: 0, lit: false }];
   world.connection.db['ownShipHolds'] = { iter: () => [{ id: 8n, boatId: 101n, owner: actor, capacity: 8, cells }] };
   const snapshot = await captureAll([{ label: 'owner', token: 'local-fixture' }]);
@@ -64,7 +66,8 @@ it('captures the legacy public map through SQL and all remaining continuity view
     id: { $bigint: '8' }, boatId: { $bigint: '101' }, owner: { $identity: actor.toHexString() }, capacity: 8, cells,
   }]);
   expect(Object.keys(snapshot.identities[0]!.tables)).toHaveLength(REQUIRED_REJOIN_TABLES.length);
-  expect(world.queries[0]).toHaveLength(REQUIRED_REJOIN_TABLES.length - 1);
+  expect(world.queries[0]).toHaveLength(REQUIRED_REJOIN_TABLES.length - 2);
+  expect(world.queries[0]).not.toContain(tables.ownShipment);
   expect(world.queries[0]).toContain(tables.ownShipHolds);
   expect(world.queries[0]).not.toContain(tables.liveMapHead);
   const sql = world.queries[0]!.map(query => (query as { toSql(): string }).toSql());
@@ -86,6 +89,7 @@ it('captures new public digest through SDK only and compares every old byte and 
   expect(current.queries[0]).toHaveLength(REQUIRED_REJOIN_TABLES.length);
   expect(current.queries[0]).toContain(tables.liveMapHead);
   expect(current.queries[0]).toContain(tables.ownShipHolds);
+  expect(current.queries[0]).toContain(tables.ownShipment);
   expect(current.fetcher).toHaveBeenCalledOnce();
   expect(compareWorldRejoinSnapshots(old, next)).toEqual([]);
   for (const field of ['documentHash', 'clientMutationId', 'contentHash', 'assetRegistryRevision']) {
@@ -93,6 +97,12 @@ it('captures new public digest through SDK only and compares every old byte and 
       liveMapDocument: [{ ...(digest![0] as object), [field]: 'changed' }] } }] };
     expect(compareWorldRejoinSnapshots(old, changed)).not.toEqual([]);
   }
+});
+
+it('refuses an anonymous freight view before subscribing', () => {
+  const exposed = schema(true);
+  (exposed.sections[1] as { Views: { is_anonymous: boolean }[] }).Views[1]!.is_anonymous = true;
+  expect(() => rejoinMapTransport(exposed)).toThrow('rejoin_shipment_view_invalid');
 });
 
 it('refuses private legacy or private/malformed digest schemas without transport fallback', async () => {
