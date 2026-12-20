@@ -153,8 +153,10 @@ export function tickResidentEconomy(
       // neighbour sponsorship. Above the reserve, buy inn kitchen/tea fare
       // when available or market-priced table fare (2 bronze) so surplus wages
       // recycle back into the inn till instead of hoarding in pockets.
-      const stapleReserve = hasStaple ? 4 : 0;
-      const marketFareMinBronze = 7;
+      // Keep two meals, three drinks and a pre-shift purchase in reach.
+      // The same floor applies whether the surplus buys tea or a market meal.
+      const stapleReserve = hasStaple ? 6 : 0;
+      const marketFareMinBronze = stapleReserve + 2;
       if (account && account.bronze > stapleReserve) {
         const cmd = { town, tick, household, revision: state.revision };
         const canDrink =
