@@ -111,6 +111,11 @@ export interface EnterpriseUiModel {
   readonly receipts: readonly EnterpriseUiReceipt[];
   readonly activity: readonly EnterpriseUiActivity[];
   readonly statusMessage?: string | null;
+  readonly statusTone?: 'info' | 'success' | 'warning' | 'danger';
+  readonly busy?: boolean;
+  readonly busyLabel?: string | null;
+  readonly stale?: boolean;
+  readonly staleReason?: string | null;
   readonly previewOffer?: (draft: EnterpriseUiOfferDraft) => EnterpriseUiOfferPreview;
 }
 
@@ -118,6 +123,7 @@ export interface EnterpriseUiCallbacks {
   readonly onClose: () => void;
   readonly onFund: (amountBronze: number, revision: number) => void;
   readonly onWithdraw: (amountBronze: number, revision: number) => void;
+  readonly onSetMandate?: (spendCapBronze: number, durationTicks: number, revision: number) => void;
   readonly onPauseBusiness: (revision: number) => void;
   readonly onResumeBusiness: (revision: number) => void;
   readonly onOfferShift: (draft: EnterpriseUiOfferDraft, revision: number) => void;
@@ -131,18 +137,23 @@ export interface UiEnterpriseWindowOptions {
   readonly callbacks: EnterpriseUiCallbacks;
   readonly initialTab?: EnterpriseUiTab;
   readonly viewportWidth?: number;
+  readonly viewportHeight?: number;
   readonly layout?: UiStyle;
 }
 
 export interface UiEnterpriseWindowElement extends UiElement {
   updateEnterprise(model: EnterpriseUiModel): void;
-  setEnterpriseViewport(width: number): void;
+  setEnterpriseViewport(width: number, height?: number): void;
   setEnterpriseTab(tab: EnterpriseUiTab): void;
+  selectEnterpriseMachine(machineId: number): void;
   readonly activeTab: EnterpriseUiTab;
 }
 
 const repeated = (event: UiElementKey): boolean => 'repeat' in event && event.repeat === true;
 const NARROW_BREAKPOINT = 480;
+const MANDATE_RENEWAL_TICKS = 20 * 60 * 60 * 24;
+const MAX_SPEND_CAP_BRONZE = 1_000_000;
+const SPEND_CAP_STEP_BRONZE = 250;
 
 /** Native framed, touch-friendly workshop business management window using @orchard/ui kit chrome.
  * Projects authoritative enterprise snapshots and dispatches revision-fenced commands only. */
@@ -151,6 +162,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
   let live = true;
   let activeTab: EnterpriseUiTab = options.initialTab ?? 'staff';
   let viewportWidth = options.viewportWidth ?? 640;
+  let viewportHeight = options.viewportHeight;
   let confirmingDismissId: string | null = null;
 
   // Interactive draft state for the Hire tab.
@@ -159,12 +171,22 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
   let draftWageBronze = 12;
   let draftTargetUnits = 8;
 
-  const revisionKey = () => `${model.spaceId}:${model.revision}:${activeTab}:${confirmingDismissId ?? ''}`;
+  const revisionKey = () =>
+    `${model.spaceId}:${model.revision}:${activeTab}:${confirmingDismissId ?? ''}:${model.stale ? 1 : 0}:${model.busy ? 1 : 0}`;
+  const mutationsLocked = () => Boolean(model.stale || model.busy);
 
   const guarded = (base: UiElement, key: () => string = revisionKey): UiElement => {
     let pressedKey: string | null = null;
     return new UiElement({
       ...base.hooks,
+      id: base.id,
+      kind: base.kind,
+      label: base.label,
+      style: base.style,
+      props: base.props,
+      focusable: base.focusable,
+      disabled: base.disabled,
+      pointerMode: base.pointerMode,
       children: [...base.children],
       onPointer(event, element) {
         if (event.type === 'down') pressedKey = key();
@@ -184,18 +206,19 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
     });
   };
 
+  const isCompact = () => viewportWidth < NARROW_BREAKPOINT;
+
   const button = (btnOptions: UiButtonOptions) =>
     guarded(
       uiButton({
         size: 'md',
         ...btnOptions,
-        layout: { minHeight: uiFixed(26), ...btnOptions.layout },
+        layout: { minHeight: uiFixed(isCompact() ? 30 : 26), ...btnOptions.layout },
       }),
     );
 
-  const isCompact = () => viewportWidth < NARROW_BREAKPOINT;
   // uiWindow adds 48px horizontal chrome padding (24 left + 24 right); keep body strictly inside viewport.
-  const contentWidth = () => Math.max(240, Math.min(480, viewportWidth - 64));
+  const contentWidth = () => Math.max(220, Math.min(480, viewportWidth - 56));
 
   const bodyHost = uiFlex({ direction: 'column', gap: 8, width: uiFixed(contentWidth()) });
   const footerHost = uiFlex({ direction: 'row', wrap: true, gap: 6, align: 'center', justify: 'center' });
@@ -223,8 +246,15 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
   });
   if (options.layout) win.setStyle(options.layout);
 
+  const scrollHost = win.children[0] ?? null;
+
   const root = new UiElement({
     ...win.hooks,
+    id: win.id,
+    kind: win.kind,
+    label: win.label,
+    style: win.style,
+    props: win.props,
     children: [...win.children],
     onPointer(event) {
       return event.type === 'down';
@@ -246,6 +276,22 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
       live = false;
     },
   });
+
+  function applyViewportCaps() {
+    const maxWidth = uiFixed(Math.max(268, viewportWidth - 8));
+    if (viewportHeight !== undefined) {
+      root.setStyle({ maxWidth, maxHeight: uiFixed(Math.max(200, viewportHeight - 8)) });
+    } else {
+      root.setStyle({ maxWidth });
+    }
+  }
+
+  function resetScroll() {
+    if (scrollHost) {
+      scrollHost.scroll.x = 0;
+      scrollHost.scroll.y = 0;
+    }
+  }
 
   function ensureDraftSelections() {
     if (!model.machines.some((m) => m.id === selectedMachineId)) {
@@ -272,30 +318,69 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
         ? 'MANDATE EXPIRED - RENEW TO RESUME'
         : `ACTIVE - ${model.mandateRemainingLabel}`;
 
-    const canFund10 = model.walletBronze >= 10;
-    const canFund25 = model.walletBronze >= 25;
-    const canWithdraw10 = model.availableBronze >= 10;
+    const locked = mutationsLocked();
+    const canFund10 = !locked && model.walletBronze >= 10;
+    const canFund25 = !locked && model.walletBronze >= 25;
+    const canWithdraw10 = !locked && model.availableBronze >= 10;
+    const committedBronze = model.spentBronze + model.reservedBronze;
+    const remainingCap = model.totalSpendCapBronze - committedBronze;
+    const canRenewMandate = Boolean(options.callbacks.onSetMandate && model.mandateExpired);
+    const canRaiseCap = Boolean(
+      options.callbacks.onSetMandate &&
+        !model.mandateExpired &&
+        remainingCap <= 50 &&
+        model.totalSpendCapBronze < MAX_SPEND_CAP_BRONZE,
+    );
+
+    const mandateButtons: UiElement[] = [];
+    if (canRenewMandate) {
+      const targetCap = Math.min(
+        MAX_SPEND_CAP_BRONZE,
+        Math.max(model.totalSpendCapBronze, committedBronze + SPEND_CAP_STEP_BRONZE),
+      );
+      mandateButtons.push(
+        button({
+          id: 'enterprise.mandate.renew',
+          label: 'Renew Mandate',
+          tone: 'primary',
+          disabled: locked,
+          onPress: () => options.callbacks.onSetMandate?.(targetCap, MANDATE_RENEWAL_TICKS, model.revision),
+        }),
+      );
+    } else if (canRaiseCap) {
+      const nextCap = Math.min(MAX_SPEND_CAP_BRONZE, model.totalSpendCapBronze + SPEND_CAP_STEP_BRONZE);
+      mandateButtons.push(
+        button({
+          id: 'enterprise.mandate.cap',
+          label: `Cap +${SPEND_CAP_STEP_BRONZE}b`,
+          tone: 'neutral',
+          disabled: locked,
+          onPress: () => options.callbacks.onSetMandate?.(nextCap, MANDATE_RENEWAL_TICKS, model.revision),
+        }),
+      );
+    }
 
     return uiFrame({
       id: 'enterprise.treasury',
       style: 'thin',
-      tone: model.paused ? 'warning' : 'primary',
+      tone: model.paused || model.mandateExpired ? 'warning' : 'primary',
       padding: 8,
       layout: { direction: 'column', gap: 6, width: 'grow' },
       children: [
         uiFlex({ direction: 'row', wrap: true, gap: 8, align: 'center', justify: 'space_between', width: 'grow' }, [
-          uiText(businessStateText, { id: 'enterprise.state.badge', role: 'label' }),
+          uiText(businessStateText, { id: 'enterprise.state.badge', role: 'label', wrap: true }),
           button({
             id: 'enterprise.business.toggle',
             label: model.paused ? 'Resume Business' : 'Pause Business',
             tone: model.paused ? 'success' : 'warning',
+            disabled: locked,
             onPress: () =>
               model.paused
                 ? options.callbacks.onResumeBusiness(model.revision)
                 : options.callbacks.onPauseBusiness(model.revision),
           }),
         ]),
-        uiFlex({ direction: 'row', wrap: true, gap: 12, align: 'center', width: 'grow' }, [
+        uiFlex({ direction: 'row', wrap: true, gap: isCompact() ? 8 : 12, align: 'center', width: 'grow' }, [
           metricChip('enterprise.metric.wallet', 'WALLET', model.walletBronze),
           metricChip('enterprise.metric.operating', 'OPERATING', model.operatingBronze),
           metricChip('enterprise.metric.reserved', 'RESERVED', model.reservedBronze),
@@ -336,6 +421,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
             disabled: !canWithdraw10,
             onPress: () => options.callbacks.onWithdraw(10, model.revision),
           }),
+          ...mandateButtons,
         ]),
       ],
     });
@@ -355,8 +441,9 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
           id: `enterprise.tab.${tab.id}`,
           label: tab.label,
           tone: activeTab === tab.id ? 'primary' : 'neutral',
-          layout: { grow: 1, minWidth: uiFixed(84) },
+          layout: { grow: 1, minWidth: uiFixed(isCompact() ? 72 : 84) },
           onPress: () => {
+            if (activeTab !== tab.id) resetScroll();
             activeTab = tab.id;
             confirmingDismissId = null;
             rebuild();
@@ -403,6 +490,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
             ? 'neutral'
             : 'success';
 
+        const locked = mutationsLocked();
         const actionRow = isConfirming
           ? uiFlex({ direction: 'row', wrap: true, gap: 8, align: 'center', width: 'grow' }, [
               uiText('Settle earned pay and end contract?', { role: 'caption', wrap: true }),
@@ -410,6 +498,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
                 id: `enterprise.contract.${contract.id}.dismiss.confirm`,
                 label: 'Confirm Dismiss',
                 tone: 'danger',
+                disabled: locked,
                 onPress: () => {
                   confirmingDismissId = null;
                   options.callbacks.onDismissWorker(contract.id, model.revision);
@@ -430,6 +519,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
                 id: `enterprise.contract.${contract.id}.toggle`,
                 label: contract.status === 'paused' ? 'Resume Shift' : 'Pause Shift',
                 tone: contract.status === 'paused' ? 'success' : 'warning',
+                disabled: locked,
                 onPress: () =>
                   contract.status === 'paused'
                     ? options.callbacks.onResumeContract(contract.id, model.revision)
@@ -439,6 +529,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
                 id: `enterprise.contract.${contract.id}.dismiss`,
                 label: 'Dismiss',
                 tone: 'danger',
+                disabled: locked,
                 onPress: () => {
                   confirmingDismissId = contract.id;
                   rebuild();
@@ -589,6 +680,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
       const preview = draft && model.previewOffer ? model.previewOffer(draft) : null;
       const willing = preview ? preview.accepted : !cand.alreadyEmployed;
 
+      const locked = mutationsLocked();
       return uiFrame({
         id: `enterprise.candidate.${cand.residentId}`,
         style: 'thin',
@@ -609,7 +701,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
               id: `enterprise.candidate.${cand.residentId}.offer`,
               label: willing ? `Offer ${uiCurrencyLabel(draftWageBronze)}` : 'Send Offer Anyway',
               tone: willing ? 'success' : 'neutral',
-              disabled: !draft,
+              disabled: locked || !draft,
               onPress: () => {
                 if (draft) options.callbacks.onOfferShift(draft, model.revision);
               },
@@ -665,6 +757,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
   }
 
   function rebuild() {
+    applyViewportCaps();
     bodyHost.setStyle({ width: uiFixed(contentWidth()) });
     const section =
       activeTab === 'staff'
@@ -673,23 +766,44 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
           ? buildHireSection()
           : buildLedgerSection();
 
+    const staleBanner = model.stale
+      ? [
+          uiFrame({
+            id: 'enterprise.stale.banner',
+            style: 'thin',
+            tone: 'warning',
+            padding: 6,
+            layout: { width: 'grow' },
+            children: [
+              uiText(model.staleReason ?? 'Connection refreshed - waiting for latest workshop business state...', {
+                id: 'enterprise.stale.text',
+                wrap: true,
+              }),
+            ],
+          }),
+        ]
+      : [];
+
     const notice = model.statusMessage
       ? [
           uiFrame({
             id: 'enterprise.notice',
             style: 'thin',
-            tone: 'info',
+            tone: model.statusTone ?? 'info',
             padding: 6,
             layout: { width: 'grow' },
-            children: [uiText(model.statusMessage, { wrap: true })],
+            children: [uiText(model.statusMessage, { id: 'enterprise.notice.text', wrap: true })],
           }),
         ]
       : [];
 
-    bodyHost.replaceChildren([buildTreasuryCard(), buildTabStrip(), ...notice, section]);
-    footerHost.replaceChildren([
-      uiText(`Rev #${model.revision} - Escrow protects personal wallet`, { role: 'caption' }),
-    ]);
+    bodyHost.replaceChildren([buildTreasuryCard(), buildTabStrip(), ...staleBanner, ...notice, section]);
+    const footerText = model.stale
+      ? 'Stale snapshot - controls paused until server syncs'
+      : model.busy
+        ? (model.busyLabel ?? 'Sending command...')
+        : `Rev #${model.revision} - Escrow protects personal wallet`;
+    footerHost.replaceChildren([uiText(footerText, { id: 'enterprise.footer.status', role: 'caption', wrap: true })]);
     root.invalidateRoot?.(true);
   }
 
@@ -697,21 +811,43 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
 
   const element = Object.assign(root, {
     updateEnterprise(next: EnterpriseUiModel) {
+      const spaceChanged = next.spaceId !== model.spaceId;
       model = next;
-      if (confirmingDismissId && !model.contracts.some((c) => c.id === confirmingDismissId && c.status !== 'dismissed')) {
+      if (
+        spaceChanged ||
+        model.stale ||
+        (confirmingDismissId && !model.contracts.some((c) => c.id === confirmingDismissId && c.status !== 'dismissed'))
+      ) {
         confirmingDismissId = null;
+      }
+      if (spaceChanged) {
+        selectedMachineId = model.machines.find((m) => !m.staffedBy)?.id ?? model.machines[0]?.id ?? 0;
+        resetScroll();
       }
       rebuild();
     },
-    setEnterpriseViewport(width: number) {
-      if (Math.abs(width - viewportWidth) < 1) return;
+    setEnterpriseViewport(width: number, height?: number) {
+      const widthSame = Math.abs(width - viewportWidth) < 1;
+      const heightSame =
+        height === undefined
+          ? viewportHeight === undefined
+          : viewportHeight !== undefined && Math.abs(height - viewportHeight) < 1;
+      if (widthSame && heightSame) return;
       viewportWidth = width;
+      viewportHeight = height;
       rebuild();
     },
     setEnterpriseTab(tab: EnterpriseUiTab) {
       if (activeTab === tab) return;
       activeTab = tab;
       confirmingDismissId = null;
+      resetScroll();
+      rebuild();
+    },
+    selectEnterpriseMachine(machineId: number) {
+      if (!model.machines.some((m) => m.id === machineId)) return;
+      if (selectedMachineId === machineId) return;
+      selectedMachineId = machineId;
       rebuild();
     },
   }) as UiEnterpriseWindowElement;
@@ -750,4 +886,50 @@ export function pointInsideControl(
   y: number,
 ): boolean {
   return containsPoint(bounds, { x, y });
+}
+
+/** Centred modal backdrop wrapping `uiEnterpriseWindow` for standalone canvas or overlay hosting.
+ * Clicking outside the wood frame or pressing Escape dismisses cleanly. */
+export function uiEnterpriseModalHost(
+  windowElement: UiEnterpriseWindowElement,
+  onClose: () => void,
+): UiElement {
+  return new UiElement({
+    id: 'game.enterprise.modal',
+    kind: 'modal',
+    label: 'Workshop Business dialog',
+    style: {
+      display: 'flex',
+      justify: 'center',
+      align: 'center',
+      width: 'grow',
+      height: 'grow',
+      zLayer: 'modal',
+    },
+    props: { singlePointer: true, touchScroll: true },
+    children: [windowElement],
+    paint(element, { context }) {
+      const r = element.rect;
+      context.save();
+      context.globalAlpha = 0.42;
+      context.fillStyle = '#18100c';
+      context.fillRect(r.x, r.y, r.width, r.height);
+      context.restore();
+    },
+    onPointer(event) {
+      if (event.type === 'down' && !containsPoint(windowElement.rect, event.point)) {
+        onClose();
+        return true;
+      }
+      return event.type === 'down';
+    },
+    onKeyCapture(event) {
+      if (event.key === 'Escape' && !repeated(event)) {
+        const handledByWindow = windowElement.hooks.onKeyCapture?.(event, windowElement) ?? false;
+        if (!handledByWindow) onClose();
+        return true;
+      }
+      return false;
+    },
+  });
 }
