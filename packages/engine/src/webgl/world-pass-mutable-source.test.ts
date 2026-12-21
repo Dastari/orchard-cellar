@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { worldPassLayout } from '../renderer.js';
-vi.mock('./shaders.js', () => ({ createWorldProgram: () => ({ program: {} }) }));
+vi.mock('./shaders.js', async (original) => ({ ...await original<object>(), createWorldProgram: () => ({ program: {} }) }));
+import { markCanvasRevision } from './hooks.js';
 import { WebGLWorldPassBackend } from './world-pass-webgl.js';
 
 const events: string[] = [];
@@ -12,15 +13,16 @@ const gl = {
   getParameter: () => 4096, getExtension: () => null, getError: () => 0,
   isContextLost: () => false,
   texImage2D: (...args: unknown[]) => {
+    if (args.length > 6) return; // The backend's own white texel.
     uploaded = (args.at(-1) as TestCanvas).pixels;
     events.push(`upload:${uploaded}`);
   },
-  drawArrays: () => events.push(`draw:${uploaded}`),
+  drawArraysInstanced: () => events.push(`draw:${uploaded}`),
 };
 for (const name of ['deleteTexture', 'activeTexture', 'bindTexture', 'pixelStorei',
   'texParameteri', 'bindVertexArray', 'bindBuffer', 'bufferData', 'enableVertexAttribArray',
-  'vertexAttribPointer', 'disable', 'enable', 'useProgram', 'uniform2f', 'viewport',
-  'uniform1i', 'uniform1f', 'blendEquation', 'blendFunc', 'bufferSubData',
+  'vertexAttribPointer', 'vertexAttribDivisor', 'disable', 'enable', 'useProgram', 'uniform2f', 'viewport',
+  'uniform1i', 'uniform1f', 'blendEquation', 'blendFunc', 'blendFuncSeparate', 'scissor', 'bufferSubData',
   'clearColor', 'clear', 'deleteBuffer', 'deleteVertexArray', 'deleteProgram']) {
   Object.defineProperty(gl, name, { value: () => {} });
 }
@@ -80,6 +82,27 @@ describe('mutable world source submission', () => {
       backend.context.drawImage(source.image, 0, 0, 32, 32, 0, 0, 32, 32);
       image.pixels = 'blue'; backend.context.drawImage(source.image, 32, 0); backend.flush();
       expect(events).toEqual(['upload:red', 'draw:red', 'upload:blue', 'draw:blue']);
+    } finally { backend.dispose(); }
+  });
+  it('batches twelve art pages per draw and keeps submission order across the split', () => {
+    const backend = begin();
+    const pages = Array.from({ length: 13 }, () => { const page = new TestCanvas(); markCanvasRevision(page); return page as unknown as CanvasImageSource; });
+    try {
+      for (const page of pages) backend.context.drawImage(page, 0, 0);
+      for (const page of pages.slice(1)) backend.context.drawImage(page, 0, 0);
+      backend.flush();
+      // Pages 1-12, then page 13 followed by 2-12, which still leaves it bound.
+      expect(backend.diagnostics).toMatchObject({ drawCalls: 2, quads: 25, textureUploads: 13 });
+    } finally { backend.dispose(); }
+  });
+  it('breaks a batch for blending and clips but not for alpha, position or fills', () => {
+    const backend = begin(), page = new TestCanvas(), c = backend.context; markCanvasRevision(page);
+    const draw = () => c.drawImage(page as unknown as CanvasImageSource, 0, 0);
+    try {
+      draw(); c.globalAlpha = .5; c.translate(3, 4); draw(); c.fillStyle = '#123456'; c.fillRect(0, 0, 5, 5); backend.flush();
+      expect(backend.diagnostics.drawCalls).toBe(1);
+      draw(); c.globalCompositeOperation = 'multiply'; draw(); c.beginPath(); c.rect(0, 0, 9, 9); c.clip(); draw(); backend.flush();
+      expect(backend.diagnostics.drawCalls).toBe(4);
     } finally { backend.dispose(); }
   });
 });

@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { registerWebGLWorldBackend, unregisterWebGLWorldBackend } from './webgl/hooks.js';
+import type { WebGLWorldPassBackend } from './webgl/world-pass-webgl.js';
 import {
+  createTerrainCutawayMask,
+  drawWithTerrainCutaway,
   terrainCutawayCenterY,
   terrainCutawayOverlapsRect,
   terrainCutawayReceiverOccludes,
@@ -56,5 +60,17 @@ describe('local-player terrain cutaway', () => {
     expect(terrainCutawayStippleCoverage(0.6)).toBe(0.25);
     expect(terrainCutawayStippleCoverage(0.75)).toBe(0.5);
     expect(terrainCutawayStippleCoverage(0.95)).toBe(0.75);
+  });
+
+  it('hands the dissolve to the GPU as one receiver draw without building clip paths', () => {
+    const context = {} as CanvasRenderingContext2D, draw = vi.fn();
+    const withCutaway = vi.fn((_field: unknown, submit: () => void) => submit());
+    registerWebGLWorldBackend(context, { withCutaway } as unknown as WebGLWorldPassBackend);
+    try {
+      const mask = createTerrainCutawayMask(context, { ...localFocus, visibility: 0.5 }, 4, 8, 2);
+      expect(mask).toMatchObject({ centerX: 100, centerY: 107, radiusX: 18, radiusY: 24, cameraX: 4, cameraY: 8, scale: 2, baseAlpha: 0.61, stippleAlpha: 0.39 });
+      drawWithTerrainCutaway(context, mask, draw);
+      expect(withCutaway).toHaveBeenCalledWith(mask, draw); expect(draw).toHaveBeenCalledOnce();
+    } finally { unregisterWebGLWorldBackend(context); }
   });
 });

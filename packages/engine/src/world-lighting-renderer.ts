@@ -10,7 +10,8 @@ import type { PointLight } from './lighting.js';
 import { ReceiverFrameCache, withWorldReceiverLight } from './receiver-frame-source.js';
 import type { ActorShadowStamp } from './actor-shadow-stamps.js';
 import { groundSourceContext, withGroundSpriteSource,type GroundSpriteBasis } from './ground-light-source.js';
-import { webglFrameSource, webglWorldBackend } from './webgl/hooks.js';
+import { markCanvasRevision, webglWorldBackend } from './webgl/hooks.js';
+import type { LightPlane } from './webgl/light-targets.js';
 import { CelestialReceiverScene, GAMEPLAY_GEOMETRY_TRANSITION, type ReceiverLightRaster } from './receiver-lighting.js';
 import { lightingOwner, terrainLightingOwner } from './lighting-owner.js';
 export { lightingOwner } from './lighting-owner.js';
@@ -18,9 +19,12 @@ import { terrainBaseDatum, type TerrainArray } from './terrain-sampling.js';
 
 interface Upload { readonly canvas: HTMLCanvasElement; image: ImageData | null; pixels: WeakRef<Uint8ClampedArray<ArrayBuffer>> | null; revision: number }
 
-interface Plane { readonly canvas: HTMLCanvasElement; readonly left: number; readonly top: number; readonly step: number; readonly raster: ReceiverLightRaster }
+interface Plane { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly step: number; readonly raster: ReceiverLightRaster }
 interface StampSurface { readonly canvas: HTMLCanvasElement; image: ImageData | null; revision: number; used: number }
 interface LightWindow { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly step: number }
+
+const lightPlane = (plane: Plane): LightPlane => ({ pixels: plane.raster.pixels, width: plane.width, height: plane.height,
+  revision: plane.raster.revision, left: plane.left, top: plane.top, step: plane.step });
 
 /** Receiver planes cover the viewport plus a margin, snapped to this many
  * world pixels, so walking reuses one retained plane for 64 px of travel. */
@@ -134,6 +138,12 @@ export class WorldLightingRenderer {
     const raster = this.scene.rasterizeCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
       this.localWriter);
     this.mergeMs += performance.now() - mergeStarted;
+    const plane = { left, top, width, height, step, raster }; this.planes.set(level, plane); return plane;
+  }
+  /** The Canvas painter samples planes through one retained surface per level;
+   * the GPU painter uploads the raster itself and never needs this copy. */
+  private planeCanvas(level: number, plane: Plane): HTMLCanvasElement {
+    const { width, height, raster } = plane;
     let upload = this.uploads.get(level);
     if (upload === undefined) {
       if (this.uploads.size >= 8) {
@@ -159,7 +169,7 @@ export class WorldLightingRenderer {
       upload.revision = raster.revision;
       this.uploadMs += performance.now() - uploadStarted;
     }
-    const plane = { canvas, left, top, step, raster }; this.planes.set(level, plane); return plane;
+    return canvas;
   }
   private actorStamps(level: number): readonly ActorShadowStamp[] {
     let stamps = this.stamps.get(level);
@@ -199,16 +209,14 @@ export class WorldLightingRenderer {
     return surface.canvas;
   }
   compositeGround(context: CanvasRenderingContext2D, scale: number, level = terrainBaseDatum(this.terrain)): void {
-    // A flattened CPU multiply would conceal the unresolved GPU lighting
-    // accuracy gate. Reject before creating/uploading Canvas lighting surfaces.
-    if (webglWorldBackend(context) !== undefined) throw new Error('webgl_accuracy_unverified_ground_composite');
-    const plane = this.plane(level);
+    const plane = this.plane(level), gpu = webglWorldBackend(context);
+    const planeX = (plane.left - this.cameraX) * scale, planeY = (this.mapper.projectedY(plane.top, level) - this.cameraY) * scale;
+    const planeWidth = plane.width * plane.step * scale, planeHeight = plane.height * plane.step * scale;
     context.save();
     try {
       context.globalCompositeOperation = 'multiply'; context.imageSmoothingEnabled = true;
-      context.drawImage(plane.canvas, (plane.left - this.cameraX) * scale,
-        (this.mapper.projectedY(plane.top, level) - this.cameraY) * scale,
-        plane.canvas.width * plane.step * scale, plane.canvas.height * plane.step * scale);
+      if (gpu !== undefined) gpu.multiplyLightPlane(level, lightPlane(plane), planeX, planeY, planeWidth, planeHeight);
+      else context.drawImage(this.planeCanvas(level, plane), planeX, planeY, planeWidth, planeHeight);
       // Quantize exactly as actor sprites do, so the shadow keeps their pixel phase.
       context.imageSmoothingEnabled = false;
       const projection = this.mapper.projectionAtLevel(level);
@@ -221,7 +229,8 @@ export class WorldLightingRenderer {
         const dy = Math.round(stamp.anchorY * scale) - camRoundY + (stamp.offsetY - projection) * scale;
         const dw = stamp.width * scale, dh = stamp.height * scale;
         if (cullViewport && (dx + dw <= 0 || dy + dh <= 0 || dx >= vpW || dy >= vpH)) continue;
-        context.drawImage(this.stampSurface(stamp), 0, 0, stamp.width, stamp.height, dx, dy, dw, dh);
+        if (gpu !== undefined) gpu.multiplyStamp(stamp, dx, dy, dw, dh);
+        else context.drawImage(this.stampSurface(stamp), 0, 0, stamp.width, stamp.height, dx, dy, dw, dh);
       }
     } finally { context.restore(); }
   }
@@ -247,7 +256,7 @@ export class WorldLightingRenderer {
             gradient.addColorStop(0, 'rgba(255,92,28,0.32)');
             gradient.addColorStop(0.4, 'rgba(255,74,20,0.12)');
             gradient.addColorStop(1, 'rgba(255,62,16,0)');
-            glow.fillStyle = gradient; glow.fillRect(0, 0, 64, 64); this.flameGlow = canvas;
+            glow.fillStyle = gradient; glow.fillRect(0, 0, 64, 64); markCanvasRevision(canvas); this.flameGlow = canvas;
           }
           context.save();
           context.globalCompositeOperation = 'lighter'; context.imageSmoothingEnabled = true;
@@ -264,22 +273,13 @@ export class WorldLightingRenderer {
   groundSource(source: AssetFrameSource, x: number, y: number, level: number,basis?:GroundSpriteBasis): AssetFrameSource {
     const determinant=basis===undefined?1:basis.a*basis.d-basis.b*basis.c;
     if(!Number.isFinite(determinant)||determinant===0)throw new Error('invalid_ground_sprite_basis');
-    const target = groundSourceContext();
-    if (target !== undefined && webglWorldBackend(target) !== undefined) {
-      // GPU fields still carry moving coverage; their stamp path is a follow-up.
-      const { left, top, width, height, step } = this.window(level);
-      const projection = this.mapper.projectionAtLevel(level);
-      this.localWriteLeft = left;
-      this.localWriteTop = top - projection;
-      this.localWriteWidth = width;
-      this.localWriteHeight = height;
-      this.localWriteStep = step;
-      this.localWriteLevel = level;
-      const field = this.scene.rawFieldCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
-        this.localWriter);
-      return webglFrameSource(target, source, { ground: { field, worldX: x, worldY: y, ...(basis?{basis}:{}) } })!;
-    }
+    const target = groundSourceContext(), gpu = target === undefined ? undefined : webglWorldBackend(target);
     const plane = this.plane(level);
+    if (gpu !== undefined) {
+      const field = gpu.lightField(level, lightPlane(plane), this.actorStamps(level));
+      return gpu.associateSource(source, { ground: { field, worldX: x, worldY: y, ...(basis ? { basis } : {}) } });
+    }
+    const planeSurface = this.planeCanvas(level, plane);
     // Alternating strip widths used to reset the canvas twice per draw.
     // Retain only scratch storage, never pixels from mutable source images.
     const key = source.width + 'x' + source.height;
@@ -306,7 +306,7 @@ export class WorldLightingRenderer {
       if(basis){
         context.setTransform(basis.d/determinant,-basis.b/determinant,-basis.c/determinant,basis.a/determinant,0,0);
       }
-      context.drawImage(plane.canvas, plane.left - x, plane.top - y, plane.canvas.width * plane.step, plane.canvas.height * plane.step);
+      context.drawImage(planeSurface, plane.left - x, plane.top - y, plane.width * plane.step, plane.height * plane.step);
       context.imageSmoothingEnabled = false;
       for (const stamp of this.actorStamps(level)) {
         if (stamp.empty === true) continue;

@@ -17,7 +17,8 @@ describe('world lighting lifecycle', () => {
     const world = new WorldLightingRenderer(terrain);
     const field = createCanvas(8, 8), fieldContext = field.getContext('2d');
     fieldContext.fillStyle = '#202020'; fieldContext.fillRect(0, 0, 8, 8);
-    Reflect.set(world, 'plane', () => ({ canvas: field, left: 0, top: 0, step: 1 }));
+    Reflect.set(world, 'plane', () => ({ left: 0, top: 0, width: 8, height: 8, step: 1 }));
+    Reflect.set(world, 'planeCanvas', () => field);
     Reflect.set(world, 'actorStamps', () => []);
     const original = createCanvas(4, 4), originalContext = original.getContext('2d');
     originalContext.fillStyle = '#888888'; originalContext.fillRect(0, 0, 4, 3);
