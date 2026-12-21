@@ -4,6 +4,7 @@ import type { CelestialLighting } from '@orchard/engine/celestial-lighting';
 import type { LightOcclusionMap } from '@orchard/engine/light-occlusion';
 import type { TileLightmap } from '@orchard/engine/lighting';
 import type { TerrainArray } from '@orchard/engine/terrain-sampling';
+import { WebGPUReceiverSession } from '@orchard/engine/webgpu/receiver-session';
 
 const EMPTY_CASTERS: readonly DirectionalCaster[] = [];
 /** Keep occlusion-derived casters and owner membership until the terrain or
@@ -19,6 +20,8 @@ export class GameplayCelestialPass {
   private staticCasters: readonly DirectionalCaster[] = EMPTY_CASTERS;
   private readonly staticOwners = new Set<string | number>();
   private readonly moving: DirectionalCaster[] = [];
+  /** Experimental opt-in GPU merge of receiver planes; Canvas otherwise. */
+  readonly webgpu = new WebGPUReceiverSession();
   resetRenderer(): void { this.renderer?.reset(); this.renderer = null; }
   clearStatic(): void {
     this.staticSource = undefined; this.staticCasters = EMPTY_CASTERS;
@@ -32,6 +35,7 @@ export class GameplayCelestialPass {
     if (this.renderer?.terrain !== terrain) {
       this.resetRenderer(); this.renderer = new WorldLightingRenderer(terrain); this.clearStatic();
     }
+    this.webgpu.attach(this.renderer);
     const x = Math.floor(cameraX / 128), y = Math.floor(cameraY / 128);
     const width = Math.ceil(viewportWidth / 128), height = Math.ceil(viewportHeight / 128);
     if (this.staticSource !== lightOcclusion || this.boundsX !== x || this.boundsY !== y

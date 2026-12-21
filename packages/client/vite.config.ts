@@ -127,6 +127,8 @@ export default defineConfig(({ command, mode }) => {
               test: /node_modules\/(?:spacetimedb|safe-stable-stringify|base64-js)\//,
             },
             { name: 'webgl-world', includeDependenciesRecursively: false, test: /packages\/engine\/src\/webgl\/(?!hooks\.ts$)/ },
+            // Experimental opt-in WebGPU receiver compositor: loaded only when requested.
+            { name: 'webgpu-lighting', includeDependenciesRecursively: false, test: /packages\/engine\/src\/webgpu\/(?!receiver-session\.ts$)/ },
             { name: 'world-bindings', test: /packages\/world-bindings\/src\// },
             { name: 'simulation', test: /packages\/sim\/src\// },
             { name: 'client-network', test: /packages\/client\/src\/net\// },
@@ -136,7 +138,7 @@ export default defineConfig(({ command, mode }) => {
             },
             {
               name: 'canvas-rendering',
-              test: /packages\/(?:engine\/src\/(?!(?:(?:display|editor-terrain|loading-screen|terrain-inspector)\.ts$|webgl\/(?!hooks\.ts$)))|ui\/src\/(?:assets|pixel-ui|sprite)\.ts$)/,
+              test: /packages\/(?:engine\/src\/(?!(?:(?:display|editor-terrain|loading-screen|terrain-inspector)\.ts$|webgl\/(?!hooks\.ts$)|webgpu\/(?!receiver-session\.ts$)))|ui\/src\/(?:assets|pixel-ui|sprite)\.ts$)/,
             },
           ],
         },
