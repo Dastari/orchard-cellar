@@ -1,3 +1,4 @@
+import { markCanvasRevision } from './webgl/hooks.js';
 import { sloopArt, sloopHeading } from '@orchard/sim/boats';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
@@ -1163,7 +1164,7 @@ function stoneFrame(source: AssetFrameSource): HTMLCanvasElement {
       stoneContext.globalCompositeOperation = "source-over";
     }
   }
-  imageFrames.set(key, canvas);
+  markCanvasRevision(canvas); imageFrames.set(key, canvas);
   return canvas;
 }
 
@@ -1312,7 +1313,7 @@ function pondShimmerFrames(asset: LoadedAsset): readonly HTMLCanvasElement[] {
         }
       }
       shimmerContext.putImageData(shimmer, 0, 0);
-      shimmerFrames.push(shimmerCanvas);
+      markCanvasRevision(shimmerCanvas); shimmerFrames.push(shimmerCanvas);
     }
     pondShimmerFrameCache.set(asset, shimmerFrames);
     return shimmerFrames;

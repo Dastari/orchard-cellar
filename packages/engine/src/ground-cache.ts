@@ -1,3 +1,4 @@
+import { markCanvasRevision } from './webgl/hooks.js';
 import { terrainRuleLayers, ruleNeighbourMask } from '@orchard/sim';
 import { lazyArtReadyGeneration, lazyArtStandInReads } from './lazy-art.js';
 import { authoredFarmlandRuleLayersAt } from './terrain-sampling.js';
@@ -730,6 +731,7 @@ export class GroundChunkCache {
         const canvas = this.chunks.getOrCreate(chunkX, chunkY, () => {
           const standIns = lazyArtStandInReads();
           const baked = this.renderChunk(art, terrain, chunkX, chunkY);
+          markCanvasRevision(baked);
           if (lazyArtStandInReads() !== standIns) this.provisional.add(`${chunkX},${chunkY}`);
           return baked;
         });

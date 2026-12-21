@@ -66,6 +66,10 @@ Options:
   --zoom=<n>                      World zoom level, >= 2 (default: 2)
   --world-scale=1x|2x|native      UnifiedRenderer world scale policy (default: native)
   --software-backend=cpu|swiftshader  Software control backend (default: cpu)
+  --backend=canvas|webgl          World pass backend to measure (default: canvas)
+  --lighting=dynamic|classic|basic  Client lighting mode (default: dynamic)
+  --at=<tileX,tileY>              Player position in tiles instead of the island default
+  --compare                       Also diff WebGL against Canvas on the same frames
   --headed                        Launch visible Chrome window (useful on desktop GPU hosts)
   --extra-chrome-arg=<flag>       Pass an extra Chrome flag (repeatable)
   --no-cpuprofile                 Skip CDP V8 CPU profiling pass
@@ -90,6 +94,10 @@ function parseArgs(argv) {
     zoom: 2,
     worldScale: 'native',
     softwareBackend: 'cpu',
+    backend: 'canvas',
+    lighting: 'dynamic',
+    at: null,
+    compare: false,
     headed: false,
     extraChromeArgs: [],
     cpuProfile: true,
@@ -103,6 +111,7 @@ function parseArgs(argv) {
     else if (arg === '--headed') opts.headed = true;
     else if (arg === '--no-cpuprofile') opts.cpuProfile = false;
     else if (arg === '--cpuprofile') opts.cpuProfile = true;
+    else if (arg === '--compare') opts.compare = true;
     else if (arg === '--screenshots') opts.screenshots = true;
     else if (arg.startsWith('--mode=')) opts.mode = normalizeGpuMode(arg.slice(7));
     else if (arg.startsWith('--out=')) opts.out = arg.slice(6);
@@ -132,6 +141,9 @@ function parseArgs(argv) {
     } else if (arg.startsWith('--zoom=')) opts.zoom = Number(arg.slice(7));
     else if (arg.startsWith('--world-scale=')) opts.worldScale = arg.slice(14);
     else if (arg.startsWith('--software-backend=')) opts.softwareBackend = arg.slice(19);
+    else if (arg.startsWith('--lighting=')) opts.lighting = arg.slice(11);
+    else if (arg.startsWith('--at=')) opts.at = arg.slice(5).split(',').map(Number);
+    else if (arg.startsWith('--backend=')) opts.backend = arg.slice(10);
     else if (arg.startsWith('--extra-chrome-arg=')) opts.extraChromeArgs.push(arg.slice(19));
     else throw new Error(`Unknown option: ${arg}`);
   }
@@ -141,6 +153,18 @@ function parseArgs(argv) {
   }
   if (!Number.isInteger(opts.warmup) || opts.warmup < 0) {
     throw new Error(`--warmup must be an integer >= 0 (got ${opts.warmup})`);
+  }
+  if (opts.backend !== 'canvas' && opts.backend !== 'webgl') {
+    throw new Error(`Invalid --backend value "${opts.backend}". Expected canvas or webgl.`);
+  }
+  if (!['dynamic', 'classic', 'basic'].includes(opts.lighting)) {
+    throw new Error(`Invalid --lighting value "${opts.lighting}". Expected dynamic, classic or basic.`);
+  }
+  if (opts.at && (opts.at.length !== 2 || !opts.at.every(Number.isFinite))) {
+    throw new Error('Invalid --at value. Expected tileX,tileY (e.g. 693.5,202).');
+  }
+  if ((opts.compare || opts.backend === 'webgl') && opts.mode === 'software' && opts.softwareBackend === 'cpu') {
+    throw new Error('Software WebGL needs --software-backend=swiftshader.');
   }
   for (const s of opts.scenarios) {
     if (!SCENARIO_DEFS[s]) {
@@ -233,6 +257,7 @@ const TOP_LEVEL_STAGE_KEYS = [
   'celestialPrepare',
   'groundAndAnimated',
   'groundLighting',
+  'flatLighting',
   'painterBuild',
   'painterSort',
   'painterDraw',
@@ -473,6 +498,9 @@ async function main() {
           viewportHeight: opts.viewportHeight,
           zoom: opts.zoom,
           worldScale: opts.worldScale,
+          backend: opts.backend,
+          lighting: opts.lighting,
+          at: opts.at,
         },
       );
       if (islandMeta.activeLayoutWidth < 320 || islandMeta.activeLayoutHeight < 240) {
@@ -554,6 +582,28 @@ async function main() {
           );
         }
 
+        let backendComparison = null;
+        if (opts.compare) {
+          const frames = await page.evaluate(
+            (args) => window.compareBackends(args),
+            { moving: scenarioDef.moving, fog: scenarioDef.fog, png: opts.screenshots },
+          );
+          backendComparison = frames.map(({ images, ...frame }) => {
+            for (const [kind, url] of Object.entries(images ?? {})) {
+              if (!opts.out) continue;
+              writeFileSync(
+                resolve(opts.out, `${islandId}-${scenarioName}-f${frame.frame}-${kind}.png`),
+                Buffer.from(url.split(',')[1], 'base64'),
+              );
+            }
+            return frame;
+          });
+          await page.evaluate((args) => window.setupIsland(args), {
+            islandId, source: sourceKind, viewportWidth: opts.viewportWidth, viewportHeight: opts.viewportHeight,
+            zoom: opts.zoom, worldScale: opts.worldScale, backend: opts.backend, lighting: opts.lighting, at: opts.at,
+          });
+        }
+
         const scenarioRecord = {
           islandId,
           scenario: scenarioName,
@@ -579,6 +629,10 @@ async function main() {
           work: workSummary,
           totals: raw.deltaTotals,
           topCpuFunctions,
+          backend: opts.backend,
+          lighting: opts.lighting,
+          at: opts.at,
+          backendComparison,
         };
         results.push(scenarioRecord);
 
@@ -608,6 +662,16 @@ async function main() {
           `    work: queue=${workSummary.depthQueueItems?.mean ?? 0}, mapObjs=${workSummary.mapObjectItems?.mean ?? 0}, lights=${workSummary.lightsTotal?.mean ?? 0} (flame=${workSummary.lightsFlame?.mean ?? 0}), drawImage=${round2((raw.deltaTotals.renderOperationCountersTotal.drawImageCalls ?? 0) / opts.frames)}/f, fogCrop=${workSummary.sightCropAreaRatio?.mean ?? 1}, lightRebuilds=${raw.deltaTotals.lightmapFieldRebuilds}, rgbMerges=${raw.deltaTotals.rgbMerges}`,
         );
         console.log(`    top stages: ${topStr}`);
+        if (opts.backend === 'webgl') {
+          console.log(
+            `    gpu: draws=${workSummary.gpuDrawCalls.mean}/f, quads=${workSummary.gpuQuads.mean}/f, textures=${round2(workSummary.gpuTextureBytes.max / 1048576)} MiB, uploads/f=${round2((raw.workSeries.gpuTextureUploadsTotal.at(-1) - raw.workSeries.gpuTextureUploadsTotal[0]) / Math.max(1, opts.frames - 1))}`,
+          );
+        }
+        for (const frame of backendComparison ?? []) {
+          console.log(
+            `    webgl vs canvas f${frame.frame}: mean=${round2(frame.mean)}, max=${frame.max}, pixels >2=${round2(frame.percentOver[2])}% >8=${round2(frame.percentOver[8])}% >32=${round2(frame.percentOver[32])}%`,
+          );
+        }
         if (topCpuFunctions?.length) {
           console.log(
             `    top CPU: ${topCpuFunctions

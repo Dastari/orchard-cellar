@@ -1,4 +1,6 @@
 import { TILE_SIZE_PIXELS } from '@orchard/sim';
+import type { CutawayField } from './webgl/geometry.js';
+import { webglWorldBackend } from './webgl/hooks.js';
 import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 
 type TerrainCutawayDepth = Pick<
@@ -30,7 +32,10 @@ export interface TerrainCutawayFocus {
   readonly visibility?: number;
 }
 
-export interface TerrainCutawayMask {
+/** Canvas dissolves with clip paths; the GPU evaluates the same ellipse and
+ * ordered dither per world pixel. */
+export type TerrainCutawayMask = TerrainCutawayPaths | CutawayField;
+interface TerrainCutawayPaths {
   readonly inside: Path2D;
   readonly outside: Path2D;
   readonly stipple: Path2D;
@@ -113,6 +118,12 @@ export function createTerrainCutawayMask(
   const radiusX = focus.radiusX ?? TERRAIN_CUTAWAY_RADIUS_X;
   const radiusY = focus.radiusY ?? TERRAIN_CUTAWAY_RADIUS_Y;
   const centerY = terrainCutawayCenterY(focus);
+  const visibility = Math.max(0, Math.min(1, focus.visibility ?? 1));
+  const baseAlpha = 1 - (1 - TERRAIN_CUTAWAY_ALPHA) * visibility;
+  const stippleAlpha = (1 - TERRAIN_CUTAWAY_ALPHA) * visibility;
+  if (webglWorldBackend(context) !== undefined) {
+    return { centerX: focus.worldX, centerY, radiusX, radiusY, cameraX, cameraY, scale, baseAlpha, stippleAlpha };
+  }
   const screenCenterX = Math.round((focus.worldX - cameraX) * scale);
   const screenCenterY = Math.round((centerY - cameraY) * scale);
   const screenRadiusX = radiusX * scale;
@@ -145,13 +156,12 @@ export function createTerrainCutawayMask(
       );
     }
   }
-  const visibility = Math.max(0, Math.min(1, focus.visibility ?? 1));
   return {
     inside,
     outside,
     stipple,
-    baseAlpha: 1 - (1 - TERRAIN_CUTAWAY_ALPHA) * visibility,
-    stippleAlpha: (1 - TERRAIN_CUTAWAY_ALPHA) * visibility,
+    baseAlpha,
+    stippleAlpha,
   };
 }
 
@@ -163,6 +173,7 @@ export function drawWithTerrainCutaway(
   mask: TerrainCutawayMask,
   draw: () => void,
 ): void {
+  if (!('outside' in mask)) { webglWorldBackend(context)!.withCutaway(mask, draw); return; }
   context.save();
   context.clip(mask.outside, 'evenodd');
   draw();

@@ -1,4 +1,4 @@
-/* global window, document, requestAnimationFrame, performance, fetch, PerformanceObserver */
+/* global window, document, requestAnimationFrame, performance, fetch, PerformanceObserver, ImageData */
 /**
  * Browser-side gameplay benchmark harness for `scripts/profile-gpu.mjs`.
  *
@@ -36,6 +36,7 @@ import { projectPointLightToTerrain } from '../packages/engine/src/light-project
 import { createLightOcclusionMap } from '../packages/engine/src/light-occlusion.js';
 import { celestialLightingAtTick } from '../packages/engine/src/celestial-lighting.js';
 import { CAMPFIRE_LIGHT_RADIUS_TILES, TileLightmap } from '../packages/engine/src/lighting.js';
+import { BasicObjectLight } from '../packages/engine/src/basic-object-light.js';
 import { setGroundLightSource } from '../packages/engine/src/ground-light-source.js';
 import { cameraAxisOffset, visibleWorldBounds, worldPointVisible } from '../packages/engine/src/camera.js';
 import {
@@ -50,8 +51,22 @@ import {
   terrainProjectedWorldYAtFoot,
   terrainVisualProjectionRowsPerLevel,
 } from '../packages/engine/src/terrain-sampling.js';
+import { CanvasWorldPassBackend } from '../packages/engine/src/world-pass-canvas.js';
+import { WebGLWorldPassBackend } from '../packages/engine/src/webgl/world-pass-webgl.js';
 import { WebGLGpuTimer } from '../packages/engine/src/webgl/gpu-timer.js';
 import { GameplayCelestialPass } from '../packages/client/src/gameplay-celestial-pass.js';
+import {
+  drawEnemyAttackTelegraph,
+  drawOutdoorSummonMark,
+  drawPlayerDefenseCue,
+  drawWardenCrest,
+} from '../packages/engine/src/combat-telegraph.js';
+import { drawFishingLine } from '../packages/engine/src/fishing-line.js';
+import { defaults as magicDefaults, paintMagic } from '../packages/engine/src/pixel-magic.js';
+import {
+  createTerrainCutawayMask,
+  drawWithTerrainCutaway,
+} from '../packages/engine/src/terrain-cutaway.js';
 import { snapGameplayCamera } from '../packages/client/src/gameplay-camera.js';
 import { createGameplayPainter, sortGameplayWorldDepthItems } from '../packages/client/src/gameplay-painter.js';
 import { Exploration, sightCircle, visibleGround } from '../packages/client/src/exploration.js';
@@ -216,6 +231,13 @@ async function loadNativeFixture(islandId) {
 
 let activeFixture = null;
 let activeRunner = null;
+let gpuBackend = null;
+
+function selectBackend(kind) {
+  gpuBackend = kind === 'webgl' ? new WebGLWorldPassBackend() : null;
+  const failure = renderer.replaceWorldBackend(gpuBackend ?? new CanvasWorldPassBackend());
+  if (failure) throw failure;
+}
 
 function createMovingActorCasters(localX, localY, i, terrain, mapper) {
   const casters = [];
@@ -248,7 +270,11 @@ window.setupIsland = async function ({
   viewportHeight = 1080,
   zoom = 2,
   worldScale = 'native',
+  backend = 'canvas',
+  lighting = 'dynamic',
+  at = null,
 }) {
+  selectBackend(backend);
   displayCanvas.style.width = `${viewportWidth}px`;
   displayCanvas.style.height = `${viewportHeight}px`;
   renderer.setWorldScale(worldScale);
@@ -257,6 +283,9 @@ window.setupIsland = async function ({
   activeFixture =
     source === 'live-map' ? await loadLiveMapFixture(islandId) : await loadNativeFixture(islandId);
 
+  if (at) activeFixture = { ...activeFixture, anchorX: at[0] * 16, anchorY: at[1] * 16 };
+  const seasonal = lighting === 'dynamic';
+  const basicLight = new BasicObjectLight();
   const { records, terrain, projectionMeta, fallbackEmitters } = activeFixture;
   const groundCache = new GroundChunkCache();
   const lightmap = new TileLightmap();
@@ -402,19 +431,21 @@ window.setupIsland = async function ({
 
     // 3. TileLightmap solve (bounded guard-band flooding & occlusion raster)
     const tLightmapStart = performance.now();
-    lightmap.prepare(
-      terrain,
-      cameraX,
-      cameraY,
-      scale,
-      frame.layout.width,
-      frame.layout.height,
-      sky.diffuse,
-      lights,
-      occlusion,
-      'unified',
-      true,
-    );
+    if (lighting !== 'basic') {
+      lightmap.prepare(
+        terrain,
+        cameraX,
+        cameraY,
+        scale,
+        frame.layout.width,
+        frame.layout.height,
+        sky.diffuse,
+        lights,
+        occlusion,
+        seasonal ? 'unified' : 'classic',
+        seasonal,
+      );
+    }
     const lightmapPrepareMs = performance.now() - tLightmapStart;
 
     // 4. Celestial directional shadow pass & moving actor casters
@@ -422,22 +453,30 @@ window.setupIsland = async function ({
     const movingCasters = celestialPass.renderer
       ? createMovingActorCasters(localX, localY, i, terrain, celestialPass.renderer.mapper)
       : [];
-    celestialPass.prepare(
-      terrain,
-      occlusion,
-      movingCasters,
-      sky,
-      lightmap,
-      cameraX,
-      cameraY,
-      viewW,
-      viewH,
-      projectionMeta.margin,
-      frameKey,
-      false,
+    if (seasonal) {
+      celestialPass.prepare(
+        terrain,
+        occlusion,
+        movingCasters,
+        sky,
+        lightmap,
+        cameraX,
+        cameraY,
+        viewW,
+        viewH,
+        projectionMeta.margin,
+        frameKey,
+        false,
+      );
+    }
+    const worldLighting = seasonal ? celestialPass.renderer : undefined;
+    setGroundLightSource(
+      ctx,
+      worldLighting && ((source, x, y, level) => worldLighting.groundSource(source, x, y, level)),
     );
-    const worldLighting = celestialPass.renderer;
-    setGroundLightSource(ctx, (source, x, y, level) => worldLighting.groundSource(source, x, y, level));
+    const drawReceiver = worldLighting
+      ? (x, y, level, face, draw) => worldLighting.drawReceiver(ctx, x, y, level, face, draw)
+      : (_x, _y, _level, _face, draw) => draw();
     const celestialPrepareMs = performance.now() - tCelestialStart;
 
     // 5. Ground chunk cache + animated water/grass/waterfalls (cropped to sight disk)
@@ -481,8 +520,8 @@ window.setupIsland = async function ({
 
     // 6. Ground lighting composite + flame halos
     const tGroundLightStart = performance.now();
-    worldLighting.compositeGround(ctx, scale);
-    worldLighting.compositeFlameGlows(ctx, lights, scale);
+    worldLighting?.compositeGround(ctx, scale);
+    worldLighting?.compositeFlameGlows(ctx, lights, scale);
     const groundLightingMs = performance.now() - tGroundLightStart;
 
     // 7. Gameplay painter build: raised terrain depth + spatially culled map objects
@@ -491,11 +530,11 @@ window.setupIsland = async function ({
       terrain,
       context: ctx,
       scale,
-      seasonalDynamic: true,
+      seasonalDynamic: seasonal,
       projectionAt,
       projectionFromElevation,
       drawWorldReceiver: (x, y, draw, face = 'south') =>
-        worldLighting.drawReceiver(ctx, x, y, terrainElevationAtWorldFoot(terrain, x, y), face, draw),
+        drawReceiver(x, y, terrainElevationAtWorldFoot(terrain, x, y), face, draw),
     });
     const localCutawayElevation = terrainProjectedElevationAtFoot(terrain, localX, localY);
     const visibleCircle = fog ? sightCircle(localX, projectedLocalY, scale) : undefined;
@@ -521,7 +560,7 @@ window.setupIsland = async function ({
           tie: 'player:bench',
         },
       },
-      (x, y, level, face, draw) => worldLighting.drawReceiver(ctx, x, y, level, face, draw),
+      drawReceiver,
       sightCrop ? visibleWorldBounds(cropLeft, cropTop, cropWidth, cropHeight, scale, 0) : undefined,
       visibleCircle,
     );
@@ -554,6 +593,12 @@ window.setupIsland = async function ({
     for (let k = 0; k < sorted.length; k++) sorted[k].draw();
     const painterDrawMs = performance.now() - tDrawStart;
 
+    const tFlatLightStart = performance.now();
+    if (lighting === 'basic') {
+      basicLight.composite(ctx, frame.layout.width, frame.layout.height, scale, cameraX, cameraY, sky.diffuse, lights);
+    } else if (!seasonal) lightmap.composite(ctx, cameraX, cameraY, scale);
+    const flatLightingMs = performance.now() - tFlatLightStart;
+
     // 9. Exploration fog overlay (screen-space masked fog blit)
     const tFogStart = performance.now();
     if (fog) {
@@ -576,6 +621,7 @@ window.setupIsland = async function ({
     const worldCompositeMs = performance.now() - tCompositeStart;
 
     const totalMs = performance.now() - frameStart;
+    const gpu = gpuBackend?.diagnostics;
     const totalPixels = Math.max(1, frame.layout.width * frame.layout.height);
     const cropPixels = sightCrop ? sightCrop.width * sightCrop.height : totalPixels;
     const lightsFlame = lights.reduce((n, l) => n + (l.profile === 'flame' ? 1 : 0), 0);
@@ -595,9 +641,10 @@ window.setupIsland = async function ({
         celestialPrepare: celestialPrepareMs,
         groundAndAnimated: groundAndAnimatedMs,
         groundLighting: groundLightingMs,
-        worldLightingMerge: worldLighting.mergeMs,
-        worldLightingUpload: worldLighting.uploadMs,
-        worldLightingReceiver: worldLighting.receiverMs,
+        flatLighting: flatLightingMs,
+        worldLightingMerge: worldLighting?.mergeMs ?? 0,
+        worldLightingUpload: worldLighting?.uploadMs ?? 0,
+        worldLightingReceiver: worldLighting?.receiverMs ?? 0,
         painterBuild: painterBuildMs,
         painterSort: painterSortMs,
         painterDraw: painterDrawMs,
@@ -611,11 +658,19 @@ window.setupIsland = async function ({
         depthQueueItems: sorted.length,
         lightsTotal: lights.length,
         lightsFlame,
-        staticCasters: worldLighting.scene.diagnostics.staticCasters,
+        staticCasters: worldLighting?.scene.diagnostics.staticCasters ?? 0,
         movingCasters: movingCasters.length,
         sightCropActive: sightCrop !== null ? 1 : 0,
         sightCropAreaRatio: +(cropPixels / totalPixels).toFixed(3),
         floodTexelsVisited: lightmap.floodTexelsVisited,
+        ...(gpu && {
+          gpuDrawCalls: gpu.drawCalls,
+          gpuQuads: gpu.quads,
+          gpuTextureUploadsTotal: gpu.textureUploads,
+          gpuVectorPaintsTotal: gpu.vectorPaints,
+          gpuLightTargetRenders: gpu.lightTargetRenders,
+          gpuTextureBytes: gpu.textureBytes,
+        }),
       },
       counters: { ...renderOperationCounters },
     };
@@ -634,8 +689,6 @@ window.setupIsland = async function ({
         authoredInvalidations,
         lightmapFieldRebuilds: lightmap.fieldRebuilds,
         staticCoverageBuilds: diag.staticCoverageBuilds ?? 0,
-        movingCoverageBlits: diag.movingCoverageBlits ?? 0,
-        movingCastersBlitted: diag.movingCastersBlitted ?? 0,
         rgbMerges: diag.rgbMerges ?? 0,
         stampLayouts: diag.stampLayouts ?? 0,
         geometrySwaps: diag.geometrySwaps ?? 0,
@@ -747,8 +800,6 @@ window.runScenario = async function ({ moving, fog, warmup = 20, count = 120 }) 
     authoredInvalidations: endTotals.authoredInvalidations - startTotals.authoredInvalidations,
     lightmapFieldRebuilds: endTotals.lightmapFieldRebuilds - startTotals.lightmapFieldRebuilds,
     staticCoverageBuilds: endTotals.staticCoverageBuilds - startTotals.staticCoverageBuilds,
-    movingCoverageBlits: endTotals.movingCoverageBlits - startTotals.movingCoverageBlits,
-    movingCastersBlitted: endTotals.movingCastersBlitted - startTotals.movingCastersBlitted,
     rgbMerges: endTotals.rgbMerges - startTotals.rgbMerges,
     stampLayouts: endTotals.stampLayouts - startTotals.stampLayouts,
     geometrySwaps: endTotals.geometrySwaps - startTotals.geometrySwaps,
@@ -776,6 +827,153 @@ window.runFramesOnly = async function ({ moving, fog, count = 45 }) {
     activeRunner.stepFrame(i, { moving, fog });
   }
   return count;
+};
+
+/** Every painter effect that is not a plain sprite: paths, dashes, gradients,
+ * labels, filters, clips, rotations and the cliff cutaway. */
+function drawEffects(ctx, scale) {
+  const page = document.createElement('canvas');
+  page.width = 32;
+  page.height = 48;
+  const brush = page.getContext('2d');
+  for (let y = 0; y < 48; y += 4) {
+    for (let x = 0; x < 32; x += 4) {
+      brush.fillStyle = `rgba(${40 + x * 6}, ${220 - y * 3}, ${(x * y) % 200}, ${x + y < 12 ? 0.4 : 1})`;
+      brush.fillRect(x, y, 4, 4);
+    }
+  }
+  ctx.fillStyle = '#4d7040';
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  const flat = (_x, y) => y;
+  const attack = (pattern, x, y) => ({
+    sequence: 1n, pattern, startedTick: 0n, tellTicks: 10, activeTicks: 10, recoveryTicks: 5,
+    originX: x * 16, originY: y * 16, targetX: (x + 60) * 16, targetY: (y + 24) * 16,
+  });
+  ['pulse', 'charge', 'bolt', 'burst'].forEach((pattern, i) => {
+    drawEnemyAttackTelegraph(ctx, attack(pattern, 20 + i * 90, 24), 4n, 0, 0, scale, flat);
+    drawEnemyAttackTelegraph(ctx, attack(pattern, 20 + i * 90, 72), 14n, 0, 0, scale, flat);
+  });
+  drawPlayerDefenseCue(ctx, 'block', 'left', 30, 130, 0, 0, scale);
+  drawPlayerDefenseCue(ctx, 'dodge', 'down', 60, 130, 0, 0, scale);
+  drawOutdoorSummonMark(ctx, 90, 130, 12n, 0n, 0, 0, scale);
+  drawWardenCrest(ctx, 125, 130, 2, 0n, 5n, 0, 0, scale);
+  drawFishingLine(ctx, {
+    start: { x: 150 * scale, y: 110 * scale }, target: { x: 200 * scale, y: 135 * scale },
+    elapsedMs: 2000, timeMs: 500, pixelScale: scale,
+  });
+  ctx.save();
+  ctx.scale(scale, scale);
+  const styles = { fire: magicDefaults('fire'), rain: magicDefaults('rain'), wisp: magicDefaults('wisp') };
+  ['fire', 'rain', 'wisp'].forEach((spell, i) => {
+    const origin = { x: 220 + i * 45, y: 130 };
+    const head = { x: origin.x + 18, y: 124 };
+    paintMagic(ctx, [{ id: i, spell, start: 0, release: 4, impact: 8, origin, head, cells: [head] }], 10, undefined, styles);
+    paintMagic(ctx, [{ id: i, spell, start: 0, origin, head: { x: origin.x, y: 150 }, cells: [] }], 4, undefined, styles);
+  });
+  ctx.restore();
+  const filters = [
+    'none', 'brightness(42%) saturate(55%)', 'brightness(2.15) saturate(0.25)', 'brightness(210%) saturate(40%)',
+    'brightness(1.15)', 'grayscale(0.7) sepia(1) hue-rotate(315deg) saturate(3)',
+  ];
+  filters.forEach((filter, i) => {
+    ctx.save();
+    ctx.filter = filter;
+    ctx.globalAlpha = i > 3 ? 0.62 : 1;
+    ctx.drawImage(page, 0, 0, 32, 48, (20 + i * 40) * scale, 170 * scale, 32 * scale, 48 * scale);
+    ctx.restore();
+  });
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(270 * scale, 176 * scale, 20 * scale, 30 * scale);
+  ctx.clip();
+  ctx.drawImage(page, 262 * scale, 170 * scale, 32 * scale, 48 * scale);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(320 * scale, 176 * scale);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(page, 0, 0, 32 * scale, 24 * scale);
+  ctx.restore();
+  ctx.strokeStyle = '#9df38c';
+  ctx.lineWidth = scale;
+  ctx.strokeRect(340 * scale, 172 * scale, 16 * scale, 16 * scale);
+  ctx.font = `${8 * scale}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('+12', 360 * scale, 206 * scale);
+  [1, 0.5].forEach((visibility, i) => {
+    const mask = createTerrainCutawayMask(
+      ctx,
+      { worldX: 50 + i * 90, projectedFootY: 268, depth: { footY: 0, tie: '' }, visibility },
+      0, 0, scale,
+    );
+    drawWithTerrainCutaway(ctx, mask, () => {
+      ctx.drawImage(page, 0, 0, 32, 48, (20 + i * 90) * scale, 226 * scale, 64 * scale, 48 * scale);
+    });
+  });
+}
+
+function frameDifference(reference, candidate, png) {
+  const { width, height, data } = reference;
+  const heat = png ? new ImageData(width, height) : null;
+  const over = { 0: 0, 1: 0, 2: 0, 4: 0, 8: 0, 16: 0, 32: 0 };
+  let total = 0;
+  let max = 0;
+  for (let p = 0; p < data.length; p += 4) {
+    const d = Math.max(
+      Math.abs(data[p] - candidate.data[p]),
+      Math.abs(data[p + 1] - candidate.data[p + 1]),
+      Math.abs(data[p + 2] - candidate.data[p + 2]),
+    );
+    total += d;
+    max = Math.max(max, d);
+    for (const limit of Object.keys(over)) if (d > Number(limit)) over[limit]++;
+    if (heat) heat.data.set([Math.min(255, d * 8), d > 8 ? 255 : 0, d > 32 ? 255 : 0, 255], p);
+  }
+  let heatUrl = null;
+  if (heat) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').putImageData(heat, 0, 0);
+    heatUrl = canvas.toDataURL();
+  }
+  const pixels = width * height;
+  return {
+    frame: reference.frame,
+    mean: total / pixels,
+    max,
+    percentOver: Object.fromEntries(Object.entries(over).map(([k, n]) => [k, (n / pixels) * 100])),
+    images: png ? { canvas: reference.url, webgl: candidate.url, heat: heatUrl } : null,
+  };
+}
+
+/**
+ * Renders the same deterministic frames with Canvas and WebGL and reports the
+ * per-channel difference. Canvas 2D stays the reference (Decision 47).
+ */
+window.compareBackends = async function ({ moving, fog, frames = [0, 12, 24], png = false }) {
+  if (!activeRunner) throw new Error('Call setupIsland before compareBackends');
+  const last = Math.max(...frames);
+  const captures = {};
+  for (const kind of ['canvas', 'webgl']) {
+    selectBackend(kind);
+    activeRunner.resetScenario(fog);
+    captures[kind] = [];
+    const capture = (frame) => {
+      const { width, height } = displayCanvas;
+      const data = displayCanvas.getContext('2d').getImageData(0, 0, width, height).data;
+      captures[kind].push({ frame, width, height, data, url: png ? displayCanvas.toDataURL() : null });
+    };
+    for (let i = 0; i <= last; i++) {
+      activeRunner.stepFrame(i, { moving, fog });
+      if (frames.includes(i)) capture(i);
+    }
+    const effects = renderer.beginWorld(2);
+    drawEffects(effects.world, effects.layout.integerScale);
+    renderer.compositeWorld();
+    capture('effects');
+  }
+  return captures.canvas.map((reference, at) => frameDifference(reference, captures.webgl[at], png));
 };
 
 window.captureScenarioPng = function ({ i, moving, fog }) {
