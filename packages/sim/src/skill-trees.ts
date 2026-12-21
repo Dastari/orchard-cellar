@@ -113,8 +113,57 @@ export interface SkillPurchaseState {
   readonly ranks: Readonly<Record<string, number>>;
 }
 
+/** The tree players can use: built nodes, plus any planned node they already hold
+ * a rank in. Planned nodes have no effect, so they are left out and cannot block
+ * the built nodes behind them. A built node that only connects through planned
+ * nodes links to the nearest built node on the way back to the root instead. */
+export function playableSkillNodes(
+  definitions: readonly SkillNodeDefinition[],
+  ranks: Readonly<Record<string, number>>,
+): readonly SkillNodeDefinition[] {
+  const visible = (node: SkillNodeDefinition) => node.root === true || node.implemented === true || (ranks[node.id] ?? 0) > 0;
+  if (definitions.every(visible)) return definitions;
+  const byId = new Map(definitions.map((node) => [node.id, node]));
+  const shown = new Set(definitions.filter(visible).map(({ id }) => id));
+  const neighbours = new Map(definitions.map((node) => [node.id, new Set(node.connects.filter((id) => byId.has(id)))]));
+  for (const node of definitions) for (const id of node.connects) neighbours.get(id)?.add(node.id);
+  const links = new Map([...shown].map((id) => [id, new Set<string>()]));
+  const reached = new Set<string>();
+  // Everything joined by visible links alone is already reachable.
+  const spread = (start: string): string[] => {
+    const added: string[] = [];
+    const pending = [start];
+    while (pending.length > 0) {
+      const id = pending.pop()!;
+      if (reached.has(id)) continue;
+      reached.add(id); added.push(id);
+      for (const next of neighbours.get(id)!) if (shown.has(next)) pending.push(next);
+    }
+    return added;
+  };
+  for (const root of definitions.filter((node) => node.root === true)) {
+    const passed = new Set<string>();
+    // [node, nearest visible node it was reached from], breadth first.
+    const queue: [string, string][] = spread(root.id).map((id) => [id, id]);
+    for (let index = 0; index < queue.length; index += 1) {
+      const [id, from] = queue[index]!;
+      for (const next of neighbours.get(id)!) {
+        if (reached.has(next) || passed.has(next)) continue;
+        if (!shown.has(next)) { passed.add(next); queue.push([next, from]); continue; }
+        links.get(from)!.add(next); links.get(next)!.add(from);
+        queue.push(...spread(next).map((added): [string, string] => [added, added]));
+      }
+    }
+  }
+  return definitions.filter(({ id }) => shown.has(id)).map((node) => {
+    const connects = [...new Set([...node.connects.filter((id) => shown.has(id)), ...links.get(node.id)!])];
+    return { ...node, connects };
+  });
+}
+
 export type SkillPurchaseRejection =
   | 'skill_not_found'
+  | 'skill_not_available'
   | 'skill_root_owned'
   | 'skill_rank_maxed'
   | 'skill_level_required'
@@ -129,15 +178,19 @@ export function skillPurchaseRejection(
 }
 
 export function skillPurchaseRejectionForNodes(
-  definitions: readonly SkillNodeDefinition[],
+  authored: readonly SkillNodeDefinition[],
   nodeId: string,
   state: SkillPurchaseState,
   progression: ProgressionContentDefinition = BOOTSTRAP_PROGRESSION,
 ): SkillPurchaseRejection | null {
+  const requested = authored.find(({ id }) => id === nodeId);
+  if (requested === undefined) return 'skill_not_found';
+  if (requested.root === true) return 'skill_root_owned';
+  // A planned node changes nothing in the game, so it never takes a point.
+  if (!skillNodeIsImplemented(requested)) return 'skill_not_available';
+  const definitions = playableSkillNodes(authored, state.ranks);
   const byId = new Map(definitions.map((definition) => [definition.id, definition]));
-  const node = byId.get(nodeId) ?? null;
-  if (node === null) return 'skill_not_found';
-  if (node.root === true) return 'skill_root_owned';
+  const node = byId.get(nodeId)!;
   const currentRank = Math.max(0, state.ranks[node.id] ?? 0);
   if (currentRank >= node.maxRank) return 'skill_rank_maxed';
   if (skillLevelForExperience(state.experience, progression) < (node.requiresLevel ?? 0)) return 'skill_level_required';

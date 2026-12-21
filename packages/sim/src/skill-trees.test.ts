@@ -3,12 +3,14 @@ import {
   SKILL_NODE_DEFINITIONS,
   SKILL_TRACKS,
   availableSkillPoints,
+  playableSkillNodes,
   skillExperienceForLevel,
   skillLevelForExperience,
   skillNodeIsImplemented,
   skillNodeDefinition,
   skillNodesForTrack,
   skillPurchaseRejection,
+  skillPurchaseRejectionForNodes,
   skillRespecCostBronze,
   specializationRankTotal,
 } from './skill-trees.js';
@@ -62,18 +64,62 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
     const noProgress = { experience: 0n, spentPoints: 0, bonusPoints: 0, ranks: {} };
     expect(skillPurchaseRejection('explorer_root', noProgress)).toBe('skill_root_owned');
     expect(skillPurchaseRejection('missing', noProgress)).toBe('skill_not_found');
-    expect(skillPurchaseRejection('trailblazer', noProgress)).toBe('skill_points_required');
-    expect(skillPurchaseRejection('trailblazer', { ...noProgress, bonusPoints: 1 })).toBeNull();
-    expect(skillPurchaseRejection('pathfinder', { ...noProgress, bonusPoints: 10 })).toBe('skill_level_required');
-    expect(skillPurchaseRejection('pathfinder', {
-      experience: skillExperienceForLevel(3), spentPoints: 0, bonusPoints: 10, ranks: {},
+    expect(skillPurchaseRejection('measured_stride', noProgress)).toBe('skill_points_required');
+    expect(skillPurchaseRejection('measured_stride', { ...noProgress, bonusPoints: 1 })).toBeNull();
+    expect(skillPurchaseRejection('cliff_climber', { ...noProgress, bonusPoints: 10 })).toBe('skill_level_required');
+    expect(skillPurchaseRejection('cliff_climber', {
+      experience: skillExperienceForLevel(7), spentPoints: 0, bonusPoints: 10, ranks: {},
     })).toBe('skill_not_connected');
-    expect(skillPurchaseRejection('pathfinder', {
-      experience: skillExperienceForLevel(3), spentPoints: 0, bonusPoints: 10, ranks: { trailblazer: 1 },
+    expect(skillPurchaseRejection('cliff_climber', {
+      experience: skillExperienceForLevel(7), spentPoints: 0, bonusPoints: 10, ranks: { surefooted: 1 },
     })).toBeNull();
     expect(skillPurchaseRejection('surefooted', {
       experience: skillExperienceForLevel(10), spentPoints: 0, bonusPoints: 10, ranks: { trailblazer: 5, surefooted: 3 },
     })).toBe('skill_rank_maxed');
+  });
+
+  it('never takes a point for a planned skill, even with everything else met', () => {
+    const everything = Object.fromEntries(SKILL_NODE_DEFINITIONS.map(({ id }) => [id, 1]));
+    const planned = SKILL_NODE_DEFINITIONS.filter((node) => node.root !== true && !skillNodeIsImplemented(node));
+    expect(planned.length).toBeGreaterThan(0);
+    for (const { id } of planned) {
+      expect(skillPurchaseRejection(id, {
+        experience: skillExperienceForLevel(50), spentPoints: 0, bonusPoints: 99, ranks: everything,
+      }), id).toBe('skill_not_available');
+    }
+  });
+
+  it('lets every built skill be learned using built skills alone', () => {
+    const ranks: Record<string, number> = {};
+    const built = SKILL_NODE_DEFINITIONS.filter(skillNodeIsImplemented).filter((node) => node.root !== true);
+    for (let learned = true; learned;) {
+      learned = false;
+      for (const { id } of built) {
+        if (ranks[id] === undefined && skillPurchaseRejection(id, {
+          experience: skillExperienceForLevel(50), spentPoints: 0, bonusPoints: 99, ranks,
+        }) === null) { ranks[id] = 1; learned = true; }
+      }
+    }
+    expect(built.filter(({ id }) => ranks[id] === undefined).map(({ id }) => id)).toEqual([]);
+  });
+
+  it('links a built skill past planned ones and keeps planned skills a player already holds', () => {
+    const links = (nodes: readonly { id: string; connects: readonly string[] }[], id: string) => nodes.find((node) => node.id === id)?.connects;
+    const fresh = playableSkillNodes(SKILL_NODE_DEFINITIONS, {});
+    expect(links(fresh, 'trailblazer')).toBeUndefined();
+    expect(links(fresh, 'surefooted')).toEqual(['steeplechase', 'cliff_climber', 'explorer_root']);
+    expect(links(fresh, 'cartographer')).toEqual(['explorer_root']);
+    expect(links(fresh, 'steeplechase')).toEqual(['surefooted', 'cliff_climber']);
+    for (const node of fresh) for (const id of node.connects) expect(links(fresh, id), `${node.id} - ${id}`).toContain(node.id);
+    expect(playableSkillNodes(fresh, {})).toBe(fresh);
+
+    const spent = playableSkillNodes(SKILL_NODE_DEFINITIONS, { trailblazer: 1 });
+    expect(links(spent, 'trailblazer')).toEqual(['explorer_root', 'surefooted']);
+    expect(links(spent, 'surefooted')).toEqual(['trailblazer', 'steeplechase', 'cliff_climber']);
+    // A planned skill the player owns keeps opening what it opened before.
+    expect(skillPurchaseRejectionForNodes(SKILL_NODE_DEFINITIONS, 'surefooted', {
+      experience: skillExperienceForLevel(4), spentPoints: 1, bonusPoints: 1, ranks: { trailblazer: 1 },
+    })).toBeNull();
   });
 
   it('groups the Farming tree into profession branches for quality gates', () => {
