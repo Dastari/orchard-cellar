@@ -105,6 +105,7 @@ export function sortGameplayWorldDepthItems(items: WorldDepthItem[]): WorldDepth
   if (identities === undefined) throw new Error('unowned_gameplay_painter_queue');
   // Raised-terrain and authored-map producers still use the legacy input shape.
   for (const item of items) if (item.sortKey === undefined) prepareWorldDepthItem(item, identities);
+  identities.prepareOrder();
   items.sort(compareWorldDepthItems);
   identities.finishFrame();
   return items;
