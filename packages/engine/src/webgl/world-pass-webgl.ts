@@ -31,6 +31,8 @@ export interface WebGLSourceOptions {
 export interface WebGLWorldPassOptions {
   readonly canvas?: HTMLCanvasElement;
   readonly present?: 'canvas-copy' | 'layer';
+  /** Refuse a software renderer: without a GPU, Canvas is several times faster. */
+  readonly requireHardware?: boolean;
   readonly onFailure?: (reason: string) => void;
   readonly onRestored?: () => void;
 }
@@ -83,7 +85,8 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
       cleanup.push(() => { this.canvas.width = 0; }, () => { this.canvas.height = 0; });
       this.canvas.width = this.canvas.height = 1;
       const gl = this.gl = requireWebGL(this.canvas.getContext('webgl2', { alpha: false, premultipliedAlpha: true, antialias: false,
-        depth: false, stencil: false, preserveDrawingBuffer: false }), 'webgl2_unavailable');
+        depth: false, stencil: false, preserveDrawingBuffer: false, failIfMajorPerformanceCaveat: options.requireHardware === true }),
+      options.requireHardware === true ? 'webgl2_hardware_unavailable' : 'webgl2_unavailable');
       this.present = new CanvasWorldPresent(); cleanup.push(() => this.present.dispose());
       const beforeWrite = (entry: TextureEntry): void => { if (entry.batch === this.batch) this.flush(); };
       this.textures = new WorldTextures(gl, beforeWrite); cleanup.push(() => this.textures.dispose());

@@ -33,6 +33,11 @@ describe('WebGL backend partial ownership',()=>{
     expect(()=>new WebGLWorldPassBackend({canvas:world as unknown as HTMLCanvasElement})).toThrow(mode==='throws'?'getContext failed':'webgl2_unavailable');
     expect(canvases.every(c=>c.width===0&&c.height===0)).toBe(true);expect(state.calls).toEqual([]);
   });
+  it('asks the browser to refuse software rendering when hardware is required',()=>{
+    const world=canvas();world.getContext.mockReturnValue(null);
+    expect(()=>new WebGLWorldPassBackend({canvas:world as unknown as HTMLCanvasElement,requireHardware:true})).toThrow('webgl2_hardware_unavailable');
+    expect(world.getContext).toHaveBeenCalledWith('webgl2',expect.objectContaining({failIfMajorPerformanceCaveat:true}));
+  });
   it('cleans every earlier acquisition when a later constructor and a disposer both throw',()=>{
     state.failConstructor='timer';state.failDispose.add('geometry');
     let failure:unknown;try{new WebGLWorldPassBackend();}catch(error){failure=error;}
