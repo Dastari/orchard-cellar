@@ -42,7 +42,7 @@ export interface PortBerth {
   readonly cartUnloadTile?: readonly [number, number];
 }
 
-// Grounded in archived live-map.json revision 15 and runtimeHearthFerryNetwork.
+// Surveyed against live-map.json revision 15. Commercial berths are independent of ferry stops.
 export const DEFAULT_FREIGHT_PORTS: Readonly<Record<string, PortBerth>> = Object.freeze({
   "willowharbour:freight_quay": Object.freeze({
     quayId: "willowharbour:freight_quay",
@@ -57,8 +57,10 @@ export const DEFAULT_FREIGHT_PORTS: Readonly<Record<string, PortBerth>> = Object
     quayId: "orchard:quay",
     townId: "orchard",
     spaceId: TOPSIDE_SPACE_ID,
-    tileX: 407,
-    tileY: 317,
+    // North coast. A sloop can berth at (445,291) and land here.
+    // The passenger ferry at (407,317) is in a landlocked basin.
+    tileX: 442,
+    tileY: 291,
     reachTiles: 4,
   }),
   "cinderwake:quay": Object.freeze({
