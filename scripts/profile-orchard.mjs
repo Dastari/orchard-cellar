@@ -17,20 +17,48 @@
  * Each JSON records rAF intervals, synchronous frame costs (ms) and [items, lights].
  * Separate .cpuprofile files can be opened in Chrome DevTools. PNGs are captured
  * outside the timing loop because readback may force synchronous rasterization.
+ * GPU_MODE=hardware refuses software fallback (exits 2 if unsupported);
+ * GPU_MODE=software forces a software control; GPU_MODE=auto (default) preserves
+ * legacy launch flags while still classifying measured hardware vs software.
  */
 import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import process from 'node:process';
 import console from 'node:console';
 import { URL } from 'node:url';
-import { build } from 'vite';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+import {
+  DEFAULT_SHARED_NODE_MODULES,
+  HARDWARE_UNSUPPORTED_EXIT_CODE,
+  chromiumLaunchOptions,
+  longFrameStats,
+  normalizeGpuMode,
+  probeBrowserGraphics,
+  probeHostGraphics,
+  resolveGeneratedAssetsDir,
+  resolvePlaywrightModule,
+  resolveSharedNodeModulesDir,
+  sharedNodeModulesPlugin,
+  summarizeSeries,
+} from './profile-gpu-capability.mjs';
+
+let build;
+try {
+  ({ build } = await import('vite'));
+} catch {
+  const sharedVite = resolve(DEFAULT_SHARED_NODE_MODULES, 'vite/dist/node/index.js');
+  if (!existsSync(sharedVite)) throw new Error('Unable to load vite.');
+  ({ build } = await import(sharedVite));
+}
+const { chromium } = await import(resolvePlaywrightModule());
 const [base, candidate, dir] = process.argv.slice(2);
 const animated = process.env.ANIMATED === '1';
 const gameplay = process.env.GAMEPLAY === '1';
+const gpuMode = normalizeGpuMode(process.env.GPU_MODE || 'auto');
+const generatedAssetsDir = resolveGeneratedAssetsDir();
+const hostGraphics = probeHostGraphics();
 const count = Number(process.env.FRAMES || 120);
 const rounds = Number(process.env.ROUNDS || 1);
 assert(Number.isSafeInteger(rounds) && rounds > 0);
@@ -62,6 +90,7 @@ async function bundle(ref) {
     logLevel: 'error',
     resolve: { alias },
     plugins: [
+      sharedNodeModulesPlugin(resolveSharedNodeModulesDir()),
       {
         name: 'git-source',
         enforce: 'pre',
@@ -99,15 +128,48 @@ const summary = (values) => {
   return [0.5, 0.95, 1].map((q) => +sorted[Math.ceil(values.length * q) - 1].toFixed(2));
 };
 const references = new Map();
+const launchOptions = chromiumLaunchOptions(gpuMode, {
+  headed: process.env.HEADED === '1',
+  softwareBackend: process.env.SOFTWARE_BACKEND || 'cpu',
+});
 async function* profile(ref) {
   const code = await bundle(ref);
-  const browser = await chromium.launch({
-    channel: 'chrome',
-    args: ['--disable-background-networking'],
-  });
+  const browser = await chromium.launch(launchOptions);
   try {
+    const verification = await probeBrowserGraphics(browser, { mode: gpuMode, hostGraphics });
     const gpu = (await (await browser.newBrowserCDPSession()).send('SystemInfo.getInfo')).gpu;
-    console.log(ref, browser.version(), gpu.auxAttributes.glRenderer, gpu.featureStatus['2d_canvas']);
+    console.log(
+      ref,
+      browser.version(),
+      verification.summary,
+      gpu.auxAttributes.glRenderer,
+      gpu.featureStatus['2d_canvas'],
+    );
+    if (gpuMode === 'hardware' && !verification.hardwareVerified) {
+      writeFileSync(
+        resolve(dir, 'hardware-verification.json'),
+        JSON.stringify(
+          {
+            ref,
+            chrome: browser.version(),
+            refused: true,
+            exitCode: HARDWARE_UNSUPPORTED_EXIT_CODE,
+            hostGraphics,
+            rendererVerification: verification,
+          },
+          null,
+          2,
+        ) + '\n',
+      );
+      const err = new Error(
+        `Hardware GPU verification failed (${verification.verificationStatus}); software fallback refused.`,
+      );
+      err.exitCode = HARDWARE_UNSUPPORTED_EXIT_CODE;
+      throw err;
+    }
+    if (gpuMode === 'software' && verification.verificationStatus === 'unexpected-hardware') {
+      throw new Error('GPU_MODE=software requested, but Chrome reported hardware acceleration.');
+    }
     const page = await browser.newPage({
       viewport: { width: 800, height: 600 },
       serviceWorkers: 'block',
@@ -127,10 +189,7 @@ async function* profile(ref) {
           });
         if (/^\/generated\/[\w.-]+$/.test(url.pathname))
           return route.fulfill({
-            path: resolve(
-              process.env.GENERATED_ASSETS || 'packages/assets/generated',
-              url.pathname.slice(11),
-            ),
+            path: resolve(generatedAssetsDir, url.pathname.slice(11)),
           });
       }
       errors.push(url.href);
@@ -163,18 +222,26 @@ async function* profile(ref) {
         yield;
         assert.equal(data.work.length, count * rounds);
         assert(data.work.every(([items, lights]) => items > 0 && lights > 0));
+        const intervalStats = summarizeSeries(data.intervals);
+        const costStats = summarizeSeries(data.costs);
+        const longFrames = longFrameStats(data.intervals, data.costs);
         writeFileSync(
           prefix + '.json',
           JSON.stringify({
             ref,
             chrome: browser.version(),
             gpu,
+            hostGraphics,
+            rendererVerification: verification,
             gameplay,
             ...(animated && { animated, authoredInvalidations }),
             framesPerRound: count,
             rounds,
             scene,
             moving,
+            intervalStats,
+            costStats,
+            longFrames,
             ...data,
           }),
         );
@@ -192,10 +259,14 @@ async function* profile(ref) {
           key,
           data.work[0],
           {
+            renderer: verification.verificationStatus,
             ...(animated && { authoredInvalidations }),
             intervalMsP50P95Max: summary(data.intervals),
+            intervalP99Ms: intervalStats.p99,
             renderMsP50P95Max: summary(data.costs),
-            over25ms: data.intervals.filter((t) => t > 25).length,
+            renderP99Ms: costStats.p99,
+            over25ms: longFrames.intervalOver25ms,
+            longFrames,
           },
           top,
         );
@@ -230,6 +301,13 @@ try {
       assert(states.every((done) => done === states[0]), 'Fixture sequences diverged');
       if (states[0]) break;
     }
+  }
+} catch (err) {
+  if (err && typeof err === 'object' && 'exitCode' in err && Number.isInteger(err.exitCode)) {
+    console.error(err.message);
+    process.exitCode = err.exitCode;
+  } else {
+    throw err;
   }
 } finally {
   for (const session of profiles) await session.return();
