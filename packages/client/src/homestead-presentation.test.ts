@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOMESTEAD_TENT_TILE } from '@orchard/sim';
-import { homesteadTentPresentationTargets } from './homestead-presentation.js';
+import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
 
 describe('homestead tent presentation targets', () => {
   it('keeps the interior tent present without a transient homestead cache row', () => {
@@ -24,4 +24,13 @@ describe('homestead tent presentation targets', () => {
       interior: false,
     }]);
   });
+});
+
+it('shows the Carpenter doorway as blocked before using the deed on otherwise clear ground', () => {
+  const door = { id: 42, fromSpace: 0, fromTileX: 149, fromTileY: 405, toSpace: 65522, toTileX: 6, toTileY: 8 };
+  const snapshot = { portals: [door], homesteads: [] };
+  const preview = (tileY: number) => homesteadPreviewBlocked(snapshot, { tileX: 149, tileY }, () => false);
+  expect(preview(407)).toBe(true);
+  expect(preview(408)).toBe(true);
+  expect(preview(399)).toBe(false);
 });

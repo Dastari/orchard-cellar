@@ -226,7 +226,7 @@ import {
   swingKeyIntent,
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
-import { homesteadTentPresentationTargets } from './homestead-presentation.js';
+import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
 
 import {
   isInterfaceVisibilityToggle,
@@ -3425,12 +3425,7 @@ function homesteadPlacementBlocked(
   snapshot: OverworldView,
   anchor: { readonly tileX: number; readonly tileY: number },
 ): boolean {
-  const tiles = homesteadMarkerPlacementTiles(anchor.tileX, anchor.tileY);
-  if (tiles.some((tile) => placementTileBlocked(snapshot, tile, true))) return true;
-  return [...snapshot.homesteads].some((home) => (
-    Math.abs(home.overworldTileX - anchor.tileX) <= 4
-    && Math.abs(home.overworldTileY - anchor.tileY) <= 4
-  ));
+  return homesteadPreviewBlocked(snapshot, anchor, tile => placementTileBlocked(snapshot, tile, true));
 }
 
 function targetWorldItem(snapshot: OverworldView): WorldItem | null {

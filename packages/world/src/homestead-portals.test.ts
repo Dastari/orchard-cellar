@@ -1,6 +1,5 @@
-import { homesteadMarkerPlacementTiles, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import { homesteadBlocksPortal, homesteadMarkerPlacementTiles, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { expect, it } from 'vitest';
-import { homesteadBlocksPortal } from './homestead-portals.js';
 
 const door = {
   id: 42, fromSpace: TOPSIDE_SPACE_ID, fromTileX: 149, fromTileY: 405,

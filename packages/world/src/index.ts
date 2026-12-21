@@ -1,4 +1,3 @@
-import { homesteadBlocksPortal } from './homestead-portals.js';
 import { createWorks, footprint, type Works } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
@@ -142,6 +141,7 @@ import {
   interiorFurnitureBlockingTiles,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
+  homesteadBlocksPortal,
   homesteadBoundaryTiles,
   homesteadPlotBounds,
   homesteadPlayableTile,
