@@ -2,6 +2,14 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.94.0 / Game 0.66.0 / World 0.42.1 — Field maps and Cinderwake
+
+- Craft a Pocket Compass at a workbench, then use it with coal and two pieces of leather to make a Field Map. Carry it and press M or tap MAP outdoors to see the places explored in this browser.
+- Bow shots account for elevation and draw strength. Arrows stay visible while their sprites load.
+- Zoomed-out views reuse painter entries in dense areas. Cinderwake has continuous cliff faces, rounded lava banks and a stone bridge over the flow.
+- The Wooden Boat has a new hull and animated oars. The larger fleet designs and timber variations are available in the art tools only.
+- Upgrade Node to 26.15.1 and the SpacetimeDB SDK and generated bindings to 2.19.0. Deploy the matching server, game and Studio together after a restore rehearsal.
+
 ## Root 0.93.0 / Game 0.65.0 / World 0.42.0 / Sim 0.44.0 — Exploration and village work
 
 - Explore the islands to remember terrain and buildings. Live actors disappear beyond sight, and the client stops listening for changes to areas left behind.

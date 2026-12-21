@@ -179,6 +179,21 @@ describe('guarded world release', () => {
     expect(finalize).not.toContain('spacetime publish');
   });
 
+  it('switches the installed host only after a verified rehearsal and checks both running binaries', async () => {
+    const release = await readFile(resolve(root, 'scripts/world-release.sh'), 'utf8');
+    const rehearsal = await readFile(resolve(root, 'ops/orchard-runtime/bin/restore-world-rehearsal.sh'), 'utf8');
+    const restore = release.indexOf('WORLD_RESTORE_HOST_VERSION="${host_version:-}"');
+    const switchHost = release.indexOf('spacetime version use "$host_version"');
+    expect(restore).toBeGreaterThan(0);
+    expect(rehearsal).toContain('"/proc/$server_pid/exe" -ef');
+    expect(release.slice(restore, switchHost)).toContain('sha256sum --check - <<<"$host_digest"');
+    expect(release.indexOf('live_publish_started=true')).toBeGreaterThan(restore);
+    expect(release.indexOf('live_publish_started=true')).toBeLessThan(switchHost);
+    const verify = release.indexOf('"/proc/$host_pid/exe" -ef');
+    expect(verify).toBeGreaterThan(switchHost);
+    expect(verify).toBeLessThan(release.indexOf('spacetime publish "$database"'));
+  });
+
   it('fails closed when service restart or canonical route validation fails', async () => {
     const release = await readFile(resolve(root, 'scripts/world-release.sh'), 'utf8');
     const restore = release.slice(release.indexOf('restore_traffic()'), release.indexOf('keep_traffic_quiesced_on_failure()'));

@@ -126,6 +126,21 @@ if [[ "$container_cell_migration" = run ]]; then
   }
 fi
 
+# Stage a pinned CLI on PATH for the rehearsal. The installed service uses
+# the version manager and must keep the old default until the restore passes.
+host_version=${WORLD_RELEASE_HOST_VERSION:-}
+if [[ -n "$host_version" ]]; then
+  [[ "$host_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$migration_kind" = schema-only ]] || usage
+  host_bin="/home/toby/.local/share/spacetime/bin/$host_version"
+  [[ "$host_version" = "$(node -p 'require("./packages/world/package.json").dependencies.spacetimedb')" &&
+     "$(command -v spacetime)" -ef "$host_bin/spacetimedb-cli" &&
+     -x "$host_bin/spacetimedb-standalone" ]] || {
+    printf 'Stage the matching SpacetimeDB host and CLI before the release.\n' >&2
+    exit 65
+  }
+  host_digest=$(sha256sum "$host_bin/spacetimedb-standalone" "$host_bin/spacetimedb-cli")
+fi
+
 # Client chunk runtime (static world S5c, G3/G6): the same plan as the routine lane.
 # WORLD_RELEASE_CLIENT_CHUNK_RUNTIME=off|shadow|on, WORLD_RELEASE_CLIENT_CHUNK_ACTIVATION=<committed id>
 # for on, WORLD_RELEASE_CLIENT_CHUNK_ROLLBACK=1 to build off/shadow once CHUNK_RUNTIME_ACTIVATION_RELEASE
@@ -372,6 +387,7 @@ WORLD_REJOIN_TOKENS_FILE="$token_file" npm run world:rejoin-smoke -- refresh
 printf 'Publishing/migrating the restored backup and capturing expected post-schema state...\n'
 WORLD_REJOIN_TOKENS_FILE="$token_file" \
 SPACETIMEDB_DATABASE="$database" \
+WORLD_RESTORE_HOST_VERSION="${host_version:-}" \
 WORLD_RESTORE_REHEARSAL_PORT="$rehearsal_port" \
 WORLD_RESTORE_MIGRATION_KIND="$migration_kind" \
 WORLD_RESTORE_PRE_DRAIN_CHEST_LOG="$rehearsal_pre_drain_log" \
@@ -407,6 +423,16 @@ if [[ "$container_cell_migration" = run ]]; then
     "$rehearsal_container_cell_fingerprint" "$rehearsal_container_cell_player_fingerprint"
 fi
 
+if [[ -n "$host_version" ]]; then
+  # Opening the live store with a new binary can itself migrate data.
+  # From here the failure trap must stop the host, never auto-restart it.
+  [[ "$(systemctl show -p ActiveState --value orchard-world.service)" = inactive ]]
+  sha256sum --check - <<<"$host_digest"
+  live_publish_started=true
+  /home/toby/.local/bin/spacetime version use "$host_version"
+  [[ /home/toby/.local/share/spacetime/bin/current -ef "$host_bin" ]]
+fi
+
 printf 'Starting the quiesced authority for the production publish...\n'
 sudo systemctl start orchard-world.service
 for _attempt in $(seq 1 60); do
@@ -417,6 +443,14 @@ curl -fsS "$canonical_host/v1/ping" >/dev/null || {
   printf 'World authority did not become healthy for the production publish.\n' >&2
   exit 69
 }
+
+if [[ -n "$host_version" ]]; then
+  host_pid=$(systemctl show -p MainPID --value orchard-world.service)
+  [[ "/proc/$host_pid/exe" -ef "$host_bin/spacetimedb-standalone" ]] || {
+    printf 'Production did not start the rehearsed SpacetimeDB binary.\n' >&2
+    exit 69
+  }
+fi
 
 printf 'Publishing with destructive migration disabled...\n'
 assert_module_source_unchanged
