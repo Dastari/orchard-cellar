@@ -115,7 +115,7 @@ async function bundle(ref) {
   });
   for (const path of changed) {
     if (
-      /^packages\/(engine|sim)\/src\/(map-object-records|map-object-presentation|celestial-lighting|ground-light-source|lighting|world-lighting-renderer|receiver-lighting|receiver-raw-field|receiver-frame-source)\.ts$/.test(
+      /^packages\/(engine|sim)\/src\/(map-object-records|map-object-presentation|celestial-lighting|ground-light-source|lighting|world-lighting-renderer|receiver-lighting|receiver-frame-source)\.ts$/.test(
         path,
       )
     )

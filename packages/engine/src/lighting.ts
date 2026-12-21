@@ -1,3 +1,4 @@
+import { markCanvasRevision } from './webgl/hooks.js';
 import { authorityDayProgress, dayProgressAtClockTime, lunarIlluminationAtAuthorityTick } from '@orchard/sim/time';
 import {
   LIGHT_BANDS,
@@ -387,6 +388,7 @@ export function stampPointLight(
   }
 }
 
+let surfaceRevision = 0;
 export class TileLightmap {
   private surfaces: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; haloCanvas: HTMLCanvasElement; haloContext: CanvasRenderingContext2D } | null = null;
   private floodValue: QuantizedLightFlood | null = null;
@@ -905,7 +907,7 @@ export class TileLightmap {
         this.lightPixels[i + 2] = Math.max(this.lightPixels[i + 2]!, receiver[i + 2]!);
       }
     }
-    if (this.haloVisible && this.haloImage !== null) this.haloContext.putImageData(this.haloImage, 0, 0);
+    if (this.haloVisible && this.haloImage !== null) { this.haloContext.putImageData(this.haloImage, 0, 0); markCanvasRevision(this.haloCanvas, ++surfaceRevision); }
     this.prepareOverlay(ambient);
     this.pendingOverlay = null;
   }
@@ -923,7 +925,7 @@ export class TileLightmap {
     }
     this.mergeMsValue = performance.now() - mergeStartedAt;
     const uploadStartedAt = performance.now();
-    this.context.putImageData(this.image, 0, 0);
+    this.context.putImageData(this.image, 0, 0); markCanvasRevision(this.canvas, ++surfaceRevision);
     this.uploadMsValue += performance.now() - uploadStartedAt;
   }
 

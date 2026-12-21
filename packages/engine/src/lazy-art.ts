@@ -1,3 +1,4 @@
+import { markCanvasRevision } from './webgl/hooks.js';
 import { atlasPackIdForAsset, loadGeneratedAsset, onAtlasPacksLoaded, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 
 /**
@@ -25,7 +26,7 @@ function anyKey<T>(value: T): Readonly<Record<string, T>> {
 function emptyImage(): CanvasImageSource {
   if (typeof document !== 'undefined') {
     const canvas = document.createElement('canvas');
-    canvas.width = 1; canvas.height = 1;
+    canvas.width = 1; canvas.height = 1; markCanvasRevision(canvas);
     return canvas;
   }
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(1, 1);

@@ -6261,7 +6261,10 @@ function renderFrame(alpha = 1): void {
     for (const npc of snapshot.npcs) {
       if (npc.rider !== undefined) mountedRiderIds.add(npc.rider.toHexString());
     }
+    const speechAuthorityTick = snapshot.clock?.authorityTick ?? 0n;
     for (const speech of snapshot.worldSpeech) {
+      // The server sweeps expired speech once a second. Hide it on its own tick.
+      if (speech.expiresTick <= speechAuthorityTick) continue;
       const speakerId = speech.speaker.toHexString();
       const npcSpeaker = speech.speakerNpcId === undefined
         ? undefined

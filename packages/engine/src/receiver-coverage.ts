@@ -15,9 +15,6 @@ export interface ReceiverCoverageChannels {
 export function createReceiverCoverage(size: number): ReceiverCoverageChannels {
   return { sun: new Uint8Array(size), moon: new Uint8Array(size), contact: new Uint8Array(size) };
 }
-export function copyReceiverCoverage(target: ReceiverCoverageChannels, source: ReceiverCoverageChannels): void {
-  target.sun.set(source.sun); target.moon.set(source.moon); target.contact.set(source.contact);
-}
 export function contactCoverage(caster: DirectionalCaster, x: number, y: number, height: number): number {
   if (!caster.contact || height !== caster.baseHeightSubunits) return 0;
   const f = caster.footprint;

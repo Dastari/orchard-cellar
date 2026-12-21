@@ -1,3 +1,4 @@
+import { markCanvasRevision } from './webgl/hooks.js';
 import type { MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
 import { selectAtlasFrame, type AssetFrameSource, type LoadedAsset } from '@orchard/ui';
 
@@ -233,7 +234,7 @@ function makeCanvasSource(
   if (ctx === null) return null;
   const imageData = ctx.createImageData(width, height);
   imageData.data.set(rgba);
-  ctx.putImageData(imageData, 0, 0);
+  ctx.putImageData(imageData, 0, 0); markCanvasRevision(canvas);
   const emissiveSpans = computeEmissiveSpans(rgba, width, height, emissiveFlags);
   return {
     image: canvas,

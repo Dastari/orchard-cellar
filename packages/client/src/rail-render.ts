@@ -1,3 +1,4 @@
+import { markCanvasRevision } from '@orchard/engine/webgl/hooks';
 import { opposite, type Direction, type Rail, type Railway } from '@orchard/sim/railway';
 import mapping from '../../assets/props/rail_mapping.json';
 import rail_straight from '../../assets/props/rail_straight.sprite.json';
@@ -54,7 +55,7 @@ function sprite(ctx: Context, art: Art, group: string, x: number, y: number, pha
         }
       }
     });
-    cache.set(id, img);
+    markCanvasRevision(img); cache.set(id, img);
   }
   ctx.drawImage(img, x - contact[0]!, y - contact[1]!);
 }

@@ -1,3 +1,4 @@
+import { markCanvasRevision } from './webgl/hooks.js';
 import { atlasFrames, type LoadedAsset } from '@orchard/ui';
 
 /** Extracts one animation into a small sheet, preserving alpha and frame timing.
@@ -33,6 +34,7 @@ export function spriteAnimationVariant(asset: LoadedAsset, animation: string, op
     }
     context.putImageData(pixels, 0, 0);
   }
+  markCanvasRevision(canvas);
   return { ...asset, image: canvas, metadata: { ...asset.metadata,
     animations: { [animation]: frames.map((frame, index) => ({ ...frame, x: index * width, y: 0 })) }, variants: {}, states: {},
   } };
