@@ -5,11 +5,11 @@ import recipes from '../../assets/content/recipes.json' with { type: 'json' };
 import items from '../../assets/content/items.json' with { type: 'json' };
 
 describe('field map', () => {
-  it('crafts a compass, then combines it with ink and parchment at the workbench', () => {
+  it('crafts a compass, then combines it with coal and leather at the workbench', () => {
     const copper = 'item:copper_bar';
     for (const [id, pattern] of [
       ['compass', [[null, 'item:iron_piece', null], [copper, 'item:coal', copper], [null, copper, null]]],
-      ['field_map', [['item:compass', 'item:ink'], ['item:parchment', 'item:parchment']]],
+      ['field_map', [['item:compass', 'item:coal'], ['item:leather', 'item:leather']]],
     ] as const) {
       expect(items.find(i => i.id === 'item:' + id)?.maxStack).toBe(1);
       expect(recipes.find(r => r.id === 'recipe:' + id)).toMatchObject({

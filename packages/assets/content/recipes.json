@@ -1131,11 +1131,11 @@
     "pattern": [
       [
         "item:compass",
-        "item:ink"
+        "item:coal"
       ],
       [
-        "item:parchment",
-        "item:parchment"
+        "item:leather",
+        "item:leather"
       ]
     ]
   },
