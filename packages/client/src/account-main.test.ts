@@ -54,3 +54,16 @@ it('keeps development toggle disabled and signed-in entry/signout scoped',async(
  }finally{f.dispose();}
  const logout=fixture({signedIn:true,local:false,oidc:true,allowLocal:false});try{press(logout,'gateway.sign-out');await Promise.resolve();expect(logout.signOutOidc).toHaveBeenCalledOnce();expect(logout.state().authBusy).toBe(true);expect(logout.saveGatewayHandoff).not.toHaveBeenCalled();}finally{logout.dispose();}
 });
+it('spends the sign-in code before any art loads, and keeps a failure for the gateway (BUG-087)',async()=>{
+ const at=(text:string)=>source.statements.findIndex(node=>node.getText(source).includes(text));
+ const exchange=at('const callbackResult =');
+ expect(exchange).toBeGreaterThan(at('history.replaceState'));
+ expect(exchange).toBeLessThan(at('loadUiKitArt()'));
+ expect(source.statements.filter(node=>node.getText(source).includes('completeOidcCallback(')).length).toBe(1);
+ const run=(complete:()=>Promise<unknown>,oidcCallback=true,loggingOut=false)=>new Function('completeOidcCallback','initialSearch','oidcCallback','loggingOut',
+  `${ts.transpileModule(source.statements[exchange]!.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText};return callbackResult;`)(complete,'?code=x',oidcCallback,loggingOut) as Promise<unknown>|null;
+ await expect(run(()=>Promise.resolve('session'))).resolves.toEqual({session:'session',error:null});
+ await expect(run(()=>Promise.reject(new Error('Expired')))).resolves.toEqual({session:null,error:'Expired'});
+ const complete=vi.fn(()=>Promise.resolve('session'));
+ expect(run(complete,false)).toBeNull();expect(run(complete,true,true)).toBeNull();expect(complete).not.toHaveBeenCalled();
+});
