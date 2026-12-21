@@ -41,7 +41,7 @@ import {
 } from '../content/live-content.js';
 import { clientErrorReporter } from '../client-error-reporter.js';
 import { resourceDiscoveryQueries, resourceDiscoveryRadii } from './resource-discovery-queries.js';
-import { ConnectionRecovery, recoveryTerminalFor, type ConnectionRecoveryState } from './connection-recovery.js';
+import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState } from './connection-recovery.js';
 import {
   TOPSIDE_DYNAMIC_DEADBAND_TILES,
   TOPSIDE_DYNAMIC_HANDOFF_MARGIN_TILES,
@@ -751,12 +751,14 @@ export class OverworldConnection {
       .onConnectError((_context, error) => {
         if (!this.recovery.isCurrent(generation)) return;
         clientErrorReporter.capture('connection', error);
-        this.recovery.fail(generation, error.message, /^authentication_|^unauthorized$|membership_required/.test(error.message));
+        this.recovery.fail(generation, error.message, sdkConnectionFailureTerminal(error)
+          ?? /^authentication_|^unauthorized$|membership_required/.test(error.message));
       })
       .onDisconnect((_context, error) => {
         if (!this.recovery.isCurrent(generation)) return;
         if (error !== undefined) clientErrorReporter.capture('connection', error);
-        this.recovery.fail(generation, error?.message ?? this.error ?? 'disconnected');
+        // A world message these bindings cannot decode fails every retry the same way (SDK 2.19 never retries it).
+        this.recovery.fail(generation, error?.message ?? this.error ?? 'disconnected', sdkConnectionFailureTerminal(error) ?? false);
       }).build();
   }
 

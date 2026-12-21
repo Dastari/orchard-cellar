@@ -5,6 +5,7 @@ import { bootstrapContentRows, contentDefinitionRowsHash, CONTAINER_CELL_INVENTO
 import { reducers as bindingReducers, tables } from '@orchard/world-bindings';
 import { HEARTBEAT_INTERVAL_MS, HIDDEN_HEARTBEAT_LIMIT_MS, OverworldConnection } from './overworld-connection.js';
 import { LatencyInjector } from './netcode.js';
+import { SDK_INVALID_SERVER_MESSAGE } from './connection-recovery.js';
 import { clientErrorReporter } from '../client-error-reporter.js';
 import { CLIENT_CONTENT_ENGINE_VERSION } from '../content/live-content.js';
 import { cellFlags } from '@orchard/sim/cell-flags';
@@ -395,6 +396,32 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.gameplayReady).toBe(false);
     await vi.advanceTimersByTimeAsync(501);
     expect(mocked.ensure).toHaveBeenCalledTimes(2);
+    expect(connections).toHaveLength(2);
+  });
+
+  it('stops retrying a handshake whose world message the SDK cannot decode and asks for a reload', async () => {
+    const network = create(); await flush();
+    connections[0]!.errored(connections[0], new Error(SDK_INVALID_SERVER_MESSAGE));
+    expect(network.recoveryState).toBe('update-required');
+    // Every retry would download the initial subscription set again and fail on it the same way.
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(connections).toHaveLength(1);
+    expect(mocked.ensure).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops reconnecting a live session the SDK lost to an undecodable world message, but still retries a socket loss', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!; await hydrate(first); applyTopsideCore(first); await flush();
+    expect(network.recoveryState).toBe('ready');
+    first.disconnected(first, new Error('WebSocket closed (code 1006)'));
+    expect(network.recoveryState).toBe('reconnecting');
+    await vi.advanceTimersByTimeAsync(501);
+    const second = connections[1]!; await hydrate(second); applyTopsideCore(second); await flush();
+    expect(network.recoveryState).toBe('ready');
+    second.disconnected(second, new Error(SDK_INVALID_SERVER_MESSAGE));
+    expect(network.recoveryState).toBe('update-required');
+    expect(network.gameplayReady).toBe(false);
+    await vi.advanceTimersByTimeAsync(120_000);
     expect(connections).toHaveLength(2);
   });
 

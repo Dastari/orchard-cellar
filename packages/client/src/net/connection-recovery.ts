@@ -12,6 +12,20 @@ export function recoveryTerminalFor(error: string): ConnectionRecoveryTerminal {
   return CLIENT_UPDATE_REQUIRED_ERRORS.some(code => error.includes(code)) ? 'update-required' : 'sign-in-required';
 }
 
+/** The message SpacetimeDB's TypeScript SDK (2.16 onward; pinned 2.19.0) gives its error when this client could not
+ * decode or apply a message from the world: its bindings do not match the world's schema (a removed, reordered or
+ * retyped column; columns added at the end are skipped since 2.16.1). The SDK's own reconnect never retries it, since
+ * a retry would fail the same way. The SDK does not export that error class, so its message is the contract
+ * (`sdk-protocol-failure.test.ts` checks it against the installed SDK). */
+export const SDK_INVALID_SERVER_MESSAGE = 'Invalid server message';
+
+/** The terminal state for a connection the SDK lost or refused, or null when retrying can help. An undecodable world
+ * message needs a reload (matching bindings); retrying would only download the whole initial subscription set again,
+ * every backoff step, and fail on it each time. */
+export function sdkConnectionFailureTerminal(error: Error | undefined): ConnectionRecoveryTerminal | null {
+  return error?.message === SDK_INVALID_SERVER_MESSAGE ? 'update-required' : null;
+}
+
 export interface ConnectionRecoveryDependencies {
   readonly connect: (generation: number) => Promise<void>;
   readonly disconnect: () => void;
