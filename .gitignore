@@ -3,6 +3,7 @@ dist/
 dist-chunk-preview/
 coverage/
 .vitest-reports/
+.vitest/
 build/
 packages/assets/generated/
 packages/assets/review/
