@@ -1,0 +1,48 @@
+{
+  "name": "icon_craft_field_map",
+  "category": "ui",
+  "lintAllow": ["sparkle"],
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...000...00000..",
+        "..0888000878780.",
+        "..0877888744470.",
+        "..07bb447u7uu70.",
+        ".087bb7474uu780.",
+        ".08477b77bb7780.",
+        ".074l77774bb70..",
+        ".0777l74u47770..",
+        "..08777l778870..",
+        "..087744008440..",
+        ".08777704vlv40..",
+        ".0744404vu8vu40.",
+        "..0000004vxv40..",
+        "........04440...",
+        ".........000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

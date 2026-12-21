@@ -515,6 +515,36 @@
     ]
   },
   {
+    "id": "recipe:compass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:compass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:iron_piece",
+        null
+      ],
+      [
+        "item:copper_bar",
+        "item:coal",
+        "item:copper_bar"
+      ],
+      [
+        null,
+        "item:copper_bar",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:compost",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1083,6 +1113,29 @@
       ],
       [
         "item:barrel"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:field_map",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:field_map",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:compass",
+        "item:ink"
+      ],
+      [
+        "item:parchment",
+        "item:parchment"
       ]
     ]
   },

@@ -1204,6 +1204,23 @@
     }
   },
   {
+    "id": "item:compass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pocket Compass",
+    "icon": {
+      "asset": "icon_craft_compass"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:compost",
     "kind": "item",
     "schemaVersion": 1,
@@ -2416,6 +2433,23 @@
     "economy": {
       "buy": null,
       "sell": 2
+    }
+  },
+  {
+    "id": "item:field_map",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Field Map",
+    "icon": {
+      "asset": "icon_craft_field_map"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
