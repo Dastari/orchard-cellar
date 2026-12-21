@@ -18723,9 +18723,7 @@ export const ownShipment = spacetimedb.view(
     destination: t.string(), atQuay: t.bool(),
   })),
   ctx => {
-    // shipFreight also permits local players on development worlds without enrollment.
-    const member = ctx.db.membership.identity.find(ctx.sender);
-    if (member === null ? productionAuthEnabled() : !railMember(member)) return [];
+    if (!railMember(ctx.db.membership.identity.find(ctx.sender))) return [];
     return shipmentNotice(ctx.db, ctx.sender);
   },
 );
@@ -27461,14 +27459,14 @@ function requireIndustrialClear(
     throw new SenderError('rail_occupied');
 }
 function railMember(member: MembershipPolicyRow | null) {
-  return (
-    member !== null &&
-    membershipRejection({
-      role: member.role,
-      blocked: member.blocked,
-      revoked: member.revokedAt !== undefined,
-    }) === null
-  );
+  // Local worlds can have plot owners without enrollment. Existing sanctions
+  // still apply to industrial actions, their views and automated shifts.
+  if (member === null) return !productionAuthEnabled();
+  return membershipRejection({
+    role: member.role,
+    blocked: member.blocked,
+    revoked: member.revokedAt !== undefined,
+  }, true) === null;
 }
 export const activeRailway = spacetimedb.view(
   { name: 'active_railway', public: true },

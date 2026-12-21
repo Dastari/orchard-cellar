@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 # Disposable two-client SpacetimeDB test of one complete workshop employee shift.
 # Uses a fresh loopback port, unique private temp dir, and cleans up on exit.
-# Auth fixture note: both disposable test identities are listed in
-# BOOTSTRAP_OWNER_IDENTITIES so both clients have active membership rows on the
-# local dev host (production auto-enrolls authenticated players, whereas
-# railMember(null) currently rejects unenrolled local dev identities).
+# Only client 0 needs bootstrap membership for admin fixture setup. Client 1
+# exercises workshop operations and hiring as an unenrolled local plot owner.
 set -euo pipefail
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -86,7 +84,7 @@ if ! grep -Fq "export const OIDC_CLIENT_IDS: readonly string[] = ['orchard-web',
   exit 1
 fi
 sed -i "s/export const OIDC_CLIENT_IDS: readonly string\[\] = \['orchard-web', 'orchard-studio'\];/export const OIDC_CLIENT_IDS: readonly string[] = [];/" "${auth}"
-sed -i "s/^export const BOOTSTRAP_OWNER_IDENTITIES: readonly string\[\] = \[$/export const BOOTSTRAP_OWNER_IDENTITIES: readonly string[] = ['${owner0}', '${owner1}',/" "${auth}"
+sed -i "s/^export const BOOTSTRAP_OWNER_IDENTITIES: readonly string\[\] = \[$/export const BOOTSTRAP_OWNER_IDENTITIES: readonly string[] = ['${owner0}',/" "${auth}"
 sed -i "s/^  if (productionAuthEnabled()$/  if (true/" "${index}"
 if ! "$cli" publish "$database" --no-config --server "$host" --module-path "$work/packages/world" --delete-data=never --yes=remote,migrate,break-clients >publish.log 2>&1; then
   tail -30 publish.log
