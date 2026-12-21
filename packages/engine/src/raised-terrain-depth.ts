@@ -879,27 +879,32 @@ export function enqueueRaisedTerrainDepth(
   viewportHeight: number,
   cutawayFocus?: TerrainCutawayFocus,
   lightReceiver: (x: number, y: number, level: number, face: 'flat' | 'south', draw: () => void) => void = (_x, _y, _level, _face, draw) => draw(),
+  visible?: import('./camera.js').VisibleWorldBounds,
 ): number {
   const cache = raisedTerrainCacheFor(terrain);
   if (cache.flat && !cache.hasLedges && !cache.hasLadders) return 0;
-  const viewLeft = cameraX - 1;
-  const viewTop = cameraY - 1;
-  const viewRight = cameraX + viewportWidth + 1;
-  const viewBottom = cameraY + viewportHeight + 1;
+  const left = visible?.left ?? cameraX;
+  const top = visible?.top ?? cameraY;
+  const right = visible?.right ?? cameraX + viewportWidth;
+  const bottom = visible?.bottom ?? cameraY + viewportHeight;
+  const viewLeft = left - 1;
+  const viewTop = top - 1;
+  const viewRight = right + 1;
+  const viewBottom = bottom + 1;
   const originX = terrain.originX ?? 0;
   const originY = terrain.originY ?? 0;
   const terrainMaxX = originX + terrain.width - 1;
   const terrainMaxY = originY + terrain.height - 1;
-  const minimumTileX = Math.max(originX, Math.floor((cameraX - TILE_SIZE_PIXELS) / TILE_SIZE_PIXELS) - 1);
-  const maximumTileX = Math.min(terrainMaxX, Math.ceil((cameraX + viewportWidth + TILE_SIZE_PIXELS) / TILE_SIZE_PIXELS) + 1);
+  const minimumTileX = Math.max(originX, Math.floor((left - TILE_SIZE_PIXELS) / TILE_SIZE_PIXELS) - 1);
+  const maximumTileX = Math.min(terrainMaxX, Math.ceil((right + TILE_SIZE_PIXELS) / TILE_SIZE_PIXELS) + 1);
   const transitionPadding = cache.hasTransitions ? 10 : 1;
   const minimumTileY = Math.max(
     originY,
-    Math.floor((cameraY - TILE_SIZE_PIXELS + Math.min(0, cache.minVisualOffset)) / TILE_SIZE_PIXELS) - transitionPadding,
+    Math.floor((top - TILE_SIZE_PIXELS + Math.min(0, cache.minVisualOffset)) / TILE_SIZE_PIXELS) - transitionPadding,
   );
   const maximumTileY = Math.min(
     terrainMaxY,
-    Math.ceil((cameraY + viewportHeight + TILE_SIZE_PIXELS + Math.max(0, cache.maxVisualOffset)) / TILE_SIZE_PIXELS) + (cache.hasLadders ? 4 : 1),
+    Math.ceil((bottom + TILE_SIZE_PIXELS + Math.max(0, cache.maxVisualOffset)) / TILE_SIZE_PIXELS) + (cache.hasLadders ? 4 : 1),
   );
   if (minimumTileX > maximumTileX || minimumTileY > maximumTileY) return 0;
   const startChunkX = Math.floor(minimumTileX / SURVIVAL_CHUNK_TILES);
