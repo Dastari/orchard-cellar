@@ -414,6 +414,12 @@ function surface(width: number, height: number) {
   return canvas.getContext('2d') ?? undefined;
 }
 
+/** The fog raster rounds its centre to a four-world-pixel grid. Allow two
+ * texels for rounding and sampling, plus screen-space sprite snapping. */
+export function sightCircle(px: number, projectedY: number, scale: number) {
+  return { x: px, y: projectedY, radius: SIGHT_TILES * 16 + 8 + 2 / scale };
+}
+
 // The screen-space fog is opaque beyond sight. Restrict ground work to the
 // sight bounding box plus two tiles for scrolling and rounding.
 // Translate by whole world pixels so a 3x pass never rounds a one-third offset twice.

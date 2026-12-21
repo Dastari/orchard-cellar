@@ -1,3 +1,4 @@
+import { outsideWorldCircle, type VisibleWorldBounds, type VisibleWorldCircle } from './camera.js';
 import { snapRectForContext } from '@orchard/ui';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
@@ -879,7 +880,8 @@ export function enqueueRaisedTerrainDepth(
   viewportHeight: number,
   cutawayFocus?: TerrainCutawayFocus,
   lightReceiver: (x: number, y: number, level: number, face: 'flat' | 'south', draw: () => void) => void = (_x, _y, _level, _face, draw) => draw(),
-  visible?: import('./camera.js').VisibleWorldBounds,
+  visible?: VisibleWorldBounds,
+  circle?: VisibleWorldCircle,
 ): number {
   const cache = raisedTerrainCacheFor(terrain);
   if (cache.flat && !cache.hasLedges && !cache.hasLadders) return 0;
@@ -946,6 +948,7 @@ export function enqueueRaisedTerrainDepth(
           const runTop = run.tileY * TILE_SIZE_PIXELS - run.visualOffset;
           const runBottom = (run.tileY + 1) * TILE_SIZE_PIXELS - run.visualOffset;
           if (runRight <= viewLeft || runLeft >= viewRight || runBottom <= viewTop || runTop >= viewBottom) continue;
+          if (circle && outsideWorldCircle(circle, runLeft, runTop, runRight, runBottom)) continue;
           const receiver = {
             footY: run.footY,
             elevationLayer: run.elevation,
@@ -982,6 +985,8 @@ export function enqueueRaisedTerrainDepth(
           const ledge = chunk.ledges[i]!;
           if (ledge.maxWorldX <= viewLeft || ledge.minWorldX >= viewRight
             || ledge.maxWorldY <= viewTop || ledge.minWorldY >= viewBottom) continue;
+          if (circle && outsideWorldCircle(circle, ledge.minWorldX, ledge.minWorldY,
+            ledge.maxWorldX, ledge.maxWorldY)) continue;
           const { tileX, tileY, elevation, visualOffset, plan } = ledge;
           const receiver = {
             footY: ledge.footY,
@@ -1017,6 +1022,8 @@ export function enqueueRaisedTerrainDepth(
           const cachedEntry = chunk.entries[i]!;
           if (cachedEntry.maxWorldX <= viewLeft || cachedEntry.minWorldX >= viewRight
             || cachedEntry.maxWorldY <= viewTop || cachedEntry.minWorldY >= viewBottom) continue;
+          if (circle && outsideWorldCircle(circle, cachedEntry.minWorldX, cachedEntry.minWorldY,
+            cachedEntry.maxWorldX, cachedEntry.maxWorldY)) continue;
           const { entry, layers, visualOffset } = cachedEntry;
           for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
             const layer = layers[layerIndex]!;
@@ -1061,6 +1068,8 @@ export function enqueueRaisedTerrainDepth(
             const ladder = ladders[i]!;
             if (ladder.maxWorldX <= viewLeft || ladder.minWorldX >= viewRight
               || ladder.maxWorldY <= viewTop || ladder.minWorldY >= viewBottom) continue;
+            if (circle && outsideWorldCircle(circle, ladder.minWorldX, ladder.minWorldY,
+              ladder.maxWorldX, ladder.maxWorldY)) continue;
             const { transition, ladderFrame, elevation, visualOffset } = ladder;
             const tileSet = raisedCliffTileSetFor(
               terrain,

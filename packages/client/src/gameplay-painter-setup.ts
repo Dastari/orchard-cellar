@@ -1,3 +1,4 @@
+import { sightCircle } from './exploration.js';
 import {projectPointLightToTerrain} from '@orchard/engine/light-projection';
 import {activeHearthLobbyDefinition} from '@orchard/sim';
 import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
@@ -81,6 +82,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     localX,
     localTerrainContactY,
   );
+  const visibleCircle = crop !== undefined ? sightCircle(localX, projectedLocalY, scale) : undefined;
   enqueueRaisedTerrainDepth(
     worldDepthItems,
     context,
@@ -108,6 +110,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       else draw();
     },
     crop ? visibleWorldBounds(left, top, width, height, scale, 0) : undefined,
+    visibleCircle,
   );
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const lobby=activeHearthLobbyDefinition(snapshot.content.registry);
@@ -121,6 +124,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       context,
       viewport: frame.layout,
       visibleBounds: visible,
+      ...(visibleCircle && { visibleCircle }),
       projectionAt,
       projectionRange: { min: minProjection, max: maxProjection },
       cameraX,

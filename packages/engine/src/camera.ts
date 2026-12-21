@@ -21,6 +21,22 @@ export interface VisibleWorldBounds {
   readonly bottom: number;
 }
 
+/** Projected world pixels, in the same coordinate system as VisibleWorldBounds. */
+export interface VisibleWorldCircle {
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
+
+/** The nearest point on a projected sprite may be well away from its foot. */
+export function outsideWorldCircle(
+  circle: VisibleWorldCircle, left: number, top: number, right: number, bottom: number,
+): boolean {
+  const dx = Math.max(left - circle.x, 0, circle.x - right);
+  const dy = Math.max(top - circle.y, 0, circle.y - bottom);
+  return dx * dx + dy * dy > circle.radius * circle.radius;
+}
+
 export function visibleWorldBounds(
   cameraX: number,
   cameraY: number,
