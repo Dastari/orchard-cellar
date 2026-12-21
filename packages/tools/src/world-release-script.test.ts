@@ -106,7 +106,8 @@ describe('guarded world release', () => {
           cwd: root,
           encoding: 'utf8',
           env: {
-            ...process.env,
+            // Not the calling release lane's own inputs: they are checked before the target is (BUG-091).
+            ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('WORLD_RELEASE_'))),
             ...override,
             WORLD_RELEASE_DRY_RUN: 'true',
             WORLD_REJOIN_TOKENS_FILE: token,
