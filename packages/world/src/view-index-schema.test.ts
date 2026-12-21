@@ -35,6 +35,14 @@ describe('Architecture/World-SpacetimeDB T4 indexed caller views', () => {
     expect(speech).toContain('world_speech.by_space.filter(caller.spaceId)');
   });
 
+  it('keeps always-subscribed player views off the per-tick clock row', () => {
+    // SpacetimeDB re-runs a view when any row it read changes. world_clock changes
+    // every tick, so one read costs 20 evaluations a second per connected player.
+    const views = [...source.matchAll(/export const (\w+) = spacetimedb\.view\([\s\S]*?\n {0,2}\}?\);/gu)];
+    expect(views.length).toBeGreaterThan(20);
+    expect(views.filter(([body]) => body.includes('ctx.db.world_clock')).map(([, name]) => name)).toEqual([]);
+  });
+
   it('contains no full-table iterators in the optimized view and helper bodies', () => {
     for (const [start, end] of [
       ['export const onlinePlayerPublic =', 'export const ownStats ='],

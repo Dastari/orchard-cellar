@@ -304,8 +304,14 @@ describe('Architecture/World-SpacetimeDB: stage-1 scalability rules', () => {
     expect(expiry).toContain('world_speech.by_expires_tick.filter(expiredThrough)');
     expect(expiry).not.toMatch(/(?:player_effect|player_party_invite|world_item|world_speech)\.iter\(\)/);
     expect(source).toContain('worldItemExpiredForRow(contentRegistry(ctx), item, clock.authorityTick)');
-    expect(source).toContain('effect.expiresTick > authorityTick');
-    expect(source).toContain('speech.expiresTick <= clock');
+    // own_effects and visible_world_speech cannot compare against world_clock without
+    // re-running on every tick, so rows awaiting the sweep reach the client. Every
+    // reader checks expiry against the authority tick instead.
+    expect(source).toContain('modifiersForEffects(effects, authorityTick, (effectKind) => (');
+    const client = readFileSync(new URL('../../client/src/overworld-main.ts', import.meta.url), 'utf8');
+    expect(client).toContain('modifiersForEffects([...snapshot.effects], authorityTick, (effectKind) => (');
+    expect(client).toContain('effect.expiresTick > effectAuthorityTick');
+    expect(client).toContain('if (speech.expiresTick <= speechAuthorityTick) continue;');
   });
 
   it('bounds cadenced regrowth and audit work through integer indexes', () => {

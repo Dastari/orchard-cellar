@@ -8191,11 +8191,10 @@ export const ownTradeOffers = spacetimedb.view(
 export const ownEffects = spacetimedb.view(
   { name: 'own_effects', public: true },
   t.array(player_effect.rowType),
-  (ctx) => {
-    const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-    return [...ctx.db.player_effect.by_identity.filter(ctx.sender)]
-      .filter((effect) => effect.expiresTick > authorityTick);
-  },
+  // Do not read world_clock here. The clock row changes on every authority tick, so
+  // one read re-runs this view 20 times a second for every connected player. The
+  // one-hertz sweep deletes expired rows and clients compare expiresTick themselves.
+  (ctx) => [...ctx.db.player_effect.by_identity.filter(ctx.sender)],
 );
 
 export const ownRogueRun = spacetimedb.view(
@@ -9273,9 +9272,9 @@ export const visibleWorldSpeech = spacetimedb.view(
   (ctx) => {
     const caller = ctx.db.player_position.identity.find(ctx.sender);
     if (caller === null) return [];
-    const clock = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    // Clock-free for the same reason as own_effects: the client hides expired
+    // bubbles and the one-hertz sweep deletes them.
     return [...ctx.db.world_speech.by_space.filter(caller.spaceId)].filter((speech) => {
-      if (speech.expiresTick <= clock) return false;
       const rangeTiles = speech.kind === 'shout' ? 80 : 18;
       const range = rangeTiles * TILE_SIZE_FIXED;
       const dx = speech.x - caller.x;
