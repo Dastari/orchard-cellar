@@ -296,7 +296,8 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // Reuse stable HUD frame geometry and announce the touch action in overworld-ui.ts.
 // Layout invalidation and input-specific announcements are covered by overworld-ui.test.ts.
 // The optional Field Map callback forwards the minimap action to the client.
-const STRUCTURAL_SEAM_DIGEST = '751515d1546d792c171b6ba330b7b6eb52b3b29c90180686888f4125fa5efa4d';
+// Hovered furniture adds a second tooltip line saying it goes inside a home (BUG-015).
+const STRUCTURAL_SEAM_DIGEST = 'cda0e63c295e793857109f2ed1324e886c8336ed54d392f1c4756018d02a279a';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 

@@ -62,6 +62,7 @@ import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hear
   composeHearthArchitecture,hearthDoorwayWallAttachmentFailure,parseHearthArchitectureState,residencePlayableTile,hearthFurnitureObstacle,
   residenceReservedTiles, RESIDENCE_EXIT_TILE } from '@orchard/sim';
 import { furnishingPreview, furnitureAtTile, furniturePickupFailure } from './hearth-furnishing.js';
+import { furniturePlacementPlace, furniturePlacementPrompt, furniturePlacementRefusal } from './furniture-placement-guidance.js';
 import { FurnitureMoveController } from './furniture-move-controller.js';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
 import {activeHearthLobbyDefinition,cellarLadderApproachClear,cellarLadderPortal,
@@ -4619,6 +4620,56 @@ function constructionPreviewAt(tile:{tileX:number;tileY:number}) {
   constructionPreviewCache={collision:furnitureCollision,key,value};return value;
 }
 
+/** The furniture in the player's hand, and whether this is a home it can go in. Null while riding or carrying something. */
+function heldFurniture(snapshot: OverworldView) {
+  const itemKind = selectedItem(snapshot);
+  if (homesteadBuildMode || itemKind === null || hearthFurnitureDefinition(snapshot.content.registry, itemKind) === null
+    || localMount(snapshot) !== null || carriedCombatTarget(snapshot) !== null || carriedChest(snapshot) !== null
+    || carriedPlaceable(snapshot) !== null) return null;
+  return { itemKind, place: furniturePlacementPlace({ generator: activeSpaceDefinition.generator, canBuild: canUseHomesteadBuildMode(snapshot) }) };
+}
+
+/** Same check and same request as clicking a tile in furnish mode. */
+function placeFurnitureAt(tile: { tileX: number; tileY: number }, itemKind: string): void {
+  const preview = furniturePreviewAt(tile, itemKind);
+  if (preview.failure !== null || !preview.candidate) setToast(preview.failure?.toUpperCase() ?? 'CHOOSE FURNITURE', 'failure', 120);
+  else showResult(network.placeHearthFurniture(itemKind, tile.tileX, tile.tileY,
+    preview.candidate.supportId === undefined ? undefined : BigInt(preview.candidate.supportId)), 'FURNITURE PLACED');
+}
+
+function drawHeldFurniturePreview(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number): void {
+  const held = heldFurniture(latestSnapshot);
+  const tile = held?.place === 'ready' ? targetInteractionTile() : null;
+  if (held === null || tile === null) return;
+  const preview = furniturePreviewAt(tile, held.itemKind);
+  drawFurnitureFootprint(context, preview.candidate ? hearthFurnitureCells(preview.candidate) : [tile], preview.failure === null,
+    { candidate: preview.candidate, itemKind: held.itemKind }, cameraX, cameraY, scale);
+}
+
+/** Tinted cells, and the piece itself when one is being placed. `valid` is null for an existing piece that can be picked up. */
+function drawFurnitureFootprint(context: CanvasRenderingContext2D, cells: readonly { tileX: number; tileY: number }[], valid: boolean | null,
+  ghost: { candidate: ReturnType<typeof furnishingPreview>['candidate']; itemKind: string } | null, cameraX: number, cameraY: number, scale: number): void {
+  context.save();
+  for (const cell of cells) {
+    const x = Math.round((cell.tileX * 16 - cameraX) * scale), y = Math.round((cell.tileY * 16 - cameraY) * scale);
+    context.fillStyle = valid === null ? 'rgba(220,180,70,0.3)' : valid ? 'rgba(92,199,102,0.3)' : 'rgba(190,48,61,0.4)';
+    context.fillRect(x, y, 16 * scale, 16 * scale);
+    context.strokeStyle = valid === null ? '#edcb79' : valid ? '#9df38c' : '#ff6671';
+    context.strokeRect(x, y, 16 * scale, 16 * scale);
+  }
+  if (ghost?.candidate) {
+    const definition = placeableObjectDefinition(latestSnapshot.content.registry, ghost.itemKind);
+    const sprite = definition ? objectPresentations.resolve(latestSnapshot.content, { id: 0n, kind: ghost.itemKind,
+      definitionId: definition.id, stateJson: '{}', lit: true, open: false }).sprite : null;
+    const anchor = hearthFurniturePresentationAnchor(ghost.candidate, currentFurniture());
+    if (sprite?.asset && anchor) {
+      context.globalAlpha = valid ? .65 : .35;
+      drawAuthoredOverworldObject(context, sprite.asset, sprite.animation, 0, anchor.x, anchor.y, cameraX, cameraY, scale, sprite.scale);
+    }
+  }
+  context.restore();
+}
+
 function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number): void {
   const tile = constructionProposal?.tile??hoveredInteractionTile;
   if (tile === null) { furnishingStatus = undefined; constructionStatus=undefined; return; }
@@ -4648,26 +4699,9 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
   furnishingStatus = furnitureMoves.pending ? 'WAITING FOR SERVER' : preview?.failure ?? (preview ? undefined : pickupFailure
     ?? (selection.kind === 'move' ? 'SELECT FURNITURE TO MOVE' : buildGuidance(touchControls.available).pickup));
   const valid = preview ? preview.failure === null : picked === null || pickupFailure !== null ? false : null;
-  context.save();
-  for (const cell of item ? hearthFurnitureCells(item) : [tile]) {
-    const x = Math.round((cell.tileX * 16 - cameraX) * scale), y = Math.round((cell.tileY * 16 - cameraY) * scale);
-    context.fillStyle = valid === null ? 'rgba(220,180,70,0.3)' : valid ? 'rgba(92,199,102,0.3)' : 'rgba(190,48,61,0.4)';
-    context.fillRect(x, y, 16 * scale, 16 * scale);
-    context.strokeStyle = valid === null ? '#edcb79' : valid ? '#9df38c' : '#ff6671';
-    context.strokeRect(x, y, 16 * scale, 16 * scale);
-  }
   const previewItemKind = selection.kind === 'place' ? selection.itemKind : moving?.kind;
-  if (preview?.candidate && previewItemKind) {
-    const definition = placeableObjectDefinition(latestSnapshot.content.registry, previewItemKind);
-    const sprite = definition ? objectPresentations.resolve(latestSnapshot.content, { id: 0n, kind: previewItemKind,
-      definitionId: definition.id, stateJson: '{}', lit: true, open: false }).sprite : null;
-    const anchor = hearthFurniturePresentationAnchor(preview.candidate, currentFurniture());
-    if (sprite?.asset && anchor) {
-      context.globalAlpha = valid ? .65 : .35;
-      drawAuthoredOverworldObject(context, sprite.asset, sprite.animation, 0, anchor.x, anchor.y, cameraX, cameraY, scale, sprite.scale);
-    }
-  }
-  context.restore();
+  drawFurnitureFootprint(context, item ? hearthFurnitureCells(item) : [tile], valid,
+    preview && previewItemKind ? { candidate: preview.candidate, itemKind: previewItemKind } : null, cameraX, cameraY, scale);
 }
 
 function drawHomesteadBuildGrid(
@@ -5141,7 +5175,7 @@ function renderFrame(alpha = 1): void {
     if (homesteadBuildMode) {
       drawHomesteadBuildGrid(context, cameraX, cameraY, scale);
       renderItems += 1;
-    }
+    } else drawHeldFurniturePreview(context, cameraX, cameraY, scale);
     renderMetrics.recordStage('ground', performance.now() - groundStartedAt);
   };
   let weatherStageMs = 0;
@@ -5633,9 +5667,15 @@ function renderFrame(alpha = 1): void {
     || interaction === null
     ? null : interaction.prompt;
   const contextualPrompt = worldActionPrompt(nearbyPrompt, selectedUsePrompt ?? targetPrompt);
+  const furniture = debugEntitiesHidden || npcInteractionUi.active ? null : heldFurniture(snapshot);
+  const furniturePrompt = furniture === null ? null
+    : furniturePlacementPrompt(furniture.place, liveItemLabel(snapshot, furniture.itemKind), touchControls.available);
+  // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
+  const worldPrompt = furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
+    : contextualPrompt ?? furniturePrompt;
   const prompt = homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
-    : contextualPrompt;
+    : worldPrompt;
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
   const activeProcessorTiming = snapshot.activePlaceable === null
     ? null : processorTiming(snapshot, snapshot.activePlaceable, authorityTick);
@@ -7072,6 +7112,14 @@ window.addEventListener('keydown', (event) => {
       event.preventDefault();
       return;
     }
+    const furniture = heldFurniture(snapshot);
+    if (furniture?.place === 'ready') {
+      const tile = targetInteractionTile();
+      if (tile === null) setToast('NO PLACEMENT TILE TARGETED', 'failure', 90);
+      else placeFurnitureAt(tile, furniture.itemKind);
+      event.preventDefault();
+      return;
+    }
     const farmGate = targetOwnedHomesteadGate(snapshot);
     if (farmGate !== null) {
       showResult(network.toggleHomesteadGate(), farmGate.open ? 'FARM GATE CLOSED' : 'FARM GATE OPENED');
@@ -7288,6 +7336,12 @@ window.addEventListener('keydown', (event) => {
     }
     if (localMount(snapshot) !== null) {
       setToast('TOOLS CANNOT BE USED WHILE RIDING', 'failure');
+      event.preventDefault();
+      return;
+    }
+    if (furniture !== null) {
+      setToast(furniturePlacementRefusal(furniture.place,
+        [...snapshot.homesteads].some(home => home.owner.toHexString() === snapshot.identityHex)), 'info', 180);
       event.preventDefault();
       return;
     }
@@ -7766,10 +7820,7 @@ function performWorldPointerAction(
           else showResult(network.pickupHearthFurniture(BigInt(item.id)), 'FURNITURE RETURNED TO YOUR BAG');
         }
       } else if (selection.kind === 'place') {
-        const preview = furniturePreviewAt(tile, selection.itemKind);
-        if (preview.failure !== null || !preview.candidate) setToast(preview.failure?.toUpperCase() ?? 'CHOOSE FURNITURE', 'failure', 120);
-        else showResult(network.placeHearthFurniture(selection.itemKind, tile.tileX, tile.tileY,
-          preview.candidate.supportId === undefined ? undefined : BigInt(preview.candidate.supportId)), 'FURNITURE PLACED');
+        placeFurnitureAt(tile, selection.itemKind);
       }
       event.preventDefault();
       return;

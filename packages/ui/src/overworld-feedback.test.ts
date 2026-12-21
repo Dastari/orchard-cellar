@@ -87,6 +87,18 @@ describe('production feedback parent',()=>{
   expect(hud.tooltip?.anchor).toEqual({x:214,y:146});
   access.retainedMenus=null;vi.restoreAllMocks();
  });
+ it('says where furniture goes, on touch and pointer alike (BUG-015)',()=>{
+  for(const touch of [false,true]){
+   const {ui}=fixture(touch);ui.openWindow='inventory';
+   const hover=vi.spyOn(ui as unknown as {hoveredItem:()=>unknown},'hoveredItem').mockReturnValue({itemKind:'furniture_rustic_bed',quantity:1});
+   const text=vi.spyOn(ui,'tooltipText').mockReturnValue('RUSTIC BED');
+   expect(ui.feedbackHud(0).tooltip?.text).toBe('RUSTIC BED\nPLACE IT INSIDE YOUR HOME');
+   text.mockReturnValue('REQUIRES WORKBENCH');expect(ui.feedbackHud(0).tooltip?.text).toBe('REQUIRES WORKBENCH');
+   text.mockReturnValue('LANTERN');hover.mockReturnValue({itemKind:'lantern',quantity:1});
+   expect(ui.feedbackHud(0).tooltip?.text).toBe('LANTERN');
+   vi.restoreAllMocks();
+  }
+ });
  it('shows the hovered slot\'s full details below it when they do not fit above, never over the slot',()=>{
   // The iron sword's details need about 80px. A slot near the top of a short screen has far less room above it.
   const render=(width:number,height:number,slot:{x:number;y:number;width:number;height:number})=>{
