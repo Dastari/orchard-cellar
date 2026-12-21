@@ -1,0 +1,48 @@
+{
+  "name": "icon_craft_compass",
+  "category": "ui",
+  "lintAllow": ["sparkle"],
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        "......0ss0......",
+        "....000pp000....",
+        "...0spppsssp0...",
+        "..0sp000000pp0..",
+        ".0sp0vvllvv0sp0.",
+        ".0p0vvvllvvv0p0.",
+        ".0q0vvxllvvv0q0.",
+        ".0s0txxstttt0q0.",
+        ".0q0tttxxttt0p0.",
+        ".0p0tttxxttt0p0.",
+        "..0p00tttt00p0..",
+        "..00pp0000pp00..",
+        "....0pqpppp0....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

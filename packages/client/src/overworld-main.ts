@@ -1,4 +1,6 @@
 import { bowAimFromCursor } from './bow-aim.js';
+import { hasFieldMap, openExplorationMap } from './exploration-map.js';
+import './exploration-map.css';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -474,6 +476,31 @@ const sightProjection = new SightProjection();
 window.addEventListener('pagehide', () => journal.flush());
 document.addEventListener('visibilitychange', () => { if (document.hidden) journal.flush(); });
 let explored: Exploration | undefined;
+let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
+
+function readChart() {
+  if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
+  const carried = hasFieldMap(reachableCarriedRows(latestSnapshot.content.registry,
+    latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0));
+  if (!carried) {
+    setToast('CRAFT A FIELD MAP AT A WORKBENCH', 'info', 150);
+    return;
+  }
+  if (!explored || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) {
+    setToast('READ YOUR CHART OUTDOORS', 'info', 120);
+    return;
+  }
+  const memory = explored;
+  keys.clear();
+  releaseDefenseHold();
+  touchControls.reset();
+  worldTouchInput.reset();
+  void cancelBowChargePresentation();
+  clearPointerPresentation();
+  const position = { x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED };
+  chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
+    () => { chart = undefined; canvas.focus(); }) };
+}
 let sight: Sight | undefined;
 function inSight(x: number, y: number) {
   return !sight || within(sight, x / 16, y / 16);
@@ -956,6 +983,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleFullscreen,
   checkForClientUpdate: () => { void pwaClient.checkForUpdate(); },
   applyClientUpdate: () => pwaClient.applyUpdate(),
+  openFieldMap: readChart,
   toggleOnlinePlayers: () => setOnlinePlayersVisible(!onlinePlayersVisible),
   moveInventoryItem: (request) => showResult(network.moveInventoryItem({ ...request, fromContainer: inventoryAddress(request.fromContainer), toContainer: inventoryAddress(request.toContainer) }), 'ITEM MOVED'),
   quickMoveInventoryItem: (fromContainer, fromIndex, toContainers) => showResult(
@@ -1413,6 +1441,7 @@ const retainedPointers = new RetainedUiPointers(canvas, window, retainedUi, even
   overworldUi.systemCursorMove({ x, y });
 });
 import.meta.hot?.dispose(() => {
+  chart?.close();
   disposeInitialWorldLoading(renderer); gameFeedback.dispose(); touchControls.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delveRewards.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
@@ -4971,6 +5000,11 @@ function renderFrame(alpha = 1): void {
     }
     snapshot = sightProjection.project(snapshot, sight);
   }
+  if (chart) {
+    if (chart.memory !== explored || chart.scope !== onlinePlayersScope() || !snapshot.connected
+      || anotherModalBlocksIndustry()) chart.close();
+    else chart.refresh(localX / 16, localY / 16);
+  }
   // Chunk window moves (S4c) drop only the ground chunks whose data changed.
   worldSource.drainGroundInvalidations((region) => {
     groundCache.invalidateRegion(region.minX, region.minY, region.maxX, region.maxY);
@@ -6842,7 +6876,11 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && documentIsFullscreen()) event.preventDefault();
 }, { capture: true });
 window.addEventListener('keydown', (event) => {
-  if (event.target === retainedText.input || industry.enterpriseOpen) return;
+  if (event.target === retainedText.input || industry.enterpriseOpen || chart) return;
+  if (event.code === 'KeyM' && !event.ctrlKey && !event.metaKey && !event.altKey && !touchControlsBlocked()) {
+    if (!event.repeat) readChart();
+    event.preventDefault(); return;
+  }
   if (!touchControlsBlocked() && magicBar.key(event)) { event.preventDefault(); return; }
   void audio.unlock().catch(() => undefined);
   if (!interfaceHidden) {
@@ -6969,6 +7007,9 @@ window.addEventListener('keydown', (event) => {
     const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);
+    if (selectedUseKind === 'field_map') {
+      readChart(); event.preventDefault(); return;
+    }
     const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);
     const swingIntent = swingKeyIntent({
       hasAuthoredSwing: runtimeToolDefinition(snapshot.content.registry, selectedUseKind)?.swing !== undefined,
@@ -7437,7 +7478,7 @@ function dispatchTouchControlAction(action: TouchControlAction): void {
 }
 
 function touchControlsBlocked(): boolean {
-  return industry.enterpriseOpen || anotherModalBlocksIndustry();
+  return chart !== undefined || industry.enterpriseOpen || anotherModalBlocksIndustry();
 }
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
@@ -7754,6 +7795,12 @@ function performWorldPointerAction(
     }
     event.preventDefault();
     return;
+  }
+  if (event.button === 0 && worldPointerAvailable && !homesteadBuildMode) {
+    const tool = selectedItem(latestSnapshot);
+    if (tool === 'field_map') {
+      readChart(); event.preventDefault(); return;
+    }
   }
   if ((event.button === 0 || event.button === 2) && worldPointerAvailable) {
     const nextTarget = entityTargetAtWorldPoint(

@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 405,
+    "bootstrapItemCount": 407,
     "lifecycleRevision": 21,
     "lifecycleBundleSha256": "5a3b98bcbd1cdc1cf3bbe6e39b6fded80c45b427e1b7c6380d42271009e33e84",
     "authoredCallbackCount": 160,
-    "inertItemCount": 141,
+    "inertItemCount": 143,
     "dataGraphItemCount": 69,
     "transactionItemCount": 35
   },
   "reattestation": {
-    "date": "2026-12-18",
-    "note": "The Sloop adds placement. Ash Staff and Ash Wand add anvil repairs. The primer and scroll use the castSpell transaction. The 141 actionless items are unchanged."
+    "date": "2026-12-21",
+    "note": "The Pocket Compass is a crafting input. The Field Map opens local exploration memory. Neither item invokes a world action."
   },
   "groups": [
     {
@@ -242,6 +242,24 @@
         "item:slime_gel",
         "item:spider_silk",
         "item:warden_heartstone"
+      ]
+    },
+    {
+      "classification": "navigation_component",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Used to craft a Field Map. The compass has no independent action.",
+      "itemIds": [
+        "item:compass"
+      ]
+    },
+    {
+      "classification": "exploration_display",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Opens the client map without changing inventory or world state.",
+      "itemIds": [
+        "item:field_map"
       ]
     }
   ]
