@@ -54,6 +54,7 @@ export interface GameHudCallbacks {
   readonly toggleBuild?: () => void;
   readonly openSystem: () => void;
   readonly openCharacter?: () => void;
+  readonly openFieldMap?: () => void;
   readonly openOnlinePlayers: () => void;
   /** The coordinator must also compare this ID with its current local target. */
   readonly clearTarget: (expectedTargetId: string) => void;
@@ -163,7 +164,7 @@ export class GameHud {
       const zone = this.model?.zone;
       return [zone?.title, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`].filter(Boolean).join('\n');
     }, this.zone, { width: 'grow', height: 'grow' })); mount('zoneMinimap', this.zonePanel);
-    this.map = uiMinimap({ zoom: 2, minZoom: 1, maxZoom: 4, get activateOn() { return activation(); }, onToggle: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded;
+    this.map = uiMinimap({ ...(this.callbacks.openFieldMap && { onOpenMap: this.callbacks.openFieldMap }), zoom: 2, minZoom: 1, maxZoom: 4, get activateOn() { return activation(); }, onToggle: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded;
       else this.mapCollapsed = !this.mapCollapsed; this.sync(); this.focusVisibleMap(); },
       onZoom: zoom => { this.mapZoom = zoom; this.sync(); },
       render: (context, bounds) => { if (this.model) this.painters.drawMinimap(context, bounds, this.mapZoom, this.model.minimapTrackingEnabled); } });

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ChartView, chartPixels, navigationTool } from './exploration-map.js';
+import { ChartView, chartPixels, hasFieldMap } from './exploration-map.js';
 import { Exploration } from './exploration.js';
 import recipes from '../../assets/content/recipes.json' with { type: 'json' };
 import items from '../../assets/content/items.json' with { type: 'json' };
 
 describe('field map', () => {
-  it('crafts a reusable compass, then combines it with ink and parchment at the workbench', () => {
+  it('crafts a compass, then combines it with ink and parchment at the workbench', () => {
     const copper = 'item:copper_bar';
     for (const [id, pattern] of [
       ['compass', [[null, 'item:iron_piece', null], [copper, 'item:coal', copper], [null, copper, null]]],
@@ -18,11 +18,11 @@ describe('field map', () => {
       });
     }
   });
-  it('requires a carried tool and prioritizes the complete chart', () => {
+  it('requires the finished map and never opens for the crafting ingredient', () => {
     const compass = { itemKind: 'compass', quantity: 1 };
-    expect(navigationTool([])).toBeNull();
-    expect(navigationTool([{ itemKind: 'field_map', quantity: 0 }, compass])).toBe('compass');
-    expect(navigationTool([compass, { itemKind: 'field_map', quantity: 1 }])).toBe('field_map');
+    expect(hasFieldMap([])).toBe(false);
+    expect(hasFieldMap([{ itemKind: 'field_map', quantity: 0 }, compass])).toBe(false);
+    expect(hasFieldMap([compass, { itemKind: 'field_map', quantity: 1 }])).toBe(true);
   });
   it('renders only remembered tiles and buildings, leaving unseen parchment transparent', () => {
     const memory = new Exploration(32,32);

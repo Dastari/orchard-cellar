@@ -403,6 +403,7 @@ export interface OverworldUiCallbacks {
   readonly toggleFullscreen: () => void;
   readonly checkForClientUpdate: () => void;
   readonly applyClientUpdate: () => void;
+  readonly openFieldMap?: () => void;
   readonly toggleOnlinePlayers: () => void;
   readonly manageHomesteadMember?: (
     identityHex: string,
@@ -1281,6 +1282,7 @@ export class OverworldUi {
       toggleBuild: () => this.callbacks.toggleBuild?.(),
       openSystem: () => { this.openWindow = 'system'; },
       openCharacter: () => { this.openWindow = 'character'; },
+      ...(this.callbacks.openFieldMap && { openFieldMap: this.callbacks.openFieldMap }),
       openOnlinePlayers: () => this.callbacks.toggleOnlinePlayers(),
       clearTarget: id => { if (this.model.targetVitals?.targetId === id) this.callbacks.clearTarget?.(id); },
     }, {

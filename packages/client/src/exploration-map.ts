@@ -2,16 +2,9 @@ import type { Exploration } from './exploration.js';
 import { BIOME_COLORS } from '@orchard/engine/terrain-sampling';
 
 type Point = { x: number; y: number };
-export type MapTool = 'compass' | 'field_map';
-
-export function navigationTool(rows: Iterable<{itemKind: string; quantity: number}>): MapTool | null {
-  let compass = false;
-  for (const row of rows) {
-    if (row.quantity <= 0) continue;
-    if (row.itemKind === 'field_map') return 'field_map';
-    if (row.itemKind === 'compass') compass = true;
-  }
-  return compass ? 'compass' : null;
+export function hasFieldMap(rows: Iterable<{ itemKind: string; quantity: number }>): boolean {
+  for (const row of rows) if (row.itemKind === 'field_map' && row.quantity > 0) return true;
+  return false;
 }
 
 export class ChartView {
@@ -48,18 +41,17 @@ export function chartPixels(cells: Uint8Array, pixels: Uint8ClampedArray) {
   return known;
 }
 
-export function openExplorationMap(memory: Exploration, player: Point, tool: MapTool, onClose: () => void) {
+export function openExplorationMap(memory: Exploration, player: Point, onClose: () => void) {
   const dialog = document.createElement('dialog');
-  const isMap = tool === 'field_map';
   dialog.className = 'exploration-map';
-  const title = isMap ? 'Field Map' : 'Pocket Compass';
+  const title = 'Field Map';
   dialog.setAttribute('aria-label', title);
   const header = document.createElement('header');
   const name = document.createElement('strong');
   name.textContent = title;
   const status = document.createElement('span');
   const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', isMap ? 'Discovered land and buildings. Drag or use arrow keys to pan.' : 'North is up');
+  canvas.setAttribute('aria-label', 'Discovered land and buildings. Drag or use arrow keys to pan.');
   const footer = document.createElement('footer');
   dialog.append(header, canvas, footer);
   header.append(name, status);
@@ -74,34 +66,32 @@ export function openExplorationMap(memory: Exploration, player: Point, tool: Map
     const ctx = canvas.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
-    if (isMap) {
-      if (version !== memory.revision) {
-        sheet.width = memory.width;
-        sheet.height = memory.height;
-        const ink = sheet.getContext('2d')!;
-        const page = ink.createImageData(sheet.width, sheet.height);
-        const seen = chartPixels(memory.cells, page.data);
-        ink.putImageData(page, 0, 0);
-        status.textContent = (100 * seen / memory.cells.length).toFixed(1) + '% charted';
-        version = memory.revision;
-      }
-      const s = view.scale(w, h);
-      const x = Math.round(w / 2 - view.x * s), y = Math.round(h / 2 - view.y * s);
-      ctx.strokeStyle = '#ae754a';
-      ctx.strokeRect(x, y, sheet.width*s, sheet.height*s);
-      ctx.drawImage(sheet, x, y, sheet.width*s, sheet.height*s);
-      ctx.beginPath();
-      ctx.arc(x + player.x*s, y + player.y*s, 6, 0, Math.PI*2);
-      ctx.fillStyle = '#fff9ce'; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = '#702723'; ctx.stroke();
+    if (version !== memory.revision) {
+      sheet.width = memory.width;
+      sheet.height = memory.height;
+      const ink = sheet.getContext('2d')!;
+      const page = ink.createImageData(sheet.width, sheet.height);
+      const seen = chartPixels(memory.cells, page.data);
+      ink.putImageData(page, 0, 0);
+      status.textContent = (100 * seen / memory.cells.length).toFixed(1) + '% charted';
+      version = memory.revision;
     }
-    const cx = isMap ? w-36 : w/2, cy = isMap ? 39 : h/2;
-    const radius = isMap ? 18 : Math.min(w, h)*0.30;
+    const s = view.scale(w, h);
+    const x = Math.round(w / 2 - view.x * s), y = Math.round(h / 2 - view.y * s);
+    ctx.strokeStyle = '#ae754a';
+    ctx.strokeRect(x, y, sheet.width*s, sheet.height*s);
+    ctx.drawImage(sheet, x, y, sheet.width*s, sheet.height*s);
+    ctx.beginPath();
+    ctx.arc(x + player.x*s, y + player.y*s, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#fff9ce'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#702723'; ctx.stroke();
+    const cx = w - 36, cy = 39;
+    const radius = 18;
     ctx.fillStyle = '#293f43'; ctx.strokeStyle = '#c98c44'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI*2); ctx.fill(); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 15px monospace';
     for (const [label,dx,dy] of [['N',0,-1],['E',1,0],['S',0,1],['W',-1,0]] as const) {
-      if (!isMap || label === 'N') {
+      if (label === 'N') {
         ctx.fillStyle = '#45261f';
         ctx.fillText(label, cx + dx*(radius+12), cy + dy*(radius+12));
       }
@@ -127,42 +117,35 @@ export function openExplorationMap(memory: Exploration, player: Point, tool: Map
     coords.textContent = 'You · ' + Math.floor(player.x) + ', ' + Math.floor(player.y);
   };
   updateCoordinates();
-  if (isMap) {
-    button(footer, '−', () => zoom(.5), 'Zoom out');
-    button(footer, '+', () => zoom(2), 'Zoom in');
-    button(footer, 'Fit', fit);
-    button(footer, 'You', center, 'Centre on you');
-    let drag: (Point & { id: number }) | undefined;
-    canvas.onpointerdown = e => {
-      if (drag || e.button !== 0) return;
-      canvas.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    };
-    canvas.onpointermove = e => {
-      if (drag?.id !== e.pointerId) return;
-      const s = view.scale(canvas.width, canvas.height);
-      view.move((drag.x-e.clientX)/s,(drag.y-e.clientY)/s);
-      drag.x = e.clientX; drag.y = e.clientY; draw();
-    };
-    canvas.onlostpointercapture = e => { if (e.pointerId === drag?.id) drag = undefined; };
-    canvas.onwheel = e => {
-      e.preventDefault();
-      const s = view.scale(canvas.width, canvas.height);
-      view.magnify(e.deltaY < 0 ? 2 : .5, (e.offsetX-canvas.width/2)/s, (e.offsetY-canvas.height/2)/s);
-      draw();
-    };
-  } else {
-    status.textContent = 'North is up';
-    const hint = document.createElement('span');
-    hint.textContent = 'Add parchment and ink at a workbench to make a Field Map.';
-    footer.append(hint);
-  }
+  button(footer, '−', () => zoom(.5), 'Zoom out');
+  button(footer, '+', () => zoom(2), 'Zoom in');
+  button(footer, 'Fit', fit);
+  button(footer, 'You', center, 'Centre on you');
+  let drag: (Point & { id: number }) | undefined;
+  canvas.onpointerdown = e => {
+    if (drag || e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+  canvas.onpointermove = e => {
+    if (drag?.id !== e.pointerId) return;
+    const s = view.scale(canvas.width, canvas.height);
+    view.move((drag.x-e.clientX)/s,(drag.y-e.clientY)/s);
+    drag.x = e.clientX; drag.y = e.clientY; draw();
+  };
+  canvas.onlostpointercapture = e => { if (e.pointerId === drag?.id) drag = undefined; };
+  canvas.onwheel = e => {
+    e.preventDefault();
+    const s = view.scale(canvas.width, canvas.height);
+    view.magnify(e.deltaY < 0 ? 2 : .5, (e.offsetX-canvas.width/2)/s, (e.offsetY-canvas.height/2)/s);
+    draw();
+  };
   footer.append(coords);
   dialog.onkeydown = event => {
     event.stopPropagation();
     if (event.key === 'Escape' || event.code === 'KeyM') {
       event.preventDefault(); if (!event.repeat) dialog.close();
-    } else if (isMap) {
+    } else {
       const step = 48 / view.scale(canvas.width, canvas.height);
       switch (event.key) {
         case 'Home': center(); break;
@@ -192,7 +175,7 @@ export function openExplorationMap(memory: Exploration, player: Point, tool: Map
         player.y = y;
         updateCoordinates();
       }
-      if (isMap && (moved || version !== memory.revision)) draw();
+      if (moved || version !== memory.revision) draw();
     },
   };
 }

@@ -1,4 +1,4 @@
-import { navigationTool, openExplorationMap, type MapTool } from './exploration-map.js';
+import { hasFieldMap, openExplorationMap } from './exploration-map.js';
 import './exploration-map.css';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
@@ -477,12 +477,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) journ
 let explored: Exploration | undefined;
 let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
 
-function readChart(selected?: MapTool) {
+function readChart() {
   if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
-  const carried = navigationTool(reachableCarriedRows(latestSnapshot.content.registry,
+  const carried = hasFieldMap(reachableCarriedRows(latestSnapshot.content.registry,
     latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0));
-  if (!carried || (selected === 'field_map' && carried !== selected)) {
-    setToast('CRAFT A COMPASS AND FIELD MAP AT A WORKBENCH', 'info', 150);
+  if (!carried) {
+    setToast('CRAFT A FIELD MAP AT A WORKBENCH', 'info', 150);
     return;
   }
   if (!explored || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) {
@@ -497,7 +497,7 @@ function readChart(selected?: MapTool) {
   void cancelBowChargePresentation();
   clearPointerPresentation();
   const position = { x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED };
-  chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position, selected ?? carried,
+  chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
     () => { chart = undefined; canvas.focus(); }) };
 }
 let sight: Sight | undefined;
@@ -982,6 +982,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleFullscreen,
   checkForClientUpdate: () => { void pwaClient.checkForUpdate(); },
   applyClientUpdate: () => pwaClient.applyUpdate(),
+  openFieldMap: readChart,
   toggleOnlinePlayers: () => setOnlinePlayersVisible(!onlinePlayersVisible),
   moveInventoryItem: (request) => showResult(network.moveInventoryItem({ ...request, fromContainer: inventoryAddress(request.fromContainer), toContainer: inventoryAddress(request.toContainer) }), 'ITEM MOVED'),
   quickMoveInventoryItem: (fromContainer, fromIndex, toContainers) => showResult(
@@ -7007,8 +7008,8 @@ window.addEventListener('keydown', (event) => {
     const selectedUseDefinition = liveItemContentDefinition(snapshot, selectedItem(snapshot));
     const selectedUseAction = selectedItemUseAction(selectedUseDefinition);
     const selectedUseKind = selectedItem(snapshot);
-    if (selectedUseKind === 'compass' || selectedUseKind === 'field_map') {
-      readChart(selectedUseKind); event.preventDefault(); return;
+    if (selectedUseKind === 'field_map') {
+      readChart(); event.preventDefault(); return;
     }
     const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);
     const swingIntent = swingKeyIntent({
@@ -7798,8 +7799,8 @@ function performWorldPointerAction(
   }
   if (event.button === 0 && worldPointerAvailable && !homesteadBuildMode) {
     const tool = selectedItem(latestSnapshot);
-    if (tool === 'field_map' || tool === 'compass') {
-      readChart(tool); event.preventDefault(); return;
+    if (tool === 'field_map') {
+      readChart(); event.preventDefault(); return;
     }
   }
   if ((event.button === 0 || event.button === 2) && worldPointerAvailable) {
