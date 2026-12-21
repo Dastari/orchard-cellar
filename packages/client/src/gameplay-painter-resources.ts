@@ -20,6 +20,29 @@ function resourceCellKey(cellX: number, cellY: number): number {
   return (cellY + RESOURCE_CELL_BIAS) * RESOURCE_CELL_STRIDE + (cellX + RESOURCE_CELL_BIAS);
 }
 
+// Keep the list identity stable for the spatial index. Quest resources are
+// derived rows, so a fresh object with unchanged fields can reuse the list.
+export function resourceListSelector<T extends object>() {
+  let source: Iterable<T> | undefined;
+  let revision: number | undefined;
+  let extra: T | null = null;
+  let rows: readonly T[] = [];
+  return (store: Iterable<T> & { readonly revision?: number }, personal: T | null) => {
+    if (store === source && revision !== undefined && revision === store.revision
+      && (extra === personal || (extra && personal && sameResource(extra, personal)))) return rows;
+    source = store;
+    revision = store.revision;
+    extra = personal;
+    rows = personal ? [...store, personal] : [...store];
+    return rows;
+  };
+}
+
+function sameResource<T extends object>(a: T, b: T): boolean {
+  for (const key in a) if (a[key] !== b[key]) return false;
+  return true;
+}
+
 interface IndexedResource {
   readonly order: number;
   readonly resource: RenderWorldResource;

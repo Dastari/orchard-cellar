@@ -677,6 +677,17 @@ describe('measured map-object spatial lookup and viewport culling', () => {
     };
     await preloadMapObjectAssets(records);
     const projectionAt = (x: number, y: number) => (((x >> 4) + (y >> 4)) % 3 - 1) * 16;
+    let fogProjections = 0;
+    const fogCount = enqueueMapObjects(records, {
+      context: recordingContext(), viewport: { width: 1920, height: 1080 },
+      visibleCircle: { x: 380, y: 380, radius: 64 },
+      cameraX: 0, cameraY: 0, scale: 1, timeMs: 0,
+      projectionAt: (x, y) => { fogProjections++; return projectionAt(x, y); },
+      projectionRange: { min: -16, max: 16 },
+      visible: () => true, enqueue: () => undefined,
+    });
+    expect(fogCount).toBeGreaterThan(0);
+    expect(fogProjections).toBeLessThan(objects.length / 2);
 
     for (const scale of [1, 2, 3]) {
       const viewport = { width: 160 * scale, height: 120 * scale };

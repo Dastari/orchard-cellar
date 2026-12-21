@@ -1,5 +1,5 @@
-import { sightTileBounds } from './exploration-policy.js';
-import { type Exploration, type Sight, SightProjection, visibleGround, within } from './exploration.js';
+import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
+import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
@@ -73,7 +73,7 @@ import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from
 import { type EnemyAttackPattern } from '@orchard/sim';
 import { prepareGameplayPainter } from './gameplay-painter-setup.js';
 import { enqueueGameplayDecorations } from './gameplay-painter-decorations.js';
-import { enqueueGameplayResources } from './gameplay-painter-resources.js';
+import { enqueueGameplayResources, resourceListSelector } from './gameplay-painter-resources.js';
 import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
@@ -1559,9 +1559,9 @@ function personalQuestResource(snapshot: OverworldView): WorldResource | null {
   return null;
 }
 
+const selectWorldResources = resourceListSelector<WorldResource>();
 function worldResourcesIncludingPersonalQuest(snapshot: OverworldView): readonly WorldResource[] {
-  const personal = personalQuestResource(snapshot);
-  return personal === null ? [...snapshot.resources] : [...snapshot.resources, personal];
+  return selectWorldResources(snapshot.resources, personalQuestResource(snapshot));
 }
 
 function questMarkerForNpc(snapshot: OverworldView, npcId: bigint): 'offer' | 'complete' | null {
@@ -2077,7 +2077,7 @@ function treeLightOccluders(snapshot: OverworldView, terrain: TerrainArray): Lig
  * the same layout and clamping as the render camera, with the unprojected foot
  * (the terrain projection is a few tiles, well inside the window margin). */
 function estimatedCameraTiles(localX: number, localY: number): TileBounds {
-  if (!lightingPreview) return sightTileBounds(localX / 16, localY / 16);
+  if (!hasPreviewCamera(lightingPreview)) return sightTileBounds(localX / 16, localY / 16);
   const layout = worldPassLayout(renderer.cssWidth, renderer.cssHeight, renderer.dpr, worldZoom, renderer.worldScale);
   const viewportWidth = layout.width / layout.integerScale;
   const viewportHeight = layout.height / layout.integerScale;
@@ -4948,14 +4948,19 @@ function renderFrame(alpha = 1): void {
   }
   const island = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID;
   const terrain = renderTerrainFor(snapshot);
-  sight = island ? { x: localX / 16, y: localY / 16 } : undefined;
+  const localTerrainContactY = terrainContactWorldYForPlayer(localY);
+  const projectedLocalY = terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY)
+    + (localY - localTerrainContactY);
+  sight = island ? terrainSight(terrain, localX, localY, projectedLocalY) : undefined;
   explored = undefined;
   if (sight) {
     const size = activeSpaceDefinition.sizeTiles;
     const terrainWindow = worldSource.servedWindow;
     const records = topsideMapRecords(snapshot);
     const identity = snapshot.identityHex;
-    if (identity) {
+    // The lighting inspector can move the camera independently. Never record
+    // its remote terrain or relax the player-centred actor filter below.
+    if (identity && !hasPreviewCamera(lightingPreview)) {
       const world = snapshot.worldSeed;
       explored = journal.open(JSON.stringify([explorationWorld, identity, world?.seed ?? seed, world?.version ?? SURVIVAL_WORLD_VERSION,
         TOPSIDE_SPACE_ID, size]), size, size);
@@ -4971,9 +4976,6 @@ function renderFrame(alpha = 1): void {
   worldSource.drainGroundInvalidations((region) => {
     groundCache.invalidateRegion(region.minX, region.minY, region.maxX, region.maxY);
   });
-  const localTerrainContactY = terrainContactWorldYForPlayer(localY);
-  const projectedLocalY = terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY)
-    + (localY - localTerrainContactY);
   const frame = renderer.beginWorld(worldZoom);
   const context = frame.world;
   setWorldAssetPresentation(context, seasonalDynamic ? atlasPresentation.pages : undefined,

@@ -507,10 +507,19 @@ export function enqueueMapObjects(
     const minProj = options.projectionRange?.min ?? 0;
     const maxProj = options.projectionRange?.max ?? 0;
     const invScale = 1 / scale;
-    let queryLeft = options.cameraX - index.maxExtentRight - 2;
-    let queryRight = options.cameraX + viewport.width * invScale + index.maxExtentLeft + 2;
-    let queryTop = options.cameraY - index.maxExtentDown + minProj - 2;
-    let queryBottom = options.cameraY + viewport.height * invScale + index.maxExtentUp + maxProj + 2;
+    // Intersect before expanding for sprite overhang and elevation. Connected
+    // tiles still use their padded neighbour bounds below.
+    const circle = options.visibleCircle;
+    const right = options.cameraX + viewport.width * invScale;
+    const bottom = options.cameraY + viewport.height * invScale;
+    let queryLeft = (circle ? Math.max(options.cameraX, circle.x - circle.radius) : options.cameraX)
+      - index.maxExtentRight - 2;
+    let queryRight = (circle ? Math.min(right, circle.x + circle.radius) : right)
+      + index.maxExtentLeft + 2;
+    let queryTop = (circle ? Math.max(options.cameraY, circle.y - circle.radius) : options.cameraY)
+      - index.maxExtentDown + minProj - 2;
+    let queryBottom = (circle ? Math.min(bottom, circle.y + circle.radius) : bottom)
+      + index.maxExtentUp + maxProj + 2;
     if (visibleBounds !== undefined && connections.size > 0) {
       if (visibleBounds.left < queryLeft) queryLeft = visibleBounds.left;
       if (visibleBounds.right > queryRight) queryRight = visibleBounds.right;
@@ -543,11 +552,13 @@ export function enqueueMapObjects(
     if (cullBeforeEnqueue && connection === undefined) {
       if (screenX + sprite.minLocalX * scale >= viewport.width
         || screenX + sprite.maxLocalX * scale <= 0) continue;
+      const circle = options.visibleCircle;
+      if (circle && (worldX + sprite.maxLocalX < circle.x - circle.radius
+        || worldX + sprite.minLocalX > circle.x + circle.radius)) continue;
       const projection = projectionAt(worldX, worldFootY);
       const top = screenY + (sprite.minLocalY - projection) * scale;
       const bottom = screenY + (sprite.maxLocalY - projection) * scale;
       if (top >= viewport.height || bottom <= 0) continue;
-      const circle = options.visibleCircle;
       if (circle && outsideWorldCircle(circle,
         worldX + sprite.minLocalX, worldFootY + sprite.minLocalY - projection,
         worldX + sprite.maxLocalX, worldFootY + sprite.maxLocalY - projection,

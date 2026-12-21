@@ -1,11 +1,11 @@
 import { chunkWindowForView, chunkWindowKey, chunkWindowTileBounds } from '@orchard/engine/chunk-terrain-window';
-import { sightTileBounds } from './exploration-policy.js';
+import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { drawAnimatedTerrain, type AnimatedTerrainArt } from '@orchard/engine/animated-terrain';
 import { createCanvas } from '@napi-rs/canvas';
-import type { TerrainArray } from '@orchard/engine/terrain-sampling';
+import { terrainProjectedDepthAtFoot, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { afterEach, expect, it, vi } from 'vitest';
-import { Exploration, SightProjection, visibleGround, within, SIGHT_TILES } from './exploration.js';
+import { Exploration, SightProjection, terrainSight, visibleGround, within, SIGHT_TILES } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
 import { KeyedStore } from './net/keyed-store.js';
 import type { OverworldView } from './net/overworld-connection.js';
@@ -32,10 +32,38 @@ const map = (house = false) =>
   }) as unknown as TopsideMapRecords;
 afterEach(() => vi.unstubAllGlobals());
 
+it('decouples exploration only for camera overrides, including zero-valued axes', () => {
+  expect(hasPreviewCamera(null)).toBe(false);
+  expect(hasPreviewCamera({})).toBe(false);
+  expect(hasPreviewCamera({ cameraX: 0 })).toBe(true);
+  expect(hasPreviewCamera({ cameraY: 0 })).toBe(true);
+});
+
 it('uses circular sight and includes the exact boundary', () => {
   expect(within(origin, origin.x + SIGHT_TILES, origin.y)).toBe(true);
   expect(within(origin, origin.x + SIGHT_TILES, origin.y + 0.1)).toBe(false);
   expect(within(origin, origin.x + 18, origin.y + 18)).toBe(false);
+});
+
+it('uses the same projected rim for cliff actors and remembered ground on both sides of a plateau', () => {
+  const elevations = new Uint8Array(96 * 64);
+  elevations[32 * 96 + 32] = 2;
+  const terrain = { ...land(), elevations } as unknown as TerrainArray;
+  const px = origin.x * 16;
+  const py = origin.y * 16;
+  const depth = terrainProjectedDepthAtFoot(terrain, px, py);
+  expect(depth).toBeGreaterThan(0);
+  const sight = terrainSight(terrain, px, py, py - depth);
+  const north = 32 - SIGHT_TILES - depth / 16;
+  const south = 32 + SIGHT_TILES;
+  expect(within(sight, origin.x, north + 0.5)).toBe(true);
+  expect(within(sight, origin.x, north - 0.5)).toBe(false);
+  expect(within(sight, origin.x, south + 0.5)).toBe(false);
+  const memory = new Exploration(96, 64);
+  const unknown = memory.color(32, north);
+  memory.observe(sight, terrain, map(), homes);
+  expect(memory.color(32, north)).not.toBe(unknown);
+  expect(memory.color(32, south)).toBe(unknown);
 });
 
 it('drops actors, items, combat cues and even lingering speech immediately without touching authority rows', () => {

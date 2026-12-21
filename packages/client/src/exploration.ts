@@ -7,7 +7,10 @@ import {
 } from '@orchard/sim';
 import { webglFrameSource } from '@orchard/engine/webgl/hooks';
 import { terrainIndexAt } from '@orchard/engine/terrain-index';
-import { BIOME_COLORS, type TerrainArray } from '@orchard/engine/terrain-sampling';
+import {
+  BIOME_COLORS, terrainElevationCacheRevision, terrainMaximumElevation, terrainMinimumElevation,
+  terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, type TerrainArray,
+} from '@orchard/engine/terrain-sampling';
 import type { TopsideMapRecords } from './topside-map-records.js';
 import type { OverworldView } from './net/overworld-connection.js';
 import { KeyedStore, type ReadonlyKeyedStore } from './net/keyed-store.js';
@@ -37,9 +40,37 @@ colors[WALL] = '#c6a37b';
 export interface Sight {
   x: number;
   y: number;
+  projection?: {
+    terrain: TerrainArray;
+    revision: number;
+    minDepth: number;
+    maxDepth: number;
+  };
 }
+
+/** The clear disc is painted around the player's projected feet. Compare
+ * terrain and entity anchors in that same plane, retaining logical tile
+ * addresses for memory, physics and streaming. A level map needs no samples. */
+export function terrainSight(terrain: TerrainArray, px: number, py: number, projectedY: number): Sight {
+  const minDepth = terrainProjectedDepthForElevation(terrain, terrainMinimumElevation(terrain)) / 16;
+  const maxDepth = terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain)) / 16;
+  if (minDepth === maxDepth) return { x: px / 16, y: py / 16 };
+  return {
+    x: px / 16, y: projectedY / 16,
+    projection: { terrain, revision: terrainElevationCacheRevision(terrain), minDepth, maxDepth },
+  };
+}
+
 export function within(sight: Sight, x: number, y: number) {
-  return (x - sight.x) ** 2 + (y - sight.y) ** 2 <= radius2;
+  const dx2 = (x - sight.x) ** 2;
+  if (dx2 > radius2) return false;
+  const dy = y - sight.y;
+  const p = sight.projection;
+  if (!p) return dx2 + dy * dy <= radius2;
+  // Away from the rim, every possible elevation gives the same answer.
+  if (dx2 + Math.max((dy - p.minDepth) ** 2, (dy - p.maxDepth) ** 2) <= radius2) return true;
+  const offset = terrainProjectedDepthAtFoot(p.terrain, x * 16, y * 16) / 16;
+  return dx2 + (dy - offset) ** 2 <= radius2;
 }
 
 // One cached projection per live store. The caller keeps the original stores
@@ -47,6 +78,7 @@ export function within(sight: Sight, x: number, y: number) {
 function selector<K, V>(key: (v: V) => K) {
   let prior: ReadonlyKeyedStore<K, V> | undefined;
   let revision: number | undefined, x: number, y: number;
+  let projection: Sight['projection'];
   let previousActor: string | null, previousPlayers: unknown, previousNpcs: unknown;
   let result: KeyedStore<K, V>;
   return (
@@ -63,6 +95,8 @@ function selector<K, V>(key: (v: V) => K) {
       revision === source.revision &&
       x === sight.x &&
       y === sight.y &&
+      projection?.terrain === sight.projection?.terrain &&
+      projection?.revision === sight.projection?.revision &&
       previousActor === actor &&
       previousPlayers === players &&
       previousNpcs === npcs
@@ -74,6 +108,7 @@ function selector<K, V>(key: (v: V) => K) {
     revision = source.revision;
     x = sight.x;
     y = sight.y;
+    projection = sight.projection;
     previousActor = actor;
     previousPlayers = players;
     previousNpcs = npcs;
@@ -221,7 +256,7 @@ export class Exploration {
   ) {
     const cx = Math.floor(sight.x),
       cy = Math.floor(sight.y);
-    const key = [cx, cy, terrain.version, terrain.originX, terrain.originY].join('/');
+    const key = [cx, cy, terrain.version, terrain.originX, terrain.originY, sight.projection?.revision].join('/');
     const placed = structures?.placeables;
     const registry = structures?.content.registry;
     const refreshPlots =
@@ -261,11 +296,11 @@ export class Exploration {
     }
     const authored = buildings(records);
     // Missing streamed chunks have zero-filled biome data. Never record them as water.
-    // At most four chunks intersect the sight disk, so test presence once per span.
+    // Test chunk presence once per span, including displaced cliff surfaces.
     const minX = Math.max(0, cx - SIGHT_TILES),
       maxX = Math.min(this.width - 1, cx + SIGHT_TILES);
-    const minY = Math.max(0, cy - SIGHT_TILES),
-      maxY = Math.min(this.height - 1, cy + SIGHT_TILES);
+    const minY = Math.max(0, cy - SIGHT_TILES + Math.floor(sight.projection?.minDepth ?? 0)),
+      maxY = Math.min(this.height - 1, cy + SIGHT_TILES + Math.ceil(sight.projection?.maxDepth ?? 0));
     let changed = false;
     for (let startY = minY; startY <= maxY;) {
       const chunkY = Math.floor(startY / WORLD_CHUNK_SIZE);
