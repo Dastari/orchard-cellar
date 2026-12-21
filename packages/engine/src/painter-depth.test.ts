@@ -13,6 +13,7 @@ function check(input: WorldDepthItem[], identities = new WorldItemIdentities()) 
   const expected = [...input].sort(reference).map((item) => item.tie);
   const actual = input.map((item) => ({ ...item }));
   for (const item of actual) prepareWorldDepthItem(item, identities);
+  identities.prepareOrder();
   expect(actual.sort(compareWorldDepthItems).map((item) => item.debugTie)).toEqual(expected);
   expect(actual.every((item) => typeof item.tie === 'number' && item.sortKey !== undefined && item.kind !== undefined)).toBe(true);
 }
@@ -34,6 +35,28 @@ describe('prepared painter ordering', () => {
     const identities = new WorldItemIdentities();
     for (const name of ['z','é','e\u0301','a']) identities.get(name);
     check(['e\u0301','é','b','z','a'].map((tie) => ({ tie, footY: 0, draw: () => {} })),identities);
+  });
+  it('batches dense zoomed-out frames even when they exceed the retained budget', () => {
+    const identities = new WorldItemIdentities();
+    const input = Array.from({ length: 8627 }, (_, i) => ({
+      tie: 'stamp:' + (8627 - i), footY: 4, draw: () => {},
+    }));
+    for (let frame = 0; frame < 2; frame++) {
+      identities.beginFrame();
+      const first = identities.get(input[0]!.tie);
+      for (const item of input) identities.get(item.tie);
+      expect(first.order).toBe(-1);
+      check(input, identities);
+      expect(first.order).toBeGreaterThan(0);
+      identities.finishFrame();
+      expect(identities.diagnostics.retained).toBe(0);
+    }
+  });
+  it('compares new identities correctly before a frame is finalized', () => {
+    const identities = new WorldItemIdentities();
+    const items = ['z', 'a'].map(tie => ({ tie, footY: 1, draw: () => {} }));
+    for (const item of items) prepareWorldDepthItem(item, identities);
+    expect(compareWorldDepthItems(items[0]!, items[1]!)).toBeGreaterThan(0);
   });
   it('classifies moving kinds once per identity and keeps static names static', () => {
     const identities = new WorldItemIdentities();

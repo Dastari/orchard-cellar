@@ -20,6 +20,7 @@ const kinds: Readonly<Record<string, WorldItemKind>> = {
 export class WorldItemIdentities {
   private readonly byName = new Map<string, WorldItemIdentity>();
   private readonly ordered: WorldItemIdentity[] = [];
+  private needsRanking = false;
   private generation = 0;
   private retired = 0;
   private peak = 0;
@@ -43,23 +44,27 @@ export class WorldItemIdentities {
     let hash = 2166136261;
     for (let i = 0; i < name.length; i++) hash = Math.imul(hash ^ name.charCodeAt(i), 16777619);
     const identity = { hash: hash >>> 0, debug: name,
-      kind: kinds[name.slice(0, name.indexOf(':'))] ?? WorldItemKind.Static, order: 0, seen: this.generation };
-    let lower = 0, upper = this.ordered.length;
-    while (lower < upper) {
-      const middle = (lower + upper) >>> 1;
-      if (this.ordered[middle]!.debug.localeCompare(name) <= 0) lower = middle + 1;
-      else upper = middle;
-    }
-    this.ordered.splice(lower, 0, identity);
-    for (let i = lower; i < this.ordered.length; i++) {
-      const previous = this.ordered[i - 1], current = this.ordered[i]!;
-      current.order = previous === undefined ? 0 : previous.order + (previous.debug.localeCompare(current.debug) === 0 ? 0 : 1);
-    }
+      kind: kinds[name.slice(0, name.indexOf(':'))] ?? WorldItemKind.Static, order: -1, seen: this.generation };
+    this.ordered.push(identity);
+    this.needsRanking = true;
     this.byName.set(name, identity);
     this.peak = Math.max(this.peak, this.byName.size);
     return identity;
   }
-  clear(): void { this.byName.clear(); this.ordered.length = 0; }
+  /** Rank once after all producers enqueue. Re-ranking the suffix on every
+   * insertion makes a cold or over-budget camera quadratic in visible items. */
+  prepareOrder(): void {
+    if (!this.needsRanking) return;
+    this.ordered.sort((a, b) => a.debug.localeCompare(b.debug));
+    let rank = 0;
+    for (let i = 0; i < this.ordered.length; i++) {
+      const current = this.ordered[i]!;
+      if (i && this.ordered[i - 1]!.debug.localeCompare(current.debug) !== 0) rank++;
+      current.order = rank;
+    }
+    this.needsRanking = false;
+  }
+  clear(): void { this.byName.clear(); this.ordered.length = 0; this.needsRanking = false; }
 }
 export function prepareWorldDepthItem(item: WorldDepthItem, identities: WorldItemIdentities): void {
   const identity = item.sortIdentity ?? identities.get(item.debugTie ?? String(item.tie));
@@ -83,5 +88,9 @@ export function comparePreparedWorldDepthItems(left: PreparedDepthFields, right:
   const a = left.sortKey!, b = right.sortKey!;
   return left.sortPlane! - right.sortPlane! || Math.floor(a / 4) - Math.floor(b / 4)
     || left.sortDepth! - right.sortDepth! || (a & 3) - (b & 3)
-    || left.sortIdentity!.order - right.sortIdentity!.order;
+    || compareIdentities(left.sortIdentity!, right.sortIdentity!);
+}
+// Standalone comparisons can happen before the queue has been finalized.
+function compareIdentities(a: WorldItemIdentity, b: WorldItemIdentity): number {
+  return a.order < 0 || b.order < 0 ? a.debug.localeCompare(b.debug) : a.order - b.order;
 }
