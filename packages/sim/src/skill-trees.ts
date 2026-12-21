@@ -116,7 +116,8 @@ export interface SkillPurchaseState {
 /** The tree players can use: built nodes, plus any planned node they already hold
  * a rank in. Planned nodes have no effect, so they are left out and cannot block
  * the built nodes behind them. A built node that only connects through planned
- * nodes links to the nearest built node on the way back to the root instead. */
+ * nodes links to the nearest shown node on its shortest authored path from the
+ * root, so buying other skills does not move that link. */
 export function playableSkillNodes(
   definitions: readonly SkillNodeDefinition[],
   ranks: Readonly<Record<string, number>>,
@@ -130,28 +131,29 @@ export function playableSkillNodes(
   const links = new Map([...shown].map((id) => [id, new Set<string>()]));
   const reached = new Set<string>();
   // Everything joined by visible links alone is already reachable.
-  const spread = (start: string): string[] => {
-    const added: string[] = [];
+  const spread = (start: string): void => {
     const pending = [start];
     while (pending.length > 0) {
       const id = pending.pop()!;
       if (reached.has(id)) continue;
-      reached.add(id); added.push(id);
+      reached.add(id);
       for (const next of neighbours.get(id)!) if (shown.has(next)) pending.push(next);
     }
-    return added;
   };
   for (const root of definitions.filter((node) => node.root === true)) {
-    const passed = new Set<string>();
-    // [node, nearest visible node it was reached from], breadth first.
-    const queue: [string, string][] = spread(root.id).map((id) => [id, id]);
+    spread(root.id);
+    // Breadth first over the authored tree: [node, the last shown node on the way to it].
+    const seen = new Set([root.id]);
+    const queue: [string, string][] = [[root.id, root.id]];
     for (let index = 0; index < queue.length; index += 1) {
       const [id, from] = queue[index]!;
       for (const next of neighbours.get(id)!) {
-        if (reached.has(next) || passed.has(next)) continue;
-        if (!shown.has(next)) { passed.add(next); queue.push([next, from]); continue; }
+        if (seen.has(next)) continue;
+        seen.add(next);
+        queue.push([next, shown.has(next) ? next : from]);
+        if (!shown.has(next) || reached.has(next)) continue;
         links.get(from)!.add(next); links.get(next)!.add(from);
-        queue.push(...spread(next).map((added): [string, string] => [added, added]));
+        spread(next);
       }
     }
   }

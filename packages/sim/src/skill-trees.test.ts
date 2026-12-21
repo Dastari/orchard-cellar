@@ -116,6 +116,8 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
     const spent = playableSkillNodes(SKILL_NODE_DEFINITIONS, { trailblazer: 1 });
     expect(links(spent, 'trailblazer')).toEqual(['explorer_root', 'surefooted']);
     expect(links(spent, 'surefooted')).toEqual(['trailblazer', 'steeplechase', 'cliff_climber']);
+    // Owning a planned skill must not move another skill's link.
+    expect(links(spent, 'cartographer')).toEqual(['explorer_root']);
     // A planned skill the player owns keeps opening what it opened before.
     expect(skillPurchaseRejectionForNodes(SKILL_NODE_DEFINITIONS, 'surefooted', {
       experience: skillExperienceForLevel(4), spentPoints: 1, bonusPoints: 1, ranks: { trailblazer: 1 },
