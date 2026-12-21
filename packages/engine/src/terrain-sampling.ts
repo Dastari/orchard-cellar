@@ -637,15 +637,58 @@ export function terrainRaisedFaceReach(terrain: TerrainArray): number {
   return rows * Math.max(1, span) + 2;
 }
 
+const volcanicVisualTileSetCache = new WeakMap<RaisedTerrainTileSet, RaisedTerrainTileSet>();
+
+/** Legacy published `tileset:volcanic` content rows mark row 2 (frames 12-14)
+ * as a non-height `foot`, which prevents diagonal cliff steps from emitting
+ * seam underlays and demotes the lower basalt course behind ground stamps.
+ * Normalize only the engine's visual tileset; server/sim collision keeps the
+ * authored contract untouched. */
+function normalizeVolcanicVisualTileSet(tileSet: RaisedTerrainTileSet): RaisedTerrainTileSet {
+  if (tileSet.assetId !== 'tile_cf_volcanic_cliff') return tileSet;
+  const cached = volcanicVisualTileSetCache.get(tileSet);
+  if (cached !== undefined) return cached;
+  const tall = tileSet.faceProfiles.tall;
+  const secondRow = tall?.rows[1];
+  if (tall === undefined || tall.rows.length !== 2 || secondRow === undefined
+    || secondRow.id !== 'foot' || secondRow.contributesHeight !== false) {
+    volcanicVisualTileSetCache.set(tileSet, tileSet);
+    return tileSet;
+  }
+  const firstRow = tall.rows[0]!;
+  const normalized: RaisedTerrainTileSet = {
+    ...tileSet,
+    edgeFrames: {
+      ...tileSet.edgeFrames,
+      bottom_left: tileSet.edgeFrames.bottom_left === 12 ? 6 : tileSet.edgeFrames.bottom_left,
+      bottom: tileSet.edgeFrames.bottom === 13 ? 7 : tileSet.edgeFrames.bottom,
+      bottom_right: tileSet.edgeFrames.bottom_right === 14 ? 8 : tileSet.edgeFrames.bottom_right,
+    },
+    faceProfiles: {
+      ...tileSet.faceProfiles,
+      tall: {
+        ...tall,
+        rows: [
+          { ...firstRow, id: 'wall' },
+          { ...secondRow, id: 'lower_wall', contributesHeight: true },
+        ],
+      },
+    },
+  };
+  volcanicVisualTileSetCache.set(tileSet, normalized);
+  return normalized;
+}
+
 export function raisedCliffTileSetFor(
   terrain: TerrainArray,
   tileX: number,
   tileY: number,
 ): RaisedTerrainTileSet {
   const family = terrainCliffFamilyAt(terrain, tileX, tileY);
-  return terrain.tilesets?.tileSetFor(family)
+  const resolved = terrain.tilesets?.tileSetFor(family)
     ?? terrainCliffTileSet(family)
     ?? STONE_RAISED_CLIFF_TILE_SET;
+  return normalizeVolcanicVisualTileSet(resolved);
 }
 
 function terrainDefaultCliffTileSet(terrain: TerrainArray): RaisedTerrainTileSet {

@@ -579,12 +579,22 @@ function drawEntryStratum(
     // The resolver returns these deepest-to-nearest. Drawing the complete
     // mixed stack restores the source tileset's intended edge compositing;
     // raisedTerrainDepthLayers has already rejected indirect-only stacks.
+    const hasIndirectLowerWallBelow = cinderwake
+      && entry.plan.faceLayers.some((other) => !other.direct && other.rowId === 'lower_wall');
     for (const face of entry.plan.faceLayers) {
       if (face.seamUnderlayFrame !== undefined) {
+        // On a diagonal Cinderwake escarpment step, the exposed side of the
+        // upper wall rests on open ground at the adjacent lower_wall course;
+        // use the sculpted column-base middle frame (13) so the diagonal step
+        // terminates cleanly instead of ending in a flat cut shaft.
+        const underlayFrame = hasIndirectLowerWallBelow && face.seamUnderlayFrame === 10
+          && entry.plan.faceLayers.some((other) => other.depth === face.depth + 1 && !other.direct && other.rowId === 'lower_wall')
+          ? 13
+          : face.seamUnderlayFrame;
         drawTerrainAsset(
           context,
           cliffAsset,
-          face.seamUnderlayFrame,
+          underlayFrame,
           entry.tileX,
           entry.tileY,
           cameraX,
@@ -592,7 +602,14 @@ function drawEntryStratum(
           scale,
         );
       }
-      drawTerrainAsset(context, cliffAsset, face.frame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
+      // On Cinderwake's escarpment, summit-geo ash stamps cover the cap row so
+      // the top face course (depth 1, frames 9..11) carries the native lit
+      // basalt crown (frames 6..8) to keep the elevation drop legible at dusk.
+      const faceFrame = cinderwake && face.depth === 1 && face.rowId === 'wall'
+        && face.frame >= 9 && face.frame <= 11
+        ? face.frame - 3
+        : face.frame;
+      drawTerrainAsset(context, cliffAsset, faceFrame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
     }
     // The support hangs from the lower course so its posts stand on the
     // floor; drawing it with that course also keeps the course from painting
@@ -633,7 +650,9 @@ function drawEntryStratum(
   for (const insetFrame of stratum === 'cap' ? entry.plan.insetFrames : []) {
     drawTerrainAsset(
       context,
-      art.terrainAssets[tileSet.insetAssetId ?? tileSet.assetId] ?? cliffAsset,
+      tileSet.insetAssetId !== undefined && tileSet.insetAssetId !== tileSet.assetId
+        ? art.terrainAssets[tileSet.insetAssetId] ?? cliffAsset
+        : cliffAsset,
       insetFrame,
       entry.tileX,
       entry.tileY,
@@ -645,7 +664,9 @@ function drawEntryStratum(
   if (stratum === 'cap' && entry.plan.rampFrame !== null) {
     drawTerrainAsset(
       context,
-      art.terrainAssets[tileSet.rampAssetId ?? tileSet.assetId] ?? cliffAsset,
+      tileSet.rampAssetId !== undefined && tileSet.rampAssetId !== tileSet.assetId
+        ? art.terrainAssets[tileSet.rampAssetId] ?? cliffAsset
+        : cliffAsset,
       entry.plan.rampFrame,
       entry.tileX,
       entry.tileY,
