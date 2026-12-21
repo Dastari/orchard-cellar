@@ -1,4 +1,5 @@
 import './inn-orders.css';
+import { DEFAULT_FREIGHT_PORTS } from '@orchard/sim/living/freight';
 import { createInnServiceWidget, type InnServiceWidget } from './inn-service.js';
 import {
   decodeInnServiceNotice,
@@ -8,6 +9,14 @@ import {
 import { boardAction, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
 import { TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldConnection } from './net/overworld-connection.js';
+
+function portLabel(id: string, label: string): string {
+  const { tileX, tileY } = DEFAULT_FREIGHT_PORTS[id]!;
+  return label + ' (' + tileX + ',' + tileY + ')';
+}
+const pier = portLabel('willowharbour:freight_quay', 'Willowharbour pier');
+const orchard = portLabel('orchard:quay', 'Orchard north coast');
+const cinderwake = portLabel('cinderwake:quay', 'Cinderwake');
 
 // The three hints only affect discoverability. The reducer resolves the
 // actual sites against live content and checks the server position.
@@ -164,8 +173,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
           freightButton('Orchard', 'orchard');
           freightButton('Cinderwake', 'cinderwake');
         } else {
-          const destination =
-            shipment.destination === 'orchard' ? 'Orchard (407,317)' : 'Cinderwake (644,207)';
+          const destination = shipment.destination === 'orchard' ? orchard : cinderwake;
           switch (shipment.status) {
             case 'cart_in_transit':
               label.textContent = 'Bramble is hauling your apples to the quay.';
@@ -175,7 +183,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
               label.textContent = 'Bramble is returning your cargo to the stable.';
               break;
             case 'staged_at_quay':
-              label.textContent = 'Bring your boat to Willowharbour pier (219,400).';
+              label.textContent = 'Bring your boat to ' + pier + '.';
               freightButton('Load two apples', 'load');
               freightButton('Cancel shipment', 'cancel');
               break;
@@ -190,7 +198,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
                 (shipment.status === 'delivered'
                   ? destination
                   : shipment.atQuay
-                    ? 'Willowharbour pier (219,400)'
+                    ? pier
                     : 'the stable (109,445)') +
                 '.';
               freightButton('Collect apples', 'collect');

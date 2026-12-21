@@ -2,6 +2,7 @@
 # Connected two-client open-sea freight voyage regression on an isolated
 # disposable local SpacetimeDB world. Only the disposable local auth seams
 # change inside the temporary workspace; client 1 is an unenrolled regular player.
+# Pass orchard or cinderwake as the second argument to choose the voyage.
 set -euo pipefail
 umask 077
 
@@ -128,4 +129,4 @@ fi
 grep -E "Created new database|Updated database|Migrat|Updating database" publish.log || true
 
 cp "$root"/scripts/freight-voyage-check.ts "$root"/scripts/freight-voyage-helpers.ts scripts/
-timeout 600 node node_modules/tsx/dist/cli.mjs scripts/freight-voyage-check.ts "$port" "$map"
+timeout 600 node node_modules/tsx/dist/cli.mjs scripts/freight-voyage-check.ts "$port" "$map" "${2:-cinderwake}"

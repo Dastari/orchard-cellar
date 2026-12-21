@@ -5,6 +5,7 @@ import { tables } from '@orchard/world-bindings';
 import {
   bootstrapContentRegistry,
   cargoAddress,
+  findBoatDismountPosition,
   CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
   TILE_SIZE_FIXED,
   TOPSIDE_SPACE_ID,
@@ -50,6 +51,12 @@ const registry = bootstrapContentRegistry();
 const willowPort = DEFAULT_FREIGHT_PORTS['willowharbour:freight_quay']!;
 const orchardPort = DEFAULT_FREIGHT_PORTS['orchard:quay']!;
 const cinderwakePort = DEFAULT_FREIGHT_PORTS['cinderwake:quay']!;
+
+const destination = process.argv[4] ?? 'cinderwake';
+assert(destination === 'orchard' || destination === 'cinderwake');
+const toOrchard = destination === 'orchard';
+const receivingPort = toOrchard ? orchardPort : cinderwakePort;
+const orchardMooring = tileCenterFixed(445, 291);
 
 const clients: (WorldConnection | undefined)[] = [];
 const pulses = new Map<number, NodeJS.Timeout>();
@@ -446,12 +453,19 @@ async function run(): Promise<void> {
     `water collision ${waterCollision.width}x${waterCollision.height}`,
   );
 
-  // Confirm orchard:quay open-sea reachability diagnostic (non-fatal informational probe).
+  // Both destinations must be reachable, even when sailing just one route.
   const orchardRoute = planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, orchardPort);
   const cinderwakeProbe = planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, cinderwakePort);
+  assert(orchardRoute, 'Expected an open-sea route to orchard:quay');
+  assert(vesselAtPort({ ...orchardMooring, spaceId: TOPSIDE_SPACE_ID }, orchardPort));
+  const landing = findBoatDismountPosition(
+    { ...orchardMooring, kind: 'orchard_sloop' }, 'left', composeChunkIslandCollision(chunkRuntime, 'ground'),
+  );
+  assert(landing, 'Expected a walkable Orchard landing within boarding distance');
+  assert.deepEqual(tileOfFixed(landing), { tileX: orchardPort.tileX, tileY: orchardPort.tileY });
   assert(cinderwakeProbe && cinderwakeProbe.length > 100, 'Expected open-sea sloop route to cinderwake:quay');
   console.log('Open-sea route diagnostics from Willowharbour (221,403):', {
-    orchardQuayReachableByOpenSea: orchardRoute !== null,
+    orchardQuaySteps: orchardRoute.length,
     cinderwakeQuaySteps: cinderwakeProbe.length,
     cinderwakeBerthTile: cinderwakeProbe[cinderwakeProbe.length - 1],
   });
@@ -473,7 +487,7 @@ async function run(): Promise<void> {
   // Out-of-reach dispatch guard away from stable loading pad.
   await visitBeforeVoyage(1, { spaceId: TOPSIDE_SPACE_ID, tileX: 105, tileY: 445 });
   await assert.rejects(
-    shipFreight(1, 'cinderwake', ''),
+    shipFreight(1, destination, ''),
     /Visit the stable loading pad|player_not_ready/,
   );
 
@@ -485,13 +499,13 @@ async function run(): Promise<void> {
   const planksBeforeDispatch = itemCount(1, 'plank');
   const bystanderApplesBefore = itemCount(0, 'apple');
 
-  await shipFreight(1, 'cinderwake', '');
+  await shipFreight(1, destination, '');
   await until('shipment cart_in_transit', () => shipments(1).length === 1, 20_000);
   const transit = assertOwnerPrivacyAndShipment(shipments(1), shipments(0), shipHolds(0), {
     status: 'cart_in_transit',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: false,
   });
   assert.equal(
@@ -501,8 +515,8 @@ async function run(): Promise<void> {
   );
 
   // Duplicate dispatch & cross-owner mutation guards.
-  await assert.rejects(shipFreight(1, 'cinderwake', ''), /Shipment changed/);
-  await assert.rejects(shipFreight(1, 'cinderwake', transit.lotId), /Finish the current shipment first/);
+  await assert.rejects(shipFreight(1, destination, ''), /Shipment changed/);
+  await assert.rejects(shipFreight(1, destination, transit.lotId), /Finish the current shipment first/);
   await assert.rejects(shipFreight(0, 'cancel', transit.lotId), /Shipment changed/);
   await assert.rejects(shipFreight(0, 'load', transit.lotId), /Shipment changed/);
 
@@ -524,7 +538,7 @@ async function run(): Promise<void> {
     status: 'staged_at_quay',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   console.log('PASS Phase 1 Bramble staged lot at Willowharbour freight quay:', transit.lotId);
@@ -609,7 +623,7 @@ async function run(): Promise<void> {
     status: 'aboard_ship',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   await until(
@@ -641,7 +655,7 @@ async function run(): Promise<void> {
   // Wrong-port guard #1: Origin port (willowharbour:freight_quay) must reject unload & collect.
   const departBoat = boatRow(1, boat.id)!;
   assert.equal(vesselAtPort(departBoat, willowPort), true, 'Expected sloop within Willowharbour berth at load');
-  assert.equal(vesselAtPort(departBoat, cinderwakePort), false, 'Expected sloop outside Cinderwake berth at load');
+  assert.equal(vesselAtPort(departBoat, receivingPort), false, 'Expected sloop outside destination berth at load');
   await assert.rejects(shipFreight(1, 'unload', transit.lotId), /vessel_out_of_port_reach/);
   await assert.rejects(shipFreight(1, 'collect', transit.lotId), /Shipment changed/);
   await assert.rejects(shipFreight(0, 'unload', transit.lotId), /Shipment changed/);
@@ -652,8 +666,8 @@ async function run(): Promise<void> {
   });
 
   // --- Phase 3: Real open-sea sailing under game controls (setInput) + mid-voyage guards & reconnect ---
-  const fullTilePath = planSloopRouteToPort(waterCollision, tileOfFixed(departBoat), cinderwakePort);
-  assert(fullTilePath && fullTilePath.length > 100, 'Expected valid sloop route from departure tile to cinderwake:quay');
+  const fullTilePath = planSloopRouteToPort(waterCollision, tileOfFixed(departBoat), receivingPort);
+  assert(fullTilePath && fullTilePath.length > 100, 'Expected valid sloop route from departure tile to destination quay');
   const midpointIdx = Math.floor(fullTilePath.length / 2);
   const leg1Waypoints = simplifySloopWaypoints(waterCollision, fullTilePath.slice(0, midpointIdx + 1), 40);
   assert(leg1Waypoints.length >= 2, 'Expected non-trivial Leg 1 waypoints');
@@ -667,9 +681,10 @@ async function run(): Promise<void> {
   });
   const midBoat = boatRow(1, boat.id)!;
   const midPos = playerPos(1);
-  assert(leg1.distanceTiles >= 120, `Expected >120 tiles sailed on Leg 1, got ${leg1.distanceTiles}`);
+  const minimumLeg = toOrchard ? 100 : 120;
+  assert(leg1.distanceTiles >= minimumLeg, `Expected at least ${minimumLeg} tiles on Leg 1, got ${leg1.distanceTiles}`);
   assert.equal(vesselAtPort(midBoat, willowPort), false, 'Expected sloop far from Willowharbour mid-voyage');
-  assert.equal(vesselAtPort(midBoat, cinderwakePort), false, 'Expected sloop far from Cinderwake mid-voyage');
+  assert.equal(vesselAtPort(midBoat, receivingPort), false, 'Expected sloop far from destination mid-voyage');
 
   // Wrong-port guard #2: Open sea must reject unload & collect.
   await assert.rejects(shipFreight(1, 'unload', transit.lotId), /vessel_out_of_port_reach/);
@@ -680,7 +695,7 @@ async function run(): Promise<void> {
     status: 'aboard_ship',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   console.log('PASS Phase 3a open-sea Leg 1 & open-sea wrong-port guard:', {
@@ -715,7 +730,7 @@ async function run(): Promise<void> {
     status: 'aboard_ship',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   assertExactHoldCargo(
@@ -724,40 +739,41 @@ async function run(): Promise<void> {
   );
   console.log('PASS Phase 3b mid-voyage reconnect preserved mount, open-sea position, shipment & hold');
 
-  // Leg 2: Resume real sailing under game controls from open-sea midpoint to cinderwake:quay!
-  const leg2TilePath = planSloopRouteToPort(waterCollision, tileOfFixed(reconnectedBoat), cinderwakePort);
-  assert(leg2TilePath && leg2TilePath.length > 50, 'Expected valid sloop route for Leg 2 to cinderwake:quay');
+  // Leg 2: Resume real sailing under game controls from open-sea midpoint to destination quay!
+  const leg2TilePath = planSloopRouteToPort(waterCollision, tileOfFixed(reconnectedBoat), receivingPort);
+  assert(leg2TilePath && leg2TilePath.length > 50, 'Expected valid sloop route for Leg 2 to destination quay');
   const leg2Waypoints = simplifySloopWaypoints(waterCollision, leg2TilePath, 40);
   // Final point slightly deeper inside the Cinderwake berth pocket (641.0, 207.5 = 3.5 tiles from 644.5, 207.5)
   // so berth reach has comfortable margin even after stopping.
-  const berthDockTarget: Vec2Fixed = { x: 641 * TILE_SIZE_FIXED, y: 207.5 * TILE_SIZE_FIXED };
+  const berthDockTarget: Vec2Fixed = toOrchard ? orchardMooring : { x: 641 * TILE_SIZE_FIXED, y: 207.5 * TILE_SIZE_FIXED };
   const leg2Targets = [...leg2Waypoints.slice(1), berthDockTarget];
   console.log(
-    `Sailing Leg 2 under game controls (open sea midpoint -> Cinderwake quay): ${leg2Targets.length} waypoints...`,
+    `Sailing Leg 2 under game controls (open sea midpoint -> ${destination} quay): ${leg2Targets.length} waypoints...`,
   );
   const leg2 = await sailWaypoints(1, boat.id, leg2Targets, {
-    label: 'leg2_cinderwake_berth',
+    label: 'leg2_' + destination + '_berth',
     water: waterCollision,
     stopCondition: () => {
       const b = boatRow(1, boat.id);
       if (!b) return false;
-      const anchorX = (cinderwakePort.tileX + 0.5) * TILE_SIZE_FIXED;
-      const anchorY = (cinderwakePort.tileY + 0.5) * TILE_SIZE_FIXED;
-      return vesselAtPort(b, cinderwakePort) && Math.hypot(b.x - anchorX, b.y - anchorY) <= 3.85 * TILE_SIZE_FIXED;
+      const anchorX = (receivingPort.tileX + 0.5) * TILE_SIZE_FIXED;
+      const anchorY = (receivingPort.tileY + 0.5) * TILE_SIZE_FIXED;
+      return vesselAtPort(b, receivingPort) && Math.hypot(b.x - anchorX, b.y - anchorY) <= 3.85 * TILE_SIZE_FIXED;
     },
   });
 
   const arrivedBoat = boatRow(1, boat.id)!;
   assert.equal(
-    vesselAtPort(arrivedBoat, cinderwakePort),
+    vesselAtPort(arrivedBoat, receivingPort),
     true,
-    `Expected sailed sloop inside cinderwake:quay reach; got (${(arrivedBoat.x / TILE_SIZE_FIXED).toFixed(2)}, ${(arrivedBoat.y / TILE_SIZE_FIXED).toFixed(2)})`,
+    `Expected sailed sloop inside destination quay reach; got (${(arrivedBoat.x / TILE_SIZE_FIXED).toFixed(2)}, ${(arrivedBoat.y / TILE_SIZE_FIXED).toFixed(2)})`,
   );
+  const minimumVoyage = toOrchard ? 240 : 450;
   assert(
-    totalDistanceSailedFixed / TILE_SIZE_FIXED >= 450,
-    `Expected >=450 tiles sailed across open sea, got ${(totalDistanceSailedFixed / TILE_SIZE_FIXED).toFixed(1)}`,
+    totalDistanceSailedFixed / TILE_SIZE_FIXED >= minimumVoyage,
+    `Expected >=${minimumVoyage} tiles sailed across open sea, got ${(totalDistanceSailedFixed / TILE_SIZE_FIXED).toFixed(1)}`,
   );
-  console.log('PASS Phase 3c arrived at Cinderwake quay under real game controls:', {
+  console.log('PASS Phase 3c arrived at ' + destination + ' quay under real game controls:', {
     leg2,
     totalDistanceTiles: Math.round((totalDistanceSailedFixed / TILE_SIZE_FIXED) * 10) / 10,
     totalSailInputsSent,
@@ -769,13 +785,13 @@ async function run(): Promise<void> {
 
   // --- Phase 4: Unload, no-duplicate settlement, out-of-reach collect guard, reconnect, collect & exact cargo ---
   await shipFreight(1, 'unload', transit.lotId);
-  await until('shipment delivered at cinderwake', () => shipments(1)[0]?.status === 'delivered');
+  await until('shipment delivered at destination', () => shipments(1)[0]?.status === 'delivered');
   assertOwnerPrivacyAndShipment(shipments(1), shipments(0), shipHolds(0), {
     lotId: transit.lotId,
     status: 'delivered',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   // Unload removes exact 2 manifested apples while leaving the 3 unrelated planks intact.
@@ -795,34 +811,34 @@ async function run(): Promise<void> {
   await assert.rejects(shipFreight(1, 'unload', transit.lotId), /Shipment changed/);
   await assert.rejects(shipFreight(0, 'collect', transit.lotId), /Shipment changed/);
 
-  // Wrong-port / out-of-reach collect guard: sail 6 tiles west outside Cinderwake berth reach under game controls!
-  const offshorePoint = tileCenterFixed(634, 207);
+  // Wrong-port / out-of-reach collect guard: sail offshore beyond berth reach under game controls!
+  const offshorePoint = toOrchard ? tileCenterFixed(451, 291) : tileCenterFixed(634, 207);
   await sailWaypoints(1, boat.id, [offshorePoint], {
     label: 'offshore_collect_guard',
     water: waterCollision,
     stopCondition: () => {
       const b = boatRow(1, boat.id);
-      return !!b && !vesselAtPort(b, cinderwakePort);
+      return !!b && !vesselAtPort(b, receivingPort);
     },
     timeoutMs: 30_000,
   });
-  assert.equal(vesselAtPort(boatRow(1, boat.id)!, cinderwakePort), false, 'Expected sloop outside Cinderwake berth');
+  assert.equal(vesselAtPort(boatRow(1, boat.id)!, receivingPort), false, 'Expected sloop outside destination berth');
   await assert.rejects(shipFreight(1, 'collect', transit.lotId), /Visit the collection point/);
 
-  // Sail back into Cinderwake berth reach under real game controls!
+  // Sail back into destination berth reach under real game controls!
   await sailWaypoints(1, boat.id, [berthDockTarget], {
-    label: 'return_to_cinderwake_berth',
+    label: 'return_to_' + destination + '_berth',
     water: waterCollision,
     stopCondition: () => {
       const b = boatRow(1, boat.id);
       if (!b) return false;
-      const anchorX = (cinderwakePort.tileX + 0.5) * TILE_SIZE_FIXED;
-      const anchorY = (cinderwakePort.tileY + 0.5) * TILE_SIZE_FIXED;
-      return vesselAtPort(b, cinderwakePort) && Math.hypot(b.x - anchorX, b.y - anchorY) <= 3.85 * TILE_SIZE_FIXED;
+      const anchorX = (receivingPort.tileX + 0.5) * TILE_SIZE_FIXED;
+      const anchorY = (receivingPort.tileY + 0.5) * TILE_SIZE_FIXED;
+      return vesselAtPort(b, receivingPort) && Math.hypot(b.x - anchorX, b.y - anchorY) <= 3.85 * TILE_SIZE_FIXED;
     },
     timeoutMs: 30_000,
   });
-  assert.equal(vesselAtPort(boatRow(1, boat.id)!, cinderwakePort), true, 'Expected sloop back at Cinderwake berth');
+  assert.equal(vesselAtPort(boatRow(1, boat.id)!, receivingPort), true, 'Expected sloop back at destination berth');
 
   // Reconnect guard #2: disconnect & reconnect between unload and collect.
   leave(1);
@@ -833,12 +849,12 @@ async function run(): Promise<void> {
     status: 'delivered',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   await assert.rejects(shipFreight(1, 'unload', transit.lotId), /Shipment changed/);
 
-  // Collect delivered shipment at Cinderwake berth.
+  // Collect delivered shipment at destination berth.
   await shipFreight(1, 'collect', transit.lotId);
   await until('shipment collected', () => shipments(1)[0]?.status === 'collected');
   await until('collected apples credited to regular player', () => itemCount(1, 'apple') === applesBeforeDispatch);
@@ -848,7 +864,7 @@ async function run(): Promise<void> {
     status: 'collected',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   assert.equal(itemCount(1, 'apple'), applesBeforeDispatch, 'Exact apple count must match pre-dispatch total');
@@ -873,7 +889,7 @@ async function run(): Promise<void> {
     status: 'collected',
     itemKind: 'apple',
     quantity: 2,
-    destination: 'cinderwake',
+    destination,
     atQuay: true,
   });
   assert.equal(itemCount(1, 'apple'), applesBeforeDispatch, 'Post-collect reconnect must preserve exact apple count');
@@ -885,7 +901,7 @@ async function run(): Promise<void> {
 
   console.log('PASS Phase 4 unload, collect, exact cargo conservation, no duplicate settlement & reconnect guards:', {
     lotId: transit.lotId,
-    destination: 'cinderwake',
+    destination,
     applesBeforeDispatch,
     applesAfterCollect: itemCount(1, 'apple'),
     unrelatedPlanksInHold: 3,

@@ -183,6 +183,14 @@ function makeBoat(
 }
 
 describe("authoritative commercial freight journey", () => {
+  it("accepts the Orchard sea berth and excludes the inland ferry and offshore water", () => {
+    const port = DEFAULT_FREIGHT_PORTS["orchard:quay"]!;
+    expect(vesselAtPort(makeBoat(1n, 445, 291), port)).toBe(true);
+    expect(vesselAtPort(makeBoat(1n, 407, 317), port)).toBe(false);
+    expect(vesselAtPort(makeBoat(1n, 447, 291), port)).toBe(false);
+  });
+
+
   it("moves a business lot from warehouse by cart to quay, into ship storage, and into receiving depot while keeping legacy donations working", () => {
     const f = makeWorldFixture();
     const service = createBusinessFreightService(f.db, registry);
@@ -295,7 +303,7 @@ describe("authoritative commercial freight journey", () => {
       lotId: "lot-willow-orchard-1",
       actor: owner,
       actorId: "pilot:owner-a",
-      boat: makeBoat(sloopId, 410, 317, owner),
+      boat: makeBoat(sloopId, 445, 291, owner),
       tick: ++tick,
     });
     expect(unloaded.applied).toBe(true);
@@ -315,7 +323,7 @@ describe("authoritative commercial freight journey", () => {
       lotId: "lot-willow-orchard-1",
       actor: owner,
       actorId: "pilot:owner-a",
-      boat: makeBoat(sloopId, 410, 317, owner),
+      boat: makeBoat(sloopId, 445, 291, owner),
       tick: ++tick,
     });
     expect(replayUnload.applied).toBe(false);
@@ -338,7 +346,7 @@ describe("authoritative commercial freight journey", () => {
         "apple",
       ).ownerStock,
     ).toEqual({ available: 10, reserved: 0, total: 10 });
-    expect(pilotHold(f.db, owner, makeBoat(sloopId, 410, 317, owner))?.cells).toEqual([
+    expect(pilotHold(f.db, owner, makeBoat(sloopId, 445, 291, owner))?.cells).toEqual([
       expect.objectContaining({ index: 0, itemKind: "plank", quantity: 3 }),
     ]);
 
@@ -503,7 +511,7 @@ describe("authoritative commercial freight journey", () => {
         vesselAtPort(makeBoat(1n, 221, 400), DEFAULT_FREIGHT_PORTS["willowharbour:freight_quay"]!),
       ).toBe(true);
       expect(
-        vesselAtPort(makeBoat(1n, 410, 317), DEFAULT_FREIGHT_PORTS["orchard:quay"]!),
+        vesselAtPort(makeBoat(1n, 445, 291), DEFAULT_FREIGHT_PORTS["orchard:quay"]!),
       ).toBe(true);
       expect(
         vesselAtPort(makeBoat(1n, 641, 207), DEFAULT_FREIGHT_PORTS["cinderwake:quay"]!),
@@ -542,7 +550,7 @@ it.each(['orchard','cinderwake'])('ships a private player lot to %s and prevents
     expect(f.overflowRows).toMatchObject([{itemKind:'apple',quantity:2}]);
     return;
   }
-  access.boat=makeBoat(500n,407,317);
+  access.boat=makeBoat(500n,445,291);
   act('unload');
   expect(()=>act('unload')).toThrow();
   act('collect');

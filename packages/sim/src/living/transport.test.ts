@@ -230,7 +230,7 @@ describe("commercial freight transport sim", () => {
         shipment,
         depot,
         hold,
-        atTile(410, 317),
+        atTile(445, 291),
         orchardQuay,
         codec,
         { requestId: "req-unload-blocked", actorId: "carrier:captain-fin", tick: ++tick },
@@ -244,7 +244,7 @@ describe("commercial freight transport sim", () => {
       shipment,
       depot,
       hold,
-      atTile(410, 317),
+      atTile(445, 291),
       orchardQuay,
       codec,
       { requestId: "req-unload-1", actorId: "carrier:captain-fin", tick: ++tick },
@@ -279,7 +279,7 @@ describe("commercial freight transport sim", () => {
       shipment,
       depot,
       hold,
-      atTile(410, 317),
+      atTile(445, 291),
       orchardQuay,
       codec,
       { requestId: "req-unload-1", actorId: "carrier:captain-fin", tick: ++tick },
@@ -291,7 +291,7 @@ describe("commercial freight transport sim", () => {
       shipment,
       depot,
       hold,
-      atTile(410, 317),
+      atTile(445, 291),
       orchardQuay,
       codec,
       { requestId: "req-unload-reconnect", actorId: "carrier:captain-fin", tick: ++tick },
@@ -389,7 +389,7 @@ describe("commercial freight transport sim", () => {
 
     // Destination depot only holds 4 units -> unload rejects cleanly while ship keeps all 5.
     expect(() =>
-      unloadShipmentToDepot(shipment, depot, hold, atTile(410, 317), orchardQuay, codec, {
+      unloadShipmentToDepot(shipment, depot, hold, atTile(445, 291), orchardQuay, codec, {
         requestId: "u-full-fail",
         actorId: "biz:orchard",
         tick: ++tick,
