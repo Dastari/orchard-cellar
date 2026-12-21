@@ -156,6 +156,27 @@ describe('authenticated OverworldConnection recovery', () => {
     networks.push(network); return network;
   }
 
+  it('recovers a failed owner stream with a cooldown while the workshop stays open', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!;
+    await hydrate(first); applyTopsideCore(first); await flush();
+    first.table('ownEnterprise').rows = [{ snapshotJson: 'recovered' }];
+    network.setEnterpriseVisible(true);
+    const count = first.subscriptions.length;
+    const failed = first.subscriptions[count - 1]!;
+    failed.error();
+    expect(network.enterpriseSnapshotJson).toBeNull();
+    vi.advanceTimersByTime(4999);
+    network.setEnterpriseVisible(true);
+    expect(first.subscriptions).toHaveLength(count);
+    vi.advanceTimersByTime(1);
+    network.setEnterpriseVisible(true);
+    expect(first.subscriptions).toHaveLength(count + 1);
+    first.subscriptions[count]!.applied();
+    failed.error();
+    expect(network.enterpriseSnapshotJson).toBe('recovered');
+  });
+
   it('only streams the workshop owner snapshot while requested and releases late subscriptions', async () => {
     const network = create(); await flush();
     const first = connections[0]!;

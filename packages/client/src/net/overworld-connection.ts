@@ -459,7 +459,7 @@ export class OverworldConnection {
   private readonly timeRecoverySubscriptions: SubscriptionHandle[] = [];
   private globalSubscription: SubscriptionHandle | null = null;
   private selfSubscription: SubscriptionHandle | null = null;
-  private enterpriseSubscription?: { handle?: SubscriptionHandle; ready: boolean };
+  private enterpriseSubscription?: { handle?: SubscriptionHandle; ready: boolean; retryAt?: number };
   private regionSubscription: SubscriptionHandle | null = null;
   private regionAuxiliarySubscription: SubscriptionHandle | null = null;
   private cellarExcavationSubscription: SubscriptionHandle | null = null;
@@ -1153,8 +1153,10 @@ export class OverworldConnection {
       this.enterpriseSubscription = undefined;
       return;
     }
-    if (current) return;
-    const slot: { handle?: SubscriptionHandle; ready: boolean } = { ready: false };
+    // The Workshop calls this each frame. Retry a failed stream without
+    // repeatedly subscribing during an outage or keeping a timer after close.
+    if (current && (current.retryAt === undefined || Date.now() < current.retryAt)) return;
+    const slot: NonNullable<typeof this.enterpriseSubscription> = { ready: false };
     this.enterpriseSubscription = slot;
     slot.handle = connection.subscriptionBuilder()
       .onApplied(() => {
@@ -1169,6 +1171,7 @@ export class OverworldConnection {
       .onError(() => {
         if (this.enterpriseSubscription !== slot) return;
         slot.ready = false;
+        slot.retryAt = Date.now() + 5_000;
         this.onChanged();
       })
       .subscribe([tables.ownEnterprise]);
