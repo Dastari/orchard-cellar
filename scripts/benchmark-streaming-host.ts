@@ -1,9 +1,11 @@
+import { tables } from '@orchard/world-bindings';
+import { buildTopsideDynamicQueries, buildTopsideStaticQueries, topsideDynamicWindowBounds, topsideStaticWindowBounds } from '../packages/client/src/net/topside-fog-subscriptions.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { connectWorld, subscribeChunkInputs } from './chunk-authority-live-rows.js';
 import { publishFixtureMap } from './chunk-fixture-publication.js';
-import { CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION } from '@orchard/sim';
+import { CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, SURVIVAL_CHUNK_TILES, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import { ChunkRuntimeController } from '../packages/client/src/chunk-runtime-controller.js';
 
@@ -13,20 +15,6 @@ const port = Number(process.argv[2]);
 assert(Number.isInteger(port) && port > 3000 && port <= 65535);
 const target = { host: 'http://127.0.0.1:' + port, database: 'orchard-chunk-soak-stage-one-' + port };
 const token = JSON.parse(readFileSync('identity-0.json', 'utf8')).token;
-const world = await connectWorld(target, token);
-const atlas = new Uint8Array();
-let contentHash: string;
-try {
-  await world.connection.reducers.acknowledgeInventoryProtocol({ version: CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION });
-  await subscribeChunkInputs(world);
-  await publishFixtureMap(world, readFileSync(process.argv[3]!, 'utf8').trim(), 0, process.cwd() + '/fixture',
-    { assetRevision: worldChunkHash(atlas) });
-  await world.connection.reducers.setChunkAuthority({ mode: 'on' });
-  contentHash = world.connection.db.worldChunkShadow.spaceId.find(0n)!.contentHash;
-} finally {
-  world.connection.disconnect();
-}
-
 // Count binary message payloads before SDK decompression, excluding HTTP and WS framing.
 function counters() {
   return { rx: 0, tx: 0, received: 0, sent: 0, inserts: 0, deletes: 0, publications: 0, scans: 0, misses: 0, hits: 0 };
@@ -48,6 +36,70 @@ globalThis.WebSocket = class extends WebSocket {
     super.send(data);
   }
 };
+
+const world = await connectWorld(target, token);
+const atlas = new Uint8Array();
+let contentHash: string;
+try {
+  await world.connection.reducers.acknowledgeInventoryProtocol({ version: CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION });
+  // Run the actual SDK query builder against the disposable world. Unit tests of
+  // query text alone cannot catch unsupported view predicates or SQL plans.
+  if (process.argv[3] === '--fog-only') {
+    const dynamic = buildTopsideDynamicQueries(topsideDynamicWindowBounds(109, 445));
+    const stationary = buildTopsideStaticQueries(topsideStaticWindowBounds(109, 445));
+    // Same world, position and two row types. Measure initial delivery separately
+    // from handshake, background traffic during play and unsubscribe messages.
+    const cx = Math.floor(109 / SURVIVAL_CHUNK_TILES);
+    const cy = Math.floor(445 / SURVIVAL_CHUNK_TILES);
+    // Original 1920x1080 1x viewport covered 11 x 9 chunks.
+    const previous = [
+      tables.worldNpc.where(r => r.spaceId.eq(TOPSIDE_SPACE_ID))
+        .where(r => r.chunkX.gte(cx - 5)).where(r => r.chunkX.lte(cx + 5))
+        .where(r => r.chunkY.gte(cy - 4)).where(r => r.chunkY.lte(cy + 4)),
+      tables.worldResource.where(r => r.spaceId.eq(TOPSIDE_SPACE_ID))
+        .where(r => r.chunkX.gte(cx - 5)).where(r => r.chunkX.lte(cx + 5))
+        .where(r => r.chunkY.gte(cy - 4)).where(r => r.chunkY.lte(cy + 4)),
+    ];
+    for (const [label, queries] of Object.entries({
+      previous, fog: [dynamic.core[2]!, stationary.core[0]!],
+    })) {
+      const before = counts.rx;
+      await new Promise<void>((resolve, reject) => {
+        const handle = world.connection.subscriptionBuilder()
+          .onApplied(() => {
+            const npcs = [...world.connection.db.worldNpc.iter()].length;
+            const resources = [...world.connection.db.worldResource.iter()].length;
+            console.log('Initial regional payload', label, { bytes: counts.rx - before, npcs, resources });
+            handle.unsubscribeThen(() => resolve());
+          })
+          .onError(ctx => reject(new Error(label + ' ' + String(ctx.event))))
+          .subscribe(queries);
+      });
+    }
+    for (const [group, queries] of Object.entries({
+      actors: dynamic.core, fishing: dynamic.auxiliary,
+      structures: stationary.core, portals: stationary.auxiliary, workshop: [tables.ownEnterprise],
+    })) {
+      await new Promise<void>((resolve, reject) => {
+        world.connection.subscriptionBuilder()
+          .onApplied(() => resolve())
+          .onError(ctx => reject(new Error(group + ' ' + String(ctx.event))))
+          .subscribe(queries);
+      });
+      console.log('Subscription accepted', group, queries.length);
+    }
+    assert.equal([...world.connection.db.ownEnterprise.iter()].length, 0);
+    world.connection.disconnect();
+    process.exit(0);
+  }
+  await subscribeChunkInputs(world);
+  await publishFixtureMap(world, readFileSync(process.argv[3]!, 'utf8').trim(), 0, process.cwd() + '/fixture',
+    { assetRevision: worldChunkHash(atlas) });
+  await world.connection.reducers.setChunkAuthority({ mode: 'on' });
+  contentHash = world.connection.db.worldChunkShadow.spaceId.find(0n)!.contentHash;
+} finally {
+  world.connection.disconnect();
+}
 
 const cache = new Map<string, Uint8Array>();
 async function replay(reconnect: boolean) {

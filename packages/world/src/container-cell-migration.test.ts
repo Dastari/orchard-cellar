@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import { resolveStudioScopes } from '../../sim/src/studio-scopes.js';
 import { requireOwnerOrAdminRead } from './admin/procedures.js';
 import { OIDC_ISSUER, authenticationRejection, canAdministerWorld, membershipRejection } from './auth-policy.js';
+import { checkManifest } from './player-freight.js';
 import * as cells from './container-cells.js';
+vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
 
 /**
  * Uncapped Storage step 4b: the one-time moves into `player_container_cell` and `placeable_container_cell`, run by the
@@ -316,7 +318,7 @@ describe('open-menu moves on container cells', () => {
     let hold = options.ship;
     const ship_hold = { id: { update: (row: sim.ShipCargo) => { hold = row; } } };
     const full = {
-      ...db, ship_hold,
+      ...db, ship_hold, freight_lot: table<Row>('id'),
       world_clock: { id: { find: () => ({ authorityTick: 10n }) } },
       active_chest: { identity: { find: () => null } },
       active_placeable: { identity: { find: () => null } },
@@ -333,7 +335,7 @@ describe('open-menu moves on container cells', () => {
       ...sim, ...cells, SenderError: Error, contentRegistry: () => content,
       requireAuthorizedSender: () => ({ role: 'player' }),
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
-      riddenShipHold: () => hold ?? null,
+      checkManifest, riddenShipHold: () => hold ? { ...hold, owner: alice } : null,
       requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => options.stash === true,
       activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }), hearthStashFrameRestrictions: () => ({}),
       advancePlayerStats: () => {}, updateEquippedForIdentity: () => {}, refreshSenderQuestsFromInventory: () => {},
@@ -352,6 +354,19 @@ describe('open-menu moves on container cells', () => {
     api.moveOpenMenuItem(ctx, { fromContainer: 'cargo:71', fromIndex: 7, toContainer: 'backpack', toIndex: 2, quantity: 15 });
     expect(custody(db)).toEqual(before);
     expect(api.loadOpenMenuInventory(ctx).containers['cargo:71'].slots[7]).toBeNull();
+  });
+
+  it('rejects backpack moves that would remove reserved freight from the active ship', () => {
+    const { ctx, api } = menuWorld({ ship: { id: 71n, boatId: 99n, capacity: 8, cells: [] } });
+    api.moveOpenMenuItem(ctx, { fromContainer: 'backpack', fromIndex: 2, toContainer: 'cargo:71', toIndex: 7, quantity: 15 });
+    ctx.db.freight_lot.insert({ id: 'manifest/a1', ledger: JSON.stringify({ lotId: 'lot', collected: false }) });
+    ctx.db.freight_lot.insert({ id: 'lot', ledger: JSON.stringify({
+      kind: 'commercial_shipment', ownerId: 'a1', boatId: '99', status: 'aboard_ship', itemKind: 'wood', quantity: 15,
+    }) });
+    expect(() => api.moveOpenMenuItem(ctx, {
+      fromContainer: 'cargo:71', fromIndex: 7, toContainer: 'backpack', toIndex: 2, quantity: 1,
+    })).toThrow('Unload the freight');
+    expect(api.loadOpenMenuInventory(ctx).containers['cargo:71'].slots[7]).toMatchObject({ quantity: 15 });
   });
 
   /** The same move over the frozen legacy layout, as the pre-migration world applied it. */

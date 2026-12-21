@@ -42,6 +42,44 @@ import {
 import { clientErrorReporter } from '../client-error-reporter.js';
 import { resourceDiscoveryQueries, resourceDiscoveryRadii } from './resource-discovery-queries.js';
 import { ConnectionRecovery, recoveryTerminalFor, type ConnectionRecoveryState } from './connection-recovery.js';
+import {
+  TOPSIDE_DYNAMIC_DEADBAND_TILES,
+  TOPSIDE_DYNAMIC_HANDOFF_MARGIN_TILES,
+  TOPSIDE_DYNAMIC_SUBSCRIPTION_RADIUS_TILES,
+  TOPSIDE_MAX_RETAINED_STATIC_LEASES,
+  TOPSIDE_SIGHT_RADIUS_TILES,
+  TOPSIDE_STATIC_DEADBAND_TILES,
+  TOPSIDE_STATIC_HANDOFF_MARGIN_TILES,
+  TOPSIDE_STATIC_RETENTION_MAX_MS,
+  TOPSIDE_STATIC_SUBSCRIPTION_RADIUS_TILES,
+  TOPSIDE_STATIC_TOTAL_QUERIES,
+  TOPSIDE_TELEPORT_EVICT_DISTANCE_TILES,
+  TopsideStaticRetentionTracker,
+  buildTopsideDynamicQueries,
+  buildTopsideStaticQueries,
+  isTopsideTeleport,
+  outsideCenterDeadband,
+  topsideDynamicQueryCount,
+  topsideDynamicWindowBounds,
+  topsideStaticWindowBounds,
+  topsideWindowCoversWillowCart,
+  type TileBounds,
+  type TopsideStaticRetentionSnapshot,
+  type TopsideWindowBounds,
+} from './topside-fog-subscriptions.js';
+
+export {
+  TOPSIDE_DYNAMIC_DEADBAND_TILES,
+  TOPSIDE_DYNAMIC_HANDOFF_MARGIN_TILES,
+  TOPSIDE_DYNAMIC_SUBSCRIPTION_RADIUS_TILES,
+  TOPSIDE_MAX_RETAINED_STATIC_LEASES,
+  TOPSIDE_SIGHT_RADIUS_TILES,
+  TOPSIDE_STATIC_DEADBAND_TILES,
+  TOPSIDE_STATIC_HANDOFF_MARGIN_TILES,
+  TOPSIDE_STATIC_RETENTION_MAX_MS,
+  TOPSIDE_STATIC_SUBSCRIPTION_RADIUS_TILES,
+  TOPSIDE_TELEPORT_EVICT_DISTANCE_TILES,
+};
 
 type PlayerQuestBaseline=StoredPlayerQuestBaseline & {readonly currentValue?:bigint};
 
@@ -109,10 +147,17 @@ export function regionSubscriptionQueryCount(
   spaceId = TOPSIDE_SPACE_ID,
   generator?: string,
 ): number {
-  void bounds;
   if (generator === 'roguelike') return ROGUE_REGION_RANGE_QUERIES;
+  if (spaceId === TOPSIDE_SPACE_ID) {
+    const tileBounds: TileBounds = {
+      minX: bounds.minX * SURVIVAL_CHUNK_TILES,
+      minY: bounds.minY * SURVIVAL_CHUNK_TILES,
+      maxX: (bounds.maxX + 1) * SURVIVAL_CHUNK_TILES - 1,
+      maxY: (bounds.maxY + 1) * SURVIVAL_CHUNK_TILES - 1,
+    };
+    return topsideDynamicQueryCount(tileBounds) + TOPSIDE_STATIC_TOTAL_QUERIES;
+  }
   return WORLD_REGION_RANGE_QUERIES
-    + (spaceId === TOPSIDE_SPACE_ID ? 2 : 0)
     + (generator === 'cellar' ? 1 : 0);
 }
 
@@ -127,6 +172,7 @@ export function rogueRunRequiresRegionRefresh(
 }
 
 export interface ActiveDialogue {
+  readonly socialGreeting?: string;
   readonly identity: Identity;
   readonly npcId: bigint;
   readonly dialogueId: string;
@@ -350,6 +396,21 @@ function compatibilityChest(row: WorldPlaceable): WorldChest {
 }
 
 
+interface TopsideSubscriptionPair {
+  readonly core: SubscriptionHandle;
+  readonly auxiliary: SubscriptionHandle | null;
+}
+
+export interface TopsideFogNetworkState {
+  readonly active: boolean;
+  readonly sightRadiusTiles: number;
+  readonly dynamicCenter: readonly [number, number] | null;
+  readonly dynamicTileBounds: TileBounds | null;
+  readonly dynamicQueryCount: number;
+  readonly includesWillowCart: boolean;
+  readonly staticRetention: TopsideStaticRetentionSnapshot;
+}
+
 export class OverworldConnection {
   private connection: DbConnection | null = null;
   private chunkRuntime: ChunkRuntimeController | undefined;
@@ -398,11 +459,30 @@ export class OverworldConnection {
   private readonly timeRecoverySubscriptions: SubscriptionHandle[] = [];
   private globalSubscription: SubscriptionHandle | null = null;
   private selfSubscription: SubscriptionHandle | null = null;
+  private enterpriseSubscription?: { handle?: SubscriptionHandle; ready: boolean; retryAt?: number };
   private regionSubscription: SubscriptionHandle | null = null;
   private regionAuxiliarySubscription: SubscriptionHandle | null = null;
   private cellarExcavationSubscription: SubscriptionHandle | null = null;
   private subscribedCellarSpaceId: number | null = null;
   private pendingCellarSpaceId: number | null = null;
+  private topsideDynamicSubscription: SubscriptionHandle | null = null;
+  private topsideDynamicAuxiliarySubscription: SubscriptionHandle | null = null;
+  private topsideDynamicWindow: TopsideWindowBounds | null = null;
+  private topsideDynamicDefinitionKey = '';
+  private topsideDynamicIncludesWillowCart = false;
+  private pendingTopsideDynamicKey: string | null = null;
+  private pendingTopsideDynamicHandle: SubscriptionHandle | null = null;
+  private pendingTopsideDynamicAuxiliaryHandle: SubscriptionHandle | null = null;
+  private activeTopsideDynamicQueryCount = 0;
+  private pendingTopsideDynamicQueryCount = 0;
+  private topsideDynamicHydrated = false;
+  private readonly topsideStaticRetention = new TopsideStaticRetentionTracker<TopsideSubscriptionPair>();
+  private pendingTopsideStaticKey: string | null = null;
+  private pendingTopsideStaticHandle: SubscriptionHandle | null = null;
+  private pendingTopsideStaticAuxiliaryHandle: SubscriptionHandle | null = null;
+  private pendingTopsideStaticQueryCount = 0;
+  private topsideStaticHydrated = false;
+  private topsideStaticExpiryTimer: number | null = null;
   private timeSubscriptionPending = false;
   private globalBootstrapComplete = false;
   private timeRecoveryTimer: number | null = null;
@@ -580,6 +660,7 @@ export class OverworldConnection {
     // next interval tick, and refresh the sign-in if it lapsed so a needed reconnect is quick.
     const connection = this.connection;
     if (connection !== null && this.gameplayReady) this.sendHeartbeat(connection);
+    if (connection !== null && this.currentConnection(connection)) this.pruneExpiredTopsideStaticLeases();
     if (oidcConfigured && !document.hidden) void ensureOidcSession().catch(() => undefined);
     this.onChanged();
   }
@@ -734,6 +815,7 @@ export class OverworldConnection {
   }
 
   private releaseConnection(): void {
+    this.enterpriseSubscription = undefined;
     const connection = this.connection;
     this.chunkRuntime?.dispose(); this.chunkRuntime = undefined;
     this.connection = null;
@@ -760,6 +842,24 @@ export class OverworldConnection {
     this.regionAuxiliarySubscription = null;
     this.cellarExcavationSubscription = null;
     this.subscribedCellarSpaceId = null; this.pendingCellarSpaceId = null;
+    this.clearTopsideStaticExpiryTimer();
+    this.topsideStaticRetention.clear();
+    this.topsideDynamicSubscription = null;
+    this.topsideDynamicAuxiliarySubscription = null;
+    this.topsideDynamicWindow = null;
+    this.topsideDynamicDefinitionKey = '';
+    this.topsideDynamicIncludesWillowCart = false;
+    this.pendingTopsideDynamicKey = null;
+    this.pendingTopsideDynamicHandle = null;
+    this.pendingTopsideDynamicAuxiliaryHandle = null;
+    this.activeTopsideDynamicQueryCount = 0;
+    this.pendingTopsideDynamicQueryCount = 0;
+    this.topsideDynamicHydrated = false;
+    this.pendingTopsideStaticKey = null;
+    this.pendingTopsideStaticHandle = null;
+    this.pendingTopsideStaticAuxiliaryHandle = null;
+    this.pendingTopsideStaticQueryCount = 0;
+    this.topsideStaticHydrated = false;
     this.timeSubscriptionPending = false; this.globalBootstrapComplete = false;
     this.globalSubscriptionQueryCount = 0; this.selfSubscriptionQueryCount = 0;
     this.activeRegionQueryCount = 0; this.pendingRegionQueryCount = 0;
@@ -901,7 +1001,10 @@ export class OverworldConnection {
     const perSpaceSubscriptionCounts: Record<string, number> = {
       [String(this.subscribedSpaceId)]: this.activeRegionQueryCount,
     };
-    if (this.pendingRegion !== null) {
+    const hasPendingRegion = this.pendingRegion !== null
+      || this.pendingTopsideDynamicKey !== null
+      || this.pendingTopsideStaticKey !== null;
+    if (hasPendingRegion) {
       const key = String(this.ownSpaceId);
       perSpaceSubscriptionCounts[key] = (perSpaceSubscriptionCounts[key] ?? 0) + this.pendingRegionQueryCount;
     }
@@ -1003,6 +1106,22 @@ export class OverworldConnection {
     return chunkWindowPinBounds(chunkWindowForView({ minX: x, minY: y, maxX: x, maxY: y }, SURVIVAL_WORLD_SIZE, SURVIVAL_WORLD_SIZE));
   }
 
+  topsideFogState(): TopsideFogNetworkState {
+    const active = this.ownSpaceId === TOPSIDE_SPACE_ID
+      && (this.topsideDynamicWindow !== null || this.topsideStaticRetention.active !== null);
+    return {
+      active,
+      sightRadiusTiles: TOPSIDE_SIGHT_RADIUS_TILES,
+      dynamicCenter: this.topsideDynamicWindow === null
+        ? null
+        : [this.topsideDynamicWindow.centerX, this.topsideDynamicWindow.centerY],
+      dynamicTileBounds: this.topsideDynamicWindow?.tileBounds ?? null,
+      dynamicQueryCount: this.activeTopsideDynamicQueryCount,
+      includesWillowCart: this.topsideDynamicIncludesWillowCart,
+      staticRetention: this.topsideStaticRetention.snapshot(),
+    };
+  }
+
   setViewRadius(radius: ViewRadius): void {
     const next = { x: clampViewRadius(radius.x), y: clampViewRadius(radius.y) };
     if (next.x === this.requestedRadius.x && next.y === this.requestedRadius.y) return;
@@ -1011,7 +1130,11 @@ export class OverworldConnection {
     this.radiusTimer = window.setTimeout(() => {
       this.radiusTimer = null; this.viewRadius = this.requestedRadius;
       const position = this.ownPosition();
-      if (position !== null && this.connection !== null) this.subscribeRegion(this.connection, position, true);
+      // Topside exploration fog is centered on the local player with a fixed 24-tile sight radius,
+      // independent of camera zoom or viewport dimensions.
+      if (position !== null && position.spaceId !== TOPSIDE_SPACE_ID && this.connection !== null) {
+        this.subscribeRegion(this.connection, position, true);
+      }
     }, RADIUS_SETTLE_MS);
   }
 
@@ -1020,6 +1143,48 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.combatDefense({action, aimX, aimY, sequence}));
   }
   travelHearthFerry(fromDock:string,toDock:string):Promise<void> {return this.reducer(connection=>connection.reducers.travelHearthFerry({fromDock,toDock}));}
+  /** The owner view depends on the world clock and workshop inventory. Keep it
+   * off the gameplay stream until the Workshop drawer or staff modal needs it. */
+  setEnterpriseVisible(visible: boolean): void {
+    const connection = this.connection;
+    const current = this.enterpriseSubscription;
+    if (!visible || !connection || !this.gameplayReady) {
+      if (current?.ready && current.handle?.isActive()) current.handle.unsubscribe();
+      this.enterpriseSubscription = undefined;
+      return;
+    }
+    // The Workshop calls this each frame. Retry a failed stream without
+    // repeatedly subscribing during an outage or keeping a timer after close.
+    if (current && (current.retryAt === undefined || Date.now() < current.retryAt)) return;
+    const slot: NonNullable<typeof this.enterpriseSubscription> = { ready: false };
+    this.enterpriseSubscription = slot;
+    slot.handle = connection.subscriptionBuilder()
+      .onApplied(() => {
+        if (!this.currentConnection(connection)) return;
+        if (this.enterpriseSubscription !== slot) {
+          if (slot.handle?.isActive()) slot.handle.unsubscribe();
+          return;
+        }
+        slot.ready = true;
+        this.onChanged();
+      })
+      .onError(() => {
+        if (this.enterpriseSubscription !== slot) return;
+        slot.ready = false;
+        slot.retryAt = Date.now() + 5_000;
+        this.onChanged();
+      })
+      .subscribe([tables.ownEnterprise]);
+  }
+  get enterpriseSnapshotJson(): string | null {
+    if (!this.connection || !this.gameplayReady || !this.enterpriseSubscription?.ready) return null;
+    for (const row of this.connection.db.ownEnterprise.iter()) return row.snapshotJson;
+    return null;
+  }
+  enterpriseCommand(commandJson: string): Promise<void> {
+    if (this.enterpriseSnapshotJson === null) return Promise.reject(new Error('enterprise_unavailable'));
+    return this.reducer(connection => connection.reducers.enterpriseCommand({ commandJson }));
+  }
   industryRows(spaceId: number) {
     if (!this.connection || !this.gameplayReady) return null;
     const railway = this.connection.db.activeRailway.iter().next().value;
@@ -1265,6 +1430,10 @@ export class OverworldConnection {
     return this.reducer((connection) => connection.reducers.removeHomesteadMember({ identity, kick }));
   }
   dropSelected(): Promise<void> { return this.reducer((c) => c.reducers.dropSelected({})); }
+  get shipment() { return this.connection?.db.ownShipment.iter().next().value ?? null; }
+  shipFreight(action: string, expectedLot: string): Promise<void> {
+    return this.reducer(c => c.reducers.shipFreight({action, expectedLot}));
+  }
   get willowCart() { return this.connection?.db.willowCart.id.find(0) ?? null; }
   donateWillowApples(): Promise<void> { return this.reducer(c => c.reducers.donateWillowApples({})); }
   pickupWorldItem(itemId: bigint): Promise<void> { return this.reducer((c) => c.reducers.pickupWorldItem({ itemId })); }
@@ -1453,8 +1622,6 @@ export class OverworldConnection {
     const queries = [
       onlineProfiles,
       onlineAppearances,
-      tables.activeFishingCasts,
-      tables.willowCart,
       tables.worldWind,
       tables.worldSeed,
       tables.worldMerchant,
@@ -1489,7 +1656,7 @@ export class OverworldConnection {
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
       tables.ownInventoryCursor,
-      tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,
+      tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownActiveDialogue,
@@ -1537,8 +1704,13 @@ export class OverworldConnection {
       Math.floor(position.x / TILE_SIZE_FIXED),
       Math.floor(position.y / TILE_SIZE_FIXED),
     ] as const;
-    const radius = this.viewRadius;
     this.updateChunkRuntime(connection, position);
+    if (spaceId === TOPSIDE_SPACE_ID) {
+      this.subscribeTopsideRegion(connection, position, centerTiles, force);
+      return;
+    }
+    this.clearTopsideSubscriptions();
+    const radius = this.viewRadius;
     const definition = clientSpaceDefinition(
       this.content.state.registry,
       spaceId,
@@ -1613,10 +1785,6 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
-    const outdoorProfiles = spaceId===TOPSIDE_SPACE_ID ? [tables.outdoorEnemyProfile
-      .where(row=>row.spaceId.eq(spaceId))
-      .where(row=>row.chunkX.gte(bounds.minX)).where(row=>row.chunkX.lte(bounds.maxX))
-      .where(row=>row.chunkY.gte(bounds.minY)).where(row=>row.chunkY.lte(bounds.maxY))] : [];
     const enemyAttacks = tables.enemyAttack
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -1638,12 +1806,9 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.tileX.gte(minimumTileX)).where((row) => row.tileX.lte(maximumTileX))
       .where((row) => row.tileY.gte(minimumTileY)).where((row) => row.tileY.lte(maximumTileY));
-    const overworldHomesteads = tables.homestead
-      .where((row) => row.overworldTileX.gte(minimumTileX)).where((row) => row.overworldTileX.lte(maximumTileX))
-      .where((row) => row.overworldTileY.gte(minimumTileY)).where((row) => row.overworldTileY.lte(maximumTileY));
-    const homesteadQueries = spaceId === TOPSIDE_SPACE_ID
-      ? [overworldHomesteads]
-      : [];
+    const fishingCasts = tables.activeFishingCasts
+      .where((row) => row.targetTileX.gte(minimumTileX)).where((row) => row.targetTileX.lte(maximumTileX))
+      .where((row) => row.targetTileY.gte(minimumTileY)).where((row) => row.targetTileY.lte(maximumTileY));
     const rogueInstance = definition?.generator === 'roguelike';
     const discoveryQueries = resourceDiscoveryQueries(
       spaceId, chunkX, chunkY, definition?.sizeTiles ?? SURVIVAL_WORLD_SIZE,
@@ -1654,20 +1819,25 @@ export class OverworldConnection {
       ? [positions, playerJumps, projectiles, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
           positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, combatTargets,
-          placeables, npcs, wildlifeProfiles, rogueEnemyProfiles, enemyAttacks, hives, surfaces, ...outdoorProfiles, ...discoveryQueries,
+          placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
         ];
-    const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, ...homesteadQueries];
+    const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];
     const queryCount = regionSubscriptionQueryCount(bounds, spaceId, definition?.generator) + discoveryQueries.length;
     this.pendingRegionQueryCount = queryCount;
     const previous = this.regionSubscription;
     const previousAuxiliary = this.regionAuxiliarySubscription;
-    this.regionAuxiliarySubscription = auxiliaryQueries.length === 0 ? null
+    const nextAuxiliary = auxiliaryQueries.length === 0 ? null
       : connection.subscriptionBuilder().onError((context) => {
       if (!this.currentConnection(connection)) return;
           console.warn('[orchard] Regional metadata subscription failed; core world streaming remains active', context.event);
         }).subscribe(auxiliaryQueries);
-    this.regionSubscription = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {
-      if (!this.currentConnection(connection)) return;
+    this.regionAuxiliarySubscription = nextAuxiliary;
+    let nextCore: SubscriptionHandle | null = null;
+    nextCore = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {
+      if (!this.currentConnection(connection) || nextCore === null || this.regionSubscription !== nextCore) {
+        if (nextCore !== null) this.unsubscribePair({ core: nextCore, auxiliary: nextAuxiliary });
+        return;
+      }
       this.region = [chunkX, chunkY]; this.subscribedRadius = radius; this.subscribedSpaceId = spaceId;
       this.subscribedSpaceDefinitionKey = definitionKey;
       this.subscribedCenterTiles = centerTiles; this.pendingRegion = null;
@@ -1680,7 +1850,9 @@ export class OverworldConnection {
       if (current !== null) this.subscribeRegion(connection, current, true);
     })).onError((context) => {
       if (!this.currentConnection(connection)) return;
-      this.pendingRegion = null; this.pendingRegionQueryCount = 0;
+      if (this.regionSubscription === nextCore) {
+        this.pendingRegion = null; this.pendingRegionQueryCount = 0;
+      }
       const detail = context.event?.message?.trim();
       this.error = detail === undefined || detail.length === 0
         ? 'region_subscription_failed'
@@ -1688,6 +1860,336 @@ export class OverworldConnection {
       console.error('[orchard] Regional world subscription failed', context.event);
       this.recovery.fail(this.connectionGeneration, this.error);
     }).subscribe(coreQueries);
+    this.regionSubscription = nextCore;
+  }
+
+  private unsubscribePair(pair: TopsideSubscriptionPair | null): void {
+    if (pair === null) return;
+    if (pair.core.isActive()) pair.core.unsubscribe();
+    if (pair.auxiliary?.isActive()) pair.auxiliary.unsubscribe();
+  }
+
+  private clearTopsideStaticExpiryTimer(): void {
+    if (this.topsideStaticExpiryTimer !== null) {
+      window.clearTimeout(this.topsideStaticExpiryTimer);
+      this.topsideStaticExpiryTimer = null;
+    }
+  }
+
+  private syncTopsideQueryCounts(): void {
+    this.activeRegionQueryCount =
+      this.activeTopsideDynamicQueryCount + this.topsideStaticRetention.totalQueryCount();
+    this.pendingRegionQueryCount =
+      this.pendingTopsideDynamicQueryCount + this.pendingTopsideStaticQueryCount;
+  }
+
+  private scheduleTopsideStaticExpiry(): void {
+    this.clearTopsideStaticExpiryTimer();
+    const nextAt = this.topsideStaticRetention.nextExpiryAtMs();
+    if (nextAt === null || this.connection === null) return;
+    const connection = this.connection;
+    const delayMs = Math.max(0, nextAt - Date.now());
+    this.topsideStaticExpiryTimer = window.setTimeout(() => {
+      this.topsideStaticExpiryTimer = null;
+      if (!this.currentConnection(connection)) return;
+      this.pruneExpiredTopsideStaticLeases();
+    }, delayMs);
+  }
+
+  private pruneExpiredTopsideStaticLeases(nowMs = Date.now()): void {
+    const evicted = this.topsideStaticRetention.pruneExpired(nowMs);
+    if (evicted.length > 0) {
+      for (const pair of evicted) this.unsubscribePair(pair);
+      this.syncTopsideQueryCounts();
+      this.onChanged();
+    }
+    this.scheduleTopsideStaticExpiry();
+  }
+
+  private clearNonTopsideRegionSubscriptions(): void {
+    if (this.regionSubscription?.isActive()) this.regionSubscription.unsubscribe();
+    if (this.regionAuxiliarySubscription?.isActive()) this.regionAuxiliarySubscription.unsubscribe();
+    this.regionSubscription = null;
+    this.regionAuxiliarySubscription = null;
+    this.pendingRegion = null;
+    if (this.cellarExcavationSubscription?.isActive()) this.cellarExcavationSubscription.unsubscribe();
+    this.cellarExcavationSubscription = null;
+    this.subscribedCellarSpaceId = null;
+    this.pendingCellarSpaceId = null;
+  }
+
+  private clearTopsideSubscriptions(): void {
+    this.clearTopsideStaticExpiryTimer();
+    for (const pair of this.topsideStaticRetention.clear()) this.unsubscribePair(pair);
+    if (this.topsideDynamicSubscription?.isActive()) this.topsideDynamicSubscription.unsubscribe();
+    if (this.topsideDynamicAuxiliarySubscription?.isActive()) this.topsideDynamicAuxiliarySubscription.unsubscribe();
+    if (this.pendingTopsideDynamicHandle?.isActive()) this.pendingTopsideDynamicHandle.unsubscribe();
+    if (this.pendingTopsideDynamicAuxiliaryHandle?.isActive()) this.pendingTopsideDynamicAuxiliaryHandle.unsubscribe();
+    if (this.pendingTopsideStaticHandle?.isActive()) this.pendingTopsideStaticHandle.unsubscribe();
+    if (this.pendingTopsideStaticAuxiliaryHandle?.isActive()) this.pendingTopsideStaticAuxiliaryHandle.unsubscribe();
+    this.topsideDynamicSubscription = null;
+    this.topsideDynamicAuxiliarySubscription = null;
+    this.topsideDynamicWindow = null;
+    this.topsideDynamicDefinitionKey = '';
+    this.topsideDynamicIncludesWillowCart = false;
+    this.pendingTopsideDynamicKey = null;
+    this.pendingTopsideDynamicHandle = null;
+    this.pendingTopsideDynamicAuxiliaryHandle = null;
+    this.activeTopsideDynamicQueryCount = 0;
+    this.pendingTopsideDynamicQueryCount = 0;
+    this.topsideDynamicHydrated = false;
+    this.pendingTopsideStaticKey = null;
+    this.pendingTopsideStaticHandle = null;
+    this.pendingTopsideStaticAuxiliaryHandle = null;
+    this.pendingTopsideStaticQueryCount = 0;
+    this.topsideStaticHydrated = false;
+  }
+
+  private subscribeTopsideRegion(
+    connection: DbConnection,
+    position: PlayerPosition,
+    centerTiles: readonly [number, number],
+    force: boolean,
+  ): void {
+    const nowMs = Date.now();
+    this.pruneExpiredTopsideStaticLeases(nowMs);
+    this.clearNonTopsideRegionSubscriptions();
+    const definition = clientSpaceDefinition(
+      this.content.state.registry,
+      TOPSIDE_SPACE_ID,
+      undefined,
+    );
+    const worldSizeTiles = definition?.sizeTiles ?? SURVIVAL_WORLD_SIZE;
+    const discoveryRadii = resourceDiscoveryRadii(runtimeResourcePerception(
+      this.content.state.registry,
+      Object.fromEntries([...this.skillNodes].map((row) => [row.nodeId, row.rank])),
+    ));
+    const staticDefinitionKey = spaceStreamingKey(definition);
+    const dynamicDefinitionKey = `${staticDefinitionKey}:discovery:${discoveryRadii.ore}:${discoveryRadii.fishing}`;
+
+    this.topsideStaticRetention.notePlayerTile(centerTiles[0], centerTiles[1], nowMs, worldSizeTiles);
+
+    const activeStatic = this.topsideStaticRetention.active;
+    const previousStaticCenter = activeStatic === null
+      ? null
+      : ([activeStatic.window.centerX, activeStatic.window.centerY] as const);
+    const staticTeleport = isTopsideTeleport(previousStaticCenter, centerTiles);
+    const needsStatic = this.pendingTopsideStaticKey === null && (
+      activeStatic === null
+      || staticTeleport
+      || activeStatic.definitionKey !== staticDefinitionKey
+      || (force && (previousStaticCenter === null
+        || previousStaticCenter[0] !== centerTiles[0]
+        || previousStaticCenter[1] !== centerTiles[1]))
+      || outsideCenterDeadband(previousStaticCenter, centerTiles[0], centerTiles[1], TOPSIDE_STATIC_DEADBAND_TILES)
+    );
+    if (needsStatic) {
+      this.startTopsideStaticSubscription(
+        connection,
+        position,
+        centerTiles,
+        staticDefinitionKey,
+        worldSizeTiles,
+        staticTeleport,
+      );
+    }
+
+    const previousDynamicCenter = this.topsideDynamicWindow === null
+      ? null
+      : ([this.topsideDynamicWindow.centerX, this.topsideDynamicWindow.centerY] as const);
+    const dynamicTeleport = isTopsideTeleport(previousDynamicCenter, centerTiles);
+    const needsDynamic = this.pendingTopsideDynamicKey === null && (
+      this.topsideDynamicSubscription === null
+      || dynamicTeleport
+      || this.topsideDynamicDefinitionKey !== dynamicDefinitionKey
+      || (force && (previousDynamicCenter === null
+        || previousDynamicCenter[0] !== centerTiles[0]
+        || previousDynamicCenter[1] !== centerTiles[1]))
+      || outsideCenterDeadband(previousDynamicCenter, centerTiles[0], centerTiles[1], TOPSIDE_DYNAMIC_DEADBAND_TILES)
+    );
+    if (needsDynamic) {
+      const discoveryQueries = resourceDiscoveryQueries(
+        TOPSIDE_SPACE_ID,
+        position.chunkX,
+        position.chunkY,
+        worldSizeTiles,
+        discoveryRadii,
+        TOPSIDE_DYNAMIC_DEADBAND_TILES,
+        this.content.state.registry,
+      );
+      this.startTopsideDynamicSubscription(
+        connection,
+        position,
+        centerTiles,
+        dynamicDefinitionKey,
+        worldSizeTiles,
+        discoveryQueries,
+      );
+    }
+  }
+
+  private startTopsideStaticSubscription(
+    connection: DbConnection,
+    position: PlayerPosition,
+    centerTiles: readonly [number, number],
+    definitionKey: string,
+    worldSizeTiles: number,
+    teleport: boolean,
+  ): void {
+    const windowBounds = topsideStaticWindowBounds(centerTiles[0], centerTiles[1], worldSizeTiles);
+    const staticKey = `static:${TOPSIDE_SPACE_ID}:${windowBounds.centerX},${windowBounds.centerY}:${definitionKey}`;
+    const built = buildTopsideStaticQueries(windowBounds, worldSizeTiles);
+    this.pendingTopsideStaticKey = staticKey;
+    this.pendingTopsideStaticQueryCount = built.queryCount;
+    this.syncTopsideQueryCounts();
+
+    const nextAuxiliary = built.auxiliary.length === 0 ? null
+      : connection.subscriptionBuilder().onError((context) => {
+          if (!this.currentConnection(connection)) return;
+          console.warn('[orchard] Regional metadata subscription failed; core world streaming remains active', context.event);
+        }).subscribe(built.auxiliary);
+    this.pendingTopsideStaticAuxiliaryHandle = nextAuxiliary;
+
+    let nextCore: SubscriptionHandle | null = null;
+    nextCore = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {
+      if (!this.currentConnection(connection) || nextCore === null || this.pendingTopsideStaticHandle !== nextCore) {
+        if (nextCore !== null) this.unsubscribePair({ core: nextCore, auxiliary: nextAuxiliary });
+        return;
+      }
+      const appliedAtMs = Date.now();
+      this.pendingTopsideStaticKey = null;
+      this.pendingTopsideStaticHandle = null;
+      this.pendingTopsideStaticAuxiliaryHandle = null;
+      this.pendingTopsideStaticQueryCount = 0;
+
+      const current = this.ownPosition();
+      const playerTile = current !== null && current.spaceId === TOPSIDE_SPACE_ID
+        ? ([Math.floor(current.x / TILE_SIZE_FIXED), Math.floor(current.y / TILE_SIZE_FIXED)] as const)
+        : centerTiles;
+      const evicted = this.topsideStaticRetention.promoteActive(
+        {
+          window: windowBounds,
+          definitionKey,
+          queryCount: built.queryCount,
+          handle: { core: nextCore, auxiliary: nextAuxiliary },
+        },
+        playerTile,
+        appliedAtMs,
+        teleport,
+        worldSizeTiles,
+      );
+      for (const pair of evicted) this.unsubscribePair(pair);
+      this.scheduleTopsideStaticExpiry();
+
+      this.region = [position.chunkX, position.chunkY];
+      this.subscribedSpaceId = TOPSIDE_SPACE_ID;
+      this.subscribedSpaceDefinitionKey = definitionKey;
+      this.subscribedCenterTiles = centerTiles;
+      this.topsideStaticHydrated = true;
+      this.syncTopsideQueryCounts();
+      this.handoverCount += 1;
+      this.resourceRevisionValue += 1;
+      if (this.topsideDynamicHydrated && this.topsideStaticHydrated) {
+        this.initialRegionHydrated = true;
+      }
+      this.maybeGameplayReady(connection);
+      this.onChanged();
+      if (current !== null) this.subscribeRegion(connection, current);
+    })).onError((context) => {
+      if (!this.currentConnection(connection)) return;
+      if (this.pendingTopsideStaticHandle === nextCore) {
+        this.pendingTopsideStaticKey = null;
+        this.pendingTopsideStaticHandle = null;
+        this.pendingTopsideStaticAuxiliaryHandle = null;
+        this.pendingTopsideStaticQueryCount = 0;
+        this.syncTopsideQueryCounts();
+      }
+      const detail = context.event?.message?.trim();
+      this.error = detail === undefined || detail.length === 0
+        ? 'region_subscription_failed'
+        : `region_subscription_failed: ${detail}`;
+      console.error('[orchard] Regional world subscription failed', context.event);
+      this.recovery.fail(this.connectionGeneration, this.error);
+    }).subscribe(built.core);
+    this.pendingTopsideStaticHandle = nextCore;
+  }
+
+  private startTopsideDynamicSubscription(
+    connection: DbConnection,
+    position: PlayerPosition,
+    centerTiles: readonly [number, number],
+    definitionKey: string,
+    worldSizeTiles: number,
+    discoveryQueries: readonly ReturnType<typeof tables.worldResource.where>[],
+  ): void {
+    const windowBounds = topsideDynamicWindowBounds(centerTiles[0], centerTiles[1], worldSizeTiles);
+    const dynamicKey = `dynamic:${TOPSIDE_SPACE_ID}:${windowBounds.centerX},${windowBounds.centerY}:${definitionKey}`;
+    const built = buildTopsideDynamicQueries(windowBounds, discoveryQueries);
+    this.pendingTopsideDynamicKey = dynamicKey;
+    this.pendingTopsideDynamicQueryCount = built.queryCount;
+    this.syncTopsideQueryCounts();
+
+    const nextAuxiliary = built.auxiliary.length === 0 ? null
+      : connection.subscriptionBuilder().onError((context) => {
+          if (!this.currentConnection(connection)) return;
+          console.warn('[orchard] Regional metadata subscription failed; core world streaming remains active', context.event);
+        }).subscribe(built.auxiliary);
+    this.pendingTopsideDynamicAuxiliaryHandle = nextAuxiliary;
+
+    const previousCore = this.topsideDynamicSubscription;
+    const previousAuxiliary = this.topsideDynamicAuxiliarySubscription;
+    let nextCore: SubscriptionHandle | null = null;
+    nextCore = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {
+      if (!this.currentConnection(connection) || nextCore === null || this.pendingTopsideDynamicHandle !== nextCore) {
+        if (nextCore !== null) this.unsubscribePair({ core: nextCore, auxiliary: nextAuxiliary });
+        return;
+      }
+      this.pendingTopsideDynamicKey = null;
+      this.pendingTopsideDynamicHandle = null;
+      this.pendingTopsideDynamicAuxiliaryHandle = null;
+      this.pendingTopsideDynamicQueryCount = 0;
+
+      this.topsideDynamicSubscription = nextCore;
+      this.topsideDynamicAuxiliarySubscription = nextAuxiliary;
+      this.topsideDynamicWindow = windowBounds;
+      this.topsideDynamicDefinitionKey = definitionKey;
+      this.topsideDynamicIncludesWillowCart = topsideWindowCoversWillowCart(windowBounds.tileBounds);
+      this.activeTopsideDynamicQueryCount = built.queryCount;
+      this.region = [position.chunkX, position.chunkY];
+      this.subscribedSpaceId = TOPSIDE_SPACE_ID;
+      this.subscribedCenterTiles = centerTiles;
+
+      if (previousCore?.isActive()) previousCore.unsubscribe();
+      if (previousAuxiliary?.isActive()) previousAuxiliary.unsubscribe();
+
+      this.topsideDynamicHydrated = true;
+      this.syncTopsideQueryCounts();
+      this.handoverCount += 1;
+      this.resourceRevisionValue += 1;
+      if (this.topsideDynamicHydrated && this.topsideStaticHydrated) {
+        this.initialRegionHydrated = true;
+      }
+      this.maybeGameplayReady(connection);
+      this.onChanged();
+      const current = this.ownPosition();
+      if (current !== null) this.subscribeRegion(connection, current);
+    })).onError((context) => {
+      if (!this.currentConnection(connection)) return;
+      if (this.pendingTopsideDynamicHandle === nextCore) {
+        this.pendingTopsideDynamicKey = null;
+        this.pendingTopsideDynamicHandle = null;
+        this.pendingTopsideDynamicAuxiliaryHandle = null;
+        this.pendingTopsideDynamicQueryCount = 0;
+        this.syncTopsideQueryCounts();
+      }
+      const detail = context.event?.message?.trim();
+      this.error = detail === undefined || detail.length === 0
+        ? 'region_subscription_failed'
+        : `region_subscription_failed: ${detail}`;
+      console.error('[orchard] Regional world subscription failed', context.event);
+      this.recovery.fail(this.connectionGeneration, this.error);
+    }).subscribe(built.core);
+    this.pendingTopsideDynamicHandle = nextCore;
   }
 
   /** Cellar excavation is space state, not viewport state. Keeping it in its
@@ -2099,8 +2601,10 @@ export class OverworldConnection {
     } else this.visiblePlayers.delete(id);
   }
   private clearSpaceScopedCaches(): void {
-    this.positions.clear(); this.visiblePlayers.clear(); this.playerJumps.clear(); this.resources.clear(); this.soil.clear(); this.crops.clear();
-    this.worldItems.clear(); this.projectiles.clear(); this.chests.clear(); this.chestPlaceableSources.clear(); this.placeables.clear(); this.surfaces.clear(); this.cellarExcavations.clear(); this.npcs.clear();
+    this.positions.clear(); this.visiblePlayers.clear(); this.playerJumps.clear(); this.fishingCasts.clear();
+    this.resources.clear(); this.soil.clear(); this.crops.clear();
+    this.worldItems.clear(); this.projectiles.clear(); this.combatTargets.clear(); this.campfires.clear();
+    this.chests.clear(); this.chestPlaceableSources.clear(); this.placeables.clear(); this.surfaces.clear(); this.cellarExcavations.clear(); this.npcs.clear();
     this.wildlifeProfiles.clear(); this.outdoorEnemyProfiles.clear(); this.rogueEnemyProfiles.clear(); this.enemyAttacks.clear(); this.hives.clear(); this.worldSpeech.clear();
     this.resourceRevisionValue += 1;
     this.cellarExcavationRevisionValue += 1;
@@ -2111,6 +2615,7 @@ export class OverworldConnection {
     if (ownRow && row.spaceId !== this.ownSpaceId) {
       this.ownSpaceId = row.spaceId;
       this.clearSpaceScopedCaches();
+      if (row.spaceId !== TOPSIDE_SPACE_ID) this.clearTopsideSubscriptions();
     }
     this.positions.set(id, row);
     this.positionCommits.push(id, row);
@@ -2169,7 +2674,6 @@ export class OverworldConnection {
       for (const row of connection.db.playerPublic.iter()) this.setProfile(row);
       for (const row of connection.db.playerAppearance.iter()) this.appearances.set(identityHex(row.identity), row);
       this.fishingCasts.clear();
-      for (const row of connection.db.activeFishingCasts.iter()) this.fishingCasts.set(identityHex(row.identity), row);
       this.clock = [...connection.db.worldClock.iter()][0] ?? null;
       this.environment = [...connection.db.worldEnvironment.iter()][0] ?? null;
       this.wind = [...connection.db.worldWind.iter()][0] ?? null;

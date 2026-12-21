@@ -97,3 +97,37 @@ it('scopes only static publication rows and preserves suppression, order, overha
   scope.add('1:0');
   expect(read(3)).toEqual([box(size)]);
 });
+
+it('indexed scoped composition preserves exact ordinal order and deduplicates multi-chunk overhanging obstacles', () => {
+  const size = SURVIVAL_CHUNK_TILES * TILE_SIZE_FIXED;
+  const terrain = { width: 1, height: 1, blocked: new Uint8Array(1) };
+  const spanning = { left: size - 4, top: 0, right: size + 4, bottom: 4 };
+  const authored = [
+    { left: size * 2 + 1, top: 0, right: size * 2 + 5, bottom: 4 },
+    spanning,
+    { left: 2, top: 0, right: 6, bottom: 4 },
+    { left: size + 2, top: 0, right: size + 6, bottom: 4 },
+  ];
+  const runtime = {
+    ground: { ...terrain, obstacles: authored },
+    water: { ...terrain, obstacles: [] },
+    baseObstacles: { ground: [spanning, { left: 10, top: 0, right: 14, bottom: 4 }], water: [] },
+    suppressedDecorationObstacleKeys: { ground: new Set<string>(), water: new Set<string>() },
+  };
+  // Query chunks in reverse order and include >8 distinct scopes to exercise LRU eviction and re-indexing.
+  const twoChunks = new Set(['1:0', '0:0']);
+  const result = composeLiveIslandCollision({ ...terrain, obstacles: [] }, runtime, 'ground', twoChunks);
+  expect(result.obstacles).toEqual([
+    spanning,
+    { left: 10, top: 0, right: 14, bottom: 4 },
+    spanning,
+    { left: 2, top: 0, right: 6, bottom: 4 },
+    { left: size + 2, top: 0, right: size + 6, bottom: 4 },
+  ]);
+  for (let i = 0; i < 12; i += 1) {
+    const s = new Set([`${i}:0`]);
+    const scoped = composeLiveIslandCollision({ ...terrain, obstacles: [] }, runtime, 'ground', s);
+    const reference = collisionWithinChunkScope(composeLiveIslandCollision({ ...terrain, obstacles: [] }, runtime, 'ground'), s);
+    expect(scoped.obstacles).toEqual(reference.obstacles);
+  }
+});

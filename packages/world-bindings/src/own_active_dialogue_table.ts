@@ -15,4 +15,5 @@ export default __t.row({
   npcId: __t.u64().name("npc_id"),
   dialogueId: __t.string().name("dialogue_id"),
   nodeId: __t.string().name("node_id"),
+  socialGreeting: __t.string().name("social_greeting"),
 });

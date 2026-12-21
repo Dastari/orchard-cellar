@@ -4,6 +4,8 @@ import {
   hearthInteriorCollision,
   AUTHORITY_TICKS_PER_DAY as day,
 } from '@orchard/sim';
+import { derivePersonality } from '../../sim/src/living/social.js';
+import { chooseTrip, residentPersonality, type SocialEncounterEvent } from './resident-autonomy.js';
 import { newRoutine, residentCue, residentRoster, residentStep, type ResidentHooks } from './residents.js';
 import { present } from './resident-route.js';
 
@@ -297,4 +299,171 @@ it('returns to work between missed visits without forgetting the need or resetti
   expect(r.state.autonomy!.relationships).toHaveLength(0);
   r.until(() => r.state.autonomy!.trip?.offer.activity === 'visit');
   r.until(() => r.state.autonomy!.relationships.length === 1);
+});
+
+it('makes demonstrably different break choices for distinct personalities and preserves save/reload determinism', () => {
+  const sites = mara.sites!;
+  const peer = { ...nell.post, id: nell.id, name: 'Nell' };
+  const actor = { ...mara.home!.position, id: mara.id };
+
+  const runProfile = (personality: ReturnType<typeof derivePersonality>) => {
+    const state = newRoutine(mara.id);
+    state.autonomy!.personality = personality;
+    Object.assign(state.person.levels, {
+      satiety: 800,
+      hydration: 800,
+      hygiene: 800,
+      toilet: 800,
+      energy: 800,
+      belonging: 600,
+      enjoyment: 600,
+      comfort: 600,
+    });
+    const first = chooseTrip(
+      state.person,
+      state.autonomy!,
+      'home',
+      mara.post,
+      sites,
+      actor,
+      { companion: () => peer },
+      () => map,
+    );
+    const reloaded = JSON.parse(JSON.stringify(state)) as typeof state;
+    const second = chooseTrip(
+      reloaded.person,
+      reloaded.autonomy!,
+      'home',
+      mara.post,
+      sites,
+      actor,
+      { companion: () => peer },
+      () => map,
+    );
+    expect(second).toEqual(first);
+    return first?.offer.activity;
+  };
+
+  const gregarious = derivePersonality(Number(mara.id), {
+    sociability: 90,
+    warmth: 85,
+    curiosity: 20,
+    diligence: 45,
+    frankness: 45,
+    temperament: 'gregarious',
+  });
+  const inquisitive = derivePersonality(Number(mara.id), {
+    sociability: 28,
+    warmth: 50,
+    curiosity: 92,
+    diligence: 45,
+    frankness: 45,
+    temperament: 'inquisitive',
+  });
+  const reserved = derivePersonality(Number(mara.id), {
+    sociability: 14,
+    warmth: 32,
+    curiosity: 18,
+    diligence: 50,
+    frankness: 38,
+    temperament: 'reserved',
+  });
+
+  expect(runProfile(gregarious)).toBe('visit');
+  expect(runProfile(inquisitive)).toBe('read');
+  expect(runProfile(reserved)).toBe('rest');
+});
+
+it('prefers friends over rivals, respects peer privacy, caps peer candidates and evolves encounters', () => {
+  const sites = mara.sites!;
+  const actor = { ...mara.home!.position, id: mara.id };
+  const rivalId = nell.id;
+  const friendId = 9991n;
+  const privateId = 9992n;
+
+  const state = newRoutine(mara.id);
+  state.autonomy!.personality = derivePersonality(Number(mara.id), {
+    sociability: 85,
+    warmth: 75,
+    curiosity: 30,
+    diligence: 50,
+    frankness: 50,
+    temperament: 'gregarious',
+  });
+  state.autonomy!.relationships = [
+    { id: String(rivalId), familiarity: 40, trust: -45, affection: -55, obligation: 0, stance: 'rival' },
+    { id: String(friendId), familiarity: 50, trust: 35, affection: 50, obligation: 5, stance: 'close_friend' },
+  ];
+  Object.assign(state.person.levels, {
+    satiety: 800,
+    hydration: 800,
+    hygiene: 800,
+    toilet: 800,
+    energy: 800,
+    belonging: 600,
+    enjoyment: 600,
+    comfort: 600,
+  });
+
+  // Private peer is ignored; friend wins over rival regardless of candidate order.
+  const privatePeer = { ...nell.post, id: privateId, private: true, activity: 'toilet' };
+  const rivalPeer = { ...nell.post, id: rivalId, name: 'Rival' };
+  const friendPeer = { ...mara.post, id: friendId, name: 'Friend' };
+
+  const picked = chooseTrip(
+    state.person,
+    state.autonomy!,
+    'home',
+    mara.post,
+    sites,
+    actor,
+    { companions: () => [privatePeer, rivalPeer, friendPeer] },
+    () => map,
+  );
+  expect(picked?.offer.activity).toBe('visit');
+  expect(picked?.counterpart).toBe(String(friendId));
+  expect(state.autonomy!.thought).toContain('Friend');
+
+  // When only the rival is present on a non-urgent break, resident avoids them and picks quiet leisure.
+  const avoided = chooseTrip(
+    state.person,
+    state.autonomy!,
+    'home',
+    mara.post,
+    sites,
+    actor,
+    { companions: () => [privatePeer, rivalPeer] },
+    () => map,
+  );
+  expect(avoided?.offer.activity).not.toBe('visit');
+  expect(state.autonomy!.reason).toContain('keep my distance');
+
+  // Job duty still wins over visiting a close friend when belonging is not urgent.
+  const dutyTrip = chooseTrip(
+    state.person,
+    state.autonomy!,
+    'duty',
+    mara.post,
+    sites,
+    actor,
+    { companions: () => [friendPeer] },
+    () => map,
+  );
+  expect(dutyTrip?.offer.activity).toBe('service');
+
+  // Completing an encounter with a rival during urgent belonging records friction and fires hook.
+  const events: SocialEncounterEvent[] = [];
+  const rivalRun = run({
+    companion: () => ({ ...nell.post, id: nell.id }),
+    onSocialEncounter: (e) => events.push(e),
+  });
+  rivalRun.state.autonomy!.relationships = [
+    { id: String(nell.id), familiarity: 35, trust: -35, affection: -45, obligation: 0, stance: 'rival' },
+  ];
+  rivalRun.state.person.levels.belonging = 90;
+  rivalRun.until(() => events.length === 1);
+  expect(events[0]?.outcome).toBe('friction');
+  expect(events[0]?.valence).toBeLessThan(0);
+  expect(rivalRun.state.autonomy!.relationships[0]?.affection).toBeLessThan(-45);
+  expect(residentPersonality(rivalRun.state.person.seed, rivalRun.state.autonomy)).toBeDefined();
 });

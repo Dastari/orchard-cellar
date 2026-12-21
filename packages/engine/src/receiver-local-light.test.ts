@@ -14,6 +14,8 @@ describe('receiver local RGB fields', () => {
     const move = (offset: number, lit: boolean) => map.prepare(terrain, 96 + offset, 96 + offset, 2, 256, 264,
       { r: 0, g: 0, b: 0 }, lit ? [light] : [], null, 'unified', true);
     for (let i = 0; i < 32; i++) move(i, true);
+    expect(map.fieldRebuilds).toBe(1); // 64 px scrolling guard band avoids rebuilds within one snap.
+    move(32, true); // Crossing x=128 (next 64 px snap) rebuilds once.
     expect(map.fieldRebuilds).toBe(2);
     expect(upload).not.toHaveBeenCalled(); // Receiver-only frames never consume the legacy overlay.
     expect(map.sampleReceiverLight(160, 160, 0).r).toBeGreaterThan(200);

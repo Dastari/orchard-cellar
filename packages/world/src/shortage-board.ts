@@ -68,14 +68,14 @@ function offers(state: State, actor: string, unlock: Design | null) {
   return { fish, supplies };
 }
 
-export function workNotice(ctx: Reader, registry: ContentRegistry, state: State) {
+export function workNotice(ctx: Reader, registry: ContentRegistry, state: State, includeService = true) {
   const actor = ctx.sender.toHexString();
   const { fish, supplies } = offers(state, actor, eligibleRecipe(ctx, registry));
   const board: WorkBoard = {
     offers: fish ? [fish, ...supplies] : supplies,
     reputation: state.reputation?.[actor] ?? 0,
   };
-  return innBoard(state, actor) + contractMarker + JSON.stringify(board);
+  return innBoard(state, actor, includeService) + contractMarker + JSON.stringify(board);
 }
 
 export function runWorkOrder(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createResident, stepResident, type DecisionContext, type Opportunity } from './intentions.js';
-import { hourTicks, needs } from './needs.js';
+import { hourTicks, needs, type Needs } from './needs.js';
+import { derivePersonality } from './social.js';
 
 const fish: Opportunity = { id: 'pier', activity: 'fish', durationTicks: 30 };
 const visit: Opportunity = { id: 'otto', activity: 'visit', durationTicks: 10, social: 50 };
@@ -105,5 +106,96 @@ describe('offline resident decisions', () => {
       stepResident(state, { day, offers: [fish, { ...other, commitment }] });
     expect(compete(59).reason).toBe('continue');
     expect(compete(60).interrupted).toBe('pier');
+  });
+
+  it('produces demonstrably different discretionary choices by personality, friendship and rivalry', () => {
+    const gregarious = derivePersonality(101, {
+      sociability: 90,
+      warmth: 85,
+      curiosity: 25,
+      diligence: 45,
+      frankness: 45,
+      temperament: 'gregarious',
+    });
+    const inquisitive = derivePersonality(102, {
+      sociability: 30,
+      warmth: 50,
+      curiosity: 92,
+      diligence: 45,
+      frankness: 45,
+      temperament: 'inquisitive',
+    });
+    const reserved = derivePersonality(103, {
+      sociability: 15,
+      warmth: 35,
+      curiosity: 20,
+      diligence: 50,
+      frankness: 35,
+      temperament: 'reserved',
+    });
+
+    const baseLevels: Partial<Needs> = { belonging: 600, enjoyment: 600, comfort: 600 };
+    const neutralOffers: Opportunity[] = [
+      { id: 'visit', activity: 'visit', durationTicks: 20, social: 40, affinity: 0 },
+      { id: 'read', activity: 'read', durationTicks: 20 },
+      { id: 'rest', activity: 'rest', durationTicks: 20 },
+    ];
+
+    const pick = (
+      personality: ReturnType<typeof derivePersonality>,
+      offers = neutralOffers,
+      levels: Partial<Needs> = baseLevels,
+    ) => stepResident(createResident(5, levels), { day, offers, personality });
+
+    expect(pick(gregarious).resident.current?.offer.id).toBe('visit');
+    expect(pick(inquisitive).resident.current?.offer.id).toBe('read');
+    expect(pick(reserved).resident.current?.offer.id).toBe('rest');
+    // Order independence holds with personality weighting active.
+    expect(pick(inquisitive, neutralOffers.toReversed()).resident.current?.offer.id).toBe('read');
+
+    // A close friendship pulls even a reserved resident to visit; a rivalry drives a gregarious resident away.
+    const friendOffers: Opportunity[] = [
+      { id: 'visit', activity: 'visit', durationTicks: 20, social: 70, affinity: 65, counterpart: 'ally' },
+      { id: 'read', activity: 'read', durationTicks: 20 },
+      { id: 'rest', activity: 'rest', durationTicks: 20 },
+    ];
+    expect(pick(reserved, friendOffers).resident.current?.offer.id).toBe('visit');
+
+    const rivalOffers: Opportunity[] = [
+      { id: 'visit', activity: 'visit', durationTicks: 20, social: 40, affinity: -60, counterpart: 'foe' },
+      { id: 'rest', activity: 'rest', durationTicks: 20 },
+    ];
+    const rivalDecision = pick(gregarious, rivalOffers);
+    expect(rivalDecision.resident.current?.offer.id).toBe('rest');
+    expect(rivalDecision.rejected).toContainEqual({ id: 'visit', reason: 'avoiding rival' });
+
+    // Urgent physical needs and mandatory shift commitment still outrank friendship.
+    const hungry = pick(gregarious, [...friendOffers, meal], { ...baseLevels, satiety: 100 });
+    expect(hungry.resident.current?.offer.id).toBe('inn');
+    const onShift = pick(gregarious, [shift, ...friendOffers]);
+    expect(onShift.resident.current?.offer.id).toBe('morning');
+    expect(onShift.rejected).toContainEqual({ id: 'visit', reason: 'on duty' });
+  });
+
+  it('never interrupts a private activity for a casual social visit', () => {
+    const gregarious = derivePersonality(12, { sociability: 95, warmth: 90, temperament: 'gregarious' });
+    const washing: Opportunity = { id: 'wash', activity: 'wash', durationTicks: 20, privacy: 'private' };
+    const start = stepResident(createResident(12, { hygiene: 500, belonging: 500 }), {
+      day,
+      offers: [washing],
+      personality: gregarious,
+    }).resident;
+    expect(start.current?.offer.id).toBe('wash');
+
+    const next = stepResident(start, {
+      day,
+      offers: [
+        washing,
+        { id: 'visit', activity: 'visit', durationTicks: 20, social: 100, affinity: 95 },
+      ],
+      personality: gregarious,
+    });
+    expect(next.resident.current?.offer.id).toBe('wash');
+    expect(next.rejected).toContainEqual({ id: 'visit', reason: 'privacy' });
   });
 });

@@ -479,4 +479,111 @@ describe('World/Map & Terrain: raised-terrain depth entries', () => {
     expect(stairFrameAt(stair.x, stair.y - 2, 2)).toBe(4);
     expect(stairFrameAt(stair.x, stair.y - 3, 3)).toBe(0);
   }, 20_000);
+
+  it('culls offscreen raised terrain and ladders while preserving stair flights, cutaway transparency and chunk cache reuse', () => {
+    const width = 64;
+    const height = 64;
+    const rawElevations = new Int16Array(width * height);
+    // Raised 8x8 plateau at (8..15, 10..17) elevation 2, plus a far-offscreen plateau at (48..55, 48..55)
+    for (let y = 10; y <= 17; y += 1) for (let x = 8; x <= 15; x += 1) rawElevations[y * width + x] = 2;
+    for (let y = 48; y <= 55; y += 1) for (let x = 48; x <= 55; x += 1) rawElevations[y * width + x] = 2;
+    let elevationReads = 0;
+    const elevations = new Proxy(rawElevations, {
+      get(target, prop) {
+        if (typeof prop === 'string' && /^\d+$/.test(prop)) elevationReads += 1;
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const terrain: TerrainArray = {
+      spaceId: 0, seed: 1, version: 1, width, height,
+      defaultCliffFamily: 'cave',
+      biomes: new Uint8Array(width * height).fill(4),
+      blocked: new Uint8Array(width * height),
+      horseJumpableTerrain: new Uint8Array(width * height),
+      elevations,
+      dirtCliffRoles: new Uint8Array(width * height),
+      dirtTerraces: new Uint8Array(width * height),
+      terrainTransitions: [
+        // Near ladder at (12, 18) and far-offscreen ladder at (52, 56)
+        { contourLevel: 1, kind: 'ladder', direction: 'up', lowerTileX: 12, lowerTileY: 18, upperTileX: 12, upperTileY: 17 },
+        { contourLevel: 1, kind: 'ladder', direction: 'up', lowerTileX: 52, lowerTileY: 56, upperTileX: 52, upperTileY: 55 },
+      ],
+    };
+    const cliff = { image: {}, anchor: [8, 15], metadata: { animations: { base: Array.from({ length: 300 }, () =>
+      ({ x: 0, y: 0, width: 16, height: 16, durationTicks: 0 })) } } } as unknown as LoadedAsset;
+    const art = { terrainAssets: {}, grass: cliff, cliff, caveSupport: cliff } as unknown as OverworldArt;
+    const clipCalls: unknown[][] = [];
+    const context = {
+      canvas: { width: 320, height: 240 },
+      globalAlpha: 1,
+      getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      clip: (...args: unknown[]) => clipCalls.push(args),
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    const cache = { drawProjectedRun: vi.fn() } as unknown as GroundChunkCache;
+
+    // 1. Near camera sees only the near plateau and near ladder; far plateau & far ladder are culled!
+    const nearItems: WorldDepthItem[] = [];
+    enqueueRaisedTerrainDepth(nearItems, context, art, terrain, cache, 96, 96, 2, 160, 144);
+    expect(nearItems.some((item) => item.tie === '0-ladder:0:18:12')).toBe(true);
+    expect(nearItems.some((item) => item.tie === '0-ladder:0:56:52')).toBe(false);
+    expect(nearItems.some((item) => String(item.tie).includes(':52:'))).toBe(false);
+
+    const sightItems: WorldDepthItem[] = [];
+    enqueueRaisedTerrainDepth(sightItems, context, art, terrain, cache, 0, 0, 2, 1024, 1024,
+      undefined, undefined, { left: 96, top: 96, right: 256, bottom: 240 });
+    expect(sightItems.map(item => item.tie)).toEqual(nearItems.map(item => item.tie));
+
+    // Projected world coordinates stay stable through camera motion and zoom.
+    // Keep the top of the ladder even though the foot is well outside sight.
+    for (const scale of [1, 2, 3]) {
+      const items: WorldDepthItem[] = [];
+      enqueueRaisedTerrainDepth(items, context, art, terrain, cache, 94 + scale, 96, scale, 160, 144,
+        undefined, undefined, undefined, { x: 200, y: 236, radius: 12 });
+      expect(items.some(item => item.tie === '0-ladder:0:18:12')).toBe(true);
+      expect(items.length).toBeLessThan(nearItems.length);
+      expect(items.length).toBeGreaterThan(0);
+    }
+
+    // 2. Stationary frames hit chunk cache with ZERO elevation array reads!
+    elevationReads = 0;
+    for (let frame = 0; frame < 15; frame += 1) {
+      const frameItems: WorldDepthItem[] = [];
+      enqueueRaisedTerrainDepth(frameItems, context, art, terrain, cache, 96, 96, 2, 160, 144);
+      expect(frameItems.length).toBe(nearItems.length);
+    }
+    expect(elevationReads).toBe(0);
+
+    // 3. Seamless scrolling keeps surface run tie keys stable (chunk-aligned) and stays cache-hot inside cached chunks.
+    const firstSurfaceTies = new Set(nearItems.filter((item) => String(item.tie).startsWith('0-surface:')).map((item) => item.tie));
+    const scrolledItems: WorldDepthItem[] = [];
+    enqueueRaisedTerrainDepth(scrolledItems, context, art, terrain, cache, 100, 98, 2, 160, 144);
+    const scrolledSurfaceTies = new Set(scrolledItems.filter((item) => String(item.tie).startsWith('0-surface:')).map((item) => item.tie));
+    expect(scrolledSurfaceTies).toEqual(firstSurfaceTies);
+    expect(elevationReads).toBe(0);
+
+    // 4. Transparent terrain cutaway continues to clip occluding raised terrain around the local player.
+    const Path2DMock = vi.fn(class {
+      ellipse = vi.fn();
+      rect = vi.fn();
+    });
+    vi.stubGlobal('Path2D', Path2DMock);
+    try {
+      const cutawayItems: WorldDepthItem[] = [];
+      enqueueRaisedTerrainDepth(cutawayItems, context, art, terrain, cache, 96, 96, 2, 160, 144, {
+        worldX: 160,
+        projectedFootY: 160,
+        depth: { footY: 160, depthOffset: 0, elevationLayer: 0, depthPhase: 'entity', tie: 'player:local' },
+      });
+      clipCalls.length = 0;
+      for (const item of cutawayItems) item.draw();
+      expect(clipCalls.length).toBeGreaterThan(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

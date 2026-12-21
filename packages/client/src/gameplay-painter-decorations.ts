@@ -13,7 +13,149 @@ import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
+import type { ContentRegistry } from '@orchard/sim';
 import type { GameplayPainterInputs, RuntimeSurvivalDecoration } from './gameplay-painter-inputs.js';
+
+const DECORATION_CELL_PIXELS = 256;
+const DECORATION_CELL_BIAS = 0x100000;
+const DECORATION_CELL_STRIDE = 0x200000;
+function decorationCellKey(cellX: number, cellY: number): number {
+  return (cellY + DECORATION_CELL_BIAS) * DECORATION_CELL_STRIDE + (cellX + DECORATION_CELL_BIAS);
+}
+
+interface IndexedDecoration {
+  readonly order: number;
+  readonly decoration: RuntimeSurvivalDecoration;
+  readonly x: number;
+  readonly y: number;
+}
+interface DecorationSpatialIndex {
+  readonly all: readonly IndexedDecoration[];
+  readonly cells: ReadonlyMap<number, readonly IndexedDecoration[]>;
+  readonly minCellX: number;
+  readonly maxCellX: number;
+  readonly minCellY: number;
+  readonly maxCellY: number;
+}
+const decorationSpatialCache = new WeakMap<readonly RuntimeSurvivalDecoration[], DecorationSpatialIndex>();
+const suppressionSetCache = new WeakMap<readonly string[], ReadonlySet<string>>();
+const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
+const landmarkCampfireCache = new WeakMap<
+  ContentRegistry,
+  Map<number, ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkCampfirePlans>[number]>>
+>();
+const homesteadBoundaryCache = new Map<number, readonly {
+  readonly tile: ReturnType<typeof homesteadBoundaryTiles>[number];
+  readonly x: number;
+  readonly y: number;
+  readonly fenceMask: number;
+}[]>();
+
+function cachedSuppressions(suppressions: readonly string[] | undefined): ReadonlySet<string> {
+  if (suppressions === undefined || suppressions.length === 0) return EMPTY_STRING_SET;
+  let cached = suppressionSetCache.get(suppressions);
+  if (cached === undefined) {
+    cached = new Set(suppressions);
+    suppressionSetCache.set(suppressions, cached);
+  }
+  return cached;
+}
+
+function cachedLandmarkCampfires(
+  registry: ContentRegistry,
+  spaceId: number,
+): ReadonlyMap<bigint, ReturnType<typeof runtimeLandmarkCampfirePlans>[number]> {
+  let bySpace = landmarkCampfireCache.get(registry);
+  if (bySpace === undefined) {
+    bySpace = new Map();
+    landmarkCampfireCache.set(registry, bySpace);
+  }
+  let plans = bySpace.get(spaceId);
+  if (plans === undefined) {
+    plans = new Map(runtimeLandmarkCampfirePlans(registry)
+      .filter(plan => plan.spaceId === spaceId)
+      .map(plan => [plan.runtimeId, plan]));
+    bySpace.set(spaceId, plans);
+  }
+  return plans;
+}
+
+function cachedHomesteadBoundary(sizeTiles: number) {
+  let cached = homesteadBoundaryCache.get(sizeTiles);
+  if (cached === undefined) {
+    const boundary = homesteadBoundaryTiles(sizeTiles);
+    const boundaryKeys = new Set(boundary.map((tile) => `${tile.tileX}:${tile.tileY}`));
+    cached = boundary.map((tile) => ({
+      tile,
+      x: tile.tileX * 16 + 8,
+      y: (tile.tileY + 1) * 16,
+      fenceMask: tile.kind === 'fence'
+        ? fenceJoinMask(tile.tileX, tile.tileY, (tileX, tileY) => boundaryKeys.has(`${tileX}:${tileY}`))
+        : 0,
+    }));
+    homesteadBoundaryCache.set(sizeTiles, cached);
+  }
+  return cached;
+}
+
+function visibleDecorations(
+  decorations: readonly RuntimeSurvivalDecoration[],
+  visible: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+): readonly RuntimeSurvivalDecoration[] {
+  if (decorations.length < 64) return decorations;
+  let index = decorationSpatialCache.get(decorations);
+  if (index === undefined) {
+    const all: IndexedDecoration[] = [];
+    const cells = new Map<number, IndexedDecoration[]>();
+    let minCellX = Number.POSITIVE_INFINITY;
+    let maxCellX = Number.NEGATIVE_INFINITY;
+    let minCellY = Number.POSITIVE_INFINITY;
+    let maxCellY = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < decorations.length; i += 1) {
+      const decoration = decorations[i]!;
+      const x = decoration.tileX * 16 + 8;
+      const y = (decoration.tileY + 1) * 16;
+      const entry: IndexedDecoration = { order: i, decoration, x, y };
+      all.push(entry);
+      const cellX = Math.floor(x / DECORATION_CELL_PIXELS);
+      const cellY = Math.floor(y / DECORATION_CELL_PIXELS);
+      if (cellX < minCellX) minCellX = cellX;
+      if (cellX > maxCellX) maxCellX = cellX;
+      if (cellY < minCellY) minCellY = cellY;
+      if (cellY > maxCellY) maxCellY = cellY;
+      const key = decorationCellKey(cellX, cellY);
+      let bucket = cells.get(key);
+      if (bucket === undefined) {
+        bucket = [];
+        cells.set(key, bucket);
+      }
+      bucket.push(entry);
+    }
+    index = { all, cells, minCellX, maxCellX, minCellY, maxCellY };
+    decorationSpatialCache.set(decorations, index);
+  }
+  const startX = Math.max(index.minCellX, Math.floor(visible.left / DECORATION_CELL_PIXELS));
+  const endX = Math.min(index.maxCellX, Math.floor(visible.right / DECORATION_CELL_PIXELS));
+  const startY = Math.max(index.minCellY, Math.floor(visible.top / DECORATION_CELL_PIXELS));
+  const endY = Math.min(index.maxCellY, Math.floor(visible.bottom / DECORATION_CELL_PIXELS));
+  if (startX > endX || startY > endY) return [];
+  if (startX === index.minCellX && endX === index.maxCellX
+    && startY === index.minCellY && endY === index.maxCellY) return decorations;
+  const matched: IndexedDecoration[] = [];
+  let ordered = true;
+  let lastOrder = -1;
+  for (let cellY = startY; cellY <= endY; cellY += 1) {
+    for (let cellX = startX; cellX <= endX; cellX += 1) {
+      const bucket = index.cells.get(decorationCellKey(cellX, cellY));
+      if (bucket === undefined) continue;
+      if (bucket[0]!.order < lastOrder) ordered = false;
+      for (let i = 0; i < bucket.length; i += 1) matched.push(bucket[i]!);
+      lastOrder = bucket[bucket.length - 1]!.order;
+    }
+  }
+  if (!ordered) matched.sort((a, b) => a.order - b.order);
+  return matched.map(entry => entry.decoration);
+}
 
 type Inputs = Pick<GameplayPainterInputs,
   'collectLights' | 'snapshot' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
@@ -68,7 +210,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     }
   }
   if(collectLights&&!debugEntitiesHidden&&activeSpaceDefinition.spaceId===TOPSIDE_SPACE_ID){
-    for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true)){
+    for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible)){
       if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16}))
         pointLights.push(projectedLight(light,light.receiverDirectionWorldY,light.terrainContactX));
     }
@@ -78,6 +220,13 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
   let furnitureScene: ReturnType<typeof hearthFurnitureScene> | undefined;
   if (collectLights) for (const placeable of snapshot.placeables) {
     if (placeable.carriedBy !== undefined) continue;
+    const coarseX = placeable.tileX * 16 + 8;
+    const coarseY = (placeable.tileY + 1) * 16;
+    // Attached tabletop lamps stay on their parent's footprint (within a few
+    // tiles), so a 128px margin preserves every light contributor while skipping
+    // distant placeables before presentation resolution.
+    if (coarseX < lightVisible.left - 128 || coarseX > lightVisible.right + 128
+      || coarseY < lightVisible.top - 128 || coarseY > lightVisible.bottom + 128) continue;
     const presentation = objectPresentations.resolve(snapshot.content, placeable);
     let light = presentation.authored
       ? presentation.light === null ? null
@@ -109,12 +258,10 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     const decorations: readonly RuntimeSurvivalDecoration[] = activeSpaceDefinition.generator === 'homestead'
       ? homesteadSurroundingDecorations(seed) : topsideDecorations(snapshot, seed);
     const generatedSuppressions = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
-      ? new Set(topsideMapRecords?.generatedSuppressions ?? [])
-      : new Set<string>();
-    const landmarkCampfires = new Map(runtimeLandmarkCampfirePlans(snapshot.content.registry)
-      .filter(plan => plan.spaceId === activeSpaceDefinition.spaceId)
-      .map(plan => [plan.runtimeId, plan]));
-    for (const decoration of decorations) {
+      ? cachedSuppressions(topsideMapRecords?.generatedSuppressions)
+      : EMPTY_STRING_SET;
+    const landmarkCampfires = cachedLandmarkCampfires(snapshot.content.registry, activeSpaceDefinition.spaceId);
+    for (const decoration of visibleDecorations(decorations, visible)) {
     const decorationX = decoration.tileX * 16 + 8;
     const decorationY = (decoration.tileY + 1) * 16;
     if (!worldPointVisible(decorationX, decorationY, visible)) continue;
@@ -202,16 +349,9 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'homestead') {
-    const boundary = homesteadBoundaryTiles(activeSpaceDefinition.sizeTiles);
     const activeHome = snapshot.homesteads.get(activeSpaceDefinition.spaceId);
-    const boundaryKeys = new Set(boundary.map((tile) => `${tile.tileX}:${tile.tileY}`));
-    for (const tile of boundary) {
-      const x = tile.tileX * 16 + 8;
-      const y = (tile.tileY + 1) * 16;
+    for (const { tile, x, y, fenceMask } of cachedHomesteadBoundary(activeSpaceDefinition.sizeTiles)) {
       if (!worldPointVisible(x, y, visible)) continue;
-      const fenceMask = tile.kind === 'fence'
-        ? fenceJoinMask(tile.tileX, tile.tileY, (tileX, tileY) => boundaryKeys.has(`${tileX}:${tileY}`))
-        : 0;
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `homestead-boundary:${tile.tileY}:${tile.tileX}`,

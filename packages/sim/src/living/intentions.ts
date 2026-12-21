@@ -6,6 +6,11 @@ import {
   type Needs,
   type Wellbeing,
 } from './needs.js';
+import {
+  isPrivateActivity,
+  personalityOfferAdjustment,
+  type ResidentPersonality,
+} from './social.js';
 
 export const routines = {
   meal: ['satiety', 350],
@@ -36,6 +41,12 @@ export interface Opportunity {
   fit?: number;
   novelty?: number;
   cost?: number;
+  /** Optional counterpart identity for social offers. */
+  counterpart?: string;
+  /** Signed interpersonal pull (-100..100): positive for friends, negative for rivals. */
+  affinity?: number;
+  /** Explicit privacy boundary; private activities never yield to casual social visits. */
+  privacy?: 'public' | 'private';
 }
 
 export interface Desire {
@@ -50,6 +61,8 @@ export interface DecisionContext extends Circumstances {
   offers: readonly Opportunity[];
   desires?: readonly Desire[];
   day: number;
+  /** Optional stable personality profile weighting discretionary choices. */
+  personality?: ResidentPersonality;
 }
 
 export interface Resident extends Wellbeing {
@@ -123,17 +136,33 @@ export function chooseOpportunity(
   const candidates = [];
   const ids = new Set<string>();
   if (input.offers.length > 8) throw new RangeError('Supply at most eight opportunities');
+  const activeDuty =
+    !urgent.length &&
+    input.offers.some(
+      (offer) => offer.activity === 'service' && !offer.blocked && (offer.commitment ?? 0) >= 80,
+    );
   for (const offer of input.offers) {
     const { id, durationTicks } = offer;
     if (ids.has(id) || !Number.isSafeInteger(durationTicks) || durationTicks <= 0) {
       throw new RangeError('Expected unique IDs and positive integer durations');
     }
+    if (offer.affinity !== undefined && !Number.isFinite(offer.affinity)) {
+      throw new RangeError('Expected finite social affinity');
+    }
     ids.add(id);
     const need: Need = routines[offer.activity][0];
+    const continuingPrivate =
+      !!continuing && (continuing.privacy === 'private' || isPrivateActivity(continuing.activity));
     const blocker =
       offer.blocked ||
       (input.raining && offer.activity === 'fish' && 'rain') ||
-      (urgent.length && !urgent.includes(need) && 'urgent relief required');
+      (urgent.length && !urgent.includes(need) && 'urgent relief required') ||
+      (activeDuty && offer.activity === 'visit' && 'on duty') ||
+      (continuingPrivate && offer.activity === 'visit' && !urgent.includes('belonging') && 'privacy') ||
+      (offer.activity === 'visit' &&
+        !urgent.includes('belonging') &&
+        (offer.affinity ?? 0) <= -45 &&
+        'avoiding rival');
     if (blocker) {
       rejected.push({ id, reason: blocker });
       continue;
@@ -144,13 +173,19 @@ export function chooseOpportunity(
         goal = Math.max(goal, desire.urgency);
       }
     }
+    const socialAdjustment = input.personality
+      ? personalityOfferAdjustment(input.personality, offer.activity, offer.affinity ?? 0)
+      : offer.affinity !== undefined
+        ? Math.max(-100, Math.min(100, Math.round(offer.affinity))) * 15
+        : 0;
     // Integer hundredths keep the switch margin exact.
     const points =
       3 * (1000 - levels[need]) +
       20 * (offer.commitment ?? 0) +
       15 * goal +
       10 * ((offer.social ?? 0) + (offer.wages ?? 0) + (offer.fit ?? 0)) +
-      5 * (offer.novelty ?? 0) -
+      5 * (offer.novelty ?? 0) +
+      socialAdjustment -
       100 * (offer.cost ?? 0);
     candidates.push({
       offer,

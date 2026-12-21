@@ -135,3 +135,23 @@ it('keeps a filtered command tappable alongside search above a landscape keyboar
   expect(run).toHaveBeenCalledExactlyOnceWith('tool.open:character');
   root.dispose();
 });
+
+it('uses a warm parchment surface and side-by-side layout at 568x320 landscape', () => {
+  const palette = new StudioCommandPalette();
+  palette.setCommands([
+    { id: 'tool.open:map', label: 'Open Map Editor' },
+    { id: 'tool.open:items', label: 'Open Items & Recipes' },
+  ]);
+  const root = new UiRoot({ scale: 2 });
+  root.resize(568, 320);
+  const { dialog, query, resize } = studioCommandDialog(palette, vi.fn(), 568);
+  root.mount(dialog);
+  dialog.open();
+  resize(568, undefined, 320);
+  root.arrange();
+  expect(dialog.children[0]?.props['surface']).toBe('parchment_plain');
+  const first = root.entries().find(({ element }) => element.id === 'studio-command-tool.open:map')!.element;
+  expect(first.rect.x).toBeGreaterThan(query.rect.x + query.rect.width);
+  expect(first.clip).toEqual(first.rect);
+  root.dispose();
+});

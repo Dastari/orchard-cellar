@@ -51,6 +51,19 @@ export class WorldLightingRenderer {
   private lightmap: TileLightmap | null = null;
   private localSourceRevision = -1;
   private localRevision = 0;
+  private readonly levelLocalRevisions = new Map<number, { source: number; revision: number }>();
+  private readonly localScratch = { r: 0, g: 0, b: 0 };
+  private localWriteLeft = 0;
+  private localWriteTop = 0;
+  private localWriteWidth = 0;
+  private localWriteHeight = 0;
+  private localWriteStep = 0;
+  private localWriteLevel = 0;
+  private readonly localWriter = {
+    write: (pixels: Uint8ClampedArray) => this.lightmap!.writeReceiverPlane(
+      pixels, this.localWriteLeft, this.localWriteTop, this.localWriteWidth, this.localWriteHeight, this.localWriteStep, this.localWriteLevel,
+    ),
+  };
   receiverMs = 0;
   mergeMs = 0;
   uploadMs = 0;
@@ -62,7 +75,10 @@ export class WorldLightingRenderer {
     cameraX: number, cameraY: number, width: number, height: number, staticIdentity?: number): void {
     this.receiverMs = this.mergeMs = this.uploadMs = 0;
     this.scene.prepareSplit(sky, fixed, moving, staticIdentity);
-    if (this.lightmap !== lightmap || this.localSourceRevision !== lightmap.receiverRevision) {
+    if (this.lightmap !== lightmap) {
+      this.levelLocalRevisions.clear();
+      this.localRevision++; this.localSourceRevision = lightmap.receiverRevision;
+    } else if (this.localSourceRevision !== lightmap.receiverRevision) {
       this.localRevision++; this.localSourceRevision = lightmap.receiverRevision;
     }
     this.lightmap = lightmap; this.cameraX = cameraX; this.cameraY = cameraY; this.width = width; this.height = height;
@@ -78,17 +94,26 @@ export class WorldLightingRenderer {
       top: Math.floor(this.mapper.logicalY(this.cameraY, level) / snap) * snap - snap,
       width: (Math.ceil(this.width / snap) + 3) * snap / step, height: (Math.ceil(this.height / snap) + 3) * snap / step, step };
   }
+  private localRevisionForLevel(level: number): number {
+    const source = this.lightmap!.receiverRevisionForElevation(level);
+    let entry = this.levelLocalRevisions.get(level);
+    if (entry === undefined) {
+      entry = { source, revision: ++this.localRevision };
+      this.levelLocalRevisions.set(level, entry);
+    } else if (entry.source !== source) {
+      entry.source = source;
+      entry.revision = ++this.localRevision;
+    }
+    return entry.revision;
+  }
   drawReceiver(context: CanvasRenderingContext2D, x: number, y: number, level: number,
     receiver: LightingReceiverClass, draw: () => void): void {
     if (receiver === 'flat') {
       withGroundSpriteSource(context, (source, left, top,basis) => this.groundSource(source, left, top, level,basis), draw);
       return;
     }
-    const started = performance.now();
-    const local = this.lightmap!.sampleReceiverLight(x, this.mapper.projectedY(y, level), level, receiver);
-    const color = this.scene.sampleCombined({ worldX: x, worldY: y, heightSubunits: this.mapper.heightAtLevel(level),
-      receiver, owner: lightingOwner(x, y) }, local);
-    this.receiverMs += performance.now() - started;
+    const local = this.lightmap!.sampleReceiverLightInto(this.localScratch, x, this.mapper.projectedY(y, level), level, receiver);
+    const color = this.scene.sampleCombinedAt(x, y, this.mapper.heightAtLevel(level), receiver, lightingOwner(x, y), local);
     withWorldReceiverLight(context, this.frames, color, draw);
   }
   private plane(level: number): Plane {
@@ -100,8 +125,14 @@ export class WorldLightingRenderer {
     // Projection is constant across this entire receiver plane. Resolving
     // terrain metadata for every texel dominated stationary light updates.
     const projection = this.mapper.projectionAtLevel(level);
-    const raster = this.scene.rasterizeCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
-      { write: pixels => this.lightmap!.writeReceiverPlane(pixels, left, top - projection, width, height, step, level) });
+    this.localWriteLeft = left;
+    this.localWriteTop = top - projection;
+    this.localWriteWidth = width;
+    this.localWriteHeight = height;
+    this.localWriteStep = step;
+    this.localWriteLevel = level;
+    const raster = this.scene.rasterizeCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
+      this.localWriter);
     this.mergeMs += performance.now() - mergeStarted;
     let upload = this.uploads.get(level);
     if (upload === undefined) {
@@ -181,39 +212,52 @@ export class WorldLightingRenderer {
       // Quantize exactly as actor sprites do, so the shadow keeps their pixel phase.
       context.imageSmoothingEnabled = false;
       const projection = this.mapper.projectionAtLevel(level);
+      const camRoundX = Math.round(this.cameraX * scale), camRoundY = Math.round(this.cameraY * scale);
+      const vpW = this.width * scale, vpH = this.height * scale;
+      const cullViewport = vpW > 0 && vpH > 0;
       for (const stamp of this.actorStamps(level)) {
-        context.drawImage(this.stampSurface(stamp), 0, 0, stamp.width, stamp.height,
-          Math.round(stamp.anchorX * scale) - Math.round(this.cameraX * scale) + stamp.offsetX * scale,
-          Math.round(stamp.anchorY * scale) - Math.round(this.cameraY * scale) + (stamp.offsetY - projection) * scale,
-          stamp.width * scale, stamp.height * scale);
+        if (stamp.empty === true) continue;
+        const dx = Math.round(stamp.anchorX * scale) - camRoundX + stamp.offsetX * scale;
+        const dy = Math.round(stamp.anchorY * scale) - camRoundY + (stamp.offsetY - projection) * scale;
+        const dw = stamp.width * scale, dh = stamp.height * scale;
+        if (cullViewport && (dx + dw <= 0 || dy + dh <= 0 || dx >= vpW || dy >= vpH)) continue;
+        context.drawImage(this.stampSurface(stamp), 0, 0, stamp.width, stamp.height, dx, dy, dw, dh);
       }
     } finally { context.restore(); }
   }
   /** A restrained warm halo makes green ground read as firelit. One reusable
    * native texture; render below actors so flames/metal keep their own shading. */
   compositeFlameGlows(context: CanvasRenderingContext2D, lights: readonly PointLight[], scale: number): void {
-    if (!lights.some((light) => light.profile === 'flame')) return;
-    if (this.flameGlow === null) {
-      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
-      const glow = canvas.getContext('2d');
-      if (glow === null) { canvas.width = canvas.height = 0; return; }
-      const gradient = glow.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gradient.addColorStop(0, 'rgba(255,92,28,0.32)');
-      gradient.addColorStop(0.4, 'rgba(255,74,20,0.12)');
-      gradient.addColorStop(1, 'rgba(255,62,16,0)');
-      glow.fillStyle = gradient; glow.fillRect(0, 0, 64, 64); this.flameGlow = canvas;
-    }
-    context.save();
+    const cullViewport = this.width > 0 && this.height > 0;
+    const minX = this.cameraX, minY = this.cameraY, maxX = minX + this.width, maxY = minY + this.height;
+    let saved = false;
     try {
-      context.globalCompositeOperation = 'lighter'; context.imageSmoothingEnabled = true;
-      for (const light of lights) {
+      for (let i = 0; i < lights.length; i++) {
+        const light = lights[i]!;
         if (light.profile !== 'flame') continue;
         const radius = Math.min(40, light.radiusTiles * 4);
+        if (cullViewport && (light.worldX + radius <= minX || light.worldX - radius >= maxX
+          || light.worldY + radius <= minY || light.worldY - radius >= maxY)) continue;
+        if (!saved) {
+          if (this.flameGlow === null) {
+            const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64;
+            const glow = canvas.getContext('2d');
+            if (glow === null) { canvas.width = canvas.height = 0; return; }
+            const gradient = glow.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, 'rgba(255,92,28,0.32)');
+            gradient.addColorStop(0.4, 'rgba(255,74,20,0.12)');
+            gradient.addColorStop(1, 'rgba(255,62,16,0)');
+            glow.fillStyle = gradient; glow.fillRect(0, 0, 64, 64); this.flameGlow = canvas;
+          }
+          context.save();
+          context.globalCompositeOperation = 'lighter'; context.imageSmoothingEnabled = true;
+          saved = true;
+        }
         context.globalAlpha = Math.min(1, (light.strengthPerMille ?? 1000) / 1000);
-        context.drawImage(this.flameGlow, (light.worldX - this.cameraX - radius) * scale,
+        context.drawImage(this.flameGlow!, (light.worldX - this.cameraX - radius) * scale,
           (light.worldY - this.cameraY - radius) * scale, radius * 2 * scale, radius * 2 * scale);
       }
-    } finally { context.restore(); }
+    } finally { if (saved) context.restore(); }
   }
   /** Tint a projected chunk run before its alpha/cutaway composition. Multiplying
    * the destination afterwards would also darken the actor behind a cutaway. */
@@ -225,8 +269,14 @@ export class WorldLightingRenderer {
       // GPU fields still carry moving coverage; their stamp path is a follow-up.
       const { left, top, width, height, step } = this.window(level);
       const projection = this.mapper.projectionAtLevel(level);
-      const field = this.scene.rawFieldCached(this.localRevision, left, top, width, height, this.mapper.heightAtLevel(level), step,
-        { write: pixels => this.lightmap!.writeReceiverPlane(pixels, left, top - projection, width, height, step, level) });
+      this.localWriteLeft = left;
+      this.localWriteTop = top - projection;
+      this.localWriteWidth = width;
+      this.localWriteHeight = height;
+      this.localWriteStep = step;
+      this.localWriteLevel = level;
+      const field = this.scene.rawFieldCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
+        this.localWriter);
       return webglFrameSource(target, source, { ground: { field, worldX: x, worldY: y, ...(basis?{basis}:{}) } })!;
     }
     const plane = this.plane(level);
@@ -259,6 +309,7 @@ export class WorldLightingRenderer {
       context.drawImage(plane.canvas, plane.left - x, plane.top - y, plane.canvas.width * plane.step, plane.canvas.height * plane.step);
       context.imageSmoothingEnabled = false;
       for (const stamp of this.actorStamps(level)) {
+        if (stamp.empty === true) continue;
         const stampX = Math.round(stamp.anchorX) + stamp.offsetX - x, stampY = Math.round(stamp.anchorY) + stamp.offsetY - y;
         if (basis === undefined && (stampX >= source.width || stampY >= source.height
           || stampX + stamp.width <= 0 || stampY + stamp.height <= 0)) continue;
@@ -295,7 +346,7 @@ export class WorldLightingRenderer {
     for (const { canvas } of this.uploads.values()) canvas.width = canvas.height = 0;
     this.uploads.clear();
     for (const canvas of this.runCanvases.values()) canvas.width = canvas.height = 0;
-    this.runCanvases.clear(); this.runBytes = 0; this.lightmap = null;
+    this.runCanvases.clear(); this.runBytes = 0; this.lightmap = null; this.levelLocalRevisions.clear();
     if (this.flameGlow !== null) this.flameGlow.width = this.flameGlow.height = 0;
     this.flameGlow = null;
   }

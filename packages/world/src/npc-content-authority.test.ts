@@ -141,16 +141,17 @@ describe('active NPC runtime authority', () => {
     const insertDialogue = vi.fn();
     const clearStash = vi.fn();
     const statistic = vi.fn();
+    const remember = vi.fn(() => 'Good to see you again.');
     const interact = new Function(
       'requireAuthorizedSender', 'mountedNpcFor', 'npcWithinInteractionReach',
       'contentRegistry', 'runtimeNpcDefinition', 'runtimeDialogueDefinition',
       'updateWorldNpc', 'npcFacingTowardPoint', 'parseNpcFacing',
-      'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', code,
+      'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', 'rememberInteraction', 'cropCalendarTick', code,
     )(
       () => {}, () => null, () => true,
       () => registry, sim.runtimeNpcDefinition, sim.runtimeDialogueDefinition,
       updateNpc, () => 'left', () => 'down',
-      clearStash, statistic, Error,
+      clearStash, statistic, Error, remember, () => 9n,
     ) as (ctx: unknown, request: { npcId: bigint }) => void;
     const ctx = { sender: { toHexString: () => 'player' }, senderAuth: { jwt: null }, db: {
       membership: { identity: { find: () => null } },
@@ -163,7 +164,8 @@ describe('active NPC runtime authority', () => {
 
     interact(ctx, { npcId: npc.id });
     expect(updateNpc).toHaveBeenCalledOnce();
-    expect(insertDialogue).toHaveBeenCalledOnce();
+    expect(insertDialogue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({socialGreeting: 'Good to see you again.'}));
+    expect(remember).toHaveBeenCalledExactlyOnceWith(ctx, 9n, {kind: 'dialogue_open', npcId: npc.id, dialogueId: 'willow_storekeeper'});
     expect(clearStash).toHaveBeenCalledOnce();
     expect(statistic).toHaveBeenCalledTimes(2);
 
@@ -171,11 +173,13 @@ describe('active NPC runtime authority', () => {
       registry = unavailable;
       updateNpc.mockClear();
       insertDialogue.mockClear();
+      remember.mockClear();
       clearStash.mockClear();
       statistic.mockClear();
       expect(() => interact(ctx, { npcId: npc.id })).toThrow('npc_not_interactable');
       expect(updateNpc).not.toHaveBeenCalled();
       expect(insertDialogue).not.toHaveBeenCalled();
+      expect(remember).not.toHaveBeenCalled();
       expect(clearStash).not.toHaveBeenCalled();
       expect(statistic).not.toHaveBeenCalled();
     }

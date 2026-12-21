@@ -86,6 +86,7 @@ export function tickResidentEconomy(
   raining: boolean,
   compiled?: Scheduler[7],
   climate?: ResidentHooks['climate'],
+  enterpriseTarget?: ResidentHooks['enterpriseTarget'],
 ) {
   const tick = Number(authority);
   const table = ctx.db.inn_supply;
@@ -104,6 +105,7 @@ export function tickResidentEconomy(
   const hooks: ResidentHooks = {
     raining,
     ...(climate && { climate }),
+    ...(enterpriseTarget && { enterpriseTarget }),
     ...residentCare(
       registry,
       () => state,
@@ -147,43 +149,57 @@ export function tickResidentEconomy(
         !atResidentStorage(homes, npc, storage.id)
       )
         return { consumed: false, reason: 'Private storage unavailable' };
-      if ((account?.bronze ?? 0) <= 8) {
-        const paid = buyStaple(state, household, activity, tick);
-        if (paid) return paid;
-      }
-      if (!account) return { consumed: false, reason: 'No purchase confirmed' };
-      const cmd = { town, tick, household, revision: state.revision };
-      for (const item of ['cooked_fish', 'pantry_lunch'] as const) {
-        try {
-          const paid =
-            activity === 'drink'
-              ? purchaseHouseholdDrink(registry, state, cmd)
-              : purchaseHouseholdMeal(registry, state, {
-                  ...cmd,
-                  item,
-                  maxBronze: account.bronze,
-                });
-          state = paid.state;
-          state.economy!.households.find((h) => h.id === household)!.lastConsumption = at;
-          return {
-            consumed: true,
-            receipt: JSON.stringify({
-              ...paid.receipt,
-              tick,
-              revision: state.revision,
-            }),
-          };
-        } catch (error) {
-          if (
-            !(error instanceof Error) ||
-            !['Meal unavailable', 'Drink unavailable', 'blocked bin'].includes(error.message)
-          )
-            throw error;
-          if (activity === 'drink') break;
+      const hasStaple = canBuyStaple(state.economy, household, activity);
+      // Keep a basic staple reserve whenever the garden/cistern is stocked so
+      // discretionary inn purchases never empty a household's wallet into
+      // neighbour sponsorship. Above the reserve, buy inn kitchen/tea fare
+      // when available or market-priced table fare (2 bronze) so surplus wages
+      // recycle back into the inn till instead of hoarding in pockets.
+      // Keep two meals, three drinks and a pre-shift purchase in reach.
+      // The same floor applies whether the surplus buys tea or a market meal.
+      const stapleReserve = hasStaple ? 6 : 0;
+      const marketFareMinBronze = stapleReserve + 2;
+      if (account && account.bronze > stapleReserve) {
+        const cmd = { town, tick, household, revision: state.revision };
+        const canDrink =
+          activity === 'drink' && canBuyProvision(state, registry, household, 'drink', stapleReserve);
+        const items = activity === 'drink' ? (canDrink ? (['cooked_fish'] as const) : ([] as const)) : (['cooked_fish', 'pantry_lunch'] as const);
+        for (const item of items) {
+          try {
+            const paid =
+              activity === 'drink'
+                ? purchaseHouseholdDrink(registry, state, cmd)
+                : purchaseHouseholdMeal(registry, state, {
+                    ...cmd,
+                    item,
+                    maxBronze: account.bronze - stapleReserve,
+                  });
+            state = paid.state;
+            state.economy!.households.find((h) => h.id === household)!.lastConsumption = at;
+            return {
+              consumed: true,
+              receipt: JSON.stringify({
+                ...paid.receipt,
+                tick,
+                revision: state.revision,
+              }),
+            };
+          } catch (error) {
+            if (
+              !(error instanceof Error) ||
+              !['Meal unavailable', 'Drink unavailable', 'blocked bin'].includes(error.message)
+            )
+              throw error;
+            if (activity === 'drink') break;
+          }
         }
       }
+      const staplePrice = account && account.bronze >= marketFareMinBronze ? 2 : 1;
       return (
-        buyStaple(state, household, activity, tick) ?? { consumed: false, reason: 'No affordable supplies' }
+        buyStaple(state, household, activity, tick, staplePrice) ?? {
+          consumed: false,
+          reason: 'No affordable supplies',
+        }
       );
     },
   };

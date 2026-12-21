@@ -112,6 +112,8 @@ interface CachedRaster {
 interface PendingGeometry {
   readonly id: number; readonly key: number; readonly sun: CelestialSource; readonly moon: CelestialSource;
   readonly heights: readonly number[];
+  readonly prepared: Map<number, PreparedPlane>;
+  readonly movingRevisionAtStart: number;
   height: number; cohort: number; index: number;
   /** Planes displayed when mask preparation finished; each gets a next target. */
   planes: CoveragePlane[] | null; plane: number; caster: number; cleared: boolean;
@@ -140,7 +142,8 @@ export class CelestialReceiverScene {
   private readonly single: PreparedCaster[] = [];
   private readonly sunTable = new Float64Array(768);
   private readonly moonTable = new Float64Array(768);
-  private readonly prepared = new Map<number, PreparedPlane>();
+  private tableSkyRevision = -1;
+  private prepared = new Map<number, PreparedPlane>();
   private preparedBytes = 0;
   private generation = 0;
   /** Any input change, including moving bodies: raw GPU fields. */
@@ -151,6 +154,11 @@ export class CelestialReceiverScene {
   private movingRevision = 0;
   private localVersion = 0;
   private uprightDiffuse: RgbColor | null = null;
+  private skyDiffuseR = 0;
+  private skyDiffuseG = 0;
+  private skyDiffuseB = 0;
+  private sunActiveOmni = false;
+  private moonActiveOmni = false;
   private skySignature: readonly number[] = [];
   private movingSignature: number[] = [];
   private readonly activeMasks = new Set<DirectionalShadowMask | null>();
@@ -160,6 +168,8 @@ export class CelestialReceiverScene {
   private rasterBytes = 0;
   private rasterCount = 0;
   private readonly coverageFields = new Map<number, CoveragePlane[]>();
+  private readonly recycledCoverage: ReceiverCoverageChannels[] = [];
+  private readonly recycledRasterArrays: Uint8ClampedArray<ArrayBuffer>[] = [];
   private coverageBytes = 0;
   private coverageCount = 0;
   private readonly stampPools = new Map<number, { stamps: ActorShadowStamp[]; scene: number; fixed: number; local: number }>();
@@ -181,6 +191,7 @@ export class CelestialReceiverScene {
     } else if (geometry === this.geometryKey) this.pending = null;
     else if (this.pending?.key !== geometry) {
       this.pending = { id: ++this.jobSequence, key: geometry, sun: sky.sun, moon: sky.moon, heights: [...this.prepared.keys()],
+        prepared: new Map(), movingRevisionAtStart: this.movingRevision,
         height: 0, cohort: 0, index: 0, planes: null, plane: 0, caster: 0, cleared: false };
     }
     const key = this.key.reset().add(sky.diffuse.r).add(sky.diffuse.g).add(sky.diffuse.b)
@@ -192,9 +203,11 @@ export class CelestialReceiverScene {
       // source can beat diffuse in any channel, shadows cannot change the
       // upright RGB maximum. Flat receivers still need contact transmission.
       const diffuse = scale(sky.diffuse, 1);
-      const direct = maximumLight(sky.sun.illumination, sky.moon.illumination);
-      this.uprightDiffuse = Math.round(direct.r) <= diffuse.r && Math.round(direct.g) <= diffuse.g
-        && Math.round(direct.b) <= diffuse.b ? diffuse : null;
+      this.skyDiffuseR = diffuse.r; this.skyDiffuseG = diffuse.g; this.skyDiffuseB = diffuse.b;
+      const sun = sky.sun.illumination, moon = sky.moon.illumination;
+      this.sunActiveOmni = Math.round(sun.r) > diffuse.r || Math.round(sun.g) > diffuse.g || Math.round(sun.b) > diffuse.b;
+      this.moonActiveOmni = Math.round(moon.r) > diffuse.r || Math.round(moon.g) > diffuse.g || Math.round(moon.b) > diffuse.b;
+      this.uprightDiffuse = !this.sunActiveOmni && !this.moonActiveOmni ? diffuse : null;
     }
     key.reset().add(moving.length);
     for (const caster of moving) {
@@ -232,14 +245,26 @@ export class CelestialReceiverScene {
     };
     while (job.height < job.heights.length) {
       const casters = job.cohort === 0 ? this.staticCasters : this.movingCasters;
+      const height = job.heights[job.height]!;
+      let plane = job.prepared.get(height);
+      if (plane === undefined) {
+        plane = { fixed: [], moving: [], movingRevision: -1 };
+        job.prepared.set(height, plane);
+      }
       if (job.index >= casters.length) {
-        if (job.cohort === 0) job.cohort = 1; else { job.cohort = 0; job.height++; }
+        if (job.cohort === 0) job.cohort = 1;
+        else {
+          if (job.movingRevisionAtStart === this.movingRevision) plane.movingRevision = this.movingRevision;
+          job.cohort = 0; job.height++;
+        }
         job.index = 0; continue;
       }
       if (!spend()) return;
-      const caster = casters[job.index++]!, height = job.heights[job.height]!;
-      this.cache.get(caster, job.sun, height, this.pixelsPerHeightSubunit);
-      this.cache.get(caster, job.moon, height, this.pixelsPerHeightSubunit);
+      const caster = casters[job.index++]!;
+      const sun = this.cache.get(caster, job.sun, height, this.pixelsPerHeightSubunit);
+      const moon = this.cache.get(caster, job.moon, height, this.pixelsPerHeightSubunit);
+      if (job.cohort === 0) plane.fixed.push({ caster, sun, moon });
+      else if (job.movingRevisionAtStart === this.movingRevision) plane.moving.push({ caster, sun, moon });
       this.diagnostics.geometryPreparedCasters++;
     }
     job.planes ??= this.livePlanes();
@@ -275,6 +300,28 @@ export class CelestialReceiverScene {
     this.pending = null;
     this.geometryKey = job.key; this.displaySun = job.sun; this.displayMoon = job.moon;
     this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear();
+    if (job.prepared.size > 0 && job.prepared.size <= 64) {
+      const unique = this.activeMasks;
+      let valid = true;
+      for (const plane of job.prepared.values()) {
+        if (plane.fixed.length !== this.staticCasters.length) { valid = false; break; }
+        if (plane.movingRevision !== this.movingRevision) { plane.moving.length = 0; plane.movingRevision = -1; }
+        for (const item of plane.fixed) { unique.add(item.sun); unique.add(item.moon); }
+        for (const item of plane.moving) { unique.add(item.sun); unique.add(item.moon); }
+      }
+      if (valid) {
+        let bytes = 0;
+        for (const mask of unique) bytes += directionalMaskBytes(mask);
+        if (bytes <= this.cache.budgetBytes) {
+          this.prepared = job.prepared;
+          this.preparedBytes = bytes;
+        } else {
+          unique.clear();
+        }
+      } else {
+        unique.clear();
+      }
+    }
     const previousGeneration = this.staticGeneration++, fadeId = ++this.fadeSequence;
     for (const [hash, bucket] of this.coverageFields) for (let index = bucket.length - 1; index >= 0; index--) {
       const plane = bucket[index]!;
@@ -382,6 +429,113 @@ export class CelestialReceiverScene {
     }
     return this.sample(receiver, local).combined;
   }
+  /** Zero-intermediate-allocation combined RGB sampling for the hot upright
+   * receiver path. Preserves exact owner exclusion, row indexing and rounding. */
+  sampleCombinedAt(
+    worldX: number,
+    worldY: number,
+    heightSubunits: number,
+    receiver: LightingReceiverClass,
+    owner: string | number | undefined,
+    local: RgbColor,
+  ): RgbColor {
+    const sky = this.skyValue;
+    if (sky === null) throw new Error('celestial_scene_not_prepared');
+    if (receiver === 'flat') {
+      return this.sample({ worldX, worldY, heightSubunits, receiver, owner }, local).combined;
+    }
+    const diffR = this.skyDiffuseR, diffG = this.skyDiffuseG, diffB = this.skyDiffuseB;
+    if (this.uprightDiffuse !== null) {
+      return { r: Math.max(diffR, local.r), g: Math.max(diffG, local.g), b: Math.max(diffB, local.b) };
+    }
+    const sunGate = receiver === 'south' ? clamp((sky.sun.direction[1] + 0.35) / 0.7) : 1;
+    const moonGate = receiver === 'south' ? clamp((sky.moon.direction[1] + 0.35) / 0.7) : 1;
+    const sunLight = sky.sun.illumination, moonLight = sky.moon.illumination;
+    const needSun = this.sunActiveOmni && sunGate > 0
+      && (Math.round(sunLight.r * sunGate) > diffR || Math.round(sunLight.g * sunGate) > diffG || Math.round(sunLight.b * sunGate) > diffB);
+    const needMoon = this.moonActiveOmni && moonGate > 0
+      && (Math.round(moonLight.r * moonGate) > diffR || Math.round(moonLight.g * moonGate) > diffG || Math.round(moonLight.b * moonGate) > diffB);
+    if (!needSun && !needMoon) {
+      return { r: Math.max(diffR, local.r), g: Math.max(diffG, local.g), b: Math.max(diffB, local.b) };
+    }
+    let sun = 0, moon = 0;
+    const plane = this.atHeight(heightSubunits);
+    let fixed: readonly PreparedCaster[] = plane.fixed;
+    if (fixed.length >= 16) {
+      if (plane.uprightRows === undefined) plane.uprightRows = uprightRows(fixed);
+      if (plane.uprightRows) fixed = plane.uprightRows.get(Math.floor(worldY / ROW_HEIGHT)) ?? EMPTY_ROW;
+    }
+    if (needSun && !needMoon) {
+      for (let i = 0; i < fixed.length; i++) {
+        const item = fixed[i]!;
+        if (item.caster.owner === owner || item.sun === null) continue;
+        const v = sampleDirectionalMask(item.sun, item.caster, worldX, worldY);
+        if (v > sun) { sun = v; if (sun >= 1) break; }
+      }
+      if (sun < 1) {
+        const moving = plane.moving;
+        for (let i = 0; i < moving.length; i++) {
+          const item = moving[i]!;
+          if (item.caster.owner === owner || item.sun === null) continue;
+          const v = sampleDirectionalMask(item.sun, item.caster, worldX, worldY);
+          if (v > sun) { sun = v; if (sun >= 1) break; }
+        }
+      }
+      const weight = clamp(1 - sun) * sunGate;
+      return {
+        r: Math.max(diffR, Math.round(sunLight.r * weight), local.r),
+        g: Math.max(diffG, Math.round(sunLight.g * weight), local.g),
+        b: Math.max(diffB, Math.round(sunLight.b * weight), local.b),
+      };
+    }
+    if (!needSun && needMoon) {
+      for (let i = 0; i < fixed.length; i++) {
+        const item = fixed[i]!;
+        if (item.caster.owner === owner || item.moon === null) continue;
+        const v = sampleDirectionalMask(item.moon, item.caster, worldX, worldY);
+        if (v > moon) { moon = v; if (moon >= 1) break; }
+      }
+      if (moon < 1) {
+        const moving = plane.moving;
+        for (let i = 0; i < moving.length; i++) {
+          const item = moving[i]!;
+          if (item.caster.owner === owner || item.moon === null) continue;
+          const v = sampleDirectionalMask(item.moon, item.caster, worldX, worldY);
+          if (v > moon) { moon = v; if (moon >= 1) break; }
+        }
+      }
+      const weight = clamp(1 - moon) * moonGate;
+      return {
+        r: Math.max(diffR, Math.round(moonLight.r * weight), local.r),
+        g: Math.max(diffG, Math.round(moonLight.g * weight), local.g),
+        b: Math.max(diffB, Math.round(moonLight.b * weight), local.b),
+      };
+    }
+    for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) {
+      const list = cohortIndex === 0 ? fixed : plane.moving;
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i]!;
+        if (item.caster.owner === owner) continue;
+        if (sun < 1 && item.sun !== null) {
+          const v = sampleDirectionalMask(item.sun, item.caster, worldX, worldY);
+          if (v > sun) sun = v;
+        }
+        if (moon < 1 && item.moon !== null) {
+          const v = sampleDirectionalMask(item.moon, item.caster, worldX, worldY);
+          if (v > moon) moon = v;
+        }
+        if (sun >= 1 && moon >= 1) break;
+      }
+      if (sun >= 1 && moon >= 1) break;
+    }
+    const sunWeight = clamp(1 - sun) * sunGate;
+    const moonWeight = clamp(1 - moon) * moonGate;
+    return {
+      r: Math.max(diffR, Math.round(sunLight.r * sunWeight), Math.round(moonLight.r * moonWeight), local.r),
+      g: Math.max(diffG, Math.round(sunLight.g * sunWeight), Math.round(moonLight.g * moonWeight), local.g),
+      b: Math.max(diffB, Math.round(sunLight.b * sunWeight), Math.round(moonLight.b * moonWeight), local.b),
+    };
+  }
   sample(receiver: LightingReceiver, local: RgbColor = BLACK): ReceiverLightContributions {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     let sun = 0, moon = 0, contact = 0;
@@ -392,11 +546,12 @@ export class CelestialReceiverScene {
       if (plane.uprightRows) fixed = plane.uprightRows.get(Math.floor(receiver.worldY / ROW_HEIGHT)) ?? EMPTY_ROW;
     }
     // Exact owner exclusion and sample-before-max ordering remain authoritative.
+    const flat = receiver.receiver === 'flat';
     for (let cohortIndex = 0; cohortIndex < 2; cohortIndex++) for (const item of cohortIndex === 0 ? fixed : plane.moving) {
       if (item.caster.owner === receiver.owner) continue;
-      sun = Math.max(sun, sampleDirectionalMask(item.sun, item.caster, receiver.worldX, receiver.worldY));
-      moon = Math.max(moon, sampleDirectionalMask(item.moon, item.caster, receiver.worldX, receiver.worldY));
-      if (receiver.receiver === 'flat') contact = Math.max(contact, contactCoverage(item.caster, receiver.worldX, receiver.worldY, receiver.heightSubunits));
+      if (sun < 1 && item.sun !== null) sun = Math.max(sun, sampleDirectionalMask(item.sun, item.caster, receiver.worldX, receiver.worldY));
+      if (moon < 1 && item.moon !== null) moon = Math.max(moon, sampleDirectionalMask(item.moon, item.caster, receiver.worldX, receiver.worldY));
+      if (flat && contact < 1) contact = Math.max(contact, contactCoverage(item.caster, receiver.worldX, receiver.worldY, receiver.heightSubunits));
     }
     return resolveReceiverLight(this.skyValue, receiver.receiver, 1 - sun, 1 - moon, local, contact);
   }
@@ -412,10 +567,20 @@ export class CelestialReceiverScene {
       while (this.coverageBytes + bytes * 4 > 8 * 1024 * 1024 || this.coverageCount >= 64) {
         const oldest = this.coverageFields.keys().next().value;
         if (oldest === undefined) break;
-        for (const entry of this.coverageFields.get(oldest)!) { this.coverageBytes -= entry.bytes; this.coverageCount--; }
+        for (const entry of this.coverageFields.get(oldest)!) {
+          this.coverageBytes -= entry.bytes; this.coverageCount--;
+          if (this.recycledCoverage.length < 4) this.recycledCoverage.push(entry.target);
+        }
         this.coverageFields.delete(oldest);
       }
-      const target = createReceiverCoverage(width * height);
+      let target: ReceiverCoverageChannels | undefined;
+      for (let i = this.recycledCoverage.length - 1; i >= 0; i--) {
+        if (this.recycledCoverage[i]!.sun.length === width * height) {
+          target = this.recycledCoverage.splice(i, 1)[0];
+          break;
+        }
+      }
+      target ??= createReceiverCoverage(width * height);
       coverage = { left, top, width, height, receiverHeight, step, signature: key.copy(), target, targetGeneration: -1,
         next: null, nextJob: -1, fixed: target, from: null, blend: null, fadeId: -1, shownStep: -1, fixedVersion: ++this.version,
         working: null, uploadVersion: 0, workingVersion: -1, movingRevision: -1, spare: [], usedFrame: this.frame, bytes };
@@ -474,11 +639,23 @@ export class CelestialReceiverScene {
       while (this.rasterBytes + bytes > 16 * 1024 * 1024 || this.rasterCount >= 64) {
         const oldest = this.rasters.keys().next().value;
         if (oldest === undefined) break;
-        for (const old of this.rasters.get(oldest)!) { this.rasterBytes -= old.raster.pixels.byteLength + old.raster.local.byteLength; this.rasterCount--; }
+        for (const old of this.rasters.get(oldest)!) {
+          this.rasterBytes -= old.raster.pixels.byteLength + old.raster.local.byteLength; this.rasterCount--;
+          if (this.recycledRasterArrays.length < 8) {
+            this.recycledRasterArrays.push(old.raster.pixels, old.raster.local);
+          }
+        }
         this.rasters.delete(oldest);
       }
-      entry = { signature, raster: { left, top, width, height, step, pixels: new Uint8ClampedArray(width * height * 4),
-        local: new Uint8ClampedArray(width * height * 4), revision: 0, localVersion: 0 },
+      const needed = width * height * 4;
+      const takeRasterArray = (): Uint8ClampedArray<ArrayBuffer> => {
+        for (let i = this.recycledRasterArrays.length - 1; i >= 0; i--) {
+          if (this.recycledRasterArrays[i]!.length === needed) return this.recycledRasterArrays.splice(i, 1)[0]!;
+        }
+        return new Uint8ClampedArray(needed);
+      };
+      entry = { signature, raster: { left, top, width, height, step, pixels: takeRasterArray(),
+        local: takeRasterArray(), revision: 0, localVersion: 0 },
         plane: null, planeVersion: -1, skyRevision: -1, localRevision: Number.NaN };
       const bucket = this.rasters.get(hash);
       if (bucket === undefined) this.rasters.set(hash, [entry]); else bucket.push(entry);
@@ -521,7 +698,8 @@ export class CelestialReceiverScene {
     const sky = this.skyValue;
     buildActorShadowStamps({ casters: prepared.moving, receiverHeight, bounds: plane, coverage: plane.fixed, local: raster.local,
       sky: { diffuse: sky.diffuse, sun: sky.sun.illumination, moon: sky.moon.illumination },
-      context: [raster.left, raster.top, raster.width, raster.height, raster.step, this.skyRevision, plane.fixedVersion, raster.localVersion], pool });
+      context: [raster.left, raster.top, raster.width, raster.height, raster.step, this.skyRevision, plane.fixedVersion, raster.localVersion],
+      localizedContext: true, pool });
     entry.scene = this.revision; entry.fixed = plane.fixedVersion; entry.local = raster.localVersion;
     return pool;
   }
@@ -540,23 +718,51 @@ export class CelestialReceiverScene {
     // Without contact, transmission is exactly 1: per-byte tables reproduce
     // the general expression bit for bit at a fraction of the cost.
     const sunTable = this.sunTable, moonTable = this.moonTable;
-    for (let value = 0; value < 256; value++) {
-      const weight = 1 - value / 255;
-      sunTable[value * 3] = Math.round(sunLight.r * weight); sunTable[value * 3 + 1] = Math.round(sunLight.g * weight); sunTable[value * 3 + 2] = Math.round(sunLight.b * weight);
-      moonTable[value * 3] = Math.round(moonLight.r * weight); moonTable[value * 3 + 1] = Math.round(moonLight.g * weight); moonTable[value * 3 + 2] = Math.round(moonLight.b * weight);
+    if (this.tableSkyRevision !== this.skyRevision) {
+      for (let value = 0; value < 256; value++) {
+        const weight = 1 - value / 255;
+        sunTable[value * 3] = Math.round(sunLight.r * weight); sunTable[value * 3 + 1] = Math.round(sunLight.g * weight); sunTable[value * 3 + 2] = Math.round(sunLight.b * weight);
+        moonTable[value * 3] = Math.round(moonLight.r * weight); moonTable[value * 3 + 1] = Math.round(moonLight.g * weight); moonTable[value * 3 + 2] = Math.round(moonLight.b * weight);
+      }
+      this.tableSkyRevision = this.skyRevision;
     }
-    const diffuseR = Math.round(sky.diffuse.r * 1), diffuseG = Math.round(sky.diffuse.g * 1), diffuseB = Math.round(sky.diffuse.b * 1);
-    for (let index = 0; index < width * height; index++) {
+    const diffuseR = this.skyDiffuseR, diffuseG = this.skyDiffuseG, diffuseB = this.skyDiffuseB;
+    const hasMoon = this.moonActiveOmni;
+    const hasSun = this.sunActiveOmni;
+    const count = width * height;
+    for (let index = 0; index < count; index++) {
       const out = index * 4;
-      if (contact[index] === 0) {
-        const s = sun[index]! * 3, m = moon[index]! * 3;
-        pixels[out] = Math.max(diffuseR, sunTable[s]!, moonTable[m]!, local[out]!);
-        pixels[out + 1] = Math.max(diffuseG, sunTable[s + 1]!, moonTable[m + 1]!, local[out + 1]!);
-        pixels[out + 2] = Math.max(diffuseB, sunTable[s + 2]!, moonTable[m + 2]!, local[out + 2]!);
+      const c = contact[index]!;
+      if (c === 0) {
+        if (hasSun && !hasMoon) {
+          const s = sun[index]! * 3;
+          const sr = sunTable[s]!, sg = sunTable[s + 1]!, sb = sunTable[s + 2]!;
+          const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
+          pixels[out] = diffuseR >= sr ? (diffuseR >= lr ? diffuseR : lr) : (sr >= lr ? sr : lr);
+          pixels[out + 1] = diffuseG >= sg ? (diffuseG >= lg ? diffuseG : lg) : (sg >= lg ? sg : lg);
+          pixels[out + 2] = diffuseB >= sb ? (diffuseB >= lb ? diffuseB : lb) : (sb >= lb ? sb : lb);
+        } else if (!hasSun && hasMoon) {
+          const m = moon[index]! * 3;
+          const mr = moonTable[m]!, mg = moonTable[m + 1]!, mb = moonTable[m + 2]!;
+          const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
+          pixels[out] = diffuseR >= mr ? (diffuseR >= lr ? diffuseR : lr) : (mr >= lr ? mr : lr);
+          pixels[out + 1] = diffuseG >= mg ? (diffuseG >= lg ? diffuseG : lg) : (mg >= lg ? mg : lg);
+          pixels[out + 2] = diffuseB >= mb ? (diffuseB >= lb ? diffuseB : lb) : (mb >= lb ? mb : lb);
+        } else if (!hasSun && !hasMoon) {
+          const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
+          pixels[out] = diffuseR >= lr ? diffuseR : lr;
+          pixels[out + 1] = diffuseG >= lg ? diffuseG : lg;
+          pixels[out + 2] = diffuseB >= lb ? diffuseB : lb;
+        } else {
+          const s = sun[index]! * 3, m = moon[index]! * 3;
+          pixels[out] = Math.max(diffuseR, sunTable[s]!, moonTable[m]!, local[out]!);
+          pixels[out + 1] = Math.max(diffuseG, sunTable[s + 1]!, moonTable[m + 1]!, local[out + 1]!);
+          pixels[out + 2] = Math.max(diffuseB, sunTable[s + 2]!, moonTable[m + 2]!, local[out + 2]!);
+        }
         pixels[out + 3] = 255;
         continue;
       }
-      const transmission = 1 - contact[index]! / 255 * 0.18;
+      const transmission = 1 - c / 255 * 0.18;
       const sunWeight = (1 - sun[index]! / 255) * transmission;
       const moonWeight = (1 - moon[index]! / 255) * transmission;
       pixels[out] = Math.max(Math.round(sky.diffuse.r * transmission), Math.round(sunLight.r * sunWeight), Math.round(moonLight.r * moonWeight), local[out]!);
@@ -578,7 +784,9 @@ export class CelestialReceiverScene {
     this.generation++; this.revision++; this.skyRevision++; this.staticGeneration++;
     this.prepared.clear(); this.preparedBytes = 0; this.rasters.clear(); this.rasterBytes = 0; this.rasterCount = 0;
     this.coverageFields.clear(); this.coverageBytes = 0; this.coverageCount = 0; this.skySignature = []; this.movingSignature = [];
+    this.recycledCoverage.length = 0; this.recycledRasterArrays.length = 0;
     this.staticCasters = EMPTY_CASTERS; this.movingCasters = EMPTY_CASTERS; this.staticIdentity = undefined; this.skyValue = null; this.uprightDiffuse = null; this.geometryKey = -1;
+    this.tableSkyRevision = -1; this.skyDiffuseR = this.skyDiffuseG = this.skyDiffuseB = 0; this.sunActiveOmni = this.moonActiveOmni = false;
     this.displaySun = null; this.displayMoon = null; this.pending = null; this.fade = null; this.stampPools.clear();
     this.cache.reset(); this.identities.reset(); this.activeMasks.clear();
     for (const key of Object.keys(this.diagnostics) as (keyof typeof this.diagnostics)[]) this.diagnostics[key] = 0;

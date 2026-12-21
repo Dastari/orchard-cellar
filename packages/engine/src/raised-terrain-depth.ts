@@ -1,3 +1,4 @@
+import { outsideWorldCircle, type VisibleWorldBounds, type VisibleWorldCircle } from './camera.js';
 import { snapRectForContext } from '@orchard/ui';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
@@ -25,10 +26,13 @@ import {
   terrainBaseDatum,
   terrainBiomeAt,
   terrainElevationAt,
+  terrainElevationCacheRevision,
   terrainMaximumElevation,
   terrainMinimumElevation,
   terrainProjectedRowsPerLevel,
   terrainProjectedSortOffset,
+  terrainProjectionStyle,
+  terrainTransitionLaneAtCached,
   terrainVisualProjectionRowsPerLevel,
   type TerrainArray,
 } from './terrain-sampling.js';
@@ -110,6 +114,12 @@ export function raisedTerrainSurfaceRuns(
   maximumTileX: number,
   maximumTileY: number,
 ): readonly RaisedTerrainSurfaceRun[] {
+  const baseDatum = terrainBaseDatum(terrain);
+  if (terrainMaximumElevation(terrain) === baseDatum
+    && terrainMinimumElevation(terrain) === baseDatum) {
+    return [];
+  }
+  const projectionRows = terrainProjectedRowsPerLevel(terrain);
   const projectsAsOpaqueSurface = (tileX: number, tileY: number, elevation: number): boolean => {
     const boundary = plateauLayerPlansAt(terrain, tileX, tileY)
       .find((entry) => entry.contourLevel === elevation)?.plan;
@@ -124,12 +134,12 @@ export function raisedTerrainSurfaceRuns(
   const originY = terrain.originY ?? 0;
   const firstX = Math.max(originX, minimumTileX);
   const lastX = Math.min(originX + terrain.width - 1, maximumTileX);
-  for (let tileY = Math.max(originY, minimumTileY); tileY <= Math.min(originY + terrain.height - 1, maximumTileY); tileY += 1) {
+  const firstY = Math.max(originY, minimumTileY);
+  const lastY = Math.min(originY + terrain.height - 1, maximumTileY);
+  for (let tileY = firstY; tileY <= lastY; tileY += 1) {
     let tileX = firstX;
     while (tileX <= lastX) {
       const elevation = terrainElevationAt(terrain, tileX, tileY);
-      const baseDatum = terrainBaseDatum(terrain);
-      const projectionRows = terrainProjectedRowsPerLevel(terrain);
       if (elevation === baseDatum || !projectsAsOpaqueSurface(tileX, tileY, elevation)) {
         tileX += 1;
         continue;
@@ -140,23 +150,19 @@ export function raisedTerrainSurfaceRuns(
         && Math.floor((tileX + 1) / SURVIVAL_CHUNK_TILES) === chunkX
         && terrainElevationAt(terrain, tileX + 1, tileY) === elevation
         && projectsAsOpaqueSurface(tileX + 1, tileY, elevation)) tileX += 1;
+      const visualOffset = terrainProjectedDepthOffset(
+        elevation,
+        projectionRows,
+        TILE_SIZE_PIXELS,
+        baseDatum,
+      );
       runs.push({
         firstTileX: runStart,
         lastTileX: tileX,
         tileY,
         elevation,
-        footY: (tileY + 1) * TILE_SIZE_PIXELS - terrainProjectedDepthOffset(
-          elevation,
-          projectionRows,
-          TILE_SIZE_PIXELS,
-          baseDatum,
-        ),
-        visualOffset: terrainProjectedDepthOffset(
-          elevation,
-          projectionRows,
-          TILE_SIZE_PIXELS,
-          baseDatum,
-        ),
+        footY: (tileY + 1) * TILE_SIZE_PIXELS - visualOffset,
+        visualOffset,
       });
       tileX += 1;
     }
@@ -182,13 +188,23 @@ export function raisedTerrainDepthEntries(
   maximumTileX: number,
   maximumTileY: number,
 ): readonly RaisedTerrainDepthEntry[] {
+  const baseDatum = terrainBaseDatum(terrain);
+  if (terrainProjectionStyle(terrain) !== 'interior'
+    && terrainMaximumElevation(terrain) === baseDatum
+    && terrainMinimumElevation(terrain) === baseDatum) {
+    return [];
+  }
+  const projectionRows = terrainProjectedRowsPerLevel(terrain);
+  const visualProjectionRows = terrainVisualProjectionRowsPerLevel(terrain);
   const entries: RaisedTerrainDepthEntry[] = [];
   const originX = terrain.originX ?? 0;
   const originY = terrain.originY ?? 0;
-  for (let tileY = Math.max(originY, minimumTileY); tileY <= Math.min(originY + terrain.height - 1, maximumTileY); tileY += 1) {
-    for (let tileX = Math.max(originX, minimumTileX); tileX <= Math.min(originX + terrain.width - 1, maximumTileX); tileX += 1) {
-      const projectionRows = terrainProjectedRowsPerLevel(terrain);
-      const visualProjectionRows = terrainVisualProjectionRowsPerLevel(terrain);
+  const firstX = Math.max(originX, minimumTileX);
+  const lastX = Math.min(originX + terrain.width - 1, maximumTileX);
+  const firstY = Math.max(originY, minimumTileY);
+  const lastY = Math.min(originY + terrain.height - 1, maximumTileY);
+  for (let tileY = firstY; tileY <= lastY; tileY += 1) {
+    for (let tileX = firstX; tileX <= lastX; tileX += 1) {
       for (const { contourLevel, plan } of plateauLayerPlansAt(terrain, tileX, tileY)) {
         entries.push({
           tileX,
@@ -196,11 +212,11 @@ export function raisedTerrainDepthEntries(
           contourLevel,
           projectionRows,
           visualProjectionRows,
-          baseDatum: terrainBaseDatum(terrain),
+          baseDatum,
           footY: (tileY + 1) * TILE_SIZE_PIXELS - raisedTerrainVisualOffset({
             contourLevel,
             visualProjectionRows,
-            baseDatum: terrainBaseDatum(terrain),
+            baseDatum,
           }),
           depthOffset: terrainProjectedSortOffset(contourLevel, true),
           plan,
@@ -294,23 +310,64 @@ export function raisedTerrainWaterfallFrameIndex(
   return row === null ? null : row * 3 + column;
 }
 
+interface TransitionContinuationIndex {
+  readonly version: number;
+  readonly revision: number;
+  readonly byLower: Map<string, TerrainTransition>;
+  readonly byUpper: Map<string, TerrainTransition>;
+}
+const transitionContinuationCaches = new WeakMap<TerrainArray, TransitionContinuationIndex>();
+
+function transitionContinuationKey(
+  contourLevel: number,
+  kind: TerrainTransition['kind'],
+  direction: TerrainTransition['direction'],
+  tileX: number,
+  tileY: number,
+): string {
+  return `${contourLevel}:${kind}:${direction}:${tileX}:${tileY}`;
+}
+
+function transitionContinuationIndex(terrain: TerrainArray): TransitionContinuationIndex {
+  const revision = terrainElevationCacheRevision(terrain);
+  const existing = transitionContinuationCaches.get(terrain);
+  if (existing !== undefined && existing.version === terrain.version && existing.revision === revision) {
+    return existing;
+  }
+  const byLower = new Map<string, TerrainTransition>();
+  const byUpper = new Map<string, TerrainTransition>();
+  for (const candidate of terrain.terrainTransitions ?? []) {
+    const lowerKey = transitionContinuationKey(
+      candidate.contourLevel, candidate.kind, candidate.direction, candidate.lowerTileX, candidate.lowerTileY,
+    );
+    if (!byLower.has(lowerKey)) byLower.set(lowerKey, candidate);
+    const upperKey = transitionContinuationKey(
+      candidate.contourLevel, candidate.kind, candidate.direction, candidate.upperTileX, candidate.upperTileY,
+    );
+    if (!byUpper.has(upperKey)) byUpper.set(upperKey, candidate);
+  }
+  const next: TransitionContinuationIndex = { version: terrain.version, revision, byLower, byUpper };
+  transitionContinuationCaches.set(terrain, next);
+  return next;
+}
+
 function rampTransitionAtEntry(
   terrain: TerrainArray,
   entry: Pick<RaisedTerrainDepthEntry, 'tileX' | 'tileY' | 'contourLevel'>,
 ): ReturnType<typeof terrainTransitionLaneAt> & { readonly continued: boolean } | null {
-  const lane = terrainTransitionLaneAt(
-    terrain.terrainTransitions ?? [], entry.contourLevel, entry.tileX, entry.tileY,
+  const lane = terrainTransitionLaneAtCached(
+    terrain, entry.contourLevel, entry.tileX, entry.tileY,
   );
   if (lane === null) return null;
   const { transition, endpoint } = lane;
-  const continued = (terrain.terrainTransitions ?? []).some((candidate) => (
-    candidate.kind === transition.kind && candidate.direction === transition.direction
-    && (endpoint === 'upper'
-      ? candidate.contourLevel === entry.contourLevel + 1
-        && candidate.lowerTileX === entry.tileX && candidate.lowerTileY === entry.tileY
-      : candidate.contourLevel === entry.contourLevel - 1
-        && candidate.upperTileX === entry.tileX && candidate.upperTileY === entry.tileY)
-  ));
+  const continuation = transitionContinuationIndex(terrain);
+  const continued = endpoint === 'upper'
+    ? continuation.byLower.has(transitionContinuationKey(
+      entry.contourLevel + 1, transition.kind, transition.direction, entry.tileX, entry.tileY,
+    ))
+    : continuation.byUpper.has(transitionContinuationKey(
+      entry.contourLevel - 1, transition.kind, transition.direction, entry.tileX, entry.tileY,
+    ));
   return { ...lane, continued };
 }
 
@@ -374,7 +431,7 @@ export function raisedTerrainStairColumn(
   if (bank === null || entry.plan.rampRole === null) return null;
   const crossing = rampTransitionAtEntry(terrain, entry);
   if (crossing === null || crossing.endpoint !== 'upper' || crossing.continued) return null;
-  const transitions = terrain.terrainTransitions ?? [];
+  const continuation = transitionContinuationIndex(terrain);
   const projected = (contourLevel: number) => raisedTerrainVisualOffset({
     contourLevel, visualProjectionRows: entry.visualProjectionRows, baseDatum: entry.baseDatum,
   }) / TILE_SIZE_PIXELS;
@@ -383,9 +440,9 @@ export function raisedTerrainStairColumn(
   let lowerX = crossing.transition.lowerTileX;
   let lowerY = crossing.transition.lowerTileY;
   for (;;) {
-    const below = transitions.find((t) => t.contourLevel === contour - 1
-      && t.kind === crossing.transition.kind && t.direction === crossing.transition.direction
-      && t.upperTileX === lowerX && t.upperTileY === lowerY);
+    const below = continuation.byUpper.get(transitionContinuationKey(
+      contour - 1, crossing.transition.kind, crossing.transition.direction, lowerX, lowerY,
+    ));
     if (below === undefined) break;
     contour -= 1;
     lowerX = below.lowerTileX;
@@ -600,6 +657,216 @@ function drawEntryStratum(
   context.restore();
 }
 
+const RAISED_CHUNK_KEY_BIAS = 0x100000;
+const RAISED_CHUNK_KEY_STRIDE = 0x200000;
+function raisedChunkKey(chunkX: number, chunkY: number): number {
+  return (chunkY + RAISED_CHUNK_KEY_BIAS) * RAISED_CHUNK_KEY_STRIDE + (chunkX + RAISED_CHUNK_KEY_BIAS);
+}
+
+interface CachedRaisedEntry {
+  readonly entry: RaisedTerrainDepthEntry;
+  readonly layers: readonly RaisedTerrainDepthLayer[];
+  readonly visualOffset: number;
+  readonly minWorldX: number;
+  readonly maxWorldX: number;
+  readonly minWorldY: number;
+  readonly maxWorldY: number;
+}
+
+interface CachedLedgeEntry {
+  readonly tileX: number;
+  readonly tileY: number;
+  readonly elevation: number;
+  readonly visualOffset: number;
+  readonly footY: number;
+  readonly depthOffset: number;
+  readonly plan: TerrainLedgePlan;
+  readonly tie: string;
+  readonly minWorldX: number;
+  readonly maxWorldX: number;
+  readonly minWorldY: number;
+  readonly maxWorldY: number;
+}
+
+interface CachedLadderEntry {
+  readonly transition: TerrainTransition;
+  readonly ladderFrame: number;
+  readonly elevation: number;
+  readonly visualOffset: number;
+  readonly footY: number;
+  readonly depthOffset: number;
+  readonly tie: string;
+  readonly minWorldX: number;
+  readonly maxWorldX: number;
+  readonly minWorldY: number;
+  readonly maxWorldY: number;
+}
+
+interface RaisedTerrainChunkData {
+  readonly entries: readonly CachedRaisedEntry[];
+  readonly surfaceRuns: readonly RaisedTerrainSurfaceRun[];
+  readonly ledges: readonly CachedLedgeEntry[];
+}
+
+interface RaisedTerrainCache {
+  readonly version: number;
+  readonly revision: number;
+  readonly flat: boolean;
+  readonly hasLedges: boolean;
+  readonly hasTransitions: boolean;
+  readonly minVisualOffset: number;
+  readonly maxVisualOffset: number;
+  readonly chunks: Map<number, RaisedTerrainChunkData>;
+  readonly laddersByChunk: Map<number, readonly CachedLadderEntry[]>;
+  readonly hasLadders: boolean;
+}
+
+const raisedTerrainCaches = new WeakMap<TerrainArray, RaisedTerrainCache>();
+
+function raisedTerrainCacheFor(terrain: TerrainArray): RaisedTerrainCache {
+  const revision = terrainElevationCacheRevision(terrain);
+  const existing = raisedTerrainCaches.get(terrain);
+  if (existing !== undefined && existing.version === terrain.version && existing.revision === revision) {
+    return existing;
+  }
+  const baseDatum = terrainBaseDatum(terrain);
+  const minElev = terrainMinimumElevation(terrain);
+  const maxElev = terrainMaximumElevation(terrain);
+  const projectionRows = terrainVisualProjectionRowsPerLevel(terrain);
+  const flat = terrainProjectionStyle(terrain) !== 'interior' && minElev === baseDatum && maxElev === baseDatum;
+  const hasLedges = terrain.ledges !== undefined;
+  const transitions = terrain.terrainTransitions ?? [];
+  const hasTransitions = transitions.length > 0;
+  const minVisualOffset = terrainProjectedDepthOffset(minElev, projectionRows, TILE_SIZE_PIXELS, baseDatum);
+  const maxVisualOffset = terrainProjectedDepthOffset(maxElev, projectionRows, TILE_SIZE_PIXELS, baseDatum);
+  const laddersByChunk = new Map<number, CachedLadderEntry[]>();
+  let hasLadders = false;
+  for (const transition of transitions) {
+    const ladderFrame = raisedTerrainLadderFrameIndex(terrain, transition);
+    if (ladderFrame === null) continue;
+    const elevation = transition.contourLevel - 1;
+    const visualOffset = terrainProjectedDepthOffset(elevation, projectionRows, TILE_SIZE_PIXELS, baseDatum);
+    const ladder: CachedLadderEntry = {
+      transition,
+      ladderFrame,
+      elevation,
+      visualOffset,
+      footY: (transition.lowerTileY + 1) * TILE_SIZE_PIXELS - visualOffset,
+      depthOffset: terrainProjectedSortOffset(elevation),
+      tie: `0-ladder:${elevation}:${transition.lowerTileY}:${transition.lowerTileX}`,
+      minWorldX: (transition.lowerTileX - 1) * TILE_SIZE_PIXELS,
+      maxWorldX: (transition.lowerTileX + 2) * TILE_SIZE_PIXELS,
+      minWorldY: (transition.lowerTileY - 3) * TILE_SIZE_PIXELS - visualOffset,
+      maxWorldY: (transition.lowerTileY + 2) * TILE_SIZE_PIXELS - visualOffset,
+    };
+    const key = raisedChunkKey(
+      Math.floor(transition.lowerTileX / SURVIVAL_CHUNK_TILES),
+      Math.floor(transition.lowerTileY / SURVIVAL_CHUNK_TILES),
+    );
+    let bucket = laddersByChunk.get(key);
+    if (bucket === undefined) {
+      bucket = [];
+      laddersByChunk.set(key, bucket);
+    }
+    bucket.push(ladder);
+    hasLadders = true;
+  }
+  const next: RaisedTerrainCache = {
+    version: terrain.version,
+    revision,
+    flat,
+    hasLedges,
+    hasTransitions,
+    minVisualOffset,
+    maxVisualOffset,
+    chunks: new Map(),
+    laddersByChunk,
+    hasLadders,
+  };
+  raisedTerrainCaches.set(terrain, next);
+  return next;
+}
+
+function raisedTerrainChunkData(
+  terrain: TerrainArray,
+  cache: RaisedTerrainCache,
+  chunkX: number,
+  chunkY: number,
+): RaisedTerrainChunkData {
+  const key = raisedChunkKey(chunkX, chunkY);
+  const existing = cache.chunks.get(key);
+  if (existing !== undefined) return existing;
+  const originX = terrain.originX ?? 0;
+  const originY = terrain.originY ?? 0;
+  const startX = Math.max(originX, chunkX * SURVIVAL_CHUNK_TILES);
+  const endX = Math.min(originX + terrain.width - 1, (chunkX + 1) * SURVIVAL_CHUNK_TILES - 1);
+  const startY = Math.max(originY, chunkY * SURVIVAL_CHUNK_TILES);
+  const endY = Math.min(originY + terrain.height - 1, (chunkY + 1) * SURVIVAL_CHUNK_TILES - 1);
+  if (startX > endX || startY > endY) {
+    const empty: RaisedTerrainChunkData = { entries: [], surfaceRuns: [], ledges: [] };
+    cache.chunks.set(key, empty);
+    return empty;
+  }
+  const rawEntries = cache.flat ? [] : raisedTerrainDepthEntries(terrain, startX, startY, endX, endY);
+  const entries: CachedRaisedEntry[] = [];
+  for (const entry of rawEntries) {
+    const layers = raisedTerrainDepthLayers(entry);
+    if (layers.length === 0) continue;
+    const visualOffset = raisedTerrainVisualOffset(entry);
+    let minWorldY = entry.tileY * TILE_SIZE_PIXELS - visualOffset - TILE_SIZE_PIXELS;
+    let maxWorldY = (entry.tileY + 1) * TILE_SIZE_PIXELS - visualOffset + TILE_SIZE_PIXELS;
+    if (entry.plan.rampRole !== null) {
+      const stairColumn = raisedTerrainStairColumn(terrain, entry);
+      if (stairColumn !== null && stairColumn.length > 0) {
+        const firstRow = stairColumn[0]!.screenTileY;
+        const lastRow = stairColumn[stairColumn.length - 1]!.screenTileY;
+        minWorldY = Math.min(minWorldY, firstRow * TILE_SIZE_PIXELS - TILE_SIZE_PIXELS);
+        maxWorldY = Math.max(maxWorldY, (lastRow + 1) * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS);
+      }
+    }
+    entries.push({
+      entry,
+      layers,
+      visualOffset,
+      minWorldX: (entry.tileX - 1) * TILE_SIZE_PIXELS,
+      maxWorldX: (entry.tileX + 2) * TILE_SIZE_PIXELS,
+      minWorldY,
+      maxWorldY,
+    });
+  }
+  const surfaceRuns = cache.flat ? [] : raisedTerrainSurfaceRuns(terrain, startX, startY, endX, endY);
+  const ledges: CachedLedgeEntry[] = [];
+  if (cache.hasLedges) {
+    const baseDatum = terrainBaseDatum(terrain);
+    const projectionRows = terrainVisualProjectionRowsPerLevel(terrain);
+    for (let tileY = startY; tileY <= endY; tileY += 1) {
+      for (let tileX = startX; tileX <= endX; tileX += 1) {
+        const plan = terrainLedgePlanAt(terrain, tileX, tileY);
+        if (plan === null || (plan.edgeFrame === null && plan.insetFrames.length === 0)) continue;
+        const elevation = terrainElevationAt(terrain, tileX, tileY);
+        const visualOffset = terrainProjectedDepthOffset(elevation, projectionRows, TILE_SIZE_PIXELS, baseDatum);
+        ledges.push({
+          tileX,
+          tileY,
+          elevation,
+          visualOffset,
+          footY: (tileY + 1) * TILE_SIZE_PIXELS - visualOffset,
+          depthOffset: terrainProjectedSortOffset(elevation),
+          plan,
+          tie: `0-ledge:${elevation}:${tileY}:${tileX}`,
+          minWorldX: (tileX - 1) * TILE_SIZE_PIXELS,
+          maxWorldX: (tileX + 2) * TILE_SIZE_PIXELS,
+          minWorldY: (tileY - 1) * TILE_SIZE_PIXELS - visualOffset,
+          maxWorldY: (tileY + 2) * TILE_SIZE_PIXELS - visualOffset,
+        });
+      }
+    }
+  }
+  const built: RaisedTerrainChunkData = { entries, surfaceRuns, ledges };
+  cache.chunks.set(key, built);
+  return built;
+}
+
 export function enqueueRaisedTerrainDepth(
   target: WorldDepthItem[],
   context: CanvasRenderingContext2D,
@@ -613,24 +880,39 @@ export function enqueueRaisedTerrainDepth(
   viewportHeight: number,
   cutawayFocus?: TerrainCutawayFocus,
   lightReceiver: (x: number, y: number, level: number, face: 'flat' | 'south', draw: () => void) => void = (_x, _y, _level, _face, draw) => draw(),
+  visible?: VisibleWorldBounds,
+  circle?: VisibleWorldCircle,
 ): number {
-  const marginTiles = Math.max(
-    4,
-    Math.max(Math.abs(terrainMaximumElevation(terrain)), Math.abs(terrainMinimumElevation(terrain)))
-      * terrainProjectedRowsPerLevel(terrain) + 1,
+  const cache = raisedTerrainCacheFor(terrain);
+  if (cache.flat && !cache.hasLedges && !cache.hasLadders) return 0;
+  const left = visible?.left ?? cameraX;
+  const top = visible?.top ?? cameraY;
+  const right = visible?.right ?? cameraX + viewportWidth;
+  const bottom = visible?.bottom ?? cameraY + viewportHeight;
+  const viewLeft = left - 1;
+  const viewTop = top - 1;
+  const viewRight = right + 1;
+  const viewBottom = bottom + 1;
+  const originX = terrain.originX ?? 0;
+  const originY = terrain.originY ?? 0;
+  const terrainMaxX = originX + terrain.width - 1;
+  const terrainMaxY = originY + terrain.height - 1;
+  const minimumTileX = Math.max(originX, Math.floor((left - TILE_SIZE_PIXELS) / TILE_SIZE_PIXELS) - 1);
+  const maximumTileX = Math.min(terrainMaxX, Math.ceil((right + TILE_SIZE_PIXELS) / TILE_SIZE_PIXELS) + 1);
+  const transitionPadding = cache.hasTransitions ? 10 : 1;
+  const minimumTileY = Math.max(
+    originY,
+    Math.floor((top - TILE_SIZE_PIXELS + Math.min(0, cache.minVisualOffset)) / TILE_SIZE_PIXELS) - transitionPadding,
   );
-  const minimumTileX = Math.floor(cameraX / TILE_SIZE_PIXELS) - marginTiles;
-  const minimumTileY = Math.floor(cameraY / TILE_SIZE_PIXELS) - marginTiles;
-  const maximumTileX = Math.ceil((cameraX + viewportWidth) / TILE_SIZE_PIXELS) + marginTiles;
-  const maximumTileY = Math.ceil((cameraY + viewportHeight) / TILE_SIZE_PIXELS) + marginTiles;
-  const entries = raisedTerrainDepthEntries(
-    terrain,
-    minimumTileX, minimumTileY, maximumTileX, maximumTileY,
+  const maximumTileY = Math.min(
+    terrainMaxY,
+    Math.ceil((bottom + TILE_SIZE_PIXELS + Math.max(0, cache.maxVisualOffset)) / TILE_SIZE_PIXELS) + (cache.hasLadders ? 4 : 1),
   );
-  const surfaceRuns = raisedTerrainSurfaceRuns(
-    terrain,
-    minimumTileX, minimumTileY, maximumTileX, maximumTileY,
-  );
+  if (minimumTileX > maximumTileX || minimumTileY > maximumTileY) return 0;
+  const startChunkX = Math.floor(minimumTileX / SURVIVAL_CHUNK_TILES);
+  const endChunkX = Math.floor(maximumTileX / SURVIVAL_CHUNK_TILES);
+  const startChunkY = Math.floor(minimumTileY / SURVIVAL_CHUNK_TILES);
+  const endChunkY = Math.floor(maximumTileY / SURVIVAL_CHUNK_TILES);
   let cutawayMask: TerrainCutawayMask | null = null;
   const drawTerrainReceiver = (
     receiver: Pick<
@@ -654,162 +936,175 @@ export function enqueueRaisedTerrainDepth(
     );
     drawWithTerrainCutaway(context, cutawayMask, draw);
   };
-  for (const run of surfaceRuns) {
-    const receiver = {
-      footY: run.footY,
-      elevationLayer: run.elevation,
-      depthPhase: 'surface' as const,
-      tie: `0-surface:${run.elevation}:${run.tileY}:${run.firstTileX}`,
-    };
-    target.push({
-      ...receiver,
-      draw: () => drawTerrainReceiver(
-        receiver,
-        cutawayFocus !== undefined && terrainCutawayOverlapsRect(cutawayFocus, {
-          left: run.firstTileX * TILE_SIZE_PIXELS,
-          top: run.tileY * TILE_SIZE_PIXELS - run.visualOffset,
-          right: (run.lastTileX + 1) * TILE_SIZE_PIXELS,
-          bottom: (run.tileY + 1) * TILE_SIZE_PIXELS - run.visualOffset,
-        }),
-        () => groundCache.drawProjectedRun(
-          context,
-          art,
-          terrain,
-          run.firstTileX,
-          run.lastTileX,
-          run.tileY,
-          run.visualOffset,
-          cameraX,
-          cameraY,
-          scale,
-        ),
-      ),
-    });
-  }
-  let ledgeCount = 0;
-  const originX = terrain.originX ?? 0;
-  const originY = terrain.originY ?? 0;
-  for (let tileY = Math.max(originY, minimumTileY); tileY <= Math.min(originY + terrain.height - 1, maximumTileY); tileY += 1) {
-    for (let tileX = Math.max(originX, minimumTileX); tileX <= Math.min(originX + terrain.width - 1, maximumTileX); tileX += 1) {
-      const plan = terrainLedgePlanAt(terrain, tileX, tileY);
-      if (plan === null || (plan.edgeFrame === null && plan.insetFrames.length === 0)) continue;
-      const elevation = terrainElevationAt(terrain, tileX, tileY);
-      const visualOffset = terrainProjectedDepthOffset(
-        elevation,
-        terrainVisualProjectionRowsPerLevel(terrain),
-        TILE_SIZE_PIXELS,
-        terrainBaseDatum(terrain),
-      );
-      const receiver = {
-        footY: (tileY + 1) * TILE_SIZE_PIXELS - visualOffset,
-        depthOffset: terrainProjectedSortOffset(elevation),
-        elevationLayer: elevation,
-        depthPhase: 'boundary' as const,
-        tie: `0-ledge:${elevation}:${tileY}:${tileX}`,
-      };
-      target.push({
-        ...receiver,
-        draw: () => drawTerrainReceiver(
-          receiver,
-          cutawayFocus !== undefined && terrainCutawayOverlapsTile(
-            cutawayFocus, tileX, tileY, visualOffset,
-          ),
-          () => lightReceiver(tileX * 16 + 8, tileY * 16 + 8, elevation, 'flat', () => {
-            const asset = art.terrainAssets[plan.assetId] ?? art.grass;
-            context.save();
-            context.translate(0, -visualOffset * scale);
-            if (plan.edgeFrame !== null) drawTerrainAsset(
-              context, asset, plan.edgeFrame, tileX, tileY, cameraX, cameraY, scale,
+  let submitted = 0;
+  for (let chunkY = startChunkY; chunkY <= endChunkY; chunkY += 1) {
+    for (let chunkX = startChunkX; chunkX <= endChunkX; chunkX += 1) {
+      if (!cache.flat || cache.hasLedges) {
+        const chunk = raisedTerrainChunkData(terrain, cache, chunkX, chunkY);
+        for (let i = 0; i < chunk.surfaceRuns.length; i += 1) {
+          const run = chunk.surfaceRuns[i]!;
+          const runLeft = run.firstTileX * TILE_SIZE_PIXELS;
+          const runRight = (run.lastTileX + 1) * TILE_SIZE_PIXELS;
+          const runTop = run.tileY * TILE_SIZE_PIXELS - run.visualOffset;
+          const runBottom = (run.tileY + 1) * TILE_SIZE_PIXELS - run.visualOffset;
+          if (runRight <= viewLeft || runLeft >= viewRight || runBottom <= viewTop || runTop >= viewBottom) continue;
+          if (circle && outsideWorldCircle(circle, runLeft, runTop, runRight, runBottom)) continue;
+          const receiver = {
+            footY: run.footY,
+            elevationLayer: run.elevation,
+            depthPhase: 'surface' as const,
+            tie: `0-surface:${run.elevation}:${run.tileY}:${run.firstTileX}`,
+          };
+          target.push({
+            ...receiver,
+            draw: () => drawTerrainReceiver(
+              receiver,
+              cutawayFocus !== undefined && terrainCutawayOverlapsRect(cutawayFocus, {
+                left: runLeft,
+                top: runTop,
+                right: runRight,
+                bottom: runBottom,
+              }),
+              () => groundCache.drawProjectedRun(
+                context,
+                art,
+                terrain,
+                run.firstTileX,
+                run.lastTileX,
+                run.tileY,
+                run.visualOffset,
+                cameraX,
+                cameraY,
+                scale,
+              ),
+            ),
+          });
+          submitted += 1;
+        }
+        for (let i = 0; i < chunk.ledges.length; i += 1) {
+          const ledge = chunk.ledges[i]!;
+          if (ledge.maxWorldX <= viewLeft || ledge.minWorldX >= viewRight
+            || ledge.maxWorldY <= viewTop || ledge.minWorldY >= viewBottom) continue;
+          if (circle && outsideWorldCircle(circle, ledge.minWorldX, ledge.minWorldY,
+            ledge.maxWorldX, ledge.maxWorldY)) continue;
+          const { tileX, tileY, elevation, visualOffset, plan } = ledge;
+          const receiver = {
+            footY: ledge.footY,
+            depthOffset: ledge.depthOffset,
+            elevationLayer: elevation,
+            depthPhase: 'boundary' as const,
+            tie: ledge.tie,
+          };
+          target.push({
+            ...receiver,
+            draw: () => drawTerrainReceiver(
+              receiver,
+              cutawayFocus !== undefined && terrainCutawayOverlapsTile(
+                cutawayFocus, tileX, tileY, visualOffset,
+              ),
+              () => lightReceiver(tileX * 16 + 8, tileY * 16 + 8, elevation, 'flat', () => {
+                const asset = art.terrainAssets[plan.assetId] ?? art.grass;
+                context.save();
+                context.translate(0, -visualOffset * scale);
+                if (plan.edgeFrame !== null) drawTerrainAsset(
+                  context, asset, plan.edgeFrame, tileX, tileY, cameraX, cameraY, scale,
+                );
+                for (const frame of plan.insetFrames) drawTerrainAsset(
+                  context, asset, frame, tileX, tileY, cameraX, cameraY, scale,
+                );
+                context.restore();
+              }),
+            ),
+          });
+          submitted += 1;
+        }
+        for (let i = 0; i < chunk.entries.length; i += 1) {
+          const cachedEntry = chunk.entries[i]!;
+          if (cachedEntry.maxWorldX <= viewLeft || cachedEntry.minWorldX >= viewRight
+            || cachedEntry.maxWorldY <= viewTop || cachedEntry.minWorldY >= viewBottom) continue;
+          if (circle && outsideWorldCircle(circle, cachedEntry.minWorldX, cachedEntry.minWorldY,
+            cachedEntry.maxWorldX, cachedEntry.maxWorldY)) continue;
+          const { entry, layers, visualOffset } = cachedEntry;
+          for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
+            const layer = layers[layerIndex]!;
+            const receiver = {
+              footY: entry.footY,
+              depthOffset: entry.depthOffset,
+              elevationLayer: layer.elevationLayer,
+              depthPhase: layer.depthPhase,
+              tie: `0-terrain:${entry.contourLevel}:${layer.stratum}:${entry.tileY}:${entry.tileX}`,
+            };
+            target.push({
+              ...receiver,
+              draw: () => drawTerrainReceiver(
+                receiver,
+                cutawayFocus !== undefined && terrainCutawayOverlapsTile(
+                  cutawayFocus,
+                  entry.tileX,
+                  entry.tileY,
+                  visualOffset,
+                ),
+                () => lightReceiver(entry.tileX * 16 + 8, entry.tileY * 16 + 8, layer.elevationLayer,
+                  layer.stratum === 'cap' ? 'flat' : 'south', () => drawEntryStratum(
+                  context,
+                  art,
+                  terrain,
+                  entry,
+                  layer.stratum,
+                  cameraX,
+                  cameraY,
+                  scale,
+                )),
+              ),
+            });
+            submitted += 1;
+          }
+        }
+      }
+      if (cache.hasLadders) {
+        const ladders = cache.laddersByChunk.get(raisedChunkKey(chunkX, chunkY));
+        if (ladders !== undefined) {
+          for (let i = 0; i < ladders.length; i += 1) {
+            const ladder = ladders[i]!;
+            if (ladder.maxWorldX <= viewLeft || ladder.minWorldX >= viewRight
+              || ladder.maxWorldY <= viewTop || ladder.minWorldY >= viewBottom) continue;
+            if (circle && outsideWorldCircle(circle, ladder.minWorldX, ladder.minWorldY,
+              ladder.maxWorldX, ladder.maxWorldY)) continue;
+            const { transition, ladderFrame, elevation, visualOffset } = ladder;
+            const tileSet = raisedCliffTileSetFor(
+              terrain,
+              transition.lowerTileX,
+              transition.lowerTileY,
             );
-            for (const frame of plan.insetFrames) drawTerrainAsset(
-              context, asset, frame, tileX, tileY, cameraX, cameraY, scale,
-            );
-            context.restore();
-          }),
-        ),
-      });
-      ledgeCount += 1;
+            target.push({
+              footY: ladder.footY,
+              depthOffset: ladder.depthOffset,
+              elevationLayer: elevation,
+              depthPhase: 'surface',
+              tie: ladder.tie,
+              draw: () => lightReceiver(transition.lowerTileX * 16 + 8, transition.lowerTileY * 16 + 8, elevation, 'south', () => {
+                context.save();
+                context.translate(0, -visualOffset * scale);
+                drawTerrainAsset(
+                  context,
+                  art.terrainAssets[tileSet.ladderAssetId ?? '']
+                    ?? art.terrainAssets[tileSet.assetId]
+                    ?? art.cliff,
+                  ladderFrame,
+                  transition.lowerTileX,
+                  transition.lowerTileY,
+                  cameraX,
+                  cameraY,
+                  scale,
+                );
+                context.restore();
+              }),
+            });
+            submitted += 1;
+          }
+        }
+      }
     }
   }
-  for (const entry of entries) {
-    for (const layer of raisedTerrainDepthLayers(entry)) {
-      const receiver = {
-        footY: entry.footY,
-        depthOffset: entry.depthOffset,
-        elevationLayer: layer.elevationLayer,
-        depthPhase: layer.depthPhase,
-        tie: `0-terrain:${entry.contourLevel}:${layer.stratum}:${entry.tileY}:${entry.tileX}`,
-      };
-      target.push({
-        ...receiver,
-        draw: () => drawTerrainReceiver(
-          receiver,
-          cutawayFocus !== undefined && terrainCutawayOverlapsTile(
-            cutawayFocus,
-            entry.tileX,
-            entry.tileY,
-            raisedTerrainVisualOffset(entry),
-          ),
-          () => lightReceiver(entry.tileX * 16 + 8, entry.tileY * 16 + 8, layer.elevationLayer,
-            layer.stratum === 'cap' ? 'flat' : 'south', () => drawEntryStratum(
-            context,
-            art,
-            terrain,
-            entry,
-            layer.stratum,
-            cameraX,
-            cameraY,
-            scale,
-          )),
-        ),
-      });
-    }
-  }
-  let ladderCount = 0;
-  for (const transition of terrain.terrainTransitions ?? []) {
-    const ladderFrame = raisedTerrainLadderFrameIndex(terrain, transition);
-    if (ladderFrame === null) continue;
-    const tileSet = raisedCliffTileSetFor(
-      terrain,
-      transition.lowerTileX,
-      transition.lowerTileY,
-    );
-    const projectionRows = terrainVisualProjectionRowsPerLevel(terrain);
-    const elevation = transition.contourLevel - 1;
-    const visualOffset = terrainProjectedDepthOffset(
-      elevation,
-      projectionRows,
-      TILE_SIZE_PIXELS,
-      terrainBaseDatum(terrain),
-    );
-    target.push({
-      footY: (transition.lowerTileY + 1) * TILE_SIZE_PIXELS - visualOffset,
-      depthOffset: terrainProjectedSortOffset(elevation),
-      elevationLayer: elevation,
-      depthPhase: 'surface',
-      tie: `0-ladder:${elevation}:${transition.lowerTileY}:${transition.lowerTileX}`,
-      draw: () => lightReceiver(transition.lowerTileX * 16 + 8, transition.lowerTileY * 16 + 8, elevation, 'south', () => {
-        context.save();
-        context.translate(0, -visualOffset * scale);
-        drawTerrainAsset(
-          context,
-          art.terrainAssets[tileSet.ladderAssetId ?? '']
-            ?? art.terrainAssets[tileSet.assetId]
-            ?? art.cliff,
-          ladderFrame,
-          transition.lowerTileX,
-          transition.lowerTileY,
-          cameraX,
-          cameraY,
-          scale,
-        );
-        context.restore();
-      }),
-    });
-    ladderCount += 1;
-  }
-  return entries.reduce(
-    (count, entry) => count + raisedTerrainDepthLayers(entry).length,
-    surfaceRuns.length + ladderCount + ledgeCount,
-  );
+  return submitted;
 }

@@ -3,9 +3,17 @@
  * fetch: every method resolves (a failed read is a miss, a failed write is dropped),
  * and without IndexedDB the runtime simply keeps its verified chunks in memory.
  */
+export interface ChunkBlobWriteEntry {
+  readonly hash: string;
+  readonly bytes: Uint8Array;
+  readonly spaceId?: number;
+}
+
 export interface ChunkBlobCache {
   get(hash: string): Promise<Uint8Array | undefined>;
+  getMany?(hashes: readonly string[]): Promise<ReadonlyMap<string, Uint8Array>>;
   put(hash: string, bytes: Uint8Array, spaceId?: number): Promise<void>;
+  putMany?(entries: readonly ChunkBlobWriteEntry[]): Promise<void>;
   delete(hash: string): Promise<void>;
   /** Removes every entry of `spaceId` whose hash is not in `keep` (current plus previous manifest). */
   prune?(spaceId: number, keep: ReadonlySet<string>): Promise<void>;
@@ -34,6 +42,10 @@ export class IndexedDbChunkCache implements ChunkBlobCache {
   #lastTouch = 0;
   /** LRU refreshes from reads, applied in the next write transaction so reads stay readonly. */
   readonly #touches = new Map<string, number>();
+  /** Coalesces concurrent puts into a single readwrite transaction while a commit is active. */
+  #pendingWrites: { hash: string; owned: ArrayBuffer; spaceId: number }[] = [];
+  #pendingWaiters: (() => void)[] = [];
+  #flushing = false;
   /** Operations that fell back to a miss or a dropped write. */
   failures = 0;
   constructor(factory: IDBFactory, readonly maxBytes = CHUNK_CACHE_MAX_BYTES, readonly maxEntries = CHUNK_CACHE_MAX_ENTRIES) {
@@ -102,26 +114,117 @@ export class IndexedDbChunkCache implements ChunkBlobCache {
       return result;
     } catch { this.failures++; return undefined; }
   }
+  async getMany(hashes: readonly string[]): Promise<ReadonlyMap<string, Uint8Array>> {
+    const result = new Map<string, Uint8Array>();
+    if (hashes.length === 0) return result;
+    const database = await this.#open();
+    if (!database) return result;
+    const unique = new Set(hashes);
+    const inconsistent: string[] = [];
+    try {
+      const transaction = database.transaction(['blobs', 'meta'], 'readonly');
+      const blobs = transaction.objectStore('blobs'), meta = transaction.objectStore('meta');
+      for (const hash of unique) {
+        const blobRequest = blobs.get(hash), metaRequest = meta.get(hash);
+        metaRequest.onsuccess = () => {
+          const row = blobRequest.result as ChunkBlobRow | undefined, info = metaRequest.result as ChunkBlobMeta | undefined;
+          if (!row && !info) return;
+          if (!row || !info || row.bytes.byteLength !== info.byteLength) { inconsistent.push(hash); return; }
+          result.set(hash, new Uint8Array(row.bytes));
+          this.#touches.set(hash, this.#touch());
+        };
+      }
+      await completion(transaction);
+      for (const hash of inconsistent) await this.delete(hash);
+      return result;
+    } catch { this.failures++; return result; }
+  }
   async put(hash: string, bytes: Uint8Array, spaceId = 0): Promise<void> {
     if (bytes.byteLength > this.maxBytes) return;
+    const owned = bytes.slice().buffer;
+    await this.#enqueueWrites([{ hash, owned, spaceId }]);
+  }
+  async putMany(entries: readonly ChunkBlobWriteEntry[]): Promise<void> {
+    const valid: { hash: string; owned: ArrayBuffer; spaceId: number }[] = [];
+    for (const entry of entries) {
+      if (entry.bytes.byteLength > this.maxBytes) continue;
+      valid.push({ hash: entry.hash, owned: entry.bytes.slice().buffer, spaceId: entry.spaceId ?? 0 });
+    }
+    if (valid.length === 0) return;
+    await this.#enqueueWrites(valid);
+  }
+  #enqueueWrites(entries: readonly { hash: string; owned: ArrayBuffer; spaceId: number }[]): Promise<void> {
+    return new Promise(resolve => {
+      for (const entry of entries) this.#pendingWrites.push(entry);
+      this.#pendingWaiters.push(resolve);
+      if (!this.#flushing) {
+        this.#flushing = true;
+        void this.#drainWrites();
+      }
+    });
+  }
+  async #drainWrites(): Promise<void> {
+    try {
+      while (this.#pendingWrites.length > 0) {
+        const batch = this.#pendingWrites;
+        const waiters = this.#pendingWaiters;
+        this.#pendingWrites = [];
+        this.#pendingWaiters = [];
+        try {
+          await this.#commitWriteBatch(batch);
+        } finally {
+          for (const done of waiters) done();
+        }
+      }
+    } finally {
+      this.#flushing = false;
+      if (this.#pendingWrites.length > 0) {
+        this.#flushing = true;
+        void this.#drainWrites();
+      }
+    }
+  }
+  async #commitWriteBatch(batch: readonly { hash: string; owned: ArrayBuffer; spaceId: number }[]): Promise<void> {
     const database = await this.#open();
     if (!database) return;
-    const owned = Uint8Array.from(bytes).buffer;
+    // Preserve last-write-wins order when the same hash appears multiple times in a batch.
+    const incomingMap = new Map<string, { hash: string; owned: ArrayBuffer; spaceId: number }>();
+    for (const entry of batch) {
+      incomingMap.delete(entry.hash);
+      incomingMap.set(entry.hash, entry);
+    }
+    const incoming = [...incomingMap.values()];
     try {
       const transaction = database.transaction(['blobs', 'meta'], 'readwrite');
       const blobs = transaction.objectStore('blobs'), meta = transaction.objectStore('meta');
       const write = (older: ChunkBlobMeta[]) => {
-        let count = 1, size = owned.byteLength;
+        const existingHashes = new Set<string>();
+        const ordered: { hash: string; byteLength: number; existing: boolean; entry?: { hash: string; owned: ArrayBuffer; spaceId: number } }[] = [];
+        let count = 0, size = 0;
         for (const row of older) {
-          if (row.hash !== hash) { count++; size += row.byteLength; }
+          existingHashes.add(row.hash);
+          if (incomingMap.has(row.hash)) continue;
+          ordered.push({ hash: row.hash, byteLength: row.byteLength, existing: true });
+          count++; size += row.byteLength;
         }
-        for (const row of older) {
-          if (size <= this.maxBytes && count <= this.maxEntries) break;
-          if (row.hash === hash) continue;
-          blobs.delete(row.hash); meta.delete(row.hash); size -= row.byteLength; count--;
+        for (const entry of incoming) {
+          ordered.push({ hash: entry.hash, byteLength: entry.owned.byteLength, existing: false, entry });
+          count++; size += entry.owned.byteLength;
         }
-        blobs.put({ hash, bytes: owned } satisfies ChunkBlobRow);
-        meta.put({ hash, spaceId, byteLength: owned.byteLength, touched: this.#touch() } satisfies ChunkBlobMeta);
+        let cursor = 0;
+        while (cursor < ordered.length && (size > this.maxBytes || count > this.maxEntries)) {
+          const victim = ordered[cursor++]!;
+          size -= victim.byteLength; count--;
+          if (victim.existing || existingHashes.has(victim.hash)) {
+            blobs.delete(victim.hash); meta.delete(victim.hash);
+          }
+        }
+        for (let i = cursor; i < ordered.length; i++) {
+          const item = ordered[i]!;
+          if (!item.entry) continue;
+          blobs.put({ hash: item.entry.hash, bytes: item.entry.owned } satisfies ChunkBlobRow);
+          meta.put({ hash: item.entry.hash, spaceId: item.entry.spaceId, byteLength: item.entry.owned.byteLength, touched: this.#touch() } satisfies ChunkBlobMeta);
+        }
       };
       const evict = () => {
         // One event instead of one per resident chunk. Read only the small metadata

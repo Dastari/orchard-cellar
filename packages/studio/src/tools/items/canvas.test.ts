@@ -171,3 +171,21 @@ it('keeps pending Details edits when filtering and restores the staged value on 
   expect(editor(surface, 'field:displayName').snapshot().value).toBe(original);
   expect(control(surface, 'clear').disabled).toBe(true);
 });
+
+it.each([86, 220])('keeps both creation actions readable at drawer width %i', (width) => {
+  const surface = buildItemsCanvasTool(context());
+  const root = new UiRoot({ scale: 1 });
+  root.resize(width, 276);
+  root.mount(surface.kit!.controls!);
+  root.arrange();
+  const item = control(surface, 'new-item');
+  const recipe = control(surface, 'new-recipe');
+  expect(item.rect.width).toBeGreaterThanOrEqual(48);
+  expect(recipe.rect.width).toBeGreaterThanOrEqual(60);
+  for (const action of [item, recipe]) {
+    expect(action.clip.width).toBe(action.rect.width);
+    expect(action.clip.height).toBe(action.rect.height);
+  }
+  if (width === 86) expect(recipe.rect.y).toBeGreaterThanOrEqual(item.rect.y + item.rect.height);
+  else expect(recipe.rect.y).toBe(item.rect.y);
+});

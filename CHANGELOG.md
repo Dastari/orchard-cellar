@@ -2,6 +2,15 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.93.0 / Game 0.65.0 / World 0.42.0 / Sim 0.44.0 — Exploration and village work
+
+- Explore the islands to remember terrain and buildings. Live actors disappear beyond sight, and the client stops listening for changes to areas left behind.
+- Engine 0.35.0 reduces offscreen drawing, reuses lighting and shadow work while scrolling and batches terrain cache updates.
+- Residents remember conversations, serve evening meals and can accept paid workshop shifts. Fund a workshop and hire from Staff & Treasury.
+- Send freight by cart and ship to Cinderwake or Orchard’s north coast. Manifested cargo stays in the hold until delivery or recovery. New homesteads leave room around doors and return landings.
+- UI 0.60.0 and Studio 0.25.0 improve touch navigation, compact inventories, commands and inspector panels.
+- World bindings 0.29.0 include private shipment and workshop views, their commands and resident dialogue greetings. The world update requires a stored schema migration. Yarrow Fold remains an inactive candidate.
+
 ## Root 0.92.0 / Game 0.64.3 / World 0.41.3 / Sim 0.43.3 — Magic progression and mobile controls
 
 - Earn Magic experience with Firebolt, Summon Rain and Wisp Light. Twelve perks change how the spells work. World bindings 0.28.0 include the private record of daily spell practice.

@@ -211,21 +211,36 @@ export class DirectionalShadowCache {
   reset(): void { this.entries.clear(); this.entryCount = 0; this.identities = new WeakMap(); this.identitySequence = 0; this.bytesValue = 0; this.builds = 0; }
 }
 
+function maskIntegralAt(sums: Uint32Array, width: number, height: number, stride: number, px: number, py: number): number {
+  const cx = px <= 0 ? 0 : px >= width ? width : px;
+  const cy = py <= 0 ? 0 : py >= height ? height : py;
+  const x0 = cx | 0, y0 = cy | 0;
+  const fx = cx - x0, fy = cy - y0;
+  const row0 = y0 * stride;
+  if (fx === 0 && fy === 0) return sums[row0 + x0]!;
+  const x1 = x0 < width ? x0 + 1 : width;
+  if (fy === 0) return sums[row0 + x0]! * (1 - fx) + sums[row0 + x1]! * fx;
+  const y1 = y0 < height ? y0 + 1 : height;
+  const row1 = y1 * stride;
+  if (fx === 0) return sums[row0 + x0]! * (1 - fy) + sums[row1 + x0]! * fy;
+  const ifx = 1 - fx;
+  return (sums[row0 + x0]! * ifx + sums[row0 + x1]! * fx) * (1 - fy)
+    + (sums[row1 + x0]! * ifx + sums[row1 + x1]! * fx) * fy;
+}
+
 export function sampleDirectionalMask(mask: DirectionalShadowMask | null, caster: DirectionalCaster, x: number, y: number, sampleSize = 1): number {
   if (mask === null) return 0;
   const localX = x - caster.worldX - mask.left, localY = y - caster.worldY - mask.top;
   const half = sampleSize / 2;
-  if (localX + half <= 0 || localY + half <= 0 || localX - half >= mask.width || localY - half >= mask.height) return 0;
+  const width = mask.width, height = mask.height;
+  const rx0 = localX - half, ry0 = localY - half, rx1 = localX + half, ry1 = localY + half;
+  if (rx1 <= 0 || ry1 <= 0 || rx0 >= width || ry0 >= height) return 0;
   // Bilinear evaluation of the prefix integral is the exact area integral of
   // piecewise-constant mask pixels, including fractional caster translation.
-  const integralAt = (px: number, py: number): number => {
-    const cx = Math.max(0, Math.min(mask.width, px)), cy = Math.max(0, Math.min(mask.height, py));
-    const x0 = Math.floor(cx), y0 = Math.floor(cy), x1 = Math.min(mask.width, x0 + 1), y1 = Math.min(mask.height, y0 + 1);
-    const fx = cx - x0, fy = cy - y0, stride = mask.width + 1, sums = mask.integral;
-    return (sums[y0 * stride + x0]! * (1 - fx) + sums[y0 * stride + x1]! * fx) * (1 - fy)
-      + (sums[y1 * stride + x0]! * (1 - fx) + sums[y1 * stride + x1]! * fx) * fy;
-  };
-  const area = integralAt(localX + half, localY + half) - integralAt(localX - half, localY + half)
-    - integralAt(localX + half, localY - half) + integralAt(localX - half, localY - half);
+  const sums = mask.integral, stride = width + 1;
+  const area = maskIntegralAt(sums, width, height, stride, rx1, ry1)
+    - maskIntegralAt(sums, width, height, stride, rx0, ry1)
+    - maskIntegralAt(sums, width, height, stride, rx1, ry0)
+    + maskIntegralAt(sums, width, height, stride, rx0, ry0);
   return Math.max(0, Math.min(1, area / (sampleSize * sampleSize * 255)));
 }

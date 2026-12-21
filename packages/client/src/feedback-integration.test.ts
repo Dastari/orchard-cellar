@@ -32,9 +32,13 @@ describe('actual feedback authority projections',()=>{
  });
  it('projects combat cents, target-following, elevation and authoritative animation age without changing damage',()=>{
   const body='const feedbackEntries=[];'+between('    for (const [combatIndex, combatText] of floatingCombatTexts.entries()) {','  if (!interfaceHidden) {\n    const mountedRiderIds').replace(/\n {2}}\n$/,'')+'return feedbackEntries;';
-  const result=execute(body,{floatingCombatTexts:[{targetKind:'npc',targetId:2n,amountCenti:1250,critical:true,x:0,y:0,startedAtMs:450}],feedbackNow:1000,
+  const deps={floatingCombatTexts:[{targetKind:'npc',targetId:2n,amountCenti:1250,critical:true,x:0,y:0,startedAtMs:450}],feedbackNow:1000,
    snapshot:{npcs:new Map([[2n,{x:100*256,y:80*256}]]),combatTargets:new Map()},FIXED_UNITS_PER_PIXEL:256,
-   projectionAt:()=>8,cameraX:20,cameraY:10,worldZoom:2,uiScale:2}) as Record<string,unknown>[];
+   projectionAt:()=>8,cameraX:20,cameraY:10,worldZoom:2,uiScale:2};
+  const inSight=vi.fn(()=>true);
+  const result=execute(body,{...deps,inSight}) as Record<string,unknown>[];
+  expect(inSight).toHaveBeenCalledWith(100,80);
+  expect(execute(body,{...deps,inSight:()=>false})).toEqual([]);
   expect(result).toHaveLength(1);expect(result[0]).toMatchObject({amount:12.5,critical:true,progress:.5,presentation:'combat',x:80,y:20.5});
  });
  it('rechecks current notice identity, connection/space scope, points and masks before exactly one command',()=>{
@@ -63,11 +67,14 @@ it.each(['running','paused'] as const)('passes authoritative processor %s timing
  const timing={status,reason:status==='paused'?'no-fuel':null,confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:null};
  const processor={tileX:3,tileY:4};const processorTiming=vi.fn(()=>({object:{displayName:'FURNACE'},timing}));
  const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
- const result=execute(body,{interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
+ const deps={interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
  snapshot:{content:{registry:{}},placeables:{revision:2},liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
  hoveredInteractionTile:null,debugEntitiesHidden:false,timingHoverIndex:{pick:()=>processor},activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,
- worldZoom:1,uiScale:1,projectionAt:()=>16,processorTiming,authorityTick:900n,timingLabels}) as {lines:string[];progress:number;x:number;y:number};
+ worldZoom:1,uiScale:1,projectionAt:()=>16,processorTiming,authorityTick:900n,timingLabels};
+ expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
+ expect(processorTiming).not.toHaveBeenCalled();
+ const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number;x:number;y:number};
  expect(processorTiming).toHaveBeenCalledExactlyOnceWith(expect.anything(),processor,900n);
  expect(result.progress).toBe(.42);expect(result.lines).toEqual(status==='running'?['IN PROGRESS','0:06 LEFT']:['NEEDS FUEL']);
  expect([result.x,result.y]).toEqual([56,56]);
@@ -79,13 +86,16 @@ it.each([false,true])('preserves crop projection and reveals soil-water detail o
  const timing={status:'paused',reason:'dry',confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:2};
  const projectTiming=vi.fn(()=>timing),cropGrowthAt=vi.fn(()=>({watered:true,wateredUntilTick:960n}));
  const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
- const result=execute(body,{interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
+ const deps={interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
  snapshot:{content:{registry:{}},placeables:{revision:2},resources:{revision:3},crops:{size:1},soil:new Map([[1n,soil]]),liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
  hoveredInteractionTile:null,debugEntitiesHidden:false,timingHoverIndex:{pick:()=>null},growthTimingHoverIndex:{pick:()=>({kind:'crop',row})},
  activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,worldZoom:1,uiScale:1,projectionAt:()=>16,authorityTick:900n,timingLabels,
  cropDefinitionForSnapshot:()=>definition,cropAutomaticallyWateredForSnapshot:()=>false,cropCalendarOffsetForSnapshot:()=>50n,
- cropGreenhouseProtectedForSnapshot:()=>true,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}}) as {lines:string[];progress:number};
+ cropGreenhouseProtectedForSnapshot:()=>true,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}};
+ expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
+ expect(projectTiming).not.toHaveBeenCalled();
+ const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number};
  expect(projectTiming).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'crop',storedGrowthTicks:20n,growthUpdatedAtTick:700n,wateredAtTick:700n,calendarOffsetTicks:50n,greenhouseProtected:true}),900n);
  expect(result.progress).toBe(.42);expect(result.lines).toEqual(['PAUSED: NEEDS WATER',soilWhisperer?'42% 0:03 WATER':'STAGE 3']);
  expect(cropGrowthAt).toHaveBeenCalledTimes(soilWhisperer?1:0);

@@ -1,3 +1,4 @@
+import { TILE_SIZE_FIXED } from '@orchard/sim';
 import { it, expect, vi } from 'vitest';
 import { contractMarker, type Offer } from '../../sim/src/living/shortage-contracts.js';
 import { installInnOrders } from './inn-orders.js';
@@ -114,6 +115,46 @@ it('opens issuer replies alongside dialogue and rebinds only the current board a
     expect(find('Accept fish')).toHaveLength(1);
     expect(readWorkNotice('Legacy', 3).notice).toBe('Legacy');
     expect(readWorkNotice(board.notice, 3).offers).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('limits shipping controls to the stable or an active shipment and clears them on disconnect', async () => {
+  const body = new ElementStub();
+  let refresh = () => {};
+  vi.stubGlobal('document', { body, createElement: () => new ElementStub() });
+  vi.stubGlobal('window', {
+    setInterval: (fn: () => void) => {
+      refresh = fn;
+    },
+  });
+  try {
+    const data = {
+      board: { revision: 1, notice: 'Check orders' },
+      position: { spaceId: 0, x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED },
+    };
+    const network = {
+      innBoard: data as typeof data | null,
+      shipment: null as null | { lotId: string; status: string; destination: string },
+      shipFreight: vi.fn(),
+      view: () => ({ content: { registry: { npcs: new Map() } } }),
+    };
+    installInnOrders(network as unknown as OverworldConnection, () => true);
+    const find = (name: string) => body.all().find((n) => n.textContent === name);
+    refresh();
+    await find('Cinderwake')?.onclick?.();
+    expect(network.shipFreight).toHaveBeenCalledWith('cinderwake', '');
+    data.position.x = 0;
+    refresh();
+    expect(find('Cinderwake')).toBeUndefined();
+    network.shipment = { status: 'staged_at_quay', lotId: 'shipment/100', destination: 'cinderwake' };
+    refresh();
+    await find('Load two apples')?.onclick?.();
+    expect(network.shipFreight).toHaveBeenLastCalledWith('load', 'shipment/100');
+    network.innBoard = null;
+    refresh();
+    expect(find('Load two apples')).toBeUndefined();
   } finally {
     vi.unstubAllGlobals();
   }

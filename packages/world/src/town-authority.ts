@@ -1,5 +1,11 @@
-import { AUTHORITY_TICKS_PER_DAY as day, dayProgressAtClockTime, type ContentRegistry } from '@orchard/sim';
+import {
+  AUTHORITY_TICKS_PER_DAY as day,
+  FIRST_HOMESTEAD_SPACE_ID,
+  dayProgressAtClockTime,
+  type ContentRegistry,
+} from '@orchard/sim';
 import { townKey, validateTownPackage, type TownPackage } from '@orchard/sim/living/towns';
+import type { Wellbeing } from '../../sim/src/living/needs.js';
 import type { WorldReducerContext } from './index.js';
 import { site, present } from './resident-route.js';
 import {
@@ -7,14 +13,15 @@ import {
   residentCue,
   newRoutine,
   residentStep,
-  residentHooksForPlan,
   type ResidentHooks,
   type tickResidents,
 } from './residents.js';
 
-import { residentFurniture } from './resident-housing.js';
+import { rentalFerry, residentFurniture } from './resident-housing.js';
 import { villageHousing } from '../../sim/src/living/harbour.js';
 import { publicResidentCue } from './resident-projection.js';
+import { createBoundedSocialHooks, recordReciprocatedVisit } from './resident-social.js';
+import { MAX_SOCIAL_CANDIDATES } from '../../sim/src/living/social.js';
 import { townContention } from './town-contention.js';
 import { activitySites, needsRelief } from './resident-autonomy.js';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
@@ -23,6 +30,37 @@ type Context = WorldReducerContext;
 type MovementPlan = Parameters<typeof residentStep>[0];
 type Member = { town: string; id: bigint; legacyRole?: string };
 type Routine = NonNullable<ReturnType<Context['db']['town_routine']['key']['find']>>;
+/** Server-only read of a resident's current Wellbeing from persisted town/legacy routine state.
+ * Never project raw Wellbeing scores to clients. */
+export function readResidentWellbeing(
+  ctx: Context,
+  role: string,
+  npcId: bigint,
+  town = 'willowharbour',
+): Wellbeing | null {
+  const row = ctx.db.town_routine.key.find(townKey(town, 'resident', String(npcId)));
+  let raw = row?.state;
+  if (!raw && town === 'willowharbour' && role) {
+    const legacy = ctx.db.resident_routine.role.find(role);
+    if (legacy && legacy.npcId === npcId) raw = legacy.state;
+  }
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<State>;
+    const person = parsed?.person;
+    if (!person || !person.levels || !person.remainder || !Array.isArray(person.urgent)) return null;
+    return {
+      levels: person.levels,
+      remainder: person.remainder,
+      urgent: person.urgent,
+      mood: person.mood,
+      happiness: person.happiness,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function routineStore(ctx: Context, member: Member) {
   const { town, id, legacyRole } = member;
   const key = townKey(town, 'resident', String(id));
@@ -524,6 +562,7 @@ export function tickTownResidents(
     if (!portals.has(id)) portals.set(id, ctx.db.space_portal.id.find(id));
     return portals.get(id) ?? null;
   }
+  const enterpriseFerry = hooks.ferry !== undefined ? hooks.ferry : rentalFerry(registry);
   let planned = false;
   const first = Number(authority % BigInt(groups.length || 1));
   for (const group of [...groups.slice(first), ...groups.slice(0, first)]) {
@@ -534,16 +573,56 @@ export function tickTownResidents(
       ...row,
       ...snapshots.get(row.member.id)!,
     }));
-    // Narrow the default companion search, retaining roster order. The hook
-    // still checks live position and dialogue. Include new arrivals immediately.
-    const social = (direction: string) => direction === 'home' || direction === 'break';
-    const candidates = new Set<bigint>();
-    for (const { member, npc } of rows) if (npc && social(npc.wanderDirection)) candidates.add(member.id);
-    let peers: Member[] | undefined;
-    function companions() {
-      return (peers ??= group.rows
-        .filter(({ member }) => candidates.has(member.id))
-        .map(({ member }) => member));
+    // Keep peer selection local. Index each available resident once per
+    // group, then sample a bounded window starting at a different peer per actor.
+    const members = new Set(rows.map(row => row.member.id));
+    const neighbours = new Map<number, bigint[]>();
+    const changed = new Set<bigint>();
+    function offerPeer(id: bigint, space: number, direction: string) {
+      if (direction !== 'home' && direction !== 'break') return;
+      const list = neighbours.get(space);
+      if (list) list.push(id);
+      else neighbours.set(space, [id]);
+    }
+    for (const { member, npc, held } of rows)
+      if (npc && !held && !npc.moving) offerPeer(member.id, npc.spaceId, npc.wanderDirection);
+
+    function socialHooks(plan: MovementPlan, state: State): ResidentHooks {
+      if (hooks.companion || hooks.companions) return hooks;
+      const spaces = [plan.post.spaceId];
+      if (plan.home && plan.home.position.spaceId !== plan.post.spaceId) spaces.push(plan.home.position.spaceId);
+      const ids: bigint[] = [];
+      for (const space of spaces) {
+        const local = neighbours.get(space);
+        if (!local) continue;
+        const first = Number((plan.id + calendar / BigInt(day)) % BigInt(local.length));
+        for (let i = 0; i < Math.min(local.length, MAX_SOCIAL_CANDIDATES + 1); i++) {
+          const id = local[(first + i) % local.length]!;
+          if (id !== plan.id) ids.push(id);
+        }
+      }
+      return createBoundedSocialHooks({
+        ...hooks,
+        onSocialEncounter(event) {
+          hooks.onSocialEncounter?.(event);
+          const id = BigInt(event.counterpartId);
+          const peer = snapshots.get(id);
+          if (members.has(id) && peer && !peer.held && recordReciprocatedVisit(peer.state, event)) changed.add(id);
+        },
+      }, {
+        candidateIds: ids, allowedSpaces: spaces, actorRoutine: state,
+        getPeer(id) {
+          if (id === plan.id || !members.has(id)) return null;
+          const peer = snapshots.get(id);
+          if (!peer || peer.held) return null;
+          // Earlier actors may already have departed this tick.
+          const npc = ctx.db.world_npc.id.find(id);
+          if (!npc) return null;
+          const { spaceId, x, y, moving, wanderDirection } = npc;
+          return { position: { spaceId, x, y }, healthy: !!npc.health, moving, wanderDirection,
+            inDialogue: peer.held, routine: peer.state };
+        },
+      });
     }
     const coordinate = townContention(rows, Number(authority));
     // Persist FIFO priority across restarts. Rotate ties for the shared route budget.
@@ -576,6 +655,13 @@ export function tickTownResidents(
         }
         continue;
       }
+      const enterprise = hooks.enterpriseTarget?.(member.id);
+      const inHomestead =
+        npc.spaceId !== 0 &&
+        npc.spaceId !== plan.home?.position.spaceId &&
+        npc.spaceId !== plan.post.spaceId &&
+        npc.spaceId >= FIRST_HOMESTEAD_SPACE_ID &&
+        lookup(npc.spaceId * 2 + 1)?.fromSpace === npc.spaceId;
       // An outdoor relief worker must first return through their own door.
       const returning =
         npc.spaceId === 0 && plan.post.spaceId !== 0 && plan.home?.position.spaceId === plan.post.spaceId;
@@ -617,6 +703,8 @@ export function tickTownResidents(
         old &&
         plan.home &&
         !held &&
+        !enterprise &&
+        !inHomestead &&
         !state.autonomy?.queue &&
         !returning &&
         !(npc.wanderDirection !== 'working' && time >= plan.start - 600 && time < plan.end) &&
@@ -631,6 +719,11 @@ export function tickTownResidents(
 
       // A restart or interruption cannot accrue an unattended activity.
       if (elapsed > 1 && !stable) state.person.current = null;
+      const stepHooks: ResidentHooks = {
+        ...socialHooks(plan, state),
+        ...(enterprise ? { enterprise } : {}),
+        ...(enterpriseFerry !== undefined ? { ferry: enterpriseFerry } : {}),
+      };
       const step = residentStep(
         movement,
         npc,
@@ -646,13 +739,14 @@ export function tickTownResidents(
           return true;
         },
         Math.min(20, elapsed),
-        hooks.companion ? hooks : residentHooksForPlan(ctx, hooks, plan, companions()),
+        stepHooks,
       );
       const next = coordinate(plan, state, npc, step, held);
       const cue = publicResidentCue(residentCue(state));
       const json = JSON.stringify(state);
       store.save({ lastTick: authority, calendarTick: calendar, state: json }, !!old);
       saved.set(member.id, { json, state });
+      changed.delete(member.id);
       if (
         !present(npc, next) ||
         next.moving !== npc.moving ||
@@ -662,11 +756,19 @@ export function tickTownResidents(
         cue.residentMood !== npc.residentMood
       ) {
         write({ ...npc, ...next, ...cue, authorityTick: authority });
-        if (social(next.wanderDirection) && !candidates.has(member.id)) {
-          candidates.add(member.id);
-          peers = undefined;
-        }
+        if (!held && !next.moving && (npc.moving || !['home', 'break'].includes(npc.wanderDirection)))
+          offerPeer(member.id, next.spaceId, next.wanderDirection);
       }
+    }
+    // A visited peer may have already stepped, or skipped a stable tick.
+    // Persist the memory without advancing that peer's routine clock.
+    for (const id of changed) {
+      const { state, store } = snapshots.get(id)!;
+      const current = store.read();
+      if (!current) continue;
+      const json = JSON.stringify(state);
+      store.save({ lastTick: current.lastTick, calendarTick: current.calendarTick, state: json }, true);
+      saved.set(id, { json, state });
     }
     if (group.compiled) closePayroll(ctx, group.compiled, calendar, group.rows, group.payroll);
   }

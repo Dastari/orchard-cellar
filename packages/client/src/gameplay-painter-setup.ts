@@ -1,3 +1,4 @@
+import { sightCircle } from './exploration.js';
 import {projectPointLightToTerrain} from '@orchard/engine/light-projection';
 import {activeHearthLobbyDefinition} from '@orchard/sim';
 import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
@@ -10,7 +11,7 @@ import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type UnifiedLightReceiver
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import { enqueueMapObjects } from '@orchard/engine/map-object-presentation';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
-import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
+import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -20,7 +21,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
->;
+> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
@@ -35,26 +36,24 @@ function buildPrepareGameplayPainter(input: Inputs) {
     renderItems,
   } = input;
   const baseDatum = terrainBaseDatum(terrain);
+  const minElevation = terrainMinimumElevation(terrain);
+  const maxElevation = terrainMaximumElevation(terrain);
+  const visualProjectionRows = terrainVisualProjectionRowsPerLevel(terrain);
+  const minProjection = (minElevation - baseDatum) * visualProjectionRows * 16;
+  const maxProjection = (maxElevation - baseDatum) * visualProjectionRows * 16;
   const terrainProjectionMargin = Math.max(
-    Math.abs(terrainMaximumElevation(terrain) - baseDatum),
-    Math.abs(terrainMinimumElevation(terrain) - baseDatum),
-  ) * terrainVisualProjectionRowsPerLevel(terrain) * 16;
-  const visible = visibleWorldBounds(
-    cameraX,
-    cameraY,
-    frame.layout.width,
-    frame.layout.height,
-    scale,
-    Math.max(64, terrainProjectionMargin),
+    Math.abs(maxProjection),
+    Math.abs(minProjection),
   );
-  const lightVisible = visibleWorldBounds(
-    cameraX,
-    cameraY,
-    frame.layout.width,
-    frame.layout.height,
-    scale,
-    (CAMPFIRE_LIGHT_RADIUS_TILES + 1) * 16,
-  );
+  // Limit candidate searches only. Draw commands keep the real camera origin
+  // so the same item never jumps when the sight edge begins to enter view.
+  const crop = input.sightCrop;
+  const left = cameraX + (crop?.left ?? 0) / scale;
+  const top = cameraY + (crop?.top ?? 0) / scale;
+  const width = crop?.width ?? frame.layout.width;
+  const height = crop?.height ?? frame.layout.height;
+  const visible = visibleWorldBounds(left, top, width, height, scale, Math.max(64, terrainProjectionMargin));
+  const lightVisible = visibleWorldBounds(left, top, width, height, scale, (CAMPFIRE_LIGHT_RADIUS_TILES + 1) * 16);
   // All non-ground world art (players, trees, items, future buildings/props/NPCs)
   // must enter this queue so weather and later depth layers cannot bypass it.
   const projectionAt = (worldX: number, worldFootY: number): number => (
@@ -74,6 +73,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
   });
   const { worldDepthItems, movingCelestialCasters, enqueueWorldDepth } = createGameplayPainter({
     terrain, context, scale, seasonalDynamic, projectionAt,
+    projectionFromElevation: (elevation) => terrainProjectedDepthForElevation(terrain, elevation),
     // Preserve the original late-bound receiver closure, assigned below.
     drawWorldReceiver: (x, y, draw, face) => drawWorldReceiver(x, y, draw, face),
   });
@@ -82,6 +82,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     localX,
     localTerrainContactY,
   );
+  const visibleCircle = crop !== undefined ? sightCircle(localX, projectedLocalY, scale) : undefined;
   enqueueRaisedTerrainDepth(
     worldDepthItems,
     context,
@@ -108,6 +109,8 @@ function buildPrepareGameplayPainter(input: Inputs) {
       if (seasonalDynamic) celestialPass.renderer!.drawReceiver(context, x, y, level, face, draw);
       else draw();
     },
+    crop ? visibleWorldBounds(left, top, width, height, scale, 0) : undefined,
+    visibleCircle,
   );
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const lobby=activeHearthLobbyDefinition(snapshot.content.registry);
@@ -120,6 +123,10 @@ function buildPrepareGameplayPainter(input: Inputs) {
     renderItems += enqueueMapObjects(topsideMapRecords, {
       context,
       viewport: frame.layout,
+      visibleBounds: visible,
+      ...(visibleCircle && { visibleCircle }),
+      projectionAt,
+      projectionRange: { min: minProjection, max: maxProjection },
       cameraX,
       cameraY,
       scale,

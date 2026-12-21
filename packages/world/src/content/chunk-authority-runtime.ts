@@ -110,6 +110,37 @@ export function generatedResourceFromRecord(record: WorldChunkAuthorityResource)
     ...(activationOrdinal === undefined ? {} : { activationOrdinal }) };
 }
 
+const UTF8_ENCODER = new TextEncoder();
+
+/**
+ * True when every nested plain object already has lexicographically sorted keys
+ * (as produced by canonical chunk publication) and no custom `toJSON`, so native
+ * `JSON.stringify(value)` is byte-for-byte identical to `canonicalChunkJson(value)`.
+ */
+function isCanonicalKeyOrder(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return true;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      if (!isCanonicalKeyOrder(value[i])) return false;
+    }
+    return true;
+  }
+  const obj = value as Record<string, unknown>;
+  if (typeof (obj as { toJSON?: unknown }).toJSON === 'function') return false;
+  const keys = Object.keys(obj);
+  for (let i = 1; i < keys.length; i += 1) {
+    if (keys[i - 1]! > keys[i]!) return false;
+  }
+  for (let i = 0; i < keys.length; i += 1) {
+    if (!isCanonicalKeyOrder(obj[keys[i]!])) return false;
+  }
+  return true;
+}
+
+function fastCanonicalJson(value: unknown): string {
+  return isCanonicalKeyOrder(value) ? JSON.stringify(value) : canonicalChunkJson(value);
+}
+
 /** A `{ count, hash }` record digest in `metadata.authority[key]`, checked the way the materializer
  * computes it (canonical JSON, SHA-256): undefined when it matches, else why not. */
 function authorityDigestIssue(manifest: WorldChunkManifest, key: 'resources' | 'resourcePlacements', values: readonly unknown[]): string | undefined {
@@ -117,7 +148,7 @@ function authorityDigestIssue(manifest: WorldChunkManifest, key: 'resources' | '
   const digest = record(authority) ? authority[key] : undefined;
   if (!record(digest) || typeof digest['count'] !== 'number' || typeof digest['hash'] !== 'string') return 'digest missing';
   if (digest['count'] !== values.length) return `count ${values.length}, published ${digest['count']}`;
-  const hash = worldChunkHash(new TextEncoder().encode(canonicalChunkJson(values)));
+  const hash = worldChunkHash(UTF8_ENCODER.encode(fastCanonicalJson(values)));
   return hash === digest['hash'] ? undefined : `hash ${hash}, published ${digest['hash']}`;
 }
 
@@ -138,16 +169,44 @@ export function chunkResourcePlacementIssue(manifest: WorldChunkManifest, resour
   orphans: readonly WorldChunkAuthorityResourcePlacement[], placements: LiveIslandStaticView['resourcePlacements']): string | undefined {
   const digest = authorityDigestIssue(manifest, 'resourcePlacements', orphans);
   if (digest !== undefined) return `placements ${digest}`;
-  const byId = new Map(placements.map(placement => [BigInt(placement.id), placement]));
-  const generatedIds = new Set(resources.map(({ id }) => BigInt(id)));
-  const derived = [...byId.values()].filter(placement => !generatedIds.has(BigInt(placement.id)))
-    .map(placement => ({ id: placement.id, originTile: { tileX: placement.originTileX, tileY: placement.originTileY },
-      tile: { tileX: placement.tileX, tileY: placement.tileY } }));
-  if (canonicalChunkJson(derived) !== canonicalChunkJson(orphans)) return `placements: ${derived.length} orphan placement(s) in the view, ${orphans.length} published`;
-  for (const resource of resources) {
+  const byId = new Map<bigint, LiveIslandStaticView['resourcePlacements'][number]>();
+  for (let i = 0; i < placements.length; i += 1) {
+    const placement = placements[i]!;
+    byId.set(BigInt(placement.id), placement);
+  }
+  const generatedIds = new Set<bigint>();
+  for (let i = 0; i < resources.length; i += 1) generatedIds.add(BigInt(resources[i]!.id));
+  let orphanIndex = 0;
+  let orphanMismatch = false;
+  let derivedCount = 0;
+  for (const [id, placement] of byId) {
+    if (generatedIds.has(id)) continue;
+    derivedCount += 1;
+    if (!orphanMismatch) {
+      const expected = orphans[orphanIndex];
+      if (expected === undefined
+        || expected.id !== placement.id
+        || expected.originTile.tileX !== placement.originTileX
+        || expected.originTile.tileY !== placement.originTileY
+        || expected.tile.tileX !== placement.tileX
+        || expected.tile.tileY !== placement.tileY
+        || Object.keys(expected).length !== 3) {
+        orphanMismatch = true;
+      }
+      orphanIndex += 1;
+    }
+  }
+  if (orphanMismatch || derivedCount !== orphans.length) {
+    return `placements: ${derivedCount} orphan placement(s) in the view, ${orphans.length} published`;
+  }
+  for (let i = 0; i < resources.length; i += 1) {
+    const resource = resources[i]!;
     const placement = byId.get(BigInt(resource.id));
-    const tile = placement === undefined ? resource.generatedTile : { tileX: placement.tileX, tileY: placement.tileY };
-    if (tile.tileX !== resource.effectiveTile.tileX || tile.tileY !== resource.effectiveTile.tileY) return `placements: resource ${resource.id} effective tile`;
+    const tileX = placement === undefined ? resource.generatedTile.tileX : placement.tileX;
+    const tileY = placement === undefined ? resource.generatedTile.tileY : placement.tileY;
+    if (tileX !== resource.effectiveTile.tileX || tileY !== resource.effectiveTile.tileY) {
+      return `placements: resource ${resource.id} effective tile`;
+    }
   }
   return undefined;
 }
@@ -216,10 +275,16 @@ export function assembleChunkLiveIslandRuntime(
     extraRecordKinds: ['objects', 'landmarks', 'resourcePlacements', 'authority.resource', 'authority.resourcePlacement'],
   });
   const issues: ChunkRuntimeIssue[] = [];
-  const heads = new Map(manifest.chunks.map(head => [`${head.cx}:${head.cy}`, head]));
+  const headGrid = new Array<WorldChunkManifest['chunks'][number] | undefined>(rows * columns);
+  for (let i = 0; i < manifest.chunks.length; i += 1) {
+    const head = manifest.chunks[i]!;
+    if (head.cx >= 0 && head.cx < columns && head.cy >= 0 && head.cy < rows) {
+      headGrid[head.cy * columns + head.cx] = head;
+    }
+  }
   let decodedChunks = 0, decodedBytes = 0;
   for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
-    const head = heads.get(`${cx}:${cy}`);
+    const head = headGrid[cy * columns + cx];
     if (head === undefined) { issues.push({ kind: 'head_missing', cx, cy }); continue; }
     const bytes = readBlob(head.contentHash);
     if (bytes === undefined) { issues.push({ kind: 'blob_missing', cx, cy, detail: head.contentHash }); continue; }

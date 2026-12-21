@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { pointerInFrame, workshopWire } from './industry.js';
+import { describe, expect, it, vi } from 'vitest';
+import { createWorks, parts } from '@orchard/sim/automation';
+import { TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
+import { createEnterprise } from '../../sim/src/living/enterprise.js';
+import { industryHud, pointerInFrame, workshopWire, type IndustryNetwork } from './industry.js';
+import type { OverworldView } from './net/overworld-connection.js';
 import { workshopTile } from './workshop-render.js';
 import { snap } from './railway.js';
-import { parts } from '@orchard/sim/automation';
 
 describe('shared industry controls', () => {
   it('keeps belt ports and tracks on the same tile at fractional camera zoom', () => {
@@ -45,5 +48,192 @@ describe('shared industry controls', () => {
     }
     for (const op of ['crank', 'remove', 'start', 'stop'] as const)
       expect(JSON.parse(workshopWire({ op, id: 5 }, 6))).toEqual({ op, id: 5, revision: 6 });
+  });
+
+  it('integrates workshop enterprise controls via IndustryNetwork, blocking canvas pointers while open and recovering across reconnect', () => {
+    class FakeElement {
+      className = '';
+      hidden = false;
+      open = false;
+      textContent = '';
+      type = '';
+      children: FakeElement[] = [];
+      attrs = new Map<string, string>();
+      listeners = new Map<string, Array<(e: unknown) => void>>();
+      onclick: (() => void) | null = null;
+      style: Record<string, string> = {};
+      constructor(readonly tagName: string) {}
+      append(...nodes: (FakeElement | string)[]) {
+        for (const n of nodes) if (n instanceof FakeElement) this.children.push(n);
+      }
+      replaceChildren(...nodes: (FakeElement | string)[]) {
+        this.children = [];
+        this.append(...nodes);
+      }
+      setAttribute(k: string, v: string) {
+        this.attrs.set(k, v);
+      }
+      getAttribute(k: string) {
+        return this.attrs.get(k) ?? null;
+      }
+      addEventListener(type: string, fn: (e: unknown) => void) {
+        const list = this.listeners.get(type) ?? [];
+        list.push(fn);
+        this.listeners.set(type, list);
+      }
+      dispatch(type: string, event: Record<string, unknown> = {}) {
+        for (const fn of this.listeners.get(type) ?? []) fn(event);
+      }
+      focus = vi.fn();
+      contains(target: unknown): boolean {
+        if (target === this) return true;
+        return this.children.some((c) => c.contains(target));
+      }
+      findByClass(name: string): FakeElement | null {
+        if (this.className.split(/\s+/).includes(name)) return this;
+        for (const child of this.children) {
+          const hit = child.findByClass(name);
+          if (hit) return hit;
+        }
+        return null;
+      }
+    }
+
+    const body = new FakeElement('body');
+    const prevDoc = globalThis.document;
+    vi.stubGlobal('document', {
+      body,
+      createElement: (tag: string) => new FakeElement(tag),
+    });
+
+    try {
+      const owner = 'player-1';
+      const spaceId = 10002;
+      const works = createWorks(owner);
+      const state = createEnterprise(owner, spaceId, { tick: 50 });
+      let enterpriseJson: string | null = JSON.stringify({
+        spaceId,
+        owner,
+        tick: '50',
+        walletBronze: '120',
+        state,
+        works,
+        candidates: [],
+      });
+      let sessionGeneration = 1;
+      const enterpriseCommand = vi.fn(() => Promise.resolve());
+
+      const network: IndustryNetwork = {
+        get sessionGeneration() {
+          return sessionGeneration;
+        },
+        get enterpriseSnapshotJson() {
+          return enterpriseJson;
+        },
+        enterpriseCommand,
+        industryRows: (s) =>
+          s === spaceId
+            ? {
+                workshop: { spaceId, stateJson: JSON.stringify(works), automated: true } as never,
+                railway: undefined,
+              }
+            : null,
+        railwayAction: vi.fn(() => Promise.resolve()),
+        workshopAction: vi.fn(() => Promise.resolve()),
+      };
+
+      const suspendPlay = vi.fn();
+      const hud = industryHud(network, suspendPlay);
+      const snapshot = {
+        identityHex: owner,
+        players: new Map([[owner, { spaceId, x: 5 * TILE_SIZE_FIXED, y: 5 * TILE_SIZE_FIXED }]]),
+        homesteads: Object.assign(
+          new Map([[spaceId, { spaceId, residenceSpaceId: spaceId, x: 0, y: 0, width: 16, height: 16 }]]),
+          {
+            [Symbol.iterator]: function* () {
+              yield { spaceId, residenceSpaceId: spaceId, x: 0, y: 0, width: 16, height: 16 };
+            },
+          },
+        ),
+        cellarExcavations: new Map(),
+        playerCells: { carried: () => [] },
+      } as unknown as OverworldView;
+      const openMap: CollisionMap = {
+        width: 32,
+        height: 32,
+        blocked: new Uint8Array(32 * 32),
+      };
+      const cam = { spaceId, cameraX: 0, cameraY: 0, scale: 2 };
+
+      hud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      const host = body.children[0]!;
+      const menu = host.findByClass('workshop-menu')!;
+      const trigger = host.findByClass('workshop-enterprise-trigger')!;
+      const overlay = host.findByClass('enterprise-overlay')!;
+
+      expect(trigger.hidden).toBe(false);
+      expect(trigger.textContent).toBe('Staff & Treasury');
+      expect(hud.enterpriseOpen).toBe(false);
+
+      // Opening via Workshop menu trigger collapses menu, opens native overlay, and marks targeting active.
+      menu.open = true;
+      expect(suspendPlay).not.toHaveBeenCalled();
+      trigger.onclick?.();
+      expect(suspendPlay).toHaveBeenCalledOnce();
+      expect(hud.enterpriseOpen).toBe(true);
+      expect(hud.targeting).toBe(true);
+      expect(menu.open).toBe(false);
+      expect(overlay.hidden).toBe(false);
+      // World canvas pointer clicks are blocked from interacting with workshop placement while modal is open.
+      expect(hud.pointer(100, 100, 2, 'down', 1)).toBe(false);
+
+      // Reconnect on same plot keeps modal open in stale/syncing state until snapshot arrives.
+      sessionGeneration = 2;
+      enterpriseJson = null;
+      hud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      expect(hud.enterpriseOpen).toBe(true);
+      expect(trigger.textContent).toContain('Syncing');
+
+      // Fresh snapshot after reconnect restores live label.
+      enterpriseJson = JSON.stringify({
+        spaceId,
+        owner,
+        tick: '80',
+        walletBronze: '120',
+        state: { ...state, operatingBronze: 30, revision: 1 },
+        works,
+        candidates: [],
+      });
+      hud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      expect(hud.enterpriseOpen).toBe(true);
+      expect(trigger.textContent).toBe('Staff & Treasury · 30b');
+      expect(suspendPlay).toHaveBeenCalledOnce();
+
+      // Escape closes enterprise overlay and restores Workshop menu.
+      host.dispatch('keydown', { key: 'Escape', defaultPrevented: false, stopPropagation: vi.fn() });
+      expect(hud.enterpriseOpen).toBe(false);
+      expect(overlay.hidden).toBe(true);
+      expect(menu.open).toBe(true);
+
+      // Clear closes cleanly and hides trigger.
+      hud.clear();
+      expect(trigger.hidden).toBe(true);
+
+      // Network without optional enterprise hooks wired yet stays safe and hides enterprise trigger.
+      const baseOnlyNetwork: IndustryNetwork = {
+        sessionGeneration: 1,
+        industryRows: network.industryRows,
+        railwayAction: network.railwayAction,
+        workshopAction: network.workshopAction,
+      };
+      const baseHud = industryHud(baseOnlyNetwork);
+      baseHud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      const baseTrigger = body.children[1]!.findByClass('workshop-enterprise-trigger')!;
+      expect(baseTrigger.hidden).toBe(true);
+      expect(baseHud.enterpriseOpen).toBe(false);
+    } finally {
+      if (prevDoc === undefined) vi.unstubAllGlobals();
+      else vi.stubGlobal('document', prevDoc);
+    }
   });
 });

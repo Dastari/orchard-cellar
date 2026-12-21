@@ -150,4 +150,71 @@ describe('dynamic farmland autotiling', () => {
     drawInteractionTileReticle(context, selector, 2, 3, 0, 0, 1, 32);
     expect(draws).toEqual([[selectorImage, 0, 0, 48, 48, 26, 10, 28, 28]]);
   });
+
+  it('preserves edge autotiling from offscreen neighbours across zoom while culling distant soil and path draws', () => {
+    const dryImage = {} as CanvasImageSource;
+    const wetImage = {} as CanvasImageSource;
+    const grassImage = {} as CanvasImageSource;
+    // 40x40 contiguous field (1,600 tiles), with a watered 40x40 patch inside.
+    const allSoil = Array.from({ length: 40 * 40 }, (_, index) => ({
+      tileX: index % 40,
+      tileY: Math.floor(index / 40),
+      watered: (index % 40) >= 8 && (index % 40) <= 20 && Math.floor(index / 40) >= 8 && Math.floor(index / 40) <= 20,
+    }));
+    const fullOccupied = occupied(allSoil.map((tile) => [tile.tileX, tile.tileY] as const));
+    const fullWatered = occupied(allSoil.filter((tile) => tile.watered).map((tile) => [tile.tileX, tile.tileY] as const));
+
+    for (const scale of [1, 2, 3]) {
+      const viewportW = 64 * scale;
+      const viewportH = 64 * scale;
+      // Camera aligns at world (160, 160) -> tiles 10..13 are visible, and tile 9/14 are offscreen neighbours!
+      const draws: { image: CanvasImageSource; sx: number; dx: number; dy: number }[] = [];
+      const context = {
+        imageSmoothingEnabled: true,
+        drawImage: (image: CanvasImageSource, sx: number, _sy: number, _sw: number, _sh: number, dx: number, dy: number) => {
+          draws.push({ image, sx, dx, dy });
+        },
+      } as unknown as CanvasRenderingContext2D;
+      const soilCount = drawFarmSoil(
+        context, soilAsset(dryImage, true), soilAsset(wetImage, true), soilAsset(grassImage, true),
+        allSoil, 160, 160, scale, viewportW, viewportH,
+      );
+      // Exactly 4x4 = 16 visible tiles, each watered + grass blend -> 16 dry + 16 wet + 16 blend = 48 draws (no offscreen ring draws!).
+      expect(soilCount).toBe(48);
+      expect(draws).toHaveLength(48);
+      const dryAndWet = draws.filter((call) => call.image !== grassImage);
+      expect(dryAndWet).toHaveLength(32);
+      for (const call of dryAndWet) {
+        const tileX = 10 + Math.round(call.dx / (16 * scale));
+        const tileY = 10 + Math.round(call.dy / (16 * scale));
+        const expectedFrame = farmSoilFrameIndex(
+          { tileX, tileY },
+          call.image === wetImage ? fullWatered : fullOccupied,
+        );
+        expect(call.sx).toBe(expectedFrame * 16);
+      }
+
+      // Same exact culling & edge join equivalence for drawInsetGround during seamless scrolling.
+      let totalPathDraws = 0;
+      for (let step = 0; step < 16; step += 1) {
+        draws.length = 0;
+        const camX = 152 + step;
+        const camY = 152 + step;
+        const count = drawInsetGround(
+          context, soilAsset(dryImage, true), soilAsset(grassImage, true),
+          allSoil, camX, camY, scale, viewportW, viewportH,
+        );
+        totalPathDraws += count;
+        expect(count).toBeLessThanOrEqual(50);
+        for (const call of draws) {
+          expect(call.dx + 16 * scale).toBeGreaterThan(0);
+          expect(call.dx).toBeLessThan(viewportW);
+          expect(call.dy + 16 * scale).toBeGreaterThan(0);
+          expect(call.dy).toBeLessThan(viewportH);
+        }
+      }
+      expect(totalPathDraws).toBeGreaterThan(16 * 32);
+      expect(totalPathDraws).toBeLessThan(16 * 52);
+    }
+  });
 });

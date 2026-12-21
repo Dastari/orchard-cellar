@@ -79,7 +79,8 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
   const actionLabels: Record<StudioAction, string> = {
     swing_sword: 'Sword', swing_pickaxe: 'Pickaxe', swing_axe: 'Axe', ranged_weapon: 'Bow',
   };
-  const controls = ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, [
+  // Reserve the 12px scrollbar track without starving narrow 320px phone drawers.
+  const controls = ui.scrollArea({ width: 'grow', height: 'grow', gap: 4, padding: { right: 12 } }, [
     ui.select({
       id: 'character-action', label: 'Action', value: snapshot.action,
       options: ACTIONS.map(action => ({ value: action, label: actionLabels[action] })),
@@ -111,7 +112,7 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
     sprite(PLAYER_RIG_CORE_ASSETS.hands[2],animation)];
   const toolSprite=sprite(tool,studioToolAnimation(snapshot.action,snapshot.facing));
   if(snapshot.facing==='up')layers.unshift(toolSprite);else layers.push(toolSprite);
-  const inspector=ui.scrollArea({width:'grow',height:'grow',gap:6},[
+  const inspector=ui.scrollArea({width:'grow',height:'grow',gap:6,padding:{right:12}},[
     ui.text('Equipment'),
     ui.select({
       id: 'character-slot', label: 'Equipment slot', value: state.slot,
@@ -134,7 +135,7 @@ export function buildCharacterCanvasTool(context: StudioCanvasToolContext): Stud
       onPress: () => { state.slot = item.slot; context.invalidate(); },
     })),
     ui.button({
-      id: 'character-remember', label: state.comparison ? 'Replace saved' : 'Save outfit',
+      id: 'character-remember', label: state.comparison ? 'Update saved' : 'Save outfit',
       layout: { width: 'grow', shrink: 0 }, onPress: () => {
         state.comparison = equipped.map(item => item.id);
         context.invalidate();

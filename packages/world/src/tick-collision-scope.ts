@@ -34,15 +34,17 @@ export function tickCollisionChunkScope(
   return chunks;
 }
 
+const CHUNK_SIZE_FIXED = SURVIVAL_CHUNK_TILES * TILE_SIZE_FIXED;
+
 export function collisionObstacleTouchesChunkScope(
   obstacle: CollisionObstacle,
   chunkScope: ReadonlySet<string>,
 ): boolean {
-  const chunkSize = SURVIVAL_CHUNK_TILES * TILE_SIZE_FIXED;
-  const left = Math.floor(obstacle.left / chunkSize);
-  const right = Math.floor(obstacle.right / chunkSize);
-  const top = Math.floor(obstacle.top / chunkSize);
-  const bottom = Math.floor(obstacle.bottom / chunkSize);
+  const left = Math.floor(obstacle.left / CHUNK_SIZE_FIXED);
+  const right = Math.floor(obstacle.right / CHUNK_SIZE_FIXED);
+  const top = Math.floor(obstacle.top / CHUNK_SIZE_FIXED);
+  const bottom = Math.floor(obstacle.bottom / CHUNK_SIZE_FIXED);
+  if (left === right && top === bottom) return chunkScope.has(`${left}:${top}`);
   for (let chunkY = top; chunkY <= bottom; chunkY += 1) {
     for (let chunkX = left; chunkX <= right; chunkX += 1) {
       if (chunkScope.has(`${chunkX}:${chunkY}`)) return true;
@@ -56,10 +58,12 @@ export function collisionWithinChunkScope(
   chunkScope: ReadonlySet<string> | undefined,
 ): CollisionMap {
   if (chunkScope === undefined) return collision;
-  return {
-    ...collision,
-    obstacles: (collision.obstacles ?? []).filter((obstacle) => (
-      collisionObstacleTouchesChunkScope(obstacle, chunkScope)
-    )),
-  };
+  const source = collision.obstacles;
+  if (source === undefined || source.length === 0) return { ...collision, obstacles: [] };
+  const obstacles: CollisionObstacle[] = [];
+  for (let i = 0; i < source.length; i += 1) {
+    const obstacle = source[i]!;
+    if (collisionObstacleTouchesChunkScope(obstacle, chunkScope)) obstacles.push(obstacle);
+  }
+  return { ...collision, obstacles };
 }

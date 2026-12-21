@@ -240,6 +240,6 @@ export function uiPlayerInventoryPane(options: UiPlayerInventoryPaneOptions): Ui
  * where they fit, the player's selected slot marked as on the HUD, digit keys left to the host (BUG-067).
  */
 export function uiPlayerHotbar(options: UiInventoryGridOptions & { readonly selected: () => number; readonly onSelect?: (index: number) => void }): UiElement {
-  return uiHotbar({ ...options, count: HOTBAR_SLOT_COUNT, columns: HOTBAR_SLOT_COUNT, digitKeys: false,
+  return uiHotbar({ ...options, count: HOTBAR_SLOT_COUNT, columns: HOTBAR_SLOT_COUNT, balancedWrap: true, digitKeys: false,
     layout: { shrink: 0, width: 'fit', maxWidth: { mode: 'percent', fraction: 1 } } });
 }

@@ -90,7 +90,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -123,6 +123,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownPlayerContainerCells', categories: ['inventory', 'equipment', 'containers'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'container_cells' },
   { accessor: 'ownInventoryCursor', categories: ['inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownInventoryOverflow', categories: ['inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownShipment', categories: ['inventory', 'economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'freight' },
   { accessor: 'ownShipHolds', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'caller_view', introducedWith: 'ship_holds' },
   { accessor: 'ownHearthStashSlots', categories: ['containers', 'inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownEquipmentPreferences', categories: ['equipment'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -406,10 +407,13 @@ export function compareWorldRejoinSnapshots(
   if (JSON.stringify(beforeLabels) !== JSON.stringify(afterLabels)) {
     throw new Error('credential_labels_changed');
   }
+  const emptyFreightUpgrades = new Set<string>();
   const emptyHoldUpgrades = new Set<string>();
   for (const expected of before.identities) {
     const actual = after.identities.find(({ label }) => label === expected.label)!;
     if (actual.identity !== expected.identity) throw new Error(`identity_drift:${expected.label}`);
+    if (expected.tables['ownShipment'] === undefined && actual.tables['ownShipment']?.length === 0)
+      emptyFreightUpgrades.add(expected.label);
     // Reconnecting aboard a legacy boat can create an empty hold. A new loaded hold must still fail parity.
     if (expected.tables['ownShipHolds'] === undefined && actual.tables['ownShipHolds']?.every(row => {
       const cells = field(row, 'cells');
@@ -421,6 +425,7 @@ export function compareWorldRejoinSnapshots(
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
+    if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);
     return !cellViews.has(table) || [before, after].every((snapshot) =>
       snapshot.identities.find(row => row.label === label)?.tables[table] !== undefined);

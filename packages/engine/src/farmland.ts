@@ -64,6 +64,37 @@ function drawGrassBlend(
   return layers.slice(1).reduce((draws,layer)=>draws+Number(drawSoilFrame(context,asset,layer.frame,destinationX,destinationY,scale)),0);
 }
 
+const SOIL_KEY_BIAS = 0x100000;
+const SOIL_KEY_STRIDE = 0x200000;
+function numericSoilKey(tileX: number, tileY: number): number {
+  return (tileY + SOIL_KEY_BIAS) * SOIL_KEY_STRIDE + (tileX + SOIL_KEY_BIAS);
+}
+
+function soilLayersNumeric(
+  tile: Pick<FarmSoilTile, 'tileX' | 'tileY'>,
+  occupied: ReadonlySet<number>,
+): readonly ResolvedRuleFrame[] {
+  return farmlandRuleLayers((x, y) => occupied.has(numericSoilKey(tile.tileX + x, tile.tileY + y)));
+}
+
+function visibleTileRange(
+  cameraX: number,
+  cameraY: number,
+  scale: number,
+  viewportWidth: number,
+  viewportHeight: number,
+) {
+  const halfPixelWorld = 0.5 / Math.max(0.01, scale);
+  const viewRight = cameraX + viewportWidth / scale;
+  const viewBottom = cameraY + viewportHeight / scale;
+  return {
+    minX: Math.floor((cameraX - halfPixelWorld) / 16),
+    minY: Math.floor((cameraY - halfPixelWorld) / 16),
+    maxX: Math.ceil((viewRight + halfPixelWorld) / 16) - 1,
+    maxY: Math.ceil((viewBottom + halfPixelWorld) / 16) - 1,
+  };
+}
+
 /** Draws any authored ground mask with the same blob47 topology and inset
  * grass fringe used by farmland. Paths and future editable ground patches can
  * therefore share one deterministic edge rule without becoming farm state. */
@@ -78,21 +109,34 @@ export function drawInsetGround(
   viewportWidth: number,
   viewportHeight: number,
 ): number {
-  const rows = [...tiles];
-  const occupied = new Set(rows.map((tile) => farmSoilKey(tile.tileX, tile.tileY)));
-  const minimumX = cameraX / 16 - 1;
-  const minimumY = cameraY / 16 - 1;
-  const maximumX = (cameraX + viewportWidth / scale) / 16 + 1;
-  const maximumY = (cameraY + viewportHeight / scale) / 16 + 1;
+  const range = visibleTileRange(cameraX, cameraY, scale, viewportWidth, viewportHeight);
+  const neighborMinX = range.minX - 1;
+  const neighborMinY = range.minY - 1;
+  const neighborMaxX = range.maxX + 1;
+  const neighborMaxY = range.maxY + 1;
+  const occupied = new Set<number>();
+  const visible: InsetGroundTile[] = [];
+  for (const tile of tiles) {
+    if (tile.tileX < neighborMinX || tile.tileX > neighborMaxX
+      || tile.tileY < neighborMinY || tile.tileY > neighborMaxY) continue;
+    occupied.add(numericSoilKey(tile.tileX, tile.tileY));
+    if (tile.tileX >= range.minX && tile.tileX <= range.maxX
+      && tile.tileY >= range.minY && tile.tileY <= range.maxY) {
+      visible.push(tile);
+    }
+  }
+  if (visible.length === 0) return 0;
+  const tileSize = 16 * scale;
   let draws = 0;
   context.imageSmoothingEnabled = false;
-  for (const tile of rows) {
-    if (tile.tileX < minimumX || tile.tileY < minimumY || tile.tileX > maximumX || tile.tileY > maximumY) continue;
-    const layers = soilLayers(tile, occupied);
-    const frameIndex = layers[0]?.frame;
-    if(frameIndex===undefined)continue;
+  for (const tile of visible) {
     const destinationX = Math.round((tile.tileX * 16 - cameraX) * scale);
     const destinationY = Math.round((tile.tileY * 16 - cameraY) * scale);
+    if (destinationX + tileSize <= 0 || destinationX >= viewportWidth
+      || destinationY + tileSize <= 0 || destinationY >= viewportHeight) continue;
+    const layers = soilLayersNumeric(tile, occupied);
+    const frameIndex = layers[0]?.frame;
+    if (frameIndex === undefined) continue;
     if (!drawSoilFrame(context, fill, frameIndex, destinationX, destinationY, scale)) continue;
     draws += 1;
     draws += drawGrassBlend(context, grassBlend, layers, destinationX, destinationY, scale);
@@ -115,28 +159,44 @@ export function drawFarmSoil(
   viewportWidth: number,
   viewportHeight: number,
 ): number {
-  const rows = [...tiles];
-  const occupied = new Set(rows.map((tile) => farmSoilKey(tile.tileX, tile.tileY)));
-  const watered = new Set(rows.filter((tile) => tile.watered)
-    .map((tile) => farmSoilKey(tile.tileX, tile.tileY)));
-  const minimumX = cameraX / 16 - 1;
-  const minimumY = cameraY / 16 - 1;
-  const maximumX = (cameraX + viewportWidth / scale) / 16 + 1;
-  const maximumY = (cameraY + viewportHeight / scale) / 16 + 1;
+  const range = visibleTileRange(cameraX, cameraY, scale, viewportWidth, viewportHeight);
+  const neighborMinX = range.minX - 1;
+  const neighborMinY = range.minY - 1;
+  const neighborMaxX = range.maxX + 1;
+  const neighborMaxY = range.maxY + 1;
+  const occupied = new Set<number>();
+  const watered = new Set<number>();
+  const visible: FarmSoilTile[] = [];
+  for (const tile of tiles) {
+    if (tile.tileX < neighborMinX || tile.tileX > neighborMaxX
+      || tile.tileY < neighborMinY || tile.tileY > neighborMaxY) continue;
+    const key = numericSoilKey(tile.tileX, tile.tileY);
+    occupied.add(key);
+    if (tile.watered) watered.add(key);
+    if (tile.tileX >= range.minX && tile.tileX <= range.maxX
+      && tile.tileY >= range.minY && tile.tileY <= range.maxY) {
+      visible.push(tile);
+    }
+  }
+  if (visible.length === 0) return 0;
+  const tileSize = 16 * scale;
   let draws = 0;
   context.imageSmoothingEnabled = false;
-  for (const tile of rows) {
-    if (tile.tileX < minimumX || tile.tileY < minimumY || tile.tileX > maximumX || tile.tileY > maximumY) continue;
-    const layers = soilLayers(tile, occupied);
-    const frameIndex = layers[0]?.frame;
-    if(frameIndex===undefined)continue;
+  for (const tile of visible) {
     const destinationX = Math.round((tile.tileX * 16 - cameraX) * scale);
     const destinationY = Math.round((tile.tileY * 16 - cameraY) * scale);
+    if (destinationX + tileSize <= 0 || destinationX >= viewportWidth
+      || destinationY + tileSize <= 0 || destinationY >= viewportHeight) continue;
+    const layers = soilLayersNumeric(tile, occupied);
+    const frameIndex = layers[0]?.frame;
+    if (frameIndex === undefined) continue;
     if (!drawSoilFrame(context, dry, frameIndex, destinationX, destinationY, scale)) continue;
     draws += 1;
     if (tile.watered) {
-      const wetFrameIndex = farmSoilFrameIndex(tile, watered);
-      draws += Number(drawSoilFrame(context, wet, wetFrameIndex, destinationX, destinationY, scale));
+      const wetBase = soilLayersNumeric(tile, watered)[0];
+      if (wetBase !== undefined) {
+        draws += Number(drawSoilFrame(context, wet, wetBase.frame, destinationX, destinationY, scale));
+      }
     }
     draws += drawGrassBlend(context, grassBlend, layers, destinationX, destinationY, scale);
   }

@@ -12,6 +12,27 @@ import {
   type Resident,
 } from '../../sim/src/living/intentions.js';
 import { settleNeeds, type Need } from '../../sim/src/living/needs.js';
+import {
+  MAX_SOCIAL_CANDIDATES,
+  classifyRelationship,
+  deriveLegacyTraits,
+  derivePersonality,
+  evaluatePeerAffinity,
+  experienceScore,
+  isPrivateActivity,
+  recordSocialMemory,
+  relationshipWellbeingScore,
+  resolveResidentVisitEncounter,
+  socialHash,
+  updateRelationship,
+  type PeerEvaluation,
+  type RelationshipStance,
+  type ResidentPersonality,
+  type ResidentTraits,
+  type SocialInteractionOutcome,
+  type SocialMemory,
+  type SocialRelationship,
+} from '../../sim/src/living/social.js';
 import { site, type Site } from './resident-route.js';
 
 import type { ResidentClimate } from './resident-climate.js';
@@ -23,6 +44,36 @@ export type ResidentPurchase = {
   activity: 'meal' | 'drink';
   destination: Site;
 };
+export type SocialPeer = Site & {
+  id: bigint;
+  personality?: ResidentPersonality;
+  private?: boolean;
+  busy?: boolean;
+  activity?: string;
+  name?: string;
+};
+export interface SocialEncounterEvent {
+  npcId: bigint;
+  counterpartId: string;
+  tick: number;
+  outcome: SocialInteractionOutcome;
+  stance: RelationshipStance;
+  topic: string;
+  valence: number;
+  destination: Site;
+}
+export interface EnterpriseResidentTarget {
+  readonly spaceId: number;
+  readonly workpoint: Site;
+  readonly facing: string;
+  readonly departTick: number;
+  readonly startTick: number;
+  readonly endTick: number;
+}
+export interface ResidentFerryCrossing {
+  readonly outbound: { readonly from: Site; readonly to: Site };
+  readonly inbound: { readonly from: Site; readonly to: Site };
+}
 export interface ResidentHooks {
   /** Roster-approved substitute for a post in the same space. Supply while assigned. */
   cover?: { worker: bigint; forNpc: bigint };
@@ -31,6 +82,12 @@ export interface ResidentHooks {
   cold?: boolean;
   sheltered?: boolean;
   climate?: (actor: Site) => ResidentClimate;
+  /** Active off-duty player workshop shift target for this resident. */
+  enterprise?: EnterpriseResidentTarget;
+  /** Per-resident lookup for active player workshop shift targets. */
+  enterpriseTarget?: (npcId: bigint) => EnterpriseResidentTarget | undefined;
+  /** Cross-island ferry network used for off-duty enterprise commutes and return paths. */
+  ferry?: ResidentFerryCrossing | null;
   /** Commit purchase or inventory debit in this reducer. A refusal never restores a need. */
   canBuy?: (npcId: bigint, activity: 'meal' | 'drink') => boolean;
   consume?: (
@@ -42,23 +99,15 @@ export interface ResidentHooks {
   /** Changes in actual coverage, including interruptions and resumption. */
   staffing?: (event: { npcId: bigint; role: string; tick: number; attending: boolean; post: Site }) => void;
   /** A stationary, available conversation partner. Rechecked throughout the visit. */
-  companion?: (npcId: bigint) => (Site & { id: bigint }) | undefined;
+  companion?: (npcId: bigint) => SocialPeer | undefined;
+  /** Optional bounded local candidate set (at most 4 evaluated, no global scans). */
+  companions?: (npcId: bigint) => readonly SocialPeer[];
+  /** Optional O(1) lookup for a peer's stable personality during encounter resolution. */
+  peerPersonality?: (npcId: bigint) => ResidentPersonality | undefined;
+  /** Optional notification when a resident-to-resident encounter finishes. */
+  onSocialEncounter?: (event: SocialEncounterEvent) => void;
 }
 
-type Memory = {
-  cause: string;
-  counterpart: string;
-  valence: number;
-  expiresTick: number;
-  key: string;
-};
-type Relationship = {
-  id: string;
-  familiarity: number;
-  trust: number;
-  affection: number;
-  obligation: number;
-};
 type Goal = Desire & {
   source: string;
   status: 'active' | 'fulfilled' | 'expired';
@@ -68,10 +117,11 @@ type Goal = Desire & {
 };
 type Trip = { offer: Opportunity; destination: Site; counterpart: string };
 export interface Autonomy {
-  traits: { sociability: number; diligence: number; curiosity: number };
+  traits: ResidentTraits;
+  personality?: ResidentPersonality;
   desires: Goal[];
-  memories: Memory[];
-  relationships: Relationship[];
+  memories: SocialMemory[];
+  relationships: SocialRelationship[];
   retry: Partial<Record<Activity, number>>;
   approach?: Partial<Record<Activity, number>>;
   trip?: Trip;
@@ -85,13 +135,8 @@ export interface Autonomy {
 }
 
 export function createAutonomy(seed: number): Autonomy {
-  const trait = (salt: number) => (Math.imul(seed ^ salt, 2654435761) >>> 0) % 101;
   return {
-    traits: {
-      sociability: trait(7),
-      diligence: trait(17),
-      curiosity: trait(37),
-    },
+    traits: deriveLegacyTraits(seed),
     desires: [],
     memories: [],
     relationships: [],
@@ -102,13 +147,75 @@ export function createAutonomy(seed: number): Autonomy {
   };
 }
 
+/** Stable personality profile derived lazily for both new and legacy routine saves. */
+export function residentPersonality(
+  seed: number,
+  autonomy?: Pick<Autonomy, 'traits' | 'personality'>,
+): ResidentPersonality {
+  if (autonomy?.personality) return derivePersonality(seed, autonomy.personality);
+  return derivePersonality(seed, autonomy?.traits);
+}
+
+function projectGoalForPersonality(profile: ResidentPersonality, hasFriend: boolean) {
+  switch (profile.temperament) {
+    case 'gregarious':
+      return {
+        target: 'visit' as const,
+        source: hasFriend ? 'catch up with a friend' : 'make friends',
+        urgency: 40,
+        required: 3,
+      };
+    case 'inquisitive':
+      return {
+        target: 'read' as const,
+        source: 'study something new',
+        urgency: 38,
+        required: 2,
+      };
+    case 'reserved':
+      return {
+        target: 'rest' as const,
+        source: 'keep a quiet spell',
+        urgency: 32,
+        required: 2,
+      };
+    case 'steadfast':
+      return {
+        target: 'service' as const,
+        source: 'keep things running smoothly',
+        urgency: 35,
+        required: 3,
+      };
+    case 'spirited':
+      return hasFriend
+        ? {
+            target: 'visit' as const,
+            source: 'trade stories with a friend',
+            urgency: 36,
+            required: 2,
+          }
+        : {
+            target: 'read' as const,
+            source: 'find a lively tale',
+            urgency: 34,
+            required: 2,
+          };
+  }
+}
+
 function refreshGoals(a: Autonomy, p: Resident) {
+  const profile = residentPersonality(p.seed, a);
+  const hasFriend = a.relationships.some((r) => {
+    const stance = classifyRelationship(r);
+    return stance === 'friend' || stance === 'close_friend';
+  });
+  const project = projectGoalForPersonality(profile, hasFriend);
   const goals = [
-    ['wish', p.levels.hygiene < 700 ? 'wash' : 'rest', 'feel comfortable', day / 2, 1],
-    ['project', 'visit', 'make friends', 4 * day, 3],
-    ['aspiration', 'service', 'master my trade', 90 * day, 100],
+    ['wish', p.levels.hygiene < 700 ? 'wash' : 'rest', 'feel comfortable', day / 2, 1, 50],
+    ['project', project.target, project.source, 4 * day, project.required, project.urgency],
+    ['aspiration', 'service', 'master my trade', 90 * day, 100, profile.diligence >= 60 ? 35 : 25],
   ] as const;
-  for (const [horizon, target, source, lifetime, required] of goals) {
+  for (const [horizon, target, source, lifetime, required, urgency] of goals) {
     const old = a.desires.find((g) => g.horizon === horizon);
     if (old && old.status === 'active' && old.expiresTick <= p.tick) {
       old.status = 'expired';
@@ -120,7 +227,7 @@ function refreshGoals(a: Autonomy, p: Resident) {
       horizon,
       target,
       source,
-      urgency: horizon === 'wish' ? 50 : 25,
+      urgency,
       expiresTick: p.tick + lifetime,
       status: 'active',
       renew: 0,
@@ -132,20 +239,19 @@ function refreshGoals(a: Autonomy, p: Resident) {
 
 function remember(a: Autonomy, tick: number, cause: string, counterpart: string, valence: number) {
   const key = [cause, counterpart, Math.floor(tick / day)].join('/');
-  if (a.memories.some((m) => m.key === key)) return;
-  a.memories = [...a.memories.slice(-15), { key, cause, counterpart, valence, expiresTick: tick + 3 * day }];
-  if (!counterpart || cause !== 'visit') return;
-  const tie = a.relationships.find((r) => r.id === counterpart) ?? {
-    id: counterpart,
-    familiarity: 0,
-    trust: 0,
-    affection: 0,
-    obligation: 0,
-  };
-  tie.familiarity = Math.min(100, tie.familiarity + 10);
-  tie.trust = Math.min(100, tie.trust + 2);
-  tie.affection = Math.min(100, tie.affection + 5);
-  a.relationships = [...a.relationships.filter((r) => r !== tie).slice(-7), tie];
+  const recorded = recordSocialMemory(
+    a.memories,
+    {
+      key,
+      cause,
+      counterpart,
+      valence,
+      expiresTick: tick + 3 * day,
+      kind: 'routine',
+    },
+    tick,
+  );
+  a.memories = recorded.memories;
 }
 
 export function failed(a: Autonomy, p: Resident, activity: Activity, reason: string) {
@@ -159,6 +265,36 @@ export function failed(a: Autonomy, p: Resident, activity: Activity, reason: str
   a.thought = 'I need another plan. ' + reason;
   delete a.trip;
   p.current = null;
+}
+
+function encounterPostThought(outcome: SocialInteractionOutcome): { thought: string; reason: string } {
+  switch (outcome) {
+    case 'warm':
+      return {
+        thought: 'That was a genuinely warm catch-up.',
+        reason: 'Good company lifts the whole day.',
+      };
+    case 'reconcile':
+      return {
+        thought: 'I am glad we managed to smooth things over.',
+        reason: 'Clearing the air felt overdue.',
+      };
+    case 'friction':
+      return {
+        thought: 'That conversation turned sharp quickly.',
+        reason: 'We clearly do not see eye to eye right now.',
+      };
+    case 'awkward':
+      return {
+        thought: 'That felt a little stiff between us.',
+        reason: 'Maybe another day will go more smoothly.',
+      };
+    default:
+      return {
+        thought: 'Nice to trade a few neighbourly words.',
+        reason: 'A quick visit keeps spirits steady.',
+      };
+  }
 }
 
 export function settleAttendance(
@@ -189,8 +325,72 @@ export function settleAttendance(
     }
     if (p.current) {
       const [need, amount] = routines[action];
-      recovery[need] = amount;
-      remember(a, now, action, counterpart, 10);
+      if (action === 'visit' && counterpart) {
+        const profile = residentPersonality(p.seed, a);
+        const existing = a.relationships.find((r) => r.id === counterpart);
+        let peerProfile: ResidentPersonality | undefined;
+        if (hooks.peerPersonality && /^\d+$/.test(counterpart)) {
+          peerProfile = hooks.peerPersonality(BigInt(counterpart));
+        }
+        const resolution = resolveResidentVisitEncounter(
+          profile,
+          p.seed,
+          now,
+          day,
+          counterpart,
+          existing,
+          a.memories,
+          peerProfile,
+          p.mood,
+        );
+        recovery[need] = resolution.belongingRecovery;
+        const key = ['visit', counterpart, Math.floor(now / day)].join('/');
+        const memoryResult = recordSocialMemory(
+          a.memories,
+          {
+            key,
+            cause: 'visit',
+            counterpart,
+            valence: resolution.valence,
+            expiresTick: now + 3 * day,
+            kind: resolution.outcome === 'friction' ? 'friction' : 'resident_visit',
+            topic: resolution.topic,
+            actorKind: 'resident',
+          },
+          now,
+        );
+        a.memories = memoryResult.memories;
+        if (memoryResult.recorded) {
+          a.relationships = updateRelationship(a.relationships, {
+            id: counterpart,
+            kind: 'resident',
+            familiarityDelta: resolution.delta.familiarity,
+            trustDelta: resolution.delta.trust,
+            affectionDelta: resolution.delta.affection,
+            obligationDelta: resolution.delta.obligation,
+            tick: now,
+            outcome: resolution.outcome,
+          });
+        }
+        const updatedTie = a.relationships.find((r) => r.id === counterpart);
+        const stance = classifyRelationship(updatedTie);
+        const reflection = encounterPostThought(resolution.outcome);
+        a.thought = reflection.thought;
+        a.reason = reflection.reason;
+        hooks.onSocialEncounter?.({
+          npcId,
+          counterpartId: counterpart,
+          tick: now,
+          outcome: resolution.outcome,
+          stance,
+          topic: resolution.topic,
+          valence: resolution.valence,
+          destination,
+        });
+      } else {
+        recovery[need] = amount;
+        remember(a, now, action, counterpart, 10);
+      }
       for (const g of a.desires) {
         if (
           g.status === 'active' &&
@@ -207,7 +407,6 @@ export function settleAttendance(
       p.current = null;
     }
   }
-  const latest = a.memories.at(-1);
   // Sustained deprivation costs 30 health per game hour per unmet need.
   // Only uninterrupted, attended sleep can provide slow natural recovery.
   const health = healthChange(p, action === 'sleep');
@@ -219,8 +418,8 @@ export function settleAttendance(
       hot: outside && !!hooks.hot,
       cold: outside && !!hooks.cold,
       ...(hooks.sheltered === undefined ? {} : { sheltered: hooks.sheltered }),
-      experiences: 50 + (latest?.valence ?? 0),
-      relationships: 50 + (a.relationships.at(-1)?.affection ?? 0) / 2,
+      experiences: experienceScore(a.memories, now),
+      relationships: relationshipWellbeingScore(a.relationships),
       goals: 50 + a.desires.filter((g) => g.status === 'fulfilled').length * 15,
     },
     action === 'sleep',
@@ -297,6 +496,103 @@ export function needsRelief(p: Resident, hooks: ResidentHooks, id: bigint, a?: A
   });
 }
 
+function adjacentSpots(peer: Site): Site[] {
+  return [
+    [0, 1],
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+  ].map(([dx, dy]) => ({
+    spaceId: peer.spaceId,
+    x: peer.x + dx! * tile,
+    y: peer.y + dy! * tile,
+  }));
+}
+
+function collectPeers(
+  npc: Site & { id: bigint },
+  post: Site,
+  homeSpaceId: number | undefined,
+  hooks: ResidentHooks,
+): SocialPeer[] {
+  const list: SocialPeer[] = [];
+  const seen = new Set<bigint>();
+  const add = (peer: SocialPeer | undefined) => {
+    if (!peer || peer.id === npc.id || seen.has(peer.id)) return;
+    if (peer.spaceId !== post.spaceId && peer.spaceId !== homeSpaceId) return;
+    seen.add(peer.id);
+    list.push(peer);
+  };
+  if (hooks.companions) {
+    const candidates = hooks.companions(npc.id);
+    for (let i = 0; i < candidates.length && list.length < MAX_SOCIAL_CANDIDATES; i++) {
+      add(candidates[i]);
+    }
+  }
+  if (list.length < MAX_SOCIAL_CANDIDATES && hooks.companion) {
+    add(hooks.companion(npc.id));
+  }
+  return list;
+}
+
+function selectSocialPartner(
+  p: Resident,
+  a: Autonomy,
+  profile: ResidentPersonality,
+  peers: readonly SocialPeer[],
+  hooks: ResidentHooks,
+  collision: (space: number) => CollisionMap | null,
+): { partner: SocialPeer; evaluation: PeerEvaluation; points: Site[] } | undefined {
+  if (!peers.length) return undefined;
+  const currentDay = Math.floor(p.tick / day);
+  const scored: { peer: SocialPeer; evaluation: PeerEvaluation; rank: number }[] = [];
+  for (const peer of peers) {
+    const peerPersonality = peer.personality ?? hooks.peerPersonality?.(peer.id);
+    const evaluation = evaluatePeerAffinity(
+      profile,
+      a.relationships,
+      a.memories,
+      {
+        id: String(peer.id),
+        kind: 'resident',
+        ...(peerPersonality ? { personality: peerPersonality } : {}),
+        ...(peer.private !== undefined ? { private: peer.private } : {}),
+        ...(peer.busy !== undefined ? { busy: peer.busy } : {}),
+        ...(peer.activity !== undefined ? { activity: peer.activity } : {}),
+      },
+      p.tick,
+    );
+    if (!evaluation.eligible) continue;
+    scored.push({
+      peer,
+      evaluation,
+      rank: socialHash(p.seed, 'partner', currentDay, peer.id.toString()),
+    });
+  }
+  if (!scored.length) return undefined;
+  scored.sort(
+    (x, y) =>
+      y.evaluation.affinity - x.evaluation.affinity ||
+      x.rank - y.rank ||
+      (x.peer.id < y.peer.id ? -1 : x.peer.id > y.peer.id ? 1 : 0),
+  );
+  // Prefer the highest-affinity peer who has a reachable adjacent tile; fall back to top peer
+  // so legacy obstruction reporting still triggers when all peers are unreachable.
+  for (const candidate of scored) {
+    const spots = adjacentSpots(candidate.peer);
+    const map = collision(candidate.peer.spaceId);
+    if (map && spots.some((point) => !positionCollides(point, map))) {
+      return { partner: candidate.peer, evaluation: candidate.evaluation, points: spots };
+    }
+  }
+  const fallback = scored[0]!;
+  return {
+    partner: fallback.peer,
+    evaluation: fallback.evaluation,
+    points: adjacentSpots(fallback.peer),
+  };
+}
+
 export function chooseTrip(
   p: Resident,
   a: Autonomy,
@@ -309,26 +605,15 @@ export function chooseTrip(
 ) {
   refreshGoals(a, p);
   for (const g of a.desires) if ((a.retry[g.target as Activity] ?? 0) <= p.tick) delete g.blocked;
-  const peer =
+  const profile = residentPersonality(p.seed, a);
+  const peers =
     mode === 'night' || (mode === 'duty' && !p.urgent.includes('belonging'))
-      ? undefined
-      : hooks.companion?.(npc.id);
-  const partner =
-    peer && peer.id !== npc.id && (peer.spaceId === post.spaceId || peer.spaceId === sites.sleep[0]?.spaceId)
-      ? peer
-      : undefined;
-  const visit = partner
-    ? [
-        [0, 1],
-        [1, 0],
-        [-1, 0],
-        [0, -1],
-      ].map(([dx, dy]) => ({
-        spaceId: partner.spaceId,
-        x: partner.x + dx! * tile,
-        y: partner.y + dy! * tile,
-      }))
-    : [];
+      ? []
+      : collectPeers(npc, post, sites.sleep[0]?.spaceId, hooks);
+  const chosenPeer = selectSocialPartner(p, a, profile, peers, hooks, collision);
+  const partner = chosenPeer?.partner;
+  const partnerEval = chosenPeer?.evaluation;
+  const visit = chosenPeer?.points ?? [];
   const destinations: Partial<Record<Activity, Site[]>> = {
     ...sites,
     service: [post],
@@ -374,7 +659,7 @@ export function chooseTrip(
       if (mode === 'duty' && !(exposed && post.spaceId === 0 && id === 'shelter' && level < 500)) continue;
       if (level >= (id === 'rest' && mode === 'pause' ? 1001 : id === 'visit' ? 900 : 700)) continue;
     }
-    const friend = a.relationships.find((r) => r.id === String(partner?.id));
+    const affinity = id === 'visit' && partnerEval ? partnerEval.affinity : undefined;
     offers.push({
       id,
       activity: id,
@@ -382,28 +667,36 @@ export function chooseTrip(
       commitment: id === 'service' ? 100 : id === 'shelter' && exposed ? 100 : 0,
       fit:
         id === 'service'
-          ? a.traits.diligence
+          ? profile.diligence
           : id === 'visit'
-            ? a.traits.sociability
+            ? profile.sociability
             : id === 'read'
-              ? a.traits.curiosity
+              ? profile.curiosity
               : 0,
-      social: id === 'visit' ? Math.min(100, p.happiness / 2 + (friend?.affection ?? 0)) : 0,
+      social:
+        id === 'visit'
+          ? Math.max(0, Math.min(100, Math.round(p.happiness / 2 + Math.max(0, affinity ?? 0))))
+          : 0,
+      ...(id === 'visit' && partner ? { counterpart: String(partner.id) } : {}),
+      ...(affinity !== undefined ? { affinity } : {}),
+      ...(isPrivateActivity(id) ? { privacy: 'private' as const } : {}),
       cost:
         id === 'service' && exposed && post.spaceId === 0 && p.levels.warmth < 500
           ? 20
           : id === 'visit' && exposed && partner?.spaceId === 0
             ? 20
             : 0,
-      novelty: id === 'rest' ? 100 - p.mood : 0,
+      novelty: id === 'rest' ? 100 - p.mood : id === 'read' ? Math.round(profile.curiosity / 2) : 0,
     });
   }
   offers.sort((x, y) => p.levels[routines[x.activity][0]] - p.levels[routines[y.activity][0]]);
-  const { winner, reason } = select(
+  const { winner, reason, avoidedRival } = select(
     p,
     a,
+    profile,
     offers.slice(0, 8),
     offers.some((o) => needed(o.activity)),
+    partnerEval,
   );
   if (!winner) {
     if (p.urgent.length)
@@ -412,7 +705,10 @@ export function chooseTrip(
         p.urgent[0] +
         '. ' +
         (a.memories.at(-1)?.valence === -20 ? a.memories.at(-1)?.cause : 'I am waiting for help.');
-    else if (mode === 'home') a.thought = 'I am heading home.';
+    else if (avoidedRival) {
+      a.reason = 'I would rather avoid an awkward run-in right now.';
+      a.thought = 'I would rather keep to myself for a while.';
+    } else if (mode === 'home') a.thought = 'I am heading home.';
     return;
   }
   const offer = winner.offer;
@@ -430,8 +726,14 @@ export function chooseTrip(
       ? hooks.raining
         ? 'I need to get out of the rain.'
         : 'I need somewhere warm.'
-      : reason;
-  a.thought = 'I want to ' + phrases[offer.activity] + '. ' + a.reason;
+      : avoidedRival && (offer.activity === 'read' || offer.activity === 'rest')
+        ? 'I would rather keep my distance from trouble right now.'
+        : reason;
+  const phrase =
+    offer.activity === 'visit' && partnerEval
+      ? visitPhrase(partnerEval.stance, partner?.name)
+      : phrases[offer.activity];
+  a.thought = 'I want to ' + phrase + '. ' + a.reason;
   return {
     offer,
     destination,
@@ -439,26 +741,57 @@ export function chooseTrip(
   };
 }
 
-function select(p: Resident, a: Autonomy, offers: Opportunity[], urgent: boolean) {
+function visitPhrase(stance: RelationshipStance, peerName?: string) {
+  const who = peerName ? peerName : stance === 'close_friend' ? 'a close friend' : stance === 'friend' ? 'a friend' : 'a neighbour';
+  if (stance === 'close_friend' || stance === 'friend') return 'catch up with ' + who;
+  if (stance === 'strained') return 'clear the air with ' + who;
+  if (stance === 'rival') return 'speak briefly with ' + who;
+  return 'catch up with ' + who;
+}
+
+function select(
+  p: Resident,
+  a: Autonomy,
+  profile: ResidentPersonality,
+  offers: Opportunity[],
+  urgent: boolean,
+  partnerEval?: PeerEvaluation,
+) {
   // Unavailable goods stay urgent and depress mood. Don't starve every other action while awaiting restock.
-  const { winner } = chooseOpportunity(
+  const { winner, rejected } = chooseOpportunity(
     urgent ? p : { ...p, urgent: [] },
     {
       offers,
       day: Math.floor(p.tick / day),
       desires: a.desires.filter((g) => g.status === 'active'),
+      personality: profile,
     },
     a.trip?.offer,
   );
-  const reason = urgent
-    ? 'I urgently need ' + winner?.need + '.'
-    : winner?.goal
-      ? 'This helps me ' + a.desires.find((g) => g.target === winner.offer.id)?.source + '.'
-      : winner?.offer.activity === 'service'
-        ? 'My shift is on.'
-        : 'I have time for a break.';
-  return { winner, reason };
+  const avoidedRival = rejected.some((r) => r.id === 'visit' && r.reason === 'avoiding rival');
+  let reason: string;
+  if (urgent) {
+    reason = 'I urgently need ' + winner?.need + '.';
+  } else if (winner?.offer.activity === 'visit' && partnerEval) {
+    if (partnerEval.stance === 'close_friend' || partnerEval.stance === 'friend') {
+      reason = 'Good company makes the break worthwhile.';
+    } else if (partnerEval.stance === 'strained') {
+      reason = 'Maybe we can mend fences today.';
+    } else if (winner.goal) {
+      reason = 'This helps me ' + a.desires.find((g) => g.target === winner.offer.id)?.source + '.';
+    } else {
+      reason = 'I have time for a neighbourly chat.';
+    }
+  } else if (winner?.goal) {
+    reason = 'This helps me ' + a.desires.find((g) => g.target === winner.offer.id)?.source + '.';
+  } else if (winner?.offer.activity === 'service') {
+    reason = 'My shift is on.';
+  } else {
+    reason = 'I have time for a break.';
+  }
+  return { winner, reason, avoidedRival };
 }
+
 const phrases: Record<Activity, string> = {
   meal: 'eat',
   drink: 'get a drink',

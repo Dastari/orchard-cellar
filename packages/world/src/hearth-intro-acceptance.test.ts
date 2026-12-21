@@ -63,19 +63,24 @@ function dialogueFixture(){
     membership:{identity:{find:()=>null}},world_clock:{id:{find:()=>({authorityTick:100n})}},
     active_dialogue:{identity:{update,delete:vi.fn()}}}};
   const admission=vi.fn(()=>({active}));
+  const rememberInteraction=vi.fn();
   const dependencies={...f.dependencies,SenderError:Error,requireAuthorizedSender:vi.fn(),
-    activeMerchantSession:admission,raiseDialogueChoiceEvent:effect,creditQuestAcceptanceAtNpc:credit};
+    rememberInteraction,cropCalendarTick:()=>99n,activeMerchantSession:admission,raiseDialogueChoiceEvent:effect,creditQuestAcceptanceAtNpc:credit};
   const statement=source.statements.find(node=>ts.isVariableStatement(node)&&
     node.declarationList.declarations.some(item=>item.name.getText(source)==='chooseDialogueOption')) as ts.VariableStatement;
   const initializer=statement.declarationList.declarations[0]!.initializer as ts.CallExpression;
   const callback=initializer.arguments[1]!.getText(source);
   const code=ts.transpile(declaration('questRequirementMatches')+';return ('+callback+');',{target:ts.ScriptTarget.ES2022});
   const choose=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown,args:{choiceId:string})=>void;
-  return {...f,active,effect,credit,update,admission,choose:(choiceId:string)=>choose(ctx,{choiceId})};
+  return {...f,active,effect,credit,update,admission,rememberInteraction,choose:(choiceId:string)=>choose(ctx,{choiceId})};
 }
 describe('actual chooseDialogueOption acceptance caller with database and lifecycle boundaries faked',()=>{
   it('applies the admitted Accept effect before crediting the current conversation and location',()=>{
     const f=dialogueFixture();f.choose('accept');
+    expect(f.rememberInteraction).toHaveBeenCalledExactlyOnceWith(expect.anything(),99n,expect.objectContaining({
+      kind:'dialogue_choice',npcId:f.pip,nodeId:'hearth_arrival_request',choiceId:'accept',questAction:'accept',
+    }));
+    expect(f.update).toHaveBeenCalledWith(expect.objectContaining({socialGreeting:''}));
     expect(f.complete()).toBe(true);expect(f.active.nodeId).toBe('hearth_arrival_accepted');
     expect(f.effect).toHaveBeenCalledOnce();expect(f.credit).toHaveBeenCalledOnce();
     expect(f.effect.mock.invocationCallOrder[0]!).toBeLessThan(f.credit.mock.invocationCallOrder[0]!);
@@ -88,6 +93,7 @@ describe('actual chooseDialogueOption acceptance caller with database and lifecy
   it('rejects forged and unavailable choices before lifecycle effects or acceptance credit',()=>{
     const f=dialogueFixture();expect(()=>f.choose('forged_accept')).toThrow('dialogue_choice_not_found');
     f.quest.state='turned_in';expect(()=>f.choose('accept')).toThrow('dialogue_choice_unavailable');
+    expect(f.rememberInteraction).not.toHaveBeenCalled();
     expect(f.effect).not.toHaveBeenCalled();expect(f.credit).not.toHaveBeenCalled();expect(f.update).not.toHaveBeenCalled();
   });
   it('cannot grant acceptance credit when live NPC admission fails',()=>{

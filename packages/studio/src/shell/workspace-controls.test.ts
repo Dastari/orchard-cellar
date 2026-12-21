@@ -126,7 +126,7 @@ describe('Studio workspace toolbar', () => {
     } finally { fit.mockRestore(); }
   });
 
-  it.each([640, 667, 844])('fits three touch targets in one landscape row at %i pixels', width => {
+  it.each([568, 640, 667, 844])('fits three touch targets in one landscape row at %i pixels', width => {
     const root = new UiRoot({ scale: 2 });
     root.resize(width, 320);
     root.mount(studioWorkspaceToolbar({ ...options(), compact: true, readOnly: false }));
@@ -137,6 +137,39 @@ describe('Studio workspace toolbar', () => {
       expect(element.rect.height).toBeGreaterThanOrEqual(22);
       expect(element.rect.y + element.rect.height).toBeLessThanOrEqual(40);
     }
+    root.dispose();
+  });
+
+  it('fits the compact layout menu inside 320x568 without a stuck Ctrl+K tooltip', () => {
+    const root = new UiRoot({ scale: 2 });
+    root.resize(320, 568);
+    root.mount(studioWorkspaceToolbar({ ...options(), compact: true, readOnly: false }));
+    root.arrange();
+    const commands = root.entries().find(e => e.element.id === 'studio-workspace-commands')!.element;
+    expect(commands.parent?.kind).not.toBe('tooltip');
+    const layoutBtn = root.entries().find(e => e.element.id === 'studio-workspace-layouts')!.element;
+    const pt = { x: layoutBtn.rect.x + layoutBtn.rect.width / 2, y: layoutBtn.rect.y + layoutBtn.rect.height / 2 };
+    root.pointer({ type: 'down', point: pt, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 });
+    root.pointer({ type: 'up', point: pt, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 });
+    root.arrange();
+    const menu = root.entries().find(e => e.element.id === 'studio-workspace-layout-menu')!.element;
+    expect(menu.visible).toBe(true);
+    expect(menu.rect.width).toBeLessThanOrEqual(160);
+    const reset = root.entries().find(e => e.element.label === 'Reset workspace layout')!.element;
+    expect(reset.clip).toEqual(reset.rect);
+    root.dispose();
+  });
+
+  it('wraps narrow studioActionBar buttons instead of crushing labels to ellipsis', () => {
+    const root = new UiRoot({ scale: 1 });
+    root.resize(88, 120);
+    const a = ui.button({ label: '+Item' });
+    const b = ui.button({ label: '+Recipe' });
+    root.mount(studioActionBar([a, b]));
+    root.arrange();
+    expect(b.rect.y).toBeGreaterThan(a.rect.y);
+    expect(a.rect.width).toBeGreaterThanOrEqual(46);
+    expect(b.rect.width).toBeGreaterThanOrEqual(58);
     root.dispose();
   });
 

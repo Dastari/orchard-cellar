@@ -22,6 +22,7 @@ function world() {
   let row: { snapshot: string } | null = null;
   let tick = 0;
   const balances = new Map<string, bigint>();
+  const hunger = new Map<string, number>();
   const write = (value: { snapshot: string }) => {
     row = value;
   };
@@ -34,7 +35,7 @@ function world() {
     takingOrderInDialogue,
     townServiceAttending,
     cropCalendarTick: () => clock.calendarTick,
-    runWorkOrder,
+    runWorkOrder, HUNGER_MAX_CENTI: 10000,
     ...orders,
     innTown: 'willowharbour',
     contentRegistry: () => registry,
@@ -79,6 +80,10 @@ function world() {
           by_npc: { filter: (id: bigint) => [...conversations.values()].filter(n => n === id) },
         },
         player_position: { identity: { find: () => position } },
+        player_survival: {identity: {
+          find: () => ({ hungerCenti: hunger.get(actor) ?? 0 }),
+          update: (s: {hungerCenti:number}) => hunger.set(actor,s.hungerCenti),
+        }},
         player_wallet: {
           identity: {
             find: () => ({ balanceBronze: balances.get(actor) ?? 0n }),
@@ -95,7 +100,7 @@ function world() {
   return {
     act, cook, clock, plan, conversations,
     state,
-    balances,
+    balances, hunger,
     debit,
     advance: (n: number) => {
       tick += n;
@@ -257,5 +262,40 @@ describe('Willowharbour inn reducer', () => {
     expect(state().fish.jobs).toHaveLength(0);
     expect(() => act('accept')).toThrow('open order');
     expect(orders.innBoard(state(), 'alice')).toContain('Insufficient funds');
+  });
+
+  it('routes evening supper service verbs through the inn reducer with physical reach and board projection', () => {
+    const { act, state, balances, hunger } = world();
+    const diningTable = site(65520, 9, 22);
+    expect(() => act('service/open', landing)).toThrow('Visit the inn');
+    act('service/open', kitchen);
+    expect(() => act('service/open', kitchen)).toThrow('already opened');
+    const seatId = state().service!.seats[0]!.seatId;
+
+    expect(() => act(`service/seat/${seatId}`, landing)).toThrow('dining table');
+    act(`service/seat/${seatId}`, diningTable, 'alice');
+    expect(() => act(`service/seat/${seatId}`, diningTable, 'bob')).toThrow('not available');
+
+    act(`service/serve/${seatId}`, kitchen, 'alice');
+    act(`service/eat/${seatId}/60`, diningTable, 'alice');
+    const before = state();
+    expect(() => act(`service/pay/${seatId}`, diningTable, 'alice')).toThrow('insufficient_bronze');
+    expect(state()).toEqual(before);
+    expect(hunger.has('alice')).toBe(false);
+    balances.set('alice', 100n);
+    hunger.set('alice',9900);
+    act(`service/pay/${seatId}`, diningTable, 'alice');
+    const cost = BigInt(before.service!.seats[0]!.priceBronze);
+    expect(balances.get('alice')).toBe(100n - cost);
+    expect(hunger.get('alice')).toBe(10000);
+    expect(() => act(`service/pay/${seatId}`, diningTable, 'alice')).toThrow();
+    expect(balances.get('alice')).toBe(100n - cost);
+    expect(orders.innBoard(state(), 'bob')).not.toContain('alice');
+    expect(orders.innBoard(state(), 'alice')).toContain('Willow Lantern supper');
+
+    act(`service/leave/${seatId}`, diningTable, 'alice');
+    act(`service/clean/${seatId}`, diningTable, 'bob');
+    expect(balances.get('bob')).toBe(2n);
+    expect(state().service!.seats[0]!.phase).toBe('cleared');
   });
 });

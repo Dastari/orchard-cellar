@@ -1,13 +1,29 @@
 import { EQUIPMENT_SLOTS, type ContainerSnapshot } from '@orchard/sim';
+import type { ResidentDialogueCue } from '../../sim/src/living/social.js';
 import type { residentCue } from './residents.js';
 
 // Only public gestures and a coarse expression cross the region subscription.
 // Never forward the thought, reason, destination, memory or raw need scores.
-const gestures = new Set(['meal', 'service', 'wash', 'rest', 'sleep', 'walking']);
+const gestures = new Set(['meal', 'service', 'wash', 'rest', 'sleep', 'walking', 'visit']);
 export function publicResidentCue(cue: Pick<ReturnType<typeof residentCue>, 'action' | 'mood'>) {
   return {
     residentAction: gestures.has(cue.action) ? cue.action : '',
     residentMood: cue.mood < 35 ? 'low' : cue.mood < 70 ? 'steady' : 'bright',
+  };
+}
+
+/**
+ * Interlocutor-only dialogue presentation projection.
+ * Strips internal relationship stance/scores and personality diagnostics so
+ * only safe conversational cues cross to a player in active dialogue.
+ */
+export function publicPlayerDialogueCue(cue: ResidentDialogueCue) {
+  return {
+    tone: cue.tone,
+    greeting: cue.greeting,
+    remark: cue.remark,
+    memoryCue: cue.memoryCue,
+    availability: cue.availability,
   };
 }
 

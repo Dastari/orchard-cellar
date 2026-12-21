@@ -11,6 +11,7 @@
  * and must not take values from the `@orchard/sim` barrel (which re-exports
  * the generator). `map-object-presentation.test.ts` enforces this. The
  * document-based API in `live-map-runtime.ts` is a thin adapter over this. */
+import { outsideWorldCircle, type VisibleWorldCircle } from './camera.js';
 import type {
   ContentRegistry,
   MapContentLayerDefinition,
@@ -154,6 +155,24 @@ function transformedDelta(
 export interface MapObjectRenderOptions {
   /** Size in canvas coordinates, after applying the gameplay scale. */
   readonly viewport?: { readonly width: number; readonly height: number };
+  /** Projected world-space disc. Only the sprite is culled, never its light or shadow. */
+  readonly visibleCircle?: VisibleWorldCircle;
+  /** Optional padded world-space bounds matching `visible`, enabling spatial
+   * bucket lookup instead of scanning every stamp in `records`. */
+  readonly visibleBounds?: {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+  };
+  /** Optional terrain vertical projection (world pixels) at a stamp's foot.
+   * When paired with `viewport`, stamps whose projected destination misses the
+   * viewport are culled before `enqueue`, while huge sprite overhangs reaching
+   * the viewport remain included even if their foot lies outside `visible`. */
+  readonly projectionAt?: (worldX: number, worldFootY: number) => number;
+  /** Optional min/max terrain projection range (world pixels) across the active
+   * terrain, used to bound spatial lookup for overhanging sprites. */
+  readonly projectionRange?: { readonly min: number; readonly max: number };
   readonly contentRegistry?: ContentRegistry;
   /** Full topology source when the caller culls visible objects. */
   readonly connectionDocument?: MapObjectConnectionRecords;
@@ -169,28 +188,56 @@ export interface MapObjectRenderOptions {
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
+const SPATIAL_CELL_PIXELS = 256;
+const SPATIAL_CELL_BIAS = 0x100000;
+const SPATIAL_CELL_STRIDE = 0x200000;
+function spatialCellKey(cellX: number, cellY: number): number {
+  return (cellY + SPATIAL_CELL_BIAS) * SPATIAL_CELL_STRIDE + (cellX + SPATIAL_CELL_BIAS);
+}
+
 // Resolve authored state and transforms once per immutable map/window. Keep
 // clocks, asset readiness, connections and camera-dependent work per frame.
 interface DrawStamp {
   tie?: string;
   fixed?: StampFrame;
+  readonly order: number;
   readonly object: MapObjectInstance;
   readonly appearance: ReturnType<typeof resolveObjectAppearance>;
   readonly worldX: number;
   readonly worldFootY: number;
 }
-const stampLists = new WeakMap<MapObjectRecords, readonly DrawStamp[]>();
+interface StampSpatialIndex {
+  readonly stamps: readonly DrawStamp[];
+  readonly cells: ReadonlyMap<number, readonly DrawStamp[]>;
+  readonly minCellX: number;
+  readonly maxCellX: number;
+  readonly minCellY: number;
+  readonly maxCellY: number;
+  readiness: number;
+  maxExtentLeft: number;
+  maxExtentRight: number;
+  maxExtentUp: number;
+  maxExtentDown: number;
+}
+const stampIndexes = new WeakMap<MapObjectRecords, StampSpatialIndex>();
 
 // Both revisions are immutable. Keep only a boolean for stamps actually drawn,
 // without keeping a retired registry or a discarded map window alive.
 const receiverFlags = new WeakMap<ContentRegistry, WeakMap<DrawStamp, boolean>>();
-function stampReceivesGlobal(stamp: DrawStamp, registry: ContentRegistry | undefined): boolean {
-  if (!registry) return true;
+function registryReceiverFlags(registry: ContentRegistry): WeakMap<DrawStamp, boolean> {
   let flags = receiverFlags.get(registry);
   if (!flags) {
     flags = new WeakMap();
     receiverFlags.set(registry, flags);
   }
+  return flags;
+}
+function stampReceivesGlobal(
+  stamp: DrawStamp,
+  registry: ContentRegistry | undefined,
+  flags: WeakMap<DrawStamp, boolean> | undefined,
+): boolean {
+  if (!registry || !flags) return true;
   const cached = flags.get(stamp);
   if (cached !== undefined) return cached;
   const { placement } = stamp.appearance;
@@ -200,10 +247,107 @@ function stampReceivesGlobal(stamp: DrawStamp, registry: ContentRegistry | undef
   return receives;
 }
 
-function drawStamps(records: MapObjectRecords): readonly DrawStamp[] {
-  const cached = stampLists.get(records);
+function rotateQuarter(x: number, y: number, turns: number): readonly [number, number] {
+  return turns === 0 ? [x, y] : turns === 1 ? [-y, x] : turns === 2 ? [-x, -y] : [y, -x];
+}
+
+function stampBasis(
+  object: MapObjectInstance,
+  placement: DrawStamp['appearance']['placement'],
+  objectScale: number,
+): readonly [number, number, number, number] {
+  const vector = (x: number, y: number): readonly [number, number] => {
+    const [px, py] = rotateQuarter(placement.flipX ? -x : x, y, placement.quarterTurns);
+    return rotateQuarter(px * (object.flipX ? -objectScale : objectScale), py * objectScale, object.quarterTurns);
+  };
+  const [a, b] = vector(1, 0);
+  const [c, d] = vector(0, 1);
+  return [a, b, c, d];
+}
+
+function transformedLocalBounds(
+  object: MapObjectInstance,
+  placement: DrawStamp['appearance']['placement'],
+  asset: LoadedAsset,
+  drawWidth: number,
+  drawHeight: number,
+  groundTopOffset: number,
+  objectScale: number,
+  aligned: boolean,
+): { readonly minLocalX: number; readonly maxLocalX: number; readonly minLocalY: number; readonly maxLocalY: number } {
+  const x0 = -asset.anchor[0];
+  const x1 = drawWidth - asset.anchor[0];
+  const y0 = -asset.anchor[1] + groundTopOffset;
+  const y1 = drawHeight - asset.anchor[1] + groundTopOffset;
+  if (aligned) return { minLocalX: x0, maxLocalX: x1, minLocalY: y0, maxLocalY: y1 };
+  const [a, b, c, d] = stampBasis(object, placement, objectScale);
+  return {
+    minLocalX: Math.min(a * x0, a * x1) + Math.min(c * y0, c * y1),
+    maxLocalX: Math.max(a * x0, a * x1) + Math.max(c * y0, c * y1),
+    minLocalY: Math.min(b * x0, b * x1) + Math.min(d * y0, d * y1),
+    maxLocalY: Math.max(b * x0, b * x1) + Math.max(d * y0, d * y1),
+  };
+}
+
+function updateStampExtents(index: StampSpatialIndex): void {
+  if (index.readiness === assetReadinessRevision) return;
+  let maxLeft = 64;
+  let maxRight = 64;
+  let maxUp = 64;
+  let maxDown = 64;
+  for (const stamp of index.stamps) {
+    const { object, appearance } = stamp;
+    const { placement } = appearance;
+    const asset = assets.get(placement.assetName);
+    if (asset === undefined) continue;
+    const objectScale = (object.scale ?? 1) * appearance.scalePermille / 1000;
+    const aligned = objectScale === 1 && !object.flipX && !placement.flipX
+      && object.quarterTurns === 0 && placement.quarterTurns === 0;
+    const visual = placement.visual;
+    const lamp = placement.assetName === 'prop_cf_hearth_streetlamp';
+    const frames: AtlasFrame[] = [];
+    if (lamp) {
+      const base = selectAtlasFrame(asset.metadata, 'base', visual.frameIndex);
+      const on = selectAtlasFrame(asset.metadata, 'on', visual.frameIndex);
+      if (base) frames.push(base);
+      if (on) frames.push(on);
+    } else if (visual.kind === 'animation') {
+      for (const frame of asset.metadata.animations[visual.name] ?? []) frames.push(frame);
+    } else {
+      const frame = selectAtlasFrame(asset.metadata, visual.name, visual.frameIndex);
+      if (frame) frames.push(frame);
+    }
+    for (const frame of frames) {
+      const groundTopOffset = object.layer === 'ground' && asset.name.startsWith('tile_')
+        && frame.width === 16 && frame.height === 16 ? asset.anchor[1] - 16 : 0;
+      const seaSize = object.layer === 'ground' && object.id.startsWith('summit-') && visual.kind === 'variant'
+        ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
+      const bounds = transformedLocalBounds(
+        object, placement, asset, seaSize || frame.width, seaSize || frame.height,
+        groundTopOffset, objectScale, aligned,
+      );
+      if (-bounds.minLocalX > maxLeft) maxLeft = -bounds.minLocalX;
+      if (bounds.maxLocalX > maxRight) maxRight = bounds.maxLocalX;
+      if (-bounds.minLocalY > maxUp) maxUp = -bounds.minLocalY;
+      if (bounds.maxLocalY > maxDown) maxDown = bounds.maxLocalY;
+    }
+  }
+  index.maxExtentLeft = maxLeft;
+  index.maxExtentRight = maxRight;
+  index.maxExtentUp = maxUp;
+  index.maxExtentDown = maxDown;
+  index.readiness = assetReadinessRevision;
+}
+
+function stampSpatialIndex(records: MapObjectRecords): StampSpatialIndex {
+  const cached = stampIndexes.get(records);
   if (cached) return cached;
   const stamps: DrawStamp[] = [];
+  const cells = new Map<number, DrawStamp[]>();
+  let minCellX = Number.POSITIVE_INFINITY;
+  let maxCellX = Number.NEGATIVE_INFINITY;
+  let minCellY = Number.POSITIVE_INFINITY;
+  let maxCellY = Number.NEGATIVE_INFINITY;
   for (const object of records.objects) {
     if (!object.enabled) continue;
     const prefab = mapObjectPrefab(records, object);
@@ -214,15 +358,87 @@ function drawStamps(records: MapObjectRecords): readonly DrawStamp[] {
       const delta = transformedDelta(placement.tileX, placement.tileY, prefab, object);
       // Preserve look-ahead loading even for stamps outside this frame.
       if (!assets.has(placement.assetName)) void requestAsset(placement.assetName);
-      stamps.push({
-        object, appearance,
-        worldX: (object.tileX + delta.tileX) * 16 + 8,
-        worldFootY: (object.tileY + delta.tileY + 1) * 16,
-      });
+      const worldX = (object.tileX + delta.tileX) * 16 + 8;
+      const worldFootY = (object.tileY + delta.tileY + 1) * 16;
+      const stamp: DrawStamp = { order: stamps.length, object, appearance, worldX, worldFootY };
+      stamps.push(stamp);
+      const cellX = Math.floor(worldX / SPATIAL_CELL_PIXELS);
+      const cellY = Math.floor(worldFootY / SPATIAL_CELL_PIXELS);
+      if (cellX < minCellX) minCellX = cellX;
+      if (cellX > maxCellX) maxCellX = cellX;
+      if (cellY < minCellY) minCellY = cellY;
+      if (cellY > maxCellY) maxCellY = cellY;
+      const key = spatialCellKey(cellX, cellY);
+      let bucket = cells.get(key);
+      if (bucket === undefined) {
+        bucket = [];
+        cells.set(key, bucket);
+      }
+      bucket.push(stamp);
     }
   }
-  stampLists.set(records, stamps);
-  return stamps;
+  const index: StampSpatialIndex = {
+    stamps,
+    cells,
+    minCellX,
+    maxCellX,
+    minCellY,
+    maxCellY,
+    readiness: -1,
+    maxExtentLeft: 64,
+    maxExtentRight: 64,
+    maxExtentUp: 64,
+    maxExtentDown: 64,
+  };
+  stampIndexes.set(records, index);
+  return index;
+}
+
+function querySpatialBuckets<T extends { readonly order: number }>(
+  all: readonly T[],
+  cells: ReadonlyMap<number, readonly T[]>,
+  minCellX: number,
+  maxCellX: number,
+  minCellY: number,
+  maxCellY: number,
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+): readonly T[] {
+  if (all.length === 0) return all;
+  const startX = Math.max(minCellX, Math.floor(left / SPATIAL_CELL_PIXELS));
+  const endX = Math.min(maxCellX, Math.floor(right / SPATIAL_CELL_PIXELS));
+  const startY = Math.max(minCellY, Math.floor(top / SPATIAL_CELL_PIXELS));
+  const endY = Math.min(maxCellY, Math.floor(bottom / SPATIAL_CELL_PIXELS));
+  if (startX > endX || startY > endY) return [];
+  if (startX === minCellX && endX === maxCellX && startY === minCellY && endY === maxCellY) return all;
+  let singleBucket: readonly T[] | null = null;
+  let matched: T[] | null = null;
+  let ordered = true;
+  let lastOrder = -1;
+  for (let cellY = startY; cellY <= endY; cellY += 1) {
+    for (let cellX = startX; cellX <= endX; cellX += 1) {
+      const bucket = cells.get(spatialCellKey(cellX, cellY));
+      if (bucket === undefined) continue;
+      if (singleBucket === null && matched === null) {
+        singleBucket = bucket;
+        lastOrder = bucket[bucket.length - 1]!.order;
+        continue;
+      }
+      if (matched === null) {
+        matched = singleBucket!.slice();
+        singleBucket = null;
+      }
+      if (bucket[0]!.order < lastOrder) ordered = false;
+      for (let i = 0; i < bucket.length; i += 1) matched.push(bucket[i]!);
+      lastOrder = bucket[bucket.length - 1]!.order;
+    }
+  }
+  if (singleBucket !== null) return singleBucket;
+  if (matched === null) return [];
+  if (!ordered) matched.sort((a, b) => a.order - b.order);
+  return matched;
 }
 
 interface StampFrame {
@@ -232,6 +448,10 @@ interface StampFrame {
   readonly objectScale: number;
   readonly seaSize: number;
   readonly aligned: boolean;
+  readonly minLocalX: number;
+  readonly maxLocalX: number;
+  readonly minLocalY: number;
+  readonly maxLocalY: number;
 }
 
 function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): StampFrame | null {
@@ -257,7 +477,15 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
     ? cinderwakeSeaSize(asset.name, visual.frameIndex) : 0;
   const aligned = objectScale === 1 && !object.flipX && !placement.flipX
     && object.quarterTurns === 0 && placement.quarterTurns === 0;
-  const result = { asset, frame, groundTopOffset, objectScale, seaSize, aligned };
+  const local = transformedLocalBounds(
+    object, placement, asset, seaSize || frame.width, seaSize || frame.height,
+    groundTopOffset, objectScale, aligned,
+  );
+  const result: StampFrame = {
+    asset, frame, groundTopOffset, objectScale, seaSize, aligned,
+    minLocalX: local.minLocalX, maxLocalX: local.maxLocalX,
+    minLocalY: local.minLocalY, maxLocalY: local.maxLocalY,
+  };
   if (!lamp && visual.kind !== 'animation') stamp.fixed = result;
   return result;
 }
@@ -267,18 +495,75 @@ export function enqueueMapObjects(
   options: MapObjectRenderOptions,
 ): number {
   if (records === null) return 0;
+  const index = stampSpatialIndex(records);
+  if (index.stamps.length === 0) return 0;
   const connections = mapObjectConnectionMasks(options.connectionDocument ?? records);
+  const flags = options.contentRegistry ? registryReceiverFlags(options.contentRegistry) : undefined;
+  const { viewport, scale, projectionAt, visibleBounds } = options;
+  const cullBeforeEnqueue = viewport !== undefined && projectionAt !== undefined;
+  let candidates: readonly DrawStamp[];
+  if (cullBeforeEnqueue) {
+    updateStampExtents(index);
+    const minProj = options.projectionRange?.min ?? 0;
+    const maxProj = options.projectionRange?.max ?? 0;
+    const invScale = 1 / scale;
+    // Intersect before expanding for sprite overhang and elevation. Connected
+    // tiles still use their padded neighbour bounds below.
+    const circle = options.visibleCircle;
+    const right = options.cameraX + viewport.width * invScale;
+    const bottom = options.cameraY + viewport.height * invScale;
+    let queryLeft = (circle ? Math.max(options.cameraX, circle.x - circle.radius) : options.cameraX)
+      - index.maxExtentRight - 2;
+    let queryRight = (circle ? Math.min(right, circle.x + circle.radius) : right)
+      + index.maxExtentLeft + 2;
+    let queryTop = (circle ? Math.max(options.cameraY, circle.y - circle.radius) : options.cameraY)
+      - index.maxExtentDown + minProj - 2;
+    let queryBottom = (circle ? Math.min(bottom, circle.y + circle.radius) : bottom)
+      + index.maxExtentUp + maxProj + 2;
+    if (visibleBounds !== undefined && connections.size > 0) {
+      if (visibleBounds.left < queryLeft) queryLeft = visibleBounds.left;
+      if (visibleBounds.right > queryRight) queryRight = visibleBounds.right;
+      if (visibleBounds.top < queryTop) queryTop = visibleBounds.top;
+      if (visibleBounds.bottom > queryBottom) queryBottom = visibleBounds.bottom;
+    }
+    candidates = querySpatialBuckets(
+      index.stamps, index.cells, index.minCellX, index.maxCellX, index.minCellY, index.maxCellY,
+      queryLeft, queryTop, queryRight, queryBottom,
+    );
+  } else if (visibleBounds !== undefined) {
+    candidates = querySpatialBuckets(
+      index.stamps, index.cells, index.minCellX, index.maxCellX, index.minCellY, index.maxCellY,
+      visibleBounds.left, visibleBounds.top, visibleBounds.right, visibleBounds.bottom,
+    );
+  } else {
+    candidates = index.stamps;
+  }
   let count = 0;
-  for (const stamp of drawStamps(records)) {
-    const { worldX, worldFootY } = stamp;
-    if (!options.visible(worldX, worldFootY)) continue;
+  for (const stamp of candidates) {
+    const { worldX, worldFootY, object } = stamp;
+    const connection = connections.get(object.id);
+    if (!cullBeforeEnqueue || connection !== undefined) {
+      if (!options.visible(worldX, worldFootY)) continue;
+    }
     const sprite = stamp.fixed ?? resolveStampFrame(stamp, options);
     if (sprite === null) continue;
-    const { object } = stamp;
-    const connection = connections.get(object.id);
-    const screenX = Math.round((worldX - options.cameraX) * options.scale);
-    const screenY = Math.round((worldFootY - options.cameraY) * options.scale);
-    const { viewport, scale } = options;
+    const screenX = Math.round((worldX - options.cameraX) * scale);
+    const screenY = Math.round((worldFootY - options.cameraY) * scale);
+    if (cullBeforeEnqueue && connection === undefined) {
+      if (screenX + sprite.minLocalX * scale >= viewport.width
+        || screenX + sprite.maxLocalX * scale <= 0) continue;
+      const circle = options.visibleCircle;
+      if (circle && (worldX + sprite.maxLocalX < circle.x - circle.radius
+        || worldX + sprite.minLocalX > circle.x + circle.radius)) continue;
+      const projection = projectionAt(worldX, worldFootY);
+      const top = screenY + (sprite.minLocalY - projection) * scale;
+      const bottom = screenY + (sprite.maxLocalY - projection) * scale;
+      if (top >= viewport.height || bottom <= 0) continue;
+      if (circle && outsideWorldCircle(circle,
+        worldX + sprite.minLocalX, worldFootY + sprite.minLocalY - projection,
+        worldX + sprite.maxLocalX, worldFootY + sprite.maxLocalY - projection,
+      )) continue;
+    }
     const draw = () => {
       const { asset, frame, groundTopOffset, objectScale, seaSize, aligned } = sprite;
       const { placement } = stamp.appearance;
@@ -299,14 +584,13 @@ export function enqueueMapObjects(
       let groundTransform:((source:AssetFrameSource)=>AssetFrameSource)|undefined;
       if (flatLighting && object.layer === 'ground') {
         const vector=(x:number,y:number):readonly[number,number]=>{
-          const rotate=(x:number,y:number,t:number):readonly[number,number]=>t===0?[x,y]:t===1?[-y,x]:t===2?[-x,-y]:[y,-x];
-          const [px,py]=rotate(placement.flipX?-x:x,y,placement.quarterTurns);
-          return rotate(px*(object.flipX?-objectScale:objectScale),py*objectScale,object.quarterTurns);
+          const [px,py]=rotateQuarter(placement.flipX?-x:x,y,placement.quarterTurns);
+          return rotateQuarter(px*(object.flipX?-objectScale:objectScale),py*objectScale,object.quarterTurns);
         };
         const [a,b]=vector(1,0),[c,d]=vector(0,1),[left,top]=vector(-asset.anchor[0],-asset.anchor[1]+groundTopOffset);
         groundTransform=original=>groundSpriteSource(options.context,original,worldX+left,worldFootY+top,{a,b,c,d});
       }
-      const receivesGlobal = stampReceivesGlobal(stamp, options.contentRegistry);
+      const receivesGlobal = stampReceivesGlobal(stamp, options.contentRegistry, flags);
       const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
       if (seaSize) {
         drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
@@ -331,15 +615,14 @@ export function enqueueMapObjects(
     // The broad visibility margin admits tall sprites and raised ground.
     // Only skip the receiver pass when the actual destination misses the
     // viewport. Connected art can substitute a different frame and anchor.
-    if (viewport && sprite.aligned && !connection) {
+    if (!cullBeforeEnqueue && viewport && sprite.aligned && !connection) {
       options.enqueue(worldX, worldFootY, {
         footY: worldFootY, depthPhase, tie,
         visibleAtProjection: (projection: number) => {
-          const { asset, frame, groundTopOffset, seaSize } = sprite;
-          const left = screenX - asset.anchor[0] * scale;
-          const top = screenY + (groundTopOffset - asset.anchor[1]) * scale - projection * scale;
+          const left = screenX + sprite.minLocalX * scale;
+          const top = screenY + (sprite.minLocalY - projection) * scale;
           return left < viewport.width && top < viewport.height &&
-            left + (seaSize || frame.width) * scale > 0 && top + (seaSize || frame.height) * scale > 0;
+            screenX + sprite.maxLocalX * scale > 0 && screenY + (sprite.maxLocalY - projection) * scale > 0;
         },
         draw,
       });
@@ -413,6 +696,7 @@ interface AnimatedVisual {
   readonly visual: MapStampVisual;
 }
 interface MapEmitter extends AnimatedVisual {
+  readonly order: number;
   readonly component: (ResolvedObjectAppearance['light'] & { offsetX?: number }) | null;
   readonly ground: boolean;
   readonly lamp: boolean;
@@ -428,6 +712,12 @@ interface MapLightingIndex {
   readonly registry: ContentRegistry;
   readonly readiness: number;
   readonly emitters: MapEmitter[];
+  readonly emitterCells: Map<number, MapEmitter[]>;
+  minEmitterCellX: number;
+  maxEmitterCellX: number;
+  minEmitterCellY: number;
+  maxEmitterCellY: number;
+  maxEmitterReachPx: number;
   readonly animations: AnimatedVisual[];
   readonly casters: {
     readonly object: MapObjectInstance;
@@ -444,7 +734,12 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
   const previous = lightingIndexes.get(records);
   if (previous?.registry === registry && previous.readiness === readiness) return previous;
 
-  const index: MapLightingIndex = { registry, readiness, emitters: [], animations: [], casters: [] };
+  const index: MapLightingIndex = {
+    registry, readiness, emitters: [], emitterCells: new Map(),
+    minEmitterCellX: Number.POSITIVE_INFINITY, maxEmitterCellX: Number.NEGATIVE_INFINITY,
+    minEmitterCellY: Number.POSITIVE_INFINITY, maxEmitterCellY: Number.NEGATIVE_INFINITY,
+    maxEmitterReachPx: 0, animations: [], casters: [],
+  };
   const prefabs = new Map<string, MapPrefabDocumentV2>();
   for (const object of records.objects) {
     if (!object.enabled) continue;
@@ -470,7 +765,7 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
           : appearance?.light != null && !appearance.lighting.occludesLight;
         if (!excluded) index.animations.push({ asset, visual });
       }
-      let component = appearance?.light ?? null;
+      let component: MapEmitter['component'] = appearance?.light ?? null;
       if (!component && (!isLavaAsset(asset) || (ground && (object.tileX % 4 !== 0 || object.tileY % 4 !== 0)))) continue;
       if (visual.kind !== 'animation') {
         const frame = visualFrame(asset, visual, 0);
@@ -481,12 +776,35 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       let seed = 0n;
       for (const character of `${object.id}/${placement.id}`) seed = (seed * 31n + BigInt(character.charCodeAt(0))) & 0xffffffffffffffffn;
       const delta = transformedDelta(placement.tileX, placement.tileY, prefab, object);
-      index.emitters.push({
+      const x = (object.tileX + delta.tileX) * 16 + 8;
+      const y = (object.tileY + delta.tileY + 1) * 16;
+      const scale = (object.scale ?? 1) * scalePermille / 1000;
+      const emitter: MapEmitter = {
+        order: index.emitters.length,
         asset, visual, component, ground, lamp: assetName === 'prop_cf_hearth_streetlamp',
         seed, kind: binding?.definition.id ?? 'native.lava', placement, object,
-        x: (object.tileX + delta.tileX) * 16 + 8, y: (object.tileY + delta.tileY + 1) * 16,
-        scale: (object.scale ?? 1) * scalePermille / 1000,
-      });
+        x, y, scale,
+      };
+      index.emitters.push(emitter);
+      const cellX = Math.floor(x / SPATIAL_CELL_PIXELS);
+      const cellY = Math.floor(y / SPATIAL_CELL_PIXELS);
+      if (cellX < index.minEmitterCellX) index.minEmitterCellX = cellX;
+      if (cellX > index.maxEmitterCellX) index.maxEmitterCellX = cellX;
+      if (cellY < index.minEmitterCellY) index.minEmitterCellY = cellY;
+      if (cellY > index.maxEmitterCellY) index.maxEmitterCellY = cellY;
+      const key = spatialCellKey(cellX, cellY);
+      let bucket = index.emitterCells.get(key);
+      if (bucket === undefined) {
+        bucket = [];
+        index.emitterCells.set(key, bucket);
+      }
+      bucket.push(emitter);
+      const radiusPx = ((component?.radiusTiles ?? (ground ? 5 : 4)) + 1) * 16;
+      const offsetPx = component !== null
+        ? Math.hypot(component.offsetX ?? 0, component.offsetY ?? 0) * scale
+        : Math.max(asset.anchor[0], asset.anchor[1], 64) * scale;
+      const reachPx = radiusPx + offsetPx + 16;
+      if (reachPx > index.maxEmitterReachPx) index.maxEmitterReachPx = reachPx;
     }
     if (!ground) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
   }
@@ -498,11 +816,31 @@ function rotateLight(x: number, y: number, turns: number): readonly [number, num
   return turns === 0 ? [x, y] : turns === 1 ? [-y, x] : turns === 2 ? [-x, -y] : [y, -x];
 }
 
-export function mapObjectPointLights(records: MapObjectRecords | null, registry: ContentRegistry, authorityTick: bigint, materializedStreetlamps = false): MapObjectPointLight[] {
+export function mapObjectPointLights(
+  records: MapObjectRecords | null,
+  registry: ContentRegistry,
+  authorityTick: bigint,
+  materializedStreetlamps = false,
+  visibleBounds?: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+): MapObjectPointLight[] {
   if (!records) return [];
+  const index = mapLightingIndex(records, registry);
+  if (index.emitters.length === 0) return [];
+  const candidates = visibleBounds === undefined
+    ? index.emitters
+    : querySpatialBuckets(
+      index.emitters, index.emitterCells,
+      index.minEmitterCellX, index.maxEmitterCellX,
+      index.minEmitterCellY, index.maxEmitterCellY,
+      visibleBounds.left - index.maxEmitterReachPx,
+      visibleBounds.top - index.maxEmitterReachPx,
+      visibleBounds.right + index.maxEmitterReachPx,
+      visibleBounds.bottom + index.maxEmitterReachPx,
+    );
+  if (candidates.length === 0) return [];
   const lights: MapObjectPointLight[] = [];
   const timeMs = Number(authorityTick % 1_000_000n) * 50;
-  for (const source of mapLightingIndex(records, registry).emitters) {
+  for (const source of candidates) {
     if (source.lamp && (materializedStreetlamps || !streetlampState('{}', authorityTick).lit)) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
     let component = source.component;

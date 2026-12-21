@@ -60,6 +60,9 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
   }
   if (!debugEntitiesHidden) for (const target of snapshot.combatTargets) {
     if (target.carriedBy !== undefined) continue;
+    const x = target.x / FIXED_UNITS_PER_PIXEL;
+    const y = target.y / FIXED_UNITS_PER_PIXEL;
+    if (!worldPointVisible(x, y, visible)) continue;
     const storedDefinitionId = 'definitionId' in target && typeof target.definitionId === 'string'
       ? target.definitionId.trim() : '';
     const reference = storedDefinitionId === ''
@@ -76,9 +79,6 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       lit: true,
       stateJson: '{}',
     });
-    const x = target.x / FIXED_UNITS_PER_PIXEL;
-    const y = target.y / FIXED_UNITS_PER_PIXEL;
-    if (!worldPointVisible(x, y, visible)) continue;
     const projectedY = y - projectionAt(x, y);
     targetableEntities.push({
       target: { kind: 'combat_target', id: target.id },
@@ -101,113 +101,164 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       }),
     });
   }
-  const connectionCatalogue=connectedObjectCatalogue(snapshot.content.registry.tilesets);
-  const fenceCells=[...snapshot.placeables].flatMap(row=>{
-    const definition=placeableObjectDefinition(snapshot.content.registry,row);
-    const family=connectedObjectDefinitionFamily(definition,connectionCatalogue);
-    return row.carriedBy === undefined && family ? [{tileX:row.tileX,tileY:row.tileY,
-      elevation:terrainElevationAtWorldFoot(input.terrain,row.tileX*16+8,(row.tileY+1)*16),space:row.spaceId,family,...(definition?{definition}:{})}] : [];
-  });
-  const joinMask=connectedObjectIndex(fenceCells,connectionCatalogue);
-  const furnitureScene = hearthFurnitureScene(snapshot.content.registry, snapshot.placeables);
-  const occupiedSeats=new Set([...snapshot.players].flatMap(player=>{
-    const seat=seatedFurnitureForPlayer(player,snapshot.placeables,snapshot.content.registry);
-    return seat&&art.itemIcons[seat.placement.shape.id]&&actionVisualForDirection(art,'sitting','down')?[seat.row.id]:[];
-  }));
-  if (!debugEntitiesHidden) for (const placeable of snapshot.placeables) {
-    if (placeable.carriedBy !== undefined || occupiedSeats.has(placeable.id)) continue;
-    if (hearthFurnitureShapeForPlaceable(snapshot.content.registry, placeable) !== null) {
-      const entry = furnitureScene.get(placeable.id.toString());
-      if (!entry || entry.rootId !== entry.placement.id) continue;
-      // Never show attachments floating above a missing/corrupt parent sprite.
-      const parentPresentation = objectPresentations.resolve(snapshot.content, placeable);
-      if (!parentPresentation.stateJsonValid || !parentPresentation.sprite?.asset) continue;
-      const { x, y } = entry.contact;
+  if (!debugEntitiesHidden) {
+    let connectionCatalogue: ReturnType<typeof connectedObjectCatalogue> | undefined;
+    let joinMask: ReturnType<typeof connectedObjectIndex> | undefined;
+    let furnitureScene: ReturnType<typeof hearthFurnitureScene> | undefined;
+    const nearLeft = visible.left - 128;
+    const nearRight = visible.right + 128;
+    const nearTop = visible.top - 128;
+    const nearBottom = visible.bottom + 128;
+    const fenceLeft = visible.left - 16;
+    const fenceRight = visible.right + 16;
+    const fenceTop = visible.top - 16;
+    const fenceBottom = visible.bottom + 16;
+    const ensureConnectionCatalogue = () => (
+      connectionCatalogue ??= connectedObjectCatalogue(snapshot.content.registry.tilesets)
+    );
+    const ensureJoinMask = () => {
+      if (joinMask !== undefined) return joinMask;
+      const catalogue = ensureConnectionCatalogue();
+      const fenceCells = [];
+      for (const row of snapshot.placeables) {
+        if (row.carriedBy !== undefined) continue;
+        const rx = row.tileX * 16 + 8;
+        const ry = (row.tileY + 1) * 16;
+        if (rx < fenceLeft || rx > fenceRight || ry < fenceTop || ry > fenceBottom) continue;
+        const definition = placeableObjectDefinition(snapshot.content.registry, row);
+        const family = connectedObjectDefinitionFamily(definition, catalogue);
+        if (!family) continue;
+        fenceCells.push({
+          tileX: row.tileX,
+          tileY: row.tileY,
+          elevation: terrainElevationAtWorldFoot(input.terrain, rx, ry),
+          space: row.spaceId,
+          family,
+          ...(definition ? { definition } : {}),
+        });
+      }
+      joinMask = connectedObjectIndex(fenceCells, catalogue);
+      return joinMask;
+    };
+    const ensureFurnitureScene = () => {
+      if (furnitureScene !== undefined) return furnitureScene;
+      const nearby = [];
+      for (const row of snapshot.placeables) {
+        if (row.carriedBy !== undefined) continue;
+        const rx = row.tileX * 16 + 8;
+        const ry = (row.tileY + 1) * 16;
+        if (rx < nearLeft || rx > nearRight || ry < nearTop || ry > nearBottom) continue;
+        nearby.push(row);
+      }
+      furnitureScene = hearthFurnitureScene(snapshot.content.registry, nearby);
+      return furnitureScene;
+    };
+    let occupiedSeats: Set<bigint> | undefined;
+    for (const player of snapshot.players) {
+      if (player.actionKind !== 'sitting') continue;
+      const seat = seatedFurnitureForPlayer(player, snapshot.placeables, snapshot.content.registry);
+      if (seat && art.itemIcons[seat.placement.shape.id] && actionVisualForDirection(art, 'sitting', 'down')) {
+        (occupiedSeats ??= new Set()).add(seat.row.id);
+      }
+    }
+    for (const placeable of snapshot.placeables) {
+      if (placeable.carriedBy !== undefined || occupiedSeats?.has(placeable.id) === true) continue;
+      const x = placeable.tileX * 16 + 8;
+      const y = (placeable.tileY + 1) * 16;
+      if (x < nearLeft || x > nearRight || y < nearTop || y > nearBottom) continue;
+      if (hearthFurnitureShapeForPlaceable(snapshot.content.registry, placeable) !== null) {
+        const scene = ensureFurnitureScene();
+        const entry = scene.get(placeable.id.toString());
+        if (!entry || entry.rootId !== entry.placement.id) continue;
+        const { x: contactX, y: contactY } = entry.contact;
+        if (!worldPointVisible(contactX, contactY, visible)) continue;
+        // Never show attachments floating above a missing/corrupt parent sprite.
+        const parentPresentation = objectPresentations.resolve(snapshot.content, placeable);
+        if (!parentPresentation.stateJsonValid || !parentPresentation.sprite?.asset) continue;
+        const group = hearthFurnitureDrawGroup(scene, entry.rootId);
+        enqueueWorldDepth(contactX, contactY, {
+          footY: contactY, tie: `placeable:${placeable.id}`,
+          depthPhase: entry.placement.shape.layer === 'floor' ? 'surface' : 'entity',
+          draw: () => {
+            for (const member of group) {
+              const row = snapshot.placeables.get(BigInt(member.placement.id));
+              if (!row) continue;
+              const sprite = objectPresentations.resolve(snapshot.content, row).sprite;
+              if (!sprite?.asset) continue;
+              const draw = () => { drawAuthoredOverworldObject(context, sprite.asset!, sprite.animation,
+                Math.floor(performance.now() / 125), member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
+              if (member.placement.shape.layer === 'floor') draw();
+              else drawSouthFacingReceiver(member.contact.x, member.contact.y, draw);
+            }
+          },
+        }, contactY, entry.placement.shape.layer === 'floor' ? 'flat' : 'south');
+        continue;
+      }
       if (!worldPointVisible(x, y, visible)) continue;
-      const group = hearthFurnitureDrawGroup(furnitureScene, entry.rootId);
+      const storedDefinitionId = placeable.definitionId?.trim() ?? '';
+      const authoredDefinition = placeableObjectDefinition(snapshot.content.registry, placeable);
+      // Durable authored identity is exact. A missing or retired explicit id must
+      // not reveal similarly-named compiled art; only pre-schema blank ids retain
+      // kind-based compatibility.
+      if (storedDefinitionId !== '' && authoredDefinition === null) continue;
+      const presentation = objectPresentations.resolve(snapshot.content, placeable);
+      const definition = runtimePlaceableDefinition(snapshot.content.registry, placeable);
+      const catalogue = ensureConnectionCatalogue();
+      const connectionFamily=connectedObjectDefinitionFamily(authoredDefinition,catalogue);
+      const fenceMask=connectionFamily ? ensureJoinMask()({tileX:placeable.tileX,tileY:placeable.tileY,
+        elevation:terrainElevationAtWorldFoot(input.terrain,x,y),space:placeable.spaceId,family:connectionFamily,...(authoredDefinition?{definition:authoredDefinition}:{})}) : 0;
+      const processor = clientProcessorRuntime(snapshot, placeable);
+      const pressInputSlot = processor?.adapter === 'press'
+        ? processor.processor.slotRoles.input?.[0] : undefined;
+      const pressContents = fruitPressContentsAnimation(snapshot.content.registry, placeable,
+        snapshot.activePlaceable?.id === placeable.id && pressInputSlot !== undefined
+          ? snapshot.openPlaceableSlots.get(pressInputSlot) : undefined,
+        processor);
       enqueueWorldDepth(x, y, {
-        footY: y, tie: `placeable:${placeable.id}`,
-        depthPhase: entry.placement.shape.layer === 'floor' ? 'surface' : 'entity',
+        footY: y,
+        tie: `placeable:${placeable.id}`,
         draw: () => {
-          for (const member of group) {
-            const row = snapshot.placeables.get(BigInt(member.placement.id));
-            if (!row) continue;
-            const sprite = objectPresentations.resolve(snapshot.content, row).sprite;
-            if (!sprite?.asset) continue;
-            const draw = () => { drawAuthoredOverworldObject(context, sprite.asset!, sprite.animation,
-              Math.floor(performance.now() / 125), member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
-            if (member.placement.shape.layer === 'floor') draw();
-            else drawSouthFacingReceiver(member.contact.x, member.contact.y, draw);
+          const drawPlaceable = (): void => {
+            if (connectionFamily && placeable.kind !== 'fence_gate' && drawConnectedObject(context,connectionFamily,fenceMask,x,y,cameraX,cameraY,scale,catalogue)) return;
+            if (authoredDefinition !== null) {
+              const authoredSprite = presentation.authored ? presentation.sprite : null;
+              if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
+              drawAuthoredOverworldObject(
+                context, authoredSprite.asset, authoredSprite.animation,
+                authoredDefinition.components.sprite?.fenceJoin === true
+                  ? fenceMask : Math.floor(performance.now() / 125),
+                x, y, cameraX, cameraY,
+                scale, authoredSprite.scale, pressContents, presentation.appearance?.lighting.receivesGlobal ?? true,
+              );
+              return;
+            }
+            drawOverworldPlaceable(
+              context, art, placeable.kind, placeable.open, fenceMask,
+              Math.floor(performance.now() / 125), x, y, cameraX, cameraY, scale,
+              objectHasAuthoredTag(snapshot.content.registry, placeable, 'station.furnace')
+                ? placeable.smeltStartTick !== undefined : placeable.lit,
+              pressContents,
+            );
+          };
+          if (presentation.appearance?.lighting.receivesGlobal === false) {
+            drawPlaceable();
+          } else if (frameLightingModel === 'unified'
+            || ((presentation.collision?.blocksMovement ?? (definition?.blocksMovement === true))
+              && presentation.light === null
+              && (presentation.authored || !isLightEmitterKind(placeable.kind)))) {
+            drawSouthFacingReceiver(x, y, drawPlaceable);
+          } else {
+            drawPlaceable();
           }
         },
-      }, y, entry.placement.shape.layer === 'floor' ? 'flat' : 'south');
-      continue;
+      });
     }
-    const x = placeable.tileX * 16 + 8;
-    const y = (placeable.tileY + 1) * 16;
-    if (!worldPointVisible(x, y, visible)) continue;
-    const storedDefinitionId = placeable.definitionId?.trim() ?? '';
-    const authoredDefinition = placeableObjectDefinition(snapshot.content.registry, placeable);
-    // Durable authored identity is exact. A missing or retired explicit id must
-    // not reveal similarly-named compiled art; only pre-schema blank ids retain
-    // kind-based compatibility.
-    if (storedDefinitionId !== '' && authoredDefinition === null) continue;
-    const presentation = objectPresentations.resolve(snapshot.content, placeable);
-    const definition = runtimePlaceableDefinition(snapshot.content.registry, placeable);
-    const connectionFamily=connectedObjectDefinitionFamily(authoredDefinition,connectionCatalogue);
-    const fenceMask=connectionFamily ? joinMask({tileX:placeable.tileX,tileY:placeable.tileY,
-      elevation:terrainElevationAtWorldFoot(input.terrain,x,y),space:placeable.spaceId,family:connectionFamily,...(authoredDefinition?{definition:authoredDefinition}:{})}) : 0;
-    const processor = clientProcessorRuntime(snapshot, placeable);
-    const pressInputSlot = processor?.adapter === 'press'
-      ? processor.processor.slotRoles.input?.[0] : undefined;
-    const pressContents = fruitPressContentsAnimation(snapshot.content.registry, placeable,
-      snapshot.activePlaceable?.id === placeable.id && pressInputSlot !== undefined
-        ? snapshot.openPlaceableSlots.get(pressInputSlot) : undefined,
-      processor);
-    enqueueWorldDepth(x, y, {
-      footY: y,
-      tie: `placeable:${placeable.id}`,
-      draw: () => {
-        const drawPlaceable = (): void => {
-          if (connectionFamily && placeable.kind !== 'fence_gate' && drawConnectedObject(context,connectionFamily,fenceMask,x,y,cameraX,cameraY,scale,connectionCatalogue)) return;
-          if (authoredDefinition !== null) {
-            const authoredSprite = presentation.authored ? presentation.sprite : null;
-            if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
-            drawAuthoredOverworldObject(
-              context, authoredSprite.asset, authoredSprite.animation,
-              authoredDefinition.components.sprite?.fenceJoin === true
-                ? fenceMask : Math.floor(performance.now() / 125),
-              x, y, cameraX, cameraY,
-              scale, authoredSprite.scale, pressContents, presentation.appearance?.lighting.receivesGlobal ?? true,
-            );
-            return;
-          }
-          drawOverworldPlaceable(
-            context, art, placeable.kind, placeable.open, fenceMask,
-            Math.floor(performance.now() / 125), x, y, cameraX, cameraY, scale,
-            objectHasAuthoredTag(snapshot.content.registry, placeable, 'station.furnace')
-              ? placeable.smeltStartTick !== undefined : placeable.lit,
-            pressContents,
-          );
-        };
-        if (presentation.appearance?.lighting.receivesGlobal === false) {
-          drawPlaceable();
-        } else if (frameLightingModel === 'unified'
-          || ((presentation.collision?.blocksMovement ?? (definition?.blocksMovement === true))
-            && presentation.light === null
-            && (presentation.authored || !isLightEmitterKind(placeable.kind)))) {
-          drawSouthFacingReceiver(x, y, drawPlaceable);
-        } else {
-          drawPlaceable();
-        }
-      },
-    });
   }
   if (!debugEntitiesHidden) for (const surface of snapshot.surfaces) {
-    if (runtimeSpaceSurfaceDefinition(snapshot.content.registry, surface) === null) continue;
     const x = surface.tileX * 16 + 8;
     const y = (surface.tileY + 1) * 16;
     if (!worldPointVisible(x, y, visible)) continue;
+    if (runtimeSpaceSurfaceDefinition(snapshot.content.registry, surface) === null) continue;
     enqueueWorldDepth(x, y, {
       footY: y,
       tie: `surface:${surface.id}`,

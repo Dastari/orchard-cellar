@@ -76,6 +76,13 @@ export class QuantizedLightFlood {
   private readonly bandGreen = new Uint8Array(LIGHT_BANDS + 1);
   private readonly bandBlue = new Uint8Array(LIGHT_BANDS + 1);
   private readonly bandLuma = new Uint8Array(LIGHT_BANDS + 1);
+  private lastColorR = -1;
+  private lastColorG = -1;
+  private lastColorB = -1;
+  private lastColorIntensity = -1;
+  private lastOpenRadiusCost = -1;
+  private lastOpenInitialStrength = -1;
+  private lastOpenMaxCost = -1;
   private southFacePixels: Uint8Array | null = null;
   private southFaceRgbPixels: Uint8ClampedArray | null = null;
   private southFaceSourceX = 0;
@@ -116,13 +123,10 @@ export class QuantizedLightFlood {
     this.visitedTexels = 0;
 
     const [offsetX, offsetY] = facingOffset(light.facing);
-    const centerX = Math.max(0, Math.min(width - 1, light.centerX + offsetX));
-    const centerY = Math.max(0, Math.min(height - 1, light.centerY + offsetY));
+    const centerX = light.centerX + offsetX;
+    const centerY = light.centerY + offsetY;
     this.southFaceSourceX = centerX;
-    this.southFaceSourceY = Math.max(
-      0,
-      Math.min(height - 1, (light.receiverDirectionCenterY ?? light.centerY) + offsetY),
-    );
+    this.southFaceSourceY = (light.receiverDirectionCenterY ?? light.centerY) + offsetY;
     const initialStrength = Math.max(0, Math.min(MAX_LIGHT_STRENGTH, Math.round(light.strengthPerMille ?? 1000)));
     if (initialStrength === 0) return;
     this.stampFlameHalo(haloPixels, width, height, centerX, centerY, light, initialStrength);
@@ -132,6 +136,7 @@ export class QuantizedLightFlood {
     const minY = Math.max(0, Math.floor(centerY - reach));
     const maxX = Math.min(width - 1, Math.ceil(centerX + reach));
     const maxY = Math.min(height - 1, Math.ceil(centerY + reach));
+    if (minX > maxX || minY > maxY) return;
     if (!this.regionHasOcclusion(occlusion, occlusionPrefix, width, minX, minY, maxX, maxY)) {
       this.applyOpen(
         pixels, width, centerX, centerY,
@@ -164,12 +169,15 @@ export class QuantizedLightFlood {
       this.applyOpen(
         pixels, width, centerX, centerY,
         minX, minY, maxX, maxY, radiusCost, initialStrength,
-        hasDirectionalBlockers, receiverOwners, occlusion, relitReceiverOwners, trunkOwners,
+        hasDirectionalBlockers, receiverOwners, occlusion, relitReceiverOwners, trunkOwners, hasTrunkBlockers,
       );
       return;
     }
+    this.bucketHeads.fill(-1);
+    this.strongestBucket = 0;
     this.offerFractionalSeeds(
       pixels, width, height, centerX, centerY,
+      minX, minY, maxX, maxY,
       radiusCost, initialStrength, occlusion,
     );
     while (this.strongestBucket > 0) {
@@ -210,21 +218,20 @@ export class QuantizedLightFlood {
     height: number,
     centerX: number,
     centerY: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
     radiusCost: number,
     initialStrength: number,
     occlusion: Uint8Array,
   ): void {
-    const left = Math.floor(centerX);
-    const right = Math.ceil(centerX);
-    const top = Math.floor(centerY);
-    const bottom = Math.ceil(centerY);
-    for (let y = top; y <= bottom; y += 1) for (let x = left; x <= right; x += 1) {
-      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+    const seedCell = (x: number, y: number): void => {
       const dx = Math.abs(x - centerX);
       const dy = Math.abs(y - centerY);
       const pathCost = Math.max(dx, dy) * 2 + Math.min(dx, dy);
       const strength = initialStrength - Math.ceil(1000 * pathCost / radiusCost);
-      if (strength <= 0) continue;
+      if (strength <= 0) return;
       const index = y * width + x;
       const blocker = occlusion[index] ?? LIGHT_OPEN;
       if (this.isOpaqueBlocker(blocker)) {
@@ -234,7 +241,22 @@ export class QuantizedLightFlood {
           ? Math.floor(strength * SOFT_ATTENUATION_PER_MILLE / 1000)
           : strength);
       }
+    };
+    const left = Math.floor(centerX);
+    const right = Math.ceil(centerX);
+    const top = Math.floor(centerY);
+    const bottom = Math.ceil(centerY);
+    if (right >= 0 && left < width && bottom >= 0 && top < height) {
+      for (let y = Math.max(0, top); y <= Math.min(height - 1, bottom); y += 1) {
+        for (let x = Math.max(0, left); x <= Math.min(width - 1, right); x += 1) seedCell(x, y);
+      }
+      return;
     }
+    // Off-window source entering the clipped region: seed the facing boundary edges.
+    if (centerX < 0) for (let y = minY; y <= maxY; y += 1) seedCell(0, y);
+    else if (centerX >= width) for (let y = minY; y <= maxY; y += 1) seedCell(width - 1, y);
+    if (centerY < 0) for (let x = minX; x <= maxX; x += 1) seedCell(x, 0);
+    else if (centerY >= height) for (let x = minX; x <= maxX; x += 1) seedCell(x, height - 1);
   }
 
   private regionOcclusionKinds(
@@ -261,8 +283,9 @@ export class QuantizedLightFlood {
     radius: number,
     occlusion: Uint8Array,
   ): void {
-    if (centerX < 0 || centerY < 0 || centerX >= width || centerY >= height) return;
-    this.visibleEpoch[centerY * width + centerX] = this.epoch;
+    if (centerX >= 0 && centerY >= 0 && centerX < width && centerY < height) {
+      this.visibleEpoch[centerY * width + centerX] = this.epoch;
+    }
     for (const [xx, xy, yx, yy] of VISIBILITY_OCTANTS) {
       this.castVisibilityOctant(
         width, height, centerX, centerY, 1, 1, 0, radius,
@@ -282,11 +305,14 @@ export class QuantizedLightFlood {
     casterCellCount: number,
   ): void {
     const candidateCount = casterCellIndices === null ? occlusion.length : casterCellCount;
+    const epoch = this.epoch;
+    const visibleEpoch = this.visibleEpoch;
+    const visibleReceiverOwnerEpoch = this.visibleReceiverOwnerEpoch;
     for (let candidate = 0; candidate < candidateCount; candidate += 1) {
-      const index = casterCellIndices === null ? candidate : (casterCellIndices[candidate] ?? 0);
-      if (occlusion[index] !== LIGHT_SPRITE_BLOCKER || this.visibleEpoch[index] !== this.epoch) continue;
-      const owner = casterOwners[index] ?? 0;
-      if (owner !== 0) this.visibleReceiverOwnerEpoch[owner] = this.epoch;
+      const index = casterCellIndices === null ? candidate : casterCellIndices[candidate]!;
+      if (visibleEpoch[index] !== epoch || occlusion[index] !== LIGHT_SPRITE_BLOCKER) continue;
+      const owner = casterOwners[index]!;
+      if (owner !== 0) visibleReceiverOwnerEpoch[owner] = epoch;
     }
   }
 
@@ -381,11 +407,13 @@ export class QuantizedLightFlood {
         const rightSlope = (deltaX + 0.5) / (deltaY - 0.5);
         if (startSlope < rightSlope) continue;
         if (endSlope > leftSlope) break;
-        if (x < 0 || y < 0 || x >= width || y >= height) continue;
-        const index = y * width + x;
-        this.visibleEpoch[index] = this.epoch;
-        const kind = occlusion[index];
-        const opaque = this.isOpaqueBlocker(kind);
+        let opaque = false;
+        if (x >= 0 && y >= 0 && x < width && y < height) {
+          const index = y * width + x;
+          this.visibleEpoch[index] = this.epoch;
+          const kind = occlusion[index];
+          opaque = kind === LIGHT_HARD_BLOCKER || kind === LIGHT_SPRITE_BLOCKER || kind === LIGHT_CLIFF_FACE_BLOCKER;
+        }
         if (blocked) {
           if (opaque) {
             nextStartSlope = rightSlope;
@@ -450,44 +478,109 @@ export class QuantizedLightFlood {
     occlusion: Uint8Array | null = null,
     relitReceiverOwners: Uint16Array | null = null,
     casterOwners: Uint16Array | null = null,
+    hasTrunkBlockers = false,
   ): void {
     const centerSubtexelX = Math.round(centerX * 16);
     const centerSubtexelY = Math.round(centerY * 16);
-    const maximumPathCost = Math.ceil((Math.max(maxX - centerX, centerX - minX) * 2
-      + Math.max(maxY - centerY, centerY - minY)) * 16);
-    this.prepareOpenPathBands(maximumPathCost, radiusCost * 16, initialStrength);
+    const radiusCost16 = radiusCost * 16;
+    const maxCost = Math.ceil(radiusCost16 * initialStrength / 1000);
+    this.prepareOpenPathBands(maxCost, radiusCost16, initialStrength);
+    const openPathBands = this.openPathBands;
+    const bandRed = this.bandRed, bandGreen = this.bandGreen, bandBlue = this.bandBlue, bandLuma = this.bandLuma;
+    const southFacePixels = this.southFacePixels, southFaceRgbPixels = this.southFaceRgbPixels;
+    const hasSouthFace = southFacePixels !== null || southFaceRgbPixels !== null;
+    const southSourceX = this.southFaceSourceX, southSourceY = this.southFaceSourceY;
+    const roundCenterX = Math.round(centerX), roundCenterY = Math.round(centerY);
+    const epoch = this.epoch;
+    const visibleEpoch = this.visibleEpoch;
+    const visibleReceiverOwnerEpoch = this.visibleReceiverOwnerEpoch;
+    const trunkShadowEpoch = this.trunkShadowEpoch;
+    const trunkShadowOwner = this.trunkShadowOwner;
+    const trunkShadowOpacity = this.trunkShadowOpacity;
+    const relitOwners = relitReceiverOwners ?? receiverOwners;
+    let visited = 0;
+
     for (let y = minY; y <= maxY; y += 1) {
       const dy = Math.abs(y * 16 - centerSubtexelY);
-      for (let x = minX; x <= maxX; x += 1) {
+      if (dy * 2 > maxCost) continue;
+      const rowMaxDx = Math.max((maxCost - dy) >> 1, maxCost - dy * 2);
+      const rowMinX = Math.max(minX, Math.floor((centerSubtexelX - rowMaxDx) / 16));
+      const rowMaxX = Math.min(maxX, Math.ceil((centerSubtexelX + rowMaxDx) / 16));
+      if (rowMinX > rowMaxX) continue;
+      const rowIndex = y * width;
+      const southDy = southSourceY - y;
+      const absSouthDy = Math.abs(southDy);
+      const southInBand = absSouthDy >= 0.25;
+      const southConeLimit = 2.5 * absSouthDy;
+      for (let x = rowMinX; x <= rowMaxX; x += 1) {
         const dx = Math.abs(x * 16 - centerSubtexelX);
         const pathCost = dx > dy ? dx * 2 + dy : dy * 2 + dx;
-        let band = this.openPathBands[pathCost] ?? 0;
+        if (pathCost > maxCost) continue;
+        let band = openPathBands[pathCost]!;
         if (band === 0) continue;
-        const index = y * width + x;
-        if (visibilityRequired && this.visibleEpoch[index] !== this.epoch) {
-          const receiverOwner = (relitReceiverOwners ?? receiverOwners)?.[index] ?? 0;
+        const index = rowIndex + x;
+        if (visibilityRequired && visibleEpoch[index] !== epoch) {
+          const receiverOwner = relitOwners === null ? 0 : relitOwners[index]!;
           const elevatedReceiverIsVisible = receiverOwner !== 0
-            && this.visibleReceiverOwnerEpoch[receiverOwner] === this.epoch
+            && visibleReceiverOwnerEpoch[receiverOwner] === epoch
             && this.receiverHasClearLine(
               occlusion, casterOwners, width,
-              Math.round(centerX), Math.round(centerY), x, y, receiverOwner,
+              roundCenterX, roundCenterY, x, y, receiverOwner,
             );
           const frontFaceReceivesLight = occlusion?.[index] === LIGHT_CLIFF_FACE_BLOCKER
             && centerY > y
             && this.frontFaceHasClearLine(
-              occlusion, width, Math.round(centerX), Math.round(centerY), x, y,
+              occlusion, width, roundCenterX, roundCenterY, x, y,
             );
           if (!elevatedReceiverIsVisible && !frontFaceReceivesLight) continue;
         }
-        if (this.trunkShadowEpoch[index] === this.epoch
-          && (receiverOwners?.[index] ?? 0) !== (this.trunkShadowOwner[index] ?? 0)) {
-          band = Math.round(band * (1000 - (this.trunkShadowOpacity[index] ?? 0)) / 1000);
+        if (hasTrunkBlockers && trunkShadowEpoch[index] === epoch
+          && (receiverOwners === null ? 0 : receiverOwners[index]!) !== trunkShadowOwner[index]!) {
+          band = Math.round(band * (1000 - trunkShadowOpacity[index]!) / 1000);
           if (band === 0) continue;
         }
-        this.writeBand(pixels, index, x, y, band);
-        this.visitedTexels += 1;
+        const offset = index * 4;
+        const red = bandRed[band]!;
+        const green = bandGreen[band]!;
+        const blue = bandBlue[band]!;
+        if (red > pixels[offset]!) pixels[offset] = red;
+        if (green > pixels[offset + 1]!) pixels[offset + 1] = green;
+        if (blue > pixels[offset + 2]!) pixels[offset + 2] = blue;
+        if (hasSouthFace) {
+          const southDx = southSourceX - x;
+          if (southInBand && Math.abs(southDx) <= southConeLimit) {
+            if (southDy >= 0) {
+              if (southFacePixels !== null) {
+                const luma = bandLuma[band]!;
+                if (luma > southFacePixels[index]!) southFacePixels[index] = luma;
+              }
+              if (southFaceRgbPixels !== null) {
+                if (red > southFaceRgbPixels[offset]!) southFaceRgbPixels[offset] = red;
+                if (green > southFaceRgbPixels[offset + 1]!) southFaceRgbPixels[offset + 1] = green;
+                if (blue > southFaceRgbPixels[offset + 2]!) southFaceRgbPixels[offset + 2] = blue;
+              }
+            }
+          } else {
+            const distance = Math.hypot(southDx, southDy);
+            const gate = distance < 0.25 ? 1 : Math.max(0, Math.min(1, (southDy / distance + 0.35) / 0.7));
+            if (gate > 0) {
+              if (southFacePixels !== null) {
+                const luma = Math.round(bandLuma[band]! * gate);
+                if (luma > southFacePixels[index]!) southFacePixels[index] = luma;
+              }
+              if (southFaceRgbPixels !== null) {
+                const gr = Math.round(red * gate), gg = Math.round(green * gate), gb = Math.round(blue * gate);
+                if (gr > southFaceRgbPixels[offset]!) southFaceRgbPixels[offset] = gr;
+                if (gg > southFaceRgbPixels[offset + 1]!) southFaceRgbPixels[offset + 1] = gg;
+                if (gb > southFaceRgbPixels[offset + 2]!) southFaceRgbPixels[offset + 2] = gb;
+              }
+            }
+          }
+        }
+        visited += 1;
       }
     }
+    this.visitedTexels += visited;
   }
 
   private isOpaqueBlocker(kind: number | undefined): boolean {
@@ -525,6 +618,7 @@ export class QuantizedLightFlood {
         y += stepY;
       }
       if (x === targetX && y === targetY) return true;
+      if (x < 0 || y < 0 || x >= width || y * width >= occlusion.length) continue;
       const kind = occlusion[y * width + x];
       if (kind === LIGHT_HARD_BLOCKER || kind === LIGHT_SPRITE_BLOCKER) return false;
     }
@@ -563,6 +657,7 @@ export class QuantizedLightFlood {
         y += stepY;
       }
       if (x === targetX && y === targetY) return true;
+      if (x < 0 || y < 0 || x >= width || y * width >= occlusion.length) continue;
       const index = y * width + x;
       const kind = occlusion[index];
       if (kind === LIGHT_SPRITE_BLOCKER && (casterOwners?.[index] ?? 0) === receiverOwner) continue;
@@ -572,15 +667,18 @@ export class QuantizedLightFlood {
   }
 
   private prepareColorBands(light: FloodLight): void {
+    const r = light.color.r, g = light.color.g, b = light.color.b;
+    const intensity = light.intensityPerMille ?? 1000;
+    if (r === this.lastColorR && g === this.lastColorG && b === this.lastColorB && intensity === this.lastColorIntensity) return;
+    this.lastColorR = r; this.lastColorG = g; this.lastColorB = b; this.lastColorIntensity = intensity;
+    const lumaColor = r * 0.2126 + g * 0.7152 + b * 0.0722;
     for (let band = 1; band <= LIGHT_BANDS; band += 1) {
-      const radianceBand = Math.min(LIGHT_BANDS, band * (light.intensityPerMille ?? 1000) / 1000);
-      this.bandRed[band] = Math.round(light.color.r * radianceBand / LIGHT_BANDS);
-      this.bandGreen[band] = Math.round(light.color.g * radianceBand / LIGHT_BANDS);
-      this.bandBlue[band] = Math.round(light.color.b * radianceBand / LIGHT_BANDS);
-      this.bandLuma[band] = Math.round(
-        (light.color.r * 0.2126 + light.color.g * 0.7152 + light.color.b * 0.0722)
-        * radianceBand / LIGHT_BANDS,
-      );
+      const radianceBand = Math.min(LIGHT_BANDS, band * intensity / 1000);
+      const scale = radianceBand / LIGHT_BANDS;
+      this.bandRed[band] = Math.round(r * scale);
+      this.bandGreen[band] = Math.round(g * scale);
+      this.bandBlue[band] = Math.round(b * scale);
+      this.bandLuma[band] = Math.round(lumaColor * scale);
     }
   }
 
@@ -619,6 +717,8 @@ export class QuantizedLightFlood {
   }
 
   private prepareOpenPathBands(maximumPathCost: number, radiusCost: number, initialStrength: number): void {
+    if (radiusCost === this.lastOpenRadiusCost && initialStrength === this.lastOpenInitialStrength
+      && maximumPathCost <= this.lastOpenMaxCost) return;
     if (this.openPathBands.length <= maximumPathCost) {
       this.openPathBands = new Uint8Array(maximumPathCost + 1);
     }
@@ -626,6 +726,9 @@ export class QuantizedLightFlood {
       const strength = initialStrength - Math.ceil(1000 * pathCost / radiusCost);
       this.openPathBands[pathCost] = strength <= 0 ? 0 : quantizedBand(strength);
     }
+    this.lastOpenRadiusCost = radiusCost;
+    this.lastOpenInitialStrength = initialStrength;
+    this.lastOpenMaxCost = maximumPathCost;
   }
 
   private resize(cellCount: number): void {
@@ -654,8 +757,6 @@ export class QuantizedLightFlood {
       this.visibleReceiverOwnerEpoch.fill(0);
       this.epoch = 1;
     }
-    this.bucketHeads.fill(-1);
-    this.strongestBucket = 0;
   }
 
   private offer(index: number, strength: number): void {
