@@ -278,6 +278,7 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
 });
 
 import { readFileSync } from 'node:fs';
+import { membershipRejection } from './auth-policy.js';
 import ts from 'typescript';
 import { createWorks } from '@orchard/sim/automation';
 
@@ -285,17 +286,20 @@ it('projects empty and saved workshops only to the member owning the current plo
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
   const view = source.slice(source.indexOf('export const ownWorkshop'), source.indexOf('function requireIndustrialClear'))
     .replace('export const', 'const');
-  const js = ts.transpileModule(view, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const gate = source.slice(source.indexOf('function railMember('), source.indexOf('export const activeRailway'));
+  let production = true;
+  const js = ts.transpileModule(gate + view, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const sender = { toHexString: () => 'owner' };
   const deps = {
     t: new Proxy({}, { get: () => () => null }),
     spacetimedb: { view: (_name: unknown, _type: unknown, callback: unknown) => callback },
-    railMember: Boolean, createWorks,
+    membershipRejection, productionAuthEnabled: () => production, createWorks,
     homesteadForSpace: () => ({ spaceId: 7, residenceSpaceId: 8, owner: { isEqual: (id: unknown) => id === sender } }),
   };
   const read = new Function(...Object.keys(deps), js + '\nreturn ownWorkshop')(...Object.values(deps));
   const saved = { stateJson: JSON.stringify({ ...createWorks('owner'), revision: 9 }), automated: true, receipt: 'private' };
-  const snapshot = (spaceId: number, identity = sender, member = true) => read({
+  const owner = { role: 'friend', blocked: false, revokedAt: undefined as bigint | undefined };
+  const snapshot = (spaceId: number, identity = sender, member: typeof owner | null = owner) => read({
     sender: identity, db: {
       player_position: { identity: { find: () => ({ spaceId }) } },
       membership: { identity: { find: () => member } },
@@ -306,5 +310,11 @@ it('projects empty and saved workshops only to the member owning the current plo
   expect(snapshot(9)).toEqual([{ spaceId: 9, stateJson: saved.stateJson, automated: true }]);
   expect(snapshot(8)).toEqual([]);
   expect(snapshot(9, { toHexString: () => 'visitor' })).toEqual([]);
-  expect(snapshot(9, sender, false)).toEqual([]);
+  for (production of [true, false]) {
+    expect(snapshot(9, sender, null)).toHaveLength(production ? 0 : 1);
+    expect(snapshot(9, { toHexString: () => 'visitor' }, null)).toEqual([]);
+    expect(snapshot(9, sender, { ...owner, blocked: true })).toEqual([]);
+    expect(snapshot(9, sender, { ...owner, revokedAt: 1n })).toEqual([]);
+    expect(snapshot(9, sender, { ...owner, role: 'invalid' })).toEqual([]);
+  }
 });

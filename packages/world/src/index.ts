@@ -1,3 +1,4 @@
+import { homesteadBlocksPortal } from './homestead-portals.js';
 import { createWorks, footprint, type Works } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
@@ -17377,6 +17378,7 @@ function adminWorldControlHomesteadSiteAllowed(
   const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID, home.spaceId);
   const anchorElevation = collision.elevations?.[tileY * collision.width + tileX] ?? 0;
   const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
+  if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY, home.spaceId)) return false;
   if (footprint.some((tile) => {
     if (tile.tileX < 1 || tile.tileY < 1
       || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1) return true;
@@ -18599,6 +18601,9 @@ export const adminMoveHomestead = spacetimedb.reducer(
     const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID, home.spaceId);
     const anchorElevation = collision.elevations?.[tileY * collision.width + tileX] ?? 0;
     const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
+    if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY, home.spaceId)) {
+      throw new SenderError('homestead_site_blocked');
+    }
     if (footprint.some((tile) => {
       if (tile.tileX < 1 || tile.tileY < 1
         || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1) return true;
@@ -18723,9 +18728,7 @@ export const ownShipment = spacetimedb.view(
     destination: t.string(), atQuay: t.bool(),
   })),
   ctx => {
-    // shipFreight also permits local players on development worlds without enrollment.
-    const member = ctx.db.membership.identity.find(ctx.sender);
-    if (member === null ? productionAuthEnabled() : !railMember(member)) return [];
+    if (!railMember(ctx.db.membership.identity.find(ctx.sender))) return [];
     return shipmentNotice(ctx.db, ctx.sender);
   },
 );
@@ -20095,6 +20098,9 @@ function validateHomesteadDeedPlacement(
   requirePlaceablePlacementTile(ctx, position, tileX, tileY);
   const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID);
   const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
+  if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY)) {
+    throw new SenderError('homestead_site_blocked');
+  }
   if (footprint.some((tile) => tile.tileX < 1 || tile.tileY < 1
     || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1
     || collision.blocked[tile.tileY * collision.width + tile.tileX]
@@ -27461,14 +27467,14 @@ function requireIndustrialClear(
     throw new SenderError('rail_occupied');
 }
 function railMember(member: MembershipPolicyRow | null) {
-  return (
-    member !== null &&
-    membershipRejection({
-      role: member.role,
-      blocked: member.blocked,
-      revoked: member.revokedAt !== undefined,
-    }) === null
-  );
+  // Local worlds can have plot owners without enrollment. Existing sanctions
+  // still apply to industrial actions, their views and automated shifts.
+  if (member === null) return !productionAuthEnabled();
+  return membershipRejection({
+    role: member.role,
+    blocked: member.blocked,
+    revoked: member.revokedAt !== undefined,
+  }, true) === null;
 }
 export const activeRailway = spacetimedb.view(
   { name: 'active_railway', public: true },
