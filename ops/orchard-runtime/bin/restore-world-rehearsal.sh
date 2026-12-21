@@ -262,6 +262,13 @@ curl -fsS "http://127.0.0.1:$port/v1/ping" >/dev/null || {
   printf 'Isolated restore host did not become healthy.\n' >&2; exit 69;
 }
 
+if [[ -n "${WORLD_RESTORE_HOST_VERSION:-}" ]]; then
+  [[ "/proc/$server_pid/exe" -ef "/home/toby/.local/share/spacetime/bin/$WORLD_RESTORE_HOST_VERSION/spacetimedb-standalone" ]] || {
+    printf 'Restore did not start the staged SpacetimeDB binary.\n' >&2
+    exit 69
+  }
+fi
+
 spacetime server add "$server_name" --url "http://127.0.0.1:$port" --no-fingerprint >/dev/null
 server_registered=true
 node --import tsx "$repository/scripts/legacy-cooking-release-gate.ts" "$repository"

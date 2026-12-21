@@ -63,6 +63,24 @@ describe('ranged combat helpers', () => {
     expect(Math.hypot(farAim.x, farAim.y)).toBeLessThanOrEqual(1_000);
   });
 
+  it('preserves a nearby cursor hit when the server observed only part of the draw', () => {
+    const encodedRange = bowChargedRangePixels(800);
+    const budget = bowChargedRangePixels(350);
+    const aim = encodedBowTargetAim(48, 0, encodedRange)!;
+    const predicted = bowShotForTarget(aim.x, aim.y, encodedRange)!;
+    const shot = bowShotForTarget(aim.x, aim.y, budget, encodedRange)!;
+    expect(shot).toEqual(predicted);
+    const landing = (x: number, y: number) => {
+      const result = bowShotForTarget(x, y, budget, encodedRange)!;
+      return bowProjectileRangePixels({ x: result.velocityX, y: result.velocityY }, result.lifetimeTicks)
+        + BOW_MUZZLE_OFFSET_PIXELS;
+    };
+    expect(landing(aim.x, aim.y)).toBeCloseTo(48, 0);
+    const far = encodedBowTargetAim(140, 0, encodedRange)!;
+    expect(landing(far.x, far.y)).toBeCloseTo(budget, 0);
+    expect(landing(32767, -32767)).toBeCloseTo(budget, 0);
+  });
+
   it('prices charge from one to thirty Vigour and caps presentation at available Vigour', () => {
     expect(bowChargeVigourCostCenti(0)).toBe(100);
     expect(bowChargeVigourCostCenti(BOW_MAX_CHARGE_MS / 2)).toBe(1_500);

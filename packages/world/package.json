@@ -1,10 +1,10 @@
 {
   "name": "@orchard/world",
-  "version": "0.42.0",
+  "version": "0.42.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bash ../../scripts/spacetime-build-checked.sh",
+    "build": "tsc -p tsconfig.json --noEmit && bash ../../scripts/spacetime-build-checked.sh",
     "generate": "spacetime generate --lang typescript --out-dir ../world-bindings/src --module-path . --yes",
     "publish:local": "npm --prefix ../.. run world:release",
     "typecheck": "tsc -p tsconfig.json --noEmit"
@@ -12,9 +12,10 @@
   "dependencies": {
     "@orchard/lifecycle-authoring": "*",
     "@orchard/sim": "*",
-    "spacetimedb": "2.8.2"
+    "spacetimedb": "2.19.0"
   },
   "devDependencies": {
-    "typescript": "~5.6.2"
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
   }
 }

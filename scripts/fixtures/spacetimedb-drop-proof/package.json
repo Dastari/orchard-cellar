@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "spacetimedb": "2.8.2"
+    "spacetimedb": "2.19.0"
   }
 }

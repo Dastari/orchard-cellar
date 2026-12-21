@@ -295,7 +295,8 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // Help tests exercise topic scrolling and rotation. The other four sources are unchanged.
 // Reuse stable HUD frame geometry and announce the touch action in overworld-ui.ts.
 // Layout invalidation and input-specific announcements are covered by overworld-ui.test.ts.
-const STRUCTURAL_SEAM_DIGEST = '107c119f426605fbec81f233de73db7c3c754647a39237ca61439d527e23c214';
+// The optional Field Map callback forwards the minimap action to the client.
+const STRUCTURAL_SEAM_DIGEST = '751515d1546d792c171b6ba330b7b6eb52b3b29c90180686888f4125fa5efa4d';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 

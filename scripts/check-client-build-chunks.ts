@@ -1,3 +1,4 @@
+import { staticImports } from './client-chunk-imports.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { validChunkRuntimeBuildAudit } from '../packages/client/src/chunk-shadow-build-gate.js';
@@ -23,13 +24,6 @@ function oneChunkNamed(name: string): string {
     throw new Error(`Expected one ${name} chunk, found ${matches.length}: ${matches.join(', ')}`);
   }
   return matches[0]!;
-}
-
-function staticImports(source: string): readonly string[] {
-  return [
-    ...[...source.matchAll(/\bimport[^;]*?from["']\.\/([^"']+)["']/g)].map((match) => match[1]!),
-    ...[...source.matchAll(/\bimport["']\.\/([^"']+)["']/g)].map((match) => match[1]!),
-  ];
 }
 
 function dynamicImports(source: string): readonly string[] {

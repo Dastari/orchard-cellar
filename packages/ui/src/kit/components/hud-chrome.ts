@@ -121,6 +121,7 @@ export function uiZoneHeaderHeight(model: UiZoneHeaderModel): number {
 }
 export interface UiMinimapModel { readonly collapsed?: boolean; readonly zoom: number }
 export interface UiMinimapOptions extends UiMinimapModel {
+  readonly onOpenMap?: () => void;
   readonly minZoom?: number; readonly maxZoom?: number;
   readonly activateOn?: 'down' | 'up';
   readonly onToggle?: () => void; readonly onZoom?: (zoom: number) => void;
@@ -150,8 +151,22 @@ export function uiMinimap(options: UiMinimapOptions): UiMinimapElement {
   const into = hudButton({ get activateOn() { return options.activateOn ?? 'down'; }, id: 'hud.minimap.zoom-in', ariaLabel: 'Zoom in', label: '', onPress: () => zoom(1),
     layout: { width: uiFixed(24), height: uiFixed(24), padding: 0, shrink: 0 }, face: glyphFace('glyph.plus') });
   const label = uiText('', { align: 'center', overflow: 'ellipsis', layout: { width: 'grow' } });
+  const mapLabel = options.onOpenMap ? new UiElement({
+    style: { display: 'stack', width: 'grow', height: 'grow', align: 'center' },
+    children: [label, hudButton({
+      id: 'hud.minimap.field-map', ariaLabel: 'Open Field Map', label: '',
+      get activateOn() { return options.activateOn ?? 'down'; },
+      onPress: options.onOpenMap, layout: { width: 'grow', height: 'grow', padding: 0 },
+      face(element, { context, hovered, focused, pressed }) {
+        if (!hovered && !focused && !pressed) return;
+        const r = element.rect;
+        context.fillStyle = '#63351f';
+        context.fillRect(r.x + 5, r.y + r.height - 5, r.width - 10, 1);
+      },
+    })],
+  }) : label;
   const frame = new UiElement({ kind: 'hud-minimap', style: { display: 'flex', direction: 'column', gap: 0, width: 'grow', height: 'grow', padding: { left: 12, right: 12, top: 16, bottom: 8 } },
-    children: [map, uiFlex({ direction: 'row', width: 'grow', gap: 2, height: uiFixed(24), shrink: 0, align: 'center', justify: 'center' }, [out, label, into])],
+    children: [map, uiFlex({ direction: 'row', width: 'grow', gap: 2, height: uiFixed(24), shrink: 0, align: 'center', justify: 'center' }, [out, mapLabel, into])],
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
       paintUiSkin(context, art.skin.frame, 'wood', r);

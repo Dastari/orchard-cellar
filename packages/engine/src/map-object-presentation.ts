@@ -34,12 +34,14 @@ import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
+import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
 import { mapShadowContacts } from './map-shadow-contacts.js';
+import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -591,7 +593,23 @@ export function enqueueMapObjects(
         groundTransform=original=>groundSpriteSource(options.context,original,worldX+left,worldFootY+top,{a,b,c,d});
       }
       const receivesGlobal = stampReceivesGlobal(stamp, options.contentRegistry, flags);
-      const source = worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
+      const cinderwakeOverride = seaSize === 0
+        ? cinderwakeTerrainOverrideSource(
+          options.connectionDocument ?? records,
+          asset.name,
+          placement.visual.frameIndex,
+          object.layer,
+          object.id,
+          Math.floor(worldX / 16),
+          Math.floor((worldFootY - 1) / 16),
+          (name) => assets.get(name),
+        )
+        : null;
+      const source = cinderwakeOverride !== null
+        ? (receivesGlobal
+          ? receiverFrameSource(options.context, groundTransform ? groundTransform(cinderwakeOverride) : cinderwakeOverride)
+          : cinderwakeOverride)
+        : worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
       if (seaSize) {
         drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
           -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
@@ -937,11 +955,12 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       const column=visual.appearance?.lighting.castsShadow==='column'&&contact?.rectangularBase!=null;
       const base=(column?contact!.rectangularBase:contact?.contact)??{left:x*FIXED_UNITS_PER_PIXEL,right:x*FIXED_UNITS_PER_PIXEL,top:y*FIXED_UNITS_PER_PIXEL,bottom:y*FIXED_UNITS_PER_PIXEL};
       const projection=sampler.projectedDepthAtFoot(terrain,x,y),sortElevation=sampler.projectedElevationAtFoot(terrain,x,y);
+      const bridgePost = isCinderwakeBridgePost(records, placement.assetName, object.id, Math.floor(x / 16), Math.floor((y - 1) / 16));
       result.push({footX:x,footY:y-projection,elevationLayer:level,
         receiver:{...mask,top:mask.top-projection,elevationLayer:level},
         obstacle:{...base,top:base.top-projection*FIXED_UNITS_PER_PIXEL,bottom:base.bottom-projection*FIXED_UNITS_PER_PIXEL},
-        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
-        occludesLocalLight:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
+        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
+        occludesLocalLight:bridgePost?false:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
         painterOrder:{footY:y-projection,depthOffset:sampler.projectedSortOffset(sortElevation),
           elevationLayer:Math.ceil(Math.max(0,sortElevation-.001)),depthPhase:'entity',tie}});
     }

@@ -1,6 +1,6 @@
 {
   "name": "@orchard/lifecycle-authoring",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "private": true,
   "type": "module",
   "exports": {
@@ -20,7 +20,7 @@
     "@orchard/sim": "*"
   },
   "devDependencies": {
-    "@types/node": "^24.10.0",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3"
   }
 }

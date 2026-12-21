@@ -25000,7 +25000,10 @@ function applyBowFireLifecycle(
       authoritativeChargeMs, BOW_MAX_TARGET_RANGE_PIXELS,
     );
     const aim = normalizedBowAim(aimX, aimY);
-    const shot = bowShotForTarget(aimX, aimY, chargedRangePixels);
+    // The wire vector is relative to the client's requested draw. Only its
+    // destination uses this scale. Range, damage and cost use authority time.
+    const encodedRangePixels = bowChargedRangePixels(chargeMs, BOW_MAX_TARGET_RANGE_PIXELS);
+    const shot = bowShotForTarget(aimX, aimY, chargedRangePixels, encodedRangePixels);
     const facing = directionFromAim(aimX, aimY);
     if (aim === null || shot === null || facing === null) throw new SenderError('invalid_aim');
     if (!mutate) {

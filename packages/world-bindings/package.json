@@ -1,6 +1,6 @@
 {
   "name": "@orchard/world-bindings",
-  "version": "0.29.0",
+  "version": "0.29.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,6 +13,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "spacetimedb": "2.8.2"
+    "spacetimedb": "2.19.0"
   }
 }

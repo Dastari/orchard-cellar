@@ -1,6 +1,6 @@
 {
   "name": "orchard-cellar",
-  "version": "0.93.0",
+  "version": "0.94.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -84,7 +84,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@napi-rs/canvas": "1.0.8",
-    "@noble/hashes": "2.4.0",
+    "@noble/hashes": "2.5.1",
     "@vitest/coverage-v8": "^4.1.11",
     "concurrently": "^10.0.5",
     "eslint": "^10.0.1",

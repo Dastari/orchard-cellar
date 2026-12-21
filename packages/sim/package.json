@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.44.0",
+  "version": "0.44.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -109,6 +109,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@noble/hashes": "2.4.0"
+    "@noble/hashes": "2.5.1"
   }
 }

@@ -26,7 +26,7 @@ function model(): GameHudModel {
   };
 }
 function fixture(width = 320, height = 180) {
-  const callbacks = { selectHotbar: vi.fn(), toggleInventory: vi.fn(), toggleCrafting: vi.fn(), toggleBuild: vi.fn(), openSystem: vi.fn(), openOnlinePlayers: vi.fn(), clearTarget: vi.fn(), focusSurface: vi.fn<(surface: GameHudSurface) => void>() };
+  const callbacks = { selectHotbar: vi.fn(), toggleInventory: vi.fn(), toggleCrafting: vi.fn(), toggleBuild: vi.fn(), openSystem: vi.fn(), openOnlinePlayers: vi.fn(), openFieldMap: vi.fn(), clearTarget: vi.fn(), focusSurface: vi.fn<(surface: GameHudSurface) => void>() };
   const painters = { itemLabel: (stack: { itemKind: string; quantity: number }) => `${stack.itemKind} x${stack.quantity}`, drawItem: vi.fn(), drawPlayerHead: vi.fn(), drawTargetPortrait: vi.fn(), drawMinimap: vi.fn(), drawMoon: vi.fn(), drawEffect: vi.fn() };
   const host = new GameHud(art, callbacks, painters); hosts.push(host); host.resize(width, height); host.update(model());
   const node = (surface: GameHudSurface, id: string) => { host.roots[surface].arrange(); const entry = host.roots[surface].entries().find(row => row.element.id === id); expect(entry, id).toBeDefined(); return entry!.element; };
@@ -61,6 +61,8 @@ describe('production shared HUD compositions', () => {
     root.focus.set(zoom); root.key({ key: 'Enter' }); f.host.update({ ...model(), zone: { ...model().zone, onlineCount: 5 } });
     expect(root.focus.current).toBe(zoom); expect(root.entries().some(row => row.element.label === 'MAP 3X')).toBe(true);
     root.key({ key: 'Enter' }); expect(zoom.disabled).toBe(true); expect(root.entries().some(row => row.element.label === 'MAP 4X')).toBe(true);
+    f.click('zoneMinimap', 'hud.minimap.field-map');
+    expect(f.callbacks.openFieldMap).toHaveBeenCalledOnce();
     f.click('zoneMinimap', 'hud.online-players'); expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();
     f.click('zoneMinimap', 'hud.zone'); expect(f.node('zoneMinimap', 'hud.zone.expand')).toBe(root.focus.current);
     expect(f.host.minimapBounds.width).toBe(128); f.click('zoneMinimap', 'hud.minimap'); expect(f.host.minimapBounds.width).toBe(28);

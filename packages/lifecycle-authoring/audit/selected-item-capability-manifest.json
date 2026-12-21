@@ -8,7 +8,8 @@
     "engine-control"
   ],
   "explicitSelectedKinds": [
-    "empty"
+    "empty",
+    "field_map"
   ],
   "derivedCapabilityRules": [
     {
@@ -249,6 +250,16 @@
       "classification": "engine-control",
       "status": "keep",
       "reason": "Dropping is generic inventory manipulation, not item-authored use."
+    },
+    {
+      "id": "open-field-map",
+      "anchor": "selectedUseKind === 'field_map'",
+      "selectedKinds": [
+        "field_map"
+      ],
+      "classification": "pure-presentation",
+      "status": "keep",
+      "reason": "Opens the local exploration view without sending a selected-item command."
     }
   ],
   "specializedSurfaces": [

@@ -5,6 +5,7 @@
     "moduleResolution": "bundler",
     "target": "ESNext",
     "lib": ["ES2021", "dom"],
+    "types": ["node"],
     "module": "ESNext",
     "isolatedModules": true,
     "noEmit": true,
