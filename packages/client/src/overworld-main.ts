@@ -1,3 +1,4 @@
+import { bowAimFromCursor } from './bow-aim.js';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -3137,10 +3138,8 @@ function bowTargetOriginWorld(): { readonly x: number; readonly y: number } | nu
 function cursorAimVector(): { readonly x: number; readonly y: number } | null {
   const origin = bowTargetOriginWorld();
   if (origin === null || worldPointer === null) return null;
-  return {
-    x: latestCameraX + worldPointer.x / latestRenderedZoom - origin.x,
-    y: latestCameraY + worldPointer.y / latestRenderedZoom - origin.y,
-  };
+  return bowAimFromCursor(renderTerrainFor(latestSnapshot), origin, worldPointer,
+    latestCameraX, latestCameraY, latestRenderedZoom);
 }
 
 function cursorFacing(): Direction | null {

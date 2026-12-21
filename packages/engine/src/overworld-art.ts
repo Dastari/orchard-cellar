@@ -2303,6 +2303,10 @@ export function drawOverworldArrow(
   context.translate(screenX, screenY);
   context.scale(zoom, zoom);
   context.rotate(Math.atan2(velocityY, velocityX));
+  // Keep the shaft visible on black basalt and bright lava, including the
+  // first shot while the lazy arrow atlas is still loading.
+  context.fillStyle = "#2c1b26";
+  context.fillRect(-8, -1, 15, 3);
   const source = frame(art.itemArrow);
   if (source !== null)
     context.drawImage(
@@ -2316,6 +2320,16 @@ export function drawOverworldArrow(
       source.width,
       source.height,
     );
+  context.fillStyle = "#fff0b2";
+  context.fillRect(-7, 0, 10, 1);
+  context.fillRect(-8, -2, 2, 1);
+  context.fillRect(-8, 2, 2, 1);
+  context.fillStyle = "#f78c48";
+  context.fillRect(-7, -1, 3, 1);
+  context.fillRect(-7, 1, 3, 1);
+  context.fillStyle = "#fff9df";
+  context.fillRect(3, -1, 2, 3);
+  context.fillRect(5, 0, 2, 1);
   if (hit) {
     context.fillStyle = "#f4dfb5";
     context.fillRect(7, -2, 1, 1);
