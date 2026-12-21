@@ -18,7 +18,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-spacetime --version | grep -F 'spacetimedb tool version 2.8.2'
+spacetime --version | grep -F 'spacetimedb tool version 2.19.0'
 cp -R "$FIXTURE" "$MODULE"
 ln -s "$ROOT/node_modules" "$WORK/node_modules"
 spacetime start --listen-addr "127.0.0.1:$PORT" --data-dir "$DATA" --non-interactive >"$SERVER_LOG" 2>&1 &
@@ -52,4 +52,4 @@ if publish >"$WORK/nonempty-publish.log" 2>&1; then
 fi
 grep -F 'table contains data' "$WORK/nonempty-publish.log"
 spacetime sql "$DATABASE" 'SELECT * FROM filled_probe' --server "$SERVER_NAME" --no-config | grep -F 'must-survive'
-echo 'SpacetimeDB 2.8.2 empty-table drop proof passed.'
+echo 'SpacetimeDB 2.19.0 empty-table drop proof passed.'

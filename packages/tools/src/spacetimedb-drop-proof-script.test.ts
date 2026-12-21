@@ -5,7 +5,7 @@ const script = readFileSync(new URL('../../../scripts/prove-spacetimedb-empty-ta
 
 describe('SpacetimeDB empty-table retirement proof', () => {
   it('is loopback-only, disposable, version-pinned, and never authorizes data deletion', () => {
-    expect(script).toContain("spacetimedb tool version 2.8.2");
+    expect(script).toContain("spacetimedb tool version 2.19.0");
     expect(script).toContain('127.0.0.1:$PORT');
     expect(script).toContain('mktemp -d');
     expect(script).toContain('--delete-data=never');
