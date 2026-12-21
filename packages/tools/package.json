@@ -62,7 +62,7 @@
     "@orchard/sim": "*"
   },
   "devDependencies": {
-    "@types/node": "^24.10.0",
-    "tsx": "^4.23.12"
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16"
   }
 }

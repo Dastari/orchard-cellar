@@ -19,9 +19,9 @@
     "@orchard/ui": "*",
     "@orchard/world-bindings": "*",
     "fflate": "^0.8.4",
-    "spacetimedb": "2.8.2"
+    "spacetimedb": "2.19.0"
   },
   "devDependencies": {
-    "vite": "^8.2.2"
+    "vite": "^8.4.4"
   }
 }

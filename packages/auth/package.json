@@ -12,6 +12,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "vite": "^8.2.2"
+    "vite": "^8.4.4"
   }
 }
