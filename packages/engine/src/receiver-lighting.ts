@@ -108,6 +108,116 @@ interface CachedRaster {
   readonly signature: readonly number[]; readonly raster: ReceiverLightRaster;
   plane: CoveragePlane | null; planeVersion: number; skyRevision: number;
   localRevision: string | number;
+  /** False after an input change until the CPU merge writes raster.pixels. */
+  merged: boolean;
+  /** Scene-unique identity of (coverage bytes, sky RGB, local bytes). */
+  inputRevision: number;
+}
+
+/** Exact per-byte merge terms for one sky RGB revision. sun/moon index
+ * coverage * 3 + channel; diffuseContact indexes contact * 3 + channel.
+ * The tables are the reference: GPU paths upload them instead of re-deriving
+ * the double-precision products. */
+export interface ReceiverMergeTables {
+  readonly revision: number;
+  readonly sun: Float64Array;
+  readonly moon: Float64Array;
+  readonly diffuseContact: Float64Array;
+  /** Raw illumination for the contact (transmission) branch. */
+  readonly sunLight: RgbColor;
+  readonly moonLight: RgbColor;
+  readonly diffuse: RgbColor;
+  readonly hasSun: boolean;
+  readonly hasMoon: boolean;
+}
+
+/** Everything a merge needs, without performing it. raster.local is current;
+ * raster.pixels is only current if a CPU merge has also run. */
+export interface ReceiverComposeInputs {
+  readonly raster: ReceiverLightRaster;
+  readonly coverage: ReceiverCoverageChannels;
+  /** Scene-unique; changes exactly when the displayed coverage bytes change. */
+  readonly coverageVersion: number;
+  readonly tables: ReceiverMergeTables;
+  /** Scene-unique; changes whenever coverage, sky RGB or local bytes change. */
+  readonly inputRevision: number;
+}
+
+/** The Canvas reference merge: max(diffuse, sun, moon, local) per channel,
+ * with contact transmission. GPU compositors are verified against this. */
+export function mergeReceiverRgb(pixels: Uint8ClampedArray, local: Uint8ClampedArray, coverage: ReceiverCoverageChannels,
+  tables: ReceiverMergeTables, count: number): void {
+  const { sun, moon, contact } = coverage;
+  const sunTable = tables.sun, moonTable = tables.moon;
+  const sunLight = tables.sunLight, moonLight = tables.moonLight, diffuse = tables.diffuse;
+  const diffuseR = Math.round(diffuse.r), diffuseG = Math.round(diffuse.g), diffuseB = Math.round(diffuse.b);
+  const hasMoon = tables.hasMoon;
+  const hasSun = tables.hasSun;
+  for (let index = 0; index < count; index++) {
+    const out = index * 4;
+    const c = contact[index]!;
+    if (c === 0) {
+      if (hasSun && !hasMoon) {
+        const s = sun[index]! * 3;
+        const sr = sunTable[s]!, sg = sunTable[s + 1]!, sb = sunTable[s + 2]!;
+        const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
+        pixels[out] = diffuseR >= sr ? (diffuseR >= lr ? diffuseR : lr) : (sr >= lr ? sr : lr);
+        pixels[out + 1] = diffuseG >= sg ? (diffuseG >= lg ? diffuseG : lg) : (sg >= lg ? sg : lg);
+        pixels[out + 2] = diffuseB >= sb ? (diffuseB >= lb ? diffuseB : lb) : (sb >= lb ? sb : lb);
+      } else if (!hasSun && hasMoon) {
+        const m = moon[index]! * 3;
+        const mr = moonTable[m]!, mg = moonTable[m + 1]!, mb = moonTable[m + 2]!;
+        const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
+        pixels[out] = diffuseR >= mr ? (diffuseR >= lr ? diffuseR : lr) : (mr >= lr ? mr : lr);
+        pixels[out + 1] = diffuseG >= mg ? (diffuseG >= lg ? diffuseG : lg) : (mg >= lg ? mg : lg);
+        pixels[out + 2] = diffuseB >= mb ? (diffuseB >= lb ? diffuseB : lb) : (mb >= lb ? mb : lb);
+      } else if (!hasSun && !hasMoon) {
+        const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
+        pixels[out] = diffuseR >= lr ? diffuseR : lr;
+        pixels[out + 1] = diffuseG >= lg ? diffuseG : lg;
+        pixels[out + 2] = diffuseB >= lb ? diffuseB : lb;
+      } else {
+        const s = sun[index]! * 3, m = moon[index]! * 3;
+        pixels[out] = Math.max(diffuseR, sunTable[s]!, moonTable[m]!, local[out]!);
+        pixels[out + 1] = Math.max(diffuseG, sunTable[s + 1]!, moonTable[m + 1]!, local[out + 1]!);
+        pixels[out + 2] = Math.max(diffuseB, sunTable[s + 2]!, moonTable[m + 2]!, local[out + 2]!);
+      }
+      pixels[out + 3] = 255;
+      continue;
+    }
+    const transmission = 1 - c / 255 * 0.18;
+    const sunWeight = (1 - sun[index]! / 255) * transmission;
+    const moonWeight = (1 - moon[index]! / 255) * transmission;
+    pixels[out] = Math.max(Math.round(diffuse.r * transmission), Math.round(sunLight.r * sunWeight), Math.round(moonLight.r * moonWeight), local[out]!);
+    pixels[out + 1] = Math.max(Math.round(diffuse.g * transmission), Math.round(sunLight.g * sunWeight), Math.round(moonLight.g * moonWeight), local[out + 1]!);
+    pixels[out + 2] = Math.max(Math.round(diffuse.b * transmission), Math.round(sunLight.b * sunWeight), Math.round(moonLight.b * moonWeight), local[out + 2]!);
+    pixels[out + 3] = 255;
+  }
+}
+
+/** Build the exact per-byte merge tables for one sky (testing and tools). */
+export function receiverMergeTables(sky: Pick<CelestialLighting, 'diffuse' | 'sun' | 'moon'>, revision = 0): ReceiverMergeTables {
+  const tables = { revision, sun: new Float64Array(768), moon: new Float64Array(768), diffuseContact: new Float64Array(768),
+    sunLight: sky.sun.illumination, moonLight: sky.moon.illumination, diffuse: sky.diffuse, hasSun: false, hasMoon: false };
+  fillMergeTables(tables, sky);
+  return tables;
+}
+function fillMergeTables(tables: { sun: Float64Array; moon: Float64Array; diffuseContact: Float64Array; hasSun: boolean; hasMoon: boolean;
+  sunLight: RgbColor; moonLight: RgbColor; diffuse: RgbColor }, sky: Pick<CelestialLighting, 'diffuse' | 'sun' | 'moon'>): void {
+  const sunLight = sky.sun.illumination, moonLight = sky.moon.illumination, diffuse = sky.diffuse;
+  for (let value = 0; value < 256; value++) {
+    const weight = 1 - value / 255;
+    tables.sun[value * 3] = Math.round(sunLight.r * weight); tables.sun[value * 3 + 1] = Math.round(sunLight.g * weight); tables.sun[value * 3 + 2] = Math.round(sunLight.b * weight);
+    tables.moon[value * 3] = Math.round(moonLight.r * weight); tables.moon[value * 3 + 1] = Math.round(moonLight.g * weight); tables.moon[value * 3 + 2] = Math.round(moonLight.b * weight);
+    const transmission = 1 - value / 255 * 0.18;
+    tables.diffuseContact[value * 3] = Math.round(diffuse.r * transmission);
+    tables.diffuseContact[value * 3 + 1] = Math.round(diffuse.g * transmission);
+    tables.diffuseContact[value * 3 + 2] = Math.round(diffuse.b * transmission);
+  }
+  const rounded = scale(diffuse, 1);
+  tables.hasSun = Math.round(sunLight.r) > rounded.r || Math.round(sunLight.g) > rounded.g || Math.round(sunLight.b) > rounded.b;
+  tables.hasMoon = Math.round(moonLight.r) > rounded.r || Math.round(moonLight.g) > rounded.g || Math.round(moonLight.b) > rounded.b;
+  tables.sunLight = sunLight; tables.moonLight = moonLight; tables.diffuse = diffuse;
 }
 interface PendingGeometry {
   readonly id: number; readonly key: number; readonly sun: CelestialSource; readonly moon: CelestialSource;
@@ -140,9 +250,9 @@ export class CelestialReceiverScene {
   private frame = 0;
   private version = 0;
   private readonly single: PreparedCaster[] = [];
-  private readonly sunTable = new Float64Array(768);
-  private readonly moonTable = new Float64Array(768);
-  private tableSkyRevision = -1;
+  private readonly mergeTables = { revision: -1, sun: new Float64Array(768), moon: new Float64Array(768), diffuseContact: new Float64Array(768),
+    sunLight: BLACK, moonLight: BLACK, diffuse: BLACK, hasSun: false, hasMoon: false };
+  private inputSequence = 0;
   private prepared = new Map<number, PreparedPlane>();
   private preparedBytes = 0;
   private generation = 0;
@@ -625,13 +735,30 @@ export class CelestialReceiverScene {
   }
   /** Static-only RGB plane. Moving bodies are delivered by actorShadowStamps. */
   rasterizeCached(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverLightRaster {
+    const entry = this.rasterEntry(localRevision, left, top, width, height, receiverHeight, step, local);
+    if (!entry.merged) { this.merge(entry.raster, entry.plane!.fixed); entry.merged = true; }
+    return entry.raster;
+  }
+  /** The same retained plane as rasterizeCached, but leaves the RGB merge to
+   * the caller (a GPU compositor). A later rasterizeCached still merges on the
+   * CPU, so falling back mid-session needs no invalidation. */
+  composeInputsCached(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverComposeInputs {
+    const entry = this.rasterEntry(localRevision, left, top, width, height, receiverHeight, step, local);
+    return { raster: entry.raster, coverage: entry.plane!.fixed, coverageVersion: entry.planeVersion, tables: this.tables(), inputRevision: entry.inputRevision };
+  }
+  private tables(): ReceiverMergeTables {
+    const tables = this.mergeTables;
+    if (tables.revision !== this.skyRevision) { fillMergeTables(tables, this.skyValue!); tables.revision = this.skyRevision; }
+    return tables;
+  }
+  private rasterEntry(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step: number, local?: LocalLightSource): CachedRaster {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
     const plane = this.coverage(left, top, width, height, receiverHeight, step, false);
     const key = this.key.reset().add(left).add(top).add(width).add(height).add(receiverHeight).add(step);
     const hash = this.lookupKey(key.hash);
     let entry = this.rasters.get(hash)?.find((entry) => key.matches(entry.signature));
     if (entry !== undefined && entry.plane === plane && entry.planeVersion === plane.fixedVersion
-      && entry.skyRevision === this.skyRevision && entry.localRevision === localRevision) return entry.raster;
+      && entry.skyRevision === this.skyRevision && entry.localRevision === localRevision) return entry;
     if (entry === undefined) {
       const signature = key.copy();
       const bytes = width * height * 8;
@@ -656,15 +783,15 @@ export class CelestialReceiverScene {
       };
       entry = { signature, raster: { left, top, width, height, step, pixels: takeRasterArray(),
         local: takeRasterArray(), revision: 0, localVersion: 0 },
-        plane: null, planeVersion: -1, skyRevision: -1, localRevision: Number.NaN };
+        plane: null, planeVersion: -1, skyRevision: -1, localRevision: Number.NaN, merged: false, inputRevision: -1 };
       const bucket = this.rasters.get(hash);
       if (bucket === undefined) this.rasters.set(hash, [entry]); else bucket.push(entry);
       this.rasterBytes += bytes; this.rasterCount++;
     }
     if (entry.localRevision !== localRevision) this.sampleLocal(entry.raster, local);
-    this.merge(entry.raster, plane.fixed);
     entry.plane = plane; entry.planeVersion = plane.fixedVersion; entry.skyRevision = this.skyRevision; entry.localRevision = localRevision;
-    return entry.raster;
+    entry.merged = false; entry.inputRevision = ++this.inputSequence;
+    return entry;
   }
   rawFieldCached(localRevision: string | number, left: number, top: number, width: number, height: number,
     receiverHeight: number, step = 1, local?: LocalLightSource): RawReceiverField {
@@ -713,63 +840,9 @@ export class CelestialReceiverScene {
     raster.localVersion = ++this.localVersion;
   }
   private merge(raster: ReceiverLightRaster, coverage: ReceiverCoverageChannels): void {
-    const { width, height, pixels, local } = raster, { sun, moon, contact } = coverage;
-    const sky = this.skyValue!, sunLight = sky.sun.illumination, moonLight = sky.moon.illumination;
     // Without contact, transmission is exactly 1: per-byte tables reproduce
     // the general expression bit for bit at a fraction of the cost.
-    const sunTable = this.sunTable, moonTable = this.moonTable;
-    if (this.tableSkyRevision !== this.skyRevision) {
-      for (let value = 0; value < 256; value++) {
-        const weight = 1 - value / 255;
-        sunTable[value * 3] = Math.round(sunLight.r * weight); sunTable[value * 3 + 1] = Math.round(sunLight.g * weight); sunTable[value * 3 + 2] = Math.round(sunLight.b * weight);
-        moonTable[value * 3] = Math.round(moonLight.r * weight); moonTable[value * 3 + 1] = Math.round(moonLight.g * weight); moonTable[value * 3 + 2] = Math.round(moonLight.b * weight);
-      }
-      this.tableSkyRevision = this.skyRevision;
-    }
-    const diffuseR = this.skyDiffuseR, diffuseG = this.skyDiffuseG, diffuseB = this.skyDiffuseB;
-    const hasMoon = this.moonActiveOmni;
-    const hasSun = this.sunActiveOmni;
-    const count = width * height;
-    for (let index = 0; index < count; index++) {
-      const out = index * 4;
-      const c = contact[index]!;
-      if (c === 0) {
-        if (hasSun && !hasMoon) {
-          const s = sun[index]! * 3;
-          const sr = sunTable[s]!, sg = sunTable[s + 1]!, sb = sunTable[s + 2]!;
-          const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
-          pixels[out] = diffuseR >= sr ? (diffuseR >= lr ? diffuseR : lr) : (sr >= lr ? sr : lr);
-          pixels[out + 1] = diffuseG >= sg ? (diffuseG >= lg ? diffuseG : lg) : (sg >= lg ? sg : lg);
-          pixels[out + 2] = diffuseB >= sb ? (diffuseB >= lb ? diffuseB : lb) : (sb >= lb ? sb : lb);
-        } else if (!hasSun && hasMoon) {
-          const m = moon[index]! * 3;
-          const mr = moonTable[m]!, mg = moonTable[m + 1]!, mb = moonTable[m + 2]!;
-          const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
-          pixels[out] = diffuseR >= mr ? (diffuseR >= lr ? diffuseR : lr) : (mr >= lr ? mr : lr);
-          pixels[out + 1] = diffuseG >= mg ? (diffuseG >= lg ? diffuseG : lg) : (mg >= lg ? mg : lg);
-          pixels[out + 2] = diffuseB >= mb ? (diffuseB >= lb ? diffuseB : lb) : (mb >= lb ? mb : lb);
-        } else if (!hasSun && !hasMoon) {
-          const lr = local[out]!, lg = local[out + 1]!, lb = local[out + 2]!;
-          pixels[out] = diffuseR >= lr ? diffuseR : lr;
-          pixels[out + 1] = diffuseG >= lg ? diffuseG : lg;
-          pixels[out + 2] = diffuseB >= lb ? diffuseB : lb;
-        } else {
-          const s = sun[index]! * 3, m = moon[index]! * 3;
-          pixels[out] = Math.max(diffuseR, sunTable[s]!, moonTable[m]!, local[out]!);
-          pixels[out + 1] = Math.max(diffuseG, sunTable[s + 1]!, moonTable[m + 1]!, local[out + 1]!);
-          pixels[out + 2] = Math.max(diffuseB, sunTable[s + 2]!, moonTable[m + 2]!, local[out + 2]!);
-        }
-        pixels[out + 3] = 255;
-        continue;
-      }
-      const transmission = 1 - c / 255 * 0.18;
-      const sunWeight = (1 - sun[index]! / 255) * transmission;
-      const moonWeight = (1 - moon[index]! / 255) * transmission;
-      pixels[out] = Math.max(Math.round(sky.diffuse.r * transmission), Math.round(sunLight.r * sunWeight), Math.round(moonLight.r * moonWeight), local[out]!);
-      pixels[out + 1] = Math.max(Math.round(sky.diffuse.g * transmission), Math.round(sunLight.g * sunWeight), Math.round(moonLight.g * moonWeight), local[out + 1]!);
-      pixels[out + 2] = Math.max(Math.round(sky.diffuse.b * transmission), Math.round(sunLight.b * sunWeight), Math.round(moonLight.b * moonWeight), local[out + 2]!);
-      pixels[out + 3] = 255;
-    }
+    mergeReceiverRgb(raster.pixels, raster.local, coverage, this.tables(), raster.width * raster.height);
     raster.revision++; this.diagnostics.rgbMerges++;
   }
   /** Read-only diagnostic seam: callers must never mutate retained arrays. */
@@ -786,7 +859,7 @@ export class CelestialReceiverScene {
     this.coverageFields.clear(); this.coverageBytes = 0; this.coverageCount = 0; this.skySignature = []; this.movingSignature = [];
     this.recycledCoverage.length = 0; this.recycledRasterArrays.length = 0;
     this.staticCasters = EMPTY_CASTERS; this.movingCasters = EMPTY_CASTERS; this.staticIdentity = undefined; this.skyValue = null; this.uprightDiffuse = null; this.geometryKey = -1;
-    this.tableSkyRevision = -1; this.skyDiffuseR = this.skyDiffuseG = this.skyDiffuseB = 0; this.sunActiveOmni = this.moonActiveOmni = false;
+    this.mergeTables.revision = -1; this.skyDiffuseR = this.skyDiffuseG = this.skyDiffuseB = 0; this.sunActiveOmni = this.moonActiveOmni = false;
     this.displaySun = null; this.displayMoon = null; this.pending = null; this.fade = null; this.stampPools.clear();
     this.cache.reset(); this.identities.reset(); this.activeMasks.clear();
     for (const key of Object.keys(this.diagnostics) as (keyof typeof this.diagnostics)[]) this.diagnostics[key] = 0;

@@ -11,14 +11,28 @@ import { ReceiverFrameCache, withWorldReceiverLight } from './receiver-frame-sou
 import type { ActorShadowStamp } from './actor-shadow-stamps.js';
 import { groundSourceContext, withGroundSpriteSource,type GroundSpriteBasis } from './ground-light-source.js';
 import { webglFrameSource, webglWorldBackend } from './webgl/hooks.js';
-import { CelestialReceiverScene, GAMEPLAY_GEOMETRY_TRANSITION, type ReceiverLightRaster } from './receiver-lighting.js';
+import { CelestialReceiverScene, GAMEPLAY_GEOMETRY_TRANSITION, type ReceiverComposeInputs, type ReceiverLightRaster } from './receiver-lighting.js';
 import { lightingOwner, terrainLightingOwner } from './lighting-owner.js';
 export { lightingOwner } from './lighting-owner.js';
 import { terrainBaseDatum, type TerrainArray } from './terrain-sampling.js';
 
 interface Upload { readonly canvas: HTMLCanvasElement; image: ImageData | null; pixels: WeakRef<Uint8ClampedArray<ArrayBuffer>> | null; revision: number }
 
-interface Plane { readonly canvas: HTMLCanvasElement; readonly left: number; readonly top: number; readonly step: number; readonly raster: ReceiverLightRaster }
+interface Plane {
+  /** Canvas 2D upload or the GPU compositor's bridge; both are plane-sized. */
+  readonly canvas: HTMLCanvasElement | OffscreenCanvas;
+  readonly left: number; readonly top: number; readonly step: number; readonly raster: ReceiverLightRaster;
+}
+
+/** Optional GPU merge of receiver planes (the WebGPU compute compositor). It
+ * returns a drawable plane or null, in which case the Canvas merge runs; it
+ * must never read GPU memory back on the frame path. */
+export interface ReceiverPlaneCompositor {
+  readonly usable: boolean;
+  readonly bytes: number;
+  compose(level: number, inputs: ReceiverComposeInputs): HTMLCanvasElement | OffscreenCanvas | null;
+  dispose(): void;
+}
 interface StampSurface { readonly canvas: HTMLCanvasElement; image: ImageData | null; revision: number; used: number }
 interface LightWindow { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly step: number }
 
@@ -67,6 +81,10 @@ export class WorldLightingRenderer {
   receiverMs = 0;
   mergeMs = 0;
   uploadMs = 0;
+  private compositor: ReceiverPlaneCompositor | null = null;
+  /** Planes composed on the GPU / by the Canvas merge since the last reset. */
+  gpuPlanes = 0;
+  canvasPlanes = 0;
   constructor(readonly terrain: TerrainArray) {
     this.mapper = new LightCoordinateMapper(terrain);
     this.scene = new CelestialReceiverScene(this.mapper.pixelsPerHeightSubunit, undefined, undefined, GAMEPLAY_GEOMETRY_TRANSITION);
@@ -116,6 +134,13 @@ export class WorldLightingRenderer {
     const color = this.scene.sampleCombinedAt(x, y, this.mapper.heightAtLevel(level), receiver, lightingOwner(x, y), local);
     withWorldReceiverLight(context, this.frames, color, draw);
   }
+  /** Attach (or detach with null) a GPU plane compositor. The renderer owns
+   * it from here: reset() and a replacement dispose it. */
+  attachReceiverCompositor(compositor: ReceiverPlaneCompositor | null): void {
+    if (this.compositor === compositor) return;
+    this.compositor?.dispose(); this.compositor = compositor;
+  }
+  get receiverCompositorActive(): boolean { return this.compositor?.usable === true; }
   private plane(level: number): Plane {
     const existing = this.planes.get(level);
     if (existing !== undefined) return existing;
@@ -131,6 +156,23 @@ export class WorldLightingRenderer {
     this.localWriteHeight = height;
     this.localWriteStep = step;
     this.localWriteLevel = level;
+    const compositor = this.compositor;
+    if (compositor !== null && compositor.usable) {
+      const inputs = this.scene.composeInputsCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
+        this.localWriter);
+      const composeStarted = performance.now();
+      this.mergeMs += composeStarted - mergeStarted;
+      const source = compositor.compose(level, inputs);
+      this.uploadMs += performance.now() - composeStarted;
+      if (source !== null) {
+        this.gpuPlanes++;
+        const plane = { canvas: source, left, top, step, raster: inputs.raster }; this.planes.set(level, plane); return plane;
+      }
+      // The compositor latched a failure: the Canvas merge below is exact and
+      // merges this same retained entry, so the frame completes unchanged.
+      this.mergeMs -= composeStarted - mergeStarted;
+    }
+    this.canvasPlanes++;
     const raster = this.scene.rasterizeCached(this.localRevisionForLevel(level), left, top, width, height, this.mapper.heightAtLevel(level), step,
       this.localWriter);
     this.mergeMs += performance.now() - mergeStarted;
@@ -336,7 +378,8 @@ export class WorldLightingRenderer {
       + [...this.uploads.values()].reduce((sum, upload) => sum + upload.canvas.width * upload.canvas.height * 4 + (upload.image?.data.byteLength ?? 0), 0)
       + this.runBytes
       + [...this.stampSurfaces.values()].reduce((sum, surface) => sum + surface.canvas.width * surface.canvas.height * 4 + (surface.image?.data.byteLength ?? 0), 0)
-      + (this.flameGlow === null ? 0 : this.flameGlow.width * this.flameGlow.height * 4);
+      + (this.flameGlow === null ? 0 : this.flameGlow.width * this.flameGlow.height * 4)
+      + (this.compositor?.bytes ?? 0);
   }
   reset(): void {
     this.receiverMs = this.mergeMs = this.uploadMs = 0;
@@ -349,6 +392,7 @@ export class WorldLightingRenderer {
     this.runCanvases.clear(); this.runBytes = 0; this.lightmap = null; this.levelLocalRevisions.clear();
     if (this.flameGlow !== null) this.flameGlow.width = this.flameGlow.height = 0;
     this.flameGlow = null;
+    this.compositor?.dispose(); this.compositor = null; this.gpuPlanes = this.canvasPlanes = 0;
   }
 }
 
