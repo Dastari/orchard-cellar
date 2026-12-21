@@ -296,13 +296,13 @@ export function encodedBowTargetAim(
   };
 }
 
-/** Builds the authoritative path to a cursor-selected destination. Callers
- * pass the charge-resolved maximum; encoded magnitude may select anywhere up
- * to that server-owned budget. */
+/** Decode against the range used when aiming, then clamp the destination to
+ * the server's budget. A shorter observed draw must not shrink a reachable shot. */
 export function bowShotForTarget(
   encodedX: number,
   encodedY: number,
   maximumRangePixels = BOW_MAX_TARGET_RANGE_PIXELS,
+  encodedRangePixels = maximumRangePixels,
 ): BowShot | null {
   const aim = normalizedBowAim(encodedX, encodedY);
   if (aim === null) return null;
@@ -311,7 +311,8 @@ export function bowShotForTarget(
     1,
     Math.hypot(encodedX, encodedY) / BOW_AIM_SCALE,
   ));
-  const targetDistance = Math.max(BOW_MIN_TARGET_RANGE_PIXELS, safeMaximum * rangeFraction);
+  const targetDistance = Math.min(safeMaximum,
+    Math.max(BOW_MIN_TARGET_RANGE_PIXELS, encodedRangePixels * rangeFraction));
   const travelPixels = Math.max(1, targetDistance - BOW_MUZZLE_OFFSET_PIXELS);
   const lifetimeTicks = Math.max(
     2,
