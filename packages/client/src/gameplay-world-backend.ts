@@ -11,7 +11,7 @@ type BackendFactory = () => ExperimentalBackend;
 type BackendLoader = () => Promise<BackendFactory>;
 const loadBackend: BackendLoader = async () => {
   const { WebGLWorldPassBackend } = await import('@orchard/engine/webgl/world-pass-webgl');
-  return () => new WebGLWorldPassBackend({ present: 'canvas-copy' });
+  return () => new WebGLWorldPassBackend({ present: 'canvas-copy', requireHardware: true });
 };
 let gameplayBackend: GameplayWorldBackend | undefined;
 

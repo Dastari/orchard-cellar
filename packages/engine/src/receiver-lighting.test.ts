@@ -59,7 +59,6 @@ describe('retained static and moving receiver coverage', () => {
     expect(renderOperationCounters.coverageFieldRebuilds - warmCounter).toBe(0);
     expect(scene.diagnostics.staticCoverageBuilds - warmBuilds).toBe(0);
     expect(scene.diagnostics.rgbMerges).toBe(merges); expect(raster.revision).toBe(revision);
-    expect(scene.diagnostics.movingCoverageBlits).toBe(0);
     const last = scene.coverageSnapshot()[0]!;
     expect(last.static).toBe(first.static); expect(last.static).toEqual(staticBytes);
     expect(raster.pixels).toEqual(pixels);
@@ -69,21 +68,6 @@ describe('retained static and moving receiver coverage', () => {
     // A real window change is a separate, legitimate static invalidation.
     scene.rasterizeCached(1, 128, 0, 64, 64, 0, 4);
     expect(scene.diagnostics.staticCoverageBuilds).toBe(warmBuilds + 1);
-  });
-
-  it('blits moving actors only into raw GPU fields and removes them when the cohort empties', () => {
-    const scene = new CelestialReceiverScene(4);
-    scene.prepareSplit(sky, fixed, [moving], 1);
-    scene.rasterizeCached(1, 64, 64, 32, 32, 0, 4);
-    expect(scene.diagnostics.movingCastersBlitted).toBe(0);
-    scene.rawFieldCached(1, 64, 64, 32, 32, 0, 4);
-    expect(scene.diagnostics.movingCastersBlitted).toBe(1);
-    scene.prepareSplit(sky, fixed, [], 1);
-    scene.rawFieldCached(1, 64, 64, 32, 32, 0, 4);
-    const coverage = scene.coverageSnapshot()[0]!;
-    expect(coverage.working).toEqual(coverage.static);
-    expect(scene.diagnostics.staticCoverageBuilds).toBe(1);
-    expect(scene.diagnostics.movingCastersBlitted).toBe(1);
   });
 
   it('reuses RGB storage and changes upload revision only for geometry, local light, or RGB sky changes', () => {

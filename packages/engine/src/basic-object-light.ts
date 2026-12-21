@@ -1,3 +1,4 @@
+import { markCanvasRevision } from './webgl/hooks.js';
 import type { PointLight, RgbColor } from './lighting.js';
 
 /**
@@ -30,6 +31,7 @@ export function basicLightBandRadius(threshold: number, intensity: number): numb
 type BufferCanvas = HTMLCanvasElement | OffscreenCanvas;
 type BufferContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
+let paintRevision = 0;
 export class BasicObjectLight {
   private canvas: BufferCanvas | null = null;
   private context: BufferContext | null = null;
@@ -64,7 +66,7 @@ export class BasicObjectLight {
         key = mix(key, steadyStrengthPerMille(light));
       }
       key = mix(key, visible.length) >>> 0;
-      if (key !== this.key) { this.key = key; this.paint(buffer, originX, originY, columns, rows, ambient, visible); }
+      if (key !== this.key) { this.key = key; this.paint(buffer, originX, originY, columns, rows, ambient, visible); markCanvasRevision(this.canvas!, ++paintRevision); }
       target.save();
       try {
         // Same coordinate space as the Classic lightmap composite: world pixels times `scale` in the target's transform.

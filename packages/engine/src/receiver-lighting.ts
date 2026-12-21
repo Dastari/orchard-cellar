@@ -5,8 +5,7 @@ import { directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, s
 import type { RgbColor } from './lighting.js';
 import type { LightingReceiver, LightingReceiverClass, ReceiverLightContributions } from './lighting-types.js';
 import { LightingIdentities, LightingNumericKey } from './lighting-numeric-key.js';
-import { RawReceiverFields, type LocalLightSource, type RawReceiverField } from './receiver-raw-field.js';
-import { blitReceiverCoverage, contactCoverage, copyReceiverCoverage, createReceiverCoverage, type PreparedCaster, type ReceiverCoverageBounds, type ReceiverCoverageChannels } from './receiver-coverage.js';
+import { blitReceiverCoverage, contactCoverage, createReceiverCoverage, type PreparedCaster, type ReceiverCoverageBounds, type ReceiverCoverageChannels } from './receiver-coverage.js';
 
 const BLACK: RgbColor = { r: 0, g: 0, b: 0 };
 const scale = (color: RgbColor, value: number): RgbColor => ({ r: Math.round(color.r * value), g: Math.round(color.g * value), b: Math.round(color.b * value) });
@@ -63,11 +62,6 @@ interface CoveragePlane extends ReceiverCoverageBounds {
   shownStep: number;
   /** Scene-unique; changes exactly when the displayed bytes change. */
   fixedVersion: number;
-  /** Static plus moving coverage, allocated only for raw GPU fields. */
-  working: ReceiverCoverageChannels | null;
-  workingVersion: number;
-  uploadVersion: number;
-  movingRevision: number;
   readonly spare: ReceiverCoverageChannels[];
   usedFrame: number;
   bytes: number;
@@ -77,6 +71,11 @@ interface PreparedPlane {
   uprightRows?: Map<number, PreparedCaster[]> | null;
   movingRevision: number;
 }
+
+/** Local light for a plane: one colour per texel, or a direct bulk writer. */
+export type LocalLightSource = ((x: number, y: number) => RgbColor) | {
+  write(pixels: Uint8ClampedArray): void;
+};
 
 const ROW_HEIGHT = 32;
 const EMPTY_ROW: readonly PreparedCaster[] = [];
@@ -124,7 +123,6 @@ const EMPTY_CASTERS: readonly DirectionalCaster[] = [];
  * Moving bodies never enter the Canvas RGB planes: they are resolved as native
  * pixel stamps against the retained static field (see actor-shadow-stamps). */
 export class CelestialReceiverScene {
-  private readonly rawFields = new RawReceiverFields();
   private staticCasters: readonly DirectionalCaster[] = EMPTY_CASTERS;
   private movingCasters: readonly DirectionalCaster[] = EMPTY_CASTERS;
   private staticIdentity: number | undefined;
@@ -173,7 +171,7 @@ export class CelestialReceiverScene {
   private coverageBytes = 0;
   private coverageCount = 0;
   private readonly stampPools = new Map<number, { stamps: ActorShadowStamp[]; scene: number; fixed: number; local: number }>();
-  readonly diagnostics = { stampLayouts: 0, staticCoverageBuilds: 0, movingCoverageBlits: 0, movingCastersBlitted: 0, rgbMerges: 0, numericKeyLookups: 0, skyRgbRevision: 0, staticCasters: 0,
+  readonly diagnostics = { stampLayouts: 0, staticCoverageBuilds: 0, rgbMerges: 0, numericKeyLookups: 0, skyRgbRevision: 0, staticCasters: 0,
     geometrySwaps: 0, geometryPreparedCasters: 0, geometryBlittedCasters: 0, geometryFadeSteps: 0 };
   constructor(readonly pixelsPerHeightSubunit: number, readonly cache = new DirectionalShadowCache(),
     private readonly observeKey?: (key: number) => void, private readonly transition?: GeometryTransition) {}
@@ -226,7 +224,6 @@ export class CelestialReceiverScene {
   }
   /** Immediate adoption: a new static set or the first frame has nothing to fade from. */
   private adopt(sky: CelestialLighting, geometry: number): void {
-    this.rawFields.reset();
     this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); this.coverageFields.clear(); this.coverageBytes = 0; this.coverageCount = 0;
     this.generation++; this.revision++; this.staticGeneration++;
     this.geometryKey = geometry; this.displaySun = sky.sun; this.displayMoon = sky.moon;
@@ -555,7 +552,7 @@ export class CelestialReceiverScene {
     }
     return resolveReceiverLight(this.skyValue, receiver.receiver, 1 - sun, 1 - moon, local, contact);
   }
-  private coverage(left: number, top: number, width: number, height: number, receiverHeight: number, step: number, includeMoving: boolean): CoveragePlane {
+  private coverage(left: number, top: number, width: number, height: number, receiverHeight: number, step: number): CoveragePlane {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || step <= 0 || width * height > 4_194_304) throw new Error('invalid_receiver_raster_bounds');
     const key = this.key.reset().add(left).add(top).add(width).add(height).add(receiverHeight).add(step);
     let coverage = this.coverageFields.get(this.lookupKey(key.hash))?.find((entry) => key.matches(entry.signature));
@@ -583,7 +580,7 @@ export class CelestialReceiverScene {
       target ??= createReceiverCoverage(width * height);
       coverage = { left, top, width, height, receiverHeight, step, signature: key.copy(), target, targetGeneration: -1,
         next: null, nextJob: -1, fixed: target, from: null, blend: null, fadeId: -1, shownStep: -1, fixedVersion: ++this.version,
-        working: null, uploadVersion: 0, workingVersion: -1, movingRevision: -1, spare: [], usedFrame: this.frame, bytes };
+        spare: [], usedFrame: this.frame, bytes };
       const bucket = this.coverageFields.get(key.hash);
       if (bucket === undefined) this.coverageFields.set(key.hash, [coverage]); else bucket.push(coverage);
       this.coverageCount++; this.coverageBytes += bytes;
@@ -610,23 +607,12 @@ export class CelestialReceiverScene {
         coverage.fixed = blend; coverage.shownStep = this.fade.step; coverage.fixedVersion = ++this.version;
       }
     }
-    if (includeMoving && (coverage.movingRevision !== this.movingRevision || coverage.workingVersion !== coverage.fixedVersion)) {
-      if (coverage.working === null) {
-        const bytes = width * height * 3;
-        coverage.working = createReceiverCoverage(width * height); coverage.bytes += bytes; this.coverageBytes += bytes;
-      }
-      copyReceiverCoverage(coverage.working, coverage.fixed);
-      blitReceiverCoverage(coverage.working, prepared.moving, coverage);
-      coverage.uploadVersion = ++this.version;
-      coverage.movingRevision = this.movingRevision; coverage.workingVersion = coverage.fixedVersion;
-      this.diagnostics.movingCoverageBlits++; this.diagnostics.movingCastersBlitted += prepared.moving.length;
-    }
     return coverage;
   }
   /** Static-only RGB plane. Moving bodies are delivered by actorShadowStamps. */
   rasterizeCached(localRevision: string | number, left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverLightRaster {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
-    const plane = this.coverage(left, top, width, height, receiverHeight, step, false);
+    const plane = this.coverage(left, top, width, height, receiverHeight, step);
     const key = this.key.reset().add(left).add(top).add(width).add(height).add(receiverHeight).add(step);
     const hash = this.lookupKey(key.hash);
     let entry = this.rasters.get(hash)?.find((entry) => key.matches(entry.signature));
@@ -666,12 +652,6 @@ export class CelestialReceiverScene {
     entry.plane = plane; entry.planeVersion = plane.fixedVersion; entry.skyRevision = this.skyRevision; entry.localRevision = localRevision;
     return entry.raster;
   }
-  rawFieldCached(localRevision: string | number, left: number, top: number, width: number, height: number,
-    receiverHeight: number, step = 1, local?: LocalLightSource): RawReceiverField {
-    if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
-    const plane = this.coverage(left, top, width, height, receiverHeight, step, true);
-    return this.rawFields.get(localRevision, this.revision, this.skyValue, left, top, width, height, receiverHeight, step, plane.working!, plane.uploadVersion, local);
-  }
   rasterize(left: number, top: number, width: number, height: number, receiverHeight: number, step = 1, local?: LocalLightSource): ReceiverLightRaster {
     // NaN is deliberately unequal to its previous value: callers without a
     // local revision always refresh RGB while retaining the same backing array.
@@ -680,7 +660,7 @@ export class CelestialReceiverScene {
   /** Moving shadows for a plane returned by rasterizeCached in this frame. */
   actorShadowStamps(raster: ReceiverLightRaster, receiverHeight: number): readonly ActorShadowStamp[] {
     if (this.skyValue === null) throw new Error('celestial_scene_not_prepared');
-    const plane = this.coverage(raster.left, raster.top, raster.width, raster.height, receiverHeight, raster.step, false);
+    const plane = this.coverage(raster.left, raster.top, raster.width, raster.height, receiverHeight, raster.step);
     // A stationary crowd needs neither new bounding boxes nor another
     // quadratic overlap pass. Scene revision includes exact moving feet,
     // sky and geometry. Plane versions distinguish camera windows/eviction.
@@ -773,14 +753,13 @@ export class CelestialReceiverScene {
     raster.revision++; this.diagnostics.rgbMerges++;
   }
   /** Read-only diagnostic seam: callers must never mutate retained arrays. */
-  coverageSnapshot(): readonly { readonly static: ReceiverCoverageChannels; readonly working: ReceiverCoverageChannels }[] {
-    return [...this.coverageFields.values()].flatMap((bucket) => bucket.map((plane) => ({ static: plane.fixed, working: plane.working ?? plane.fixed })));
+  coverageSnapshot(): readonly { readonly static: ReceiverCoverageChannels }[] {
+    return [...this.coverageFields.values()].flatMap((bucket) => bucket.map((plane) => ({ static: plane.fixed })));
   }
   get retainedMaskBytes(): number { return this.cache.bytes + this.preparedBytes; }
-  get retainedRasterBytes(): number { return this.rasterBytes + this.rawFields.bytes; }
+  get retainedRasterBytes(): number { return this.rasterBytes; }
   get retainedCoverageBytes(): number { return this.coverageBytes; }
   reset(): void {
-    this.rawFields.reset();
     this.generation++; this.revision++; this.skyRevision++; this.staticGeneration++;
     this.prepared.clear(); this.preparedBytes = 0; this.rasters.clear(); this.rasterBytes = 0; this.rasterCount = 0;
     this.coverageFields.clear(); this.coverageBytes = 0; this.coverageCount = 0; this.skySignature = []; this.movingSignature = [];

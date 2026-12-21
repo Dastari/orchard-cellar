@@ -8,7 +8,6 @@ import { TileLightmap, type PointLight } from './lighting.js';
 import { blitReceiverCoverage, contactCoverage, createReceiverCoverage } from './receiver-coverage.js';
 import { CelestialReceiverScene } from './receiver-lighting.js';
 import type { TerrainArray } from './terrain.js';
-import { CoverageTextures } from './webgl/coverage-textures.js';
 import { WorldLightingRenderer } from './world-lighting-renderer.js';
 
 const terrain = { width: 128, height: 128, baseDatum: 0 } as TerrainArray;
@@ -85,29 +84,6 @@ it('reuses scratch dimensions without reusing mutable source pixels', () => {
   expect(draw(16)).toBe(first);
   expect(first.getContext('2d').getImageData(0, 0, 1, 1).data[3]).toBe(0);
   world.reset(); expect(world.bytes).toBe(0);
-});
-
-it('uploads only changed channels, including eviction, failed upload retry and context restoration', () => {
-  const gl = { createTexture: () => ({}), activeTexture: vi.fn(), bindTexture: vi.fn(), pixelStorei: vi.fn(),
-    texParameteri: vi.fn(), texImage2D: vi.fn(), texSubImage2D: vi.fn(), getError: vi.fn(() => 0), NO_ERROR: 0 };
-  const textures = new CoverageTextures(gl as unknown as WebGL2RenderingContext);
-  const scene = new CelestialReceiverScene(4);
-  const field = (revision: number, x = 0) => scene.rawFieldCached(revision, x, 0, 16, 16, 0, 4);
-  scene.prepareSplit(sky, [], [], 1);
-  textures.bind(field(1)); expect(gl.texImage2D).toHaveBeenCalledTimes(4);
-  scene.prepareSplit({ ...sky, diffuse: { ...sky.diffuse, b: 1 } }, [], [], 1);
-  textures.bind(field(1)); expect(textures.uploads).toBe(4);
-  textures.bind(field(2)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(1);
-  const caster = { owner: 1, worldX: 8, worldY: 8, baseHeightSubunits: 0, heightSubunits: 8,
-    footprint: { left: -2, right: 2, top: -2, bottom: 1 }, contact: true };
-  scene.prepareSplit(sky, [], [caster], 1);
-  textures.bind(field(2)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(4);
-  for (let i = 1; i <= 8; i++) field(2, i * 64);
-  textures.bind(field(2)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(5);
-  gl.getError.mockReturnValueOnce(1);
-  expect(() => textures.bind(field(3))).toThrow('webgl_coverage_upload_error');
-  textures.bind(field(3)); expect(gl.texSubImage2D).toHaveBeenCalledTimes(7);
-  textures.invalidate(); textures.bind(field(3)); expect(gl.texImage2D).toHaveBeenCalledTimes(8);
 });
 
 it('skips stationary actor clustering until a foot, local field, sky or window changes', () => {
