@@ -30,7 +30,7 @@ jobs:
   static:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           spacetime: 'true'
@@ -46,7 +46,7 @@ jobs:
   client-bundle:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       # The activated `on` build (static world S6: an off build of this source is refused).
       - run: npm run build -w @orchard/client -- --mode client-production
@@ -66,13 +66,13 @@ jobs:
     env:
       ORCHARD_COVERAGE_SHARD: '1'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: npm run test:ci:coverage -- --shard=${{ matrix.shard }}/5 --reporter=blob --reporter=default
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vitest-blob-${{ matrix.shard }}
-          path: .vitest-reports/
+          path: .vitest/blob/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
@@ -81,12 +81,12 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: vitest-blob-*
-          path: .vitest-reports/
+          path: .vitest/blob/
           merge-multiple: true
       # Enforces the coverage thresholds from vitest.config.ts on the whole suite.
       - run: npx vitest --merge-reports --coverage
@@ -94,7 +94,7 @@ jobs:
   exhaustive:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: npm run test:ci:exhaustive
 
