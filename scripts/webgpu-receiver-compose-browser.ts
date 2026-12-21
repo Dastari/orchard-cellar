@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
-declare const receiverCompose: typeof import('../packages/engine/src/webgpu/receiver-compose-browser-page.js');
+declare const receiverCompose: typeof import('./webgpu-receiver-compose-browser-page.js');
 
 const args = process.argv.slice(2);
 const flag = (name: string) => { const index = args.indexOf(name); if (index < 0) return undefined; const [value] = args.splice(index, 2).slice(1); return value; };
@@ -23,7 +23,7 @@ const out = flag('--out'), iterations = Number(flag('--iterations') ?? 120);
 const [playwright, executablePath = '/usr/bin/google-chrome'] = args;
 assert(playwright, 'Pass an installed playwright-core directory');
 const { chromium } = createRequire(import.meta.url)(resolve(playwright));
-const bundle = await build({ entryPoints: ['packages/engine/src/webgpu/receiver-compose-browser-page.ts'], bundle: true,
+const bundle = await build({ entryPoints: ['scripts/webgpu-receiver-compose-browser-page.ts'], bundle: true,
   platform: 'browser', format: 'iife', globalName: 'receiverCompose', write: false, target: 'es2022' });
 const INTEROP_FLAGS = ['--enable-unsafe-webgpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--use-vulkan=swiftshader'];
 const DEFAULT_FLAGS = ['--enable-unsafe-webgpu'];

@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
  * surfaces must remain write-only. Keep the existing source readers explicit
  * so a new readback cannot hide in a broad file exclusion. */
 const CPU_SOURCE_READERS: Readonly<Record<string, readonly string[]>> = {
+  // One synthetic startup fixture, never a world or presentation surface.
+  'engine/webgpu/receiver-compose.ts': ['probeContext.getImageData(0, 0, width, height)'],
   'engine/overworld-art.ts': [
     'stoneContext.getImageData(0, 0, source.width, source.height)',
     'sourceContext.getImageData(0, 0, source.width, source.height)',

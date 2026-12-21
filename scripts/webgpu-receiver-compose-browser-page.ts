@@ -2,10 +2,10 @@
 // dispatch: startup self-test, scene-level parity through the production
 // bridge, and a per-update cost comparison against the Canvas merge path.
 // Readbacks here are measurement only; the frame path never reads back.
-import { celestialLightingAtCalendar, type CelestialLighting } from '../celestial-lighting.js';
-import type { DirectionalCaster } from '../directional-shadows.js';
-import { CelestialReceiverScene } from '../receiver-lighting.js';
-import { WebGPUReceiverDevice, type WebGPUReceiverDiagnostics } from './receiver-compose.js';
+import { celestialLightingAtCalendar, type CelestialLighting } from '../packages/engine/src/celestial-lighting.js';
+import type { DirectionalCaster } from '../packages/engine/src/directional-shadows.js';
+import { CelestialReceiverScene } from '../packages/engine/src/receiver-lighting.js';
+import { WebGPUReceiverDevice, type WebGPUReceiverDiagnostics } from '../packages/engine/src/webgpu/receiver-compose.js';
 
 const STEP = 4;
 /** Receiver planes at minimum zoom (2) for common CSS viewports, using the

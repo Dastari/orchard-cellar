@@ -262,9 +262,16 @@ export class WebGPUReceiverDevice {
     const raster = { left: 0, top: 0, width, height, step: 1, pixels: expected as Uint8ClampedArray<ArrayBuffer>, local: local as Uint8ClampedArray<ArrayBuffer>, revision: 0, localVersion: 99 };
     const source = planes.compose(1, { raster, coverage, coverageVersion: 1, tables, inputRevision: 99 });
     if (source === null) return this.diagnostics.reason ?? 'webgpu_bridge_failed';
-    const context = source.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
-    if (context === null) return 'webgpu_bridge_unavailable';
-    const actual = context.getImageData(0, 0, width, height).data;
+    // Sample only a disposable copy of the synthetic fixture at startup.
+    // All bridge and gameplay surfaces stay write-only.
+    const probe = this.createCanvas();
+    probe.width = width;
+    probe.height = height;
+    const probeContext = probe.getContext('2d', { willReadFrequently: true }) as
+      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (probeContext === null) return 'webgpu_bridge_unavailable';
+    probeContext.drawImage(source, 0, 0);
+    const actual = probeContext.getImageData(0, 0, width, height).data;
     let mismatches = 0;
     for (let i = 0; i < width * height; i++) for (let channel = 0; channel < 4; channel++) {
       const delta = Math.abs(actual[i * 4 + channel]! - expected[i * 4 + channel]!);

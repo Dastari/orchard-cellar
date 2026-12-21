@@ -153,7 +153,7 @@ function fakeTexture(width: number, height: number): FakeTexture {
   return texture;
 }
 function fakeGpu(options: { corrupt?: boolean; noAdapter?: boolean; pipelineError?: string; fallback?: boolean } = {}) {
-  const calls = { writes: [] as { label?: string; bytes: number }[], dispatches: [] as [number, number][], submits: 0, maps: 0, copiesToCanvas: 0 };
+  const calls = { writes: [] as { label?: string; bytes: number }[], dispatches: [] as [number, number][], submits: 0, maps: 0, copiesToCanvas: 0, probeReads: 0 };
   let lose: (info: { reason: string; message: string }) => void = () => undefined;
   const errorListeners: ((event: { error: { message: string } }) => void)[] = [];
   const device = {
@@ -202,12 +202,18 @@ function fakeGpu(options: { corrupt?: boolean; noAdapter?: boolean; pipelineErro
   // Canvases: a WebGPU context whose current texture is retained, and a 2D bridge that copies it.
   const createCanvas = () => {
     const canvas = { width: 0, height: 0, texture: null as FakeTexture | null, image: new Uint8Array(0),
-      getContext: (kind: string) => kind === 'webgpu' ? {
+      getContext: (kind: string, settings?: CanvasRenderingContext2DSettings) => kind === 'webgpu' ? {
         configure() {}, unconfigure() {},
         getCurrentTexture: () => (canvas.texture?.width === canvas.width && canvas.texture.height === canvas.height ? canvas.texture : canvas.texture = fakeTexture(canvas.width, canvas.height)),
       } : { globalCompositeOperation: 'source-over',
-        drawImage: (source: { texture: FakeTexture }) => { canvas.image = source.texture.data.slice(); },
-        getImageData: () => ({ data: canvas.image }) },
+        drawImage: (source: { texture: FakeTexture | null; image: Uint8Array }) => {
+          canvas.image = (source.texture?.data ?? source.image).slice();
+        },
+        getImageData: () => {
+          if (!settings?.willReadFrequently) throw new Error('Unexpected bridge readback');
+          calls.probeReads++;
+          return { data: canvas.image };
+        } },
     };
     return canvas as unknown as HTMLCanvasElement;
   };
@@ -227,6 +233,7 @@ describe('WebGPU receiver device and planes (fake device)', () => {
     expect(created.device!.diagnostics.selfTest).toMatchObject({ texels: 4 * 65536, exactMismatches: 0 });
     expect(created.device!.diagnostics.selfTest!.contactMaxDelta).toBeLessThanOrEqual(1);
     expect(ok.calls.maps).toBe(4);
+    expect(ok.calls.probeReads).toBe(1);
     expect((await WebGPUReceiverDevice.create({ gpu: undefined })).reason).toBe('webgpu_unsupported');
     expect((await WebGPUReceiverDevice.create({ gpu: fakeGpu({ noAdapter: true }).gpu })).reason).toBe('webgpu_no_adapter');
     // Software adapters are evidence only: refused unless explicitly allowed.
@@ -274,6 +281,7 @@ describe('WebGPU receiver device and planes (fake device)', () => {
     planes.compose(0, inputs);
     expect(labels()).toEqual([]);
     expect(fake.calls.submits).toBe(3); expect(fake.calls.copiesToCanvas).toBe(3); expect(fake.calls.maps).toBe(0);
+    expect(fake.calls.probeReads).toBe(0);
     expect(planes.bytes).toBeGreaterThan(width * height * 4);
     // A size change reallocates and re-uploads everything.
     planes.compose(0, inputsFor(width + 16, height, tables, createReceiverCoverage((width + 16) * height), 3, 4));
