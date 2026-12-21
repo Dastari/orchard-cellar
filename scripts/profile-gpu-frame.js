@@ -54,7 +54,7 @@ import { WebGLGpuTimer } from '../packages/engine/src/webgl/gpu-timer.js';
 import { GameplayCelestialPass } from '../packages/client/src/gameplay-celestial-pass.js';
 import { snapGameplayCamera } from '../packages/client/src/gameplay-camera.js';
 import { createGameplayPainter, sortGameplayWorldDepthItems } from '../packages/client/src/gameplay-painter.js';
-import { Exploration, visibleGround } from '../packages/client/src/exploration.js';
+import { Exploration, sightCircle, visibleGround } from '../packages/client/src/exploration.js';
 import { installRenderCanvasProbe } from '../packages/client/src/render-canvas-probe.js';
 import { createNativeIslandRenderer } from './native-island-preview/core.js';
 import { cinderwakeDesign, willowharbourDesign } from './native-island-scenes.js';
@@ -498,6 +498,7 @@ window.setupIsland = async function ({
         worldLighting.drawReceiver(ctx, x, y, terrainElevationAtWorldFoot(terrain, x, y), face, draw),
     });
     const localCutawayElevation = terrainProjectedElevationAtFoot(terrain, localX, localY);
+    const visibleCircle = fog ? sightCircle(localX, projectedLocalY, scale) : undefined;
     enqueueRaisedTerrainDepth(
       painter.worldDepthItems,
       ctx,
@@ -522,12 +523,14 @@ window.setupIsland = async function ({
       },
       (x, y, level, face, draw) => worldLighting.drawReceiver(ctx, x, y, level, face, draw),
       sightCrop ? visibleWorldBounds(cropLeft, cropTop, cropWidth, cropHeight, scale, 0) : undefined,
+      visibleCircle,
     );
     const mapObjectItems = enqueueMapObjects(records, {
       connectionDocument: records,
       context: ctx,
       viewport: frame.layout,
       visibleBounds: visible,
+      visibleCircle,
       projectionAt,
       projectionRange: { min: projectionMeta.minProjection, max: projectionMeta.maxProjection },
       cameraX,

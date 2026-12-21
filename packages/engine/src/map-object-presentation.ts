@@ -11,6 +11,7 @@
  * and must not take values from the `@orchard/sim` barrel (which re-exports
  * the generator). `map-object-presentation.test.ts` enforces this. The
  * document-based API in `live-map-runtime.ts` is a thin adapter over this. */
+import { outsideWorldCircle, type VisibleWorldCircle } from './camera.js';
 import type {
   ContentRegistry,
   MapContentLayerDefinition,
@@ -154,6 +155,8 @@ function transformedDelta(
 export interface MapObjectRenderOptions {
   /** Size in canvas coordinates, after applying the gameplay scale. */
   readonly viewport?: { readonly width: number; readonly height: number };
+  /** Projected world-space disc. Only the sprite is culled, never its light or shadow. */
+  readonly visibleCircle?: VisibleWorldCircle;
   /** Optional padded world-space bounds matching `visible`, enabling spatial
    * bucket lookup instead of scanning every stamp in `records`. */
   readonly visibleBounds?: {
@@ -544,6 +547,11 @@ export function enqueueMapObjects(
       const top = screenY + (sprite.minLocalY - projection) * scale;
       const bottom = screenY + (sprite.maxLocalY - projection) * scale;
       if (top >= viewport.height || bottom <= 0) continue;
+      const circle = options.visibleCircle;
+      if (circle && outsideWorldCircle(circle,
+        worldX + sprite.minLocalX, worldFootY + sprite.minLocalY - projection,
+        worldX + sprite.maxLocalX, worldFootY + sprite.maxLocalY - projection,
+      )) continue;
     }
     const draw = () => {
       const { asset, frame, groundTopOffset, objectScale, seaSize, aligned } = sprite;

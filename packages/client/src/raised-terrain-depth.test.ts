@@ -538,6 +538,17 @@ describe('World/Map & Terrain: raised-terrain depth entries', () => {
       undefined, undefined, { left: 96, top: 96, right: 256, bottom: 240 });
     expect(sightItems.map(item => item.tie)).toEqual(nearItems.map(item => item.tie));
 
+    // Projected world coordinates stay stable through camera motion and zoom.
+    // Keep the top of the ladder even though the foot is well outside sight.
+    for (const scale of [1, 2, 3]) {
+      const items: WorldDepthItem[] = [];
+      enqueueRaisedTerrainDepth(items, context, art, terrain, cache, 94 + scale, 96, scale, 160, 144,
+        undefined, undefined, undefined, { x: 200, y: 236, radius: 12 });
+      expect(items.some(item => item.tie === '0-ladder:0:18:12')).toBe(true);
+      expect(items.length).toBeLessThan(nearItems.length);
+      expect(items.length).toBeGreaterThan(0);
+    }
+
     // 2. Stationary frames hit chunk cache with ZERO elevation array reads!
     elevationReads = 0;
     for (let frame = 0; frame < 15; frame += 1) {

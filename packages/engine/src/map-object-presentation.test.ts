@@ -799,7 +799,8 @@ describe('measured map-object spatial lookup and viewport culling', () => {
       ],
     };
     await preloadMapObjectAssets(records);
-    const runAt = (cameraX: number, cameraY: number, scale: number) => {
+    const runAt = (cameraX: number, cameraY: number, scale: number,
+      visibleCircle?: { x: number; y: number; radius: number }) => {
       const viewport = { width: 160 * scale, height: 120 * scale };
       const tightVisible = {
         left: cameraX - 64, top: cameraY - 64,
@@ -807,7 +808,7 @@ describe('measured map-object spatial lookup and viewport culling', () => {
       };
       const items: WorldDepthItem[] = [];
       enqueueMapObjects(records, {
-        context: recordingContext(), viewport, visibleBounds: tightVisible,
+        context: recordingContext(), viewport, visibleBounds: tightVisible, ...(visibleCircle && { visibleCircle }),
         projectionAt: () => 0, projectionRange: { min: 0, max: 0 },
         cameraX, cameraY, scale, timeMs: 0,
         visible: (x, y) => x >= tightVisible.left && x <= tightVisible.right && y >= tightVisible.top && y <= tightVisible.bottom,
@@ -818,6 +819,13 @@ describe('measured map-object spatial lookup and viewport culling', () => {
     // Viewport y in [49, 169): 1px overlap with giant-1's top (168) even though its foot (400) is 231px below viewport!
     expect(runAt(80, 49, 1)).toEqual(['live-map:00:object:giant-1:canopy']);
     expect(runAt(80, 49, 2)).toEqual(['live-map:00:object:giant-1:canopy']);
+    // The nearest corner is at (88, 168). The sight disc misses it despite
+    // its bounding square overlapping, then reaches the projected canopy.
+    for (const scale of [1, 2, 3]) {
+      const at = (radius: number) => runAt(80, 50, scale, { x: 80, y: 160, radius });
+      expect(at(10)).toEqual([]);
+      expect(at(12)).toEqual(['live-map:00:object:giant-1:canopy']);
+    }
     // 1px further north: viewport y in [48, 168) misses giant-1's top (168).
     expect(runAt(80, 48, 1)).toEqual([]);
     // 2x giant canopy: foot at 640 (400+ px below screen!), top at 176 overlaps viewport y in [57, 177).
