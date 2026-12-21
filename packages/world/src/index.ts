@@ -1,3 +1,4 @@
+import { homesteadBlocksPortal } from './homestead-portals.js';
 import { createWorks, footprint, type Works } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
@@ -17377,6 +17378,7 @@ function adminWorldControlHomesteadSiteAllowed(
   const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID, home.spaceId);
   const anchorElevation = collision.elevations?.[tileY * collision.width + tileX] ?? 0;
   const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
+  if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY, home.spaceId)) return false;
   if (footprint.some((tile) => {
     if (tile.tileX < 1 || tile.tileY < 1
       || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1) return true;
@@ -18599,6 +18601,9 @@ export const adminMoveHomestead = spacetimedb.reducer(
     const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID, home.spaceId);
     const anchorElevation = collision.elevations?.[tileY * collision.width + tileX] ?? 0;
     const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
+    if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY, home.spaceId)) {
+      throw new SenderError('homestead_site_blocked');
+    }
     if (footprint.some((tile) => {
       if (tile.tileX < 1 || tile.tileY < 1
         || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1) return true;
@@ -20093,6 +20098,9 @@ function validateHomesteadDeedPlacement(
   requirePlaceablePlacementTile(ctx, position, tileX, tileY);
   const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID);
   const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
+  if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY)) {
+    throw new SenderError('homestead_site_blocked');
+  }
   if (footprint.some((tile) => tile.tileX < 1 || tile.tileY < 1
     || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1
     || collision.blocked[tile.tileY * collision.width + tile.tileX]

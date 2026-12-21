@@ -331,6 +331,27 @@ async function establishHomestead(
   );
   await clients[i]!.connection.reducers.selectHotbar({ slot: 0 });
 
+  const place = (tileX: number, tileY: number) => clients[i]!.connection.reducers.useSelected({
+    verb: 'place',
+    targetKind: '',
+    entityId: 0n,
+    tileX,
+    tileY,
+    actionId: '',
+    quantity: 0,
+    phase: '',
+    aimX: 0,
+    aimY: 0,
+    chargeMs: 0,
+    equipmentIndex: 0,
+  });
+  if (i === 0) {
+    // This site was accepted on the archived map and trapped the Carpenter.
+    await admin({ player: i, point: { spaceId: TOPSIDE_SPACE_ID, tileX: 149, tileY: 409 } });
+    await assert.rejects(place(149, 407), /homestead_site_blocked/);
+    console.log('PASS deed rejected over Carpenter doorway, reusing the same deed');
+  }
+
   for (const anchor of anchors) {
     try {
       await admin({
@@ -342,20 +363,7 @@ async function establishHomestead(
       throw error;
     }
     try {
-      await clients[i]!.connection.reducers.useSelected({
-        verb: 'place',
-        targetKind: '',
-        entityId: 0n,
-        tileX: anchor.tileX,
-        tileY: anchor.tileY,
-        actionId: '',
-        quantity: 0,
-        phase: '',
-        aimX: 0,
-        aimY: 0,
-        chargeMs: 0,
-        equipmentIndex: 0,
-      });
+      await place(anchor.tileX, anchor.tileY);
       await until('homestead row for ' + i, () =>
         [...db(i).homestead.iter()].some((h) => h.owner.toHexString() === clients[i]!.identityHex),
       );
