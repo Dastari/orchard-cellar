@@ -495,7 +495,7 @@ async function browser(boss: Client, s: State) {
     await sleep(2500);
     await noon(page);
     await page.keyboard.press('KeyE');
-    await sleep(900);
+    await sleep(2500);
     await shot(page, 'phone-sideways-visitor-note');
     await page.context().close();
     pass('E opens every machine and the freight car, and Escape closes one panel after the other');
