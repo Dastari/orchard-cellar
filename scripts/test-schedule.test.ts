@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { balanceShards, slowestFirst } from './test-schedule.js';
+import { testSuite, TEST_SUITES } from './test-suites.js';
 import { reportFiles, timingsOf } from './update-test-timings.js';
 
 const timings = { 'a.test.ts': 90, 'b.test.ts': 60, 'c.test.ts': 40, 'd.test.ts': 30 };
@@ -27,6 +28,29 @@ describe('test shards', () => {
     const blob = JSON.stringify([['1'], ['2'], { filepath: '3', name: '4', collectDuration: 500, result: '5' }, '/x/a.test.ts', 'a.test.ts', { duration: 1250 }]);
     expect(timingsOf(reportFiles(blob))).toEqual({ 'a.test.ts': 1.8 });
     expect(timingsOf([{ name: 'quick.test.ts', collectDuration: 100, result: { duration: 200 } }])).toEqual({});
+  });
+});
+
+describe('test suites', () => {
+  const root = new URL('..', import.meta.url);
+  const all = testSuite('').include.flatMap((pattern) => globSync(pattern, { cwd: root, exclude: (name) => name === 'node_modules' }));
+  const files = (name: string): string[] => {
+    const { include, exclude } = testSuite(name);
+    const matches = (patterns: readonly string[]) => new Set(patterns.flatMap((pattern) => globSync(pattern, { cwd: root, exclude: (entry) => entry === 'node_modules' })));
+    const left = matches(exclude);
+    return [...matches(include)].filter((path) => !left.has(path));
+  };
+
+  it('runs every test file in exactly one CI job or in the nightly run', () => {
+    expect(all.length).toBeGreaterThan(1000);
+    expect(['ci-sim', 'ci-rest', 'ci-exhaustive', 'nightly'].flatMap(files).sort()).toEqual([...all].sort());
+  });
+
+  it('runs every test file once in `npm test`, and lists no file that is gone', () => {
+    expect([...files('parallel'), ...files('exhaustive')].sort()).toEqual([...all].sort());
+    const listed = Object.values(TEST_SUITES).flatMap(({ include, exclude }) => [...include, ...exclude]).filter((path) => !path.includes('*'));
+    expect(listed.filter((path) => !existsSync(new URL(path, root)))).toEqual([]);
+    expect(() => testSuite('nihgtly')).toThrow('Unknown ORCHARD_TEST_SUITE nihgtly');
   });
 });
 
