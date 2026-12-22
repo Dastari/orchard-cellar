@@ -2,36 +2,76 @@
  * Detail art: the same atlas page drawn at 2 or 4 times the pixels (wiki: Decisions/ART-D1 Faithful Art Revamp).
  *
  * Every coordinate in the game stays in native pixels. A page image may have denser copies with exactly the same
- * layout; `drawArt` picks the copy that suits the size on screen and scales the source rectangle to match. An image
+ * layout; `drawArt` (interface) and `worldArt` (world pass) pick the copy that suits the size on screen. An image
  * without a denser copy, or one whose copy has not arrived yet, draws as it always did.
  */
 export type ArtDensity = 2 | 4;
 /** Some whole rows of a page, redrawn: native rows `y` to `y + height`. */
-export interface ArtDetailBand { readonly y: number; readonly height: number; readonly load: () => Promise<CanvasImageSource> }
+export interface ArtDetailBand {
+  readonly y: number; readonly height: number; readonly load: () => Promise<CanvasImageSource>;
+  /** Two pages with the same band (the normal page and the one without baked shadows) load it once. */
+  readonly key?: string;
+  /** Decoded size, for the world's memory limit. */
+  readonly bytes?: number;
+  /** Positions, in this list, of the bands that hold other frames of the same assets. */
+  readonly peers?: readonly number[];
+}
 export type ArtDetailSource = Readonly<Partial<Record<ArtDensity, readonly ArtDetailBand[]>>>;
 
-interface ArtLevel extends ArtDetailBand { readonly density: ArtDensity; image?: CanvasImageSource; loading?: Promise<CanvasImageSource> }
+/** One downloaded band. `held` bands were drawn by the interface, which repaints rarely, so they are never dropped. */
+interface BandArt {
+  readonly load: () => Promise<CanvasImageSource>; readonly bytes: number;
+  image: CanvasImageSource | undefined; loading: Promise<CanvasImageSource> | undefined;
+  used: number; held: boolean; retryAt: number;
+}
+class ArtLevel implements WorldArt {
+  peers: readonly ArtLevel[] = [];
+  constructor(readonly density: ArtDensity, readonly y: number, readonly height: number, readonly band: BandArt) {}
+  get image(): CanvasImageSource { return this.band.image!; }
+}
 const details = new WeakMap<object, readonly ArtLevel[]>();
+/** Pages whose detail list is still on its way. */
+const expected = new WeakSet<object>();
+const shared = new Map<string, WeakRef<BandArt>>();
 const listeners = new Set<() => void>();
-let version = 0;
+let version = 0, worldVersion = 0;
 
-/** Grows by one whenever a detail image becomes drawable. Caches of painted art add it to their key. */
+/** Grows by one whenever a detail image the interface asked for becomes drawable. Caches of painted art add it to their key. */
 export function artDetailVersion(): number { return version; }
-/** Called after a detail image becomes drawable, so a retained surface can repaint. */
+/** Called after such an image becomes drawable, so a retained surface can repaint. */
 export function onArtDetailReady(listener: () => void): () => void {
   listeners.add(listener); return () => { listeners.delete(listener); };
 }
+function bandArt(band: ArtDetailBand): BandArt {
+  const known = band.key === undefined ? undefined : shared.get(band.key)?.deref();
+  if (known !== undefined) return known;
+  const art: BandArt = { load: band.load, bytes: band.bytes ?? 0, image: undefined, loading: undefined, used: 0, held: false, retryAt: 0 };
+  if (band.key !== undefined) shared.set(band.key, new WeakRef(art));
+  return art;
+}
 /** Ties denser copies to a page image. A band is fetched when it is first drawn large enough to show. */
 export function registerArtDetail(image: CanvasImageSource, source: ArtDetailSource): void {
+  if (expected.delete(image as object)) worldVersion += 1;
   if (details.has(image as object)) return;
-  const levels = ([2, 4] as const).flatMap(density => (source[density] ?? []).map(band => ({ ...band, density })));
+  const levels = ([2, 4] as const).flatMap(density => {
+    const bands = source[density] ?? [], made = bands.map(band => new ArtLevel(density, band.y, band.height, bandArt(band)));
+    made.forEach((level, index) => { level.peers = (bands[index]!.peers ?? []).map(peer => made[peer]!); });
+    return made;
+  });
   if (levels.length > 0) details.set(image as object, levels);
 }
-function request(level: ArtLevel): Promise<CanvasImageSource> {
-  if (level.loading !== undefined) return level.loading;
-  const loading = level.loading = level.load();
+/** Says that a detail list may follow, so the world does not settle on the native art too early. */
+export function expectArtDetail(image: CanvasImageSource): void { if (!details.has(image as object)) expected.add(image as object); }
+
+function request({ band }: ArtLevel): Promise<CanvasImageSource> {
+  if (band.loading !== undefined) return band.loading;
+  const loading = band.loading = band.load();
   loading.then(image => {
-    level.image = image; version += 1;
+    if (band.loading !== loading) return;
+    band.image = image; worldVersion += 1;
+    // The world repaints every frame; only the interface has surfaces to refresh.
+    if (!band.held) return;
+    version += 1;
     for (const listener of listeners) listener();
   }, (error: unknown) => { console.warn('Detail art failed to load; keeping the native art', error); });
   return loading;
@@ -55,9 +95,10 @@ function levelsOf(image: CanvasImageSource): readonly ArtLevel[] | undefined {
   if (origin === undefined || page === undefined) return undefined;
   const { rect, crop } = origin;
   const levels = page.filter(level => rect.y >= level.y && rect.y + rect.height <= level.y + level.height)
-    .map((level): ArtLevel => ({ y: 0, height: rect.height, density: level.density,
+    .map(level => new ArtLevel(level.density, 0, rect.height, bandArt({ y: 0, height: rect.height,
+      bytes: rect.width * rect.height * level.density * level.density * 4,
       load: async () => crop(await request(level), { x: rect.x * level.density, y: (rect.y - level.y) * level.density,
-        width: rect.width * level.density, height: rect.height * level.density }) }));
+        width: rect.width * level.density, height: rect.height * level.density }) })));
   details.set(image as object, levels);
   return levels;
 }
@@ -77,6 +118,11 @@ export function chooseArtDensity(scale: number, available: readonly ArtDensity[]
   return denser === undefined ? { density: ascending.at(-1)!, smooth: false } : { density: denser, smooth: true };
 }
 
+const canvasDensities = new WeakMap<object, number>();
+/** Marks a canvas that was painted with `density` times the pixels. Source rectangles on it stay in native pixels. */
+export function markCanvasDensity(canvas: CanvasImageSource, density: number): void { canvasDensities.set(canvas as object, density); }
+export function canvasDensity(image: CanvasImageSource): number { return canvasDensities.get(image as object) ?? 1; }
+
 /** `context.drawImage` with a source rectangle in native pixels, using the denser copy of the page when it helps. */
 export function drawArt(
   context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, image: CanvasImageSource,
@@ -88,11 +134,12 @@ export function drawArt(
     const scale = dw / sw * Math.hypot(transform.a, transform.b);
     const wanted = chooseArtDensity(scale, levels.map(level => level.density));
     if (wanted.density > 1) {
-      void request(levels.find(level => level.density === wanted.density)!).catch(() => undefined);
-      const ready = levels.filter(level => level.image !== undefined);
-      const choice = chooseArtDensity(scale, ready.map(level => level.density));
-      const detail = ready.find(level => level.density === choice.density);
-      if (detail?.image !== undefined) {
+      const level = levels.find(candidate => candidate.density === wanted.density)!;
+      hold(level.band); void request(level).catch(() => undefined);
+      const ready = levels.filter(candidate => candidate.band.image !== undefined);
+      const choice = chooseArtDensity(scale, ready.map(candidate => candidate.density));
+      const detail = ready.find(candidate => candidate.density === choice.density);
+      if (detail !== undefined) {
         const { density } = detail, smoothing = context.imageSmoothingEnabled, quality = context.imageSmoothingQuality;
         context.imageSmoothingEnabled = choice.smooth;
         if (choice.smooth) context.imageSmoothingQuality = 'high';
@@ -103,5 +150,97 @@ export function drawArt(
       }
     }
   }
-  context.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+  const dense = canvasDensity(image);
+  context.drawImage(image, sx * dense, sy * dense, sw * dense, sh * dense, dx, dy, dw, dh);
+}
+
+/* ---- The world pass ---- */
+
+/** A denser copy that is ready to draw: `image` holds native rows from `y` down, at `density` times the pixels. */
+export interface WorldArt { readonly image: CanvasImageSource; readonly density: number; readonly y: number }
+const MIB = 1024 * 1024;
+/** A band that was not drawn for this long may be dropped to make room. */
+export const WORLD_ART_IDLE_MS = 4000;
+const RETRY_MS = 30_000, REFUSAL_MS = 500;
+/** Decoded detail the world may keep at once: less on a phone or a computer with little memory. */
+export function defaultWorldArtBudget(host: { readonly deviceMemory?: number; readonly coarse: boolean }): number {
+  return (host.coarse || (host.deviceMemory ?? 8) <= 4 ? 64 : 160) * MIB;
+}
+function hostBudget(): number {
+  if (typeof navigator === 'undefined') return 160 * MIB;
+  return defaultWorldArtBudget({ deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
+    coarse: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches });
+}
+const worldBands = new Set<BandArt>();
+const droppedListeners = new Set<(image: CanvasImageSource) => void>();
+let worldBytes = 0, budget: number | undefined, clock = 0, refusedUntil = 0, refusals = 0, drops = 0;
+
+/** Starts a world frame; the time decides which bands are out of use. */
+export function beginWorldArtFrame(now: number): void { clock = now; }
+/** Grows whenever `worldArt` may answer differently because something arrived. */
+export function worldArtVersion(): number { return worldVersion; }
+export function setWorldArtBudget(bytes: number | undefined): void { budget = bytes; }
+export function onWorldArtDropped(listener: (image: CanvasImageSource) => void): () => void {
+  droppedListeners.add(listener); return () => { droppedListeners.delete(listener); };
+}
+export function worldArtDiagnostics() {
+  let ready = 0;
+  for (const band of worldBands) if (band.image !== undefined) ready += 1;
+  return { bands: worldBands.size, ready, bytes: worldBytes, budget: budget ??= hostBudget(), drops, refusals };
+}
+function release(band: BandArt): void { if (worldBands.delete(band)) worldBytes -= band.bytes; }
+function hold(band: BandArt): void { if (!band.held) { band.held = true; release(band); } }
+/** Drops the bands that were unused for longest. False when everything in memory is in use. */
+function makeRoom(bytes: number): boolean {
+  budget ??= hostBudget();
+  while (worldBytes + bytes > budget) {
+    let oldest: BandArt | undefined;
+    for (const band of worldBands) {
+      if (band.image !== undefined && clock - band.used > WORLD_ART_IDLE_MS && (oldest === undefined || band.used < oldest.used)) oldest = band;
+    }
+    if (oldest === undefined) return false;
+    const { image } = oldest;
+    oldest.image = undefined; oldest.loading = undefined; release(oldest); drops += 1;
+    for (const listener of droppedListeners) listener(image!);
+  }
+  return true;
+}
+/** True when the band can be drawn now; otherwise it is fetched, if there is room for it. */
+function readyInWorld(level: ArtLevel): boolean {
+  const { band } = level;
+  band.used = clock;
+  if (band.image !== undefined) return true;
+  if (band.loading !== undefined || clock < refusedUntil) return false;
+  if (!band.held) {
+    if (!makeRoom(band.bytes)) { refusedUntil = clock + REFUSAL_MS; refusals += 1; return false; }
+    worldBands.add(band); worldBytes += band.bytes;
+  }
+  request(level).catch(() => { band.loading = undefined; band.retryAt = clock + RETRY_MS; worldVersion += 1; release(band); });
+  return false;
+}
+/**
+ * The denser copy for native rows `sy` to `sy + sh`, drawn at `scale` screen pixels per native pixel. `null` when the
+ * art has none, `'pending'` while it loads. An asset answers as a whole: its frames may lie in several bands, and it
+ * stays native until all of them are here, so one tile set or animation never shows half of each drawing.
+ */
+export function worldArt(image: CanvasImageSource, sy: number, sh: number, scale: number): WorldArt | 'pending' | null {
+  if (!(scale > 1.001)) return null;
+  const levels = levelsOf(image);
+  if (levels === undefined) {
+    const origin = derived.get(image as object)?.page ?? image;
+    return expected.has(origin as object) ? 'pending' : null;
+  }
+  // The largest copy that is not denser than the screen, or else the smallest: whole pixels stay whole.
+  let chosen: ArtLevel | undefined;
+  for (const level of levels) {
+    if (sy < level.y || sy + sh > level.y + level.height) continue;
+    if (chosen === undefined || (level.density <= scale + .001 ? level.density > chosen.density : level.density < chosen.density)) chosen = level;
+  }
+  if (chosen === undefined || chosen.band.retryAt > clock) return null;
+  let ready = readyInWorld(chosen);
+  for (const peer of chosen.peers) {
+    if (peer.band.retryAt > clock) return null;
+    if (!readyInWorld(peer)) ready = false;
+  }
+  return ready ? chosen : 'pending';
 }
