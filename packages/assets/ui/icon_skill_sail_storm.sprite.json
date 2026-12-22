@@ -1,0 +1,83 @@
+{
+  "name": "icon_skill_sail_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0120033344456677",
+        "0121100744856577",
+        "900221107A8665AB",
+        "C9CCC12077A56ADB",
+        "C9C9E00107755ABB",
+        "99C9FF0107GGGBBB",
+        "99C9FF0020G11GFF",
+        "HHH9EF000FF111GF",
+        "H9H9EEFFFFF1IIJE",
+        "HHHHHEEEEEGGGGGE",
+        "HH9HHEEEGKLGLM0E",
+        "0000000E00LLL010",
+        "00000H0111000020",
+        "H00H000020120N0N",
+        "0000N00NNN00NNNN",
+        "NN0NNNNNNNNNNNNN"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0c2648",
+    "1": "#ffffff",
+    "2": "#88c4e0",
+    "3": "#24304e",
+    "4": "#5a6e91",
+    "5": "#4a5ca0",
+    "6": "#fff8c8",
+    "7": "#485878",
+    "8": "#7a92b7",
+    "9": "#1f6e9c",
+    "A": "#6e84a7",
+    "B": "#3b4965",
+    "C": "#3fa6c2",
+    "D": "#667a9a",
+    "E": "#0a0c1c",
+    "F": "#141c34",
+    "G": "#1a0818",
+    "H": "#134470",
+    "I": "#d8cdc0",
+    "J": "#a89aa0",
+    "K": "#f4c07a",
+    "L": "#aa5e34",
+    "M": "#d68e4a",
+    "N": "#06122a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    64,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.sail_storm",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

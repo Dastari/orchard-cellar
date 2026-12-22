@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapMachineCatalogue, createWorks } from '@orchard/sim/automation';
-import { TILE_SIZE_FIXED, bootstrapContentRegistry, type CollisionMap } from '@orchard/sim';
+import { TILE_SIZE_FIXED, bootstrapContentRegistry, characterIdentity, type CollisionMap } from '@orchard/sim';
 import { createEnterprise } from '../../sim/src/living/enterprise.js';
 import { industryHud, pointerInFrame, workshopWire, type IndustryNetwork } from './industry.js';
 import type { OverworldView } from './net/overworld-connection.js';
@@ -107,7 +107,8 @@ describe('shared industry controls', () => {
     });
 
     try {
-      const owner = 'player-1';
+      // a second character of the account that owns the farm
+      const owner = `c200${'0'.repeat(59)}7`, played = characterIdentity(BigInt(`0x${owner}`), 1).toString(16).padStart(64, '0');
       const spaceId = 10002;
       const works = createWorks(owner);
       const state = createEnterprise(owner, spaceId, { tick: 50 });
@@ -145,8 +146,8 @@ describe('shared industry controls', () => {
       const suspendPlay = vi.fn();
       const hud = industryHud(network, suspendPlay);
       const snapshot = {
-        identityHex: owner,
-        players: new Map([[owner, { spaceId, x: 5 * TILE_SIZE_FIXED, y: 5 * TILE_SIZE_FIXED }]]),
+        identityHex: played,
+        players: new Map([[played, { spaceId, x: 5 * TILE_SIZE_FIXED, y: 5 * TILE_SIZE_FIXED }]]),
         homesteads: Object.assign(
           new Map([[spaceId, { spaceId, residenceSpaceId: spaceId, x: 0, y: 0, width: 16, height: 16 }]]),
           {
@@ -156,7 +157,7 @@ describe('shared industry controls', () => {
           },
         ),
         content: { registry: bootstrapContentRegistry() },
-        cellarExcavations: new Map(),
+        skillNodes: [], cellarExcavations: new Map(),
         playerCells: { carried: () => [] },
       } as unknown as OverworldView;
       const openMap: CollisionMap = {

@@ -15,6 +15,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Trees, houses, furniture, fences and machines block you where they stand on the ground, and people walk behind them correctly. 225 objects and views were corrected.
 - A night camp is the new front door: sign in, choose, create, rename or delete a character, change its looks and enter the world. An account can have six characters that share one farm.
 - Choose skin, hair style and colour, eyes and beard. There is a slot for a cloak.
+- Industry is a new skill track. It grows with goods your machines make, plus a bonus for the first machine of each kind. Thirteen of its skills work now, such as Belt Layer, Bellows and Master Engineer.
+- Journeyman gets a Sailing branch with five skills, and experience for new coasts and delivered cargo.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
 

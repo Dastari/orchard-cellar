@@ -1,0 +1,74 @@
+{
+  "name": "icon_skill_sail_pilot",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0111111110000022",
+        "0111113222224442",
+        "1355553426227242",
+        "1355554228888222",
+        "1355553288888892",
+        "1355555688278822",
+        "0355553288888822",
+        "035553A22888822B",
+        "035534A4228822CB",
+        "0355444D429E2CCB",
+        "0354444A4444CCCB",
+        "004444D4444CCCCB",
+        "00444AA44BCCCCCB",
+        "2244D4444BCCCCC2",
+        "2244444422BBB222",
+        "2222222222222222"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#301c22",
+    "1": "#4a2c2a",
+    "2": "#1c1018",
+    "3": "#3a5a38",
+    "4": "#fbe6b8",
+    "5": "#7aa85a",
+    "6": "#fff0a8",
+    "7": "#ecc058",
+    "8": "#143a5c",
+    "9": "#9c5820",
+    "A": "#ecca90",
+    "B": "#1f5a78",
+    "C": "#4c9ab0",
+    "D": "#c83a2a",
+    "E": "#673018"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    112,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.sail_pilot",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

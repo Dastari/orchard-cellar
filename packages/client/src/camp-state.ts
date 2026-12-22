@@ -82,7 +82,7 @@ export class CampDesk {
       });
     }
     if (this.view === 'create' || this.view === 'looks') return createScreen(back, this.looksModel(), {
-      tab: tab => this.set(() => { this.tab = tab; this.part = CAMP_TABS[tab][0]!.part; }), part: part => this.set(() => { this.part = part; }),
+      tab: tab => this.set(() => { this.tab = tab; this.part = CAMP_TABS[tab][0]!; }), part: part => this.set(() => { this.part = part; }),
       pick: (part, kind) => this.set(() => { this.looks = { ...this.looks, [part]: kind }; }), turn: steps => this.set(() => { this.facing = turned(this.facing, steps); }),
       random: this.does(() => { this.looks = this.anyLooks(); }), undo: this.does(() => { if (this.who) this.looks = ownClothes(this.who.looks); }),
       save: () => { void this.save(); }, back: this.does(() => { this.leave(); }), settings: () => undefined,

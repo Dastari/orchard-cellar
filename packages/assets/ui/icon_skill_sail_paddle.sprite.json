@@ -1,0 +1,85 @@
+{
+  "name": "icon_skill_sail_paddle",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000012221111111",
+        "1000002331232111",
+        "0003304444332111",
+        "0053366447841111",
+        "5555642292084331",
+        "A22462922924B430",
+        "A2C6422DD2994400",
+        "AE47492D22224F0G",
+        "EEE7499HI29944GJ",
+        "E2C482292292FGGG",
+        "EEC284K292KGGGJL",
+        "MKGKKKNOMMGJJGGG",
+        "OGJLGMMMMGJLJJJL",
+        "OOLGJGPPPGJLGJLL",
+        "PPPPGPPPPGLGOLLO",
+        "GPPPPGGGGGOOOOPP"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#38397a",
+    "1": "#1a2150",
+    "2": "#1a0818",
+    "3": "#f45e48",
+    "4": "#07030c",
+    "5": "#6c5290",
+    "6": "#c4d0d2",
+    "7": "#8898a2",
+    "8": "#5a6a78",
+    "9": "#aa5e34",
+    "A": "#b26f8c",
+    "B": "#3a4654",
+    "C": "#d03038",
+    "D": "#fff0a8",
+    "E": "#ea9a7a",
+    "F": "#232a36",
+    "G": "#0c2648",
+    "H": "#cc8a30",
+    "I": "#331420",
+    "J": "#ffffff",
+    "K": "#040a1a",
+    "L": "#88c4e0",
+    "M": "#1f6e9c",
+    "N": "#9ce4e0",
+    "O": "#3fa6c2",
+    "P": "#134470"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    48,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.sail_paddle",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

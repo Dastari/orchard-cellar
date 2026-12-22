@@ -245,6 +245,18 @@ export function swatch(c: CampUi, press: CampPress, [dark, face, light]: readonl
   framed(c, `swatch:${dark}${face}${light}`, x, y, w, h, 6, (W, H) => { const P = plate(W, H, cut(4)); return (i, j) => { const r = P(i, j); return !r ? null : r.d === 0 ? LOOK.rim : r.d === 1 ? (r.l > 0 ? light : dark) : face; }; });
   if (look.hovered && !on) ring(c, x + 3, y + 3, w - 6, h - 6);
 }
+/** An eye of this colour, looking out of its button. */
+export function eyeButton(c: CampUi, press: CampPress, [dark, iris, light]: readonly [Colour, Colour, Colour], on: boolean): void {
+  const { x, y, w, h } = press, look = c.press(press), r = Math.min(w, h) * .34;
+  if (on || look.focused || look.hovered) ring(c, x, y, w, h, look.focused);
+  c.pixels(`eye:${dark}${iris}`, x, y, w, h, (() => { const P = plate(w, h, cut(4)); return (i: number, j: number) => {
+    const p = P(i, j), d = Math.hypot(i + .5 - w / 2, j + .5 - h / 2);
+    if (!p) return null;
+    if (p.d === 0) return LOOK.rim;
+    if (Math.hypot(i + .5 - w / 2 + r * .4, j + .5 - h / 2 + r * .4) < r * .24) return '#ffffff';
+    return d < r * .46 ? '#120a16' : d < r - 1.5 ? (j > h / 2 + r * .3 ? light : iris) : d < r ? dark : j < h * .2 ? '#cfc6cf' : '#f6f0ea';
+  }; })());
+}
 export interface MenuEntry { readonly id: string; readonly label: string; readonly icon: CampIcon; readonly bad?: boolean; readonly off?: boolean; readonly run: () => void }
 /** Lower rows on a very low window, so the menu always fits. */
 const menuRow = (c: CampUi, entries: readonly (MenuEntry | null)[]): number => {
