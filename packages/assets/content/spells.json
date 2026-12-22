@@ -309,6 +309,36 @@
     }
   },
   {
+    "id": "spell:portal",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Portal",
+    "road": "ways",
+    "order": 530,
+    "icon": "magic_ways_portal",
+    "spellKind": "portal",
+    "target": {
+      "kind": "chosen"
+    },
+    "price": {
+      "manaCenti": 8000
+    },
+    "castTicks": 60,
+    "cooldownTicks": 18000,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [],
+    "practice": 60,
+    "budget": "help",
+    "effect": "portal",
+    "sounds": {
+      "charge": "travel_portal_charge"
+    },
+    "learn": {
+      "skill": "magic_ways_portal"
+    }
+  },
+  {
     "id": "spell:quicken_growth",
     "kind": "spell",
     "schemaVersion": 1,

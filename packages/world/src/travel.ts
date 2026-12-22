@@ -196,7 +196,7 @@ function stoneBeside(ctx: Context, s: TravelServices, p: Traveller, id: string):
 function refuseStone(ctx: Context, s: TravelServices, p: Traveller, network: LodestoneNetwork, from: Lodestone, to: Lodestone, tick: bigint): string | null {
   if (from.id === to.id) return 'You are already here';
   if (!hasWoken(ctx, p.identity, from.id)) return `${from.name} still sleeps. Hold your hand on it`;
-  if (!hasWoken(ctx, p.identity, to.id)) return `You have not woken ${to.name}`;
+  if (!hasWoken(ctx, p.identity, to.id)) return `You have not woken the ${to.name}`;
   return refuseGate(ctx, s, p.identity, to) ?? refuseJourney(ctx, s, p, tick) ?? refuseEssence(ctx, s, p.identity, journeyEssence(network, from.land, to.land));
 }
 /** A hand on a stone: wakes it, or begins the journey to another one. `to` is '' to wake. */

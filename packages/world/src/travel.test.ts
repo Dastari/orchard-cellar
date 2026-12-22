@@ -66,7 +66,7 @@ describe('from stone to stone', () => {
     w.wake('middle', 'falls'); w.touch('middle', 'falls'); w.run(100); expect(w.essence()).toBe(5); w.run(TRAVEL.farPatience); expect(w.essence()).toBe(3); expect(w.at().x).toBe(tileAnchor(falls.tileX, 0).x);
   });
   it('wants both stones awake, enough essence and a rest', () => {
-    fail('still sleeps'); w.wake('middle'); fail('have not woken Moss Stone'); w.wake('moss', 'ash'); w.cells[0]!.quantity = 1; expect(() => w.touch('middle', 'ash')).toThrow('You need 2 Essence'); w.cells[0]!.quantity = 5;
+    fail('still sleeps'); w.wake('middle'); fail('have not woken the Moss Stone'); w.wake('moss', 'ash'); w.cells[0]!.quantity = 1; expect(() => w.touch('middle', 'ash')).toThrow('You need 2 Essence'); w.cells[0]!.quantity = 5;
     w.touch('middle', 'moss'); w.ready(); w.run(60); w.db.player_position.identity.update({ ...w.at(), ...tileAnchor(middle.tileX, middle.tileY + 2) }); expect(() => w.touch('middle', 'moss')).toThrow('You have just travelled. Wait 2 minutes');
   });
   it('is no way out of a fight, a trade, a delve or a saddle', () => {

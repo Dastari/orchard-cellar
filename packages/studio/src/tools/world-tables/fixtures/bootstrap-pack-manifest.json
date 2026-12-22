@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "d36e8075",
-  "definitionCount": 1607,
+  "contentHash": "c446beb6",
+  "definitionCount": 1608,
   "kindCounts": {
     "item": 671,
     "recipe": 378,
@@ -32,6 +32,6 @@
     "encounter": 5,
     "world_rules": 1,
     "machine": 17,
-    "spell": 10
+    "spell": 11
   }
 }

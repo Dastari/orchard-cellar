@@ -84,7 +84,7 @@ function portalGoal(moment: SpellMoment) {
   if (!network || !stone) return 'Choose a lodestone';
   if (s.spaceIsDelve(ctx, player.spaceId)) return 'No door leads out of a delve';
   if ([...ctx.db.player_lodestone.by_identity.filter(player.identity)].length < TRAVEL.portal.stones) return `Wake ${TRAVEL.portal.stones} lodestones first`;
-  if (!hasWoken(ctx, player.identity, stone.id)) return `You have not woken ${stone.name}`;
+  if (!hasWoken(ctx, player.identity, stone.id)) return `You have not woken the ${stone.name}`;
   return refuseGate(ctx, s, player.identity, stone) ?? refuseEssence(ctx, s, player.identity, TRAVEL.portal.essence) ?? { network, stone };
 }
 /** A door of light to a lodestone, for eight people and half a minute. Going through is a journey, opening it is none. */

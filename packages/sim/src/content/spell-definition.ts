@@ -30,6 +30,8 @@ export const SPELL_KINDS = {
   blink: [],
   /** Takes the caster home to their own hearth. */
   home: [],
+  /** A door of light to the lodestone chosen in a window. */
+  portal: [],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 
