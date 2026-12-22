@@ -1,10 +1,11 @@
 import type { ActorShadowStamp } from '../actor-shadow-stamps.js';
 import type { GroundSpriteBasis } from '../ground-light-source.js';
-import type { AssetFrameSource } from '@orchard/ui';
+import { onWorldArtDropped, worldArt, type AssetFrameSource } from '@orchard/ui';
 import type { WorldPassBackend, WorldPassImage, WorldPassSprite, WorldSpriteVariant } from '../world-pass-backend.js';
 import type { WorldPassLayout } from '../renderer.js';
 import type { RgbColor } from '../lighting.js';
 import { CanvasWorldPresent } from '../world-pass-present.js';
+import { canvasDensity, setWorldDetail, worldDetailScale } from '../world-detail.js';
 import { WebGLCanvasAdapter, type CanvasState } from './canvas-adapter.js';
 import { canvasFilter, type CanvasFilter } from './canvas-filter.js';
 import { cleanupWebGL, collectWebGLCleanup } from './cleanup.js';
@@ -56,12 +57,15 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
   private readonly adapter: WebGLCanvasAdapter;
   private readonly present: CanvasWorldPresent;
   private readonly textures: WorldTextures;
+  private readonly stopDropped: () => void;
   private readonly lights: LightTargets;
   private geometry: WorldGeometry;
   private readonly gpuTimer: WebGLGpuTimer;
   private white: WebGLTexture;
   private layout: WorldPassLayout | null = null;
   private disposed = false;
+  /** The pass has several pixels per native pixel, so redrawn art can show. */
+  private detail = false;
   private lost = false;
   private frames = 0;
   private restoreFailure: string | null = null;
@@ -90,6 +94,7 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
       this.present = new CanvasWorldPresent(); cleanup.push(() => this.present.dispose());
       const beforeWrite = (entry: TextureEntry): void => { if (entry.batch === this.batch) this.flush(); };
       this.textures = new WorldTextures(gl, beforeWrite); cleanup.push(() => this.textures.dispose());
+      this.stopDropped = onWorldArtDropped((image) => { if (!this.disposed && !this.lost) this.textures.release(image); }); cleanup.push(() => this.stopDropped());
       this.lights = new LightTargets(gl, { beforeWrite,
         open: (framebuffer, width, height) => this.openTarget(framebuffer, width, height), close: () => this.closeTarget(),
         draw: (entry, x, y, width, height, sourceWidth, sourceHeight, multiply) =>
@@ -141,6 +146,7 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
     this.requireActive();
     if (layout.width > this.width || layout.height > this.height) throw new WebGLWorldPassError('world_pass_capacity_not_reserved');
     this.layout = layout; this.adapter.reset(); this.pending = null; this.cutaway = null;
+    this.textures.begin(); setWorldDetail(this.context, layout.integerScale); this.detail = layout.integerScale > 1;
     this.nextBatch(); this.blend = null; this.filter = null;
     this.units.fill(null);
     for (let unit = 0; unit < this.units.length; unit++) this.bind(unit, this.white);
@@ -232,14 +238,26 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
     const source = pending !== null && pending.source.image === image && pending.source.x === sx && pending.source.y === sy
       && pending.source.width === sw && pending.source.height === sh ? pending.source : null;
     const options = source === null ? undefined : pending!.options, ground = options?.ground, rgb = options?.receiverRgb;
-    const texture = this.textures.page(image, options?.revision, state.smooth);
+    const scaleX = dw / sw, scaleY = dh / sh;
+    // Coordinates stay native: only the texture and its scale change when a denser copy is drawn.
+    let density = 1, top0 = 0, picture = image, revision = options?.revision;
+    if (this.detail) {
+      density = canvasDensity(image);
+      const scale = density === 1 ? worldDetailScale(this.context) : 1;
+      if (scale > 1) {
+        const shown = scaleX > 1.001 ? scaleX : scaleX * Math.hypot(state.matrix[0], state.matrix[1]);
+        const art = worldArt(image, sy, sh, shown);
+        if (art !== null && art !== 'pending') { picture = art.image; density = art.density; top0 = art.y; revision = undefined; }
+      }
+    }
+    const texture = this.textures.page(picture, revision, state.smooth);
     const variant = options?.variant;
     const filter = variant !== undefined && variant !== 'normal' ? canvasFilter(VARIANT_FILTERS[variant]) : state.filter;
     this.prepare(state, filter);
     const flags = (filter === null ? 0 : FILTER_FLAG) + (this.cutaway === null ? 0 : CUTAWAY_FLAG);
     const operation = ground !== undefined ? OPERATION.ground : rgb !== undefined && (rgb.r !== 255 || rgb.g !== 255 || rgb.b !== 255) ? OPERATION.tint : OPERATION.plain;
     const r = rgb === undefined ? 1 : rgb.r / 255, g = rgb === undefined ? 1 : rgb.g / 255, b = rgb === undefined ? 1 : rgb.b / 255;
-    const scaleX = dw / sw, scaleY = dh / sh;
+    const textureWidth = texture.width / density, textureHeight = texture.height / density;
     const quad = (left: number, top: number, width: number, height: number, mode: number): void => {
       if (this.geometry.full) this.flush();
       // Binding a light may flush and restart the batch, so units settle first.
@@ -249,7 +267,7 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
         if (ground.field.entry.batch !== this.batch) lightUnit = this.lightUnit(ground.field.entry);
       }
       this.geometry.quad(dx + left * scaleX, dy + top * scaleY, width * scaleX, height * scaleY,
-        (sx + left) / texture.width, (sy + top) / texture.height, width / texture.width, height / texture.height, r, g, b, 1,
+        (sx + left) / textureWidth, (sy - top0 + top) / textureHeight, width / textureWidth, height / textureHeight, r, g, b, 1,
         ground === undefined ? null : groundLightBasis(this.basis, ground, left, top, width, height),
         mode + flags, pageUnit, lightUnit, state);
     };
@@ -348,6 +366,7 @@ export class WebGLWorldPassBackend implements WorldPassBackend {
     if (this.disposed) return;
     this.disposed = true; this.layout = null; this.pending = null; this.presentation = undefined;
     cleanupWebGL([
+      () => this.stopDropped(),
       () => unregisterWebGLWorldBackend(this.context),
       () => this.canvas.removeEventListener('webglcontextlost', this.onLost),
       () => this.canvas.removeEventListener('webglcontextrestored', this.onRestored),

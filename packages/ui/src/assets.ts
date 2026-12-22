@@ -438,6 +438,7 @@ async function loadRecord(
   const omitFilename = manifest.omitAtlases?.[key];
   if (omitFilename !== undefined || asset.bakedShadow !== undefined) {
     await worldAtlasVariants.register(asset, { filename: omitFilename, revision: manifest.revision, descriptor,
+      ...(omitFilename === undefined ? {} : { detail: (variant: HTMLImageElement) => attachAtlasDetail(variant, omitFilename, atlasIndexUrl('atlas.detail.json')) }),
       ...(markerLayers === undefined ? {} : { recolor: (variant: HTMLImageElement) => applyMarkerOverrides(variant, markerLayers, markerOverrides, record) }),
     });
   }

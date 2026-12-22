@@ -8,7 +8,10 @@ export interface TextureEntry {
   /** Batch and unit that currently sample this texture. */
   batch: number; unit: number;
 }
-interface PageEntry extends TextureEntry { /** A canvas may be repainted by its producer. */ readonly repaintable: boolean }
+interface PageEntry extends TextureEntry {
+  /** A canvas may be repainted by its producer. */ readonly repaintable: boolean;
+  /** Frame that last drew this page. */ used: number;
+}
 export function imageDimensions(image: CanvasImageSource): { width: number; height: number } {
   if ('naturalWidth' in image) return { width: image.naturalWidth, height: image.naturalHeight };
   if ('videoWidth' in image) return { width: image.videoWidth, height: image.videoHeight };
@@ -39,6 +42,7 @@ export function clampTexture(gl: WebGL2RenderingContext): void {
 export class WorldTextures {
   private readonly pages = new Map<CanvasImageSource, PageEntry>();
   private readonly limit: number;
+  private frame = 0;
   bytes = 0; uploads = 0;
   /** `beforeWrite` runs before a texture that queued quads sample is changed. */
   constructor(private readonly gl: WebGL2RenderingContext, private readonly beforeWrite: (entry: TextureEntry) => void = () => {},
@@ -46,11 +50,13 @@ export class WorldTextures {
     this.limit = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
   }
   get count(): number { return this.pages.size; }
+  begin(): void { this.frame++; }
   /** Without an explicit revision, a canvas uses the one its producer marked.
    * An unmarked canvas may change at any time, so NaN uploads it every draw. */
   page(image: CanvasImageSource, version?: number, smooth = false): TextureEntry {
     const { gl } = this;
     let entry = this.pages.get(image);
+    if (entry !== undefined) entry.used = this.frame;
     const revision = version ?? ((entry === undefined ? repaintable(image) : entry.repaintable) ? canvasRevision(image) : 0);
     if (entry !== undefined && entry.revision === revision && entry.smooth === smooth) return entry;
     const size = imageDimensions(image);
@@ -79,13 +85,20 @@ export class WorldTextures {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
       || width > this.limit || height > this.limit || width * height * 4 > this.budget / 4) throw new WebGLWorldPassError('webgl_texture_size');
     const bytes = width * height * 4;
-    // Map order is creation order, so scrolled-out chunks leave first.
-    for (const [image, old] of this.pages) {
-      if (this.bytes + bytes <= this.budget) break;
-      this.beforeWrite(old); this.remove(old); this.pages.delete(image);
+    // What was not drawn for longest leaves first; map order, which is creation order, settles a tie.
+    while (this.bytes + bytes > this.budget && this.pages.size > 0) {
+      let oldest: CanvasImageSource | undefined, used = Infinity;
+      for (const [image, page] of this.pages) if (page.used < used) { oldest = image; used = page.used; }
+      this.release(oldest!);
     }
     const texture = requireWebGL(this.gl.createTexture(), 'webgl_texture_unavailable');
-    this.bytes += bytes; return { texture, width, height, revision: Number.NaN, smooth: false, batch: -1, unit: -1, repaintable: canvas };
+    this.bytes += bytes; return { texture, width, height, revision: Number.NaN, smooth: false, batch: -1, unit: -1, repaintable: canvas, used: this.frame };
+  }
+  /** Frees the texture of an image that will not be drawn again soon. */
+  release(image: CanvasImageSource): void {
+    const entry = this.pages.get(image);
+    if (entry === undefined) return;
+    this.beforeWrite(entry); this.remove(entry); this.pages.delete(image);
   }
   private remove(entry: TextureEntry): void { this.gl.deleteTexture(entry.texture); this.bytes -= entry.width * entry.height * 4; }
   invalidate(): void {

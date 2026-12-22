@@ -20,6 +20,7 @@ import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, presentationMoving } from './overworld-prediction.js';
 import { worldPlayerIsOffline } from './player-presence.js';
+import { withNativeArt } from '@orchard/engine/world-detail';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 function carriedObjectStateJson(
@@ -187,8 +188,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     if(seated&&art.itemIcons[seated.placement.shape.id]&&actionVisualForDirection(art,'sitting','down')){
       const contact=seated.anchor;
       enqueueWorldDepth(contact.x,contact.y,{footY:contact.y,tie:`placeable:${seated.row.id}`,draw:()=>{
-        drawHearthSeatedGroup(context,art,seated.placement,appearance??DEFAULT_PLAYER_APPEARANCE,cameraX,cameraY,scale,
-          hearthSeatedFrame(renderTickClock.renderTick,player.actionStartedTick,reducedMotionPreference.matches));
+        withNativeArt(context,()=>drawHearthSeatedGroup(context,art,seated.placement,appearance??DEFAULT_PLAYER_APPEARANCE,cameraX,cameraY,scale,
+          hearthSeatedFrame(renderTickClock.renderTick,player.actionStartedTick,reducedMotionPreference.matches)));
       }},contact.y,'south');
       continue;
     }
@@ -365,8 +366,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             );
           }
         };
-        if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, terrainContactY, drawPlayer);
-        else drawPlayer();
+        // Clothes, hair, tools and mounts are worn in layers that have no redrawn set yet, so the whole figure stays native.
+        withNativeArt(context, () => {
+          if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, terrainContactY, drawPlayer);
+          else drawPlayer();
+        });
       },
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'

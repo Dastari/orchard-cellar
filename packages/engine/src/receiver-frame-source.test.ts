@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { receiverFrameSource, ReceiverFrameCache, RECEIVER_TINT_PAGE_BYTES, withWorldReceiverLight } from './receiver-frame-source.js';
 import { groundSpriteSource, hasGroundSpriteSource, withGroundSpriteSource } from './ground-light-source.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
-import type { AssetFrameSource, LoadedAsset } from '@orchard/ui';
+import { createCanvas } from '@napi-rs/canvas';
+import { canvasDensity, type AssetFrameSource, type LoadedAsset } from '@orchard/ui';
 
 afterEach(() => vi.unstubAllGlobals());
 function canvasFactory() {
@@ -42,6 +43,23 @@ it('restores nested upright and flat scopes on the same context after a draw thr
 });
 
 describe('bounded shelf-packed receiver tint pages', () => {
+  it('tints redrawn art at its own density on pages of their own, with native rectangles outside', () => {
+    vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+    const paint = (size: number, colour: string) => {
+      const canvas = createCanvas(size, size), context = canvas.getContext('2d'); context.fillStyle = colour; context.fillRect(0, 0, size, size);
+      context.clearRect(0, 0, size / 4, size / 4); context.fillStyle = '#000000'; context.fillRect(size - 1, size - 1, 1, 1); return canvas as unknown as CanvasImageSource;
+    };
+    const native = { image: paint(4, '#ffffff'), x: 0, y: 0, width: 4, height: 4, emissiveSpans: [2, 0, 2] }, half = { r: 128, g: 128, b: 128 };
+    const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 8, 'compact');
+    cache.source(native, half);
+    const art = { image: paint(8, '#ffffff'), density: 2, y: 0 }, dense = cache.source(native, half, art), again = cache.source(native, half, art);
+    expect(again).toBe(dense); expect(dense).toMatchObject({ width: 4, height: 4 }); expect(canvasDensity(dense.image)).toBe(2);
+    const pixel = (x: number, y: number) => [...(dense.image as unknown as ReturnType<typeof createCanvas>).getContext('2d').getImageData(dense.x * 2 + x, dense.y * 2 + y, 1, 1).data];
+    expect(pixel(0, 0)[3]).toBe(0); expect(pixel(5, 1)).toEqual([128, 128, 128, 255]);
+    // The last pixel is one of 64, not one of 16, and glowing native pixels stay bright.
+    expect(pixel(7, 7)).toEqual([0, 0, 0, 255]); expect(pixel(6, 7)).toEqual([128, 128, 128, 255]); expect(pixel(3, 5)).toEqual([255, 255, 255, 255]);
+    expect(cache.source(native, half)).not.toBe(dense);
+  });
   it('retains hot gameplay tints while recycling only the cold page under moving light', () => {
     const { created } = canvasFactory();
     const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 2, 'compact');

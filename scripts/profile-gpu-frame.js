@@ -16,8 +16,13 @@ import {
   loadGeneratedAssetRegistry,
   renderOperationCounters,
   resetRenderOperationCounters,
+  setWorldArtBudget,
+  worldArtDiagnostics,
+  worldArtVersion,
+  worldAtlasVariants,
 } from '@orchard/ui';
 import { loadMapEditorArt } from '../packages/engine/src/overworld-art.js';
+import { setWorldAssetPresentation } from '../packages/engine/src/world-asset-presentation.js';
 import { UnifiedRenderer } from '../packages/engine/src/renderer.js';
 import { GroundChunkCache } from '../packages/engine/src/ground-cache.js';
 import { drawAnimatedTerrain } from '../packages/engine/src/animated-terrain.js';
@@ -71,6 +76,7 @@ import { snapGameplayCamera } from '../packages/client/src/gameplay-camera.js';
 import { createGameplayPainter, sortGameplayWorldDepthItems } from '../packages/client/src/gameplay-painter.js';
 import { Exploration, sightCircle, visibleGround } from '../packages/client/src/exploration.js';
 import { installRenderCanvasProbe } from '../packages/client/src/render-canvas-probe.js';
+import { buildSpaceScene, SPACE_SCENES } from './world-detail-scenes.js';
 import { createNativeIslandRenderer } from './native-island-preview/core.js';
 import { cinderwakeDesign, willowharbourDesign } from './native-island-scenes.js';
 
@@ -90,6 +96,24 @@ const nativeCache = new Map();
 // Focal coordinates (tile units) and smooth scroll amplitudes (world pixels)
 // chosen on dense, realistic gameplay regions of each island.
 const LIVE_MAP_ISLANDS = {
+  farm: {
+    id: 'farm',
+    label: 'Willowharbour farm (live-map)',
+    region: { minX: 104, minY: 424, maxX: 164, maxY: 470 },
+    anchorTileX: 134,
+    anchorTileY: 446,
+    scrollRadiusX: 120,
+    scrollRadiusY: 72,
+  },
+  village: {
+    id: 'village',
+    label: 'Willowharbour village square (live-map)',
+    region: { minX: 110, minY: 370, maxX: 200, maxY: 430 },
+    anchorTileX: 160,
+    anchorTileY: 394,
+    scrollRadiusX: 176,
+    scrollRadiusY: 88,
+  },
   cinderwake: {
     id: 'cinderwake',
     label: 'Cinderwake (live-map summit & ascent)',
@@ -233,6 +257,12 @@ let activeFixture = null;
 let activeRunner = null;
 let gpuBackend = null;
 
+/** Rooms have a fixed light and neither sun nor moon, as in the game's painter setup. */
+function indoorSky(sky, ambient) {
+  const dark = { intensity: 0, illumination: { r: 0, g: 0, b: 0 } };
+  return { ...sky, diffuse: ambient, combined: ambient, sun: { ...sky.sun, ...dark }, moon: { ...sky.moon, ...dark } };
+}
+
 function selectBackend(kind) {
   gpuBackend = kind === 'webgl' ? new WebGLWorldPassBackend() : null;
   const failure = renderer.replaceWorldBackend(gpuBackend ?? new CanvasWorldPassBackend());
@@ -273,18 +303,25 @@ window.setupIsland = async function ({
   backend = 'canvas',
   lighting = 'dynamic',
   at = null,
+  artBudget = undefined,
+  noon = false,
 }) {
   selectBackend(backend);
+  setWorldArtBudget(artBudget);
   displayCanvas.style.width = `${viewportWidth}px`;
   displayCanvas.style.height = `${viewportHeight}px`;
   renderer.setWorldScale(worldScale);
   renderer.resize(viewportWidth, viewportHeight, 1);
   const clampedZoom = Math.max(renderer.minimumZoom(832 * 16), zoom);
-  activeFixture =
-    source === 'live-map' ? await loadLiveMapFixture(islandId) : await loadNativeFixture(islandId);
+  activeFixture = SPACE_SCENES.has(islandId) ? await buildSpaceScene(islandId, { registry, art, computeProjectionMeta })
+    : source === 'live-map' ? await loadLiveMapFixture(islandId) : await loadNativeFixture(islandId);
 
   if (at) activeFixture = { ...activeFixture, anchorX: at[0] * 16, anchorY: at[1] * 16 };
   const seasonal = lighting === 'dynamic';
+  // The game takes baked shadows off the art when the light casts its own.
+  if (seasonal && (!(await worldAtlasVariants.prepare()) || !worldAtlasVariants.commit())) {
+    throw new Error(`Shadow-free pages failed: ${worldAtlasVariants.failure}`);
+  }
   const basicLight = new BasicObjectLight();
   const { records, terrain, projectionMeta, fallbackEmitters } = activeFixture;
   const groundCache = new GroundChunkCache();
@@ -296,7 +333,7 @@ window.setupIsland = async function ({
 
   // Start at summer dusk (~18:08) so sun directional shadows, authored streetlamps,
   // animated beacons/lava, and flickering flame lights are ALL simultaneously active.
-  const baseDayTick = Math.floor(AUTHORITY_TICKS_PER_DAY * 45.506);
+  const baseDayTick = Math.floor(AUTHORITY_TICKS_PER_DAY * (noon ? 45.25 : 45.506));
 
   const projectionAt = (worldX, worldFootY) => terrainProjectedDepthAtFoot(terrain, worldX, worldFootY);
   const projectionFromElevation = (elevation) => terrainProjectedDepthForElevation(terrain, elevation);
@@ -326,6 +363,11 @@ window.setupIsland = async function ({
     const frame = renderer.beginWorld(clampedZoom);
     const ctx = frame.world;
     const scale = frame.layout.integerScale;
+    setWorldAssetPresentation(ctx, seasonal ? worldAtlasVariants : undefined, seasonal ? 'omit-baked-shadow' : 'original');
+    if (activeFixture.background) {
+      ctx.fillStyle = activeFixture.background;
+      ctx.fillRect(0, 0, frame.layout.width, frame.layout.height);
+    }
     const viewW = frame.layout.width / scale;
     const viewH = frame.layout.height / scale;
     const cameraX = snapGameplayCamera(
@@ -377,7 +419,8 @@ window.setupIsland = async function ({
 
     // 2. Animated sky, authored lights, flickering flames, and animated occluders
     const tLightsStart = performance.now();
-    const sky = celestialLightingAtTick(calendarTick, 0.2, fractionalTick);
+    const outside = celestialLightingAtTick(calendarTick, 0.2, fractionalTick);
+    const sky = activeFixture.ambient ? indoorSky(outside, activeFixture.ambient) : outside;
     const nextKey = mapObjectLightFrameKey(records, registry, timeMs);
     if (frameKey !== nextKey) {
       const authored = mapObjectLightOccluders(
@@ -407,7 +450,7 @@ window.setupIsland = async function ({
       }
     }
     const playerElev = terrainElevationAtWorldFoot(terrain, localX, localY);
-    lights.push(
+    if (!noon) lights.push(
       {
         worldX: localX,
         worldY: projectedLocalY,
@@ -427,6 +470,7 @@ window.setupIsland = async function ({
         elevationLayer: playerElev,
       },
     );
+    if (activeFixture.pointLights) lights.push(...activeFixture.pointLights(art, calendarTick));
     const lightsAndOcclusionMs = performance.now() - tLightsStart;
 
     // 3. TileLightmap solve (bounded guard-band flooding & occlusion raster)
@@ -582,6 +626,10 @@ window.setupIsland = async function ({
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
     });
+    activeFixture.enqueue?.({
+      context: ctx, art, cameraX, cameraY, scale, timeMs,
+      enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
+    });
     const painterBuildMs = performance.now() - tPainterBuildStart;
 
     // 8. Depth sort + draw queue
@@ -695,6 +743,8 @@ window.setupIsland = async function ({
         geometryFadeSteps: diag.geometryFadeSteps ?? 0,
         explorationRevision: explored.revision,
         retainedLightingBytes: celestialPass.renderer?.bytes ?? 0,
+        // Chunks are 256 native pixels square, painted at twice that while redrawn art shows.
+        groundBytes: groundCache.residentCount * 256 * 256 * 4 * (worldArtDiagnostics().ready > 0 ? 4 : 1),
       };
     },
     capturePng(i, opts) {
@@ -806,6 +856,7 @@ window.runScenario = async function ({ moving, fog, warmup = 20, count = 120 }) 
     geometryFadeSteps: endTotals.geometryFadeSteps - startTotals.geometryFadeSteps,
     explorationRevisions: endTotals.explorationRevision - startTotals.explorationRevision,
     retainedLightingBytes: endTotals.retainedLightingBytes,
+    groundBytes: endTotals.groundBytes,
     renderOperationCountersTotal: counterTotals,
   };
 
@@ -819,6 +870,21 @@ window.runScenario = async function ({ moving, fog, warmup = 20, count = 120 }) 
     longTasks,
   };
 };
+
+/** Draws until no redrawn art is on its way and the ground chunks have taken it in. */
+window.settleArt = async function ({ moving, fog, limit = 900 }) {
+  let quiet = 0;
+  let version = -1;
+  for (let i = 0; i < limit && quiet < 40; i++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    activeRunner.stepFrame(moving ? i : 24, { moving, fog });
+    const art = worldArtDiagnostics();
+    quiet = art.bands === art.ready && version === worldArtVersion() ? quiet + 1 : 0;
+    version = worldArtVersion();
+  }
+  return worldArtDiagnostics();
+};
+window.worldArtDiagnostics = () => ({ ...worldArtDiagnostics(), gpuTextureBytes: gpuBackend?.diagnostics.textureBytes ?? 0 });
 
 window.runFramesOnly = async function ({ moving, fog, count = 45 }) {
   if (!activeRunner) throw new Error('Call setupIsland before runFramesOnly');

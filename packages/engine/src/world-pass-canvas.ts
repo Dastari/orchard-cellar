@@ -1,6 +1,7 @@
 import type { WorldPassBackend, WorldPassImage, WorldPassSprite } from './world-pass-backend.js';
 import type { WorldPassLayout } from './renderer.js';
 import { CanvasWorldPresent } from './world-pass-present.js';
+import { installCanvasDetail } from './world-detail.js';
 
 /** The reference world pass, extracted without changing its draw/composite
  * sequence. The HUD continues to belong to UnifiedRenderer's display context. */
@@ -45,6 +46,8 @@ export class CanvasWorldPassBackend implements WorldPassBackend {
     this.context.clearRect(0, 0, layout.width, layout.height);
     this.context.fillStyle = '#000000';
     this.context.fillRect(0, 0, layout.width, layout.height);
+    // After the clears above, so a pass at 1 pixel per pixel uses the context exactly as before.
+    installCanvasDetail(this.context, layout.integerScale);
     this.layout = layout;
   }
   composite(target: CanvasRenderingContext2D, width: number, height: number): void {
