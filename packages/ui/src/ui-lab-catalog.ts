@@ -35,8 +35,6 @@ export interface UiLabMigrationSurface {
  * specimen rather than duplicating an identical window. */
 export const UI_LAB_MIGRATION_SURFACES = [
   { id: 'build-palette', title: 'Homestead Build Palette', category: 'world', description: 'Construction selection, refunds and upgrades.', specimenSize: { width: 640, height: 640 }, closable: false },
-  { id: 'delve-confirmation', title: 'Start Delve', category: 'world', description: 'Begin a solo run or cancel.', specimenSize: { width: 760, height: 470 }, closable: false },
-  { id: 'delve-rewards', title: 'Delve Rewards', category: 'world', description: 'Required boon choices and cellar trader offers.', specimenSize: { width: 1080, height: 650 }, closable: false },
   { id: 'statistics', title: 'Lifetime Statistics', category: 'progression', description: 'Records chapter of the player book: categories and exact totals', specimenSize: {width:920,height:640}, closable:true },
   { id: 'gateway', title: 'Gateway / Character Select', category: 'gateway', description: 'Account entry, character selection, and loading state', specimenSize: { width: 620, height: 300 }, closable: false },
   { id: 'character-name', title: 'Character Name Prompt', category: 'gateway', description: 'Blocking first-character naming flow', specimenSize: { width: 520, height: 230 }, closable: false },

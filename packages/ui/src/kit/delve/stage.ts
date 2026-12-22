@@ -99,6 +99,8 @@ export class DelveStage {
   }
   get choosing(): boolean { return this.choice.active; }
   get talkingNow(): boolean { return this.talk.active; }
+  /** Whether what is open hides the game. */
+  get covering(): boolean { return this.choice.active || this.talk.active && this.talking !== 'leave'; }
   get running(): boolean { return this.run.active; }
 
   open(talk: 'entrance' | 'leave'): void { if ((talk === 'leave') === (this.model?.run != null)) { this.talking = talk; this.notice = ''; this.busy = false; this.request += 1; this.arrange(); } }

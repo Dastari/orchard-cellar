@@ -2,8 +2,6 @@ import { uiLabGameOptions } from '../game-mock.js';
 import type { UiLabSpecimen } from '../registry.js';
 export const migrationSpecimens: readonly UiLabSpecimen[] = [
   {id:'migration-build-palette',title:'Homestead Build Palette',district:'migration',size:{width:640,height:640},closable:false,matrix:{mode:['stocked','poor','max','empty']},build(ui,props,mock){return ui.gameSurface(uiLabGameOptions('build-palette',props,mock));}},
-  {id:'migration-delve-confirmation',title:'Start Delve',district:'migration',size:{width:760,height:470},closable:false,build(ui,props,mock){return ui.gameSurface(uiLabGameOptions('delve-confirmation',props,mock));}},
-  {id:'migration-delve-rewards',title:'Delve Rewards',district:'migration',size:{width:1080,height:650},closable:false,matrix:{mode:['shop','boon','poor']},build(ui,props,mock){return ui.gameSurface(uiLabGameOptions('delve-rewards',props,mock));}},
   { id:'migration-statistics',title:'Lifetime Statistics',district:'migration',size:{width:920,height:640},closable:true,build(ui,props,mock){return ui.gameSurface(uiLabGameOptions('statistics',props,mock));} },
   { id: 'migration-gateway', title: 'Gateway / Account Entry', district: 'migration', size: { width: 620, height: 420 }, closable: false, matrix: { mode: ['signed-out', 'signed-in', 'local', 'busy', 'error', 'loading', 'connection-error'] },
     build(ui, props, mock) { return ui.gameSurface(uiLabGameOptions('gateway', props, mock)); },
