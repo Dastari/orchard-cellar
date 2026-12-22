@@ -90,25 +90,25 @@ describe('lifecycle registration versus production raise coverage', () => {
 
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
-      // The anvil's trade bench adds one.
-      use: { registrations: 39, production: 'raised' },
+      // The anvil's trade bench adds one, the crucible two.
+      use: { registrations: 41, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
       // Sixty-nine plan graphs plus cooking-range light/put_out.
-      secondary: { registrations: 269, production: 'raised' },
+      secondary: { registrations: 270, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
-      useWith: { registrations: 109, production: 'raised' },
-      useAt: { registrations: 10, production: 'raised' },
+      useWith: { registrations: 110, production: 'raised' },
+      useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 18, production: 'raised' },
-      place: { registrations: 72, production: 'raised' },
+      place: { registrations: 73, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.
       break: { registrations: 32, production: 'raised' },
-      slotChanged: { registrations: 5, production: 'raised' },
+      slotChanged: { registrations: 6, production: 'raised' },
       processComplete: { registrations: 0, production: 'raised' },
-      timer: { registrations: 5, production: 'raised' },
+      timer: { registrations: 6, production: 'raised' },
       walkOnto: { registrations: 0, production: 'raised' },
       enterSpace: { registrations: 0, production: 'raised' },
       leaveSpace: { registrations: 0, production: 'raised' },
