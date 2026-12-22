@@ -1800,6 +1800,13 @@ export function validateContentDefinitions(
       `Delve boon modifier ${modifier} is already owned by ${modifierOwner}`,definition.id,'delveBoon[1]'));
     else delveBoonModifiers.set(modifier,definition.id);
   }
+  for(const definition of definitions){
+    if(definition.kind!=='upgrade'||definition.retired===true||!('delveBoon' in definition))continue;
+    definition.delveCard?.pairs.forEach((pair,index)=>{
+      if(!delveBoonIds.has(pair.with))errors.push(issue('error','invalid_world_definition',
+        `Delve boon pairing names the unknown boon ${pair.with}`,definition.id,`delveCard.pairs[${index}].with`));
+    });
+  }
   if(delveBoonIds.size>0&&delveBoonModifiers.size!==8)errors.push(issue(
     'error','invalid_world_definition','active Delve boon catalog requires all eight modifier roles',
     undefined,'delveBoon',

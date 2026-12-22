@@ -7,7 +7,9 @@ import {
   generateRogueRoomLayout,
   generateRogueUpgradeOffers,
   generateRogueWave,
+  rogueRarityMultiplier,
   rogueUpgradeDefinition,
+  rogueUpgradeModifiers,
   rogueRoomIsBoss,
   rogueThemeForRoom,
 } from './roguelike.js';
@@ -15,6 +17,10 @@ import { bootstrapContentRegistry, bootstrapContentRows } from './content/bootst
 import { buildContentRegistry } from './content/registry.js';
 import type { EnemyContentDefinition } from './content/outdoor-encounter-definition.js';
 import type {UpgradeContentDefinition} from './content/world-definition.js';
+import { BASE_CRITICAL_CHANCE_BASIS_POINTS } from './combat.js';
+import { delveBoonWords } from './delve-boon-card.js';
+import { delvePlanterMarks, delveRecordBoons, nextDelveRecord } from './delve-record.js';
+import { resolveModifierTarget } from './modifiers.js';
 import { terrainWalkingStepAllowed } from './terrain-elevation.js';
 
 describe('room-based roguelike generation', () => {
@@ -124,17 +130,78 @@ describe('room-based roguelike generation', () => {
 
   it('resolves the eight canonical boons through durable authored ids',()=>{
     const registry=bootstrapContentRegistry();
-    expect(activeRogueUpgradeDefinitions(registry)).toEqual([
+    expect(activeRogueUpgradeDefinitions(registry)!.map(({card:_card,...definition})=>definition)).toEqual([
       {id:'keen_edge',name:'Keen Edge',description:'Sword attacks deal more damage.',modifierKind:'sword_damage',baseMagnitudePermille:160},
       {id:'fletchers_eye',name:"Fletcher's Eye",description:'Arrows deal more damage.',modifierKind:'bow_damage',baseMagnitudePermille:160},
       {id:'quick_hands',name:'Quick Hands',description:'Attack recovery is shorter.',modifierKind:'attack_speed',baseMagnitudePermille:120},
       {id:'fleet_foot',name:'Fleet Foot',description:'Move faster within the Delve.',modifierKind:'move_speed',baseMagnitudePermille:100},
       {id:'lucky_strike',name:'Lucky Strike',description:'Critical hits happen more often.',modifierKind:'critical_chance',baseMagnitudePermille:50},
       {id:'iron_heart',name:'Iron Heart',description:'Raise maximum health and heal the increase.',modifierKind:'max_health',baseMagnitudePermille:150},
-      {id:'field_dressing',name:'Field Dressing',description:'Restore a portion of missing health.',modifierKind:'healing',baseMagnitudePermille:220},
+      {id:'field_dressing',name:'Field Dressing',description:'Give back a share of your full Health, once.',modifierKind:'healing',baseMagnitudePermille:220},
       {id:'heavy_blows',name:'Heavy Blows',description:'Hits knock enemies farther back.',modifierKind:'knockback',baseMagnitudePermille:240},
     ]);
     expect(rogueUpgradeDefinition(registry,'iron_heart')?.modifierKind).toBe('max_health');
+  });
+
+  it('makes the first Trader affordable and dearer the deeper it stands',()=>{
+    const registry=bootstrapContentRegistry();
+    // Two fights bring at most 12 embers before room 3, the first one that can hold a Trader.
+    const purse=[0,1].reduce((sum,room)=>sum+generateRogueWave(9456,room,'combat',0,registry).length*2,0);
+    expect(purse).toBe(12);
+    const prices=(room:number)=>generateRogueUpgradeOffers(9456,room,'shop',registry).map(offer=>offer.cost);
+    expect(prices(2)).toEqual([8,11,14]);expect(prices(6)).toEqual([24,27,30]);
+    expect(generateRogueUpgradeOffers(9456,6,'treasure',registry).every(offer=>offer.cost===0)).toBe(true);
+  });
+
+  it('adds Lucky Strike as whole points of chance and leaves the boons alone that apply elsewhere',()=>{
+    const registry=bootstrapContentRegistry();
+    const modifiers=rogueUpgradeModifiers(registry,[{upgradeId:'lucky_strike',magnitudePermille:50},{upgradeId:'quick_hands',magnitudePermille:120},
+      {upgradeId:'field_dressing',magnitudePermille:220},{upgradeId:'fleet_foot',magnitudePermille:100},{upgradeId:'heavy_blows',magnitudePermille:240},{upgradeId:'gone',magnitudePermille:1}]);
+    expect(modifiers.map(modifier=>modifier.id)).toEqual(['rogue.lucky_strike','rogue.quick_hands']);
+        expect(resolveModifierTarget('criticalChance',BASE_CRITICAL_CHANCE_BASIS_POINTS,modifiers)).toBe(1_500);
+    expect(modifiers[1]).toMatchObject({target:'swingSpeed',layer:'pctAdd',value:-1_200});
+  });
+
+  it('says on a card what the rule gives, in whole numbers and never more',()=>{
+    const registry=bootstrapContentRegistry(),rarities=['common','uncommon','rare','epic','legendary'] as const;
+    for(const definition of activeRogueUpgradeDefinitions(registry)!)for(const rarity of rarities){
+      const magnitudePermille=Math.round(definition.baseMagnitudePermille*rogueRarityMultiplier(rarity)/1_000);
+      const words=delveBoonWords(registry,{upgradeId:definition.id,magnitudePermille},[]);
+      const said=Number(/(\d+)/u.exec(words.sentence)![1]);
+      expect(said*10).toBeLessThanOrEqual(magnitudePermille);expect(words.next).toBe(`+${said}%`);
+      expect(words.sentence).not.toMatch(/[{}]|\.\d/u);expect(words.picture).toBe(definition.id);
+    }
+    const owned=[{upgradeId:'keen_edge',magnitudePermille:160,stacks:1},{upgradeId:'quick_hands',magnitudePermille:120,stacks:1}];
+    expect(delveBoonWords(registry,{upgradeId:'quick_hands',magnitudePermille:186},owned)).toMatchObject({now:'+12%',next:'+30%',stacks:1,
+      mate:'keen_edge',tie:'More blows, and deeper ones.'});
+    expect(delveBoonWords(registry,{upgradeId:'field_dressing',magnitudePermille:275},[{upgradeId:'field_dressing',magnitudePermille:220,stacks:1}]))
+      .toMatchObject({now:null,next:'+27%',sentence:'Gives back 27% of your full Health, once, right now.'});
+  });
+
+  it('keeps a card readable from older content and refuses words it cannot place',()=>{
+    const rows=bootstrapContentRows(),row=rows.find(entry=>entry.id==='upgrade:db0')!;
+    const json=(typeof row.json==='string'?JSON.parse(row.json):row.json) as Record<string,unknown>;
+    const withCard=(delveCard:unknown)=>buildContentRegistry(rows.map(entry=>entry.id===row.id?{...entry,json:{...json,delveCard}}:entry));
+    const plain=withCard(undefined);
+    expect(plain.report.errors).toEqual([]);
+    expect(delveBoonWords(plain.registry!,{upgradeId:'field_dressing',magnitudePermille:220},[])).toMatchObject({
+      sentence:'Give back a share of your full Health, once.',picture:null,next:'+22%'});
+    const card=json.delveCard as Record<string,unknown>;
+    expect(withCard({...card,picture:'a_cat'}).report.errors.length).toBeGreaterThan(0);
+    expect(withCard({...card,pairs:[{with:'nobody',line:'Together.'}]}).report.errors)
+      .toContainEqual(expect.objectContaining({definitionId:'upgrade:db0',path:'delveCard.pairs[0].with'}));
+  });
+
+  it('remembers the last run and the best one',()=>{
+    const first=nextDelveRecord(null,{runId:4n,outcome:'fell',roomNumber:7,roomQuiet:false,theme:'volcanic',wave:1,foes:23,embers:120,
+      startedTick:1_000n,endedTick:14_200n,felledBy:'Caldera Guardian',boons:[{upgradeId:'keen_edge',magnitudePermille:160,stacks:1}],taught:false});
+    expect(first).toMatchObject({room:8,roomsWon:7,bestRoom:8,previousBestRoom:0,ticks:13_200n,longestTicks:13_200n,felledBy:'Caldera Guardian'});
+    expect(delveRecordBoons(first.boonsJson)).toEqual([{upgradeId:'keen_edge',magnitudePermille:160,stacks:1}]);
+    const second=nextDelveRecord(first,{runId:5n,outcome:'left',roomNumber:2,roomQuiet:true,theme:'cave',wave:0,foes:9,embers:4,
+      startedTick:20_000n,endedTick:21_000n,felledBy:'ignored',boons:[],taught:false});
+    expect(second).toMatchObject({room:3,roomsWon:3,bestRoom:8,previousBestRoom:8,longestTicks:13_200n,felledBy:''});
+    expect(delveRecordBoons('not json')).toEqual([]);expect(delveRecordBoons('[["a"],3]')).toEqual([]);
+    expect([0,1,2,5,99].map(delvePlanterMarks)).toEqual([0,0,1,4,10]);
   });
 
   it('survives authoring-definition renames and fails closed for incomplete, retired, or duplicate catalogs',()=>{

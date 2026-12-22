@@ -407,6 +407,33 @@ export const CropPatch = __t.object("CropPatch", {
 });
 export type CropPatch = __Infer<typeof CropPatch>;
 
+export const DelveRecord = __t.object("DelveRecord", {
+  identity: __t.identity(),
+  runId: __t.u64(),
+  outcome: __t.string(),
+  room: __t.u8(),
+  roomsWon: __t.u8(),
+  theme: __t.string(),
+  wave: __t.u8(),
+  foes: __t.u16(),
+  embers: __t.u16(),
+  ticks: __t.u64(),
+  endedTick: __t.u64(),
+  felledBy: __t.string(),
+  boonsJson: __t.string(),
+  taught: __t.bool(),
+  bestRoom: __t.u8(),
+  previousBestRoom: __t.u8(),
+  longestTicks: __t.u64(),
+});
+export type DelveRecord = __Infer<typeof DelveRecord>;
+
+export const DelveWins = __t.object("DelveWins", {
+  identity: __t.identity(),
+  wins: __t.u32(),
+});
+export type DelveWins = __Infer<typeof DelveWins>;
+
 export const EnemyAttack = __t.object("EnemyAttack", {
   npcId: __t.u64(),
   targetIdentity: __t.identity(),
@@ -941,6 +968,9 @@ export type OwnCookingJob = __Infer<typeof OwnCookingJob>;
 
 export const OwnCurrentHomestead = __t.object("OwnCurrentHomestead", {});
 export type OwnCurrentHomestead = __Infer<typeof OwnCurrentHomestead>;
+
+export const OwnDelveRecord = __t.object("OwnDelveRecord", {});
+export type OwnDelveRecord = __Infer<typeof OwnDelveRecord>;
 
 export const OwnEffects = __t.object("OwnEffects", {});
 export type OwnEffects = __Infer<typeof OwnEffects>;
@@ -1672,6 +1702,12 @@ export const RogueRunMember = __t.object("RogueRunMember", {
   joinedTick: __t.u64(),
 });
 export type RogueRunMember = __Infer<typeof RogueRunMember>;
+
+export const RogueRunTally = __t.object("RogueRunTally", {
+  runId: __t.u64(),
+  foes: __t.u16(),
+});
+export type RogueRunTally = __Infer<typeof RogueRunTally>;
 
 export const RogueRunUpgrade = __t.object("RogueRunUpgrade", {
   id: __t.string(),

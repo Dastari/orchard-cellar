@@ -16,8 +16,9 @@ describe('authored Delve boon source authority',()=>{
     const choose=world.slice(world.indexOf('export const chooseRogueReward ='),world.indexOf('export const skipRogueReward ='));
     expect(choose.indexOf('rogueUpgradeDefinition(contentRegistry(ctx),offer.upgradeId)'))
       .toBeLessThan(choose.indexOf('ctx.db.rogue_run_upgrade.insert'));
-    expect(world).toContain('rogueUpgradeDefinition(registry,upgrade.upgradeId)');
-    expect(client).toContain('rogueUpgradeDefinition(snapshot.content.registry,upgrade.upgradeId)');
+    // One rule for what boons change, so the numbers on the screen are the ones that count.
+    expect(world).toContain('rogueUpgradeModifiers(registry, ctx.db.rogue_run_upgrade.by_run.filter(run.id))');
+    expect(client).toContain('rogueUpgradeModifiers(snapshot.content.registry, snapshot.rogueRunUpgrades)');
     const update=client.slice(client.indexOf('delveRewards.update('),client.indexOf('canvas.classList.toggle',client.indexOf('delveRewards.update(')));
     expect(update).toContain('offers: delveOffers(snapshot.rogueRewardOffers), registry: snapshot.content.registry');
     expect(retained).toContain('rogueUpgradeDefinition(model.registry, offer.upgradeId)');
