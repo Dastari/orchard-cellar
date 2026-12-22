@@ -410,6 +410,7 @@ export interface OverworldUiCallbacks {
   readonly setAudioBackground: (bus: 'music' | 'sounds', enabled: boolean) => void;
   readonly setNameplatesVisible?: (visible: boolean) => void;
   readonly setTouchControlPreferences?: (preferences: TouchControlPreferences) => void;
+  readonly changeCharacter?: () => void;
   readonly signOut: () => void;
   readonly quitToTitle: () => void;
   readonly startDelve: () => void;
@@ -1395,6 +1396,7 @@ export class OverworldUi {
           case 'check-update': if (this.model.pwaUpdateStatus !== 'checking' && this.model.pwaUpdateStatus !== 'updating') this.callbacks.checkForClientUpdate(); break;
           case 'apply-update': if (this.model.pwaUpdateStatus === 'available') this.callbacks.applyClientUpdate(); break;
           case 'exit-delve': if (this.model.delveActive) { this.openWindow = null; this.callbacks.exitDelve(); } break;
+          case 'change-character': this.callbacks.changeCharacter?.(); break;
           case 'sign-out': this.callbacks.signOut(); break;
           case 'quit': this.callbacks.quitToTitle(); break;
           default:

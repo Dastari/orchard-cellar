@@ -9,6 +9,7 @@ import { footprint, machineCatalogue, readWorks, type Command, type MachineCatal
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
+import { accountHexOf } from './camp-session.js';
 import type { OverworldConnection, OverworldView } from './net/overworld-connection.js';
 import {
   EnterpriseOverlayHost,
@@ -332,7 +333,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
           works,
           selected,
           site: {
-            actor: id,
+            actor: accountHexOf(id),
             machines: catalogue,
             automated: workshop.automated,
             loaded: (s) => s === spaceId,

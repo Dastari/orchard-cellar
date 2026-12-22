@@ -44,6 +44,7 @@ class FakeSubscription {
 }
 class FakeConnection {
   readonly subscriptions: FakeSubscription[] = [];
+  private askedCharacter = false;
   readonly tableMap = new Map<string, FakeTable>();
   readonly db = new Proxy({}, { get: (_target, key) => this.table(String(key)) });
   readonly reducers = { acknowledgeInventoryProtocol:vi.fn(async()=>undefined), setInput: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined) };
@@ -63,7 +64,10 @@ class FakeConnection {
     return table;
   }
   subscriptionBuilder(): FakeSubscription {
-    const subscription = new FakeSubscription(); this.subscriptions.push(subscription); return subscription;
+    const subscription = new FakeSubscription();
+    // The first question is which character this connection plays. It is answered at once: the account's first one.
+    if (!this.askedCharacter) { this.askedCharacter = true; void Promise.resolve().then(() => subscription.applied()); return subscription; }
+    this.subscriptions.push(subscription); return subscription;
   }
   builder(): object {
     const builder = {

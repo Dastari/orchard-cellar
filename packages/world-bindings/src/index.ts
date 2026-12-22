@@ -179,6 +179,7 @@ import RemoveHomesteadBuildableReducer from "./remove_homestead_buildable_reduce
 import RemoveHomesteadMemberReducer from "./remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "./remove_party_member_reducer";
 import RemoveTradeOfferItemReducer from "./remove_trade_offer_item_reducer";
+import RenameCharacterReducer from "./rename_character_reducer";
 import ReportClientErrorReducer from "./report_client_error_reducer";
 import RequestTradeReducer from "./request_trade_reducer";
 import ResetSkillTreeReducer from "./reset_skill_tree_reducer";
@@ -197,6 +198,7 @@ import SendChatMessageReducer from "./send_chat_message_reducer";
 import SendWhisperReducer from "./send_whisper_reducer";
 import SendWorldSpeechReducer from "./send_world_speech_reducer";
 import SetAppearanceReducer from "./set_appearance_reducer";
+import SetCharacterAppearanceReducer from "./set_character_appearance_reducer";
 import SetChunkAuthorityReducer from "./set_chunk_authority_reducer";
 import SetDisplayNameReducer from "./set_display_name_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
@@ -291,6 +293,7 @@ import OwnAnimalFriendsRow from "./own_animal_friends_table";
 import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
+import OwnCharacterSheetsRow from "./own_character_sheets_table";
 import OwnCharacterSkillTracksRow from "./own_character_skill_tracks_table";
 import OwnCharactersRow from "./own_characters_table";
 import OwnChatChannelsRow from "./own_chat_channels_table";
@@ -1144,6 +1147,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnCharacterProfileRow),
+  ownCharacterSheets: __table({
+    name: 'own_character_sheets',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCharacterSheetsRow),
   ownCharacterSkillTracks: __table({
     name: 'own_character_skill_tracks',
     indexes: [
@@ -1727,6 +1737,7 @@ const reducersSchema = __reducers(
   __reducerSchema("remove_homestead_member", RemoveHomesteadMemberReducer),
   __reducerSchema("remove_party_member", RemovePartyMemberReducer),
   __reducerSchema("remove_trade_offer_item", RemoveTradeOfferItemReducer),
+  __reducerSchema("rename_character", RenameCharacterReducer),
   __reducerSchema("report_client_error", ReportClientErrorReducer),
   __reducerSchema("request_trade", RequestTradeReducer),
   __reducerSchema("reset_skill_tree", ResetSkillTreeReducer),
@@ -1745,6 +1756,7 @@ const reducersSchema = __reducers(
   __reducerSchema("send_whisper", SendWhisperReducer),
   __reducerSchema("send_world_speech", SendWorldSpeechReducer),
   __reducerSchema("set_appearance", SetAppearanceReducer),
+  __reducerSchema("set_character_appearance", SetCharacterAppearanceReducer),
   __reducerSchema("set_chunk_authority", SetChunkAuthorityReducer),
   __reducerSchema("set_display_name", SetDisplayNameReducer),
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),

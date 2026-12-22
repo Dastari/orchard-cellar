@@ -305,6 +305,8 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // through the shared sentenceCase helper. overworld-ui tests cover the wording; the other four seams are unchanged.
 // Redrawn world art (wiki Decisions/ART-D1): ui/index.ts exports art-density.ts, which the engine's world pass asks for
 // the denser copy of a page. world-art and world-detail tests cover it; the other four seams are unchanged.
+// The character camp (wiki Decisions/UI-D2): overworld-ui.ts forwards the game menu's change-character action to
+// the client. world-gate and camp tests cover it; the other four seams are unchanged.
 // Blade Dancer (wiki Systems/Progression & Skills): overworld-ui.ts shows the skill's own icon for its blade_rhythm effect.
 // combat-skills tests cover the effect; the other four seams are unchanged.
 // Station fuel (wiki Roadmap/Interface and Character Camp): the overworld-ui.ts model gains the optional
@@ -313,7 +315,7 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // shared slot gestures, and ui/index.ts exports spell-bar.ts. spell-bar tests cover it; the other three are unchanged.
 // Collision audit: engine/collision.ts and engine/live-map-runtime.ts take their boxes from the shared foot areas
 // (sim object-bounds). object-bounds, collision and live-map-runtime tests cover it; the three ui seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '6e24c011b20ae07157cb84539f3d29f5883d45512e6ab1b1e673899a97d603c0';
+const STRUCTURAL_SEAM_DIGEST = '9fa98deedf5d55351d57721de78d214df3f673f43e130c8f0a307ac1a17834c3';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 
