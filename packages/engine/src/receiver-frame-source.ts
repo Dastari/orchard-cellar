@@ -2,6 +2,7 @@ import { renderOperationCounters, type AssetFrameSource } from '@orchard/ui';
 import type { RgbColor } from './lighting.js';
 import { LightingNumericKey } from './lighting-numeric-key.js';
 import { webglWorldBackend } from './webgl/hooks.js';
+import { copyArt, denseCanvas, denseSource, type WorldArt } from './world-detail.js';
 
 export const RECEIVER_TINT_PAGE_WIDTH = 512;
 export const RECEIVER_TINT_PAGE_HEIGHT = 2048;
@@ -12,6 +13,7 @@ interface TintEntry {
 }
 interface TintPage {
   readonly canvas: HTMLCanvasElement; readonly context: CanvasRenderingContext2D;
+  /** Canvas pixels per native pixel; sources on the page stay native. */ readonly density: number;
   readonly entries: TintEntry[];
   x: number; y: number; rowHeight: number; generation: number; used: number;
 }
@@ -39,24 +41,26 @@ export class ReceiverFrameCache {
   get surfaces(): number { return this.pages.length; }
   get allocations(): number { return this.allocationsValue; }
   /** Results are immediate-draw scratch sources. Consumers must not retain or
-   * derive another identity-keyed cache from their mutable Canvas image. */
-  source(source: AssetFrameSource, color: RgbColor): AssetFrameSource {
+   * derive another identity-keyed cache from their mutable Canvas image. `art`
+   * holds the redrawn copy of the frame; the tinted copy is then just as dense. */
+  source(source: AssetFrameSource, color: RgbColor, art: WorldArt | null = null): AssetFrameSource {
     if (color.r === 255 && color.g === 255 && color.b === 255) return source;
     if (!Number.isSafeInteger(source.width) || !Number.isSafeInteger(source.height)
       || source.width <= 0 || source.height <= 0 || source.width > RECEIVER_TINT_PAGE_WIDTH
       || source.height > RECEIVER_TINT_PAGE_HEIGHT || this.budgetBytes < RECEIVER_TINT_PAGE_BYTES) throw new Error('receiver_frame_budget_exceeded');
     const key = this.key.reset().add(this.identity(source.image)).add(source.emissiveSpans?.length ? this.identity(source.emissiveSpans) : 0)
       .add(source.x).add(source.y).add(source.width).add(source.height).add(color.r).add(color.g).add(color.b);
-    const bucket = this.entries.get(key.hash);
+    if (art !== null) key.add(this.identity(art.image)).add(art.density);
+    const bucket = this.entries.get(key.hash), density = art?.density ?? 1;
     if (bucket !== undefined) for (const entry of bucket) if (key.matches(entry.signature)) {
       this.requireContext(entry.page); entry.page.used = ++this.clock;
       renderOperationCounters.tintReuses++; return entry.source;
     }
-    const slot = this.reserve(source.width, source.height);
+    const slot = this.reserve(source.width * density, source.height * density, density);
     const { page, x, y } = slot;
-    try { this.draw(page.context, source, color, x, y); }
+    try { this.draw(page.context, source, color, x, y, art, density); }
     catch (error) { this.release(page); throw new Error('receiver_frame_surface_unavailable', { cause: error }); }
-    const result = { image: page.canvas, x, y, width: source.width, height: source.height };
+    const result = { image: page.canvas, x: x / density, y: y / density, width: source.width, height: source.height };
     const entry = { hash: key.hash, signature: key.copy(), source: result, page };
     const current = this.entries.get(entry.hash);
     if (current === undefined) this.entries.set(entry.hash, [entry]); else current.push(entry);
@@ -69,23 +73,25 @@ export class ReceiverFrameCache {
     if (id === undefined) { id = ++this.sequence; this.identities.set(value, id); }
     return id;
   }
-  private reserve(width: number, height: number): Slot {
+  private reserve(width: number, height: number, density: number): Slot {
     for (const page of this.pages) {
+      if (page.density !== density) continue;
       const slot = this.fit(page, width, height);
       if (slot !== null) { this.requireContext(page); return slot; }
     }
     // Drawing a new tint after a world draw can force a snapshot of the
     // entire source canvas. Keep those writes local and evict cold pages
     // independently, even when a moving light produces new RGBs every frame.
-    const pageWidth = this.layout === 'compact' ? Math.max(128, width) : RECEIVER_TINT_PAGE_WIDTH;
-    const pageHeight = this.layout === 'compact' ? Math.max(128, height) : RECEIVER_TINT_PAGE_HEIGHT;
-    const bytes = pageWidth * pageHeight * 4;
+    const pageWidth = this.layout === 'compact' ? Math.max(128 * density, width) : RECEIVER_TINT_PAGE_WIDTH * density;
+    const pageHeight = this.layout === 'compact' ? Math.max(128 * density, height) : RECEIVER_TINT_PAGE_HEIGHT * density;
+    // The budget counts native pixels: the same sprites fit at every density.
+    const bytes = pageWidth * pageHeight * 4, budget = this.budgetBytes * density * density;
     let recycled: TintPage | undefined;
-    while (this.pages.length >= this.surfaceLimit || this.bytes + bytes > this.budgetBytes) {
+    while (this.pages.length >= this.surfaceLimit || this.bytes + bytes > budget) {
       let oldest = this.pages[0]!;
       for (const candidate of this.pages) if (candidate.used < oldest.used) oldest = candidate;
       this.requireContext(oldest);
-      if (oldest.canvas.width === pageWidth && oldest.canvas.height === pageHeight) {
+      if (oldest.density === density && oldest.canvas.width === pageWidth && oldest.canvas.height === pageHeight) {
         recycled = oldest;
         break;
       }
@@ -98,7 +104,8 @@ export class ReceiverFrameCache {
         canvas.width = pageWidth; canvas.height = pageHeight;
         const context = canvas.getContext('2d');
         if (context === null || context.isContextLost?.()) throw new Error('Canvas unavailable');
-        const page = { canvas, context, entries: [], x: 0, y: 0, rowHeight: 0, generation: 0, used: 0 };
+        denseCanvas(canvas, density);
+        const page = { canvas, context, density, entries: [], x: 0, y: 0, rowHeight: 0, generation: 0, used: 0 };
         this.retainedBytes += bytes;
         this.pages.push(page); return this.fit(page, width, height)!;
       } catch (error) {
@@ -127,24 +134,25 @@ export class ReceiverFrameCache {
   private requireContext(page: TintPage): void {
     if (page.context.isContextLost?.()) { this.release(page); throw new Error('receiver_frame_surface_unavailable'); }
   }
-  private draw(context: CanvasRenderingContext2D, source: AssetFrameSource, color: RgbColor, x: number, y: number): void {
+  private draw(context: CanvasRenderingContext2D, source: AssetFrameSource, color: RgbColor, x: number, y: number, art: WorldArt | null, density: number): void {
+    const { width, height } = source, pixelWidth = width * density, pixelHeight = height * density;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.globalAlpha = 1; context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
     context.save();
     try {
       // destination-in otherwise clears neighboring packed entries outside its source rectangle.
-      context.beginPath(); context.rect(x, y, source.width, source.height); context.clip();
-      context.clearRect(x, y, source.width, source.height);
-      context.drawImage(source.image, source.x, source.y, source.width, source.height, x, y, source.width, source.height);
+      context.beginPath(); context.rect(x, y, pixelWidth, pixelHeight); context.clip();
+      context.clearRect(x, y, pixelWidth, pixelHeight);
+      copyArt(context, source, art, width, height, x / density, y / density, density);
       context.globalCompositeOperation = 'multiply';
-      context.fillStyle = `rgb(${color.r},${color.g},${color.b})`; context.fillRect(x, y, source.width, source.height);
+      context.fillStyle = `rgb(${color.r},${color.g},${color.b})`; context.fillRect(x, y, pixelWidth, pixelHeight);
       context.globalCompositeOperation = 'destination-in';
-      context.drawImage(source.image, source.x, source.y, source.width, source.height, x, y, source.width, source.height);
+      copyArt(context, source, art, width, height, x / density, y / density, density);
       context.globalCompositeOperation = 'source-over';
       const emission = source.emissiveSpans;
       for (let i = 0; i < (emission?.length ?? 0); i += 3) {
-        const row = emission![i]!, left = emission![i + 1]!, width = emission![i + 2]!;
-        context.drawImage(source.image, source.x + left, source.y + row, width, 1, x + left, y + row, width, 1);
+        const row = emission![i]!, left = emission![i + 1]!, span = emission![i + 2]!;
+        copyArt(context, source, art, span, 1, x / density + left, y / density + row, density, left, row);
       }
     } finally { context.restore(); }
   }
@@ -191,5 +199,5 @@ export function receiverFrameSource(context: CanvasRenderingContext2D, source: A
   const receiver = receivers.get(context);
   if (receiver?.cache === undefined || receiver.color === undefined) return source;
   return webglWorldBackend(context)?.associateSource(source, { receiverRgb: receiver.color })
-    ?? receiver.cache.source(source, receiver.color);
+    ?? receiver.cache.source(source, receiver.color, denseSource(context, source.image, source.y, source.height));
 }
