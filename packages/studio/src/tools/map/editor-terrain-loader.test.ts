@@ -117,7 +117,7 @@ describe('map editor terrain loader lifecycle', () => {
     );
     expect(result.derivatives.terrainOverrideInfluenceRuns).toEqual([]);
     loader.dispose();
-  }, 20_000);
+  });
 
   it('sends only active live tilesets and restores the strict resolver after worker transfer', async () => {
     const document = migrateMapDocumentV2(createEmptyMapDocument({

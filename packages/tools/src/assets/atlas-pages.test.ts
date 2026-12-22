@@ -43,6 +43,7 @@ describe('whole-asset atlas pages', () => {
         expect(page.height).toBeLessThanOrEqual(2048);
         expect(page.width * page.height * 4).toBeLessThanOrEqual(ATLAS_PAGE_MAX_BYTES);
         const occupied = new Uint8Array(page.width * page.height);
+        const overlapping: string[] = [];
         for (const asset of page.assets) {
           expect(names.has(asset.name)).toBe(false);
           names.add(asset.name);
@@ -52,11 +53,12 @@ describe('whole-asset atlas pages', () => {
             expect(frame.y + asset.height).toBeLessThanOrEqual(page.height);
             for (let y = frame.y; y < frame.y + asset.height; y += 1) {
               const start = y * page.width + frame.x;
-              expect(occupied.subarray(start, start + asset.width).some(Boolean)).toBe(false);
+              if (occupied.subarray(start, start + asset.width).includes(1)) overlapping.push(`${asset.name} row ${y}`);
               occupied.fill(1, start, start + asset.width);
             }
           }
         }
+        expect(overlapping).toEqual([]);
       }
       expect(names.size).toBe(input.length);
       packedCount += names.size;

@@ -299,7 +299,7 @@ describe('overworld authority rules', () => {
   // This compiles every space collision map and can queue behind other
   // CPU-heavy world suites; its isolated runtime is much lower than the
   // full-suite ceiling, so retain assertions and allow scheduler headroom.
-  }, 30_000);
+  });
 
   it('dispatches authored lobby spaces to shared collision and rejects swimming/flying', () => {
     const lobby=bootstrapContentRows().find(row=>row.id==='space:delve_lobby')!;

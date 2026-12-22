@@ -132,7 +132,7 @@ describe('client collision cache', () => {
       left: 16 * TILE_SIZE_FIXED, top: 10 * TILE_SIZE_FIXED,
       right: 17 * TILE_SIZE_FIXED - 1, bottom: 11 * TILE_SIZE_FIXED - 1,
     });
-  }, 30_000);
+  });
 
   it('uses authored collision and prefab footprints for unrelated durable object ids', () => {
     const terrain = terrainForWorld(0x4f434852, 3);
@@ -183,7 +183,7 @@ describe('client collision cache', () => {
       left: 30 * TILE_SIZE_FIXED, top: 30 * TILE_SIZE_FIXED,
       right: 31 * TILE_SIZE_FIXED - 1, bottom: 31 * TILE_SIZE_FIXED - 1,
     });
-  }, 30_000);
+  });
 
   it('keeps open containers solid and uses authored gate state rather than a generic open shortcut', () => {
     const registry = bootstrapContentRegistry();
@@ -321,7 +321,7 @@ describe('client collision cache', () => {
     if (dock) expect(collision.obstacles).toContainEqual(
       survivalDecorationObstacle(dock, 'water'),
     );
-  }, 20_000);
+  });
 
   it('does not project surface decorations into underground spaces', () => {
     const terrain = terrainForSpace({
