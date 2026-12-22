@@ -58,6 +58,7 @@
     "./terrain-elevation": "./src/terrain-elevation.ts",
     "./terrain-rule-catalogue": "./src/terrain-rule-catalogue.ts",
     "./terrain-tilesets": "./src/terrain-tilesets.ts",
+    "./paving-ground": "./src/paving-ground.ts",
     "./time": "./src/time.ts",
     "./appearance": "./src/appearance.ts",
     "./character-animation": "./src/character-animation.ts",

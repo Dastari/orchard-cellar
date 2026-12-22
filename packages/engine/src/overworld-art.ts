@@ -21,7 +21,7 @@ import { miningNodeArtVariant } from '@orchard/sim/mining';
 import { HORSE_JUMP_DURATION_TICKS } from '@orchard/sim/npc';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { SURVIVAL_ORE_KINDS } from '@orchard/sim/survival-resource-catalog';
-import { PAVING_FAMILIES } from '@orchard/sim';
+import { PAVING_FAMILIES } from '@orchard/sim/paving-ground';
 import { TERRAIN_CLIFF_FAMILIES, TERRAIN_SURFACE_FAMILIES } from '@orchard/sim/terrain-tilesets';
 
 export {

@@ -1,4 +1,4 @@
-import { pavingFamilyOf, pavingLayers, type PavingCell, type PavingLayer } from '@orchard/sim';
+import { pavingFamilyOf, pavingLayers, type PavingCell, type PavingLayer } from '@orchard/sim/paving-ground';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainContains, terrainIndexAt } from './terrain-index.js';
 import { terrainBiomeAt, terrainDecorationHash, terrainElevationAt } from './terrain-sampling.js';
