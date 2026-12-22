@@ -10,6 +10,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - All 26 skills that did nothing before now work, such as Multishot, Blade Dancer, Deep Pockets, Night Eyes and Beekeeping. Finding a new part of the island gives Explorer experience.
 - Honeycomb comes from wild hives and from a beehive you can build.
 - Workshops make up for the time nobody was there, for up to 24 hours, as long as fuel, goods and room last. The powered press takes every fruit the Fruit Press takes.
+- Firebolt, Summon Rain and Wisp Light are redrawn and light up the ground, walls and people around them. A cancelled spell fizzles out, and scorched or wet ground fades afterwards.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
 
