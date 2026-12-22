@@ -50,7 +50,9 @@ describe('repeatable mining loop', () => {
         yieldsProduced: seed, producedOre: false,
       }, [seed, 'rock']);
       expect(result.drops[0]).toEqual({ itemKind: 'pebble', quantity: 1 });
-      expect(result.drops).toHaveLength(result.producedOre ? 2 : 1);
+      // Coal is an independent bonus and does not count as ore.
+      const coal = result.drops.filter(({ itemKind }) => itemKind === 'coal').length;
+      expect(result.drops).toHaveLength((result.producedOre ? 2 : 1) + coal);
     }
   });
 

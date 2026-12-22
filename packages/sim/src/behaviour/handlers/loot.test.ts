@@ -43,13 +43,19 @@ describe('authored loot definition parity', () => {
     expect(Object.fromEntries(['chicken', 'rooster', 'duck', 'goose', 'pig', 'cow', 'sheep'].map((species) => [
       species, resolveWildlifeLoot(loots, build.registry.creatures.get(`creature:${species}`)!, seed(1)),
     ]))).toEqual({
-      chicken: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }], flags: [], combatExperience: 14n },
-      rooster: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }], flags: [], combatExperience: 14n },
-      duck: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }], flags: [], combatExperience: 14n },
-      goose: { drops: [{ itemKind: 'raw_chicken', quantity: 2 }], flags: [], combatExperience: 18n },
-      pig: { drops: [{ itemKind: 'raw_pork', quantity: 3 }], flags: [], combatExperience: 22n },
-      cow: { drops: [{ itemKind: 'raw_beef', quantity: 4 }, { itemKind: 'leather', quantity: 2 }], flags: [], combatExperience: 28n },
-      sheep: { drops: [{ itemKind: 'raw_mutton', quantity: 3 }], flags: [], combatExperience: 22n },
+      chicken: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }, { itemKind: 'feather', quantity: 2 }], flags: [], combatExperience: 14n },
+      rooster: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }, { itemKind: 'feather', quantity: 2 }], flags: [], combatExperience: 14n },
+      duck: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }, { itemKind: 'feather', quantity: 2 }], flags: [], combatExperience: 14n },
+      goose: { drops: [{ itemKind: 'raw_chicken', quantity: 2 }, { itemKind: 'feather', quantity: 3 }, { itemKind: 'animal_fat', quantity: 1 }], flags: [], combatExperience: 18n },
+      pig: { drops: [{ itemKind: 'raw_pork', quantity: 3 }, { itemKind: 'animal_fat', quantity: 2 }], flags: [], combatExperience: 22n },
+      cow: {
+        drops: [
+          { itemKind: 'raw_beef', quantity: 4 }, { itemKind: 'raw_hide', quantity: 2 },
+          { itemKind: 'animal_fat', quantity: 1 }, { itemKind: 'bone', quantity: 1 },
+        ],
+        flags: [], combatExperience: 28n,
+      },
+      sheep: { drops: [{ itemKind: 'raw_mutton', quantity: 3 }, { itemKind: 'animal_fat', quantity: 1 }], flags: [], combatExperience: 22n },
     });
   });
 
@@ -68,14 +74,25 @@ describe('authored loot definition parity', () => {
       for (let value = 0; value < 500; value += 1) {
         for (const ranks of [[0, 0, 0], [3, 2, 1], [99, 99, 99]] as const) {
           const resolved = resolveMiningLoot(loots, state, seed(value), ...ranks);
-          // Silver is an independent authored bonus group. Preserve the
-          // historical primary-yield corpus; tool-progression tests exercise
-          // the additional payout without replacing existing iron drops.
-          corpus.push({ ...resolved, drops: resolved.drops.filter(({ itemKind }) => itemKind !== 'silver_ore') });
+          // Silver, tin and coal are independent authored bonus groups. Preserve
+          // the historical primary-yield corpus; other tests exercise the
+          // additional payouts, which replace no existing drop.
+          corpus.push({ ...resolved, drops: resolved.drops.filter(({ itemKind }) => !['silver_ore', 'tin_ore', 'coal'].includes(itemKind)) });
         }
       }
     }
     expect(goldenHash(corpus)).toBe('dd8564ce');
+  });
+
+  it('adds coal to large rocks and tin to copper at their authored rates', () => {
+    const rate = (kind: string, nodeClass: MiningYieldState['nodeClass'], itemKind: string) => (
+      Array.from({ length: 5_000 }, (_, value) => resolveMiningLoot(loots, {
+        kind, nodeClass, richnessRemaining: 4, maximumRichness: 4, yieldsProduced: 0, producedOre: false,
+      }, seed(value), 0, 0, 0)).filter(({ drops }) => drops.some((drop) => drop.itemKind === itemKind)).length / 5_000
+    );
+    expect(rate('rock_large', 'rock', 'coal')).toBeCloseTo(0.08, 1.7);
+    expect(rate('ore_copper', 'pure', 'tin_ore')).toBeCloseTo(0.1, 1.7);
+    expect(rate('ore_iron', 'pure', 'tin_ore')).toBe(0);
   });
 
   it('matches fishing quality, depletion pity, and weighted bonuses for 1,000 seeds', () => {
@@ -191,7 +208,7 @@ describe('compiled loot behaviour handlers', () => {
       { rollLoot: { lootId: 'loot:wildlife_pig' } },
     ]);
     expect(resolveWildlifeLoot(loots, moonCow, seed(1))).toEqual({
-      drops: [{ itemKind: 'raw_pork', quantity: 3 }], flags: [], combatExperience: 31n,
+      drops: [{ itemKind: 'raw_pork', quantity: 3 }, { itemKind: 'animal_fat', quantity: 2 }], flags: [], combatExperience: 31n,
     });
   });
 });

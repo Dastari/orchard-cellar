@@ -88,8 +88,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal",
-      "material.pending_source"
+      "material.animal"
     ],
     "economy": {
       "buy": 12,
@@ -591,8 +590,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal",
-      "material.pending_source"
+      "material.animal"
     ],
     "economy": {
       "buy": 12,
@@ -2348,8 +2346,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal",
-      "material.pending_source"
+      "material.animal"
     ],
     "economy": {
       "buy": 12,
@@ -15283,8 +15280,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.hide",
-      "material.pending_source"
+      "material.hide"
     ],
     "economy": {
       "buy": null,

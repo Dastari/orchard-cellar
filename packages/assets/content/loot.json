@@ -647,6 +647,30 @@
             }
           }
         ]
+      },
+      {
+        "id": "tin_trace",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "mining.tin_trace",
+              "comparison": "lt",
+              "threshold": 10,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "tin_ore",
+            "weight": 1,
+            "target": {
+              "item": "item:tin_ore",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -2182,6 +2206,30 @@
             }
           }
         ]
+      },
+      {
+        "id": "coal",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "mining.coal_trace",
+              "comparison": "lt",
+              "threshold": 8,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "coal",
+            "weight": 1,
+            "target": {
+              "item": "item:coal",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -3152,6 +3200,20 @@
             }
           }
         ]
+      },
+      {
+        "id": "feather",
+        "entries": [
+          {
+            "id": "feather",
+            "weight": 1,
+            "target": {
+              "item": "item:feather",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ]
       }
     ]
   },
@@ -3175,15 +3237,53 @@
         ]
       },
       {
-        "id": "material",
+        "id": "hide",
         "entries": [
           {
-            "id": "leather",
+            "id": "raw_hide",
             "weight": 1,
             "target": {
-              "item": "item:leather",
+              "item": "item:raw_hide",
               "min": 2,
               "max": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "fat",
+        "entries": [
+          {
+            "id": "animal_fat",
+            "weight": 1,
+            "target": {
+              "item": "item:animal_fat",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "bone",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.bone",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 1,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
             }
           }
         ]
@@ -3208,6 +3308,20 @@
             }
           }
         ]
+      },
+      {
+        "id": "feather",
+        "entries": [
+          {
+            "id": "feather",
+            "weight": 1,
+            "target": {
+              "item": "item:feather",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ]
       }
     ]
   },
@@ -3226,6 +3340,34 @@
               "item": "item:raw_chicken",
               "min": 2,
               "max": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "feather",
+        "entries": [
+          {
+            "id": "feather",
+            "weight": 1,
+            "target": {
+              "item": "item:feather",
+              "min": 2,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "fat",
+        "entries": [
+          {
+            "id": "animal_fat",
+            "weight": 1,
+            "target": {
+              "item": "item:animal_fat",
+              "min": 1,
+              "max": 1
             }
           }
         ]
@@ -3250,6 +3392,68 @@
             }
           }
         ]
+      },
+      {
+        "id": "fat",
+        "entries": [
+          {
+            "id": "animal_fat",
+            "weight": 1,
+            "target": {
+              "item": "item:animal_fat",
+              "min": 2,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "hide",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.hide",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "raw_hide",
+            "weight": 1,
+            "target": {
+              "item": "item:raw_hide",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "bone",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.bone",
+              "comparison": "lt",
+              "threshold": 35,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 1,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -3271,6 +3475,20 @@
             }
           }
         ]
+      },
+      {
+        "id": "feather",
+        "entries": [
+          {
+            "id": "feather",
+            "weight": 1,
+            "target": {
+              "item": "item:feather",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ]
       }
     ]
   },
@@ -3289,6 +3507,68 @@
               "item": "item:raw_mutton",
               "min": 3,
               "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "hide",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.hide",
+              "comparison": "lt",
+              "threshold": 50,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "raw_hide",
+            "weight": 1,
+            "target": {
+              "item": "item:raw_hide",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "fat",
+        "entries": [
+          {
+            "id": "animal_fat",
+            "weight": 1,
+            "target": {
+              "item": "item:animal_fat",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "bone",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.bone",
+              "comparison": "lt",
+              "threshold": 35,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 1,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
             }
           }
         ]

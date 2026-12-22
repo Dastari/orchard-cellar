@@ -48,7 +48,8 @@ describe('Hearth gathering catalogue', () => {
         for (const kind of ['rock_large', 'rock_basalt']) {
           const rock = resolveMiningLoot(registry.loots, { kind, nodeClass: 'rock', maximumRichness: 6,
             richnessRemaining: 6, yieldsProduced: 0, producedOre: false }, [seed], 0, rank);
-          expect(rock.drops.slice(1)).toEqual(wall);
+          // Large rocks also roll their own coal, which Rockhound does not change.
+          expect(rock.drops.slice(1).filter(({ itemKind }) => itemKind !== 'coal')).toEqual(wall);
         }
         expect(wall.length).toBeGreaterThanOrEqual(previous);
         previous = wall.length;
