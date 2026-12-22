@@ -22,7 +22,7 @@ const routing = handler.statements.filter(statement => {
 }).map(statement => statement.getText(source)).join('\n');
 const code = ts.transpileModule(routing, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
-it.each(['hoe', 'copper_hoe', 'iron_hoe', 'silver_hoe', 'gold_hoe', 'stone_hoe', 'watering_can'])(
+it.each(['hoe', 'copper_hoe', 'iron_hoe', 'silver_hoe', 'gold_hoe', 'stone_hoe', 'watering_can', 'shovel', 'iron_shovel'])(
   'routes F for %s to tile work, including restoring soil and uprooting crops', selectedUseKind => {
     const registry = bootstrapContentRegistry();
     const selectedUseDefinition = registry.items.get(`item:${selectedUseKind}`)!;
@@ -47,10 +47,10 @@ it.each(['hoe', 'copper_hoe', 'iron_hoe', 'silver_hoe', 'gold_hoe', 'stone_hoe',
       };
       new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
       expect(secondary).not.toHaveBeenCalled();
-      const watering = selectedUseKind === 'watering_can';
+      const mode = selectedUseKind === 'watering_can' ? 'water' : selectedUseKind.endsWith('shovel') ? 'dig' : 'cultivate';
       expect(performFarmToolAction).toHaveBeenCalledExactlyOnceWith(
-        tile, selectedUseKind, watering ? 'water' : 'cultivate',
-        !watering && state === 'soil' ? 'restore' : 'use',
+        tile, selectedUseKind, mode,
+        mode === 'cultivate' && state === 'soil' ? 'restore' : 'use',
       );
     }
   },

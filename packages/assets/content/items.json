@@ -1874,7 +1874,8 @@
     "maxStack": 1,
     "tags": [
       "item.tool",
-      "gear.hand"
+      "gear.hand",
+      "tool.dig"
     ],
     "economy": {
       "buy": 400,
@@ -1893,10 +1894,17 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
-      "slot": "hand"
+      "slot": "hand",
+      "avatarAction": "swing_hoe",
+      "avatarActionAsset": "tool_copper_hoe"
     }
   },
   {
@@ -8621,7 +8629,8 @@
     "maxStack": 1,
     "tags": [
       "item.tool",
-      "gear.hand"
+      "gear.hand",
+      "tool.dig"
     ],
     "economy": {
       "buy": 400,
@@ -8640,10 +8649,17 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
-      "slot": "hand"
+      "slot": "hand",
+      "avatarAction": "swing_hoe",
+      "avatarActionAsset": "tool_gold_hoe"
     }
   },
   {
@@ -12631,7 +12647,8 @@
     "maxStack": 1,
     "tags": [
       "item.tool",
-      "gear.hand"
+      "gear.hand",
+      "tool.dig"
     ],
     "economy": {
       "buy": 400,
@@ -12650,10 +12667,17 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
-      "slot": "hand"
+      "slot": "hand",
+      "avatarAction": "swing_hoe",
+      "avatarActionAsset": "tool_iron_hoe"
     }
   },
   {
@@ -15676,7 +15700,8 @@
     "maxStack": 1,
     "tags": [
       "item.tool",
-      "gear.hand"
+      "gear.hand",
+      "tool.dig"
     ],
     "economy": {
       "buy": 400,
@@ -15695,10 +15720,17 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
-      "slot": "hand"
+      "slot": "hand",
+      "avatarAction": "swing_hoe",
+      "avatarActionAsset": "tool_wood_hoe"
     }
   },
   {
@@ -16021,7 +16053,8 @@
     "maxStack": 1,
     "tags": [
       "item.tool",
-      "gear.hand"
+      "gear.hand",
+      "tool.dig"
     ],
     "economy": {
       "buy": 400,
@@ -16040,10 +16073,17 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
-      "slot": "hand"
+      "slot": "hand",
+      "avatarAction": "swing_hoe",
+      "avatarActionAsset": "tool_silver_hoe"
     }
   },
   {
@@ -16425,7 +16465,8 @@
     "maxStack": 1,
     "tags": [
       "item.tool",
-      "gear.hand"
+      "gear.hand",
+      "tool.dig"
     ],
     "economy": {
       "buy": 400,
@@ -16444,10 +16485,17 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
-      "slot": "hand"
+      "slot": "hand",
+      "avatarAction": "swing_hoe",
+      "avatarActionAsset": "tool_stone_hoe"
     }
   },
   {

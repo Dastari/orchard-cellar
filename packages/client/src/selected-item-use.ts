@@ -16,7 +16,7 @@ export interface SelectedItemLifecycleAction extends Omit<InteractionDefinition,
   readonly verb: InteractionDefinition['verb'] | 'equipment_use' | 'world_item_use' | 'use_at' | 'aimed_use';
 }
 
-export type SelectedFarmToolMode = 'cultivate' | 'water';
+export type SelectedFarmToolMode = 'cultivate' | 'water' | 'dig';
 
 export interface SelectedFarmToolAction {
   readonly lifecycle: SelectedItemLifecycleAction;
@@ -106,7 +106,11 @@ export function selectedFarmToolAction(
   definition: ItemContentDefinition | null | undefined,
   lifecycle = selectedItemLifecycleAction(definition, 'place'),
 ): SelectedFarmToolAction | null {
-  if (lifecycle === null || definition?.tool?.specialization !== 'farming') return null;
+  if (lifecycle === null) return null;
+  if (definition?.tool?.specialization === 'mining' && definition.tags.includes('tool.dig')) {
+    return { lifecycle, mode: 'dig', useActionId: 'use', restoreActionId: null };
+  }
+  if (definition?.tool?.specialization !== 'farming') return null;
   const cultivates = definition.tags.includes('tool.farming.cultivate');
   const waters = definition.tags.includes('tool.farming.water');
   if (cultivates === waters) return null;

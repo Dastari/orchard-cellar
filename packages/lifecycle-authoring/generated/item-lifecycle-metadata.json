@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 21,
-  "bundleSha256": "5a3b98bcbd1cdc1cf3bbe6e39b6fded80c45b427e1b7c6380d42271009e33e84",
+  "revision": 22,
+  "bundleSha256": "725eb7e62f5e78d3f7d9daa4dc03f7a474c8d64e8536b3dc19f4dc66c31ca92b",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -330,10 +330,11 @@
     {
       "itemId": "item:copper_shovel",
       "event": "onUse",
-      "id": "item:copper_shovel.repair_at_anvil",
-      "prompt": "REPAIR COPPER SHOVEL",
+      "id": "item:copper_shovel.on_use",
+      "prompt": "USE SHOVEL",
       "triggers": [
-        "useWith"
+        "useWith",
+        "place"
       ]
     },
     {
@@ -509,10 +510,11 @@
     {
       "itemId": "item:gold_shovel",
       "event": "onUse",
-      "id": "item:gold_shovel.repair_at_anvil",
-      "prompt": "REPAIR GOLD SHOVEL",
+      "id": "item:gold_shovel.on_use",
+      "prompt": "USE SHOVEL",
       "triggers": [
-        "useWith"
+        "useWith",
+        "place"
       ]
     },
     {
@@ -762,10 +764,11 @@
     {
       "itemId": "item:iron_shovel",
       "event": "onUse",
-      "id": "item:iron_shovel.repair_at_anvil",
-      "prompt": "REPAIR IRON SHOVEL",
+      "id": "item:iron_shovel.on_use",
+      "prompt": "USE SHOVEL",
       "triggers": [
-        "useWith"
+        "useWith",
+        "place"
       ]
     },
     {
@@ -1188,10 +1191,11 @@
     {
       "itemId": "item:shovel",
       "event": "onUse",
-      "id": "item:shovel.repair_at_anvil",
-      "prompt": "REPAIR WOODEN SHOVEL",
+      "id": "item:shovel.on_use",
+      "prompt": "USE SHOVEL",
       "triggers": [
-        "useWith"
+        "useWith",
+        "place"
       ]
     },
     {
@@ -1257,10 +1261,11 @@
     {
       "itemId": "item:silver_shovel",
       "event": "onUse",
-      "id": "item:silver_shovel.repair_at_anvil",
-      "prompt": "REPAIR SILVER SHOVEL",
+      "id": "item:silver_shovel.on_use",
+      "prompt": "USE SHOVEL",
       "triggers": [
-        "useWith"
+        "useWith",
+        "place"
       ]
     },
     {
@@ -1326,10 +1331,11 @@
     {
       "itemId": "item:stone_shovel",
       "event": "onUse",
-      "id": "item:stone_shovel.repair_at_anvil",
-      "prompt": "REPAIR STONE SHOVEL",
+      "id": "item:stone_shovel.on_use",
+      "prompt": "USE SHOVEL",
       "triggers": [
-        "useWith"
+        "useWith",
+        "place"
       ]
     },
     {
