@@ -388,7 +388,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     if (workshop && current) {
       const enterpriseJson = network.enterpriseSnapshotJson ?? null;
       enterprise.sync({
-        owner: id,
+        owner: accountHexOf(id),
         spaceId,
         sessionGeneration: network.sessionGeneration,
         snapshotJson: enterpriseJson,

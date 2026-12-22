@@ -3,7 +3,7 @@ import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog, type ItemStac
 import { APPEARANCE_CHOICES, APPEARANCE_FIELDS } from '@orchard/sim/appearance';
 import { campTestStage, type CampTestWindow } from '../lab/testing/camp.js';
 import {
-  accountScreen, campSize, CanvasTextEditor, cardScreen, chooseScreen, createScreen, deleteScreen, loadingScreen, looksChoices, nameCheck, nameTyped, noteScreen,
+  accountScreen, CAMP_TABS, campSize, CanvasTextEditor, cardScreen, chooseScreen, createScreen, deleteScreen, loadingScreen, looksChoices, nameCheck, nameTyped, noteScreen,
   renameScreen, turned, type Backdrop, type CampCharacter, type CampChooseModel, type CampHost, type CampLooksModel, type CampScreen,
 } from './index.js';
 
@@ -37,7 +37,7 @@ const SCREENS: Readonly<Record<string, (back: Backdrop) => CampScreen>> = {
   deleted: choose({ selected: 2 }), full: choose({ characters: [...six, gone], selected: 6 }), elsewhere: choose({ characters: [{ ...wren, away: true }] }),
   away: choose({ away: true }), busy: choose({ busy: 'Opening the gate' }), problem: choose({ problem: 'The server did not answer. Try again in a moment.' }),
   menu: choose({ open: 'menu' }), sheet: choose({ open: 'sheet' }),
-  create: make(), clothes: make({ tab: 'clothes', part: 'shirtKind' }), shoes: make({ tab: 'clothes', part: 'shoesKind' }), colour: make({ part: 'hairColour' }), beard: make({ part: 'beard' }), skin: make({ tab: 'face', part: 'skin' }), eyes: make({ tab: 'face', part: 'eyes' }), taken: make({ taken: 'Mara' }), looks: make({ change: tam }),
+  create: make(), clothes: make({ tab: 'clothes', part: 'shirtKind' }), shoes: make({ tab: 'clothes', part: 'shoesKind' }), colour: make({ part: 'hairColour' }), beard: make({ tab: 'face', part: 'beard' }), skin: make({ tab: 'body', part: 'skin' }), eyes: make({ tab: 'face', part: 'eyes' }), taken: make({ taken: 'Mara' }), looks: make({ change: tam }),
   rename: back => renameScreen(choose()(back), { character: tam, name: written(tam.name) }, box()),
   delete: back => deleteScreen(choose({ selected: 1 })(back), { character: tam, typed: written(tam.name) }, box()),
   signin: back => accountScreen(back, { configured: true, canSwitch: true, version }, accountDeeds()),
@@ -150,9 +150,25 @@ describe('the camp', () => {
     stage.show(make({}, deeds)); const hair = choices.hairKind[2]!.kind;
     stage.host.press(`hairKind-${hair}`); expect(deeds.pick).toHaveBeenCalledWith('hairKind', hair);
     stage.host.press('turn-right'); expect(deeds.turn).toHaveBeenCalledWith(1);
-    stage.host.press('part-beard'); expect(deeds.part).toHaveBeenCalledWith('beard'); stage.host.press('tab-face'); expect(deeds.tab).toHaveBeenCalledWith('face');
     stage.host.press('tab-clothes'); expect(deeds.tab).toHaveBeenCalledWith('clothes');
     expect(turned('down', 1)).toBe('right'); expect(turned('down', -1)).toBe('left'); expect(turned('left', 1)).toBe('down');
+    stage.dispose();
+  });
+
+  it('offers skin, hair colour, eyes and beards, and only the tabs with something to choose', async () => {
+    const { stage } = await campTestStage({ width: 390, height: 844 }), deeds = looksDeeds(), ids = () => stage.host.controls().map(({ id }) => id);
+    stage.show(make({ tab: 'body' }, deeds)); stage.host.press('skin-ebony'); expect(deeds.pick).toHaveBeenLastCalledWith('skin', 'ebony');
+    stage.show(make({}, deeds)); stage.host.press('part-hairColour'); expect(deeds.part).toHaveBeenLastCalledWith('hairColour');
+    stage.show(make({ part: 'hairColour' }, deeds)); stage.host.press('hairColour-teal'); expect(deeds.pick).toHaveBeenLastCalledWith('hairColour', 'teal');
+    stage.show(make({ tab: 'face' }, deeds)); stage.host.press('eyes-violet'); expect(deeds.pick).toHaveBeenLastCalledWith('eyes', 'violet');
+    // every choice is as large as a finger
+    for (const tab of ['body', 'hair', 'face', 'clothes'] as const) for (const part of CAMP_TABS[tab]) {
+      stage.show(make({ tab, part }, deeds)); const tiles = stage.host.controls().filter(({ id }) => id.startsWith(`${part}-`));
+      expect(tiles).toHaveLength(choices[part].length); expect(tiles.filter(({ w, h }) => Math.min(w, h) < 44), part).toEqual([]);
+    }
+    // content from before the wardrobe has one skin, one pair of eyes and no beards
+    stage.show(make({ tab: 'face', choices: { ...choices, skin: looksChoices(['light']), eyes: looksChoices(['natural']), beard: looksChoices(['none']) } }, deeds));
+    expect(ids().filter(id => id.startsWith('tab-'))).toEqual(['tab-hair', 'tab-clothes']);
     stage.dispose();
   });
 

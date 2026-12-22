@@ -2,12 +2,27 @@ import { sameAppearance, settledAppearance } from '@orchard/sim/appearance';
 import { measureText } from './brush.js';
 import { camp, footnotes, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
+import { lookColours } from './figure.js';
+import type { CampIcon } from './icons.js';
 import { CAMP_TABS, campShape, footRoom, levelLine, nameCheck, sideRoom, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampNameCheck } from './model.js';
-import { BENCH, beamButton, beamHeight, bench, blocked, button, dock, field, glass, heading, main, namePlate, notice, over, panel, portrait, quiet, ring, roundButton, say, tabs } from './parts.js';
+import { BENCH, beamButton, beamHeight, bench, blocked, button, dock, eyeButton, field, glass, heading, main, namePlate, notice, over, panel, portrait, quiet, ring, roundButton, say, swatch, tabs } from './parts.js';
 import { LOOK } from './tones.js';
 import type { CampPress, CampUi } from './ui.js';
 
 const PANEL = 372, GAP = 9;
+interface LooksTab { readonly id: CampLooksTab; readonly label: string; readonly icon: CampIcon; readonly parts: readonly CampLooksPart[] }
+const TABS: readonly LooksTab[] = [
+  { id: 'body', label: 'Body', icon: 'person', parts: CAMP_TABS.body }, { id: 'hair', label: 'Hair', icon: 'hair', parts: CAMP_TABS.hair },
+  { id: 'face', label: 'Face', icon: 'face', parts: CAMP_TABS.face }, { id: 'clothes', label: 'Clothes', icon: 'shirt', parts: CAMP_TABS.clothes },
+];
+/** Name of a part, and how high its choices want to be in the wide panel. */
+const PARTS: Readonly<Record<CampLooksPart, readonly [name: string, high: number]>> = {
+  skin: ['Skin', 233], hairKind: ['Hair', 233], hairColour: ['Colour', 30], eyes: ['Eyes', 30], beard: ['Beard', 161], shirtKind: ['Top', 62], pantsKind: ['Legs', 62], shoesKind: ['Shoes', 62],
+};
+const isColour = (part: CampLooksPart): part is 'hairColour' | 'eyes' => part === 'hairColour' || part === 'eyes';
+/** The tabs with something to choose: older content has one skin, one pair of eyes and no beards. */
+const tabsOf = ({ choices }: CampLooksModel): readonly LooksTab[] => TABS.map(tab => ({ ...tab, parts: tab.parts.filter(part => choices[part].length > 1) })).filter(({ parts }) => parts.length > 0);
+const partsOf = (model: CampLooksModel): readonly CampLooksPart[] => { const all = tabsOf(model); return (all.find(({ id }) => id === model.tab) ?? all[0])?.parts ?? []; };
 const even = (value: number): number => Math.round(value / 2) * 2;
 const down = (value: number): number => Math.floor(value / 2) * 2;
 const counted = (model: CampLooksModel): string => `${[...model.name.snapshot().value].length} of 20`;
@@ -15,9 +30,8 @@ const chosenWord = (model: CampLooksModel, part: CampLooksPart): string => model
 
 // ---------- what can be chosen ----------
 /** How a tile looks at a figure: picture pixels to one of the figure's, and the row of the figure in its middle. */
-const VIEWS: Readonly<Record<CampLooksPart, readonly [readonly [number, number], readonly [number, number]]>> = {
-  hairKind: [[5, 28], [3, 28]], hairColour: [[5, 28], [3, 28]], beard: [[6, 29], [4, 29]], skin: [[6, 29], [4, 29]], eyes: [[8, 28], [6, 28]],
-  shirtKind: [[5, 32.5], [4, 32.5]], pantsKind: [[5, 33.5], [4, 33.5]], shoesKind: [[6, 35], [4, 34.5]],
+const VIEWS: Readonly<Record<Exclude<CampLooksPart, 'hairColour' | 'eyes'>, readonly [readonly [number, number], readonly [number, number]]>> = {
+  skin: [[5, 28], [3, 28]], hairKind: [[5, 28], [3, 28]], beard: [[5, 31], [4, 31]], shirtKind: [[5, 32.5], [4, 32.5]], pantsKind: [[5, 33.5], [4, 33.5]], shoesKind: [[6, 35], [4, 34.5]],
 };
 /** As large as the room allows: the fewest rows that keep every tile a finger wide. */
 export function tileGrid(count: number, w: number, h: number): { readonly per: number; readonly w: number; readonly h: number } {
@@ -30,31 +44,45 @@ export function tileGrid(count: number, w: number, h: number): { readonly per: n
   return best;
 }
 function tiles(c: CampUi, x: number, y: number, w: number, h: number, part: CampLooksPart, model: CampLooksModel, deeds: CampLooksDeeds): void {
+  if (isColour(part)) { colours(c, x, y, w, h, part, model, deeds); return; }
   const list = model.choices[part], grid = tileGrid(list.length, w, h), step = grid.per === 1 ? 0 : (w - grid.w) / (grid.per - 1);
   // a few large ones stay together instead of spreading over a wide room
   const gap = Math.min(step, grid.w + 24), left = x + Math.round((w - gap * (grid.per - 1) - grid.w) / 2);
   const [scale, row] = VIEWS[part][Math.min(grid.w, grid.h) >= 74 ? 0 : 1];
   list.forEach(({ kind, word }, n) => {
     const X = even(left + n % grid.per * gap), Y = even(y + Math.floor(n / grid.per) * (grid.h + GAP)), on = model.looks[part] === kind;
-    const look = c.press({ id: `${part}-${kind}`, label: `${PARTS[part]}: ${word}`, x: X, y: Y, w: grid.w, h: grid.h, run: () => deeds.pick(part, kind) });
+    // a finger may also touch the room around a small tile
+    const look = c.press({ id: `${part}-${kind}`, label: `${PARTS[part][0]}: ${word}`, x: X - 4, y: Y - 4, w: grid.w + 8, h: grid.h + 8, run: () => deeds.pick(part, kind) });
     portrait(c, X, Y, grid.w, { ...model.looks, [part]: kind }, { on, h: grid.h, scale, top: row - grid.h / scale / 2 });
     if (on || look.focused || look.hovered) ring(c, X, Y, grid.w, grid.h, look.focused);
   });
 }
-const PARTS: Readonly<Record<CampLooksPart, string>> = { hairKind: 'Hair', hairColour: 'Hair colour', beard: 'Beard', skin: 'Skin', eyes: 'Eyes', shirtKind: 'Top', pantsKind: 'Legs', shoesKind: 'Shoes' };
-const TABS: readonly CampLooksTab[] = ['hair', 'face', 'clothes'];
-const tabRow = (c: CampUi, x: number, y: number, w: number, model: CampLooksModel, deeds: CampLooksDeeds, h: number): void =>
-  tabs(c, x, y, w, [{ id: 'tab-hair', label: 'Hair', icon: 'hair' }, { id: 'tab-face', label: 'Face', icon: 'person' }, { id: 'tab-clothes', label: 'Clothes', icon: 'shirt' }], TABS.indexOf(model.tab), n => deeds.tab(TABS[n]!), h);
-/** One part of the open tab at a time, in whatever height is left. */
-function choices(c: CampUi, x: number, y: number, w: number, h: number, model: CampLooksModel, deeds: CampLooksDeeds): void {
-  const parts = CAMP_TABS[model.tab], open = parts.find(({ part }) => part === model.part) ?? parts[0]!, a = down((w - 8 * (parts.length - 1)) / parts.length);
-  parts.forEach(({ part, name }, n) => {
-    const on = open.part === part, press: CampPress = { id: `part-${part}`, label: PARTS[part], x: even(x + n * (w - a) / (parts.length - 1)), y: even(y), w: a, h: 44, run: () => deeds.part(part) };
-    quiet(c, press, { words: name, see: .5, ...(on && { line: LOOK.gold }) });
+/** Choices that are only a colour: one row in the wide panel, finger-sized buttons on a phone. */
+function colours(c: CampUi, x: number, y: number, w: number, h: number, part: 'hairColour' | 'eyes', model: CampLooksModel, deeds: CampLooksDeeds): void {
+  const list = model.choices[part], rows = h < 44 || w / list.length >= 52 ? 1 : 2, per = Math.ceil(list.length / rows), step = w / per, W = Math.min(64, down(step - 8)), H = Math.min(52, down((h - (rows - 1) * GAP) / rows));
+  list.forEach(({ kind, word }, n) => {
+    const press: CampPress = { id: `${part}-${kind}`, label: `${PARTS[part][0]}: ${word}`, x: even(x + n % per * step + (step - W) / 2), y: even(y + Math.floor(n / per) * (H + GAP)), w: W, h: H, run: () => deeds.pick(part, kind) };
+    (part === 'eyes' ? eyeButton : swatch)(c, press, lookColours(part, kind, model.looks), model.looks[part] === kind);
   });
-  const word = h >= 210;
-  if (word) heading(c, x, y + 54, w, PARTS[open.part], chosenWord(model, open.part));
-  tiles(c, x, y + (word ? 81 : 54), w, h - (word ? 81 : 54), open.part, model, deeds);
+}
+const tabRow = (c: CampUi, x: number, y: number, w: number, model: CampLooksModel, deeds: CampLooksDeeds, h: number): void => {
+  const all = tabsOf(model); tabs(c, x, y, w, all.map(({ id, label, icon }) => ({ id: `tab-${id}`, label, icon })), Math.max(0, all.findIndex(({ id }) => id === model.tab)), n => deeds.tab(all[n]!.id), h);
+};
+/** One part of a tab on a phone, in whatever height is left. */
+function choices(c: CampUi, x: number, y: number, w: number, h: number, model: CampLooksModel, deeds: CampLooksDeeds): void {
+  const parts = partsOf(model), shown = parts.find(part => part === model.part) ?? parts[0];
+  if (shown === undefined) return;
+  let top = y;
+  if (parts.length > 1) {
+    const a = down((w - 8 * (parts.length - 1)) / parts.length);
+    parts.forEach((part, n) => {
+      const [name] = PARTS[part], press: CampPress = { id: `part-${part}`, label: name, x: even(x + n * (w - a) / (parts.length - 1)), y: even(y), w: a, h: 44, run: () => deeds.part(part) };
+      quiet(c, press, { words: name, see: .5, ...(shown === part && { line: LOOK.gold }) });
+    });
+    top += 54;
+  }
+  if (y + h - top >= 146) { heading(c, x, top, w, parts.length > 1 && model.tab === 'clothes' ? 'Colour' : PARTS[shown][0], chosenWord(model, shown)); top += 27; }
+  tiles(c, x, top, w, y + h - top, shown, model, deeds);
 }
 
 // ---------- the parts every layout has ----------
@@ -88,12 +116,16 @@ function desk(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooks
   wordmark(c, back.pictures, 14, 8); over(c, 22, 64, model.change ? 'Change looks' : 'New character', { face: 'title', colour: LOOK.title });
   troubled(c, 22, 92, 268, model);
   figure(c, back, deeds, 0, x - 8, 60, benchTop - 118);
-  const tall = model.tab !== 'clothes' ? 81 + 2 * 112 + GAP : 3 * (27 + 62 + 12) - 12, room = benchTop - 12 - y - B - 72, high = Math.min(tall, room);
+  const parts = partsOf(model), tall = parts.reduce((sum, part) => sum + 27 + PARTS[part][1] + 12, -12), room = benchTop - 12 - y - B - 72, high = Math.min(tall, room);
+  const less = (tall - high) / Math.max(1, parts.filter(part => !isColour(part)).length);
   const f = panel(c, x, y, PANEL, B + 10 + 40 + 12 + high + 14, { title: 'Looks', beam: (right, top) => beamButton(c, right, top, { id: 'random', label: 'Random looks', run: deeds.random }, 'Random', 'dice', { after: true }) });
   tabRow(c, f.x, even(f.y - 6), W, model, deeds, 40);
-  const top = f.y + 46;
-  if (model.tab !== 'clothes') choices(c, f.x, top, W, high, model, deeds);
-  else { const each = (high + 12) / 3; CAMP_TABS.clothes.forEach(({ part, name: words }, n) => { const Y = Math.round(top + n * each); heading(c, f.x, Y, W, words, chosenWord(model, part)); tiles(c, f.x, Y + 27, W, each - 39, part, model, deeds); }); }
+  let top = f.y + 46;
+  for (const part of parts) {
+    const [words, wanted] = PARTS[part], tileHigh = isColour(part) ? wanted : wanted - less, Y = Math.round(top);
+    heading(c, f.x, Y, W, words, chosenWord(model, part)); tiles(c, f.x, Y + 27, W, tileHigh, part, model, deeds);
+    top += 27 + tileHigh + 12;
+  }
   if (model.change) {
     const plate = namePlate(c, m, benchTop - 60, model.change.name, levelLine(model.change));
     turner(c, deeds, 'left', plate.x - 56, benchTop - 58, false); turner(c, deeds, 'right', plate.x + plate.w + 12, benchTop - 58, false);
