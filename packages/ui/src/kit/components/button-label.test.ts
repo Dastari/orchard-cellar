@@ -5,7 +5,7 @@ import { uiTestArt } from '../lab/testing/art.js';
 import { UiRoot } from '../runtime/root.js';
 import { uiSelect } from './select.js';
 
-it('fits the Inspector section name beside its chevron and centers it when space permits', async () => {
+it('fits the Inspector section name beside its chevron, from the left edge like every field', async () => {
   const art = await uiTestArt();
   const draw = vi.spyOn(pixel, 'drawPixelText');
   try {
@@ -22,7 +22,7 @@ it('fits the Inspector section name beside its chevron and centers it when space
         expect(label).toBe(width === 62 ? pixel.fitPixelText('Details', 33, 1, art.pixel.font) : 'Details');
         expect(x).toBeGreaterThanOrEqual(5);
         expect(x + painted).toBeLessThanOrEqual(width - 24);
-        if (width === 148) expect(x).toBe(Math.floor((width - painted) / 2));
+        expect(x).toBe(7);
       } finally { root.dispose(); }
     }
   } finally { draw.mockRestore(); }

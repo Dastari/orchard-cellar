@@ -5,7 +5,7 @@ import { parseUiRichText, layoutUiRichText, drawUiRichText, type UiTextLinkTarge
 import { UiElement } from '../runtime/element.js';
 import type { UiStyle } from '../layout/box.js';
 import { UI_TEXT_METRICS, type UiTextRole } from '../tokens.js';
-import { UI_TONE_FACES, resolveUiTextContrast } from '../skin/contrast.js';
+import { UI_TONE_FACES } from '../skin/contrast.js';
 import { uiElementTone, uiElementTextContrast } from './art.js';
 export interface UiTextOptions {
   readonly id?: string; readonly role?: UiTextRole; readonly layout?: UiStyle;
@@ -62,7 +62,7 @@ export function uiRichText(value: string, options: UiTextOptions & { readonly on
     props: plain.props,
     paint(element, { context, art }) {
       if (!art) return;
-      const color = resolveUiTextContrast(uiElementTone(element)).color;
+      const color = typeof element.props['ink'] === 'string' ? element.props['ink'] : uiElementTextContrast(element).color;
       const layout = layoutUiRichText(art.pixel, runs, element.rect, { color, linkColor: color, lineHeight: metrics.lineHeight, maxLines: options.maxLines });
       // Measure the full line once per layout so words never jump as speech is revealed.
       let remaining = element.props['visibleGlyphs'];

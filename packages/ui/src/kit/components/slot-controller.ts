@@ -251,9 +251,12 @@ export interface UiSlotControllerView {
   displayedCursor?(): ItemStack | null;
   /** Whether a point is inside the window: a press on empty space there returns the held stack instead of dropping it. */
   contains(point: UiPoint): boolean;
+  /** A point of the kit's root in the host's pixels, for a root shown larger than its host. */
+  host?(point: UiPoint): UiPoint;
 }
 
 function slotModel(gestures: UiSlotGestures, view: UiSlotControllerView, point: () => UiPoint): UiInventoryModel {
+  const at = () => view.host?.(point()) ?? point();
   const { source } = gestures, done = { ok: true, status: '' } as const;
   return {
     get cursor() { return source.cursor(); }, status: '', get dragging() { return gestures.pressing; },
@@ -261,10 +264,10 @@ function slotModel(gestures: UiSlotGestures, view: UiSlotControllerView, point: 
     displayedCursor: () => view.displayedCursor?.() ?? source.cursor(),
     canAccept: (ref, item) => { const cursor = item ?? source.cursor(); return source.has(ref) && (cursor === null || source.accepts(ref, cursor.itemKind)); },
     // Shift reaches the gesture at the press, not only at the release.
-    pointerDown: (ref, button, options) => { gestures.begin(ref, point(), button, { shift: options?.shift === true }); return done; },
+    pointerDown: (ref, button, options) => { gestures.begin(ref, at(), button, { shift: options?.shift === true }); return done; },
     pointerEnter: () => false,
-    pointerMove: (at, ref) => gestures.move(at, ref ?? null),
-    pointerUp: (_ref, options) => { const at = point(); gestures.finish(at, options?.shift === true, view.contains(at)); return done; },
+    pointerMove: (moved, ref) => gestures.move(view.host?.(moved) ?? moved, ref ?? null),
+    pointerUp: (_ref, options) => { const up = at(); gestures.finish(up, options?.shift === true, view.contains(up)); return done; },
     cancel: () => gestures.cancel(),
   };
 }
@@ -278,7 +281,7 @@ function slotModel(gestures: UiSlotGestures, view: UiSlotControllerView, point: 
  */
 export class UiSlotController extends UiInventoryController {
   readonly gestures: UiSlotGestures;
-  constructor(gestures: UiSlotGestures, view: UiSlotControllerView) {
+  constructor(gestures: UiSlotGestures, private readonly view: UiSlotControllerView) {
     // The model reads the pointer position the router records (`point`), which exists once super() returns.
     const at = { point: (): UiPoint => ({ x: 0, y: 0 }) };
     super(slotModel(gestures, view, () => at.point()));
@@ -286,6 +289,7 @@ export class UiSlotController extends UiInventoryController {
     this.stopRefusals = gestures.onRefused(refs => this.refuse(refs));
   }
   private readonly stopRefusals: () => void;
+  override quickMove(ref: UiSlotRef): void { if (this.gestures.source.stack(ref) !== null) this.gestures.authority.quickMove(ref); this.refresh(); }
 
   /** A slot the held stack is being spread over (a press that has visited more than one slot). */
   override spreadTarget(ref: UiSlotRef): boolean {
@@ -300,7 +304,7 @@ export class UiSlotController extends UiInventoryController {
   backgroundPointer(event: UiElementPointer, inside: boolean): boolean {
     return this.background(event, () => {
       if (event.type === 'down' && (event.button === 0 || event.button === 2)) { if (this.gestures.pressOutside(event.button)) event.capture(); }
-      else if (event.type === 'up') { this.gestures.finish(event.point, event.shiftKey === true, inside); event.release(); }
+      else if (event.type === 'up') { this.gestures.finish(this.view.host?.(event.point) ?? event.point, event.shiftKey === true, inside); event.release(); }
       else if (event.type === 'cancel') { this.gestures.cancel(); event.release(); }
     });
   }

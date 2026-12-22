@@ -372,6 +372,8 @@ export interface OverworldUiModel {
   readonly activeFrameTiming?: TimingProjection;
   /** The open furnace or campfire at this frame, for its machine window; null for any other station. */
   readonly activeStationFire?: StationFireView | null;
+  /** The kind of object that is open, such as `campfire`. */
+  readonly activeStationKind?: string;
   readonly activeFrameState?: Readonly<Record<string, boolean | string | number>>;
   readonly inventoryFrameState?: Readonly<Record<string, boolean | string | number>>;
 }
@@ -1620,6 +1622,7 @@ export class OverworldUi {
       aliases: { backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting',
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
       registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, progress: this.model.activeFrameProgress,
+      fire: this.model.activeStationFire ?? null, ...(this.model.activeStationKind === undefined ? {} : { object: this.model.activeStationKind }),
       backpackCapacity: modelBackpackCapacity(this.model),
       ...(this.model.openEntityCapacity === undefined ? {} : { entityCapacity: this.model.openEntityCapacity }),
       filter: this.inventoryFilterText, recipeFilter: this.recipeFilterText, artwork: this.retainedArtwork!,
@@ -4042,7 +4045,7 @@ export class OverworldUi {
       for (const { element } of this.retainedMenus!.root.entries()) {
         const binding = element.props['binding'] as UiInventorySlotRef | undefined;
         const slot = binding ? this.retainedSlot(binding) : null;
-        if (slot) { slot.setBounds(element.rect); slot.visible = element.clip.width > 0 && element.clip.height > 0; }
+        if (slot) { slot.setBounds(this.retainedMenus!.hostRect(element.rect)); slot.visible = element.clip.width > 0 && element.clip.height > 0; }
       }
       return;
     }

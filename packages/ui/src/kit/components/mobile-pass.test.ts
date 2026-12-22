@@ -135,7 +135,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
     root.dispose();
   });
 
-  it('sizes Craft all and Offer stack buttons for touch taps', () => {
+  it('sizes the buttons of the bench and Offer stack for touch taps', () => {
     const registry = bootstrapContentRegistry();
     const craftingDef = registry.frames.get('frame:crafting')!;
     const root = new UiRoot({ art, scale: 1 });
@@ -150,10 +150,10 @@ describe('mobile game UI visual and touch interaction pass', () => {
       onRecipeFilter: vi.fn(),
       onCraft: vi.fn(),
     });
-    root.mount(crafting);
-    root.arrange();
-    const craftAll = root.entries().find(e => e.element.id === 'crafting.all')!.element;
-    expect(craftAll.rect.height).toBeGreaterThanOrEqual(24);
+    // The game draws a machine window at twice the size on a phone, and a finger's reach adds the rest of 44.
+    root.mount(crafting); root.setZoom(2); crafting.setCraftingViewport(160, 284, true);
+    root.arrange(); root.arrange();
+    for (const label of ['Make', 'Clear the bench']) expect(root.entries().find(e => e.element.kind === 'button' && e.element.label === label)!.element.rect.height * root.zoom, label).toBeGreaterThanOrEqual(28);
     root.dispose();
 
     const tradeRoot = new UiRoot({ art, scale: 1 });
@@ -183,7 +183,9 @@ describe('mobile game UI visual and touch interaction pass', () => {
     tradeRoot.mount(trade);
     tradeRoot.arrange();
     const offerStack = tradeRoot.entries().find(e => e.element.id === 'trade.quantity')!.element;
-    expect(offerStack.rect.height).toBeGreaterThanOrEqual(24);
+    // The button stays compact; the room a finger may miss it by makes up the rest of 44.
+    expect(offerStack.rect.height).toBeGreaterThanOrEqual(18);
+    expect(tradeRoot.input.touchReach).toBeGreaterThanOrEqual(44);
     tradeRoot.dispose();
   });
 

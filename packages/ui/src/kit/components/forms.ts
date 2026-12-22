@@ -1,5 +1,5 @@
 import { containsPoint } from '../../geometry.js';
-import { UI_TONE_FACES } from '../skin/contrast.js';
+import { UI_TONE_FILLS } from '../skin/contrast.js';
 import { toggleFrameIndex } from '../../toggle.js';
 import { sliderValueAtPosition } from '../../slider.js';
 import { boundedStepperValue } from '../../bounded-stepper.js';
@@ -7,32 +7,41 @@ import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone, UiControlSize } from '../tokens.js';
-import { resolveUiTextContrast } from '../skin/contrast.js';
-import { paintUiSkin } from './art.js';
-import { uiButton } from './button.js';
-import { uiIcon } from './media.js';
+import { paintUiSkin, uiElementGround, uiElementTextContrast } from './art.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
+import { UI_TONE_BARS } from './meter.js';
+import { UI_BAR_HEIGHT, paintUiBar, paintUiKitIcon } from './parts.js';
+import { uiButton, type UiButtonFace } from './button.js';
 import { uiFlex } from './layout.js';
 import { uiInput } from './input.js';
 export interface UiChoiceOptions {
   readonly id?: string; readonly label: string; readonly tone?: UiTone; readonly size?: UiControlSize;
   readonly disabled?: boolean; readonly layout?: UiStyle;
 }
+/** A small box and its words: the whole line is the control, only the box is drawn as one. */
+const markFace = (kind: 'check' | 'dot'): UiButtonFace => (element, { context, art, hovered, focused, disabled }) => {
+  const r = element.rect, ground = uiElementGround(element.parent ?? element) ?? UI_GROUNDS.paper, value = element.props['value'], y = r.y + Math.floor((r.height - 12) / 2);
+  const on = value === true || value === 'indeterminate', plain = on && (kind === 'dot' || value === 'indeterminate');
+  paintUiSkin(context, art.skin.kit, `checkbox.${on && !plain ? 'on' : 'off'}${disabled ? '.disabled' : ''}`, { x: r.x, y, width: 12, height: 12 });
+  if (plain) paintUiKitIcon(context, art, kind === 'dot' ? 'dot' : 'minus', r.x + 1, y + 1, '#b9f07a');
+  const lit = (hovered || focused) && !disabled, label = fitPixelText(String(element.props['caption'] ?? element.props['label']), Math.max(0, r.width - 17), 1, 'body');
+  drawPixelText(context, art.pixel, label, r.x + 17, r.y + Math.floor((r.height - 7) / 2), { color: disabled ? ground.muted : lit ? ground.accent : ground.text });
+  if (focused) { context.fillStyle = ground.accent; context.fillRect(r.x + 17, r.y + Math.floor((r.height - 7) / 2) + 9, measurePixelText(label), 1); }
+};
 export interface UiCheckboxOptions extends UiChoiceOptions { readonly value?: boolean | 'indeterminate'; readonly onChange?: (value: boolean) => void }
 export function uiCheckbox(options: UiCheckboxOptions): UiElement {
-  const mark = uiFlex({ width: uiFixed(16), height: uiFixed(16) });
-  const rebuild = (value: boolean | 'indeterminate') => mark.replaceChildren(value === false ? [] : [uiIcon({ fantasy: value === 'indeterminate' ? 'minus_white_medium' : 'check_white_medium' })]);
-  const base = uiButton({ ...options, leading: mark, onPress: () => { const value = element.props['value'] !== true; element.setProps({ value }, false); rebuild(value); options.onChange?.(value); } });
-  const element = new UiElement({ ...base.hooks, kind: 'checkbox', props: { ...base.props, value: options.value ?? false }, children: [...base.children] });
-  rebuild(options.value ?? false); return element;
+  const base = uiButton({ ...options, layout: { width: 'fit', ...options.layout }, face: markFace('check'), onPress: () => { const value = element.props['value'] !== true; element.setProps({ value }, false); element.invalidateRoot?.(false); options.onChange?.(value); } });
+  const element = new UiElement({ ...base.hooks, kind: 'checkbox', props: { ...base.props, buttonSurface: false, value: options.value ?? false } });
+  return element;
 }
 export interface UiRadioOption { readonly value: string; readonly label: string; readonly disabled?: boolean }
 export function uiRadioGroup(options: UiChoiceOptions & { readonly options: readonly UiRadioOption[]; readonly value?: string; readonly onChange?: (value: string) => void }): UiElement {
   const group = uiFlex({ id: options.id, label: options.label, direction: 'row', wrap: true, gap: 4, ...options.layout });
   group.setProps({ value: options.value ?? options.options.find(item => !item.disabled)?.value });
-  const choose = (value: string) => { group.setProps({ value }, false); for (const child of group.children) child.setProps({ label: `${child.props['option'] === value ? '(o)' : '( )'} ${String(child.props['caption'])}` }); options.onChange?.(value); };
+  const choose = (value: string) => { group.setProps({ value }, false); for (const child of group.children) child.setProps({ value: child.props['option'] === value }, false); options.onChange?.(value); };
   for (const option of options.options) {
-    const base = uiButton({ label: `${option.value === group.props['value'] ? '(o)' : '( )'} ${option.label}`, tone: options.tone, size: options.size, disabled: options.disabled || option.disabled, onPress: () => choose(option.value) });
-    group.append(new UiElement({ ...base.hooks, kind: 'radio', focusGroup: group.id, props: { ...base.props, option: option.value, caption: option.label },
+    const base = uiButton({ label: option.label, face: markFace('dot'), layout: { width: 'fit' }, tone: options.tone, size: options.size, disabled: options.disabled || option.disabled, onPress: () => choose(option.value) });
+    group.append(new UiElement({ ...base.hooks, kind: 'radio', focusGroup: group.id, props: { ...base.props, buttonSurface: false, option: option.value, caption: option.label, value: option.value === group.props['value'] },
       onFocus(focused) { if (focused && group.props['value'] !== option.value) choose(option.value); },
     }));
   }
@@ -42,21 +51,20 @@ export function uiSwitch(options: UiChoiceOptions & { readonly value?: boolean; 
   let started = -Infinity, elapsed = Infinity, pressed = false;
   const change = (element: UiElement) => { const value = !element.props['value']; started = performance.now(); elapsed = 0; element.setProps({ value }, false); options.onChange?.(value); };
   return new UiElement({ id: options.id, kind: 'switch', label: options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture',
-    props: { tone: options.tone ?? 'neutral', value: options.value ?? false }, get animated() { return elapsed < 150; },
+    props: { value: options.value ?? false }, get animated() { return elapsed < 150; },
     style: { width: uiFixed(options.bare ? 32 : measurePixelText(options.label) + 44), height: uiFixed(options.bare ? 16 : 24), ...options.layout },
     onPointer(event, element) { if (event.type === 'down' && event.button === 0) { pressed = true; event.capture(); return true; } if (pressed && (event.type === 'up' || event.type === 'cancel')) { pressed = false; event.release(); if (event.type === 'up' && containsPoint(element.clip, event.point)) change(element); return true; } return false; },
     onKey(event, element) { if (event.key !== ' ' && event.key !== 'Enter') return false; change(element); return true; },
     paint(element, { context, art, now, reducedMotion }) {
-      if (!art) return; elapsed = now - started; const r = element.rect, tone = options.tone ?? 'neutral';
+      if (!art) return; elapsed = now - started; const r = element.rect;
       if (options.bare) {
         const frame = reducedMotion || elapsed >= 150 ? element.props['value'] ? 3 : 0 : toggleFrameIndex(Boolean(element.props['value']), elapsed);
-        paintUiSkin(context, art.skin.toggle, `toggle_switch.${options.coloured ? 'colored' : 'neutral'}.${frame}`, { x: r.x + 1, y: r.y + Math.floor((r.height - 14) / 2), width: 30, height: 14 }); return;
+        paintUiSkin(context, art.skin.toggle, `toggle_switch.colored.${frame}`, { x: r.x + 1, y: r.y + Math.floor((r.height - 14) / 2), width: 30, height: 14 }); return;
       }
-      paintUiSkin(context, art.skin.button, `${element.props['value'] ? tone : 'muted'}.md.pill.idle`, r);
       const frame = reducedMotion || elapsed >= 150 ? element.props['value'] ? 3 : 0 : toggleFrameIndex(Boolean(element.props['value']), elapsed);
-      paintUiSkin(context, art.skin.toggle, `toggle_switch.neutral.${frame}`, { x: r.x + 4, y: r.y + Math.floor((r.height - 14) / 2), width: 30, height: 14 });
-      drawPixelText(context, art.pixel, fitPixelText(options.label, Math.max(0, r.width - 42), 1, art.pixel.font), r.x + 38, r.y + Math.floor((r.height - 7) / 2),
-        { color: resolveUiTextContrast(element.props['value'] ? tone : 'muted').color });
+      paintUiSkin(context, art.skin.toggle, `toggle_switch.colored.${frame}`, { x: r.x + 1, y: r.y + Math.floor((r.height - 14) / 2), width: 30, height: 14 });
+      drawPixelText(context, art.pixel, fitPixelText(options.label, Math.max(0, r.width - 40), 1, art.pixel.font), r.x + 36, r.y + Math.floor((r.height - 7) / 2),
+        { color: uiElementTextContrast(element).color });
     },
   });
 }
@@ -72,7 +80,7 @@ export function uiSlider(options: UiSliderOptions): UiElement {
   const change = (element: UiElement, value: number) => { const next = normalized(value); if (next !== element.props['value']) { element.setProps({ value: next }, false); options.onChange?.(next); } };
   const track = (element: UiElement) => { const r = element.rect; return { x: r.x + 8, y: r.y + 8, width: Math.max(1, r.width - 16 - (options.valueLabel && !vertical ? 36 : 0)), height: Math.max(1, r.height - 16) }; };
   const point = (element: UiElement, x: number, y: number) => change(element, min + sliderValueAtPosition(track(element), { x, y }, vertical ? 'vertical' : 'horizontal') * (max - min));
-  return new UiElement({ id: options.id, kind: 'slider', label: options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture', props: { value: normalized(options.value ?? min), tone: options.tone ?? 'primary' },
+  return new UiElement({ id: options.id, kind: 'slider', label: options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture', props: { value: normalized(options.value ?? min) },
     style: { width: vertical ? uiFixed(32) : 'grow', height: vertical ? uiFixed(120) : uiFixed(32), ...options.layout },
     onPointer(event, element) {
       if (event.type === 'down' && event.button === 0) {
@@ -107,21 +115,19 @@ export function uiSlider(options: UiSliderOptions): UiElement {
         paintUiSkin(context, art.skin.slider, `slider_track_vertical.base.${index}`, rect);
         context.save(); context.beginPath(); context.rect(rect.x, rect.y + Math.round(rect.height * (1 - fraction)), rect.width, Math.round(rect.height * fraction)); context.clip();
         paintUiSkin(context, art.skin.slider, `slider_fill_vertical.base.${index}`, rect); context.restore();
-        if (tokenFill) { context.fillStyle = UI_TONE_FACES[tone].frame.face; const height = Math.round((rect.height - 4) * fraction); context.fillRect(rect.x + 5, rect.y + rect.height - 2 - height, 6, height); }
+        if (tokenFill) { context.fillStyle = UI_TONE_FILLS[tone]; const height = Math.round((rect.height - 4) * fraction); context.fillRect(rect.x + 5, rect.y + rect.height - 2 - height, 6, height); }
         paintUiSkin(context, art.skin.slider, `slider_handle.vertical.${index * 2}`, { x: rect.x, y: Math.round(t.y + t.height * (1 - fraction) - 8), width: 16, height: 16 });
       } else {
-        const rect = { x: t.x, y: element.rect.y + 10, width: t.width, height: 6 };
-        paintUiSkin(context, art.skin.slider, `slider_track.base.${index}`, rect);
-        // The fill keeps the track's length and is clipped to the value, so its segment marks line up on every slider.
-        if (fraction > 0) { context.save(); context.beginPath(); context.rect(rect.x + 1, rect.y + 1, Math.max(0, Math.round((rect.width - 2) * fraction)), 4); context.clip();
-          paintUiSkin(context, art.skin.slider, `slider_fill.base.${index}`, { x: rect.x + 1, y: rect.y + 1, width: rect.width - 2, height: 4 }); context.restore(); }
-        if (tokenFill) { context.fillStyle = UI_TONE_FACES[tone].frame.face; context.fillRect(rect.x + 1, rect.y + 2, Math.round((rect.width - 2) * fraction), 2); }
-        paintUiSkin(context, art.skin.slider, `slider_handle.horizontal.${index * 2}`, { x: Math.round(t.x + t.width * fraction - 8), y: element.rect.y + 5, width: 16, height: 16 });
+        const middle = element.rect.y + Math.floor(element.rect.height / 2);
+        paintUiBar(context, art, { x: t.x, y: middle - 2, width: t.width, height: UI_BAR_HEIGHT }, fraction, UI_TONE_BARS[tone]);
+        // A small amber plate to pull: the approved button at its smallest.
+        const knob = { x: Math.round(t.x + t.width * fraction) - 6, y: middle - 7, width: 12, height: 14 };
+        paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted.sm.square.disabled' : `neutral.sm.square.${dragging ? 'pressed' : 'idle'}`}`, knob);
       }
-      const ink = resolveUiTextContrast(options.tone ?? 'neutral').color; context.fillStyle = ink;
+      const ink = uiElementTextContrast(element).color; context.fillStyle = ink;
       const ticks = Math.min(50, Math.max(0, options.ticks ?? 0));
       for (let i = 0; i < ticks; i++) { const f = i / Math.max(1, ticks - 1); if (vertical) context.fillRect(element.rect.x, Math.round(t.y + t.height * f), 3, 1); else context.fillRect(Math.round(t.x + t.width * f), element.rect.y + 24, 1, 3); }
-      if (options.valueLabel) drawPixelText(context, art.pixel, String(Number(value.toPrecision(12))), vertical ? element.rect.x : t.x + t.width + 8, vertical ? element.rect.y : element.rect.y + 10, { color: ink });
+      if (options.valueLabel) drawPixelText(context, art.pixel, String(Number(value.toPrecision(12))), vertical ? element.rect.x : t.x + t.width + 8, vertical ? element.rect.y : element.rect.y + Math.floor((element.rect.height - 7) / 2), { color: ink });
     },
   });
 }

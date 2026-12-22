@@ -95,7 +95,8 @@ describe('kit skin contract', () => {
     expect(load).not.toHaveBeenCalled();
     const [first, second] = await Promise.all([loader(['button']), loader(['button', 'button'])]);
     expect(first.button).toBe(second.button);
-    expect(load).toHaveBeenCalledTimes(6);
+    // One request for each distinct picture of the family, however often it is asked for.
+    expect(new Set(load.mock.calls.map(([name]) => name)).size).toBe(load.mock.calls.length);
     expect(Object.keys(first)).toEqual(['button']);
     expect(Object.isFrozen(first.button)).toBe(true);
   });

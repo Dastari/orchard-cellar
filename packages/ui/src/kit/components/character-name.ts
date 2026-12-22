@@ -3,7 +3,6 @@ import type { UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { CanvasTextEditor } from '../runtime/text-editor.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { UI_TONE_FACES } from '../skin/contrast.js';
 import { uiFlex, uiStack } from './layout.js';
 import { uiInput } from './input.js';
 import { uiText } from './text.js';
@@ -58,7 +57,7 @@ export function uiCharacterName(options: UiCharacterNameOptions): UiCharacterNam
       const key = `${width}:${showPreview}`; if (key === fitted) return; fitted = key;
       preview?.setStyle({ visible: showPreview }); column.setStyle({ width: uiFixed(width) }); confirm.setStyle({ width: uiFixed(width) });
     },
-    paint(element, { context }) { context.globalAlpha = .35; context.fillStyle = UI_TONE_FACES.muted.button_disabled.face;
+    paint(element, { context }) { context.globalAlpha = .35; context.fillStyle = '#150b12';
       const r = element.rect; context.fillRect(r.x, r.y, r.width, r.height); },
   });
   const updateCharacterName = (next: UiCharacterNameModel): void => {

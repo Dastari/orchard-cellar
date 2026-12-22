@@ -77,7 +77,7 @@ export type EnterpriseSend = (commandJson: string) => void;
 const atHour = (hour: number, minute = 0) =>
   Math.round(dayProgressAtClockTime(hour, minute) * AUTHORITY_TICKS_PER_DAY);
 
-const ENTERPRISE_KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slider', 'cursor'] as const;
+const ENTERPRISE_KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slider', 'cursor', 'kit'] as const;
 const DECIMAL_UINT_PATTERN = /^\d+$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

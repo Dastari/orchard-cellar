@@ -2,6 +2,7 @@ import { reportUiFailure, UiFailureLog, uiFailurePolicy } from '../kit/runtime/f
 import type { UiElement, UiElementKey, UiElementWheel } from '../kit/runtime/element.js';
 import type { UiRootPointer } from '../kit/runtime/input.js';
 import type { UiRoot } from '../kit/runtime/root.js';
+import type { UiRect } from '../geometry.js';
 
 /** Hosts share the game's canvas, frame loop and logical UI coordinate space.
  * Higher priority receives input first. Host models remain authoritative. */
@@ -179,6 +180,11 @@ export class GameUiRuntime {
     });
   }
 
+  /** Where the focused element is in the host's pixels: some roots are shown larger than others. */
+  hostRect(element: UiElement): UiRect {
+    const by = this.keyboardHost()?.root.zoom ?? 1, { x, y, width, height } = element.rect;
+    return { x: x * by, y: y * by, width: width * by, height: height * by };
+  }
   get focusedElement(): UiElement | null {
     this.reconcile();
     const host = this.keyboardHost();

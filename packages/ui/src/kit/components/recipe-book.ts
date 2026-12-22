@@ -11,6 +11,7 @@ import { uiFrame } from './frame.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
+import { paintUiRowWash, uiHeading } from './parts.js';
 import { uiInput } from './input.js';
 import { uiItemFrame, uiSlot, type UiSlotOptions } from './inventory.js';
 import { uiGlyph, uiGlyphButton } from './window.js';
@@ -32,7 +33,7 @@ export interface UiRecipeBookOptions {
   readonly compactHeight?: number;
   readonly layout?: UiStyle;
 }
-const INK = '#3f2832', MUTED = '#9e5f45', GOOD = '#265c42', BAD = '#9e2835';
+const INK = '#3f2832', MUTED = '#7a4632', GOOD = '#22593e', BAD = '#9e2835';
 const ROWS_PER_PAGE = 7;
 
 /** One recipe line on the left page: output icon, name and a ready check. */
@@ -44,8 +45,7 @@ function recipeRow(entry: UiRecipeBookEntry, selected: () => boolean, options: U
     paint(element, { context, art, hovered, focused }) {
       if (!art) return;
       const r = element.rect, active = selected();
-      if (active || hovered || focused) { context.fillStyle = active ? '#e4a672' : 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x, r.y, r.width, r.height); }
-      if (focused) { context.fillStyle = '#fff6e0'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1); }
+      paintUiRowWash(context, r, { selected: active, hovered, focused });
       const asset = options.artwork?.[entry.output.itemKind], source = asset && uiItemFrame(asset, itemDefinition(entry.output.itemKind)?.iconAnimation);
       if (asset && source) drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x + 1, r.y, 16, 16);
       const ink = entry.status === 'locked' ? MUTED : INK;
@@ -100,7 +100,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
         uiText(entry.output.quantity > 1 ? `Makes ${entry.output.quantity}` : 'Makes 1', { role: 'caption' }),
       ]),
     ]),
-    uiText('Needs', { role: 'label', layout: { shrink: 0 } }),
+    uiHeading('Needs', { icon: 'list' }),
     ...entry.ingredients.map(ingredient => ingredientRow(ingredient, options)),
     ...((entry.status === 'locked' || entry.status === 'station') ? [uiText(entry.reason ?? (entry.station ? `Use a ${entry.station}` : 'Not available yet'), { wrap: true, layout: { alignSelf: 'stretch', shrink: 0 } }).setProps({ ink: '#9e2835' })]
       : entry.station ? [uiText(`Use a ${entry.station}`, { wrap: true })] : []),

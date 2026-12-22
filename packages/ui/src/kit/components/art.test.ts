@@ -11,6 +11,6 @@ it('loads only startup families and explicitly requested icons while retaining d
   expect(loadUiIconSet).toHaveBeenLastCalledWith([]);
   expect(small.skin.button).toEqual({}); expect(small.icons).toEqual({});
   await loadUiKitArt();
-  expect(vi.mocked(loadKitSkin).mock.calls.at(-1)?.[0]).toHaveLength(12);
+  expect(vi.mocked(loadKitSkin).mock.calls.at(-1)?.[0]).toHaveLength(13);
   expect(loadUiIconSet).toHaveBeenLastCalledWith(['box','heart']);
 });

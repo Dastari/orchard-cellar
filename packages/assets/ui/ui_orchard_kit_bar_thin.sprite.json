@@ -1,0 +1,192 @@
+{
+  "name": "ui_orchard_kit_bar_thin",
+  "category": "ui",
+  "size": [
+    12,
+    4
+  ],
+  "anchor": [
+    6,
+    2
+  ],
+  "frames": {
+    "empty": [
+      [
+        ".0000000000.",
+        "055555555550",
+        "077777777770",
+        ".0000000000."
+      ]
+    ],
+    "work": [
+      [
+        ".0000000000.",
+        "0ffffffffff0",
+        "044444444440",
+        ".0000000000."
+      ]
+    ],
+    "fuel": [
+      [
+        ".0000000000.",
+        "0rrrrrrrrrr0",
+        "0llllllllll0",
+        ".0000000000."
+      ]
+    ],
+    "heat": [
+      [
+        ".0000000000.",
+        "0oooooooooo0",
+        "0jjjjjjjjjj0",
+        ".0000000000."
+      ]
+    ],
+    "power": [
+      [
+        ".0000000000.",
+        "0pppppppppp0",
+        "0kkkkkkkkkk0",
+        ".0000000000."
+      ]
+    ],
+    "water": [
+      [
+        ".0000000000.",
+        "088888888880",
+        "022222222220",
+        ".0000000000."
+      ]
+    ],
+    "short": [
+      [
+        ".0000000000.",
+        "0mmmmmmmmmm0",
+        "0gggggggggg0",
+        ".0000000000."
+      ]
+    ],
+    "ready": [
+      [
+        ".0000000000.",
+        "0aaaaaaaaaa0",
+        "033333333330",
+        ".0000000000."
+      ]
+    ],
+    "paused": [
+      [
+        ".0000000000.",
+        "0hhhhhhhhhh0",
+        "066666666660",
+        ".0000000000."
+      ]
+    ],
+    "needs": [
+      [
+        ".0000000000.",
+        "0ssssssssss0",
+        "0cccccccccc0",
+        ".0000000000."
+      ]
+    ],
+    "full": [
+      [
+        ".0000000000.",
+        "0qqqqqqqqqq0",
+        "0eeeeeeeeee0",
+        ".0000000000."
+      ]
+    ],
+    "trouble": [
+      [
+        ".0000000000.",
+        "0nnnnnnnnnn0",
+        "0dddddddddd0",
+        ".0000000000."
+      ]
+    ],
+    "waiting": [
+      [
+        ".0000000000.",
+        "0bbbbbbbbbb0",
+        "011111111110",
+        ".0000000000."
+      ]
+    ],
+    "off": [
+      [
+        ".0000000000.",
+        "0iiiiiiiiii0",
+        "099999999990",
+        ".0000000000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "empty": "state",
+    "work": "state",
+    "fuel": "state",
+    "heat": "state",
+    "power": "state",
+    "water": "state",
+    "short": "state",
+    "ready": "state",
+    "paused": "state",
+    "needs": "state",
+    "full": "state",
+    "trouble": "state",
+    "waiting": "state",
+    "off": "state"
+  },
+  "sourcePalette": {
+    "0": "#120c1a",
+    "1": "#143740",
+    "2": "#144a80",
+    "3": "#152c4e",
+    "4": "#17553f",
+    "5": "#1d1626",
+    "6": "#25284a",
+    "7": "#2a2032",
+    "8": "#2a9ade",
+    "9": "#2c2934",
+    "a": "#2f86d6",
+    "b": "#2f9cac",
+    "c": "#45290f",
+    "d": "#4a141f",
+    "e": "#4a200f",
+    "f": "#4fae42",
+    "g": "#5c1430",
+    "h": "#6f76c0",
+    "i": "#726c80",
+    "j": "#74142e",
+    "k": "#7c4a10",
+    "l": "#8e3a10",
+    "m": "#c83050",
+    "n": "#d63c40",
+    "o": "#e2483c",
+    "p": "#e8b52e",
+    "q": "#ee7426",
+    "r": "#f08a20",
+    "s": "#f0a81e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "ui_orchard_kit_bar_thin.png",
+  "sourcePath": "art/custom/ui-kit/ui_orchard_kit_bar_thin.png",
+  "slice": [
+    2,
+    0,
+    2,
+    0
+  ],
+  "uiSizing": "nine_slice",
+  "approved": true,
+  "tags": [
+    "ui.meter",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

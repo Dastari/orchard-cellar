@@ -22,6 +22,7 @@ import type { LoadedAsset } from '../../assets.js';
 import type { UiElement } from '../runtime/element.js';
 import type { UiKitArt } from '../components/art.js';
 import type { UiFactory } from '../components/index.js';
+import { machineWindowsSpecimen, windowFramesSpecimen } from './specimens/windows.js';
 import { furnaceSpecimen } from './specimens/furnace.js';
 import { foundationsSpecimen } from './specimens/foundations.js';
 import { framesSpecimen } from './specimens/frames.js';
@@ -42,7 +43,7 @@ export interface UiLabSpecimen {
   readonly closable?: boolean; readonly matrix?: Readonly<Record<string, readonly unknown[]>>;
   readonly build: (ui: UiFactory, props: Readonly<Record<string, unknown>>, mock: UiLabMocks) => UiElement;
 }
-export const UI_LAB_SPECIMENS: readonly UiLabSpecimen[] = [foundationsSpecimen, framesSpecimen, controlsSpecimen, furnaceSpecimen, actorsSpecimen, formsSpecimen, fieldsSpecimen, dataSpecimen, schemaFormsSpecimen, patternsSpecimen, compositionPatternsSpecimen, workbenchSpecimen, editorPrimitivesSpecimen, feedbackSpecimen, inventorySpecimen, dragFeedbackSpecimen, slotLockedSpecimen, booksSpecimen, anchorsSpecimen, touchSpecimen, authoredSpecimen, frameDesignerSpecimen, ...migrationSpecimens, diagnosticsSpecimen];
+export const UI_LAB_SPECIMENS: readonly UiLabSpecimen[] = [foundationsSpecimen, framesSpecimen, windowFramesSpecimen, machineWindowsSpecimen, controlsSpecimen, furnaceSpecimen, actorsSpecimen, formsSpecimen, fieldsSpecimen, dataSpecimen, schemaFormsSpecimen, patternsSpecimen, compositionPatternsSpecimen, workbenchSpecimen, editorPrimitivesSpecimen, feedbackSpecimen, inventorySpecimen, dragFeedbackSpecimen, slotLockedSpecimen, booksSpecimen, anchorsSpecimen, touchSpecimen, authoredSpecimen, frameDesignerSpecimen, ...migrationSpecimens, diagnosticsSpecimen];
 export function uiLabVariants(specimen: UiLabSpecimen): Readonly<Record<string, unknown>>[] {
   let variants: Readonly<Record<string, unknown>>[] = [{}];
   for (const [key, values] of Object.entries(specimen.matrix ?? {})) variants = variants.flatMap(props => values.map(value => ({ ...props, [key]: value })));

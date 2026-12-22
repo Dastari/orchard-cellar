@@ -4,7 +4,7 @@ import type { UiElement } from '../kit/runtime/element.js';
 /** Swipe the window margin until the target is visible, then tap its centre. */
 export function touchMenu(root: UiRoot) {
   const finger = (type: 'down' | 'move' | 'up', x: number, y: number) =>
-    root.pointer({ type, point: { x, y }, pointerId: 1, button: 0, pointerType: 'touch', isPrimary: true });
+    root.pointer({ type, point: { x: x * root.zoom, y: y * root.zoom }, pointerId: 1, button: 0, pointerType: 'touch', isPrimary: true });
   return (target: string | UiElement) => {
     root.arrange();
     const node = typeof target === 'string' ? root.entries().find(e => e.element.id === target)!.element : target;

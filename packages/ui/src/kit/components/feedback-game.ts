@@ -3,6 +3,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_ITEM_INKS } from '../tokens.js';
 import { paintUiSkin } from './art.js';
+import { paintUiBar } from './parts.js';
 import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
 import { uiGlyphButton } from './window.js';
@@ -63,7 +64,7 @@ export function uiWorldHover(options: { readonly title: string; readonly lines: 
   return new UiElement({ kind: 'world-hover', label: options.title, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(width), shrink: 0 },
     children: [inked(options.title, UI_ITEM_INKS.flavour), ...options.lines.map(line => inked(line, UI_ITEM_INKS.body)),
       ...(options.progress !== undefined ? [new UiElement({ kind: 'meter', label: 'Progress', style: { height: uiFixed(4), alignSelf: 'stretch' },
-        paint(element, { context }) { const r = element.rect; context.fillStyle = '#3a3150'; context.fillRect(r.x, r.y, r.width, r.height); context.fillStyle = '#63c74d'; context.fillRect(r.x, r.y, Math.round(r.width * options.progress!), r.height); } })] : [])],
+        paint(element, { context, art }) { if (art) paintUiBar(context, art, element.rect, options.progress!, 'work'); } })] : [])],
     paint(element, { context, art }) { paintUiDarkFrame(element, context, art); } });
 }
 

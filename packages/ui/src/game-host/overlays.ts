@@ -8,13 +8,12 @@ import { uiUpdateReady } from '../kit/components/update-ready.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { uiFixed } from '../kit/layout/box.js';
-import { UI_TONE_FACES } from '../kit/skin/contrast.js';
 
 interface Viewport { readonly width: number; readonly height: number }
 /** Blocking dialogs centre at their fitted size over a light veil. */
 const CENTRED_MODAL = { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' } as const;
 function dimBackdrop(element: UiElement, { context }: { readonly context: CanvasRenderingContext2D }): void {
-  const r = element.rect; context.save(); context.globalAlpha = .35; context.fillStyle = UI_TONE_FACES.muted.button_disabled.face;
+  const r = element.rect; context.save(); context.globalAlpha = .35; context.fillStyle = '#150b12';
   context.fillRect(r.x, r.y, r.width, r.height); context.restore();
 }
 /** The fitted window never exceeds the viewport; its body scrolls inside the chrome instead. */

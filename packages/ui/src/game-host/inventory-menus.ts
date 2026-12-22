@@ -1,4 +1,4 @@
-import type { ContentRegistry, FrameContentDefinition, FrameRestrictionRegistry, ItemStack, TimingProjection } from '@orchard/sim';
+import type { ContentRegistry, FrameContentDefinition, FrameRestrictionRegistry, ItemStack, StationFireView, TimingProjection } from '@orchard/sim';
 import type { FrameContainerAliases } from '../content-frame.js';
 import type { UiPoint, UiRect } from '../geometry.js';
 import { containsPoint } from '../geometry.js';
@@ -9,6 +9,7 @@ import { uiFlex } from '../kit/components/layout.js';
 import { UiElement, type UiElementPointer, type UiElementKey } from '../kit/runtime/element.js';
 import type { UiInventorySlotRef } from '../kit/runtime/inventory.js';
 import { UiSlotController, type UiSlotGestures } from '../kit/components/slot-controller.js';
+import { uiIsStationFrame, type UiStationFrameElement } from '../kit/components/machine/station-frame.js';
 import { uiContentFrame, type UiContentFrameElement } from '../kit/components/content-frame.js';
 import { uiViewport } from '../kit/components/viewport.js';
 import { uiCraftingFrame, type UiCraftingFrameElement, type UiCraftingSnapshot } from '../kit/components/crafting-frame.js';
@@ -16,9 +17,14 @@ import { UiInventoryFilter, type UiInventoryControls } from '../kit/components/i
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiSlotArt } from '../kit/components/slot-art.js';
 import { uiHeldStack, uiInventoryGrid, uiSlotDropTarget, type UiSlotOptions, type UiSlotStatus } from '../kit/components/inventory.js';
-import { uiText } from '../kit/components/text.js';
+import { uiHeading } from '../kit/components/parts.js';
 import { SPELL_CONTAINER } from '../spell-bar.js';
 
+/** A phone at interface scale 1 shows machine windows twice as large, as they are drawn for it: one column on a phone
+ * held upright, two on one held sideways. */
+export function inventoryMenuZoom(touch: boolean, width: number, height: number, station: boolean): 1 | 2 {
+  return touch && station && width >= 336 && height >= (width >= 792 ? 300 : 560) ? 2 : 1;
+}
 export interface InventoryMenuSnapshot {
   readonly touchControls?: boolean;
   readonly width: number; readonly height: number;
@@ -28,6 +34,8 @@ export interface InventoryMenuSnapshot {
   readonly state: Readonly<Record<string, boolean | number | string>>;
   readonly timing?: TimingProjection;
   readonly progress?: number;
+  /** The open station's fire, and the kind of object it is. */
+  readonly fire?: StationFireView | null; readonly object?: string;
   readonly crafting?: UiCraftingSnapshot;
   readonly backpackCapacity: number;
   /** The open entity's container size (a chest's or placeable's slot count, the stash's capacity), which a pane bound
@@ -85,7 +93,7 @@ export class InventoryMenus {
   readonly root: UiRoot;
   readonly controller: MenuSlotController;
   private touchControls = false;
-  private frame: UiContentFrameElement | UiCraftingFrameElement | null = null;
+  private frame: UiContentFrameElement | UiStationFrameElement | UiCraftingFrameElement | null = null;
   private snapshot: InventoryMenuSnapshot | null = null;
   private definition: FrameContentDefinition | null = null;
   private entityCapacity: number | undefined;
@@ -107,7 +115,7 @@ export class InventoryMenus {
   constructor(art: UiKitArt | undefined, private readonly authority: InventoryMenuAuthority) {
     this.root = new UiRoot({ art, scale: 1, label: 'Inventory menu' });
     this.controller = new MenuSlotController(authority.gestures, {
-      displayedCursor: () => authority.displayedCursor(), contains: point => this.contains(point),
+      displayedCursor: () => authority.displayedCursor(), contains: point => this.contains(point), host: point => this.scaled(point, this.root.zoom),
     });
     this.heldRoot = new UiRoot({ art, scale: 1, label: 'Held stack' });
     this.heldRoot.mount(uiHeldStack({ id: 'game.inventory-menus.held-stack', controller: this.controller, point: () => this.heldPoint,
@@ -120,13 +128,17 @@ export class InventoryMenus {
   setArt(art: UiKitArt): void { this.root.art = art; this.heldRoot.art = art; this.root.invalidate(); }
 
   get active(): boolean { return this.snapshot !== null && this.frame !== null && !this.root.disposed; }
-  contains(point: UiPoint): boolean { return this.frame !== null && containsPoint(this.frame.rect, point); }
+  // Hosts speak in their own pixels; a zoomed root's elements are in larger ones.
+  private scaled(point: UiPoint, by: number): UiPoint { return by === 1 ? point : { x: point.x * by, y: point.y * by }; }
+  private inKit(point: UiPoint): UiPoint { return this.scaled(point, 1 / this.root.zoom); }
+  hostRect(rect: UiRect): UiRect { const by = this.root.zoom; return by === 1 ? rect : { x: rect.x * by, y: rect.y * by, width: rect.width * by, height: rect.height * by }; }
+  contains(point: UiPoint): boolean { return this.frame !== null && containsPoint(this.frame.rect, this.inKit(point)); }
 
   slotAt(point: UiPoint): { ref: UiInventorySlotRef; rect: UiRect } | null {
     this.root.arrange();
-    for (const node of this.root.input.hits(point)) {
+    for (const node of this.root.input.hits(this.inKit(point))) {
       const binding = node.props['binding'] as UiInventorySlotRef | undefined;
-      if (binding) return { ref: binding, rect: node.rect };
+      if (binding) return { ref: binding, rect: this.hostRect(node.rect) };
     }
     return null;
   }
@@ -138,15 +150,15 @@ export class InventoryMenus {
       const ghost = slot.ref.container === 'crafting' ? this.snapshot?.crafting?.pattern[slot.ref.index] : null;
       return actual ?? (ghost ? { itemKind: ghost, quantity: 1 } : null);
     }
-    return this.root.input.hits(point).some(node => node.label === 'Craft result')
+    return this.root.input.hits(this.inKit(point)).some(node => node.label === 'Craft result')
       ? this.snapshot?.crafting?.output ?? null : null;
   }
 
   tooltipAt(point: UiPoint): string | null {
-    const hits = this.root.input.hits(point);
+    const at = this.inKit(point), hits = this.root.input.hits(at);
     // A locked result is an empty slot that takes no input, so find it by where it is, not by hit-testing.
     const result = this.root.entries().find(entry => entry.element.label === 'Craft result')?.element;
-    if (result && containsPoint(result.clip, point) && this.snapshot?.crafting?.requirement) return this.snapshot.crafting.requirement;
+    if (result && containsPoint(result.clip, at) && this.snapshot?.crafting?.requirement) return this.snapshot.crafting.requirement;
     if (hits.some(node => node.label === 'Sort inventory')) return 'Sort & stack';
     const item = this.itemAt(point);
     return item ? this.authority.label(item) : null;
@@ -167,7 +179,9 @@ export class InventoryMenus {
     }
     this.snapshot = snapshot;
     this.root.tree.setStyle({ visible: true });
+    this.root.setZoom(inventoryMenuZoom(snapshot.touchControls === true, snapshot.width, snapshot.height, snapshot.crafting !== undefined || uiIsStationFrame(snapshot)));
     this.root.resize(snapshot.width, snapshot.height, 1);
+    const { width, height } = this.root.viewport;
     if (this.filter.editor.snapshot().value !== snapshot.filter) {
       this.filter.editor.setValue(snapshot.filter); this.filter.refresh();
     }
@@ -181,10 +195,11 @@ export class InventoryMenus {
       this.rules = { definition: snapshot.definition, registry: snapshot.registry, contentRegistry, backpackCapacity: snapshot.backpackCapacity };
       this.controller.invalidateRules();
     }
+    if ('setStationViewport' in this.frame!) this.frame.setStationViewport(width - 4, height - 4, this.touchControls);
     this.frame!.updateState(snapshot.state);
     this.frame!.updateTiming(snapshot.timing ?? { status: 'idle', reason: null, stage: null, progress: 0,
       remainingActiveTicks: null, nextTransitionTick: null, confidence: 'estimated' });
-    if (snapshot.crafting && 'updateCrafting' in this.frame!) { this.frame.updateCrafting(snapshot.crafting); this.frame.setCraftingViewport(snapshot.width - 8, snapshot.height - 8); }
+    if (snapshot.crafting && 'updateCrafting' in this.frame!) { this.frame.updateCrafting(snapshot.crafting); this.frame.setCraftingViewport(width - 4, height - 4, this.touchControls); }
     // Windows fit their content (approved redesign); the centring wrapper places them.
     this.controller.refresh();
     this.root.arrange();
@@ -210,10 +225,10 @@ export class InventoryMenus {
     this.controller.mode = 'Stack';
     const modes = ['Stack', 'Split', 'Move'] as const;
     const actions = this.touchControls ? modes.map(mode => uiButton({
-      id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'success' : 'neutral',
+      id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'warning' : 'muted',
       onPress: () => {
         this.controller.mode = mode;
-        actions.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'success' : 'neutral' }));
+        actions.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'warning' : 'muted' }));
       },
     })) : [];
     const options = {
@@ -235,9 +250,10 @@ export class InventoryMenus {
       },
       onInvoke: (id: string) => this.authority.invoke(id), onClose: () => this.authority.close(),
       portrait: uiViewport({ label: 'Character preview', render: (context, bounds) => this.snapshot?.portrait?.(context, bounds) }),
+      station: () => ({ fire: this.snapshot?.fire ?? null, ...(this.snapshot?.object === undefined ? {} : { object: this.snapshot.object }) }),
       hotbarSelected: () => this.snapshot?.selectedHotbar ?? -1,
       hotbarStatus: (index: number) => this.authority.slotStatus?.({ container: snapshot.aliases.hotbar ?? 'hotbar', index }) ?? null,
-      ...(this.spells > 0 ? { section: uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiText('Spells', { role: 'label' }),
+      ...(this.spells > 0 ? { section: uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading('Spells'),
         uiInventoryGrid({ id: 'inventory.spells', container: SPELL_CONTAINER, count: this.spells, columns: Math.ceil(this.spells / 6), fixedColumns: true, controller: this.controller, artwork: snapshot.artwork,
           iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.(),
           cellStatus: index => this.authority.slotStatus?.({ container: SPELL_CONTAINER, index }) ?? null, layout: { width: 'fit', shrink: 0 } })]) } : {}),
@@ -249,8 +265,8 @@ export class InventoryMenus {
     this.root.mount(new UiElement({ id: 'game.inventory-menus', kind: 'inventory-menus',
       props: { touchScroll: true, singlePointer: true }, style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
       pointerMode: 'capture', children: [this.frame],
-      onPointerObserved: event => this.authority.hover(event.point),
-      onPointer: event => this.controller.backgroundPointer(event, this.contains(event.point)),
+      onPointerObserved: event => this.authority.hover(this.scaled(event.point, this.root.zoom)),
+      onPointer: event => this.controller.backgroundPointer(event, this.contains(this.scaled(event.point, this.root.zoom))),
       onKeyCapture: event => {
         const focused = this.root.focus.current;
         const editor = focused?.props['editor'];
@@ -275,8 +291,8 @@ export class InventoryMenus {
    * by the host (the hearth stash). */
   drawHeldStack(context: CanvasRenderingContext2D, pointer: UiPoint, width: number, height: number): void {
     if (this.heldRoot.disposed || this.authority.displayedCursor() === null) return;
-    this.heldPoint = pointer;
-    if (this.heldRoot.viewport.width !== width || this.heldRoot.viewport.height !== height) this.heldRoot.resize(width, height, 1);
+    this.heldRoot.setZoom(this.active ? this.root.zoom as 1 | 2 : 1); this.heldPoint = this.scaled(pointer, 1 / this.heldRoot.zoom);
+    this.heldRoot.resize(width, height, 1);
     this.heldRoot.drawInContext(context);
   }
   /** Whether the slot under a point refuses the held stack: the kit slot's own verdict (its rules through the sim's
@@ -286,7 +302,7 @@ export class InventoryMenus {
     const kit = this.active ? this.controller.slotElementAt(point) : undefined;
     if (kit) return uiSlotDropTarget(kit) === 'refuse';
     if (this.active) return false;
-    const { source } = this.authority.gestures, ref = source.slotAt(point);
+    const { source } = this.authority.gestures, ref = source.slotAt(this.scaled(point, this.heldRoot.zoom));
     return ref !== null && !source.accepts(ref, cursor.itemKind);
   }
   dispose(): void { this.controller.dispose(); this.root.dispose(); this.heldRoot.dispose(); this.snapshot = null; }

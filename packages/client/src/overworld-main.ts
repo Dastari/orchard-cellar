@@ -1466,7 +1466,7 @@ retainedUi.register({ id: 'touch-controls', priority: 25, root: touchControls.ro
 retainedUi.register({ id: 'chat', priority: 150, root: chatOverlay.root,
   active: () => retainedUiAvailable() && chatOverlay.active && !chatInteractionBlocked(), blocking: () => false });
 const retainedText = new UiTextBridge(canvas, () => retainedUi.focusedElement,
-  event => retainedUi.key(event), element => retainedUiClientRect(element.rect, canvas.getBoundingClientRect(),
+  event => retainedUi.key(event), element => retainedUiClientRect(retainedUi.hostRect(element), canvas.getBoundingClientRect(),
     { width: renderer.cssWidth, height: renderer.cssHeight }, safeAreaInsets, currentUiScale()), () => {});
 let nativeChatOwner = false;
 function handleRetainedTextBlur(): void {
@@ -5990,6 +5990,7 @@ function renderFrame(alpha = 1): void {
       activeFrameId,
       activeFrameProgress,
       activeFrameTiming: activeProcessorTiming?.timing,
+      ...(activeFramePlaceable ? { activeStationKind: activeFramePlaceable.kind } : {}),
       activeStationFire: snapshot.activePlaceable === null ? null
         : projectStationFire(snapshot.activePlaceable, authorityTick, processorTimingContext(snapshot, snapshot.activePlaceable)),
       activeFrameState: {

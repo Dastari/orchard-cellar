@@ -13,7 +13,7 @@ it('keeps layer actions keyboard reachable and applies current authority without
   expect(select.clip.height).toBeGreaterThan(0);
   expect(root.key({ key: 'Enter' })).toBe(true); expect(onSelect).toHaveBeenLastCalledWith('11');
   inspector.updateInspector({ ...model, selectedId: '11' }); root.arrange();
-  expect(root.focus.current).toBe(select); expect(select.props['tone']).toBe('primary');
+  expect(root.focus.current).toBe(select); expect(select.props['tone']).toBe('warning');
   const visibility = root.entries().find(entry => entry.element.id === 'layer-inspector.visibility.11')!.element;
   root.focus.set(visibility); root.key({ key: 'Enter' }); expect(onVisibility).toHaveBeenLastCalledWith('11', false);
   inspector.updateInspector({ ...model, layers: model.layers.map(layer => ({ ...layer, visible: false })) });

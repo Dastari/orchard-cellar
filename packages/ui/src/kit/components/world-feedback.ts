@@ -4,7 +4,7 @@ import { selectAtlasFrame } from '../../sprite.js';
 import { drawOutlinedPixelText, drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../layout/box.js';
-import { resolveUiTextContrast, UI_TONE_FACES } from '../skin/contrast.js';
+import { resolveUiTextContrast, UI_TONE_FILLS } from '../skin/contrast.js';
 export type UiWorldFeedbackEntry = { readonly id: string; readonly x: number; readonly y: number } & (
   { readonly kind: 'quest'; readonly artwork: LoadedAsset | (() => LoadedAsset | undefined) }
   | { readonly kind: 'damage'; readonly amount: number; readonly critical?: boolean; readonly progress: number;
@@ -41,7 +41,7 @@ export function uiWorldFeedback(options: { readonly entries?: readonly UiWorldFe
                   drawPixelText(context, art.pixel, label, r.x, r.y, { color });
                   if (value.critical) drawPixelText(context, art.pixel, label, r.x + 1, r.y, { color });
                 } else drawOutlinedPixelText(context, art.pixel, label, r.x + 1, r.y + 1,
-                  { color: resolveUiTextContrast(tone).color, outlineColor: UI_TONE_FACES[tone].frame.face });
+                  { color: resolveUiTextContrast(tone).color, outlineColor: UI_TONE_FILLS[tone] });
                 context.restore();
               }
             },

@@ -12,7 +12,7 @@ it('tops side-by-side pack sections so their headings line up', () => {
   const root = new UiRoot({ scale: 1 }); root.resize(960, 540);
   root.mount(uiContentFrame({ definition, controller, aliases: { hotbar: 'hotbar', backpack: 'backpack', equipment: 'equipment' }, registry: { items: new Map(), processes: new Map() } }));
   root.arrange();
-  const heading = (label: string) => root.entries().find(({ element }) => element.kind === 'text' && element.label === label)!.element;
+  const heading = (label: string) => root.entries().find(({ element }) => element.kind === 'heading' && element.label === label)!.element;
   const equipment = heading('Equipment'), backpack = heading('Backpack');
   expect(backpack.rect.x).toBeGreaterThan(equipment.rect.x);
   expect(backpack.rect.y).toBe(equipment.rect.y);

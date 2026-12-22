@@ -2,6 +2,8 @@ import { containsPoint } from './geometry.js';
 import { uiFixed, type UiStyle } from './kit/layout/box.js';
 import { UiElement, type UiElementKey } from './kit/runtime/element.js';
 import { uiButton, type UiButtonOptions } from './kit/components/button.js';
+import { uiTabFace, uiTabStrip } from './kit/components/collections.js';
+import { UI_TAB_HEIGHT, uiHeading, uiTabWidth } from './kit/components/parts.js';
 import { uiCurrency, uiCurrencyLabel } from './kit/components/currency.js';
 import { uiFrame } from './kit/components/frame.js';
 import { uiFlex } from './kit/components/layout.js';
@@ -237,7 +239,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
   const win = uiWindow({
     id: 'game.enterprise',
     title: options.model.title ?? 'Workshop business',
-    frame: 'wood',
+    frame: 'notice',
     accent: 'hearth',
     closeControl: close,
     layout: { direction: 'column', gap: 8 },
@@ -434,14 +436,14 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
       { id: 'hire', label: `Hire (${model.candidates.length})` },
       { id: 'ledger', label: `Ledger (${model.receipts.length})` },
     ];
-    return uiFlex(
-      { id: 'enterprise.tabs', direction: 'row', wrap: isCompact(), gap: 6, width: 'grow' },
+    return uiTabStrip(
+      { height: uiFixed(UI_TAB_HEIGHT) },
       tabs.map((tab) =>
         button({
           id: `enterprise.tab.${tab.id}`,
           label: tab.label,
-          tone: activeTab === tab.id ? 'primary' : 'neutral',
-          layout: { grow: 1, minWidth: uiFixed(isCompact() ? 72 : 84) },
+          face: uiTabFace(() => activeTab === tab.id),
+          layout: { width: uiFixed(uiTabWidth({ label: tab.label })), height: uiFixed(UI_TAB_HEIGHT), minWidth: uiFixed(0), padding: 0, shrink: 0 },
           onPress: () => {
             if (activeTab !== tab.id) resetScroll();
             activeTab = tab.id;
@@ -587,7 +589,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
             button({
               id: `enterprise.hire.machine.${m.id}`,
               label: `${m.label}${m.staffedBy ? ' (Staffed)' : ''}`,
-              tone: m.id === selectedMachineId ? 'primary' : 'neutral',
+              tone: m.id === selectedMachineId ? 'warning' : 'muted',
               onPress: () => {
                 selectedMachineId = m.id;
                 rebuild();
@@ -603,7 +605,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
         button({
           id: `enterprise.hire.preset.${preset.id}`,
           label: preset.label,
-          tone: preset.id === selectedPresetId ? 'primary' : 'neutral',
+          tone: preset.id === selectedPresetId ? 'warning' : 'muted',
           onPress: () => {
             selectedPresetId = preset.id;
             rebuild();
@@ -619,7 +621,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
       padding: 8,
       layout: { direction: 'column', gap: 6, width: 'grow' },
       children: [
-        uiText('Offer terms', { role: 'label' }),
+        uiHeading('Offer terms', { icon: 'list' }),
         machineStrip,
         presetStrip,
         uiFlex({ direction: 'row', wrap: true, gap: 8, align: 'center', width: 'grow' }, [
@@ -748,10 +750,10 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
       );
 
     return uiFlex({ id: 'enterprise.ledger.section', direction: 'column', gap: 8, width: 'grow' }, [
-      uiText('Settlement receipts', { role: 'label' }),
+      uiHeading('Settlement receipts', { icon: 'list' }),
       ...receiptNodes,
       uiWindowDivider(),
-      uiText('Recent decisions & events', { role: 'label' }),
+      uiHeading('Recent decisions & events', { icon: 'clock' }),
       ...(activityNodes.length ? activityNodes : [uiText('No activity recorded yet.', { role: 'caption' })]),
     ]);
   }

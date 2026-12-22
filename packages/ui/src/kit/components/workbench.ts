@@ -128,7 +128,7 @@ export function uiWorkbenchNavigationRail(navigation: readonly UiWorkbenchNaviga
   const rail = uiFrame({ id: id, style: 'thin', layout: { width: uiFixed(40), height: 'grow', shrink: 0, ...layout },
     children: [uiScrollArea({ initialScrollY, width: 'grow', height: 'grow', gap: 4, padding:{right:4} }, navigation.map(item =>
       uiTooltip(item.label, uiIconButton(item.icon, { id: `${buttonPrefix}.nav.${item.id}`, label: item.label,
-        tone: item.selected ? 'success' : 'neutral', disabled: item.disabled, onPress: item.onPress,
+        tone: item.selected ? 'warning' : 'muted', disabled: item.disabled, onPress: item.onPress,
         layout: { width: uiFixed(24), height: uiFixed(24), shrink: 0 } }),
       { width: uiFixed(24), height: uiFixed(24), shrink: 0 })))],
   });

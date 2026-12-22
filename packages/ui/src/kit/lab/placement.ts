@@ -4,7 +4,7 @@ const MIGRATION_LANE_WIDTH = 1800;
 export const UI_LAB_DISTRICTS: Readonly<Record<UiLabDistrict, UiRect>> = {
   inventory: { x: 40, y: 7800, width: 5000, height: 2400 }, books: { x: 5300, y: 7800, width: 4000, height: 2200 }, 'frame-designer': { x: 5300, y: 10300, width: 4000, height: 3000 },
   forms: { x: 5900, y: 40, width: 3000, height: 2800 }, patterns: { x: 5900, y: 3100, width: 3000, height: 2900 }, feedback: { x: 5900, y: 6200, width: 3000, height: 1400 },
-  foundations: { x: 40, y: 40, width: 1500, height: 620 }, frames: { x: 40, y: 740, width: 2300, height: 1180 },
+  foundations: { x: 40, y: 40, width: 1500, height: 620 }, frames: { x: 40, y: 740, width: 3000, height: 1180 },
   controls: { x: 40, y: 2020, width: 2300, height: 500 }, actors: { x: 40, y: 3130, width: 2400, height: 1000 },
   playground: { x: 3100, y: 40, width: 1400, height: 1000 }, migration: { x: 9500, y: 40, width: MIGRATION_LANE_WIDTH * 3, height: 8000 },
   authored: { x: 40, y: 4400, width: 5000, height: 3000 },

@@ -20,6 +20,7 @@ import {
 import { RailwayClient, type RailProjection } from './railway.js';
 import { WorkshopLabels } from './workshop-labels.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
+import { MachineWindowHost } from './machine-window.js';
 import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
 import {
   drawWorkshopGround,
@@ -114,15 +115,14 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   let latestRevision = -1;
   let reopenMenuOnEnterpriseClose = false;
   const passengerPositions = new Set<string>();
-  const control = new Workshop(
-    () => current!,
-    (cmd, revision) => {
-      feedback.textContent = '';
-      void network.workshopAction(workshopWire(cmd, revision)).catch((e) => {
-        feedback.textContent = e instanceof Error ? refusal(e.message) : 'Workshop request rejected.';
-      });
-    },
-  );
+  const send = (cmd: Command | BeltRun, revision: number) => {
+    feedback.textContent = '';
+    void network.workshopAction(workshopWire(cmd, revision)).catch((e) => {
+      feedback.textContent = e instanceof Error ? refusal(e.message) : 'Workshop request rejected.';
+    });
+  };
+  const control = new Workshop(() => current!, send);
+  const machineWindow = new MachineWindowHost(host, control, (command) => send(command, control.read().works.revision));
   let beltPointer: number | null = null;
   function cancel(pointerId = beltPointer) {
     if (beltPointer === null || pointerId !== beltPointer) return;
@@ -181,6 +181,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       staffButton.hidden = true;
       staffButton.setAttribute('aria-expanded', 'false');
     }
+    machineWindow.close();
     if (!scope) return;
     rail.clear();
     control.choose(null);
@@ -227,6 +228,12 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   host.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') {
+      // A window that closed itself has used the key.
+      if (e.defaultPrevented) return;
+      if (machineWindow.isOpen) {
+        machineWindow.close();
+        return;
+      }
       if (enterprise.open) {
         if (!e.defaultPrevented) enterprise.closeModal();
         return;
@@ -373,6 +380,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         menu.append(panel.element);
       }
     } else if (current) {
+      machineWindow.close();
       control.choose(null);
       current = undefined;
       machines.clear();
@@ -418,7 +426,11 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         enterprise.available,
         enterprise.snapshot?.state.revision ?? -1,
       ].join('/');
-      if (menu.open && signature !== stamp) panel?.refresh();
+      if (hidden || !canBuild || !menu.open) machineWindow.close();
+      if (menu.open && signature !== stamp) {
+        panel?.refresh();
+        machineWindow.refresh();
+      }
       signature = stamp;
     } else {
       enterprise.clear();
@@ -437,7 +449,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     phase: 'down' | 'move' | 'up',
     pointerId: number,
   ) {
-    if (enterprise.open) {
+    if (enterprise.open || machineWindow.isOpen) {
       cancel(pointerId);
       return false;
     }
@@ -470,6 +482,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     if (click) {
       if (control.part === 'belt_straight') beltPointer = pointerId;
       control.press(p);
+      if (!control.part && machineWindow.open()) suspendPlay?.();
     }
     if (changed || click) panel.refresh();
     return true;
@@ -489,6 +502,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
+    machineWindow.useIcons(sprites.itemIcons);
     const shown = scene(sprites, now);
     if (shown) drawWorkshopGround(ctx, shown);
     ctx.save();
@@ -516,10 +530,10 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     pointer,
     cancel,
     get targeting() {
-      return !host.hidden && (enterprise.open || rail.active || (menu.open && !menu.hidden));
+      return !host.hidden && (enterprise.open || machineWindow.isOpen || rail.active || (menu.open && !menu.hidden));
     },
     get enterpriseOpen() {
-      return enterprise.open;
+      return enterprise.open || machineWindow.isOpen;
     },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),

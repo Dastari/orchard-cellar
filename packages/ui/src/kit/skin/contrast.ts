@@ -1,7 +1,7 @@
 import type { UiTextRole, UiTone } from '../tokens.js';
 import { UI_TONE_FACES } from './faces.js';
 
-export { UI_TONE_FACES } from './faces.js';
+export { UI_TONE_FACES, UI_TONE_FILLS } from './faces.js';
 export type UiToneSurface = keyof typeof UI_TONE_FACES.primary;
 export const UI_CONTRAST_THRESHOLD = 4.5;
 const inks = { light: '#fff6e0', dark: '#0e071b' } as const;

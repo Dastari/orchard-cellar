@@ -104,7 +104,7 @@ describe('Studio workspace toolbar', () => {
         const layout = root.entries().find(e => e.element.id === 'studio-workspace-layouts')!.element;
         for (const control of [select, layout]) {
           expect(control.clip).toEqual(control.rect);
-          expect(control.rect.height).toBeGreaterThanOrEqual(22);
+          expect(control.rect.height).toBeGreaterThanOrEqual(18);
         }
         expect(layout.rect.y).toBe(select.rect.y);
         const tap = (element: typeof select) => {
@@ -134,7 +134,8 @@ describe('Studio workspace toolbar', () => {
     for (const id of ['studio-workspace-view', 'studio-workspace-commands', 'studio-workspace-layouts']) {
       const element = root.entries().find(entry => entry.element.id === id)!.element;
       expect(element.clip).toEqual(element.rect);
-      expect(element.rect.height).toBeGreaterThanOrEqual(22);
+      // The button is compact; the room around it that a finger may miss it by makes up the rest of 44.
+      expect(element.rect.height).toBeGreaterThanOrEqual(18); expect(root.input.touchReach * root.scale).toBeGreaterThanOrEqual(44);
       expect(element.rect.y + element.rect.height).toBeLessThanOrEqual(40);
     }
     root.dispose();
@@ -162,14 +163,14 @@ describe('Studio workspace toolbar', () => {
 
   it('wraps narrow studioActionBar buttons instead of crushing labels to ellipsis', () => {
     const root = new UiRoot({ scale: 1 });
-    root.resize(88, 120);
+    root.resize(64, 120);
     const a = ui.button({ label: '+Item' });
     const b = ui.button({ label: '+Recipe' });
     root.mount(studioActionBar([a, b]));
     root.arrange();
     expect(b.rect.y).toBeGreaterThan(a.rect.y);
-    expect(a.rect.width).toBeGreaterThanOrEqual(46);
-    expect(b.rect.width).toBeGreaterThanOrEqual(58);
+    expect(a.rect.width).toBeGreaterThan(pixelUi.measurePixelText('+Item', 1, 'bold'));
+    expect(b.rect.width).toBeGreaterThan(pixelUi.measurePixelText('+Recipe', 1, 'bold'));
     root.dispose();
   });
 

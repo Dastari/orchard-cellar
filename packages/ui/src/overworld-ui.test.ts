@@ -1236,7 +1236,8 @@ describe('overworld inventory and system menu', () => {
       const root = ui.retainedInventoryRoot!; root.arrange();
       const bindings = root.entries().map(entry => entry.element.props['binding'] as { container: string; index: number } | undefined).filter(Boolean);
       expect(bindings.filter(binding => binding!.container === 'crafting').map(binding => binding!.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-      expect(root.entries().some(entry => entry.element.label === 'Filter items')).toBe(true);
+      // A low, narrow screen keeps the backpack behind its button; a wide one shows it beside the bench.
+      expect(root.entries().some(entry => entry.element.label === 'Filter items' || entry.element.label === 'Backpack')).toBe(true);
       const cell = root.entries().find(entry => (entry.element.props['binding'] as { container?: string; index?: number } | undefined)?.container === 'crafting'
         && (entry.element.props['binding'] as { index: number }).index === 0)!.element;
       expect(cell.rect.x + cell.rect.width).toBeLessThanOrEqual(width);

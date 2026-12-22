@@ -27,8 +27,8 @@ export const UI_TEXT_METRICS = Object.freeze({
 } as const);
 export const UI_SIZE_METRICS = Object.freeze({
   sm: { controlHeight: 16, iconSize: 16, padding: 2 },
-  md: { controlHeight: 24, iconSize: 16, padding: 4 },
-  lg: { controlHeight: 32, iconSize: 24, padding: 6 },
+  md: { controlHeight: 18, iconSize: 16, padding: 2 },
+  lg: { controlHeight: 24, iconSize: 16, padding: 4 },
 } as const);
 /** Shape selects authored corners; there is no synthetic border radius. */
 /** Item qualities, poor to legendary, as shown by item tooltips and slots. */

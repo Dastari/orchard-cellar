@@ -1,0 +1,255 @@
+{
+  "name": "ui_orchard_kit_tag",
+  "category": "ui",
+  "size": [
+    12,
+    11
+  ],
+  "anchor": [
+    6,
+    5
+  ],
+  "frames": {
+    "working": [
+      [
+        "..33333333..",
+        ".3555555553.",
+        "355555555553",
+        "355555555553",
+        "355555555553",
+        "355555555553",
+        "355555555553",
+        "355555555553",
+        "355555555553",
+        ".3555555553.",
+        "..33333333.."
+      ]
+    ],
+    "ready": [
+      [
+        "..22222222..",
+        ".2666666662.",
+        "266666666662",
+        "266666666662",
+        "266666666662",
+        "266666666662",
+        "266666666662",
+        "266666666662",
+        "266666666662",
+        ".2666666662.",
+        "..22222222.."
+      ]
+    ],
+    "off": [
+      [
+        "..aaaaaaaa..",
+        ".aiiiiiiiia.",
+        "aiiiiiiiiiia",
+        "aiiiiiiiiiia",
+        "aiiiiiiiiiia",
+        "aiiiiiiiiiia",
+        "aiiiiiiiiiia",
+        "aiiiiiiiiiia",
+        "aiiiiiiiiiia",
+        ".aiiiiiiiia.",
+        "..aaaaaaaa.."
+      ]
+    ],
+    "paused": [
+      [
+        "..99999999..",
+        ".9hhhhhhhh9.",
+        "9hhhhhhhhhh9",
+        "9hhhhhhhhhh9",
+        "9hhhhhhhhhh9",
+        "9hhhhhhhhhh9",
+        "9hhhhhhhhhh9",
+        "9hhhhhhhhhh9",
+        "9hhhhhhhhhh9",
+        ".9hhhhhhhh9.",
+        "..99999999.."
+      ]
+    ],
+    "needs": [
+      [
+        "..eeeeeeee..",
+        ".emmmmmmmme.",
+        "emmmmmmmmmme",
+        "emmmmmmmmmme",
+        "emmmmmmmmmme",
+        "emmmmmmmmmme",
+        "emmmmmmmmmme",
+        "emmmmmmmmmme",
+        "emmmmmmmmmme",
+        ".emmmmmmmme.",
+        "..eeeeeeee.."
+      ]
+    ],
+    "full": [
+      [
+        "..gggggggg..",
+        ".gnnnnnnnng.",
+        "gnnnnnnnnnng",
+        "gnnnnnnnnnng",
+        "gnnnnnnnnnng",
+        "gnnnnnnnnnng",
+        "gnnnnnnnnnng",
+        "gnnnnnnnnnng",
+        "gnnnnnnnnnng",
+        ".gnnnnnnnng.",
+        "..gggggggg.."
+      ]
+    ],
+    "trouble": [
+      [
+        "..ffffffff..",
+        ".fllllllllf.",
+        "fllllllllllf",
+        "fllllllllllf",
+        "fllllllllllf",
+        "fllllllllllf",
+        "fllllllllllf",
+        "fllllllllllf",
+        "fllllllllllf",
+        ".fllllllllf.",
+        "..ffffffff.."
+      ]
+    ],
+    "locked": [
+      [
+        "..dddddddd..",
+        ".dkkkkkkkkd.",
+        "dkkkkkkkkkkd",
+        "dkkkkkkkkkkd",
+        "dkkkkkkkkkkd",
+        "dkkkkkkkkkkd",
+        "dkkkkkkkkkkd",
+        "dkkkkkkkkkkd",
+        "dkkkkkkkkkkd",
+        ".dkkkkkkkkd.",
+        "..dddddddd.."
+      ]
+    ],
+    "waiting": [
+      [
+        "..11111111..",
+        ".1777777771.",
+        "177777777771",
+        "177777777771",
+        "177777777771",
+        "177777777771",
+        "177777777771",
+        "177777777771",
+        "177777777771",
+        ".1777777771.",
+        "..11111111.."
+      ]
+    ],
+    "refused": [
+      [
+        "..bbbbbbbb..",
+        ".bjjjjjjjjb.",
+        "bjjjjjjjjjjb",
+        "bjjjjjjjjjjb",
+        "bjjjjjjjjjjb",
+        "bjjjjjjjjjjb",
+        "bjjjjjjjjjjb",
+        "bjjjjjjjjjjb",
+        "bjjjjjjjjjjb",
+        ".bjjjjjjjjb.",
+        "..bbbbbbbb.."
+      ]
+    ],
+    "gold": [
+      [
+        "..cccccccc..",
+        ".cppppppppc.",
+        "cppppppppppc",
+        "cppppppppppc",
+        "cppppppppppc",
+        "cppppppppppc",
+        "cppppppppppc",
+        "cppppppppppc",
+        "cppppppppppc",
+        ".cooooooooc.",
+        "..cccccccc.."
+      ]
+    ],
+    "blue": [
+      [
+        "..00000000..",
+        ".0888888880.",
+        "088888888880",
+        "088888888880",
+        "088888888880",
+        "088888888880",
+        "088888888880",
+        "088888888880",
+        "088888888880",
+        ".0444444440.",
+        "..00000000.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "working": "state",
+    "ready": "state",
+    "off": "state",
+    "paused": "state",
+    "needs": "state",
+    "full": "state",
+    "trouble": "state",
+    "locked": "state",
+    "waiting": "state",
+    "refused": "state",
+    "gold": "state",
+    "blue": "state"
+  },
+  "sourcePalette": {
+    "0": "#10163c",
+    "1": "#143740",
+    "2": "#152c4e",
+    "3": "#16342c",
+    "4": "#1c4f9c",
+    "5": "#1f6a42",
+    "6": "#22589a",
+    "7": "#22707c",
+    "8": "#2470bd",
+    "9": "#25284a",
+    "a": "#2c2934",
+    "b": "#360f20",
+    "c": "#36121a",
+    "d": "#391a48",
+    "e": "#45290f",
+    "f": "#4a141f",
+    "g": "#4a200f",
+    "h": "#4b4f8e",
+    "i": "#504b5c",
+    "j": "#6c1834",
+    "k": "#6f3488",
+    "l": "#94222e",
+    "m": "#99600f",
+    "n": "#a8481a",
+    "o": "#cf7b1a",
+    "p": "#f7b636"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "ui_orchard_kit_tag.png",
+  "sourcePath": "art/custom/ui-kit/ui_orchard_kit_tag.png",
+  "slice": [
+    4,
+    0,
+    4,
+    0
+  ],
+  "uiSizing": "nine_slice",
+  "approved": true,
+  "tags": [
+    "ui.kit",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

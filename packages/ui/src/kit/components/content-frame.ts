@@ -1,11 +1,13 @@
-import { itemDefinition } from '@orchard/sim/item-containers';
 import { sentenceCase } from '../../wording.js';
+import { uiHeading } from './parts.js';
+import { frameCapacities, uiFramePaneCells } from './frame-cells.js';
+import { uiIsStationFrame, uiStationFrame, type UiStationLive } from './machine/station-frame.js';
 import { uiTiming, timingFuelLabel, timingLabels } from './timing.js';
 import { uiGlyphButton, uiWindow } from './window.js';
-import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from './station.js';
+import { uiStationLayout, uiStationSlot } from './station.js';
 import type { ContentRegistry, TimingProjection, FrameContentDefinition, FrameRestrictionRegistry } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
-import { frameDefaultEntityCapacity, frameSlotAuthorityRestriction, resolveFramePaneSlots, type FrameContainerAliases, type FrameContainerCapacities, type ResolvedFrameSlotBinding } from '../../content-frame.js';
+import { resolveFramePaneSlots, type FrameContainerAliases, type FrameContainerCapacities } from '../../content-frame.js';
 import type { UiInventoryController } from '../runtime/inventory.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
@@ -14,10 +16,10 @@ import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
 import { uiMeter } from './meter.js';
-import { uiInventoryGrid, uiItemImage, uiPaperDoll, type UiInventoryCell, type UiSlotOptions, type UiSlotStatus } from './inventory.js';
-import { uiSlotRulesFromRestriction } from './slot-rules.js';
+import { uiInventoryGrid, uiPaperDoll, type UiSlotOptions, type UiSlotStatus } from './inventory.js';
 import { uiInventoryPanel, uiPlayerHotbar, uiPlayerInventoryPane, type UiInventoryControls } from './inventory-panel.js';
 import type { UiTone } from '../tokens.js';
+export { UI_STATION_PLACEHOLDERS, uiFramePaneCells } from './frame-cells.js';
 export interface UiContentFrameOptions {
   readonly definition: FrameContentDefinition; readonly aliases: FrameContainerAliases;
   /** The open entity's container size, for panes bound to `entitySlots: all` (they scroll through all of it). */
@@ -36,6 +38,10 @@ export interface UiContentFrameOptions {
   /** The selected hotbar slot, painted on the window's footer hotbar like the HUD's (-1 or omitted: none). */
   readonly slotActions?: UiElement;
   readonly hotbarSelected?: () => number;
+  /** What a station's machine window reads besides the slots and the timing. */
+  readonly station?: () => UiStationLive;
+  /** Where a station has no room beside it for the backpack: starts with the backpack open over it. */
+  readonly bagOpen?: boolean;
   /** A footer hotbar slot's cooldown, and what is missing to use it (spells). */
   readonly hotbarStatus?: (index: number) => UiSlotStatus | null;
   /** One more section beside the panes: the known spells, to take one from. */
@@ -46,40 +52,10 @@ export interface UiContentFrameElement extends UiElement {
   updateTiming(timing: TimingProjection): void;
   updateState(state: NonNullable<UiContentFrameOptions['state']>): void;
 }
-/** Empty station slots show a flat silhouette of an item they take or make (owner decision 2026-09-27, render 03 A),
- * keyed by authored frame id and pane id, one item per slot in pane order (the last repeats). Presentation only:
- * what a slot accepts still comes from its restriction.
- * STOPGAP (S1, PR #219): placeholders belong in the frame content as an authored pane field, so Studio frames get
- * them too. That is a follow-up content-schema change (wiki Roadmap/Item Slot Component); this map then goes. */
-export const UI_STATION_PLACEHOLDERS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
-  'frame:furnace': { input: ['iron_ore'], fuel: ['wood'], output: ['iron_bar'] },
-  'frame:cooking': { input: ['raw_beef'], output: ['cooked_beef'] },
-  'frame:press': { input: ['apple'], output: ['must', 'pomace'] },
-  'frame:fermentation': { input: ['must'], output: ['bottles'] },
-};
-/** The rules the authority applies to a pane's slots, and nothing it does not: entity panes carry their resolved
- * frame restriction (the server's `frameRestrictions`, so a take-only output is `readOnly`), the equipment paper
- * doll carries the equipment slot rules, and other self panes carry none (the server ignores their restrictions). */
-function framePaneSlotRules(pane: FrameContentDefinition['panes'][number], binding: ResolvedFrameSlotBinding): UiInventoryCell['rules'] {
-  return uiSlotRulesFromRestriction(frameSlotAuthorityRestriction(pane, binding));
-}
-/** A frame pane's slot cells, with the rules and placeholders the slots paint and check (S1). */
-export function uiFramePaneCells(definition: Pick<FrameContentDefinition, 'id'>, pane: FrameContentDefinition['panes'][number], bindings: readonly ResolvedFrameSlotBinding[]): UiInventoryCell[] {
-  const placeholders = UI_STATION_PLACEHOLDERS[definition.id]?.[pane.id];
-  return bindings.map((binding, slot) => {
-    const rules = framePaneSlotRules(pane, binding), item = placeholders?.[Math.min(slot, placeholders.length - 1)];
-    return { id: String(binding.index), index: binding.index, ...(rules ? { rules } : {}), ...(item ? { placeholder: { item } } : {}) };
-  });
-}
 /** Frame definitions remain presentation data; the host retains write authority. The game renders the
  * approved designed layouts (station, storage, pack); the frame designer keeps the per-pane preview. */
-/** The open entity's size, or the frame's default (see frameDefaultEntityCapacity) for a preview. */
-function frameCapacities(options: Pick<UiContentFrameOptions, 'capacities' | 'definition' | 'registry'>) {
-  return { entity: options.capacities?.entity ?? frameDefaultEntityCapacity(options.definition, options.registry),
-    ...(options.capacities?.backpack === undefined ? {} : { backpack: options.capacities.backpack }) };
-}
 export function uiContentFrame(options: UiContentFrameOptions): UiContentFrameElement {
-  return options.onPaneSelect ? uiPaneContentFrame(options) : uiDesignedContentFrame(options);
+  return options.onPaneSelect ? uiPaneContentFrame(options) : uiIsStationFrame(options) ? uiStationFrame(options) : uiDesignedContentFrame(options);
 }
 /** Per-pane preview used by the frame designer: every pane is a selectable, labelled block. */
 function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameElement {
@@ -97,7 +73,7 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
       : pane.kind === 'bar' ? uiMeter({ label: sentenceCase(pane.label ?? 'Progress'), value: 'state' in pane.bind ? Number(options.state?.[pane.bind.state] ?? 0) : options.progress ?? 0, tone: 'success' })
         : uiText('state' in pane.bind ? String(options.state?.[pane.bind.state] ?? '') : sentenceCase(pane.label ?? '')));
     const body = uiFlex({ id: `pane:${pane.id}`, width: 'grow', basis: uiFixed(pane.minWidth ?? Math.max(80, (pane.columns ?? 1) * 36)), gap: 4 }, [
-      ...(options.onPaneSelect ? [uiButton({ label: sentenceCase(pane.label ?? pane.id), size: 'sm', onPress: () => options.onPaneSelect?.(pane.id) })] : pane.label ? [uiText(sentenceCase(pane.label), { role: 'label' })] : []), content,
+      ...(options.onPaneSelect ? [uiButton({ label: sentenceCase(pane.label ?? pane.id), size: 'sm', onPress: () => options.onPaneSelect?.(pane.id) })] : pane.label ? [uiHeading(sentenceCase(pane.label))] : []), content,
     ]); body.setProps({ pane: pane.id, bindings });
     refresh.push(() => {
       const display = shown(pane.visibleWhen) ? 'flex' : 'none';
@@ -137,20 +113,9 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
   return Object.assign(frame, { updateState, updateTiming: (timing: TimingProjection) => { for (const timer of timers) timer.updateTiming(timing); } });
 }
 
-/** Machines shown in station wells, keyed by authored frame id: art, idle/running poses and mood. */
-export const UI_STATION_MACHINES: Readonly<Record<string, { readonly itemKind: string; readonly idle: string; readonly running?: string; readonly mood: UiStationMood }>> = {
-  'frame:furnace': { itemKind: 'furnace', idle: 'off', running: 'burn', mood: 'forge' },
-  'frame:cooking': { itemKind: 'cooking_fire', idle: 'off', running: 'burn', mood: 'hearth' },
-  'frame:press': { itemKind: 'fruit_press', idle: 'base', mood: 'orchard' },
-  'frame:fermentation': { itemKind: 'fermentation_cask', idle: 'base', mood: 'cellar' },
-  'frame:barrel': { itemKind: 'barrel', idle: 'closed', mood: 'pantry' },
-};
 type Pane = FrameContentDefinition['panes'][number];
-/** The authored frame title in sentence case; a station keeps its name from the content ("Fruit Press"). */
-function frameTitle(options: UiContentFrameOptions): string {
-  const kind = UI_STATION_MACHINES[options.definition.id]?.itemKind, name = kind === undefined ? undefined : itemDefinition(kind)?.displayName;
-  return sentenceCase(options.definition.title, name === undefined ? [] : [name]);
-}
+/** The authored frame title in sentence case. A station names itself (machine/station-frame.ts). */
+const frameTitle = (options: UiContentFrameOptions): string => sentenceCase(options.definition.title);
 
 /** The approved game layouts: a fitted wood (or crate) window with the entity's side on the left,
  * the scrolling backpack on the right and the hotbar centred under a carved divider. */
@@ -180,7 +145,6 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const isBackpack = (pane: Pane) => 'self' in pane.bind && pane.bind.self === 'backpack';
   const isEntity = (pane: Pane) => 'entitySlots' in pane.bind;
   const backpackPane = definition.panes.find(isBackpack);
-  const machine = UI_STATION_MACHINES[definition.id];
   const timingPane = definition.panes.find(pane => 'timing' in pane.bind);
   const children: UiElement[] = [];
   // Panes honour visibleWhen: hidden panes leave the tree's reachable set (and prediction) entirely.
@@ -202,7 +166,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
       else if (node.props['text'] !== String(state[key] ?? '')) node.setProps({ text: String(state[key] ?? '') }); });
     return node;
   };
-  if (machine || timingPane) {
+  if (timingPane) {
     const entity = definition.panes.filter(pane => isEntity(pane) && !custom(pane));
     // An entity side with a sort control (the preserving barrel) keeps a touch-reachable sort glyph beside its slots.
     const slotFor = (pane: Pane) => { const g = scrolling(pane) ?? grid(pane); if (!g) return null;
@@ -213,8 +177,8 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     const inputs = entity.filter(pane => !pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
     const outputs = entity.filter(pane => pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
     const status = () => timingLabels(timing).status, time = () => timingLabels(timing).time;
-    const well = machine ? uiStationMachine({ label: frameTitle(options), asset: () => options.artwork?.[machine.itemKind], idle: machine.idle, running: machine.running, active: () => timing.status === 'running', mood: machine.mood }) : uiFlex({ width: uiFixed(72), height: uiFixed(80) }, []);
-    const layout = uiStationLayout({ emblem: machine ? uiItemImage({ itemKind: machine.itemKind, artwork: options.artwork, size: 24 }) : undefined,
+    const well = uiFlex({ width: uiFixed(72), height: uiFixed(80) }, []);
+    const layout = uiStationLayout({
       inputs, outputs, machine: well, progress: timing.progress, status: status(),
       actions: [...definition.panes.flatMap(pane => { const node = stateLine(pane); return node ? [node] : []; }), ...actions] });
     // Status and remaining time are separate lines beside the emblem, as the timing pane always showed them.
@@ -231,7 +195,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     for (const pane of definition.panes) {
       if (pane === backpackPane) continue;
       const override = custom(pane); if (override) { children.push(override); continue; }
-      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); children.push(uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiText(sentenceCase(pane.label ?? 'Equipment'), { role: 'label' }),
+      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); children.push(uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading(sentenceCase(pane.label ?? 'Equipment')),
         uiPaperDoll({ ...common, id: `${definition.id}.pane.${pane.id}`, container: bindings[0]?.containerId ?? 'equipment', cells: cells(pane), portrait: options.portrait })])); continue; }
       if (isEntity(pane)) { const node = panel(pane, sentenceCase(pane.label ?? pane.id)); if (node) children.push(visible(pane, node)); continue; }
       const line = stateLine(pane); if (line) children.push(line);
@@ -253,9 +217,9 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     ? { direction: 'column', gap: 8, align: 'start' }
     : { direction: 'row', wrap: true, gap: 16, align: 'start' };
   const bodyChildren = options.slotActions
-    ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start' }, children)]
+    ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start', justify: 'center', alignSelf: 'stretch' }, children)]
     : children;
-  const frame = uiWindow({ id: definition.id, title: frameTitle(options), frame: storage ? 'crate' : 'wood', onClose: options.onClose,
+  const frame = uiWindow({ id: definition.id, title: frameTitle(options), frame: storage ? 'crate' : 'window', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),
     // and stack on screens too narrow for both.
     layout: bodyLayout, children: bodyChildren, footer: hotbar });
