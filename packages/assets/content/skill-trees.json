@@ -607,7 +607,7 @@
         "iconAsset": "icon_skill_field_notes",
         "track": "explorer",
         "name": "Field Notes",
-        "description": "Setting foot in a new part of the island gives 20% more Explorer experience per rank.",
+        "description": "Setting foot in a new part of the island gives 20% more Journeyman experience per rank.",
         "position": [
           154,
           24
