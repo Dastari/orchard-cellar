@@ -20,6 +20,7 @@ import type {
   RestoreContentRevisionRequest,
 } from '../items/contracts.js';
 import { applyDefinitionChangeSet, diffContentDefinitions } from '../items/diff.js';
+import { onceFor } from '../once-for.js';
 
 export const NARRATIVE_ENGINE_VERSION = 1 as const;
 export const NARRATIVE_KINDS = ['npc', 'dialogue', 'quest'] as const;
@@ -133,14 +134,14 @@ function rows(definitions: readonly SupportedContentDefinition[]) {
   }));
 }
 
-function canonical(definitions: readonly SupportedContentDefinition[]) {
+const canonical = onceFor((definitions: readonly SupportedContentDefinition[]) => {
   const built = buildContentRegistry(rows(definitions));
   return {
     definitions: Object.freeze([...built.registry.definitions.values()]),
     validation: built.report,
     contentHash: built.registry.contentHash,
   };
-}
+});
 
 function defaultHead(): ItemsContentHeadSnapshot {
   const result = canonical(bootstrapContentDefinitions());
@@ -171,6 +172,8 @@ function references(value: unknown, path = '$'): readonly { readonly id: string;
   if (typeof value !== 'object' || value === null) return [];
   return Object.entries(value as Record<string, unknown>).flatMap(([key, entry]) => references(entry, `${path}.${key}`));
 }
+
+const referencedIds = onceFor((definition: SupportedContentDefinition): ReadonlySet<string> => new Set(references(definition).map(({ id }) => id)));
 
 function parseRevisionChangeSet(value: string): { readonly upserts: readonly SupportedContentDefinition[]; readonly deletes: readonly string[] } {
   const decoded = JSON.parse(value) as { readonly upserts?: unknown; readonly deletes?: unknown };
@@ -269,8 +272,8 @@ export class NarrativeWorkspaceModel {
       label: label(definition),
       retired: definition.retired === true,
       referencedBy: all.filter((candidate) => candidate.id !== definition.id
-        && references(candidate).some((reference) => reference.id === definition.id)).length,
-      referencesTo: Object.freeze([...new Set(references(definition).map(({ id }) => id))].sort()),
+        && referencedIds(candidate).has(definition.id)).length,
+      referencesTo: Object.freeze([...referencedIds(definition)].sort()),
     }));
   }
 

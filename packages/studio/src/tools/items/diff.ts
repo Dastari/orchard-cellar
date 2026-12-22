@@ -1,4 +1,5 @@
 import type { SupportedContentDefinition } from '@orchard/sim';
+import { onceFor } from '../once-for.js';
 import type { DefinitionDiff } from './contracts.js';
 
 function canonicalJson(value: unknown): string {
@@ -9,6 +10,8 @@ function canonicalJson(value: unknown): string {
     `${JSON.stringify(key)}:${canonicalJson(source[key])}`
   )).join(',')}}`;
 }
+
+const definitionJson = onceFor((definition: SupportedContentDefinition): string => canonicalJson(definition));
 
 function changedPaths(before: unknown, after: unknown, path = '$'): readonly string[] {
   if (canonicalJson(before) === canonicalJson(after)) return [];
@@ -40,8 +43,9 @@ export function diffContentDefinitions(
         id, kind: 'delete', definitionKind: previous.kind, changedPaths: ['$'], before: previous,
       }];
       if (previous === undefined || next === undefined) return [];
+      if (previous === next || definitionJson(previous) === definitionJson(next)) return [];
       const paths = changedPaths(previous, next);
-      return paths.length === 0 ? [] : [{
+      return [{
         id, kind: 'update', definitionKind: next.kind, changedPaths: paths, before: previous, after: next,
       }];
     });

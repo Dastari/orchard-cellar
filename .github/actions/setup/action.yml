@@ -4,6 +4,9 @@ inputs:
   spacetime:
     description: Install the SpaceTimeDB CLI (only the world build needs it).
     default: 'false'
+  assets:
+    description: Build the generated assets, or take them from the cache.
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -20,5 +23,17 @@ runs:
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"
     - shell: bash
       run: npm ci
-    - shell: bash
+    # The atlas build is a pure function of these files; scripts/test-schedule.test.ts checks that the list
+    # covers every source file it imports. Runs on main fill the cache for all branches.
+    - uses: actions/cache@v5
+      if: inputs.assets == 'true'
+      id: assets
+      with:
+        path: |
+          packages/assets/generated
+          packages/client/public/ui/lucide
+          packages/studio/public/ui/lucide
+        key: assets-v1-${{ hashFiles('.nvmrc', 'packages/assets/**', 'packages/tools/src/assets/**', 'packages/tools/src/wardrobe/**', 'packages/tools/src/build-atlas.ts', 'packages/tools/src/build-backdrop-pages.ts', 'packages/tools/src/copy-ui-public.ts', 'packages/ui/public/**', 'packages/client/public/ui/island-background.png') }}
+    - if: inputs.assets == 'true' && steps.assets.outputs.cache-hit != 'true'
+      shell: bash
       run: npm run assets:build
