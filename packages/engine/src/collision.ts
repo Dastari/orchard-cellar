@@ -2,7 +2,6 @@ import { runtimeTraversalPolicy, staticTraversalChannels, terrainCellMedium, typ
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
 import {
   SURVIVAL_BIOMES,
-  TILE_SIZE_FIXED,
   TOPSIDE_SPACE_ID,
   survivalBiomeBlocksTraversal,
   survivalDecorationObstacle,
@@ -11,8 +10,9 @@ import {
   survivalResourceObstacle,
   runtimeResourceDefinition,
   runtimeResourceObstacle,
-  runtimePlaceableBlocksMovement,
-  runtimeObjectFootprintTiles,
+  placedObjectObstacles,
+  standingObjectObstacles,
+  CHEST_ASSET,
   hearthFurnitureShapeForPlaceable,
   hearthFurnitureObstacle,
   type CollisionMap,
@@ -125,12 +125,10 @@ export function clientLiveRowObstacles(
       resourceObstacles.set(resource.id, obstacle);
     }
   }
-  for (const chest of chests) if (chest.carriedBy === undefined) entries.push({ furniture: false, obstacle: {
-    left: chest.tileX * TILE_SIZE_FIXED,
-    top: chest.tileY * TILE_SIZE_FIXED,
-    right: (chest.tileX + 1) * TILE_SIZE_FIXED - 1,
-    bottom: (chest.tileY + 1) * TILE_SIZE_FIXED - 1,
-  } });
+  for (const chest of chests) {
+    if (chest.carriedBy === undefined) for (const obstacle of standingObjectObstacles(CHEST_ASSET, chest.tileX, chest.tileY)) entries.push({ furniture: false, obstacle });
+  }
+  const standing: CollisionWorldPlaceable[] = [];
   for (const placeable of placeables) {
     if (placeable.carriedBy !== undefined) continue;
     const furniture = contentRegistry === undefined
@@ -141,15 +139,9 @@ export function clientLiveRowObstacles(
       if (obstacle !== null) entries.push({ obstacle, furniture: true });
       continue;
     }
-    if (contentRegistry === undefined) continue;
-    if (!runtimePlaceableBlocksMovement(contentRegistry, placeable)) continue;
-    for (const tile of runtimeObjectFootprintTiles(contentRegistry, placeable)) entries.push({ furniture: false, obstacle: {
-      left: tile.tileX * TILE_SIZE_FIXED,
-      top: tile.tileY * TILE_SIZE_FIXED,
-      right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-    } });
+    standing.push(placeable);
   }
+  if (contentRegistry !== undefined) for (const obstacle of placedObjectObstacles(contentRegistry, standing).flat()) entries.push({ furniture: false, obstacle });
   return { entries, resourceObstacles };
 }
 

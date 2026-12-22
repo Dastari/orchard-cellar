@@ -65,7 +65,7 @@ describe('live content authority schema and reducers', () => {
 
   it('isolates recovery connections from player initialization and disconnect cleanup', () => {
     const connect = slice('export const onConnect =', 'export const onDisconnect =');
-    expect(connect.indexOf('contentRecoveryConnection({')).toBeLessThan(connect.indexOf('enterWorld(ctx, prepareConnection(ctx))'));
+    expect(connect.indexOf('contentRecoveryConnection({')).toBeLessThan(connect.indexOf('prepareConnection(ctx, waiting)'));
     expect(connect).toContain('requireEditor: () => requireContentEditor(ctx)');
     expect(connect).toContain('verifyIntegrity: () => ensureContentPublicationBase(ctx)');
     expect(connect).toContain("kind: 'content_recovery'");
@@ -82,8 +82,8 @@ describe('live content authority schema and reducers', () => {
   it('executes recovery disconnect cleanup without touching player state and retains expired-session cleanup', () => {
     const block = slice('export const onDisconnect =', 'export const createChatChannel =');
     const body = block.slice(block.indexOf('((ctx) => {') + '((ctx) => {'.length, block.lastIndexOf('});'));
-    const disconnect = new Function('ctx', 'deleteSessionChatNoticesForConnection', 'settleLeavingCharacter', body) as
-      (ctx: unknown, clearChat: (...args: unknown[]) => void, settle: (ctx: unknown, connectionId: unknown) => void) => unknown;
+    const disconnect = new Function('ctx', 'deleteSessionChatNoticesForConnection', 'settleLeavingCharacter', 'CAMP_NOTICE', body) as
+      (ctx: unknown, clearChat: (...args: unknown[]) => void, settle: (ctx: unknown, connectionId: unknown) => void, camp: string) => unknown;
     const sender = {};
     const connectionId = {};
     const remove = vi.fn();
@@ -101,7 +101,7 @@ describe('live content authority schema and reducers', () => {
     } });
     const settle = vi.fn(() => { throw new Error('normal_cleanup'); });
     const recoveryContext = { sender, connectionId, db: recoveryDb };
-    disconnect(recoveryContext, clearChat, settle);
+    disconnect(recoveryContext, clearChat, settle, 'camp');
     expect(settle).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalledExactlyOnceWith(connectionId);
     expect(clearProtocol).toHaveBeenCalledExactlyOnceWith(connectionId);
@@ -111,7 +111,7 @@ describe('live content authority schema and reducers', () => {
       if (key === 'connection_notice') return { connectionId: { find: () => null } };
       throw new Error('normal_cleanup');
     } });
-    expect(() => disconnect({ sender, connectionId, db: expiredDb }, clearChat, settle)).toThrow('normal_cleanup');
+    expect(() => disconnect({ sender, connectionId, db: expiredDb }, clearChat, settle, 'camp')).toThrow('normal_cleanup');
     const heartbeat = slice('export const heartbeat =', '/** Block has its own input lease');
     expect(heartbeat.indexOf("throw new SenderError('content_reconnect_required')"))
       .toBeLessThan(heartbeat.indexOf('connection_presence_v2.insert'));

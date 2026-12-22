@@ -1,3 +1,4 @@
+import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
 import type { TownAction } from '../tools/living-world/activation.js';
 import { localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bindings';
@@ -270,10 +271,7 @@ interface PlayerPublicProjectionSource {
   readonly identity: IdentityProjection; readonly displayName: string; readonly online: boolean;
 }
 
-interface PlayerAppearanceProjectionSource {
-  readonly identity: IdentityProjection; readonly hairKind: string; readonly shirtKind: string;
-  readonly pantsKind: string; readonly shoesKind: string;
-}
+type PlayerAppearanceProjectionSource = StoredPlayerAppearance & { readonly identity: IdentityProjection };
 
 interface HomesteadProjectionSource {
   readonly spaceId: number; readonly owner: IdentityProjection; readonly ownerName: string;
@@ -533,10 +531,7 @@ export class StudioRowsProjection {
           displayName: profile?.displayName, online: profile?.online,
           x: row.x, y: row.y, facing: row.facing, moving: row.moving,
           equippedKind: row.equippedKind,
-          ...(appearance === undefined ? {} : { appearance: {
-            hairKind: appearance.hairKind, shirtKind: appearance.shirtKind,
-            pantsKind: appearance.pantsKind, shoesKind: appearance.shoesKind,
-          } }),
+          ...(appearance === undefined ? {} : { appearance: settledAppearance(appearance) }),
         };
       }));
       if (!studioDynamicRowsEqual({ npcs, players }, { npcs, players: next })) {

@@ -12,7 +12,8 @@ import {
   SURVIVAL_WORLD_SEED,
   SURVIVAL_WORLD_VERSION,
   TOPSIDE_SPACE_ID,
-  mapLandmarkCollisionObstacle,
+  footObstacles,
+  objectBoundsForKind,
   migrateMapDocumentV2,
   serializeMapDocumentV3,
   type MapPrefabDocumentV2,
@@ -111,7 +112,7 @@ describe('live map runtime', () => {
     }).document;
     const obstacles = liveMapObjectCollisionObstacles(document);
     const moved = document.landmarks.find((landmark) => landmark.id === farmhouse.id)!;
-    expect(obstacles).toContainEqual(mapLandmarkCollisionObstacle(moved, 'ground'));
+    expect(obstacles).toContainEqual(footObstacles(objectBoundsForKind('farm_house')!.feet, moved.tileX, moved.tileY)[0]);
   });
 
   it('materializes a newly published tileset family without rebuilding the client', () => {

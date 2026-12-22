@@ -2,12 +2,47 @@ import { advanceVitals, createBaseAttributes, createFullVitalState, resolveStats
 // Local encounter, in world pixels and 20 Hz authority ticks. Tuning is provisional.
 export type Point = { x: number; y: number };
 export type Caster = Point & { facing: 1 | -1; tip?: Point };
+/** Every spell in the game, in bar order. The hotbar, the learned-spell rows and the server read this table, so a new
+ * spell needs an entry here, its effect in the caster, and nothing else to be learned, put on the bar and cast.
+ * `target`: `enemy` and `ground` spells are armed first and cast at the next target; `self` spells cast at once.
+ * `icon`: the skill node whose icon stands for the spell. */
 export const spells = {
-  fire: { name: 'Firebolt', cost: 1200, cooldown: 28, range: 224 },
-  rain: { name: 'Summon Rain', cost: 2400, cooldown: 60, range: 208 },
-  wisp: { name: 'Wisp Light', cost: 800, cooldown: 40, range: 0 },
+  fire: { name: 'Firebolt', cost: 1200, cooldown: 28, range: 224, target: 'enemy', icon: 'magic_fire_mastery' },
+  rain: { name: 'Summon Rain', cost: 2400, cooldown: 60, range: 208, target: 'ground', icon: 'magic_rain_mastery' },
+  wisp: { name: 'Wisp Light', cost: 800, cooldown: 40, range: 0, target: 'self', icon: 'magic_wisp_mastery' },
 } as const;
 export type Spell = keyof typeof spells;
+export const spellIds = Object.keys(spells) as readonly Spell[];
+export const isSpell = (id: string): id is Spell => Object.hasOwn(spells, id);
+
+/** What each primer teaches when it is read. */
+export const primers: Readonly<Record<string, readonly Spell[]>> = { aether_primer: ['fire', 'rain', 'wisp'] };
+/** The spell each scroll casts once, for anyone, without a staff or wand. */
+export const scrolls: Readonly<Record<string, Spell>> = { wisp_scroll: 'wisp' };
+/** Staffs and wands. A two-handed focus counts only while the off hand is empty. */
+export const focuses: Readonly<Record<string, { readonly hands: 1 | 2; readonly tier: number }>> = {
+  ash_staff: { hands: 2, tier: 0 },
+  ash_wand: { hands: 1, tier: 0 },
+};
+export type CarriedFocus = Readonly<{
+  itemKind: string; quantity: number; durability?: number | undefined; container: string; index: number;
+}>;
+/** The staff or wand a caster draws, from the cells they carry (main hand first, then hotbar, then bag). In order: the
+ * highest tier, the one already in the main hand, a staff before a wand, the most durability left, the first cell. */
+export function bestFocus<T extends CarriedFocus>(carried: readonly T[], offHandFree: boolean): T | undefined {
+  const inHand = (cell: T) => (cell.container === 'equipment' ? 1 : 0);
+  let best: T | undefined;
+  for (const cell of carried) {
+    const rule = Object.hasOwn(focuses, cell.itemKind) ? focuses[cell.itemKind] : undefined;
+    if (!rule || !cell.quantity || !cell.durability || (rule.hands === 2 && !offHandFree)) continue;
+    const than = best && focuses[best.itemKind]!;
+    const better = !best || !than ? 1
+      : rule.tier - than.tier || inHand(cell) - inHand(best) || rule.hands - than.hands
+        || cell.durability - (best.durability ?? 0);
+    if (better > 0) best = cell;
+  }
+  return best;
+}
 // Wide rain uses the cast power field for its 25-bit mask. Old 3×3 rows only use bits 0–8 of cells.
 export const WIDE_RAIN = 1 << 15;
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);

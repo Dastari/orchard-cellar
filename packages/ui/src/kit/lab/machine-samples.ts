@@ -1,5 +1,6 @@
 // The machine windows in every state they can be in, for the design sheets and the lab. The stations worked by hand run
-// through the same code as in the game (`uiStationModel`); the powered machines are plain data, the game has none yet.
+// through the same code as in the game (`uiStationModel`); the powered machines come from a small workshop
+// that the simulation runs (`machine-works.ts`).
 import { bootstrapContentDefinitions, fuelBurnTicks, itemDefinition, type ContainerSnapshot, type FrameContentDefinition, type ItemStack, type ProcessContentDefinition, type StationFireStatus, type StationFireView, type TimingProjection } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { uiFlex } from '../components/layout.js';
@@ -14,7 +15,9 @@ import { uiMachineBackpack } from '../components/machine/backpack.js';
 import type { UiMachineArrangement } from '../components/machine/layout.js';
 import type { UiMachineModel } from '../components/machine/model.js';
 import { uiStationModel, type UiStationFacts, type UiStationKind } from '../components/machine/stations.js';
+import { uiPoweredMachineModel, type UiPoweredMachineFacts } from '../components/machine/powered.js';
 import { uiMachineWindow } from '../components/machine/window.js';
+import { UI_LAB_WORKS } from './machine-works.js';
 import type { UiElement } from '../runtime/element.js';
 import { UiElement as Element } from '../runtime/element.js';
 import { uiLabItemArtwork } from './inventory-mock.js';
@@ -57,16 +60,9 @@ const bench = (laid: boolean, chosen: boolean, requirement?: string) => station(
 const swap = (sample: UiMachineSample, change: Partial<UiMachineModel>): UiMachineSample => ({ ...sample, model: { ...sample.model, ...change } });
 const WORK: FireSample = { status: 'working', raw: 6, out: 4, fuel: 3, left: 8200, done: .6 };
 
-const card = (title: string, icon: 'turn' | 'flame' | undefined, parts: UiMachineModel['cards'][number]['parts'], rim?: 'trouble', weight?: number): UiMachineModel['cards'][number] => ({ title, ...(icon ? { icon } : {}), parts, ...(rim ? { rim } : {}), ...(weight ? { weight } : {}) });
-const sawmill = (o: Partial<UiMachineModel> = {}): UiMachineSample => ({ stacks: {}, model: { id: 'machine.sawmill', title: 'Powered Sawmill', frame: 'workshop', size: 'belts',
-  made: { itemKind: 'plank', name: 'Plank', rate: 'Makes 6 every 6 s from 1 wood', action: { id: 'change', label: 'Change', icon: 'swap' } }, status: { state: 'working', title: 'Sawing 6 planks', text: 'The next log goes in by itself.', progress: 4 / 6, time: '2 s' },
-  inputs: [{ itemKind: 'wood', name: 'Wood', words: 'from Log bin', have: 8, need: 1, link: 'belt', linkState: 'run' }], outputs: [{ itemKind: 'plank', name: 'Plank', words: '40 of 64 stored', fill: 40 / 64, link: 'belt', linkState: 'run' }], goesTo: [{ words: 'to Powered Mixer' }], freeIn: 'Room for 1 more belt', freeOut: 'Room for 1 more belt',
-  hero: { art: 'sawmill', state: 'run', room: 'shop', lit: true }, caption: 'Saws logs into planks', cards: [card('Supplies', undefined, [{ kind: 'supply', icon: 'turn', name: 'Turning power', value: '8 of 8', share: 1, bar: 'power', note: 'The engine gives 24, others use 12.' }]), card('Production', undefined, [{ kind: 'pair', name: 'At full speed', value: '60 a min' }, { kind: 'pair', name: 'Last minute', value: '60', tone: 'good' }, { kind: 'chart', values: Array(10).fill(6) }])],
-  controls: { left: [{ id: 'off', label: 'Turn off', icon: 'lever' }], right: [{ id: 'take', label: 'Take 40', icon: 'collect' }] }, running: true, ...o } });
-const engine = (): UiMachineSample => ({ stacks: { fuel: stack('coal', 34) }, model: { id: 'machine.engine', title: 'Steam Engine', frame: 'workshop', size: 'belts', made: { icon: 'turn', name: 'Turning power', rate: 'Gives up to 24' }, status: { state: 'working', title: 'Under full steam', text: '4 left over, enough for 2 more loaders.', progress: 20 / 24, time: '20 of 24' },
-  inputs: [{ icon: 'drop', name: 'Water', words: 'from Water Pump', link: 'pipe', linkState: 'run' }, { itemKind: 'coal', name: 'Coal', words: 'from Coal bin', have: 34, need: 1, link: 'belt', linkState: 'run' }], outputs: [{ icon: 'turn', name: 'Turning power', words: '20 of 24 in use', fill: 20 / 24, fillBar: 'power', link: 'shaft', linkState: 'run' }], goesTo: [{ words: 'Foundry 10' }, { words: 'Sawmill 8' }, { words: 'Loader 2' }],
-  hero: { art: 'steam_engine', state: 'run', room: 'shop', lit: true }, caption: 'Fire and water turn the wheel', cards: [card('Supplies', 'flame', [{ kind: 'fuel', slot: 'fuel', itemKind: 'coal', count: 34, head: 'Burns 25 s more', line: 'Enough for 23 min', left: 25 / 40, state: 'burn', enough: true }, { kind: 'supply', icon: 'drop', name: 'Water', value: '30 of 40', share: .75, bar: 'water', note: 'Lasts 5 min' }], undefined, 2.4), card('Power in use', undefined, [{ kind: 'pair', name: 'At full steam', value: '24' }, { kind: 'pair', name: 'Now', value: '20' }, { kind: 'chart', values: [20, 20, 12, 12, 12, 20, 20, 20, 20, 20], max: 24, bar: 'power' }])],
-  controls: { left: [{ id: 'off', label: 'Turn off', icon: 'lever' }], right: [{ id: 'fuel', label: 'Add coal', icon: 'load' }] }, running: true } });
+/** The powered machines, from the same simulation the game runs. */
+const powered = (facts: UiPoweredMachineFacts): UiMachineSample => ({ stacks: { fuel: facts.view.fuel?.stock[0] ? stack(facts.view.fuel.stock[0].kind, facts.view.fuel.stock[0].count) : null }, model: uiPoweredMachineModel(facts) });
+const states = (samples: Readonly<Record<string, () => UiPoweredMachineFacts>>) => Object.fromEntries(Object.entries(samples).map(([state, facts]) => [state, () => powered(facts())]));
 
 /** Every state, by machine. The first one of each is the machine at work. */
 export const UI_MACHINE_SAMPLES = {
@@ -78,9 +74,7 @@ export const UI_MACHINE_SAMPLES = {
   cask: { working: () => cask(5, 2, time('running', 2 / 3, 600)), empty: () => cask(0, 0, time('idle', 0, null, 'needs-input')), ready: () => cask(0, 3, time('idle', 0, null, 'needs-input')), short: () => cask(2, 0, time('idle', 0, null, 'needs-input')) },
   barrel: { curing: () => barrel([stack('carrot', 16)], time('running', .5, 900), true), empty: () => barrel([], time('idle', 0, null, 'unsealed')), fill: () => barrel([stack('carrot', 16)], time('idle', 0, null, 'unsealed')), mixed: () => barrel([stack('carrot', 12), stack('beetroot', 3)], time('idle', 0, null, 'unsealed')) },
   workbench: { ready: () => bench(true, true), empty: () => bench(false, false), planned: () => bench(false, true), locked: () => bench(true, true, 'REQUIRES MINING 3') },
-  sawmill: { working: () => sawmill(), 'needs-power': () => sawmill({ hero: { art: 'sawmill', state: 'blocked', room: 'shop', lit: true }, status: { state: 'trouble', icon: 'turn', title: 'Not enough turning power', text: 'It needs 8 and gets 5. Turn something else off.', progress: 2 / 6, action: { id: 'users', label: 'Who uses it', icon: 'list' } }, inputs: [{ itemKind: 'wood', name: 'Wood', words: 'from Log bin', have: 8, need: 1, link: 'belt', linkState: 'stopped' }],
-    cards: [card('Supplies', undefined, [{ kind: 'supply', icon: 'turn', name: 'Turning power', value: '5 of 8', share: 5 / 8, bar: 'power', short: true, note: 'The engine gives 24, others use 19.' }], 'trouble'), card('Production', undefined, [{ kind: 'pair', name: 'At full speed', value: '60 a min' }, { kind: 'pair', name: 'Last minute', value: '12', tone: 'good' }, { kind: 'chart', values: [6, 6, 0, 0, 0, 0, 0, 0, 0, 0] }])], running: false }) },
-  engine: { working: engine },
+  sawmill: states(UI_LAB_WORKS.sawmill), engine: states(UI_LAB_WORKS.engine), boiler: states(UI_LAB_WORKS.boiler),
 } as const satisfies Record<string, Record<string, () => UiMachineSample>>;
 export type UiMachineSampleId = keyof typeof UI_MACHINE_SAMPLES;
 export function uiMachineSample(machine: string, state?: string): UiMachineSample {

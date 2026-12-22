@@ -5,10 +5,11 @@ import {
   type CollisionMap,
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
-import { footprint, type Command, type Works, type Tile } from '@orchard/sim/automation';
+import { footprint, machineCatalogue, readWorks, type Command, type MachineCatalogue, type Tile } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
+import { accountHexOf } from './camp-session.js';
 import type { OverworldConnection, OverworldView } from './net/overworld-connection.js';
 import {
   EnterpriseOverlayHost,
@@ -17,14 +18,17 @@ import {
 } from './enterprise.js';
 import { RailwayClient, type RailProjection } from './railway.js';
 import { Workshop, type WorkshopSnapshot } from './workshop.js';
+import { MachineWindowHost } from './machine-window.js';
 import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
 import {
-  drawWorkshop,
+  drawWorkshopGround,
   loadWorkshopArt,
   workshopBuildTile,
+  workshopDepthItems,
   workshopTile,
   type WorkshopArt,
   type WorkshopCamera,
+  type WorkshopScene,
 } from './workshop-render.js';
 
 export function workshopWire(action: Command | BeltRun, revision: number) {
@@ -51,7 +55,9 @@ export function workshopWire(action: Command | BeltRun, revision: number) {
       id: action.id,
       kind: action.stack.kind,
       count: action.stack.count,
+      ...(action.store ? { store: action.store } : {}),
     });
+  if (action.op === 'choose') return JSON.stringify({ revision, op: action.op, id: action.id, recipe: action.recipe });
   return JSON.stringify({ revision, op: action.op, id: action.id });
 }
 
@@ -105,15 +111,14 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   let latestRevision = -1;
   let reopenMenuOnEnterpriseClose = false;
   const passengerPositions = new Set<string>();
-  const control = new Workshop(
-    () => current!,
-    (cmd, revision) => {
-      feedback.textContent = '';
-      void network.workshopAction(workshopWire(cmd, revision)).catch((e) => {
-        feedback.textContent = e instanceof Error ? e.message : 'Workshop request rejected.';
-      });
-    },
-  );
+  const send = (cmd: Command | BeltRun, revision: number) => {
+    feedback.textContent = '';
+    void network.workshopAction(workshopWire(cmd, revision)).catch((e) => {
+      feedback.textContent = e instanceof Error ? e.message : 'Workshop request rejected.';
+    });
+  };
+  const control = new Workshop(() => current!, send);
+  const machineWindow = new MachineWindowHost(host, control, (command) => send(command, control.read().works.revision));
   let beltPointer: number | null = null;
   function cancel(pointerId = beltPointer) {
     if (beltPointer === null || pointerId !== beltPointer) return;
@@ -150,7 +155,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   });
   const enterpriseHooks: WorkshopEnterpriseHooks = {
     isAvailable: () => enterprise.available,
-    readMachineStaff: (machine) => enterpriseMachineStaffSummary(enterprise.snapshot, machine),
+    readMachineStaff: (machine) => enterpriseMachineStaffSummary(enterprise.snapshot, machine, current?.site.machines),
     openEnterprise: (opts) => {
       if (!enterprise.openModal(opts)) {
         feedback.textContent = enterprise.lastError ?? 'Workshop staff data is still loading.';
@@ -172,6 +177,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       staffButton.hidden = true;
       staffButton.setAttribute('aria-expanded', 'false');
     }
+    machineWindow.close();
     if (!scope) return;
     rail.clear();
     control.choose(null);
@@ -191,10 +197,10 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   function clear() {
     resetWorkshopSession(true);
   }
-  function openArt() {
+  function openArt(catalogue: MachineCatalogue) {
     if (art || loading) return;
     loading = true;
-    void loadWorkshopArt()
+    void loadWorkshopArt(catalogue)
       .then((a) => {
         art = a;
       })
@@ -218,6 +224,12 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   host.addEventListener('keydown', (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') {
+      // A window that closed itself has used the key.
+      if (e.defaultPrevented) return;
+      if (machineWindow.isOpen) {
+        machineWindow.close();
+        return;
+      }
       if (enterprise.open) {
         if (!e.defaultPrevented) enterprise.closeModal();
         return;
@@ -314,10 +326,11 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     if (!terrain) terrain = next;
     else Object.assign(terrain, next);
     if (workshop) {
-      if (!current || workshop.stateJson !== workJson) {
+      const catalogue = machineCatalogue(snapshot.content.registry);
+      if (!current || workshop.stateJson !== workJson || current.site.machines !== catalogue) {
         workJson = workshop.stateJson;
-        const works = JSON.parse(workJson) as Works;
-        machines = new Set(works.machines.flatMap((m) => footprint(m).map(key)));
+        const works = readWorks(workJson, catalogue, 0);
+        machines = new Set(works.machines.flatMap((m) => footprint(m, catalogue).map(key)));
         const claim = {
           owner: works.owner,
           id: String(spaceId),
@@ -327,7 +340,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
           works,
           selected,
           site: {
-            actor: id,
+            actor: accountHexOf(id),
+            machines: catalogue,
             automated: workshop.automated,
             loaded: (s) => s === spaceId,
             claim: (p) => (inside(p) ? claim : null),
@@ -353,12 +367,13 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         for (const cell of snapshot.playerCells.carried()) if (cell.itemKind === kind) n += cell.quantity;
         return n;
       };
-      openArt();
+      openArt(current.site.machines);
       if (art && !panel) {
         panel = workshopPanel(control, art, enterpriseHooks);
         menu.append(panel.element);
       }
     } else if (current) {
+      machineWindow.close();
       control.choose(null);
       current = undefined;
       machines.clear();
@@ -381,11 +396,12 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     if (workshop && current) {
       const enterpriseJson = network.enterpriseSnapshotJson ?? null;
       enterprise.sync({
-        owner: id,
+        owner: accountHexOf(id),
         spaceId,
         sessionGeneration: network.sessionGeneration,
         snapshotJson: enterpriseJson,
         fallbackWorks: current.works,
+        machines: current.site.machines,
         canManage: canBuild && !rail.riding(id),
         hidden,
       });
@@ -394,6 +410,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       if (staffButton.textContent !== triggerText) staffButton.textContent = triggerText;
       const stamp = [
         current.works.revision,
+        current.works.tick,
         selected?.kind,
         selected?.count,
         workshop.automated,
@@ -402,7 +419,11 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         enterprise.available,
         enterprise.snapshot?.state.revision ?? -1,
       ].join('/');
-      if (menu.open && signature !== stamp) panel?.refresh();
+      if (hidden || !canBuild || !menu.open) machineWindow.close();
+      if (menu.open && signature !== stamp) {
+        panel?.refresh();
+        machineWindow.refresh();
+      }
       signature = stamp;
     } else {
       enterprise.clear();
@@ -421,7 +442,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     phase: 'down' | 'move' | 'up',
     pointerId: number,
   ) {
-    if (enterprise.open) {
+    if (enterprise.open || machineWindow.isOpen) {
       cancel(pointerId);
       return false;
     }
@@ -453,23 +474,29 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     if (click) {
       if (control.part === 'belt_straight') beltPointer = pointerId;
       control.press(p);
+      if (!control.part && machineWindow.open()) suspendPlay?.();
     }
     if (changed || click) panel.refresh();
     return true;
   }
+  function scene(sprites: OverworldArt, now: number): WorkshopScene | null {
+    return scope && camera && current && art ? {
+      camera, works: current.works, catalogue: current.site.machines, art, items: sprites.itemIcons, ms: now,
+      ghost: menu.open && !host.hidden ? control.ghost : null,
+      selectedId: menu.open ? control.machine?.id : undefined,
+    } : null;
+  }
+  /** Machines that stand up, for the painter to sort with the people around them. */
+  function depthItems(sprites: OverworldArt, now: number) {
+    const shown = scene(sprites, now);
+    return shown ? workshopDepthItems(shown) : [];
+  }
+  /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
-    if (current && art)
-      drawWorkshop(
-        ctx,
-        camera,
-        current.works,
-        art,
-        sprites.itemIcons,
-        now,
-        menu.open && !host.hidden ? control.ghost : null,
-        menu.open ? control.machine?.id : undefined,
-      );
+    machineWindow.useIcons(sprites.itemIcons);
+    const shown = scene(sprites, now);
+    if (shown) drawWorkshopGround(ctx, shown);
     ctx.save();
     ctx.scale(camera.scale, camera.scale);
     rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, (context, id, x, y, direction) => {
@@ -483,13 +510,14 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     sync,
     clear,
     draw,
+    depthItems,
     pointer,
     cancel,
     get targeting() {
-      return !host.hidden && (enterprise.open || rail.active || (menu.open && !menu.hidden));
+      return !host.hidden && (enterprise.open || machineWindow.isOpen || rail.active || (menu.open && !menu.hidden));
     },
     get enterpriseOpen() {
-      return enterprise.open;
+      return enterprise.open || machineWindow.isOpen;
     },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),

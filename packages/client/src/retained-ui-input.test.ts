@@ -1,5 +1,5 @@
 import { WorldTouchInput, WORLD_TOUCH_HOLD_MS } from './world-touch-input.js';
-import { spellBar } from './overworld-magic.js';
+import { SpellCaster } from './spell-bar.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
 import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
@@ -44,25 +44,17 @@ function pointer(type: string, id = 1, x = 10, y = 10, altKey = true): PointerEv
 it('resolves armed touch spells only after a completed world tap', () => {
   vi.useFakeTimers();
   const send = vi.fn(), world = vi.fn(), zoomTo = vi.fn(), aim = vi.fn();
-  const buttons: { dataset: { spell?: string }; onclick(): void }[] = [];
-  const bar = { setAttribute() {}, replaceChildren() { buttons.length = 0; },
-    append(button: typeof buttons[number]) { buttons.push(button); }, querySelectorAll: () => buttons };
-  vi.stubGlobal('document', { body: { append() {} }, createElement: (tag: string) => tag === 'div' ? bar
-    : { append() {}, setAttribute() {}, getAttribute() {}, dataset: {} } });
   try {
-    const magicBar = spellBar(send);
-    const choose = (spell: string) => buttons.find(b => b.dataset.spell === spell)!.onclick();
-    magicBar.update('aether_primer', false);
-    choose('learn');
-    magicBar.update('ash_wand', false);
-    choose('wisp');
-    expect(send.mock.calls).toEqual([['learn'], ['wisp']]);
+    const spellCaster = new SpellCaster({ cast: send, cancel: vi.fn(), tell: vi.fn(), charging: () => null,
+      entries: () => [{ spell: 'rain', slot: 0 }, { spell: 'wisp', slot: 1 }] });
+    spellCaster.press('wisp');
+    expect(send.mock.calls).toEqual([['wisp']]);
     send.mockClear();
     const worldTouchInput = new WorldTouchInput({ canAct: () => true, getZoom: () => 2, zoomTo,
       aim, tap: world, hold: world, releaseHold: world });
     const down = (pointerId: number, x = 100) => {
       const point = { pointerId, x, y: 150 };
-      const deps = { event: pointer('pointerdown', pointerId, x, point.y), magicBar, worldTouchInput,
+      const deps = { event: pointer('pointerdown', pointerId, x, point.y), spellCaster, worldTouchInput,
         retainedUi: { clearFocus() {} }, syncRetainedText() {}, chatOverlay: { isOpen: false }, audio: { unlock: async () => {} },
         touchControls: { notePointerType() {}, visible: true }, syncTouchControls() {}, touchControlsBlocked: () => false,
         pointerUiPosition: () => [x, point.y], pointerCanvasPosition: () => [x, point.y],
@@ -74,7 +66,7 @@ it('resolves armed touch spells only after a completed world tap', () => {
       new Function(...Object.keys(deps), `let worldPointer=null;${productionPointerDown}`)(...Object.values(deps));
       return point;
     };
-    choose('rain');
+    spellCaster.press('rain');
     const first = down(1), second = down(2, 200);
     expect(send).not.toHaveBeenCalled();
     worldTouchInput.pointerMove({ ...second, x: 250 });
@@ -84,10 +76,8 @@ it('resolves armed touch spells only after a completed world tap', () => {
     worldTouchInput.pointerUp(down(3), true);
     worldTouchInput.pointerUp({ ...down(4), x: 150 });
     const cancelled = down(5);
-    magicBar.update('ash_wand', true);
-    expect(buttons).toHaveLength(0);
-    magicBar.update('ash_wand', false);
-    choose('rain');
+    spellCaster.disarm();
+    spellCaster.press('rain');
     worldTouchInput.pointerUp(cancelled);
     const hold = down(6);
     vi.advanceTimersByTime(WORLD_TOUCH_HOLD_MS);
@@ -100,7 +90,7 @@ it('resolves armed touch spells only after a completed world tap', () => {
     expect(aim.mock.invocationCallOrder.at(-1)!).toBeLessThan(send.mock.invocationCallOrder[0]!);
     expect(send).toHaveBeenCalledExactlyOnceWith('rain');
     expect(world).not.toHaveBeenCalled();
-  } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+  } finally { vi.useRealTimers(); }
 });
 
 function fixture() {
@@ -425,7 +415,7 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
     quests: [{ id: 'first', title: 'First steps', summary: 'Meet the villagers', state: 'active', pinned: false, objectives: [], rewards: [] }],
     contentRegistry: registry, character: { ...vitals, displayName: 'Mara', appearanceCatalog: runtimePlayerAppearanceCatalog(registry)!,
-      appearance: { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' },
+      appearance: { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' },
       baseAttributes: attributes, resolvedAttributes: attributes, tracks: [], effects: [], equipment: [] },
     skills: { nodes: SKILL_NODE_DEFINITIONS, tracks: [{ track: 'magic', experience: 10000n, spentPoints: 0, bonusPoints: 1, respecCount: 0 }], ranks: [], balanceBronze: 100n },
   };

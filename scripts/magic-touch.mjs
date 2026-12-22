@@ -33,7 +33,6 @@ const result = await build({
     },
   },
 });
-const css = result.output.find((item) => item.fileName.endsWith(".css")).source;
 const bundle = result.output.find((item) => item.type === "chunk").code;
 const browser = await chromium.launch({
   channel: "chrome",
@@ -77,7 +76,7 @@ try {
               "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:" +
               port,
           },
-          body: `<!doctype html><style>body{margin:0;background:#37474b}canvas{position:absolute;inset:0;width:100vw;height:100vh;touch-action:none}${css}</style><canvas id="skills"></canvas><canvas id="field" hidden></canvas><script type=module src="/app.js"></script>`,
+          body: `<!doctype html><style>body{margin:0;background:#37474b}canvas{position:absolute;inset:0;width:100vw;height:100vh;touch-action:none}</style><canvas id="skills"></canvas><canvas id="field" hidden></canvas><script type=module src="/app.js"></script>`,
         });
       if (path === "/app.js")
         return route.fulfill({ contentType: "text/javascript", body: bundle });
@@ -213,37 +212,6 @@ try {
   };
   await closeBook();
   await spell("learn");
-  const originalViewport = page.viewportSize();
-  for (const [width, height] of [
-    [320, 568],
-    [568, 320],
-    [844, 390],
-  ]) {
-    await page.setViewportSize({ width, height });
-    const keys = await page
-      .locator(".spell-bar button")
-      .evaluateAll((buttons) =>
-        buttons.map((button) => {
-          const rect = button.getBoundingClientRect();
-          const fits =
-            rect.width >= 44 &&
-            rect.height >= 44 &&
-            rect.left >= 0 &&
-            rect.right <= window.innerWidth &&
-            rect.top >= 0 &&
-            rect.bottom <= window.innerHeight &&
-            button.scrollWidth <= button.clientWidth;
-          return fits && button.getAttribute("aria-keyshortcuts");
-        }),
-      );
-    assert.deepEqual(
-      keys,
-      ["Shift+1", "Shift+2", "Shift+3", "Shift+4"],
-      "Spell controls at " + width,
-    );
-    if (width === 320) await capture("magic-spells-phone");
-  }
-  await page.setViewportSize(originalViewport);
   await capture("magic-spells");
   await spell("wisp");
   await page.waitForFunction(() => window.magic.state().xp === 100);

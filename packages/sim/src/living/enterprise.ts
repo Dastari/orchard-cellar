@@ -1,9 +1,16 @@
 import {
   accepts,
+  byHand,
   command as workshopCommand,
+  countOf as countKind,
+  jobOf,
+  staffable,
   total as stockTotal,
   type Machine,
+  type MachineCatalogue,
+  type MachineSpec,
   type Site,
+  type Stack,
   type Works,
 } from '../automation/index.js';
 import { siteError } from '../automation/model.js';
@@ -249,6 +256,8 @@ export interface EnterpriseCommandContext {
   readonly tick: number;
   readonly walletBronze: number;
   readonly works: Works;
+  /** The machines of the active content. */
+  readonly machines: MachineCatalogue;
   readonly candidates?: readonly EnterpriseCandidate[];
 }
 
@@ -299,8 +308,6 @@ export interface EnterprisePublicSummary {
   readonly paused: boolean;
   readonly activeWorkers: readonly EnterprisePublicWorker[];
 }
-
-const SUPPORTED_MACHINE_KINDS = new Set<Machine['kind']>(['hand_mill', 'mill', 'press', 'boiler']);
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -462,6 +469,7 @@ export function evaluateEnterpriseOffer(
   candidate: EnterpriseCandidate,
   terms: EnterpriseOfferTerms,
   tick: number,
+  machines: MachineCatalogue,
 ): OfferDecision {
   const minWage = residentMinimumWage(candidate, terms.shiftStartTick, terms.shiftEndTick);
   const refuse = (reason: OfferDecisionReason, explanation: string, score = 0): OfferDecision => ({
@@ -482,7 +490,7 @@ export function evaluateEnterpriseOffer(
   }
   const machine = works.machines.find((m) => m.id === terms.machineId);
   if (!machine) return refuse('machine_not_found', `Workshop machine #${terms.machineId} not found.`);
-  if (!SUPPORTED_MACHINE_KINDS.has(machine.kind)) {
+  if (!staffable(machines.machines.get(machine.kind))) {
     return refuse('machine_unsupported', `Machine type ${machine.kind} cannot be staffed.`);
   }
   if (activeContracts.some((c) => c.machineId === terms.machineId)) {
@@ -898,7 +906,7 @@ export function applyEnterpriseCommand(
     case 'offer_shift': {
       const candidate = ctx.candidates?.find((c) => c.residentId === cmd.residentId);
       check(candidate, 'Unknown candidate resident');
-      decision = evaluateEnterpriseOffer(state, ctx.works, candidate, cmd, ctx.tick);
+      decision = evaluateEnterpriseOffer(state, ctx.works, candidate, cmd, ctx.tick, ctx.machines);
       if (!decision.accepted) {
         pushBounded(
           state.activity,
@@ -1096,10 +1104,6 @@ function emptyHandBag(): ContainerSnapshot {
   return { id: 'worker-hand', capacity: 1, slots: [null] };
 }
 
-function countKind(stacks: readonly { kind: string; count: number }[], kind: string): number {
-  return stacks.reduce((sum, s) => sum + (s.kind === kind ? s.count : 0), 0);
-}
-
 /** Atomically transfer one stack between two machines inside the same Works via existing workshop command(). */
 function transferBetweenMachines(
   works: Works,
@@ -1126,11 +1130,31 @@ function transferBetweenMachines(
   return placed.works;
 }
 
-function requiredInputKind(machine: Machine): string | null {
-  if (machine.kind === 'hand_mill' || machine.kind === 'mill') return 'wood';
-  if (machine.kind === 'press') return 'apple';
-  if (machine.kind === 'boiler') return 'coal';
-  return null;
+/** Goods a worker would fetch for a machine: what its next unit lacks for hand work, else whatever it has room for. */
+function wantedStock(machine: Machine, spec: MachineSpec, site: Site): Stack[] {
+  if (spec.engine.type === 'boiler') {
+    const room = spec.room.fuel - stockTotal(machine.fuel);
+    return room > 0 ? spec.burns.map((kind) => ({ kind, count: 1 })) : [];
+  }
+  const chosen = spec.processes.filter(({ id }) => id === machine.recipe);
+  const wanted: Stack[] = [];
+  for (const { inputs } of chosen.length ? chosen : spec.processes) {
+    for (const { kind, count } of inputs) {
+      const lacks = byHand(spec) ? count - countKind(machine.input, kind) : 1;
+      if (lacks > 0 && !wanted.some((s) => s.kind === kind)
+        && accepts(machine, { kind, count: lacks }, site.machines, 'input')) wanted.push({ kind, count: lacks });
+    }
+  }
+  return wanted;
+}
+
+function difference(before: readonly Stack[], after: readonly Stack[]): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const { kind } of before) {
+    const count = countKind(before, kind) - countKind(after, kind);
+    if (count > 0) result[kind] = count;
+  }
+  return result;
 }
 
 function performWorkshopWorkUnit(
@@ -1145,116 +1169,72 @@ function performWorkshopWorkUnit(
   let machine = findMachine(current);
   if (!machine) return { ok: false, works: current, blocker: 'machine_missing' };
   if (!machine.enabled) return { ok: false, works: current, blocker: 'machine_stopped' };
-  if (siteError(current.owner, machine, site)) return { ok: false, works: current, blocker: 'machine_invalid' };
+  const spec = site.machines.machines.get(machine.kind);
+  if (siteError(current.owner, machine, site) || !staffable(spec)) {
+    return { ok: false, works: current, blocker: 'machine_invalid' };
+  }
+  // Bins hold goods for the workers. Hoppers and loaders have their own work.
+  const findBin = (suits: (bin: Machine) => boolean) => current.machines.find((b) => {
+    const engine = site.machines.machines.get(b.kind)?.engine;
+    return b.id !== machineId && engine?.type === 'store' && !engine.passesOn && engine.freight !== 'load'
+      && b.enabled && !siteError(current.owner, b, site) && suits(b);
+  });
+  const store = ({ kind, count }: Stack) => {
+    const bin = findBin((b) => accepts(b, { kind, count }, site.machines));
+    const moved = bin && transferBetweenMachines(current, site, machineId, bin.id, kind, count);
+    if (moved) current = moved;
+    return Boolean(moved);
+  };
+  const fetch = ({ kind, count }: Stack) => {
+    const bin = findBin((b) => countKind(b.input, kind) >= count);
+    const moved = bin && transferBetweenMachines(current, site, bin.id, machineId, kind, count);
+    if (moved) current = moved;
+    return Boolean(moved);
+  };
 
-  const inputKind = requiredInputKind(machine);
-  if (!inputKind) return { ok: false, works: current, blocker: 'machine_invalid' };
-
-  if (machine.kind === 'hand_mill') {
-    // If output buffer cannot fit 4 more planks, attempt to offload to an enabled workshop bin first.
-    if (stockTotal(machine.output) + 4 > 32) {
-      const targetBin = current.machines.find(
-        (b) =>
-          b.id !== machine!.id &&
-          b.kind === 'bin' &&
-          b.enabled &&
-          !siteError(current.owner, b, site) &&
-          accepts(b, { kind: 'plank', count: 4 }),
-      );
-      if (targetBin) {
-        const moved = transferBetweenMachines(current, site, machine.id, targetBin.id, 'plank', 4);
-        if (moved) {
-          current = moved;
-          machine = findMachine(current)!;
-        }
+  if (byHand(spec)) {
+    if (!jobOf(machine, spec)) {
+      for (const goods of wantedStock(machine, spec, site)) {
+        if (fetch(goods) && jobOf(findMachine(current)!, spec)) break;
       }
+      machine = findMachine(current)!;
     }
-    if (stockTotal(machine.output) + 4 > 32) {
-      return { ok: false, works: current, blocker: 'output_full' };
+    const job = jobOf(machine, spec);
+    if (!job) return { ok: false, works: current, blocker: 'out_of_stock' };
+    const full = () => stockTotal(findMachine(current)!.output) + job.made > spec.room.output;
+    if (full()) {
+      const made = machine.output[0]!;
+      store({ kind: made.kind, count: Math.min(made.count, job.made) });
     }
+    if (full()) return { ok: false, works: current, blocker: 'output_full' };
 
-    // If hand_mill input has no wood, attempt to draw 1 supplied wood from an enabled workshop bin.
-    if (countKind(machine.input, 'wood') < 1) {
-      const sourceBin = current.machines.find(
-        (b) =>
-          b.id !== machine!.id &&
-          b.kind === 'bin' &&
-          b.enabled &&
-          !siteError(current.owner, b, site) &&
-          countKind(b.input, 'wood') >= 1,
-      );
-      if (sourceBin) {
-        const moved = transferBetweenMachines(current, site, sourceBin.id, machine.id, 'wood', 1);
-        if (moved) {
-          current = moved;
-          machine = findMachine(current)!;
-        }
-      }
-    }
-    if (countKind(machine.input, 'wood') < 1) {
-      return { ok: false, works: current, blocker: 'out_of_stock' };
-    }
-
-    const beforeWood = countKind(machine.input, 'wood');
-    const beforePlank = countKind(machine.output, 'plank');
-    const cranked = workshopCommand(current, current.revision, site, emptyHandBag(), {
-      op: 'crank',
-      id: machine.id,
-    });
+    const before = findMachine(current)!;
+    const cranked = workshopCommand(current, current.revision, site, emptyHandBag(), { op: 'crank', id: machineId });
     if (!cranked.ok) {
       const blocker: EnterpriseBlocker =
         cranked.error === 'idle' ? 'out_of_stock' : cranked.error === 'invalid' ? 'machine_invalid' : 'machine_stopped';
       return { ok: false, works: current, blocker };
     }
     current = cranked.works;
-    const afterMachine = findMachine(current)!;
-    const woodUsed = Math.max(0, beforeWood - countKind(afterMachine.input, 'wood'));
-    const plankMade = Math.max(0, countKind(afterMachine.output, 'plank') - beforePlank);
+    const after = findMachine(current)!;
     return {
-      ok: true,
-      works: current,
-      consumed: woodUsed > 0 ? { wood: woodUsed } : {},
-      produced: plankMade > 0 ? { plank: plankMade } : {},
+      ok: true, works: current,
+      consumed: difference(before.input, after.input), produced: difference(after.output, before.output),
     };
   }
 
-  // Powered stations (mill, press, boiler): tend supplied stock from/to workshop bins via command().
-  const firstOutput = machine.output[0];
-  if (firstOutput) {
-    const sinkBin = current.machines.find(
-      (b) =>
-        b.id !== machine!.id &&
-        b.kind === 'bin' &&
-        b.enabled &&
-        !siteError(current.owner, b, site) &&
-        accepts(b, { kind: firstOutput.kind, count: 1 }),
-    );
-    if (sinkBin) {
-      const moved = transferBetweenMachines(current, site, machine.id, sinkBin.id, firstOutput.kind, 1);
-      if (moved) {
-        return { ok: true, works: moved, consumed: {}, produced: { [firstOutput.kind]: 1 } };
-      }
-    }
+  // Machines that run by themselves: clear away what they made, then keep them supplied.
+  const made = machine.output[0];
+  if (made && store({ kind: made.kind, count: 1 })) {
+    return { ok: true, works: current, consumed: {}, produced: { [made.kind]: 1 } };
   }
-  if (accepts(machine, { kind: inputKind, count: 1 })) {
-    const sourceBin = current.machines.find(
-      (b) =>
-        b.id !== machine!.id &&
-        b.kind === 'bin' &&
-        b.enabled &&
-        !siteError(current.owner, b, site) &&
-        countKind(b.input, inputKind) >= 1,
-    );
-    if (sourceBin) {
-      const moved = transferBetweenMachines(current, site, sourceBin.id, machine.id, inputKind, 1);
-      if (moved) {
-        return { ok: true, works: moved, consumed: { [inputKind]: 1 }, produced: {} };
-      }
-    }
+  for (const goods of wantedStock(machine, spec, site)) {
+    if (fetch(goods)) return { ok: true, works: current, consumed: { [goods.kind]: goods.count }, produced: {} };
   }
-  if (machine.status === 'jammed') return { ok: false, works: current, blocker: 'output_full' };
-  if (countKind(machine.input, inputKind) < 1) return { ok: false, works: current, blocker: 'out_of_stock' };
-  if (machine.status === 'running') return { ok: true, works: current, consumed: {}, produced: {} };
+  if (machine.state === 'output_full') return { ok: false, works: current, blocker: 'output_full' };
+  const empty = spec.engine.type === 'boiler' ? !machine.fuel.length : !jobOf(machine, spec);
+  if (empty) return { ok: false, works: current, blocker: 'out_of_stock' };
+  if (machine.state === 'working' || machine.state === 'low_power') return { ok: true, works: current, consumed: {}, produced: {} };
   return { ok: false, works: current, blocker: 'machine_stopped' };
 }
 

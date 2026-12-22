@@ -68,6 +68,108 @@
     "adapter": "campfire_cooking"
   },
   {
+    "id": "process:crush_amethyst",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:amethyst_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:amethyst_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_emerald",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:emerald_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:emerald_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_ruby",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:ruby_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:ruby_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_sapphire",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:sapphire_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:sapphire_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_stone",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:stone",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:sand",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:crush_topaz",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:topaz_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:topaz_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
     "id": "process:ferment_must",
     "kind": "process",
     "schemaVersion": 1,
@@ -88,6 +190,23 @@
       "amount": 25
     },
     "adapter": "fermentation"
+  },
+  {
+    "id": "process:mill_planks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.plank_mill",
+    "input": {
+      "item": "item:wood",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 16
   },
   {
     "id": "process:preserve_beetroot",
@@ -756,6 +875,57 @@
       "amount": 6
     },
     "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:saw_beam",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.saw",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:beam",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:saw_cut_stone",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.saw",
+    "input": {
+      "item": "item:stone",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:cut_stone",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:saw_planks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.saw",
+    "input": {
+      "item": "item:wood",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:plank",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 120
   },
   {
     "id": "process:smelt_clay",

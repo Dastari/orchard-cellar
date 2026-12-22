@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.47.0",
+  "version": "0.48.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -59,11 +59,13 @@
     "./terrain-rule-catalogue": "./src/terrain-rule-catalogue.ts",
     "./terrain-tilesets": "./src/terrain-tilesets.ts",
     "./time": "./src/time.ts",
+    "./appearance": "./src/appearance.ts",
     "./character-animation": "./src/character-animation.ts",
     "./content/runtime": "./src/content/runtime.ts",
     "./item-containers": "./src/item-containers.ts",
     "./mining": "./src/mining.ts",
     "./npc": "./src/npc.ts",
+    "./account-characters": "./src/account-characters.ts",
     "./character-name": "./src/character-name.ts",
     "./inventory-layout": "./src/inventory-layout.ts",
     "./container-addressing": "./src/container-addressing.ts",

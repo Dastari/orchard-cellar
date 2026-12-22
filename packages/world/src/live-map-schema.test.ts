@@ -99,7 +99,7 @@ describe('revisioned live map authority', () => {
     const compiled = readFileSync(new URL('../../studio/src/world-chunks/compiled-island.ts', import.meta.url), 'utf8');
     expect(source).toContain('LIVE_ISLAND_MAP_ID,');
     expect(compiled).toContain('compiledMapTerrainPlaneCollisionBytes(compiled)');
-    expect(compiled).toContain('mapObjectCollisionCells(document, object)');
+    expect(compiled).toContain('authoredMapObstacles(document, ');
     expect(source).not.toContain('compileMapDocument(');
     expect(source).toContain("liveMapCollisionForSpace(ctx, spaceId, 'ground'");
     expect(source).toContain('liveMapGeneratedResourceSuppressed');

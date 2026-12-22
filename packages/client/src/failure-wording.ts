@@ -40,6 +40,9 @@ export const KNOWN_FAILURES = [
   ['animal_following_other', 'This animal is following someone else'],
   ['beekeeping_required', 'Learn Beekeeping in Animal Husbandry first'],
   ['animal_skill_required', 'Learn Animal Friend or Herd Keeper first'],
+  ['no_room_for_item', 'No free space for the item in that slot'],
+  ['spell_not_learned', 'You have not learned this spell'],
+  ['stale_cast', 'That was too slow. Try again'],
   ['tool_skill_required', 'More specialization ranks are required for this tool'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
 ] as const satisfies FailureWording;

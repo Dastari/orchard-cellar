@@ -437,6 +437,26 @@
     }
   },
   {
+    "id": "item:beam",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Beam",
+    "icon": {
+      "asset": "item_beam"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:beehive",
     "kind": "item",
     "schemaVersion": 1,
@@ -2053,6 +2073,25 @@
     }
   },
   {
+    "id": "item:crusher",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Powered Crusher",
+    "icon": {
+      "asset": "item_crusher"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.machine",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:cucumber",
     "kind": "item",
     "schemaVersion": 1,
@@ -2216,6 +2255,26 @@
     "economy": {
       "buy": null,
       "sell": 170
+    }
+  },
+  {
+    "id": "item:cut_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cut Stone",
+    "icon": {
+      "asset": "item_cut_stone"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.stone",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
     }
   },
   {
@@ -15691,6 +15750,25 @@
     "economy": {
       "buy": null,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:sawmill",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Powered Sawmill",
+    "icon": {
+      "asset": "item_sawmill"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.machine",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
     }
   },
   {

@@ -312,10 +312,14 @@ describe('shared container stacking rules', () => {
     expect(Object.entries(ITEM_DEFINITIONS)
       .filter(([, definition]) => (definition.tags as readonly string[]).includes('item.equipment'))
       .map(([itemKind]) => itemKind).sort()).toEqual(['backpack', 'lantern', 'torch', 'travellers_pack', 'watch']);
-    expect(EQUIPMENT_SLOTS).toHaveLength(10);
+    expect(EQUIPMENT_SLOTS).toHaveLength(11);
     expect(ACTIVE_EQUIPMENT_SLOTS.map((slot) => slot.id)).toContain('body');
     expect(activeEquipmentSlotAccepts(9, 'hearth_common_body')).toBe(true);
     expect(activeEquipmentSlotAccepts(9, 'backpack')).toBe(false);
+    const cloaks = { maxStackFor: () => 1, hasTag: (kind: string, tag: string) => kind === 'cloak' && tag === 'gear.cloak' };
+    expect(activeEquipmentSlotAccepts(10, 'cloak', cloaks)).toBe(true);
+    expect(activeEquipmentSlotAccepts(4, 'cloak', cloaks)).toBe(false);
+    expect(activeEquipmentSlotAccepts(10, 'backpack')).toBe(false);
     expect(activeEquipmentSlotAccepts(3, 'hearth_rare_sword')).toBe(true);
     expect(activeEquipmentSlotAccepts(3, 'axe')).toBe(false);
     expect(activeEquipmentSlotAccepts(5, 'hearth_rare_shield')).toBe(true);

@@ -70,7 +70,7 @@ describe('production help book retained adapter', () => {
       expect(text).not.toMatch(/WASD|Shift|mouse|click|keyboard|Page Down|Escape|Tab completes|[KLP] opens/i);
       if (topic === 'inventory') expect(text).toMatch(/Stack.*Split.*Move.*Cargo hold/);
       if (topic === 'skills-and-equipment') expect(text).toMatch(/Skills.*Magic.*List.*Learn/);
-      if (topic === 'magic') expect(text).toMatch(/Read primer.*Firebolt.*Summon Rain.*Wisp Light.*daily limits/);
+      if (topic === 'magic') expect(text).toMatch(/read it.*Firebolt.*Summon Rain.*Wisp Light.*daily limits/);
       if (topic === 'boats-and-cargo') expect(text).toMatch(/tap F.*Tap E.*purse.*Cargo hold.*ashore/);
       if (topic === 'workshop') expect(text).toMatch(/Hand mill.*Crank.*waterwheel.*Rotate.*Drag/);
       if (topic === 'railway') expect(text).toMatch(/Track.*Minecart.*Board.*Push.*Brake.*Disembark/);

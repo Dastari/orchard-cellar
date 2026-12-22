@@ -100,6 +100,7 @@ describe('player inventory pane boundary (BUG-067)', () => {
     expect(frame).toMatch(/uiPlayerInventoryPane\(\{/u);
     expect(frame).toMatch(/uiPlayerHotbar\(\{/u);
     const menus = readFileSync(new URL('./game-host/inventory-menus.ts', import.meta.url), 'utf8');
-    expect(menus).not.toMatch(/uiInventory(?:Grid|Panel)\s*\(/u);
+    // The one raw grid lists learned spells, which are not items of the player's inventory.
+    expect(menus.match(/uiInventory(?:Grid|Panel)\s*\(.*/gu)?.filter(call => !call.includes('container: SPELL_CONTAINER,')) ?? []).toEqual([]);
   });
 });

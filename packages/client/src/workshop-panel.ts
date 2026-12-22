@@ -1,4 +1,4 @@
-import { accepts, cost, parts, visual, type Machine, type Stack } from '@orchard/sim/automation';
+import { accepts, byHand, cost, missingFor, visual, type Machine, type MachineCatalogue, type MachineState, type Stack } from '@orchard/sim/automation';
 import { drawWorkshopIcon, type WorkshopArt } from './workshop-render.js';
 import type { Workshop } from './workshop.js';
 import './workshop.css';
@@ -16,6 +16,19 @@ export interface WorkshopEnterpriseHooks {
 
 function label(value: string) {
   return value.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
+}
+const states: Record<MachineState, string> = {
+  working: 'Working', idle: 'Idle', needs_input: 'Waiting for goods', no_power: 'No turning power',
+  low_power: 'Not enough turning power', no_fuel: 'No fuel', no_water: 'No water', output_full: 'Output full',
+  off: 'Turned off', bad_site: 'The ground here changed',
+};
+function name(kind: string, machines: MachineCatalogue) {
+  return machines.machines.get(kind)?.definition.displayName ?? label(kind);
+}
+function state(m: Machine, machines: MachineCatalogue) {
+  const spec = machines.machines.get(m.kind);
+  const missing = m.state === 'needs_input' && spec ? missingFor(m, spec).map((kind) => machines.itemName(kind)) : [];
+  return missing.length && missing.length < 4 ? 'Waiting for ' + missing.join(' and ') : states[m.state];
 }
 function stock(items: Stack[]) {
   return items.map((s) => s.count + ' × ' + label(s.kind)).join(', ') || 'Empty';
@@ -73,17 +86,18 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
     refresh();
   });
   tools.append(inspect, rotate, button('Close ×', close));
-  const choices = parts.map((kind) => {
-    const b = button(label(kind), () => {
+  const { machines } = controller.read().site;
+  const choices = machines.offered.map(({ kind, definition }) => {
+    const b = button(definition.displayName, () => {
       controller.choose(kind);
       refresh();
       if (!b.matches(':focus-visible')) element.scrollTop = 0;
     });
     const icon = document.createElement('canvas');
     icon.width = icon.height = 16;
-    drawWorkshopIcon(icon.getContext('2d')!, art, kind);
+    drawWorkshopIcon(icon.getContext('2d')!, art, machines, kind);
     const price = document.createElement('small');
-    price.textContent = workshopCost(cost(kind));
+    price.textContent = workshopCost(cost(kind, machines));
     b.prepend(icon);
     b.append(price);
     palette.append(b);
@@ -94,10 +108,10 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
   element.append(tools, status, detail, actions, heading, palette);
   let lastActions = '',
     lastMachine = '',
-    revision = -1;
+    seen = -1;
   const activity: boolean[] = [];
   function refresh() {
-    const { works, selected, available } = controller.read();
+    const { works, selected, available, site: { machines } } = controller.read();
     const { part, ghost, machine: m } = controller;
     inspect.setAttribute('aria-pressed', String(!part));
     rotate.disabled = !part;
@@ -107,32 +121,32 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
     if (identity !== lastMachine) {
       if (m) element.scrollTop = 0;
       activity.length = 0;
-      revision = -1;
+      seen = -1;
       lastMachine = identity;
     }
-    if (m && works.revision !== revision) {
-      revision = works.revision;
-      activity.push(m.status === 'running');
+    if (m && works.tick !== seen) {
+      seen = works.tick;
+      activity.push(m.state === 'working' || m.state === 'low_power');
       if (activity.length > 32) activity.shift();
     }
     const warning =
-      ghost?.reason ?? (m?.status === 'jammed' ? 'Jammed · clear output or check the next inlet.' : null);
+      ghost?.reason ?? (m?.state === 'output_full' ? 'Output full · empty it or check the next inlet.' : null);
     status.classList.toggle('warning', !!warning);
     const message = ghost?.pieces
       ? [ghost.pieces.length + ' belts', stock(ghost.cost), warning].filter(Boolean).join(' · ')
       : (warning ??
         (part
-          ? label(part) + ' · ' + facing + ' · ' + workshopCost(cost(part), available)
+          ? name(part, machines) + ' · ' + facing + ' · ' + workshopCost(cost(part, machines), available)
           : m
-            ? label(m.kind) + ' · ' + label(m.status)
+            ? name(m.kind, machines) + ' · ' + state(m, machines)
             : 'Select a machine on the ground.'));
     if (status.textContent !== message) status.textContent = message;
     const staffInfo = m && enterprise?.isAvailable?.() ? enterprise.readMachineStaff?.(m) : undefined;
     detail.textContent = m
       ? [
-          label(m.direction) + ' · Power ' + m.power + ' · Steam ' + m.steam,
+          label(m.direction) + ' · Power ' + m.power,
           'Progress ' +
-            Math.round(visual(m).progressFraction * 100) +
+            Math.round(visual(m, machines).progressFraction * 100) +
             '% · Efficiency ' +
             Math.round((100 * activity.filter(Boolean).length) / activity.length) +
             '% running (' +
@@ -140,6 +154,7 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
             ' samples)',
           'Input · ' + stock(m.input),
           'Output · ' + stock(m.output),
+          ...(m.fuel.length || m.burning ? ['Fuel · ' + stock(m.fuel) + (m.burning ? ' · Burning ' + label(m.burning.kind) : '')] : []),
           ...(staffInfo?.detailLine ? [staffInfo.detailLine] : []),
         ].join('\n')
       : '';
@@ -148,6 +163,7 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
       m?.enabled,
       m?.input,
       m?.output,
+      m?.fuel,
       selected,
       staffInfo?.supported ?? false,
       staffInfo?.staffed ?? false,
@@ -161,7 +177,7 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
       if (focused) inspect.focus();
       return;
     }
-    if (m.kind === 'hand_mill') {
+    if (byHand(machines.machines.get(m.kind))) {
       const crank = button('Crank', () => controller.act('crank'));
       crank.disabled = !m.enabled || !m.input.length;
       actions.append(crank);
@@ -169,9 +185,9 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
     const deposit = button(selected ? 'Deposit 1 ' + label(selected.kind) : 'Select inventory item', () =>
       controller.act('deposit'),
     );
-    deposit.disabled = !selected || selected.count < 1 || !accepts(m, { kind: selected.kind, count: 1 });
+    deposit.disabled = !selected || selected.count < 1 || !accepts(m, { kind: selected.kind, count: 1 }, machines);
     actions.append(deposit);
-    for (const kind of new Set([...m.output, ...m.input].map((s) => s.kind)))
+    for (const kind of new Set([...m.output, ...m.input, ...m.fuel].map((s) => s.kind)))
       actions.append(
         button('Withdraw 1 ' + label(kind), () => controller.act('withdraw', { kind, count: 1 })),
       );

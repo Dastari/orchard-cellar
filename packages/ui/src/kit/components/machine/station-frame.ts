@@ -121,7 +121,7 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   const bagWindow = (rows: number, columns: number, closable: boolean) => uiMachineBackpack({ id: `${definition.id}.backpack`, rows, columns, touch, usable: item => !sealed() && usable(item),
     hint: () => sealed() ? 'Shut until it is done.' : touch ? 'Tap puts a stack in.' : 'Shift-click puts a stack in.', used: () => ({ count: used, capacity: capacity() }), ...(options.slotActions ? { actions: options.slotActions } : {}),
     backpack: { ...common, ...controls, id: `${definition.id}.pane.${backpackPane!.id}`, container: bag, cells: uiFramePaneCells(definition, backpackPane!, bagBindings) },
-    ...(belt ? { belt: { ...common, container: belt, selected: options.hotbarSelected ?? (() => -1) } } : {}), ...(closable ? { onClose: () => { bagOpen = false; place(); } } : {}) });
+    ...(belt ? { belt: { ...common, container: belt, selected: options.hotbarSelected ?? (() => -1), ...(options.hotbarStatus ? { cellStatus: options.hotbarStatus } : {}) } } : {}), ...(closable ? { onClose: () => { bagOpen = false; place(); } } : {}) });
   const BAG = 195, GAP = 6;
   const host = new UiElement({ id: `${definition.id}.host`, kind: 'station', label: heading(definition.title), style: { display: 'stack', shrink: 0, alignSelf: 'center' } });
   const searchOf = (node: UiElement): UiElement | undefined => node.id === `${definition.id}.pane.${backpackPane?.id}.filter` ? node : node.children.map(searchOf).find(Boolean);

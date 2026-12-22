@@ -2,6 +2,22 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
+
+- Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.
+- The world's nature, creatures, machines, buildings and ground are redrawn in twice the detail. Choose World scale 2x or Native to see it; 1x stays the default for now.
+- Furnaces, campfires and cooking fires burn real fuel. A plank lasts 2½ minutes, a log 5 and a piece of coal 10, and the window shows how long the fire still burns. Anything cooking when the fire goes out waits for more fuel.
+- All 26 skills that did nothing before now work, such as Multishot, Blade Dancer, Deep Pockets, Night Eyes and Beekeeping. Finding a new part of the island gives Explorer experience.
+- Honeycomb comes from wild hives and from a beehive you can build.
+- Workshops make up for the time nobody was there, for up to 24 hours, as long as fuel, goods and room last. The powered press takes every fruit the Fruit Press takes.
+- Firebolt, Summon Rain and Wisp Light are redrawn and light up the ground, walls and people around them. A cancelled spell fizzles out, and scorched or wet ground fades afterwards.
+- Learned spells go on the hotbar like items. Press a slot to aim or cast; a staff or wand only has to be in your bags. The slot shows cooldown, too little Mana and a missing staff. The separate spell bar is gone.
+- Trees, houses, furniture, fences and machines block you where they stand on the ground, and people walk behind them correctly. 225 objects and views were corrected.
+- A night camp is the new front door: sign in, choose, create, rename or delete a character, change its looks and enter the world. An account can have six characters that share one farm.
+- Choose skin, hair style and colour, eyes and beard. There is a slot for a cloak.
+- The interface is written in normal case instead of capitals.
+- The game's letters now include the middle dot and accented names.
+
 ## Root 0.97.0 / Game 0.69.0 / World 0.45.0 / Sim 0.47.0 — Natural caves and new letters
 
 - Windows, buttons, frames and bars are redrawn in twice the detail.

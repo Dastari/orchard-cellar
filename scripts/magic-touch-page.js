@@ -15,7 +15,11 @@ import { SkillTreeUi, skillWindowRect } from "../packages/ui/src/skill-tree-ui";
 import { loadGameplayUiSkin } from "../packages/ui/src/skin";
 
 import {
-  spellBar,
+  chargingSpell,
+  SpellCaster,
+  spellBarEntries,
+} from "../packages/client/src/spell-bar";
+import {
   drawMagic,
   magicScene,
 } from "../packages/client/src/overworld-magic";
@@ -97,6 +101,8 @@ await new Promise((resolve, reject) =>
       tables.worldClock,
       tables.magicCast,
       tables.ownPlayerContainerCells,
+      tables.ownSpells,
+      tables.ownStats,
       tables.playerPosition,
       tables.worldNpc,
       tables.worldCrop,
@@ -115,7 +121,7 @@ const target = (id) =>
   id.startsWith("skill:") ? skill(id.slice(6)) : element(id);
 const tick = () => db.worldClock.id.find(0).authorityTick;
 // The fixture owns the transition between book and flat test field, plus
-// inventory selection. Only the production spell bar issues cast commands.
+// inventory selection. Only the production spell caster issues cast commands.
 const actor = () => db.playerPosition.identity.find(connection.identity);
 const casts = () =>
   [...db.magicCast.iter()].filter((c) => c.owner.toHexString() === identity);
@@ -137,7 +143,7 @@ async function select(slot) {
       : row.container === "equipment" && row.index === 3,
   )?.itemKind;
 }
-const bar = spellBar(async (spell) => {
+async function send(spell) {
   const npc = enemy();
   let target = 0n,
     x = pointer?.x ?? 0,
@@ -167,7 +173,46 @@ const bar = spellBar(async (spell) => {
       await new Promise((resolve) => window.setTimeout(resolve, 50));
   }
   commands.push(spell);
+}
+const entries = () =>
+  spellBarEntries(db.ownSpells.iter(), {
+    tick: tick(),
+    manaCenti: [...db.ownStats.iter()][0]?.manaCenti ?? 0,
+    carried: [...db.ownPlayerContainerCells.iter()],
+    offHand: null,
+  });
+const caster = new SpellCaster({
+  cast: send,
+  cancel: () => send("cancel"),
+  tell: (message) => {
+    throw Error(message);
+  },
+  entries,
+  charging: () => chargingSpell(db.magicCast.iter(), identity),
 });
+// Stand-ins for the hotbar slots, which the kit draws on the game canvas.
+const slots = document.createElement("div");
+slots.style.cssText = "position:absolute;bottom:0;display:flex";
+document.body.append(slots);
+function updateSlots() {
+  const names = item === "aether_primer" ? ["learn"] : entries().map((e) => e.spell);
+  if (names.join() !== [...slots.children].map((b) => b.dataset.spell).join())
+    slots.replaceChildren(
+      ...names.map((name) => {
+        const button = document.createElement("button");
+        button.style.cssText = "width:60px;height:48px";
+        button.textContent = button.dataset.spell = name;
+        button.onclick = () =>
+          name === "learn" ? send(name) : caster.press(name);
+        return button;
+      }),
+    );
+  for (const button of slots.children)
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.spell === caster.armed),
+    );
+}
 
 // Flat geometry with an actor-centred camera. Target markers are projected
 // from subscribed rows, and taps use the inverse transform, not scripted aim.
@@ -223,7 +268,7 @@ for (const type of [
       y: event.offsetY,
     };
     if (type === "pointerdown") {
-      touch.pointerDown(point, bar.pendingTarget);
+      touch.pointerDown(point, caster.pendingTarget);
       field.setPointerCapture(event.pointerId);
     } else if (type === "pointermove") touch.pointerMove(point);
     else touch.pointerUp(point, type === "pointercancel");
@@ -232,7 +277,8 @@ for (const type of [
 }
 function render() {
   if (field.hidden) return;
-  bar.update(item, false);
+  slots.hidden = false;
+  updateSlots();
   const ctx = field.getContext("2d"),
     view = camera(),
     player = actor();
@@ -278,7 +324,9 @@ async function showField() {
 function showBook() {
   field.hidden = true;
   canvas.style.visibility = "visible";
-  bar.update(item, true);
+  slots.hidden = true;
+  slots.replaceChildren();
+  caster.disarm();
   tree.focus();
   tree.setBounds(
     skillWindowRect(canvas.clientWidth, canvas.clientHeight, true),

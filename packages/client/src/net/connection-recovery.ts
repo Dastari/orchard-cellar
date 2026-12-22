@@ -36,6 +36,9 @@ export interface ConnectionRecoveryDependencies {
   readonly now?: () => number;
 }
 
+/** Times of the recovery's own clock. */
+export interface RecoveryWait { readonly from: number; readonly until: number }
+
 /** How long a connection back from a hidden or frozen tab may stay silent before the
  * watchdog treats it as stalled (BUG-062). The world clock ticks at 20 Hz, so a live socket
  * shows traffic within a few frames once the page runs again. */
@@ -55,6 +58,7 @@ export class ConnectionRecovery {
   private terminal: ConnectionRecoveryTerminal | null = null;
   private everLost = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private wait: RecoveryWait | null = null;
   /** After a resume from hidden or frozen, the watchdog waits until then for traffic (BUG-062). */
   private resumeProbeUntil = 0;
   private readonly now: () => number;
@@ -69,6 +73,8 @@ export class ConnectionRecovery {
     if (!this.dependencies.online()) return 'offline';
     return this.hydrated ? 'ready' : this.everLost ? 'reconnecting' : 'connecting';
   }
+  /** While it waits to try again by itself: since when, and until when. */
+  get waiting(): RecoveryWait | null { return this.wait; }
   isCurrent(generation: number): boolean {
     return !this.stopped && generation === this.generationValue;
   }
@@ -150,12 +156,15 @@ export class ConnectionRecovery {
   private cancelRetry(): void {
     if (this.retryTimer !== null) clearTimeout(this.retryTimer);
     this.retryTimer = null;
+    this.wait = null;
   }
   private schedule(): void {
     if (!this.allowed() || this.stopped || this.terminal !== null) return;
     const delay = Math.min(15_000, 500 * 2 ** Math.min(this.attempt++, 5));
+    this.wait = { from: this.now(), until: this.now() + delay };
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
+      this.wait = null;
       if (this.allowed()) this.start();
     }, delay);
   }

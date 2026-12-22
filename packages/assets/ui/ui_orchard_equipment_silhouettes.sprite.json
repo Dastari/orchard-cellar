@@ -13,7 +13,7 @@
     "1": "#cc885f"
   },
   "sourcePaletteMode": "exact",
-  "derivedFrom": "ui_cf_kit_equipment_brown (backpack, head, watch, body, off_hand, feet, main_hand silhouettes); neck, hands and legs authored to match",
+  "derivedFrom": "ui_cf_kit_equipment_brown (backpack, head, watch, body, off_hand, feet, main_hand silhouettes); neck, hands, legs and cloak authored to match",
   "frameKinds": {
     "backpack": "state",
     "head": "state",
@@ -24,9 +24,10 @@
     "main_hand": "state",
     "legs": "state",
     "neck": "state",
-    "hands": "state"
+    "hands": "state",
+    "cloak": "state"
   },
-  "approved": true, "notes": "Seven slots derived from licensed Kenmi ui_cf_kit_equipment_brown (backing removed, flat ink); legs, neck and hands project-authored. See art/custom/ui-redesign/README.md.",
+  "approved": true, "notes": "Seven slots derived from licensed Kenmi ui_cf_kit_equipment_brown (backing removed, flat ink); legs, neck, hands and cloak project-authored. See art/custom/ui-redesign/README.md.",
   "tags": [
     "ui.equipment"
   ],
@@ -228,6 +229,26 @@
         ".....11111111...",
         ".....11111111...",
         ".....11111111...",
+        "................"
+      ]
+    ],
+    "cloak": [
+      [
+        "................",
+        "......1111......",
+        ".....111111.....",
+        "....11111111....",
+        "...1111..1111...",
+        "...1111..1111...",
+        "...1111..1111...",
+        "..11111..11111..",
+        "..11111..11111..",
+        "..11111..11111..",
+        "..11111..11111..",
+        ".111111..111111.",
+        ".111111..111111.",
+        ".111111..111111.",
+        "..1111....1111..",
         "................"
       ]
     ]
