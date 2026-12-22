@@ -51,7 +51,7 @@ describe('authored farming capabilities', () => {
 
   it('applies authored recipe skill requirements and validates their references', () => {
     const base = bootstrapContentRegistry();
-    const recipe = [...base.recipes.values()].find((entry) => entry.skillRequirement !== undefined)!;
+    const recipe = base.recipes.get('recipe:greenhouse')!;
     expect(recipe).toBeDefined();
     const requirement = recipe.skillRequirement!;
     const renamed = { ...recipe, id: 'recipe:custom_garden' as const };

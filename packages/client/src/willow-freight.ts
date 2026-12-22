@@ -14,9 +14,9 @@ export function nearWillowCart(spaceId: number, position?: { x: number; y: numbe
 
 type Row = { motion: string; item: string; quantity: number };
 const donationHints = {
-  keyboard: "BRAMBLE  [SHIFT+J] DONATE 2 APPLES",
-  touch: "BRAMBLE  APPROACH TO DONATE",
-  "touch-ready": "BRAMBLE  TAP DONATE 2 APPLES",
+  keyboard: "Bramble  [Shift+J] Donate 2 apples",
+  touch: "Bramble  Approach to donate",
+  "touch-ready": "Bramble  Tap Donate 2 apples",
 };
 
 export function freightView(row: Row | null, hint: keyof typeof donationHints = "keyboard") {
@@ -25,19 +25,17 @@ export function freightView(row: Row | null, hint: keyof typeof donationHints = 
   const frame = freightFrame(vehicle);
   const idle = vehicle.stage === "idle";
   const status = vehicle.state.obstruction
-    ? "WAITING FOR " + vehicle.state.obstruction
+    ? "Waiting for " + vehicle.state.obstruction
     : frame.empty
-      ? "RETURNING"
+      ? "Returning"
       : vehicle.stage === "turn"
-        ? "PACKING"
-        : frame.phase + " TO " + vehicle.state.job.toId;
+        ? "Packing"
+        : frame.phase + " to " + vehicle.state.job.toId;
   const name = idle
     ? donationHints[hint]
-    : (
-        "BRAMBLE  " +
-        status +
-        (frame.empty ? "" : "  " + row.quantity + " " + row.item)
-      ).toUpperCase();
+    : "Bramble  " +
+      status +
+      (frame.empty ? "" : "  " + row.quantity + " " + row.item);
   return { vehicle, frame, idle, name };
 }
 let previous:

@@ -33,7 +33,7 @@ const groupOf = (category: PlayerStatisticCategory): string => STATISTICS_BOOK_G
 const ROW_HEIGHT = 11, LABEL_HEIGHT = 10, HEADING_HEIGHT = 20;
 const recordId = (row: StatisticsScreenRow): string => `statistics.record:${row.statisticKind}:${row.subjectKind}`;
 /** Book ink is mixed case: `1H 20M` reads as `1h 20m`, `3 TILES` as `3 tiles`. */
-const valueText = (row: StatisticsScreenRow): string => formatPlayerStatisticValue(row.value, row.definition).toLowerCase();
+const valueText = (row: StatisticsScreenRow): string => formatPlayerStatisticValue(row.value, row.definition);
 
 /** A ledger line whose value can change without replacing the node, so focus and scroll survive counter ticks. */
 function recordRow(id: string, text: string, value: string): UiElement {
@@ -79,9 +79,9 @@ export function uiStatistics(options: UiStatisticsOptions): UiStatisticsElement 
     const lines: UiElement[] = [];
     current.rows.forEach((row, index) => {
       const subject = playerStatisticSubjectName(row.subjectKind, model.contentRegistry);
-      // Per-subject records sit under one small-caps heading so the subject, not the statistic name, is what gets truncated last.
+      // Per-subject records sit under one heading so the subject, not the statistic name, is what gets truncated last.
       if (subject && current.rows[index - 1]?.statisticKind !== row.statisticKind)
-        lines.push(uiText(row.definition.name.toUpperCase(), { role: 'label', overflow: 'ellipsis', layout: { alignSelf: 'stretch', shrink: 0, height: uiFixed(LABEL_HEIGHT) } }));
+        lines.push(uiText(row.definition.name, { role: 'label', overflow: 'ellipsis', layout: { alignSelf: 'stretch', shrink: 0, height: uiFixed(LABEL_HEIGHT) } }));
       const line = recordRow(recordId(row), subject || row.definition.name, valueText(row));
       records.set(recordId(row), line); lines.push(subject ? uiFlex({ alignSelf: 'stretch', shrink: 0, height: uiFixed(ROW_HEIGHT), padding: { left: 6 } }, [line]) : line);
     });

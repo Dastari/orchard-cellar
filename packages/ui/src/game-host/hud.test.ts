@@ -17,7 +17,7 @@ beforeAll(async () => { art = await uiTestArt(); });
 const hosts: GameHud[] = [];
 afterEach(() => { hosts.splice(0).forEach(host => host.dispose()); vi.useRealTimers(); });
 function model(): GameHudModel {
-  return { sessionKey: 'session-a', zone: { title: 'ORCHARD', onlineCount: 2, moon: { phase: 3, label: 'Waxing moon' } }, minimapTrackingEnabled: true,
+  return { sessionKey: 'session-a', zone: { title: 'Orchard', onlineCount: 2, moon: { phase: 3, label: 'Waxing moon' } }, minimapTrackingEnabled: true,
     inventory: { hotbar: [{ index: 0, stack: { itemKind: 'wood', quantity: 123 } }], mainHand: { itemKind: 'stone_axe', quantity: 1, durability: 12 }, selectedSlot: 0, balanceBronze: 9007199254740993n },
     player: { id: 'self', values: { health: 8000, maxHealth: 10000, mana: 2500, maxMana: 10000, vigour: 3000, maxVigour: 10000 }, hunger: { current: 2000, maximum: 10000 } },
     target: { id: 'target-a', name: 'A very long authoritative creature name', values: { health: 8, maxHealth: 10 } },
@@ -59,8 +59,8 @@ describe('production shared HUD compositions', () => {
   it('retains map focus and zoom on harmless snapshots, clamps endpoints, and scopes collapse/online commands', () => {
     const f = fixture(), root = f.host.roots.zoneMinimap, zoom = f.node('zoneMinimap', 'hud.minimap.zoom-in');
     root.focus.set(zoom); root.key({ key: 'Enter' }); f.host.update({ ...model(), zone: { ...model().zone, onlineCount: 5 } });
-    expect(root.focus.current).toBe(zoom); expect(root.entries().some(row => row.element.label === 'MAP 3X')).toBe(true);
-    root.key({ key: 'Enter' }); expect(zoom.disabled).toBe(true); expect(root.entries().some(row => row.element.label === 'MAP 4X')).toBe(true);
+    expect(root.focus.current).toBe(zoom); expect(root.entries().some(row => row.element.label === 'Map 3x')).toBe(true);
+    root.key({ key: 'Enter' }); expect(zoom.disabled).toBe(true); expect(root.entries().some(row => row.element.label === 'Map 4x')).toBe(true);
     f.click('zoneMinimap', 'hud.minimap.field-map');
     expect(f.callbacks.openFieldMap).toHaveBeenCalledOnce();
     f.click('zoneMinimap', 'hud.online-players'); expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();
@@ -101,7 +101,7 @@ describe('production shared HUD compositions', () => {
     expect(bootstrap.items.has('item:studio_blade')).toBe(false);
     const tracks = (registry?: typeof live) => {
       const callbacks = { selectHotbar: vi.fn(), toggleInventory: vi.fn(), toggleCrafting: vi.fn(), toggleBuild: vi.fn(), openSystem: vi.fn(), openOnlinePlayers: vi.fn(), clearTarget: vi.fn(), focusSurface: vi.fn() };
-      const painters = { itemLabel: () => 'BLADE', drawItem: vi.fn(), drawPlayerHead: vi.fn(), drawTargetPortrait: vi.fn(), drawMinimap: vi.fn(), drawMoon: vi.fn(), drawEffect: vi.fn(),
+      const painters = { itemLabel: () => 'Blade', drawItem: vi.fn(), drawPlayerHead: vi.fn(), drawTargetPortrait: vi.fn(), drawMinimap: vi.fn(), drawMoon: vi.fn(), drawEffect: vi.fn(),
         ...(registry ? { contentRegistry: () => registry } : {}) };
       const host = new GameHud(art, callbacks, painters); hosts.push(host); host.resize(320, 180);
       const base = model(); host.update({ ...base, inventory: { ...base.inventory, hotbar: [{ index: 1, stack: { itemKind: 'studio_blade', quantity: 1, durability: 25 } }] } });
@@ -134,8 +134,8 @@ describe('production shared HUD compositions', () => {
     f.host.update({ ...model(), zone: { ...model().zone, watch: { time: '06:00', date: 'Spring 1', moon: 'Full moon' } } });
     expect(zoneRoot.entries().some(row => row.element.kind === 'badge' && row.element.label === '06:00 Spring 1 Full moon')).toBe(true);
     hotRoot.focus.set(f.node('hotbarVitals', 'game.hud.hotbar.slot.0')); hotRoot.arrange();
-    // The hotbar tip names the item in caps, centred just above the focused slot (not the bar's corner).
-    expect(hotRoot.entries().some(row => row.element.label === 'WOOD X123' && row.element.kind === 'text')).toBe(true);
+    // The hotbar tip names the item, centred just above the focused slot (not the bar's corner).
+    expect(hotRoot.entries().some(row => row.element.label === 'wood x123' && row.element.kind === 'text')).toBe(true);
     const slot = f.node('hotbarVitals', 'game.hud.hotbar.slot.0').rect;
     const popup = hotRoot.entries().find(row => row.element.kind === 'tooltip-popup' && row.element.visible)!.element.rect;
     expect(popup.y + popup.height).toBeLessThanOrEqual(slot.y);
@@ -147,20 +147,20 @@ describe('production shared HUD compositions', () => {
     const fourth = f.node('hotbarVitals', 'game.hud.hotbar.slot.3').rect;
     const moved = hotRoot.entries().find(row => row.element.kind === 'tooltip-popup' && row.element.visible)!.element.rect;
     expect(Math.abs(moved.x + moved.width / 2 - (fourth.x + fourth.width / 2))).toBeLessThanOrEqual(1);
-    expect(hotRoot.entries().some(row => row.element.label === 'STONE X4' && row.element.kind === 'text')).toBe(true);
+    expect(hotRoot.entries().some(row => row.element.label === 'stone x4' && row.element.kind === 'text')).toBe(true);
     // It re-fits to each label: a longer name widens the frame instead of wrapping or clipping in the first size.
     expect(moved.width).toBeLessThan(popup.width + 1);
     f.host.update({ ...model(), inventory: { ...model().inventory, hotbar: [...model().inventory.hotbar, { index: 3, stack: { itemKind: 'reinforced_iron_pickaxe', quantity: 1 } }] } });
     f.host.draw(context);
     const long = hotRoot.entries().find(row => row.element.kind === 'tooltip-popup' && row.element.visible)!.element;
-    const longText = hotRoot.entries().find(row => row.element.label === 'REINFORCED_IRON_PICKAXE X1' && row.element.kind === 'text')!.element;
+    const longText = hotRoot.entries().find(row => row.element.label === 'reinforced_iron_pickaxe x1' && row.element.kind === 'text')!.element;
     expect(long.rect.width).toBeGreaterThan(moved.width);
     expect(longText.rect.height).toBeLessThanOrEqual(long.rect.height);
     expect(long.scroll.maxY).toBe(0);
     hotRoot.focus.set(f.node('hotbarVitals', 'game.hud.hotbar.slot.5')); f.host.draw(context);
     expect(hotRoot.entries().some(row => row.element.kind === 'tooltip-popup' && row.element.visible)).toBe(false);
     hotRoot.focus.set(f.node('hotbarVitals', 'game.hud.player:health')); hotRoot.arrange();
-    expect(hotRoot.entries().some(row => row.element.label === 'HEALTH 80.0 / 100.0')).toBe(true);
+    expect(hotRoot.entries().some(row => row.element.label === 'Health 80.0 / 100.0')).toBe(true);
     expect(f.node('hotbarVitals', 'game.hud.purse').props['balance']).toBe(9007199254740993n);
     f.host.update(model()); expect(zoneRoot.entries().some(row => row.element.kind === 'badge')).toBe(false);
   });

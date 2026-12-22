@@ -64,7 +64,7 @@ export function chatHistoryExpanded(touchControls: boolean, open: boolean, hover
 }
 
 export function chatToggleTooltipText(hovered: boolean, touchControls: boolean): string | null {
-  return hovered && !touchControls ? 'CHAT' : null;
+  return hovered && !touchControls ? 'Chat' : null;
 }
 
 export function storedChatCollapsed(value: string | null): boolean {

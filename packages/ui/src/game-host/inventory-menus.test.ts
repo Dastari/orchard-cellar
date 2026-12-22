@@ -76,7 +76,7 @@ function fixture(window: OverworldWindow = 'inventory', overrides: Partial<Overw
     contentRegistry: registry, activeFrameId: window === 'chest' ? 'frame:chest' : window === 'barrel' ? 'frame:barrel' : undefined,
     activeFrameState: { sealed: false }, knownRecipeIds: ['planks'],
     audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-    dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
+    dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
     ...overrides };
   ui.update(model); ui.openWindow = window;
   const root = ui.enableRetainedInventory({} as UiKitArt);
@@ -103,7 +103,7 @@ function cursor(ui: OverworldUi): ItemStack | null | undefined {
 
 function rosterFixture(canManageHomestead = false) {
   const f = fixture('inventory', { width:800,height:270,canManageHomestead });
-  const players = Array.from({length:40},(_,index)=>({identityHex:`player-${index}`,displayName:`PLAYER ${index}`,
+  const players = Array.from({length:40},(_,index)=>({identityHex:`player-${index}`,displayName:`Player ${index}`,
     self:false,idleMinutes:null,homesteadRole:'guest' as const}));
   const roster = new GameOnlinePlayers({} as UiKitArt, {onClose:f.handlers.toggleOnlinePlayers,
     onManage:request=>f.handlers.manageHomesteadMember?.(request.expectedIdentityHex, request.intent==='remove'?null:nextHomesteadMemberRole(request.expectedRole), request.intent==='remove')});
@@ -558,7 +558,7 @@ describe('production retained inventory authority bridge', () => {
 
 const processorCases = [
   {frame:'frame:furnace',adapter:'smelting',slots:3,input:'copper_ore',output:'copper_bar',outputIndex:2},
-  {frame:'frame:cooking',adapter:'campfire_cooking',slots:2,input:'raw_beef',output:'cooked_beef',outputIndex:1},
+  {frame:'frame:cooking',adapter:'campfire_cooking',slots:3,input:'raw_beef',output:'cooked_beef',outputIndex:1},
   {frame:'frame:press',adapter:'press',slots:3,input:'apple',output:'must',outputIndex:1},
   {frame:'frame:fermentation',adapter:'fermentation',slots:2,input:'must',output:'bottles',outputIndex:1},
 ] as const;
@@ -661,7 +661,8 @@ describe('production retained processor authority bridge',()=>{
       const empty={...source,state:{...source.state!,slots:source.state!.slots.map(()=>null)}};
       f.update({activeFrameTiming:projectTiming(empty,120n)});
       expect(text()).toContain('Add inputs');
-      expect(text().some(value=>typeof value==='string' && value.endsWith(' LEFT'))).toBe(false);
+      // No time left on work that is not there. The fire keeps its own ("Embers, 2:20 left").
+      expect(text().some(value=>typeof value==='string' && value.endsWith(' left') && !value.startsWith('Embers, '))).toBe(false);
       f.update({connected:false}); expect(f.ui.retainedInventoryActive).toBe(false);
       f.update({connected:true,activeFrameTiming:projectTiming(source,120n)});
       expect(text()).toContain('In progress'); expect(meter.props['value']).toBe(projectTiming(source,120n).progress);
@@ -686,15 +687,15 @@ describe('production retained processor authority bridge',()=>{
 
   it('keeps cooking private batch progress and commands separate from station timing',()=>{
     const f=fixture('content',{activeFrameId:'frame:cooking',activeFrameState:{processJobPending:true,
-      processJobReady:false,processJobLabel:'3 × COOKED BEEF',processJobProgress:0.25},
+      processJobReady:false,processJobLabel:'3 × Cooked Beef',processJobProgress:0.25},
       activeFrameTiming:{status:'blocked',reason:'fire-out',stage:null,progress:0,remainingActiveTicks:null,nextTransitionTick:null,confidence:'exact'}});
     try {
       const labels=()=>f.root.entries().map(({element})=>element.label);
-      expect(labels()).toContain('Fire out'); expect(labels()).toContain('3 × COOKED BEEF');
+      expect(labels()).toContain('Fire out'); expect(labels()).toContain('3 × Cooked Beef');
       expect(labels()).not.toContain('Collect batch'); expect(labels()).toContain('Cancel batch');
-      const batch=f.root.entries().find(({element})=>element.kind==='meter' && element.label==='BATCH PROGRESS')!.element;
+      const batch=f.root.entries().find(({element})=>element.kind==='meter' && element.label==='Batch progress')!.element;
       expect(batch.props['value']).toBe(0.25);
-      f.update({activeFrameState:{processJobPending:true,processJobReady:true,processJobLabel:'3 × COOKED BEEF',processJobProgress:1}});
+      f.update({activeFrameState:{processJobPending:true,processJobReady:true,processJobLabel:'3 × Cooked Beef',processJobProgress:1}});
       expect(batch.props['value']).toBe(1);expect(labels()).toContain('Collect batch');
       const collect=f.root.entries().find(({element})=>element.label==='Collect batch')!.element;
       f.click(collect); expect(f.handlers.frameAction).toHaveBeenCalledExactlyOnceWith('collect_job');
@@ -707,11 +708,11 @@ describe('production retained processor authority bridge',()=>{
 
   it('forwards changing authoritative process progress to authored progress bars',()=>{
     const base=registry.frames.get('frame:furnace')!;
-    const frame:FrameContentDefinition={...base,panes:[...base.panes,{id:'authority-progress',kind:'bar',label:'AUTHORITY PROGRESS',bind:{process:'progress'}}]};
+    const frame:FrameContentDefinition={...base,panes:[...base.panes,{id:'authority-progress',kind:'bar',label:'Authority progress',bind:{process:'progress'}}]};
     const contentRegistry={...registry,frames:new Map(registry.frames).set(frame.id,frame)};
     const f=fixture('content',{activeFrameId:frame.id,contentRegistry,activeFrameProgress:0.25});
     try {
-      const meter=f.root.entries().find(({element})=>element.kind==='meter' && element.label==='AUTHORITY PROGRESS')!.element;
+      const meter=f.root.entries().find(({element})=>element.kind==='meter' && element.label==='Authority progress')!.element;
       const value=meter.props['value'] as ()=>number;
       expect(value()).toBe(0.25); f.update({activeFrameProgress:0.75}); expect(value()).toBe(0.75);
       expect(f.root.entries().find(({element})=>element===meter)?.element).toBe(meter);

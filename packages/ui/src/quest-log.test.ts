@@ -26,7 +26,7 @@ afterAll(() => vi.unstubAllGlobals());
 const logs: QuestLog[] = [];
 afterEach(() => logs.splice(0).forEach(log => log.dispose()));
 const quests: QuestLogEntry[] = Array.from({ length: 30 }, (_, index) => ({ id: `quest${index}`, title: `A long quest title ${index}`, summary: 'Find the important book and return it safely. '.repeat(30),
-  state: index === 29 ? 'complete' : 'active', pinned: false, objectives: [{ label: 'Collect the important book', complete: false, progress: '0/1' }], rewards: ['1 GOLD', '100 EXPLORER XP', 'Fruit', 'Seeds'] }));
+  state: index === 29 ? 'complete' : 'active', pinned: false, objectives: [{ label: 'Collect the important book', complete: false, progress: '0/1' }], rewards: ['1 gold', '100 Explorer XP', 'Fruit', 'Seeds'] }));
 function fixture(entries = quests, width = 640, height = 400) {
   const setPinned = vi.fn(), drop = vi.fn(), close = vi.fn(), navigate = vi.fn(), log = new QuestLog(art, { setPinned, drop }, close, navigate); logs.push(log);
   log.update(entries); log.setBounds({ x: 4, y: 4, width: width - 8, height: height - 8 }, width, height); log.focus();
@@ -45,7 +45,7 @@ describe('production quest log retained adapter (Quests chapter of the player bo
     expect(node(log, 'quests.book').props['label']).toBe('Quests');
     for (const chapter of ['character', 'skills', 'quests', 'statistics']) expect(node(log, `book.tab.${chapter}`).kind).toBe('tab');
     const labels = root.entries().map(entry => entry.element.label);
-    expect(labels).toContain('ACTIVE'); expect(labels).toContain('COMPLETED');
+    expect(labels).toContain('Active'); expect(labels).toContain('Completed');
     expect(log.selectedQuest).toBe('quest0'); expect(root.focus.current?.id).toBe(row('quest0'));
     expect(log.select('missing')).toBe(false); expect(log.select('quest28')).toBe(true); log.focus();
     const list = node(log, 'quests.list'); expect(list.scroll.y).toBeGreaterThan(0);
@@ -76,7 +76,7 @@ describe('production quest log retained adapter (Quests chapter of the player bo
     expect(log.root.entries().some(entry => entry.element.kind === 'page-heading' && entry.element.label === 'From Orchard to Cellar')).toBe(true);
     expect(log.root.entries().filter(entry => entry.element.kind === 'objective').map(entry => entry.element.label)).toEqual(['Press 3/3', 'Age 0/1', 'Sell']);
     click(log, node(log, row('done'))); expect(log.selectedQuest).toBe('done');
-    expect(log.root.entries().some(entry => entry.element.label === 'READY TO TURN IN')).toBe(true);
+    expect(log.root.entries().some(entry => entry.element.label === 'Ready to turn in')).toBe(true);
   });
 
   it('sends pin/abandon once on release or keyboard, using latest authoritative pinned state', () => {

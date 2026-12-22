@@ -12,7 +12,7 @@ export function villageOrderLayout(width:number,height:number){
 }
 export function drawVillageOrderPanel(ctx:CanvasRenderingContext2D,skin:UiSkin,fonts:PixelUi,flow:VillageOrderFlow,width:number,height:number,itemName:(kind:string)=>string){
   const l=villageOrderLayout(width,height);
-  drawUiSkinAsset(ctx,skin.panelWood,l.frame);new Ribbon(skin.banner,fonts).draw(ctx,'VILLAGE ORDERS',width/2,l.frame.y-5);
+  drawUiSkinAsset(ctx,skin.panelWood,l.frame);new Ribbon(skin.banner,fonts).draw(ctx,'Village orders',width/2,l.frame.y-5);
   const text=(value:string,x:number,y:number,max=width-40,color='#fff1d2')=>{
     let shown=value;while(shown.length&&measurePixelText(shown,1,fonts.font)>max)shown=shown.slice(0,-1);
     drawPixelText(ctx,fonts,shown,x,y,{color});
@@ -28,11 +28,11 @@ export function drawVillageOrderPanel(ctx:CanvasRenderingContext2D,skin:UiSkin,f
   const review=flow.review;
   if(review){
     const x=l.frame.x+12,y=l.frame.y+49;
-    text('YOU DELIVER',x,y);text(`${review.quantity} ${itemName(review.itemKind)}`,x,y+14);
-    text(`SALE VALUE: ${review.saleValueBronze} BRONZE`,x,y+33);
-    text(`ORDER BONUS: ${review.bonusBronze} BRONZE`,x,y+47);
-    text(`YOU RECEIVE: ${review.totalBronze} BRONZE`,x,y+61);
-    button(l.deliver,flow.pending?'PENDING':'DELIVER',true,flow.pending);
+    text('You deliver',x,y);text(`${review.quantity} ${itemName(review.itemKind)}`,x,y+14);
+    text(`Sale value: ${review.saleValueBronze} bronze`,x,y+33);
+    text(`Order bonus: ${review.bonusBronze} bronze`,x,y+47);
+    text(`You receive: ${review.totalBronze} bronze`,x,y+61);
+    button(l.deliver,flow.pending?'Pending':'Deliver',true,flow.pending);
   }else{
     flow.offers.slice(0,3).forEach((offer,i)=>{
       const row=l.rows[i]!;drawUiSkinAsset(ctx,skin.button,row,'idle');
@@ -42,5 +42,5 @@ export function drawVillageOrderPanel(ctx:CanvasRenderingContext2D,skin:UiSkin,f
     if(flow.offers.length===0)text('No orders available.',l.frame.x+12,l.frame.y+40);
   }
   text(flow.notice,l.frame.x+12,l.noticeY);
-  button(l.back,review&&!flow.pending?'BACK':'CLOSE');
+  button(l.back,review&&!flow.pending?'Back':'Close');
 }

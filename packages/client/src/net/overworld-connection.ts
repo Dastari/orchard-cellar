@@ -22,7 +22,7 @@ import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bi
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
   ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
-  SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
+  SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface,
 } from '@orchard/world-bindings/types';
 import type { WeatherMode, WindDirectionMode } from '@orchard/sim';
@@ -261,6 +261,8 @@ export interface OverworldView {
   readonly hearthStashOpen?:boolean;
   /** The open placeable's cells by index (`own_open_placeable_container_cells`). */
   readonly openPlaceableSlots: ReadonlyKeyedStore<number, PlaceableContainerCell>;
+  /** The fire of the open furnace or campfire (`own_open_station_fire`). */
+  readonly openStationFire?: StationFire | null;
   readonly chatChannels: ReadonlyKeyedStore<bigint, ChatChannel>;
   readonly chatMessages: ReadonlyKeyedStore<bigint, ChatMessage>;
   readonly sessionChatNotices: ReadonlyKeyedStore<bigint, SessionChatNotice>;
@@ -903,6 +905,7 @@ export class OverworldConnection {
       villageOrders:this.villageOrders,
       hearthStashOpen:this.hearthStashOpen,
       openPlaceableSlots: this.openPlaceableSlots,
+      openStationFire: this.placeableSession.stationFire,
       chatChannels: this.chatChannels, chatMessages: this.chatMessages, sessionChatNotices: this.sessionChatNotices, operationalChatNotices: this.operationalChatNotices, worldSpeech: this.worldSpeech, motd: this.motd,
       characterProfile: this.characterProfile, membership: this.membership, survival: this.survival, stats: this.stats, activeChest: this.activeChest, activePlaceable: this.activePlaceable, cookingJob: this.cookingJob, fishingCast: this.fishingCast,
       activeDialogue: this.activeDialogue, wallet: this.wallet,
@@ -1670,6 +1673,7 @@ export class OverworldConnection {
       tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
+      tables.ownOpenStationFire,
       tables.ownActiveDialogue,
       tables.ownPlayerQuests,
       tables.ownPlayerQuestBaselines,
@@ -2580,6 +2584,9 @@ export class OverworldConnection {
     connection.db.ownOpenPlaceableContainerCells.onInsert((context, row) => incoming(context.event.id, () => this.placeableSession.setSlot(row)));
     connection.db.ownOpenPlaceableContainerCells.onUpdate((context, _old, row) => incoming(context.event.id, () => this.placeableSession.setSlot(row)));
     connection.db.ownOpenPlaceableContainerCells.onDelete((context, row) => incoming(context.event.id, () => this.placeableSession.deleteSlot(row)));
+    connection.db.ownOpenStationFire.onInsert((context, row) => incoming(context.event.id, () => this.placeableSession.setStationFire(row)));
+    connection.db.ownOpenStationFire.onUpdate((context, _old, row) => incoming(context.event.id, () => this.placeableSession.setStationFire(row)));
+    connection.db.ownOpenStationFire.onDelete((context, row) => incoming(context.event.id, () => this.placeableSession.deleteStationFire(row)));
     connection.db.ownChatChannels.onInsert((context, row) => incoming(context.event.id, () => this.chatChannels.set(row.id, row)));
     connection.db.ownChatChannels.onUpdate((context, _old, row) => incoming(context.event.id, () => this.chatChannels.set(row.id, row)));
     connection.db.ownChatChannels.onDelete((context, row) => incoming(context.event.id, () => this.chatChannels.delete(row.id)));
@@ -2741,7 +2748,8 @@ export class OverworldConnection {
     this.shipHolds.clear();
     for (const row of connection.db.ownShipHolds.iter()) this.shipHolds.set(row.boatId, row);
     this.villageOrders.clear();for(const row of connection.db.ownVillageOrders.iter())this.villageOrders.set(row.id,row);
-    this.placeableSession.hydrate([...connection.db.ownActivePlaceable.iter()][0] ?? null, connection.db.ownOpenPlaceableContainerCells.iter());
+    this.placeableSession.hydrate([...connection.db.ownActivePlaceable.iter()][0] ?? null, connection.db.ownOpenPlaceableContainerCells.iter(),
+      [...connection.db.ownOpenStationFire.iter()][0] ?? null);
     for (const row of connection.db.ownChatChannels.iter()) this.chatChannels.set(row.id, row);
     for (const row of connection.db.visibleChatMessages.iter()) this.chatMessages.set(row.id, row);
     this.sessionChatNotices.clear();

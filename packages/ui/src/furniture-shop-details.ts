@@ -1,3 +1,4 @@
+import { sentenceCase } from './wording.js';
 import type { ContentRegistry } from '@orchard/sim';
 import { hearthFurnitureDefinition } from '@orchard/sim/hearth-furniture-state';
 
@@ -16,11 +17,11 @@ export function furnitureShopDetails(registry: ContentRegistry | undefined, offe
   const materials = new Map<string, number>();
   if (recipe?.recipeKind === 'shapeless') for (const input of recipe.inputs) materials.set(input.item, (materials.get(input.item) ?? 0) + input.count);
   else if (recipe?.recipeKind === 'shaped') for (const row of recipe.pattern) for (const id of row) if (id) materials.set(id, (materials.get(id) ?? 0) + 1);
-  const layer = { floor: 'FLOOR — WALKABLE', standing: 'FLOOR-STANDING', tabletop: 'REQUIRES A TABLE', wall: 'FRONT-FACING WALL' }[eligible.shape.layer];
+  const layer = { floor: 'Floor — walkable', standing: 'Floor-standing', tabletop: 'Requires a table', wall: 'Front-facing wall' }[eligible.shape.layer];
   return { itemKind, name: offered.displayName, isPlan: planRecipe !== undefined,
-    lines: [planRecipe ? 'RECIPE PLAN' : 'FINISHED FURNITURE', `${eligible.shape.width} X ${eligible.shape.height} TILES`, layer,
-      ...(planRecipe ? ['TEACHES A REUSABLE RECIPE'] : []),
-      ...(recipe ? [...(recipe.stationRequirement ? [`${recipe.stationRequirement.objectTag.replace('station.', '').toUpperCase()} REQUIRED`] : []),
-        'CRAFTING MATERIALS', ...[...materials].map(([id, count]) => `${count} ${registry.items.get(id)?.displayName ?? id.slice(5)}`)] : ['NO CRAFTING RECIPE'])],
+    lines: [planRecipe ? 'Recipe plan' : 'Finished furniture', `${eligible.shape.width} x ${eligible.shape.height} tiles`, layer,
+      ...(planRecipe ? ['Teaches a reusable recipe'] : []),
+      ...(recipe ? [...(recipe.stationRequirement ? [`${sentenceCase(recipe.stationRequirement.objectTag.replace('station.', ''))} required`] : []),
+        'Crafting materials', ...[...materials].map(([id, count]) => `${count} ${registry.items.get(id)?.displayName ?? id.slice(5)}`)] : ['No crafting recipe'])],
   };
 }

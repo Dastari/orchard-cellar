@@ -61,14 +61,19 @@ export const PRE_INDUSTRY_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownInnBoard', reason: 'shared town notice and revision can change with other players; personal wallet and inventory remain exact' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_STATION_FIRE_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_INDUSTRY_REJOIN_EXCLUSIONS,
   { accessor: 'activeRailway', reason: 'viewer-specific moving trains and seats change on disconnect and during travel' },
   { accessor: 'ownWorkshop', reason: 'current-space machine state advances on occupied ticks, including automatic processing and freight' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
+  { accessor: 'ownOpenStationFire', reason: 'in-flight station UI session; the fire of the open furnace or campfire moves with the clock' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */

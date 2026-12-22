@@ -12,25 +12,25 @@ export function worldActionPrompt(nearby: string | null, contextual: string | nu
 }
 
 const keyboardBuild = {
-  enter: 'BUILD MODE — PICK FROM THE PALETTE, THEN CLICK A TILE',
-  furnish: 'FURNISH — CHOOSE AN ITEM, THEN CLICK FLOOR, WALL OR TABLETOP',
-  review: 'CLICK TILE TO REVIEW BEFORE APPLY',
-  pickup: 'PICK UP — BAG AND STORAGE CHECKED ON CLICK',
-  move: 'CHOOSE A DESTINATION — CLICK MOVE AGAIN TO CANCEL',
-  furnishing: '[B] EXIT FURNISHING  [CLICK] PLACE / PICK UP / MOVE',
-  exit: '[B] EXIT BUILD MODE',
-  build: '[CLICK] BUILD  [F] CARRY / PLACE',
+  enter: 'Build mode — pick from the palette, then click a tile',
+  furnish: 'Furnish — choose an item, then click floor, wall or tabletop',
+  review: 'Click tile to review before apply',
+  pickup: 'Pick up — bag and storage checked on click',
+  move: 'Choose a destination — click move again to cancel',
+  furnishing: '[B] Exit furnishing  [Click] Place / pick up / move',
+  exit: '[B] Exit build mode',
+  build: '[Click] Build  [F] Carry / place',
 };
 
 const touchBuild = {
-  enter: 'CHOOSE A BUILD ITEM, THEN TAP A TILE',
-  furnish: 'CHOOSE AN ITEM, THEN TAP A FLOOR, WALL OR TABLETOP',
-  review: 'TAP A TILE TO REVIEW BEFORE APPLYING',
-  pickup: 'PICK UP — BAG AND STORAGE CHECKED ON TAP',
-  move: 'TAP A DESTINATION OR TAP MOVE AGAIN TO CANCEL',
-  furnishing: 'TAP HAMMER TO EXIT  TAP TO PLACE / PICK UP / MOVE',
-  exit: 'TAP HAMMER TO EXIT',
-  build: 'TAP TO BUILD  [F] CARRY / PLACE',
+  enter: 'Choose a build item, then tap a tile',
+  furnish: 'Choose an item, then tap a floor, wall or tabletop',
+  review: 'Tap a tile to review before applying',
+  pickup: 'Pick up — bag and storage checked on tap',
+  move: 'Tap a destination or tap move again to cancel',
+  furnishing: 'Tap hammer to exit  Tap to place / pick up / move',
+  exit: 'Tap hammer to exit',
+  build: 'Tap to build  [F] Carry / place',
 };
 
 export function buildGuidance(touch: boolean) {

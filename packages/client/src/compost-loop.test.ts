@@ -26,7 +26,7 @@ describe('press to compost to crop loop', () => {
   it('advertises and emits the same atomic tile action through authored metadata', () => {
     const definition = registry.items.get('item:compost')!;
     expect(selectedItemLifecycleAction(definition, 'place')?.verb).toBe('place');
-    expect(selectedItemLifecyclePrompt(definition, 'place')).toBe('[F] COMPOST CROP (+25% GROWTH, ONCE PER PLANTING)');
+    expect(selectedItemLifecyclePrompt(definition, 'place')).toBe('[F] Compost crop (+25% growth, once per planting)');
     const registration = AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS.find(({ id }) => id === 'item:compost.on_use.place')!;
     const snapshot: ReadOnlySnapshot = {
       tick: 1n, registry: { engineVersion: 1, revision: 1n, contentHash: registry.contentHash, definitions: {} },
@@ -50,7 +50,7 @@ describe('press to compost to crop loop', () => {
     for (const lane of [keyboard, pointer]) {
       expect(lane).toContain("tags.includes('item.farming.compost')");
       expect(lane).toContain("network.useSelected('place'");
-      expect(lane).toContain("'CROP COMPOSTED'");
+      expect(lane).toContain("'Crop composted'");
     }
   });
 });

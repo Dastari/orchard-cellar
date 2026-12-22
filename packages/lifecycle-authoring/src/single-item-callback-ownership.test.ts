@@ -34,14 +34,14 @@ describe('single authored item callback ownership', () => {
 
   it('uses bounded hunger and repair capabilities with generic authored statistics', () => {
     const authored = source.handlers.map(({ source: handlerSource }) => handlerSource).join('\n');
-    expect(authored.match(/context\.player\.restoreHunger\(restored\)/gu)).toHaveLength(53);
-    expect(authored.match(/kind: 'food_eaten'/gu)).toHaveLength(53);
+    expect(authored.match(/context\.player\.restoreHunger\(restored\)/gu)).toHaveLength(54);
+    expect(authored.match(/kind: 'food_eaten'/gu)).toHaveLength(54);
     expect(authored.match(/context\.item\.repair\(\)/gu)).toHaveLength(50);
     expect(authored.match(/kind: 'tools_repaired'/gu)).toHaveLength(50);
     expect(authored.match(/statistic: 'orchard_tea_consumed'/gu)).toHaveLength(1);
     expect(authored).not.toContain("context.item.applyEffect('hunger'");
     expect(authored).not.toContain("context.item.applyEffect('repair_selected'");
-    expect(authored.match(/context\.item\.applyEffect\('fruitful_energy'\)/gu)).toHaveLength(29);
+    expect(authored.match(/context\.item\.applyEffect\('fruitful_energy'\)/gu)).toHaveLength(30);
     expect(authored.match(/context\.item\.applyEffect\('orchard_tea'\)/gu)).toHaveLength(1);
   });
 

@@ -1,3 +1,4 @@
+import { sentenceCase } from '../../wording.js';
 import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
@@ -129,41 +130,40 @@ export function uiQuantityStepper(options: { readonly id?: string; readonly valu
     } });
 }
 
-/** Classic settings inks: brown caps labels, a lighter brown for hints and a greyed brown for reserved rows. */
+/** Classic settings inks: brown labels, a lighter brown for hints and a greyed brown for reserved rows. */
 export const UI_SETTINGS_INKS = Object.freeze({ label: '#6b4428', hint: '#8c5d3a', muted: '#8c6c54' });
-/** Settings line: caps label (and optional hint) on the left, its control on the right. */
+/** Settings line: label (and optional hint) on the left, its control on the right. */
 export function uiSettingRow(label: string, control: UiElement, hint?: string, options: { readonly muted?: boolean; readonly wrap?: boolean } = {}): UiElement {
-  const caps = label.toUpperCase(), note = hint?.toUpperCase();
+  const note = hint;
   const text = options.wrap ? uiFlex({ width: 'grow', gap: 2 }, [
-    uiText(caps, { wrap: true, layout: { width: 'grow' } }).setProps({ ink: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label }),
+    uiText(label, { wrap: true, layout: { width: 'grow' } }).setProps({ ink: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label }),
     ...(note ? [uiText(note, { wrap: true, layout: { width: 'grow' } }).setProps({ ink: UI_SETTINGS_INKS.hint })] : []),
   ]) : new UiElement({ kind: 'text', label, style: { grow: 1, height: uiFixed(note ? 20 : 18) },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
-      drawPixelText(context, art.pixel, fitPixelText(caps, r.width, 1, art.pixel.font), r.x, r.y + (note ? 1 : 6), { color: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label });
+      drawPixelText(context, art.pixel, fitPixelText(label, r.width, 1, art.pixel.font), r.x, r.y + (note ? 1 : 6), { color: options.muted ? UI_SETTINGS_INKS.muted : UI_SETTINGS_INKS.label });
       if (note) drawPixelText(context, art.pixel, fitPixelText(note, r.width, 1, art.pixel.font), r.x, r.y + 11, { color: UI_SETTINGS_INKS.hint });
     } });
   return new UiElement({ kind: 'setting-row', label, style: { display: 'flex', direction: 'row', gap: 8, align: 'center', alignSelf: 'stretch', padding: { top: 2, bottom: 2 }, shrink: 0 },
     children: [text, control] });
 }
 
-/** A reserved setting's current value: the greyed silver pill with its value in outlined cream caps. */
+/** A reserved setting's current value: the greyed silver pill with its value in outlined cream. */
 export function uiSettingValue(value: string, options: { readonly width?: number } = {}): UiElement {
-  const caps = value.toUpperCase();
   return new UiElement({ kind: 'button', label: value, disabled: true, props: { disabled: true },
     style: { width: uiFixed(options.width ?? 132), height: uiFixed(18), shrink: 0 },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
       paintUiSkin(context, art.skin.button, 'neutral.md.chamfered.disabled', r);
-      const text = fitPixelText(caps, r.width - 16, 1, art.pixel.font), width = measurePixelText(text, 1, art.pixel.font);
+      const text = fitPixelText(value, r.width - 16, 1, art.pixel.font), width = measurePixelText(text, 1, art.pixel.font);
       drawOutlinedPixelText(context, art.pixel, text, r.x + Math.floor((r.width - width) / 2), r.y + 5, { color: '#e0c49a', outlineColor: '#5f3b24' });
     } });
 }
 
 /** Vertical menu tab in the legacy settings idiom: peach chamfered at rest, a green square face when current,
- * with its authored button glyph at the left and the caps label centred beside it. */
+ * with its authored button glyph at the left and the label centred beside it. */
 export function uiMenuTab(options: { readonly id?: string; readonly label: string; readonly glyph: string; readonly active: boolean | (() => boolean); readonly onPress: () => void; readonly width?: number; readonly height?: number; /** Glyph only, for narrow screens; the label stays the accessible name. */ readonly iconOnly?: boolean }): UiElement {
-  const hooks = pressHooks(options.onPress), active = () => typeof options.active === 'function' ? options.active() : options.active, caps = options.label.toUpperCase();
+  const hooks = pressHooks(options.onPress), active = () => typeof options.active === 'function' ? options.active() : options.active;
   return new UiElement({ id: options.id, kind: 'tab', label: options.label, focusable: true, pointerMode: 'capture', props: { selected: active(), tone: active() ? 'success' : 'primary', buttonSurface: true },
     style: { width: uiFixed(options.width ?? (options.iconOnly ? 24 : 106)), height: uiFixed(options.height ?? 24), shrink: 0 }, ...hooks,
     // A live active state keeps the tab (and its focus) while the selection moves.
@@ -175,7 +175,7 @@ export function uiMenuTab(options: { readonly id?: string; readonly label: strin
       const glyphY = r.y + Math.floor((r.height - 16) / 2) - 1 + drop;
       paintUiSkin(context, art.skin.icon, `bglyph.${options.glyph}.${tone}`, { x: options.iconOnly ? r.x + Math.floor((r.width - 16) / 2) : r.x + 4, y: glyphY, width: 16, height: 16 });
       if (!options.iconOnly) {
-        const text = fitPixelText(caps, r.width - 28, 1, art.pixel.font), width = measurePixelText(text, 1, art.pixel.font), left = r.x + 22, span = r.width - 28;
+        const text = fitPixelText(options.label, r.width - 28, 1, art.pixel.font), width = measurePixelText(text, 1, art.pixel.font), left = r.x + 22, span = r.width - 28;
         drawPixelText(context, art.pixel, text, left + Math.floor((span - width) / 2), r.y + Math.floor((r.height - 7) / 2) - 1 + drop, { color: current ? '#fff2d0' : '#5f3b24' });
       }
       if (hovered || focused) paintUiSkin(context, art.skin.button, `outline.md.${shape}.${state}.${focused ? 'white' : 'gold'}`, r);
@@ -200,7 +200,7 @@ function creamGlyph(display: CanvasRenderingContext2D, family: UiLoadedSkinFamil
 export function uiMuteButton(options: { readonly id?: string; readonly label: string; readonly kind: 'sound' | 'music'; readonly muted: boolean | (() => boolean); readonly onToggle: () => void }): UiElement {
   const muted = () => typeof options.muted === 'function' ? options.muted() : options.muted;
   const hooks = pressHooks(options.onToggle);
-  return new UiElement({ id: options.id, kind: 'button', label: `${muted() ? 'Unmute' : 'Mute'} ${options.label}`, focusable: true, pointerMode: 'capture', props: { tone: muted() ? 'danger' : 'success', buttonSurface: true, label: muted() ? 'UNMUTE' : 'MUTE' },
+  return new UiElement({ id: options.id, kind: 'button', label: `${muted() ? 'Unmute' : 'Mute'} ${options.label}`, focusable: true, pointerMode: 'capture', props: { tone: muted() ? 'danger' : 'success', buttonSurface: true, label: muted() ? 'Unmute' : 'Mute' },
     style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 }, ...hooks,
     paint(element, { context, art, hovered, focused }) {
       if (!art) return; const r = element.rect, face = { x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2), width: 16, height: 16 }, state = hooks.pressed() ? 'pressed' : 'idle';
@@ -236,7 +236,7 @@ export function uiOfferCard(options: { readonly rarity: 'common' | 'uncommon' | 
     } });
   const card = new UiElement({ id: options.id, kind: 'offer-card', label: `${options.rarity} ${options.name}`, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(116), height: uiFixed(104), shrink: 0, ...options.layout },
     // A growing spacer keeps every card's price button on the same baseline.
-    children: [line(`${options.hotkey ? `${options.hotkey}  ` : ''}${options.rarity.toUpperCase()}`, inks[options.rarity]), line(options.name, '#f4f1e8'), line(options.effect, '#a9a3b8'), uiFlex({ grow: 1 }, []), buy],
+    children: [line(`${options.hotkey ? `${options.hotkey}  ` : ''}${sentenceCase(options.rarity)}`, inks[options.rarity]), line(options.name, '#f4f1e8'), line(options.effect, '#a9a3b8'), uiFlex({ grow: 1 }, []), buy],
     paint(element, { context, art }) { if (art) paintUiSkin(context, art.skin.frame, `tooltip_dark.${options.rarity}`, element.rect); } });
   return Object.assign(card, { buy });
 }

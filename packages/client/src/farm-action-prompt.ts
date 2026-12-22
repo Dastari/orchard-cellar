@@ -20,28 +20,28 @@ export interface FarmActionPromptState {
  * is an inventory collection interaction and therefore uses E. */
 export function farmActionPrompt(state: FarmActionPromptState): string | null {
   if (!state.targeted) return null;
-  const cropName = state.cropName?.toUpperCase() ?? null;
+  const cropName = state.cropName ?? null;
   if (state.compostSelected) {
-    if (cropName === null) return 'TARGET A GROWING CROP';
-    if (state.cropComposted) return `${cropName} ALREADY COMPOSTED`;
-    if (state.cropMature) return `[E] HARVEST ${cropName}`;
-    return `[F] COMPOST ${cropName} (+25% GROWTH, ONCE PER PLANTING)`;
+    if (cropName === null) return 'Target a growing crop';
+    if (state.cropComposted) return `${cropName} already composted`;
+    if (state.cropMature) return `[E] Harvest ${cropName}`;
+    return `[F] Compost ${cropName} (+25% growth, once per planting)`;
   }
   if (state.selectedTool === 'dig') {
-    return state.digGround ? `[F] DIG ${state.digGround.toUpperCase()}` : null;
+    return state.digGround ? `[F] Dig ${state.digGround}` : null;
   }
   if (state.selectedTool === 'water') {
-    if (!state.soilExists) return 'TILL SOIL BEFORE WATERING';
-    if (state.soilWatered) return `${cropName ?? 'SOIL'} ALREADY WATERED`;
-    return `[F] WATER ${cropName ?? 'SOIL'}`;
+    if (!state.soilExists) return 'Till soil before watering';
+    if (state.soilWatered) return `${cropName ?? 'Soil'} already watered`;
+    return `[F] Water ${cropName ?? 'soil'}`;
   }
-  if (state.selectedTool === 'cultivate' && cropName !== null) return `[F] DIG UP ${cropName}`;
+  if (state.selectedTool === 'cultivate' && cropName !== null) return `[F] Dig up ${cropName}`;
   if (cropName !== null) {
-    if (state.cropMature) return `[E] HARVEST ${cropName}`;
-    return `${cropName} ${state.cropWatered ? 'GROWING' : 'NEEDS WATER'}`;
+    if (state.cropMature) return `[E] Harvest ${cropName}`;
+    return `${cropName} ${state.cropWatered ? 'growing' : 'needs water'}`;
   }
-  if (state.seedSelected && state.treeSeedSelected) return '[F] PLANT TREE SEED';
-  if (state.seedSelected) return state.soilExists ? '[F] PLANT SEEDS' : 'TILL SOIL BEFORE PLANTING';
-  if (state.selectedTool === 'cultivate') return state.soilExists ? '[F] RESTORE GRASS' : '[F] TILL SOIL';
+  if (state.seedSelected && state.treeSeedSelected) return '[F] Plant tree seed';
+  if (state.seedSelected) return state.soilExists ? '[F] Plant seeds' : 'Till soil before planting';
+  if (state.selectedTool === 'cultivate') return state.soilExists ? '[F] Restore grass' : '[F] Till soil';
   return null;
 }

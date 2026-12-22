@@ -5,7 +5,7 @@ it('presents quotes without sending before confirmation, locks pending and retir
     const root = new UiRoot({ scale: 1 });
     root.resize(320, 240);
     const select = vi.fn(), confirm = vi.fn();
-    const model: UiMerchantPanelModel = { id: 'offers', title: 'VILLAGE ORDERS', lines: ['Milestone'], rows: [{ id: 'one', label: '1. Carrots', detail: 'Receive 30 bronze' }], notice: '', pending: false, backLabel: 'CLOSE' };
+    const model: UiMerchantPanelModel = { id: 'offers', title: 'Village orders', lines: ['Milestone'], rows: [{ id: 'one', label: '1. Carrots', detail: 'Receive 30 bronze' }], notice: '', pending: false, backLabel: 'Close' };
     const panel = uiMerchantPanel({ model, select, confirm, back: vi.fn(), close: vi.fn(), page: vi.fn() });
     root.mount(panel);
     root.arrange();
@@ -14,7 +14,7 @@ it('presents quotes without sending before confirmation, locks pending and retir
     root.key({ key: 'Enter' });
     expect(select).toHaveBeenCalledExactlyOnceWith('one');
     expect(confirm).not.toHaveBeenCalled();
-    const review = { ...model, id: 'review:one:quote1', rows: [], lines: ['YOU DELIVER', '3 carrots', 'YOU RECEIVE 30 bronze'], confirmLabel: 'DELIVER', canConfirm: true };
+    const review = { ...model, id: 'review:one:quote1', rows: [], lines: ['You deliver', '3 carrots', 'You receive 30 bronze'], confirmLabel: 'Deliver', canConfirm: true };
     panel.updatePanel(review);
     root.arrange();
     const old = find('merchant.panel.confirm');

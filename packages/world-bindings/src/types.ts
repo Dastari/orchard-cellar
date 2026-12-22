@@ -944,6 +944,9 @@ export type OwnOpenPlaceableContainerCells = __Infer<typeof OwnOpenPlaceableCont
 export const OwnOpenPlaceableSlots = __t.object("OwnOpenPlaceableSlots", {});
 export type OwnOpenPlaceableSlots = __Infer<typeof OwnOpenPlaceableSlots>;
 
+export const OwnOpenStationFire = __t.object("OwnOpenStationFire", {});
+export type OwnOpenStationFire = __Infer<typeof OwnOpenStationFire>;
+
 export const OwnOutdoorRewards = __t.object("OwnOutdoorRewards", {});
 export type OwnOutdoorRewards = __Infer<typeof OwnOutdoorRewards>;
 
@@ -1706,6 +1709,18 @@ export const StagedTown = __t.object("StagedTown", {
   raw: __t.string(),
 });
 export type StagedTown = __Infer<typeof StagedTown>;
+
+export const StationFire = __t.object("StationFire", {
+  placeableId: __t.u64(),
+  status: __t.string(),
+  burningKind: __t.option(__t.string()),
+  burnTicksLeft: __t.u32(),
+  workKind: __t.option(__t.string()),
+  workTicks: __t.u32(),
+  working: __t.bool(),
+  anchorTick: __t.u64(),
+});
+export type StationFire = __Infer<typeof StationFire>;
 
 export const StatsMigration = __t.object("StatsMigration", {
   id: __t.u8(),

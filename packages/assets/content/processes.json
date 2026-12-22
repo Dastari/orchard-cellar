@@ -19,6 +19,14 @@
       }
     ],
     "ticksPerUnit": 1000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 7
@@ -45,6 +53,14 @@
       }
     ],
     "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 5
@@ -659,6 +675,14 @@
       }
     ],
     "ticksPerUnit": 900,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 5
@@ -685,6 +709,14 @@
       }
     ],
     "ticksPerUnit": 900,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 6
@@ -711,6 +743,14 @@
       }
     ],
     "ticksPerUnit": 900,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 6
