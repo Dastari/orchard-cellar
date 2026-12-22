@@ -26,6 +26,7 @@ interface Drawing {
   readonly fps?: number | Readonly<Record<string, number>>;
 }
 
+const ICON: Drawing = { size: [16, 16], anchor: [8, 14], frames: { base: 1 } };
 const [folder, ...names] = process.argv.slice(2);
 if (folder === undefined || names.length === 0) throw new Error('Usage: import:machines -- <art/hd folder> <name>...');
 const art = resolve(folder), characters = Object.keys((await loadPalette()).colors);
@@ -72,7 +73,8 @@ function palette(cells: readonly Cell[]): { named: Map<number, string>; sourcePa
 }
 
 async function add(asset: string, source: string, detail: string, settings: (drawing: Drawing) => Record<string, unknown>): Promise<void> {
-  const drawing = JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing;
+  // An icon of the trades has no notes beside it: all icons have one size.
+  const drawing = existsSync(`${source}.json`) ? JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing : ICON;
   const cells = await frames(`${source}.hd2.png`, drawing), { named, sourcePalette } = palette(Object.values(cells).flat()), [width] = drawing.size;
   const grid = ({ rgba, height }: Cell): PixelGrid => Array.from({ length: height }, (_, y) =>
     Array.from(rgba.subarray(y * width, (y + 1) * width), (colour) => named.get(colour) ?? '.').join(''));
@@ -97,10 +99,15 @@ async function add(asset: string, source: string, detail: string, settings: (dra
 
 const placement = { layer: 'object', builderAvailable: false };
 for (const name of names) {
-  const machine = join(art, 'out/supply/new', name), icon = join(art, 'out/icons/new', `item_${name}`);
-  const found = [`${machine}.json`, `${icon}.json`].map((path) => existsSync(path));
+  // The stations of the five trades lie in a folder of their own.
+  const first = (...paths: string[]) => paths.find((path) => existsSync(`${path}.hd2.png`)) ?? paths[0]!;
+  const machine = first(join(art, 'out/supply/new', name), join(art, 'out/trades', name)), icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/trades', `icon_${name}`));
+  const found = [machine, icon].map((path) => existsSync(`${path}.hd2.png`));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
-  if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint }) => ({
+  // A station of a trade is placed by its left tile, a machine of a workshop by the middle of its ground.
+  const placed = machine.includes('/trades/');
+  if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint, anchor: [x, y] }) => ({
+    ...(placed ? { anchor: [x - ((footprint?.[0] ?? 1) - 1) * 8, y] } : {}),
     placement: { ...placement, footprint, blocksMovement: true },
   }));
   if (found[1]) await add(`item_${name}`, icon, 'icons', () => ({

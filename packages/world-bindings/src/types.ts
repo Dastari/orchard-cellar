@@ -553,6 +553,21 @@ export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
 });
 export type HomesteadUpgrade = __Infer<typeof HomesteadUpgrade>;
 
+export const HotWork = __t.object("HotWork", {
+  identity: __t.identity(),
+  recipeId: __t.string(),
+  pumps: __t.u8(),
+  brightTick: __t.option(__t.u64()),
+  heats: __t.u16(),
+  draw: __t.u8(),
+  flatten: __t.u8(),
+  bend: __t.u8(),
+  punch: __t.u8(),
+  freeTick: __t.u64(),
+  fuelHeats: __t.u8(),
+});
+export type HotWork = __Infer<typeof HotWork>;
+
 export const InnBoard = __t.object("InnBoard", {
   revision: __t.f64(),
   notice: __t.string(),
@@ -962,6 +977,9 @@ export type OwnHomesteadMembers = __Infer<typeof OwnHomesteadMembers>;
 
 export const OwnHomesteadUpgrades = __t.object("OwnHomesteadUpgrades", {});
 export type OwnHomesteadUpgrades = __Infer<typeof OwnHomesteadUpgrades>;
+
+export const OwnHotWork = __t.object("OwnHotWork", {});
+export type OwnHotWork = __Infer<typeof OwnHotWork>;
 
 export const OwnInnBoard = __t.object("OwnInnBoard", {});
 export type OwnInnBoard = __Infer<typeof OwnInnBoard>;

@@ -10,6 +10,7 @@ import {
   spendEngineerBoost, stationFireRates, withSkills, workshopMachineCounts, type IndustryDependencies,
 } from './industry-experience.js';
 import { creditCrafted, makePieces, type TradeDependencies } from './trade-crafting.js';
+import { pumpHotWork, putDownHotWork, quenchHotWork, startHotWork, strikeHotWork, type HotWorkDependencies } from './smithing.js';
 import { withWorkshopCollision } from './enterprise.js';
 import {
   activeEnterpriseSpaces,
@@ -323,6 +324,7 @@ import {
   pickupAllToCursor,
   distributeItemStack,
   moveItemStacks,
+  HOT_WORK_REACH,
   quickMoveItemStack,
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
@@ -2357,6 +2359,15 @@ const player_industry = table(
   { identity: t.identity().primaryKey(), machineKinds: t.array(t.string()), boostTick: t.option(t.u64()) },
 );
 
+/** Smithing: the piece a character forges hot, and the heats left in the fuel on the hearth. Private. */
+const hot_work = table(
+  { name: 'hot_work' },
+  {
+    identity: t.identity().primaryKey(), recipeId: t.string(), pumps: t.u8(), brightTick: t.option(t.u64()), heats: t.u16(),
+    draw: t.u8(), flatten: t.u8(), bend: t.u8(), punch: t.u8(), freeTick: t.u64(), fuelHeats: t.u8(),
+  },
+);
+
 /** Animal Friend: the animals now following a player. A row ends with its time, so a player has at most two. */
 const animal_friend = table(
   { name: 'animal_friend', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
@@ -3484,6 +3495,7 @@ const spacetimedb = schema({
   player_skill_node,
   player_region_discovery,
   player_industry,
+  hot_work,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -8488,6 +8500,13 @@ export const ownPlayerIndustry = spacetimedb.view(
   { name: 'own_player_industry', public: true },
   t.array(player_industry.rowType),
   (ctx) => { const row = ctx.db.player_industry.identity.find(ctx.sender); return row === null ? [] : [row]; },
+);
+
+/** The sender's piece on the anvil. */
+export const ownHotWork = spacetimedb.view(
+  { name: 'own_hot_work', public: true },
+  t.array(hot_work.rowType),
+  (ctx) => { const row = ctx.db.hot_work.identity.find(ctx.sender); return row === null ? [] : [row]; },
 );
 
 export const ownAnimalFriends = spacetimedb.view(
@@ -20308,6 +20327,15 @@ function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistr
   if (!stationInReach) throw new SenderError('station_required');
 }
 
+/** Whether a station of this kind stands within so many tiles of the sender. */
+function craftingStationNear(ctx: WorldReducerContext, registry: ContentRegistry, station: string, reachTiles: number): boolean {
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null) return false;
+  const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+  return [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => row.carriedBy === undefined
+    && runtimePlaceableDefinition(registry, row)?.station === station && craftingStationWithinReach(player, row, reachTiles));
+}
+
 /** What follows from making a recipe `pieces` times, at the grid or at a bench: the statistics and the experience. */
 function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, pieces: number, quantity: number): void {
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, { itemKind } = recipe.output;
@@ -20319,6 +20347,16 @@ function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, piece
 }
 
 /** A trade bench makes a recipe straight from what the player carries; there is no grid to fill. */
+/** Makes pieces from what the sender carries, with all that follows from it. */
+function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, count: number): void {
+  const inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack } = inventory.containers;
+  const made = makePieces(registry, { hotbar, backpack }, recipe, count);
+  writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...made.containers });
+  updateEquippedForIdentity(ctx, ctx.sender);
+  recordCrafted(ctx, recipe, made.pieces, made.pieces * recipe.output.quantity);
+  refreshSenderQuestsFromInventory(ctx);
+}
+
 export const makeAtStation = spacetimedb.reducer(
   { recipeId: t.string(), count: t.u16() },
   (ctx, { recipeId, count }) => {
@@ -20328,15 +20366,41 @@ export const makeAtStation = spacetimedb.reducer(
     if (recipe === null) throw new SenderError('recipe_not_found');
     if (recipe.station === undefined) throw new SenderError('station_required');
     requireRecipeAllowed(ctx, registry, recipe);
-    const inventory = loadPlayerInventory(ctx, ctx.sender);
-    const { hotbar, backpack } = inventory.containers;
-    const made = makePieces(registry, { hotbar, backpack }, recipe, count);
-    writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...made.containers });
-    updateEquippedForIdentity(ctx, ctx.sender);
-    recordCrafted(ctx, recipe, made.pieces, made.pieces * recipe.output.quantity);
-    refreshSenderQuestsFromInventory(ctx);
+    makeFromBag(ctx, registry, recipe, count);
   },
 );
+
+const hotWork: HotWorkDependencies = {
+  now: (ctx) => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
+  recipe: (ctx, recipeId) => {
+    const registry = contentRegistry(ctx), recipe = runtimeRecipeDefinition(registry, recipeId);
+    if (recipe === null) throw new SenderError('recipe_not_found');
+    requireRecipeAllowed(ctx, registry, recipe);
+    return recipe;
+  },
+  stationNear: (ctx, station) => craftingStationNear(ctx, contentRegistry(ctx), station, HOT_WORK_REACH),
+  requireGoods: (ctx, recipe) => {
+    const { hotbar, backpack } = loadPlayerInventory(ctx, ctx.sender).containers;
+    makePieces(contentRegistry(ctx), { hotbar, backpack }, recipe, 1);
+  },
+  carry: (ctx, change) => {
+    const inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack } = inventory.containers;
+    writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...change({ hotbar, backpack }) });
+    updateEquippedForIdentity(ctx, ctx.sender);
+  },
+  finish: (ctx, recipe) => makeFromBag(ctx, contentRegistry(ctx), recipe, 1),
+};
+/** Smithing with a Forge Hearth near the anvil (wiki: Systems/Trades). */
+function hotWorkReducer(ctx: WorldReducerContext, work: () => void): void {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  work();
+}
+export const startForging = spacetimedb.reducer({ recipeId: t.string() }, (ctx, { recipeId }) => hotWorkReducer(ctx, () => startHotWork(hotWork, ctx, recipeId)));
+export const pumpForge = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => pumpHotWork(hotWork, ctx)));
+export const strikeForging = spacetimedb.reducer({ blow: t.string() }, (ctx, { blow }) => hotWorkReducer(ctx, () => strikeHotWork(hotWork, ctx, blow)));
+export const quenchForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => quenchHotWork(hotWork, ctx)));
+export const putDownForging = spacetimedb.reducer((ctx) => hotWorkReducer(ctx, () => putDownHotWork(ctx)));
 
 export const craftInventoryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), craftAll: t.bool() },

@@ -7,6 +7,7 @@ import { parseProgressionDefinition, type ProgressionContentDefinition, type Pro
 import { CONTENT_DEFINITION_ID_PATTERN as ID_PATTERN } from './definition-id.js';
 export { definitionSlug } from './definition-id.js';
 import type { Modifier } from '../modifiers.js';
+import { BLOWS, blowTotal, type BlowCounts } from '../smithing.js';
 import {
   parseInteractionDefinition,
   parseObjectDefinition,
@@ -262,6 +263,8 @@ interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDef
   readonly trade?: TradeId;
   /** Journeyman experience for making it once, before the bonus for the first piece of its kind. Needs a trade. */
   readonly experience?: number;
+  /** The blows the piece needs when it is forged hot. Without them it is only made cold. */
+  readonly blows?: BlowCounts;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
   readonly output: ItemQuantity;
@@ -740,6 +743,13 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   return Object.freeze(definition) as ItemContentDefinition;
 }
 
+function blowCounts(value: unknown): BlowCounts {
+  const source = record(value, '$.blows'), [draw, flatten, bend, punch] = BLOWS.map((blow) => integer(source[blow], `$.blows.${blow}`, 0));
+  const counts = { draw: draw!, flatten: flatten!, bend: bend!, punch: punch! };
+  if (blowTotal(counts) === 0) fail('invalid_type', '$.blows', 'a piece that is forged hot needs at least one blow');
+  return counts;
+}
+
 export function parseRecipeDefinition(json: string | unknown): RecipeContentDefinition {
   const source = definitionRecord(json, 'recipe');
   const skillRequirement = source.skillRequirement === undefined ? undefined
@@ -756,6 +766,7 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
     ...base(source, 'recipe'),
     ...(trade === undefined ? {} : { trade: trade as TradeId }),
     ...(source.experience === undefined ? {} : { experience: integer(source.experience, '$.experience', 1) }),
+    ...(source.blows === undefined ? {} : { blows: blowCounts(source.blows) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {

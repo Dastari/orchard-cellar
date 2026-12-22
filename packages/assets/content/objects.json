@@ -1503,6 +1503,71 @@
     }
   },
   {
+    "id": "object:forge_hearth",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Forge Hearth",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.forge_hearth"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_forge_hearth",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:forge_hearth",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:fruit_press",
     "kind": "object",
     "schemaVersion": 1,
@@ -7239,6 +7304,71 @@
         "offsetY": -6
       },
       "interactions": []
+    }
+  },
+  {
+    "id": "object:quench_trough",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Quench Trough",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.quench_trough"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_quench_trough",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:quench_trough",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "carry": {
+        "mode": "preserve_entity"
+      }
     }
   },
   {

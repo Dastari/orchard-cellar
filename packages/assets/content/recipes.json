@@ -109,6 +109,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 35,
+    "blows": {
+      "draw": 6,
+      "flatten": 4,
+      "bend": 0,
+      "punch": 1
+    },
     "output": {
       "item": "item:arming_sword",
       "count": 1
@@ -247,6 +253,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 62,
+    "blows": {
+      "draw": 3,
+      "flatten": 5,
+      "bend": 1,
+      "punch": 2
+    },
     "output": {
       "item": "item:axe_moon",
       "count": 1
@@ -413,6 +425,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 42,
+    "blows": {
+      "draw": 3,
+      "flatten": 5,
+      "bend": 1,
+      "punch": 2
+    },
     "output": {
       "item": "item:bearded_axe",
       "count": 1
@@ -476,6 +494,33 @@
         "item:plank",
         "item:plank",
         "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:bellows",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:bellows",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:leather",
+        "item:leather"
+      ],
+      [
+        "item:nails",
+        "item:nails"
       ]
     ]
   },
@@ -811,6 +856,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 49,
+    "blows": {
+      "draw": 8,
+      "flatten": 5,
+      "bend": 0,
+      "punch": 1
+    },
     "output": {
       "item": "item:broadsword",
       "count": 1
@@ -867,6 +918,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 36,
+    "blows": {
+      "draw": 1,
+      "flatten": 7,
+      "bend": 5,
+      "punch": 1
+    },
     "output": {
       "item": "item:bronze_mail",
       "count": 1
@@ -902,6 +959,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 27,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 3,
+      "punch": 2
+    },
     "output": {
       "item": "item:bronze_pickaxe",
       "count": 1
@@ -1056,6 +1119,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 27,
+    "blows": {
+      "draw": 2,
+      "flatten": 8,
+      "bend": 6,
+      "punch": 1
+    },
     "output": {
       "item": "item:can_copper",
       "count": 1
@@ -1803,6 +1872,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 62,
+    "blows": {
+      "draw": 3,
+      "flatten": 5,
+      "bend": 1,
+      "punch": 2
+    },
     "output": {
       "item": "item:crescent_axe",
       "count": 1
@@ -2114,6 +2189,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 15,
+    "blows": {
+      "draw": 4,
+      "flatten": 3,
+      "bend": 0,
+      "punch": 1
+    },
     "output": {
       "item": "item:dirk",
       "count": 1
@@ -2143,6 +2224,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 59,
+    "blows": {
+      "draw": 4,
+      "flatten": 6,
+      "bend": 1,
+      "punch": 3
+    },
     "output": {
       "item": "item:double_axe",
       "count": 1
@@ -2446,6 +2533,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 77,
+    "blows": {
+      "draw": 6,
+      "flatten": 4,
+      "bend": 3,
+      "punch": 1
+    },
     "output": {
       "item": "item:flamberge",
       "count": 1
@@ -2481,6 +2574,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 37,
+    "blows": {
+      "draw": 2,
+      "flatten": 5,
+      "bend": 1,
+      "punch": 3
+    },
     "output": {
       "item": "item:flanged_mace",
       "count": 1
@@ -2576,6 +2675,36 @@
     ]
   },
   {
+    "id": "recipe:forge_hearth",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:forge_hearth",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:brick",
+        "item:bellows",
+        "item:brick"
+      ],
+      [
+        "item:stone",
+        null,
+        "item:stone"
+      ],
+      [
+        "item:stone",
+        null,
+        "item:stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:fruit_press",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2614,6 +2743,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 25,
+    "blows": {
+      "draw": 1,
+      "flatten": 3,
+      "bend": 3,
+      "punch": 1
+    },
     "output": {
       "item": "item:frying_pan",
       "count": 1
@@ -5895,6 +6030,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 48,
+    "blows": {
+      "draw": 1,
+      "flatten": 3,
+      "bend": 3,
+      "punch": 1
+    },
     "output": {
       "item": "item:gauntlets",
       "count": 1
@@ -6179,6 +6320,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 72,
+    "blows": {
+      "draw": 2,
+      "flatten": 9,
+      "bend": 7,
+      "punch": 2
+    },
     "output": {
       "item": "item:greathelm",
       "count": 1
@@ -6214,6 +6361,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 59,
+    "blows": {
+      "draw": 2,
+      "flatten": 9,
+      "bend": 7,
+      "punch": 2
+    },
     "output": {
       "item": "item:greaves",
       "count": 1
@@ -6321,6 +6474,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 69,
+    "blows": {
+      "draw": 4,
+      "flatten": 6,
+      "bend": 1,
+      "punch": 3
+    },
     "output": {
       "item": "item:halberd",
       "count": 1
@@ -6381,6 +6540,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 15,
+    "blows": {
+      "draw": 2,
+      "flatten": 4,
+      "bend": 1,
+      "punch": 1
+    },
     "output": {
       "item": "item:hatchet",
       "count": 1
@@ -7930,6 +8095,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 31,
+    "blows": {
+      "draw": 4,
+      "flatten": 3,
+      "bend": 3,
+      "punch": 1
+    },
     "output": {
       "item": "item:hoe_claw",
       "count": 1
@@ -7965,6 +8136,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 47,
+    "blows": {
+      "draw": 3,
+      "flatten": 2,
+      "bend": 2,
+      "punch": 1
+    },
     "output": {
       "item": "item:hoe_swan",
       "count": 1
@@ -8035,6 +8212,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 27,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 1,
+      "punch": 1
+    },
     "output": {
       "item": "item:hunting_spear",
       "count": 1
@@ -8158,6 +8341,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 45,
+    "blows": {
+      "draw": 2,
+      "flatten": 8,
+      "bend": 6,
+      "punch": 1
+    },
     "output": {
       "item": "item:iron_cuirass",
       "count": 1
@@ -8401,6 +8590,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 35,
+    "blows": {
+      "draw": 1,
+      "flatten": 5,
+      "bend": 4,
+      "punch": 1
+    },
     "output": {
       "item": "item:kettle_hat",
       "count": 1
@@ -8461,6 +8656,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 64,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 1,
+      "punch": 1
+    },
     "output": {
       "item": "item:kris",
       "count": 1
@@ -8581,6 +8782,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 43,
+    "blows": {
+      "draw": 8,
+      "flatten": 5,
+      "bend": 0,
+      "punch": 1
+    },
     "output": {
       "item": "item:leaf_blade",
       "count": 1
@@ -8676,6 +8883,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 16,
+    "blows": {
+      "draw": 3,
+      "flatten": 2,
+      "bend": 0,
+      "punch": 0
+    },
     "output": {
       "item": "item:leather_knife",
       "count": 1
@@ -8862,6 +9075,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 50,
+    "blows": {
+      "draw": 0,
+      "flatten": 2,
+      "bend": 13,
+      "punch": 8
+    },
     "output": {
       "item": "item:mail_chausses",
       "count": 1
@@ -8897,6 +9116,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 47,
+    "blows": {
+      "draw": 0,
+      "flatten": 2,
+      "bend": 11,
+      "punch": 7
+    },
     "output": {
       "item": "item:mail_coif",
       "count": 1
@@ -8932,6 +9157,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 39,
+    "blows": {
+      "draw": 0,
+      "flatten": 1,
+      "bend": 8,
+      "punch": 5
+    },
     "output": {
       "item": "item:mail_mittens",
       "count": 1
@@ -8962,6 +9193,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 25,
+    "blows": {
+      "draw": 1,
+      "flatten": 5,
+      "bend": 4,
+      "punch": 1
+    },
     "output": {
       "item": "item:miners_helmet",
       "count": 1
@@ -8997,6 +9234,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 57,
+    "blows": {
+      "draw": 3,
+      "flatten": 6,
+      "bend": 1,
+      "punch": 4
+    },
     "output": {
       "item": "item:morning_star",
       "count": 1
@@ -9184,6 +9427,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 38,
+    "blows": {
+      "draw": 6,
+      "flatten": 4,
+      "bend": 0,
+      "punch": 1
+    },
     "output": {
       "item": "item:parrying_dagger",
       "count": 1
@@ -9216,6 +9465,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 34,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 3,
+      "punch": 2
+    },
     "output": {
       "item": "item:pick_smith",
       "count": 1
@@ -9251,6 +9506,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 59,
+    "blows": {
+      "draw": 3,
+      "flatten": 2,
+      "bend": 2,
+      "punch": 1
+    },
     "output": {
       "item": "item:pick_sun",
       "count": 1
@@ -9319,6 +9580,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 22,
+    "blows": {
+      "draw": 4,
+      "flatten": 1,
+      "bend": 2,
+      "punch": 1
+    },
     "output": {
       "item": "item:pitchfork",
       "count": 1
@@ -9365,6 +9632,36 @@
         "item": "item:wood",
         "count": 1
       }
+    ]
+  },
+  {
+    "id": "recipe:quench_trough",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:quench_trough",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wood",
+        null,
+        "item:wood"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:plank",
+        "item:nails"
+      ]
     ]
   },
   {
@@ -9503,6 +9800,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 48,
+    "blows": {
+      "draw": 4,
+      "flatten": 3,
+      "bend": 0,
+      "punch": 1
+    },
     "output": {
       "item": "item:rapier",
       "count": 1
@@ -9723,6 +10026,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 53,
+    "blows": {
+      "draw": 1,
+      "flatten": 7,
+      "bend": 5,
+      "punch": 1
+    },
     "output": {
       "item": "item:sabatons",
       "count": 1
@@ -9753,6 +10062,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 44,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 1,
+      "punch": 1
+    },
     "output": {
       "item": "item:sabre",
       "count": 1
@@ -9785,6 +10100,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 54,
+    "blows": {
+      "draw": 2,
+      "flatten": 8,
+      "bend": 6,
+      "punch": 1
+    },
     "output": {
       "item": "item:sallet",
       "count": 1
@@ -9895,6 +10216,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 42,
+    "blows": {
+      "draw": 5,
+      "flatten": 3,
+      "bend": 2,
+      "punch": 1
+    },
     "output": {
       "item": "item:scythe",
       "count": 1
@@ -9993,6 +10320,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 25,
+    "blows": {
+      "draw": 6,
+      "flatten": 4,
+      "bend": 0,
+      "punch": 1
+    },
     "output": {
       "item": "item:short_sword",
       "count": 1
@@ -10058,6 +10391,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 28,
+    "blows": {
+      "draw": 1,
+      "flatten": 3,
+      "bend": 3,
+      "punch": 1
+    },
     "output": {
       "item": "item:shovel_round",
       "count": 1
@@ -10090,6 +10429,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 17,
+    "blows": {
+      "draw": 2,
+      "flatten": 1,
+      "bend": 1,
+      "punch": 1
+    },
     "output": {
       "item": "item:sickle",
       "count": 1
@@ -10531,6 +10876,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 47,
+    "blows": {
+      "draw": 1,
+      "flatten": 5,
+      "bend": 4,
+      "punch": 1
+    },
     "output": {
       "item": "item:spade_tulip",
       "count": 1
@@ -10797,6 +11148,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 54,
+    "blows": {
+      "draw": 3,
+      "flatten": 5,
+      "bend": 1,
+      "punch": 2
+    },
     "output": {
       "item": "item:steel_axe",
       "count": 1
@@ -10855,6 +11212,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 64,
+    "blows": {
+      "draw": 2,
+      "flatten": 11,
+      "bend": 8,
+      "punch": 2
+    },
     "output": {
       "item": "item:steel_cuirass",
       "count": 1
@@ -10911,6 +11274,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 38,
+    "blows": {
+      "draw": 3,
+      "flatten": 2,
+      "bend": 0,
+      "punch": 0
+    },
     "output": {
       "item": "item:stiletto",
       "count": 1
@@ -11293,6 +11662,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 28,
+    "blows": {
+      "draw": 2,
+      "flatten": 4,
+      "bend": 1,
+      "punch": 1
+    },
     "output": {
       "item": "item:tomahawk",
       "count": 1
@@ -11392,6 +11767,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 30,
+    "blows": {
+      "draw": 4,
+      "flatten": 1,
+      "bend": 5,
+      "punch": 1
+    },
     "output": {
       "item": "item:torch_cage",
       "count": 1
@@ -11487,6 +11868,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 45,
+    "blows": {
+      "draw": 8,
+      "flatten": 1,
+      "bend": 4,
+      "punch": 1
+    },
     "output": {
       "item": "item:trident",
       "count": 1
@@ -11704,6 +12091,12 @@
     "schemaVersion": 1,
     "trade": "smithing",
     "experience": 61,
+    "blows": {
+      "draw": 3,
+      "flatten": 8,
+      "bend": 1,
+      "punch": 5
+    },
     "output": {
       "item": "item:war_hammer",
       "count": 1
