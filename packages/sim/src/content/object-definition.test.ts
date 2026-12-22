@@ -133,6 +133,22 @@ describe('object content definition', () => {
     ]));
   });
 
+  it('keeps scenery out of reach: no use, no container, no item, and nothing that makes it', () => {
+    const bench = bootstrapContentDefinitions().find(({ id }) => id === 'object:village_bench_north')!;
+    const errors = (...definitions: SupportedContentDefinition[]) => registryWith(...definitions).report.errors
+      .filter(({ message }) => message.includes('scenery only')).map(({ definitionId, path }) => `${definitionId} ${path ?? ''}`.trim());
+    expect(bench).toMatchObject({ components: { identity: { tags: expect.arrayContaining(['scenery.only']) } } });
+    expect(errors()).toEqual([]);
+    const scenery = parseObjectDefinition({ ...oilLamp(), components: { ...oilLamp().components, identity: { tags: ['scenery.only'] } } });
+    expect(errors(oilLampItem(), scenery)).toEqual(expect.arrayContaining([
+      'object:oil_lamp components.interactions', 'object:oil_lamp components.placement', 'object:oil_lamp components.frame',
+    ]));
+    const maker = parseObjectDefinition({ ...oilLamp(), components: { ...oilLamp().components, interactions: [
+      { ...oilLamp().components.interactions[0], effects: [{ spawnObject: { definitionId: 'object:village_bench_north' } }] },
+    ] } });
+    expect(errors(oilLampItem(), maker)).toEqual(['object:oil_lamp']);
+  });
+
   it('enforces the shared effect and instruction bounds before compilation', () => {
     const oversized = parseObjectDefinition({
       ...oilLamp(),

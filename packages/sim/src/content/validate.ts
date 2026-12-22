@@ -669,7 +669,7 @@ function validateWorldDefinition(
           const suffix = encoded.slice(4), support = suffix.startsWith('-');
           const fixed = suffix.length >= 2 && !support;
           let matches = [...byId.values()].filter(candidate => candidate.kind === 'object'
-            && candidate.retired !== true && candidate.components.sprite !== undefined
+            && candidate.retired !== true && candidate.components.sprite?.asset.startsWith('prop_cf_') === true
             && fingerprint(candidate.components.sprite.asset) === art);
           const authoredPresentation = suffix.includes('!') ? suffix.slice(suffix.indexOf('!') + 1) : undefined;
           if (matches.length > 1 && authoredPresentation !== undefined) matches = matches.filter(candidate => candidate.kind === 'object'
@@ -884,6 +884,11 @@ function objectEffectReferences(definition: ObjectContentDefinition): readonly s
   ))) ?? [];
 }
 
+/** Objects that are only seen: they stand where the map puts them, and no player, item or effect makes, uses, opens or takes them. */
+export const SCENERY_ONLY_TAG = 'scenery.only';
+const SCENERY_ONLY_COMPONENTS: ReadonlySet<string> = new Set(['identity', 'sprite', 'collision', 'light', 'lighting', 'states']);
+const isSceneryOnly = (definition: ObjectContentDefinition) => definition.components.identity?.tags.includes(SCENERY_ONLY_TAG) === true;
+
 function validateObjectDefinition(
   definition: ObjectContentDefinition,
   byId: ReadonlyMap<string, SupportedContentDefinition>,
@@ -907,6 +912,12 @@ function validateObjectDefinition(
       errors.push(issue('error', 'unresolved_reference', `object replacement does not resolve: ${definition.replacement}`, definition.id, 'replacement'));
     } else if (replacement.retired === true) {
       errors.push(issue('error', 'retired_reference', `object replacement is retired: ${definition.replacement}`, definition.id, 'replacement'));
+    }
+  }
+
+  if (isSceneryOnly(definition)) {
+    for (const name of Object.keys(components)) if (!SCENERY_ONLY_COMPONENTS.has(name)) {
+      componentIssue(`scenery only: ${SCENERY_ONLY_TAG} objects cannot be used, opened or picked up, so they carry no ${name}`, `components.${name}`);
     }
   }
 
@@ -1200,6 +1211,9 @@ function validateObjectDefinition(
       errors.push(issue('error', 'unresolved_reference', `object reference does not resolve: ${reference}`, definition.id));
     } else if (definition.retired !== true && target.retired === true) {
       errors.push(issue('error', 'retired_reference', `live object references retired object ${reference}`, definition.id));
+    }
+    if (target?.kind === 'object' && isSceneryOnly(target)) {
+      errors.push(issue('error', 'invalid_component_set', `${reference} is scenery only: it stands on the map and is never made`, definition.id));
     }
   }
   return errors;

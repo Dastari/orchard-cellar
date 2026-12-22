@@ -63,38 +63,6 @@
   },
   "from": "drawn for the village"
  },
- "nature_village_rock_e": {
-  "size": [
-   48,
-   64
-  ],
-  "footprint": [
-   2,
-   1
-  ],
-  "facing": "any",
-  "note": "Coast boulders e on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
-  "groups": {
-   "base": 1
-  },
-  "from": "drawn for the village"
- },
- "nature_village_rock_f": {
-  "size": [
-   32,
-   48
-  ],
-  "footprint": [
-   1,
-   1
-  ],
-  "facing": "any",
-  "note": "Coast boulders f on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
-  "groups": {
-   "base": 1
-  },
-  "from": "drawn for the village"
- },
  "nature_village_searock_a": {
   "size": [
    48,
@@ -739,22 +707,6 @@
   },
   "from": "drawn for the village"
  },
- "prop_village_rowboat_green": {
-  "size": [
-   56,
-   32
-  ],
-  "footprint": [
-   3,
-   1
-  ],
-  "facing": "bow to the east",
-  "note": "Moored rowing boat with oars and a net; rides the swell in 4 frames.",
-  "groups": {
-   "idle": 4
-  },
-  "from": "drawn for the village"
- },
  "prop_village_rowboat_red": {
   "size": [
    56,
@@ -1003,22 +955,6 @@
   },
   "from": "drawn for the village"
  },
- "tile_village_steps": {
-  "size": [
-   16,
-   16
-  ],
-  "footprint": [
-   1,
-   1
-  ],
-  "facing": null,
-  "note": "Stepping stones on a lawn: any frame beside any other.",
-  "groups": {
-   "base": 8
-  },
-  "from": "drawn for the village"
- },
  "tile_village_trail": {
   "size": [
    16,
@@ -1236,22 +1172,6 @@
   },
   "from": "art/hd/out/supply/new/fermenting_vat"
  },
- "scenery_village_windmill": {
-  "size": [
-   64,
-   96
-  ],
-  "footprint": [
-   2,
-   2
-  ],
-  "facing": "south",
-  "note": "A quarter turn of the sails is one loop, two shaft loops. Shaft leaves the lower right tile (west: lower left). idle: sails furled. blocked: parts frozen, red round lamp blinks (jam). unpowered: parts at rest, steady amber diamond (nothing drives it, no fuel, no wind or no water).",
-  "groups": {
-   "run": 8
-  },
-  "from": "art/hd/out/supply/new/windmill"
- },
  "scenery_village_bell": {
   "size": [
    32,
@@ -1397,22 +1317,6 @@
   },
   "from": "art/hd/out/supply/new/fishing_smack"
  },
- "scenery_village_sloop": {
-  "size": [
-   136,
-   140
-  ],
-  "footprint": [
-   6,
-   2
-  ],
-  "facing": "south",
-  "note": "One mast, crates on deck; sails furled when idle. idle: at anchor, bobbing in 4 steps. run: under way. ripple (with idle) and wake (with run): the water round her and her ground shadow, drawn first, under the ship, same frame number. Footprint is for east and west; turn it for north and south. <name>_rig and <name>_front hold the rig and the near rail, drawn again over people on deck.",
-  "groups": {
-   "idle": 4
-  },
-  "from": "art/hd/out/supply/new/cargo_sloop"
- },
  "scenery_village_pine_giant": {
   "size": [
    80,
@@ -1513,39 +1417,6 @@
    "south": 4
   },
   "from": "art/hd/out/supply/new/shaft"
- },
- "scenery_village_conveyor": {
-  "size": [
-   16,
-   16
-  ],
-  "footprint": [
-   1,
-   1
-  ],
-  "facing": "south",
-  "note": "Same picture and clock as automation_belt_straight. blocked: stopped chevrons blink red. unpowered: chevrons dull pewter.",
-  "groups": {
-   "east": 4,
-   "south": 4
-  },
-  "from": "art/hd/out/supply/new/conveyor"
- },
- "scenery_village_hopper": {
-  "size": [
-   16,
-   32
-  ],
-  "footprint": [
-   1,
-   1
-  ],
-  "facing": "south",
-  "note": "Same picture and clock as automation_hopper. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, at rest, steady amber diamond.",
-  "groups": {
-   "run": 4
-  },
-  "from": "art/hd/out/supply/new/hopper"
  },
  "tile_village_rail": {
   "size": [
@@ -1651,22 +1522,6 @@
    "base": 1
   },
   "from": "art/hd/out/structures/new/structure_stall_fruit"
- },
- "scenery_village_steam_puff": {
-  "size": [
-   16,
-   32
-  ],
-  "footprint": [
-   1,
-   1
-  ],
-  "facing": "south",
-  "note": "Free steam column for chimneys, kettles and locomotives; closed 8 frame loop, 1 px per frame.",
-  "groups": {
-   "rise": 8
-  },
-  "from": "art/hd/out/machines/new/fx_steam_puff"
  },
  "scenery_village_rock_mossy": {
   "size": [

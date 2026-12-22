@@ -16,17 +16,17 @@ const TAKE = [
   [M + 'waterwheel', 'waterwheel', { run: ['run_east'] }, [2, 1]], [M + 'sawmill', 'sawmill', { run: ['run'] }, [3, 2]], [M + 'cargo_crane', 'cargo_crane', { run: ['run_east'] }, [2, 2]],
   [M + 'net_winch', 'net_winch', { run: ['run_east'] }, [2, 2]], [M + 'trip_hammer', 'trip_hammer', { run: ['run'] }, [3, 2]], [M + 'steam_engine', 'steam_engine', { run: ['run_east'] }, [1, 1]],
   [M + 'boiler', 'boiler', { run: ['run_east'] }, [1, 1]], [M + 'power_press', 'fruit_press', { run: ['run'] }, [2, 2]], [M + 'millstone', 'millstone', { run: ['run'] }, [2, 2]],
-  [M + 'fermenting_vat', 'vats', { run: ['run'] }, [2, 2]], [M + 'windmill', 'windmill', { run: ['run_east'] }, [2, 2]], [M + 'alarm_bell', 'bell', { idle: ['idle'] }, [2, 1]],
+  [M + 'fermenting_vat', 'vats', { run: ['run'] }, [2, 2]], [M + 'alarm_bell', 'bell', { idle: ['idle'] }, [2, 1]],
   [M + 'bee_hive', 'bee_hive', { run: ['run'] }, [1, 1]], [M + 'compost_bin', 'compost_bin', { idle: ['idle'] }, [1, 1]], [M + 'kiln', 'kiln', { run: ['run'] }, [2, 1]], [M + 'fish_trap', 'fish_trap', { run: ['run'] }, [1, 1]],
   [M + 'site_ship', 'ship_on_slip', { half: ['half'], frame: ['frame'] }, [8, 3]], [M + 'sawbench', 'sawbench', { run: ['run'] }, [2, 1]], [M + 'treadle_lathe', 'lathe', { run: ['run'] }, [2, 1]],
   [M + 'fishing_smack', 'smack', { idle: ['ripple_east', 'idle_east', M + 'fishing_smack_rig:idle_east', M + 'fishing_smack_front:idle_east'] }, [4, 2]],
-  [M + 'cargo_sloop', 'sloop', { idle: ['ripple_east', 'idle_east', M + 'cargo_sloop_rig:idle_east', M + 'cargo_sloop_front:idle_east'] }, [6, 2]],
+
   [M + 'pine_giant', 'pine_giant', { a: ['a_trunk', 'a_crown'], b: ['b_trunk', 'b_crown'], c: ['c_trunk', 'c_crown'] }, [1, 1], 0], [M + 'pine_giant_young', 'pine_young', { small: ['small_trunk', 'small_crown'], tall: ['tall_trunk', 'tall_crown'] }, [1, 1], 0],
   [M + 'pine_giant_log', 'giant_log', { whole: ['whole'], hollow: ['hollow'] }, [6, 1]], [M + 'pine_giant_stump', 'giant_stump', { mossy: ['mossy'] }, [2, 1]], [M + 'hardwood_tree', 'old_hardwood', { a: ['a_trunk', 'a_crown'] }, [2, 1], 0],
-  [M + 'shaft', 'shaft', { east: ['run_east'], south: ['run_south'] }, [1, 1]], [M + 'conveyor', 'conveyor', { east: ['run_east'], south: ['run_south'] }, [1, 1]], [M + 'hopper', 'hopper', { run: ['run_east'] }, [1, 1]],
+  [M + 'shaft', 'shaft', { east: ['run_east'], south: ['run_south'] }, [1, 1]],
   [M + 'rail', 'rail', { we: ['we'], ns: ['ns'], se: ['se'], ws: ['ws'], en: ['en'], nw: ['nw'], end_e: ['end_e'], end_w: ['end_w'], end_n: ['end_n'], end_s: ['end_s'] }, [1, 1]], [M + 'minecart', 'minecart', { coal: ['coal_east'] }, [1, 1], 0],
   ['structures/new/prop_decor_garden_arch', 'garden_arch', { base: ['base'] }, [2, 1]], ['structures/new/prop_decor_birdbath', 'birdbath', { base: ['base'] }, [1, 1]], ['structures/new/prop_decor_flower_cart', 'flower_cart', { base: ['base'] }, [2, 1]], ['structures/new/structure_stall_fruit', 'stall_fruit', { base: ['base'] }, [3, 1]],
-  ['machines/new/fx_steam_puff', 'steam_puff', null, [1, 1]], ['nature/new/nature_cf_rock_mossy', 'rock_mossy', { a: ['base:0'], b: ['base:3'], c: ['base:5'] }, [1, 1]], ['structures/new/building_cf_windmill_sails', 'mill_sails', { turn: ['turn'] }, [1, 1]],
+ ['nature/new/nature_cf_rock_mossy', 'rock_mossy', { a: ['base:0'], b: ['base:3'], c: ['base:5'] }, [1, 1]], ['structures/new/building_cf_windmill_sails', 'mill_sails', { turn: ['turn'] }, [1, 1]],
 ];
 const load = path => ({ info: JSON.parse(readFileSync(`${ART}/${path}.json`, 'utf8')), png: readPng(`${ART}/${path}.hd2.png`) });
 function frames({ info, png }, group) {
@@ -52,7 +52,7 @@ function save(name, size, groups, { fps, footprint, tile = false, note, anchor }
   const pivot = Math.floor((fw - (fw % 2)) / 2), lead = (size[0] - fw * 16) / 2, ax = anchor?.[0] ?? (tile ? 8 : lead + pivot * 16 + 8);
   const kinds = Object.fromEntries(Object.entries(groups).map(([g, f]) => [g, f.length === 1 ? 'state' : fps ? 'animation' : 'variant']));
   const doc = { name, category: tile ? 'tiles' : 'props', size, anchor: [ax, anchor?.[1] ?? size[1] - 1], frameKinds: kinds, ...(fps ? { animationFps: Object.fromEntries(Object.entries(groups).filter(([, f]) => f.length > 1).map(([g]) => [g, fps])) } : {}), ...(tile && groups.blob ? { variantTopologies: { blob: 'blob47', over: 'blob47' } } : {}),
-    approved: false, tags: ['village.draft', ...(name.startsWith('scenery_') ? ['scenery'] : [])], placement: { layer: tile ? 'ground' : 'object', footprint: [Math.max(1, fw), Math.max(1, fh)], blocksMovement: !tile && fw > 0, builderAvailable: false }, sourcePath: 'orchard-art-revamp/art/hd', sourcePalette: n.palette, ...(n.shade && !tile ? { bakedShadowColor: '#00000064' } : {}),
+    approved: true, tags: ['village', ...(name.startsWith('scenery_') ? ['scenery'] : [])], placement: { layer: tile ? 'ground' : 'object', footprint: [Math.max(1, fw), Math.max(1, fh)], blocksMovement: !tile && fw > 0, builderAvailable: false }, sourcePath: 'orchard-art-revamp/art/hd', sourcePalette: n.palette, ...(n.shade && !tile ? { bakedShadowColor: '#00000064' } : {}),
     frames: Object.fromEntries(Object.entries(groups).map(([g, f]) => { const rows = n.rows.slice(at, at + f.length); at += f.length; return [g, rows]; })) };
   writeFileSync(`${root}${tile ? 'tiles' : 'props'}/village/${name}.${tile ? 'tile' : 'sprite'}.json`, JSON.stringify(doc) + '\n');
   const W = all[0].width, H = all[0].height, data = new Uint8ClampedArray(W * all.length * H * 4); all.forEach((f, k) => { for (let y = 0; y < H; y++) data.set(f.data.subarray(y * W * 4, (y + 1) * W * 4), (y * W * all.length + k * W) * 4); });
