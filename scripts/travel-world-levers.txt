@@ -24,6 +24,7 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     ensureLearnedSpells(ctx.db, identity, spellBook(contentRegistry(ctx)), playerSkillRanks(ctx, identity));
     for (const own of ctx.db.character_spell.by_identity.filter(identity)) if (own.spell === spell) ctx.db.character_spell.id.update({ ...own, slot, readyTick: 0n });
   }
+  else if (what === 'woken') { const id = `${identity.toHexString()}:${kind}`; if (ctx.db.player_lodestone.id.find(id) === null) ctx.db.player_lodestone.insert({ id, identity, stone: kind, wokenTick: 1n }); }
   // A small estate of one's own at a place nobody looks at, with its house.
   else if (what === 'home') {
     const spaceId = nextHomesteadSpaceId(ctx);

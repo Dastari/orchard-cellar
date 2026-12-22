@@ -10,6 +10,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Undead sometimes drop Arcane Essence, and the creatures of Cinderwake drop Ember Essence.
 - Hearth Recall, a new skill at Magic level 6, takes you home: stand still for eight seconds beside a warm light and you are at your own hearth. It costs 25 Mana, works from every land and rests for 20 minutes.
 - Blink, a new skill at Magic level 14, moves you up to three tiles at once, four at rank 2, over a brook or a fallen tree. It never goes through walls, gates or cliffs. It costs 15 Mana.
+- Portal, a new skill at Magic level 30, tears a door of light to any lodestone you have woken. It stands for 30 seconds and shows the other side; you and seven others can step through with the action key, also friends who have not woken that stone. It costs 80 Mana and 8 Essence, needs three awake lodestones and rests for 15 minutes. It dims and beats before it shuts.
 - Magic works everywhere: in houses, cellars, caves, the Cellar Delve and on farms. Summon Rain still needs open sky. In the Delve a spell costs only Mana: the staff or wand does not wear, scrolls stay unread and nothing is learned, because your bags are locked there.
 - No spell harms anyone or anything in Willowharbour. Light works there as before.
 - Settings, Access: "Reduced flashes" makes spells and hits glow instead of flash. It works beside your device's own setting for reduced motion.

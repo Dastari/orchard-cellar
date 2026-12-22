@@ -35,7 +35,7 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
   /** A door from the Middle Stone's plain to another land: opened, one goes in, one looks on, a third waits at the far end.
    * `TRAVEL_DOOR=stone,hour`. */
   async door(stage) {
-    const [to = 'ash', hour = '22'] = (process.env['TRAVEL_DOOR'] ?? '').split(','), stone = stage.stones.get(to)!, middle = stage.stones.get('middle')!;
+    const [to = 'ash', hour = '22'] = (process.env['TRAVEL_DOOR'] || 'ash,22').split(','), stone = stage.stones.get(to)!, middle = stage.stones.get('middle')!;
     const [fay, gus, hal] = await Promise.all([stage.join(`Fay${tag}`), stage.join(`Gus${tag}`), stage.join(`Hal${tag}`)]); await Promise.all([fay, gus, hal].map(one => one.look(3)));
     await fay.to(middle.tileX - 6, middle.tileY + 7); await gus.to(middle.tileX - 7, middle.tileY + 9); await hal.to(stone.tileX + 2, stone.tileY + 3); await Promise.all([fay, gus, hal].map(one => one.light(Number(hour))));
     await fay.key('KeyD', 40); await stage.sleep(600); await fay.lever('door', to);
@@ -64,5 +64,18 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     const gus = await stage.join(`Gus${tag}`); await gus.look(3); await gus.lever('bag', 'staff_orb', 1, 4); await gus.lever('spell', 'magic_ways_hearth|hearth_recall', 1, 8);
     await gus.to(394, 404); await gus.light(21); await gus.key('Digit9'); await stage.sleep(700); await gus.shot('hearth-none'); await gus.lever('home', 'Gus', 60, 60); await stage.sleep(700);
     const from = gus.at(); await gus.key('Digit9'); await gus.film('hearth-go', [1000, 4000, 7000, 7700, 8000, 8300, 8600, 9000, 9600, 10500]); console.log('hearth', JSON.stringify(from), JSON.stringify(gus.at()));
+  },
+  /** The whole Portal as a player has it: pressed on the hotbar, a stone chosen, three seconds, the door, two go through.
+   * `TRAVEL_DOOR=stone,hour`. */
+  async portalspell(stage) {
+    const [to = 'ash', hour = '22'] = (process.env['TRAVEL_DOOR'] || 'ash,22').split(','), stone = stage.stones.get(to)!, middle = stage.stones.get('middle')!;
+    const [kim, leo, mia] = await Promise.all([stage.join(`Kim${tag}`), stage.join(`Leo${tag}`), stage.join(`Mia${tag}`)]); await Promise.all([kim, leo, mia].map(one => one.look(3)));
+    await kim.lever('bag', 'staff_orb', 1, 4); await kim.lever('bag', 'arcane_essence', 9, 5); await kim.lever('spell', 'magic_ways_portal|portal', 1, 8); for (const id of ['middle', 'moss', to]) await kim.lever('woken', id);
+    await kim.to(middle.tileX + 6, middle.tileY + 7); await leo.to(middle.tileX + 5, middle.tileY + 9); await mia.to(stone.tileX + 2, stone.tileY + 3); await Promise.all([kim, leo, mia].map(one => one.light(Number(hour))));
+    await kim.key('KeyD', 40); await stage.sleep(700); await Promise.all([kim, leo, mia].map(one => one.settled())); await kim.key('Digit9'); await stage.sleep(700); console.log(JSON.stringify(await kim.status()), await kim.page.evaluate('document.activeElement?.className + " | " + [...document.querySelectorAll(".machine-overlay")].map(e => e.className + e.hidden).join()')); await kim.shot(`portal-${to}-window`);
+    const name = to; for (let at = 0; at < 12 && !await kim.page.evaluate(`window.__orchardOverworld.travelStatus().casts.length > 0 || [...document.querySelectorAll('.machine-overlay:not([hidden])')].length === 0`); at += 1) { await kim.key('Tab'); await kim.key('Enter'); await stage.sleep(200); }
+    const early = [300, 1200, 2100, 2700, 2950, 3150, 3350, 3600, 3900, 4400, 5200]; await Promise.all([kim.film(`portal-${name}-cast`, early), leo.film(`portal-${name}-cast-seen`, early), mia.film(`portal-${name}-cast-far`, [2700, 3350, 3900, 5200])]);
+    await leo.key('KeyE'); const steps = [120, 300, 500, 700, 900, 1200, 1800, 2600]; await Promise.all([leo.film(`portal-${name}-guest`, steps), mia.film(`portal-${name}-guest-out`, steps)]); console.log(JSON.stringify(await leo.status()), JSON.stringify(leo.at()));
+    await kim.shot(`portal-${name}-stands`); await stage.sleep(17_000); await kim.film(`portal-${name}-shut`, [0, 1500, 3000, 4000, 4500, 5000, 5400, 5800, 6300, 7000, 8000]); console.log(JSON.stringify(kim.at()));
   },
 };
