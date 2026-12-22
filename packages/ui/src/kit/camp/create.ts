@@ -1,13 +1,13 @@
+import { sameAppearance, settledAppearance } from '@orchard/sim/appearance';
 import { measureText } from './brush.js';
 import { camp, footnotes, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
-import { campShape, footRoom, levelLine, nameCheck, sideRoom, type CampGarment, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampNameCheck } from './model.js';
+import { CAMP_TABS, campShape, footRoom, levelLine, nameCheck, sideRoom, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampNameCheck } from './model.js';
 import { BENCH, beamButton, beamHeight, bench, blocked, button, dock, field, glass, heading, main, namePlate, notice, over, panel, portrait, quiet, ring, roundButton, say, tabs } from './parts.js';
 import { LOOK } from './tones.js';
 import type { CampPress, CampUi } from './ui.js';
 
 const PANEL = 372, GAP = 9;
-const GARMENTS: readonly { readonly part: CampGarment; readonly name: string }[] = [{ part: 'shirtKind', name: 'Top' }, { part: 'pantsKind', name: 'Legs' }, { part: 'shoesKind', name: 'Shoes' }];
 const even = (value: number): number => Math.round(value / 2) * 2;
 const down = (value: number): number => Math.floor(value / 2) * 2;
 const counted = (model: CampLooksModel): string => `${[...model.name.snapshot().value].length} of 20`;
@@ -16,7 +16,8 @@ const chosenWord = (model: CampLooksModel, part: CampLooksPart): string => model
 // ---------- what can be chosen ----------
 /** How a tile looks at a figure: picture pixels to one of the figure's, and the row of the figure in its middle. */
 const VIEWS: Readonly<Record<CampLooksPart, readonly [readonly [number, number], readonly [number, number]]>> = {
-  hairKind: [[5, 28], [3, 28]], shirtKind: [[5, 32.5], [4, 32.5]], pantsKind: [[5, 33.5], [4, 33.5]], shoesKind: [[6, 35], [4, 34.5]],
+  hairKind: [[5, 28], [3, 28]], hairColour: [[5, 28], [3, 28]], beard: [[6, 29], [4, 29]], skin: [[6, 29], [4, 29]], eyes: [[8, 28], [6, 28]],
+  shirtKind: [[5, 32.5], [4, 32.5]], pantsKind: [[5, 33.5], [4, 33.5]], shoesKind: [[6, 35], [4, 34.5]],
 };
 /** As large as the room allows: the fewest rows that keep every tile a finger wide. */
 export function tileGrid(count: number, w: number, h: number): { readonly per: number; readonly w: number; readonly h: number } {
@@ -40,24 +41,20 @@ function tiles(c: CampUi, x: number, y: number, w: number, h: number, part: Camp
     if (on || look.focused || look.hovered) ring(c, X, Y, grid.w, grid.h, look.focused);
   });
 }
-const PARTS: Readonly<Record<CampLooksPart, string>> = { hairKind: 'Hair', shirtKind: 'Top', pantsKind: 'Legs', shoesKind: 'Shoes' };
+const PARTS: Readonly<Record<CampLooksPart, string>> = { hairKind: 'Hair', hairColour: 'Hair colour', beard: 'Beard', skin: 'Skin', eyes: 'Eyes', shirtKind: 'Top', pantsKind: 'Legs', shoesKind: 'Shoes' };
+const TABS: readonly CampLooksTab[] = ['hair', 'face', 'clothes'];
 const tabRow = (c: CampUi, x: number, y: number, w: number, model: CampLooksModel, deeds: CampLooksDeeds, h: number): void =>
-  tabs(c, x, y, w, [{ id: 'tab-hair', label: 'Hair', icon: 'hair' }, { id: 'tab-clothes', label: 'Clothes', icon: 'shirt' }], model.tab === 'hair' ? 0 : 1, n => deeds.tab(n === 0 ? 'hair' : 'clothes'), h);
-/** One tab on a phone, in whatever height is left. */
+  tabs(c, x, y, w, [{ id: 'tab-hair', label: 'Hair', icon: 'hair' }, { id: 'tab-face', label: 'Face', icon: 'person' }, { id: 'tab-clothes', label: 'Clothes', icon: 'shirt' }], TABS.indexOf(model.tab), n => deeds.tab(TABS[n]!), h);
+/** One part of the open tab at a time, in whatever height is left. */
 function choices(c: CampUi, x: number, y: number, w: number, h: number, model: CampLooksModel, deeds: CampLooksDeeds): void {
-  if (model.tab === 'hair') {
-    if (h < 150) { tiles(c, x, y, w, h, 'hairKind', model, deeds); return; }
-    heading(c, x, y, w, 'Hair', chosenWord(model, 'hairKind')); tiles(c, x, y + 27, w, h - 27, 'hairKind', model, deeds);
-    return;
-  }
-  const a = down((w - 16) / 3);
-  GARMENTS.forEach(({ part, name }, n) => {
-    const on = model.garment === part, press: CampPress = { id: `part-${part}`, label: name, x: even(x + n * (w - a) / 2), y: even(y), w: a, h: 44, run: () => deeds.garment(part) };
+  const parts = CAMP_TABS[model.tab], open = parts.find(({ part }) => part === model.part) ?? parts[0]!, a = down((w - 8 * (parts.length - 1)) / parts.length);
+  parts.forEach(({ part, name }, n) => {
+    const on = open.part === part, press: CampPress = { id: `part-${part}`, label: PARTS[part], x: even(x + n * (w - a) / (parts.length - 1)), y: even(y), w: a, h: 44, run: () => deeds.part(part) };
     quiet(c, press, { words: name, see: .5, ...(on && { line: LOOK.gold }) });
   });
   const word = h >= 210;
-  if (word) heading(c, x, y + 54, w, 'Colour', chosenWord(model, model.garment));
-  tiles(c, x, y + (word ? 81 : 54), w, h - (word ? 81 : 54), model.garment, model, deeds);
+  if (word) heading(c, x, y + 54, w, PARTS[open.part], chosenWord(model, open.part));
+  tiles(c, x, y + (word ? 81 : 54), w, h - (word ? 81 : 54), open.part, model, deeds);
 }
 
 // ---------- the parts every layout has ----------
@@ -91,12 +88,12 @@ function desk(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooks
   wordmark(c, back.pictures, 14, 8); over(c, 22, 64, model.change ? 'Change looks' : 'New character', { face: 'title', colour: LOOK.title });
   troubled(c, 22, 92, 268, model);
   figure(c, back, deeds, 0, x - 8, 60, benchTop - 118);
-  const tall = model.tab === 'hair' ? 27 + 2 * 112 + GAP : 3 * (27 + 62 + 12) - 12, room = benchTop - 12 - y - B - 72, high = Math.min(tall, room);
+  const tall = model.tab !== 'clothes' ? 81 + 2 * 112 + GAP : 3 * (27 + 62 + 12) - 12, room = benchTop - 12 - y - B - 72, high = Math.min(tall, room);
   const f = panel(c, x, y, PANEL, B + 10 + 40 + 12 + high + 14, { title: 'Looks', beam: (right, top) => beamButton(c, right, top, { id: 'random', label: 'Random looks', run: deeds.random }, 'Random', 'dice', { after: true }) });
   tabRow(c, f.x, even(f.y - 6), W, model, deeds, 40);
   const top = f.y + 46;
-  if (model.tab === 'hair') { heading(c, f.x, top, W, 'Hair', chosenWord(model, 'hairKind')); tiles(c, f.x, top + 27, W, high - 27, 'hairKind', model, deeds); }
-  else { const each = (high + 12) / 3; GARMENTS.forEach(({ part, name: words }, n) => { const Y = Math.round(top + n * each); heading(c, f.x, Y, W, words, chosenWord(model, part)); tiles(c, f.x, Y + 27, W, each - 39, part, model, deeds); }); }
+  if (model.tab !== 'clothes') choices(c, f.x, top, W, high, model, deeds);
+  else { const each = (high + 12) / 3; CAMP_TABS.clothes.forEach(({ part, name: words }, n) => { const Y = Math.round(top + n * each); heading(c, f.x, Y, W, words, chosenWord(model, part)); tiles(c, f.x, Y + 27, W, each - 39, part, model, deeds); }); }
   if (model.change) {
     const plate = namePlate(c, m, benchTop - 60, model.change.name, levelLine(model.change));
     turner(c, deeds, 'left', plate.x - 56, benchTop - 58, false); turner(c, deeds, 'right', plate.x + plate.w + 12, benchTop - 58, false);
@@ -113,7 +110,7 @@ function desk(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooks
   if (model.settings) button(c, { id: 'settings', label: 'Settings', x: right - 116, y: by, w: 116, h: 44, run: deeds.settings }, { icon: 'gear' });
   footnotes(c, b.foot, model.account ? `Signed in as ${model.account}` : '', `Drag to turn   •   Enter ${model.change ? 'saves' : 'creates'}`);
 }
-const changed = ({ change, looks }: CampLooksModel): boolean => change !== undefined && (['hairKind', 'shirtKind', 'pantsKind', 'shoesKind'] as const).some(part => change.looks[part] !== looks[part]);
+const changed = ({ change, looks }: CampLooksModel): boolean => change !== undefined && !sameAppearance(settledAppearance(change.looks), settledAppearance(looks));
 
 // ---------- a phone held upright ----------
 function upright(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooksDeeds, check: CampNameCheck): void {

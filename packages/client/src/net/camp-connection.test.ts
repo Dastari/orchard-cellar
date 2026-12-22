@@ -53,7 +53,7 @@ describe('the camp\'s connection', () => {
   it('reads changed rows once for one change, and passes every wish on by number', async () => {
     const { world, session, changed } = await camp(); await world.open(); changed.mockClear();
     world.table('ownCharacters').set([{ number: 0, deletedAt: 5n }]); await settle(); expect(changed).toHaveBeenCalledOnce(); expect(session.rows.characters).toEqual([{ number: 0, deletedAt: 5n }]);
-    const looks = { hairKind: 'a', shirtKind: 'b', pantsKind: 'c', shoesKind: 'd' };
+    const looks = { hairKind: 'a', shirtKind: 'b', pantsKind: 'c', shoesKind: 'd', hairColour: 'e', skin: 'f', eyes: 'g', beard: 'h' };
     await session.remove(1, 'Tam'); await session.restore(1); await session.rename(1, 'Ash'); await session.dress(1, looks); await session.create('Mara', looks);
     expect(world.reducers.deleteCharacter).toHaveBeenCalledWith({ number: 1, typedName: 'Tam' }); expect(world.reducers.restoreCharacter).toHaveBeenCalledWith({ number: 1 });
     expect(world.reducers.renameCharacter).toHaveBeenCalledWith({ number: 1, displayName: 'Ash' }); expect(world.reducers.setCharacterAppearance).toHaveBeenCalledWith({ number: 1, ...looks });

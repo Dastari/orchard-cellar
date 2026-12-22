@@ -7,7 +7,7 @@ export { checkOf, createScreen } from './create.js';
 export type { CampArt, CampLooks } from './figure.js';
 export { bindCampCanvas, CampHost, campSize, type CampHostOptions, type CampScreen } from './host.js';
 export { loadingScreen, type CampLoadingModel } from './loading.js';
-export { levelLine, looksChoices, nameCheck, turned, type CampCharacter, type CampChooseDeeds, type CampChooseModel, type CampGarment, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen, type CampSheet } from './model.js';
+export { CAMP_TABS, levelLine, looksChoices, nameCheck, turned, type CampCharacter, type CampChooseDeeds, type CampChooseModel, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen, type CampSheet } from './model.js';
 export { CampPictures, type CampPictureName } from './pictures.js';
 export { CampStage, type CampStageOptions, type MakeCampScreen } from './stage.js';
 export { campPicturesFor, type CampShape } from './scene.js';

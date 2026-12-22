@@ -1,4 +1,4 @@
-import type { Direction, PlayerAppearanceSelection } from '@orchard/sim';
+import type { Direction, StoredPlayerAppearance } from '@orchard/sim';
 import { artDetailVersion } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';
@@ -8,7 +8,7 @@ import { lightCampFigure, solidBounds, type CampLight } from './light.js';
 
 /** Every person of the camp's screens is drawn by `campFigure`, and nothing else here knows how a person is made: the
  * wardrobe dresses them, and until its sheets are here the kit's portrait painter draws the older person. */
-export interface CampLooks extends PlayerAppearanceSelection {
+export interface CampLooks extends StoredPlayerAppearance {
   /** Kinds of the things this character wears over the clothes. */
   readonly worn?: readonly string[];
   /** Kinds this character has at hand, the first ones first. One that the wardrobe can draw is held. */

@@ -11,7 +11,7 @@ import { CampConnection } from './net/camp-connection.js';
 import { pwaClient } from './pwa.js';
 import { titleMusic } from './title-music.js';
 
-const NO_LOOKS = { hairKinds: [], shirtKinds: [], pantsKinds: [], shoesKinds: [] };
+const NO_LOOKS = { hairKinds: [], shirtKinds: [], pantsKinds: [], shoesKinds: [], hairColours: [], skins: [], eyes: [], beards: [] };
 /** While a card counts down to the next try. */
 const COUNTDOWN_MS = 250;
 

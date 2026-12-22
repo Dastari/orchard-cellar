@@ -4,7 +4,7 @@ import { accountHexOf, campUrl, isOwnConnection, keepCampUntilWorld, playingInTh
 
 const memory = () => { const values = new Map<string, string>(); return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); } }; };
 const closed = { getItem: () => { throw new Error('closed'); }, setItem: () => { throw new Error('closed'); }, removeItem: () => { throw new Error('closed'); } };
-const hero = { name: 'Wren', line: 'To the farm', looks: { hairKind: 'hair_1_brown', shirtKind: 'farmer_red', pantsKind: 'farmer_blue', shoesKind: 'brown' } };
+const hero = { name: 'Wren', line: 'To the farm', looks: { hairKind: 'mop', shirtKind: 'farmer_red', pantsKind: 'farmer_blue', shoesKind: 'brown', hairColour: 'grey', skin: 'deep', eyes: 'green', beard: 'full' } };
 
 describe('what a tab remembers between the camp and the world', () => {
   it('goes back into the world after a refresh, and to the camp in a new tab or a closed storage', () => {

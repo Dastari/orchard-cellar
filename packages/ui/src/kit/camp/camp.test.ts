@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it, vi, type Mock } from 'vitest';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog, type ItemStack } from '@orchard/sim';
+import { APPEARANCE_CHOICES, APPEARANCE_FIELDS } from '@orchard/sim/appearance';
 import { campTestStage, type CampTestWindow } from '../lab/testing/camp.js';
 import {
   accountScreen, campSize, CanvasTextEditor, cardScreen, chooseScreen, createScreen, deleteScreen, loadingScreen, looksChoices, nameCheck, nameTyped, noteScreen,
@@ -21,14 +22,14 @@ const six = [wren, tam, fresh, ...[4, 5, 6].map(number => ({ ...wren, number, na
 type Spies<T extends string> = Record<T, Mock<() => void>>;
 const spies = <T extends string>(...names: T[]): Spies<T> => Object.fromEntries(names.map(name => [name, vi.fn<() => void>()])) as Spies<T>;
 const chooseDeeds = () => spies('select', 'turn', 'enter', 'make', 'looks', 'rename', 'remove', 'restore', 'settings', 'signOut', 'open');
-const looksDeeds = () => spies('tab', 'garment', 'pick', 'turn', 'random', 'undo', 'save', 'back', 'settings');
+const looksDeeds = () => spies('tab', 'part', 'pick', 'turn', 'random', 'undo', 'save', 'back', 'settings');
 const accountDeeds = () => spies('signIn', 'register', 'recover', 'enter', 'signOut', 'toggleLocal', 'select', 'playLocal');
 const box = () => spies('go', 'cancel');
 const choose = (model: Partial<CampChooseModel> = {}, deeds = chooseDeeds()) => (back: Backdrop) => chooseScreen(back, { characters: [wren, tam, gone], selected: 0, facing: 'down', limit: 6, account: 'wren_player', ...model }, deeds);
 const catalogue = runtimePlayerAppearanceCatalog(bootstrapContentRegistry())!;
-const choices = { hairKind: looksChoices(catalogue.hairKinds), shirtKind: looksChoices(catalogue.shirtKinds), pantsKind: looksChoices(catalogue.pantsKinds), shoesKind: looksChoices(catalogue.shoesKinds) };
+const choices = Object.fromEntries(APPEARANCE_FIELDS.map(part => [part, looksChoices(catalogue[APPEARANCE_CHOICES[part]])])) as unknown as CampLooksModel['choices'];
 const written = (value = '') => new CanvasTextEditor({ value, maxLength: 20 });
-const make = (model: Partial<CampLooksModel> = {}, deeds = looksDeeds()) => (back: Backdrop) => createScreen(back, { looks: wren.looks, facing: 'down', tab: 'hair', garment: 'shirtKind', choices, name: written('Mara'), account: 'wren_player', ...model }, deeds);
+const make = (model: Partial<CampLooksModel> = {}, deeds = looksDeeds()) => (back: Backdrop) => createScreen(back, { looks: wren.looks, facing: 'down', tab: 'hair', part: 'hairKind', choices, name: written('Mara'), account: 'wren_player', ...model }, deeds);
 const hero = { looks: wren.looks, name: 'Wren', line: 'To Willow Creek' }, version = 'Version 1.2.3', run = (): void => undefined;
 
 const SCREENS: Readonly<Record<string, (back: Backdrop) => CampScreen>> = {
@@ -36,7 +37,7 @@ const SCREENS: Readonly<Record<string, (back: Backdrop) => CampScreen>> = {
   deleted: choose({ selected: 2 }), full: choose({ characters: [...six, gone], selected: 6 }), elsewhere: choose({ characters: [{ ...wren, away: true }] }),
   away: choose({ away: true }), busy: choose({ busy: 'Opening the gate' }), problem: choose({ problem: 'The server did not answer. Try again in a moment.' }),
   menu: choose({ open: 'menu' }), sheet: choose({ open: 'sheet' }),
-  create: make(), clothes: make({ tab: 'clothes' }), shoes: make({ tab: 'clothes', garment: 'shoesKind' }), taken: make({ taken: 'Mara' }), looks: make({ change: tam }),
+  create: make(), clothes: make({ tab: 'clothes', part: 'shirtKind' }), shoes: make({ tab: 'clothes', part: 'shoesKind' }), colour: make({ part: 'hairColour' }), beard: make({ part: 'beard' }), skin: make({ tab: 'face', part: 'skin' }), eyes: make({ tab: 'face', part: 'eyes' }), taken: make({ taken: 'Mara' }), looks: make({ change: tam }),
   rename: back => renameScreen(choose()(back), { character: tam, name: written(tam.name) }, box()),
   delete: back => deleteScreen(choose({ selected: 1 })(back), { character: tam, typed: written(tam.name) }, box()),
   signin: back => accountScreen(back, { configured: true, canSwitch: true, version }, accountDeeds()),
@@ -149,6 +150,7 @@ describe('the camp', () => {
     stage.show(make({}, deeds)); const hair = choices.hairKind[2]!.kind;
     stage.host.press(`hairKind-${hair}`); expect(deeds.pick).toHaveBeenCalledWith('hairKind', hair);
     stage.host.press('turn-right'); expect(deeds.turn).toHaveBeenCalledWith(1);
+    stage.host.press('part-beard'); expect(deeds.part).toHaveBeenCalledWith('beard'); stage.host.press('tab-face'); expect(deeds.tab).toHaveBeenCalledWith('face');
     stage.host.press('tab-clothes'); expect(deeds.tab).toHaveBeenCalledWith('clothes');
     expect(turned('down', 1)).toBe('right'); expect(turned('down', -1)).toBe('left'); expect(turned('left', 1)).toBe('down');
     stage.dispose();
@@ -173,7 +175,7 @@ describe('the camp', () => {
     expect(nameCheck('mara', { taken: 'Mara' }).note).toEqual(['bad', 'That name is taken']);
     expect(nameCheck('Mara', { away: true }).why).toBe('Waiting for the server');
     expect(nameTyped({ character: wren, typed: written('wren') })).toBe(true);
-    expect(looksChoices(['farmer_white_brown', 'hair_1_brown', 'hair_6_brown']).map(({ word }) => word)).toEqual(['White and brown', 'Brown', 'Brown 2']);
+    expect(looksChoices(['farmer_white_brown', 'flicked_bob', 'hair_1_brown', 'hair_6_brown']).map(({ word }) => word)).toEqual(['White and brown', 'Flicked bob', 'Brown', 'Brown 2']);
   });
 
   it('draws one design point on one, two or three screen pixels', () => {

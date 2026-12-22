@@ -19333,7 +19333,7 @@ export const renameCharacter = spacetimedb.reducer(
 
 /** Changes the looks of one of the account's characters, whether or not it is being played. */
 export const setCharacterAppearance = spacetimedb.reducer(
-  { number: t.u8(), hairKind: t.string(), shirtKind: t.string(), pantsKind: t.string(), shoesKind: t.string() },
+  { number: t.u8(), ...APPEARANCE_ARGS },
   accountOnly((ctx, { number, ...appearance }) => {
     const account = ctx.sender;
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));

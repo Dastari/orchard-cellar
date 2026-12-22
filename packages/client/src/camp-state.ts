@@ -1,9 +1,10 @@
 import {
-  CanvasTextEditor, cardScreen, checkOf, chooseScreen, createScreen, deleteScreen, loadingScreen, looksChoices, nameTyped, renameCheck, renameScreen, turned,
-  type Backdrop, type CampCharacter, type CampGarment, type CampHero, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen,
+  CAMP_TABS, CanvasTextEditor, cardScreen, checkOf, chooseScreen, createScreen, deleteScreen, loadingScreen, looksChoices, nameTyped, renameCheck, renameScreen, turned,
+  type Backdrop, type CampCharacter, type CampHero, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen,
   type CampRenameModel, type CampScreen,
 } from '@orchard/ui/camp';
 import { ACCOUNT_CHARACTER_LIMIT, type Direction } from '@orchard/sim';
+import { APPEARANCE_CHOICES, APPEARANCE_FIELDS, settledAppearance, type PlayerAppearanceChoices } from '@orchard/sim/appearance';
 import { CHARACTER_NAME_MAX_LENGTH, normalizeCharacterName } from '@orchard/sim/character-name';
 import { campPeople, heroOf, lastPlayed, nameIsTaken, PLAIN_LOOKS, refusalWords } from './camp-people.js';
 import type { CampConnection, CampLooks } from './net/camp-connection.js';
@@ -19,12 +20,12 @@ export interface CampDeskHost {
   readonly act: (action: ConnectionRecoveryAction) => void;
   readonly signOut: () => void;
   readonly update: { readonly ready: () => boolean; readonly busy: () => boolean; readonly load: () => void };
-  readonly catalogue: Readonly<Record<'hairKinds' | 'shirtKinds' | 'pantsKinds' | 'shoesKinds', readonly string[]>>;
+  readonly catalogue: PlayerAppearanceChoices;
   readonly account?: string; readonly version: string;
   readonly now?: () => number; readonly random?: () => number;
 }
 /** What the mirror shows and the world is told: the clothes, without the gear worn over them. */
-const ownClothes = ({ hairKind, shirtKind, pantsKind, shoesKind }: CampLooks): CampLooks => ({ hairKind, shirtKind, pantsKind, shoesKind });
+const ownClothes = settledAppearance;
 type View = 'choose' | 'create' | 'looks' | 'rename' | 'delete';
 const editor = (value = ''): CanvasTextEditor => new CanvasTextEditor({ value, maxLength: CHARACTER_NAME_MAX_LENGTH });
 
@@ -41,7 +42,7 @@ export class CampDesk {
   private written = editor();
   private looks: CampLooks = PLAIN_LOOKS;
   private tab: CampLooksTab = 'hair';
-  private garment: CampGarment = 'shirtKind';
+  private part: CampLooksPart = 'hairKind';
   private greeted = false;
   private later = false;
   private entered = false;
@@ -81,7 +82,7 @@ export class CampDesk {
       });
     }
     if (this.view === 'create' || this.view === 'looks') return createScreen(back, this.looksModel(), {
-      tab: tab => this.set(() => { this.tab = tab; }), garment: garment => this.set(() => { this.garment = garment; }),
+      tab: tab => this.set(() => { this.tab = tab; this.part = CAMP_TABS[tab][0]!.part; }), part: part => this.set(() => { this.part = part; }),
       pick: (part, kind) => this.set(() => { this.looks = { ...this.looks, [part]: kind }; }), turn: steps => this.set(() => { this.facing = turned(this.facing, steps); }),
       random: this.does(() => { this.looks = this.anyLooks(); }), undo: this.does(() => { if (this.who) this.looks = ownClothes(this.who.looks); }),
       save: () => { void this.save(); }, back: this.does(() => { this.leave(); }), settings: () => undefined,
@@ -155,24 +156,26 @@ export class CampDesk {
     if (people.length === 0) return;
     this.set(() => { this.chosen = people[(index + people.length) % people.length]!.number; this.facing = 'down'; this.problem = undefined; });
   }
-  private make(): void { this.go('create'); this.written = editor(); this.looks = this.anyLooks(); this.tab = 'hair'; }
+  private make(): void { this.go('create'); this.written = editor(); this.looks = this.anyLooks(); this.tab = 'hair'; this.part = 'hairKind'; }
   private go(view: View): void { this.view = view; this.open = undefined; this.problem = undefined; this.taken = undefined; this.facing = 'down'; }
   private leave(): void { this.go('choose'); }
   private set(change: () => void): void { if (this.busy !== undefined) return; change(); this.host.changed(); }
   private does(change: () => void): () => void { return () => this.set(change); }
   private now(): number { return this.host.now?.() ?? Date.now(); }
   private anyLooks(): CampLooks {
-    const { catalogue: { hairKinds, shirtKinds, pantsKinds, shoesKinds }, random = Math.random } = this.host;
+    const { catalogue, random = Math.random } = this.host;
     const any = (kinds: readonly string[], otherwise: string): string => kinds[Math.min(kinds.length - 1, Math.floor(random() * kinds.length))] ?? otherwise;
-    return { hairKind: any(hairKinds, PLAIN_LOOKS.hairKind), shirtKind: any(shirtKinds, PLAIN_LOOKS.shirtKind), pantsKind: any(pantsKinds, PLAIN_LOOKS.pantsKind), shoesKind: any(shoesKinds, PLAIN_LOOKS.shoesKind) };
+    const looks = Object.fromEntries(APPEARANCE_FIELDS.map(part => [part, any(catalogue[APPEARANCE_CHOICES[part]], PLAIN_LOOKS[part])])) as unknown as CampLooks;
+    // most people have no beard and the eyes that go with their skin
+    return { ...looks, eyes: PLAIN_LOOKS.eyes, beard: random() < .7 ? PLAIN_LOOKS.beard : looks.beard };
   }
   private renameModel(character: CampCharacter): CampRenameModel {
     return { character, name: this.written, away: this.host.world.state !== 'ready', busy: this.busy !== undefined, ...(this.taken && { taken: this.taken }), ...(this.problem && { problem: this.problem }) };
   }
   private looksModel(): CampLooksModel {
-    const { catalogue: { hairKinds, shirtKinds, pantsKinds, shoesKinds }, account, world } = this.host, { who } = this;
-    const choices: Record<CampLooksPart, ReturnType<typeof looksChoices>> = { hairKind: looksChoices(hairKinds), shirtKind: looksChoices(shirtKinds), pantsKind: looksChoices(pantsKinds), shoesKind: looksChoices(shoesKinds) };
-    return { looks: this.looks, facing: this.facing, tab: this.tab, garment: this.garment, choices, name: this.written, settings: false,
+    const { catalogue, account, world } = this.host, { who } = this;
+    const choices = Object.fromEntries(APPEARANCE_FIELDS.map(part => [part, looksChoices(catalogue[APPEARANCE_CHOICES[part]])])) as unknown as CampLooksModel['choices'];
+    return { looks: this.looks, facing: this.facing, tab: this.tab, part: this.part, choices, name: this.written, settings: false,
       away: world.state !== 'ready', busy: this.busy !== undefined, ...(this.view === 'looks' && who && { change: who }), ...(account && { account }),
       ...(this.taken && { taken: this.taken }), ...(this.problem && { problem: this.problem }) };
   }

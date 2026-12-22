@@ -15,7 +15,7 @@ function server(names: readonly string[]) {
   let characters: Character[] = names.map((displayName, number) => ({ identity: new Identity(BigInt(number + 1)), number, displayName, nameChosen: true, played: number === 0,
     createdAt: time(NOW), lastEnteredAt: number === 0 ? time(NOW - 60_000) : undefined, deletedAt: undefined }));
   const change = (number: number, more: Partial<Character>) => { characters = characters.map(row => row.number === number ? { ...row, ...more } : row); update(); };
-  const update = () => { world.rows = { characters, sheets: [], skillTracks: [], appearances: characters.map(row => ({ identity: row.identity, hairKind: looks.get(row.number) ?? 'hair_1_brown', shirtKind: 'farmer_red', pantsKind: 'farmer_blue', shoesKind: 'brown', visibleGear: '' })) }; };
+  const update = () => { world.rows = { characters, sheets: [], skillTracks: [], appearances: characters.map(row => ({ identity: row.identity, hairKind: looks.get(row.number) ?? 'hair_1_brown', shirtKind: 'farmer_red', pantsKind: 'farmer_blue', shoesKind: 'brown', visibleGear: '', hairColour: '', skin: 'light', eyes: 'natural', beard: 'none' })) }; };
   const taken = (name: string) => { if (name === 'Taken') throw new Error('display_name_taken'); };
   const world: World = {
     rows: { characters: [], sheets: [], skillTracks: [], appearances: [] }, elsewhere: false, state: 'connecting', waiting: null,

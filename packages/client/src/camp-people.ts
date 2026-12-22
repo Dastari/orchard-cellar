@@ -1,4 +1,5 @@
 import { characterRestoreMicrosLeft, HOTBAR_SLOT_COUNT, skillLevelForExperience, type ItemStack, type SkillTrack } from '@orchard/sim';
+import { settledAppearance } from '@orchard/sim/appearance';
 import type { CampCharacter, CampHero, CampLooks as CampPersonLooks, CampSheet } from '@orchard/ui/camp';
 import type { CampLooks, CampRows } from './net/camp-connection.js';
 
@@ -15,7 +16,7 @@ const WORN = [
   { slot: 'backpack', label: 'Pack', index: 4 },
 ] as const;
 const DAY = 86_400_000;
-export const PLAIN_LOOKS: CampLooks = { hairKind: 'hair_1_brown', shirtKind: 'farmer_white_brown', pantsKind: 'farmer_blue', shoesKind: 'brown' };
+export const PLAIN_LOOKS: CampLooks = settledAppearance({ hairKind: 'mop', shirtKind: 'farmer_white_brown', pantsKind: 'farmer_blue', shoesKind: 'brown' });
 
 /** How long ago, as one would say it. */
 export function seenWords(at: number, now: number): string {
@@ -43,7 +44,6 @@ export function campPeople(rows: CampRows, elsewhere: boolean, now: number): rea
     const appearance = rows.appearances.find(mine), sheet = rows.sheets.find(mine), tracks = rows.skillTracks.filter(mine);
     const skills = SKILLS.map(skill => ({ ...skill, level: skillLevelForExperience(tracks.find(({ track }) => track === skill.track)?.experience ?? 0n) }));
     const best = skills.reduce((most, skill) => skill.level > most.level ? skill : most);
-    const { hairKind, shirtKind, pantsKind, shoesKind } = appearance ?? PLAIN_LOOKS;
     const stack = (item: { readonly itemKind: string; readonly quantity?: number } | undefined): ItemStack | null => item ? { itemKind: item.itemKind, quantity: item.quantity ?? 1 } : null;
     const page: CampSheet | undefined = sheet && {
       health: [sheet.health, sheet.healthMax], vigour: [sheet.vigour, sheet.vigourMax], hunger: [sheet.hunger, sheet.hungerMax], purse: sheet.balanceBronze,
@@ -52,7 +52,7 @@ export function campPeople(rows: CampRows, elsewhere: boolean, now: number): rea
       worn: WORN.map(({ slot, label, index }) => ({ slot, label, stack: stack(sheet.worn.find(item => item.slot === index)) })),
     };
     const person: CampCharacter = {
-      number: row.number, name: row.displayName, level: best.level, title: best.title, looks: { hairKind, shirtKind, pantsKind, shoesKind, ...(sheet && gearOf(sheet)) },
+      number: row.number, name: row.displayName, level: best.level, title: best.title, looks: { ...settledAppearance(appearance ?? PLAIN_LOOKS), ...(sheet && gearOf(sheet)) },
       where: placeWords(sheet?.place ?? ''),
       seen: row.lastEnteredAt ? seenWords(Number(row.lastEnteredAt.microsSinceUnixEpoch / 1000n), now) : page ? 'A while ago' : 'Never played',
       ...(deletedAtMicros !== undefined && { daysLeft: Math.max(1, Math.ceil(Number(left / 1000n) / DAY)) }),

@@ -1,5 +1,6 @@
 import { ConnectionId, type Identity } from 'spacetimedb';
 import { CAMP_NOTICE, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, campConnectionId } from '@orchard/sim';
+import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import { DbConnection, tables } from '@orchard/world-bindings';
 import { isOwnConnection, rememberOwnConnection } from '../camp-session.js';
@@ -53,9 +54,7 @@ export async function openCampSocket(args: SocketArguments, random = randomBits)
   } as Socket;
 }
 
-export interface CampLooks {
-  readonly hairKind: string; readonly shirtKind: string; readonly pantsKind: string; readonly shoesKind: string;
-}
+export type CampLooks = PlayerAppearanceSelection;
 type CampViews = Pick<DbConnection['db'], 'ownCharacters' | 'ownCharacterAppearances' | 'ownCharacterSheets' | 'ownCharacterSkillTracks'>;
 type RowsOf<Name extends keyof CampViews> = CampViews[Name] extends { iter(): Iterable<infer Row> } ? readonly Row[] : never;
 export interface CampRows {

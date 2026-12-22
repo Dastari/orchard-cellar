@@ -1,4 +1,5 @@
 import { accountOfIdentity } from '@orchard/sim/account-characters';
+import { settledAppearance } from '@orchard/sim/appearance';
 import type { CampHero } from '@orchard/ui/camp';
 
 /** What one browser tab remembers between the camp and the world. A refresh while playing returns to the world; a new
@@ -46,8 +47,8 @@ export function rememberedHero(storage = tabStorage()): CampHero | undefined {
   try {
     const { name, line, looks } = JSON.parse(storage?.getItem(HERO_KEY) ?? 'null') as CampHero;
     if (![name, line, looks.hairKind, looks.shirtKind, looks.pantsKind, looks.shoesKind].every(value => typeof value === 'string')) return undefined;
-    const { hairKind, shirtKind, pantsKind, shoesKind, worn, held } = looks, kinds = (list: unknown): readonly string[] => Array.isArray(list) ? list.filter(kind => typeof kind === 'string') : [];
-    return { name, line, looks: { hairKind, shirtKind, pantsKind, shoesKind, worn: kinds(worn), held: kinds(held) } };
+    const { worn, held } = looks, kinds = (list: unknown): readonly string[] => Array.isArray(list) ? list.filter(kind => typeof kind === 'string') : [];
+    return { name, line, looks: { ...settledAppearance(looks), worn: kinds(worn), held: kinds(held) } };
   } catch { return undefined; }
 }
 
