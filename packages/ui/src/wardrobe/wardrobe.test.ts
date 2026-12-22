@@ -204,6 +204,18 @@ describe('bounded caches', () => {
     picture.mockRejectedValue(new Error('offline')); await own.request('hands'); await own.request('hands'); expect(picture).toHaveBeenCalledTimes(2);
     now = 31_000; await own.request('hands'); expect(picture).toHaveBeenCalledTimes(3); warn.mockRestore();
   });
+  it('fetches 2x sheets for the world only while they fit beside what is in use', async () => {
+    const source = await repositoryWardrobe(), picture = vi.fn(source.picture); let now = 0;
+    await Promise.all(['base', 'hands'].map(sheet => art.request(sheet, 2)));
+    const both = ['base', 'hands'].reduce((sum, sheet) => sum + art.reader(2).pixels(sheet).indices.length, 0);
+    const own = new WardrobeArt({ ...source, picture }, both + 1000, () => now), heard = vi.fn(); await own.load(); own.onChange(heard);
+    expect(own.redrawn(['base', 'hands'])).toBe(false); expect(own.redrawn(['base', 'hands'])).toBe(false); expect(picture).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(own.redrawn(['base', 'hands'])).toBe(true)); expect(heard).not.toHaveBeenCalled();
+    // The next character has to wait until the first has been out of sight for some seconds.
+    now = 3000; expect(own.redrawn(['hair_mop'])).toBe(false); expect(picture).toHaveBeenCalledTimes(2);
+    now = 9000; expect(own.redrawn(['hair_mop'])).toBe(false); await vi.waitFor(() => expect(own.redrawn(['hair_mop'])).toBe(true));
+    expect(own.bytes).toBeLessThanOrEqual(own.budget);
+  });
   const ready = async (own: WardrobeArt, look: WardrobeLook): Promise<void> => { await Promise.all(lookSheets(look, wardrobe).flatMap(sheet => [own.request(sheet), own.request(sheet, 2)])); };
   it('keeps a fixed number of figures and paints each of them once', async () => {
     const figures = new FigureCache(art, false, 8), painted = vi.fn(); figures.painted = painted; await ready(art, person);

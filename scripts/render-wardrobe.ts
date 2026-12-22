@@ -10,6 +10,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { boatRiderLayerMaximumRows, drawOverworldAvatar, horseFrameForDirection, drawPlayerHeadPortrait, drawPlayerPaperDoll, type ActionVisual, type OverworldArt } from '@orchard/engine/overworld-art';
 import { FIGURE_SIZE, lookSheets, wardrobeArt, wardrobeFigures, type Wardrobe, type WardrobeLook, type WornChoice, type WornSlot } from '@orchard/ui/wardrobe';
 import { drawArt, repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
+import { installCanvasDetail, removeCanvasDetail, worldDetailScale } from '@orchard/engine/world-detail';
+import { withPlayerArt } from '@orchard/engine/player-figure';
 import type { Direction } from '@orchard/sim';
 
 // The page's own wardrobe, but with files from the repository and without the pace of its download queue.
@@ -64,11 +66,17 @@ const detail = (look: WardrobeLook, group: string, index: number, flip = false, 
   const probe = createCanvas(FIGURE_SIZE * 2, FIGURE_SIZE * 2).getContext('2d') as unknown as CanvasRenderingContext2D;
   drawArt(probe, figure.image, 0, 0, FIGURE_SIZE, FIGURE_SIZE, 0, 0, FIGURE_SIZE * 2, FIGURE_SIZE * 2); await new Promise(resolve => { setTimeout(resolve, 5); }); draw();
 };
+/** Through the world pass itself, as an enlarged window shows it. */
+const enlarged = (from: Shot): Paint => async (context, x, y, zoom) => {
+  await ready(from.look); installCanvasDetail(context, zoom); if (!withPlayerArt(context, from.look, () => worldDetailScale(context) > 1)) throw new Error('Not at 2x');
+  await shot(from)(context, x, y, zoom); removeCanvasDetail(context);
+};
 const faces: readonly Direction[] = ['down', 'right', 'up', 'left'];
 const carrying = people.map((look, index) => index % 2 ? { ...look, held: { design: pick(held('idle_down')) } } : look);
 await board('outfits-four-directions-1x.png', 12, carrying.flatMap(look => faces.map(facing => shot({ look, facing }))));
 await board('outfits-four-directions-2x.png', 12, carrying.flatMap(look => faces.map(facing => detail(look, `idle_${facing === 'left' ? 'right' : facing}`, 0, facing === 'left'))), 4);
 await board('walking.png', 12, carrying.slice(0, 24).map((look, index) => detail(look, `walk_${['down', 'right', 'up'][index % 3]}`, index % 6)).concat(carrying.slice(0, 24).map((look, index) => detail(look, `walk_${['down', 'right', 'up'][index % 3]}`, (index + 3) % 6))), 4);
+await board('world-pass-2x.png', 8, carrying.slice(0, 16).map((look, index) => enlarged({ look, facing: faces[index % 4]!, moving: index % 2 > 0, frame: index % 6 })), 4, 48);
 const work = (group: string, frames: readonly number[], from: number): Paint[] => faces.slice(0, 3).flatMap((face, side) => frames.map((frame, step) => {
   const look = { ...people[(from + side * frames.length + step) % people.length]!, held: { design: pick(held(`${group}_down`)) } }; return detail(look, `${group}_${face}`, frame);
 }));

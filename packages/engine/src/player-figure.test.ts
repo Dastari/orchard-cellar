@@ -2,7 +2,8 @@ import { createCanvas, ImageData, type SKRSContext2D } from '@napi-rs/canvas';
 import { lookSheets, wardrobeArt, wardrobeGpuFigures, type WardrobeLook } from '@orchard/ui/wardrobe';
 import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { appearanceLook, drawPlayerFigure } from './player-figure.js';
+import { appearanceLook, drawPlayerFigure, withPlayerArt } from './player-figure.js';
+import { canvasDensity, installCanvasDetail, worldDetailScale } from './world-detail.js';
 import { registerWebGLWorldBackend, unregisterWebGLWorldBackend } from './webgl/hooks.js';
 
 const stored = { hairKind: 'hair_4_ginger', shirtKind: 'farmer_red', pantsKind: 'farmer_blue', shoesKind: 'brown' };
@@ -54,4 +55,18 @@ it('serves WebGL from a fixed pool of canvases with revisions', async () => {
     }
     expect(drawn).toBe(360); expect(revisions.size).toBe(360); expect(images.size).toBe(wardrobeGpuFigures.limit);
   } finally { unregisterWebGLWorldBackend(target); }
+});
+it('shows the figure at 2x in an enlarged world, in one step and with everything around it', async () => {
+  const look = appearanceLook({ ...stored, hairKind: 'hair_3_blonde' }, 'sword'), raw = createCanvas(160, 160).getContext('2d'), context = raw as unknown as CanvasRenderingContext2D;
+  await need(look); const drawImage = vi.spyOn(context, 'drawImage'); installCanvasDetail(context, 2);
+  const paint = (index: number): { scale: number; density: number; size: number } => withPlayerArt(context, look, () => {
+    drawImage.mockClear(); drawPlayerFigure(context, look, { group: 'walk_down', index }, false, { ...place, zoom: 2 });
+    const [image, , , width] = drawImage.mock.lastCall as unknown as [CanvasImageSource, number, number, number];
+    return { scale: worldDetailScale(context), density: canvasDensity(image), size: width };
+  });
+  expect(paint(0)).toEqual({ scale: 1, density: 1, size: 64 });
+  await vi.waitFor(() => expect(paint(0)).toEqual({ scale: 2, density: 2, size: 128 }));
+  // A step that was never drawn before is sharp at once, or a walk would flicker.
+  for (let index = 1; index < 6; index += 1) expect(paint(index)).toEqual({ scale: 2, density: 2, size: 128 });
+  expect(raw.getImageData(0, 0, 160, 160).data.some(value => value !== 0)).toBe(true);
 });

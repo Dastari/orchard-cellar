@@ -1,4 +1,4 @@
-import { registerArtDetail } from '../art-density.js';
+import { markCanvasDensity, registerArtDetail } from '../art-density.js';
 import type { WardrobeArt } from './art.js';
 import type { WardrobeDensity } from './catalogue.js';
 import { composeFigure, FIGURE_SIZE, heldTip, type FigureOptions } from './compose.js';
@@ -16,11 +16,13 @@ export interface Figure {
   readonly layers: readonly FigureLayer[];
   /** The highest pixel of the held thing, if it is drawn. */
   readonly tip?: readonly [number, number] | undefined;
+  /** The same picture at 2x for the world pass, marked with its density. Null while a sheet is missing. Ask in the frame that draws it. */
+  readonly redrawn: () => { readonly image: HTMLCanvasElement; readonly revision: number } | null;
 }
-interface Slot { tip?: readonly [number, number] | undefined; image: HTMLCanvasElement; detail?: HTMLCanvasElement; revision: number; layers: readonly FigureLayer[]; paint: (density: WardrobeDensity) => ImageData | null }
+interface Slot { tip?: readonly [number, number] | undefined; image: HTMLCanvasElement; detail?: HTMLCanvasElement; dense?: { image: HTMLCanvasElement; revision: number; of: number }; redrawn: Figure['redrawn']; revision: number; layers: readonly FigureLayer[]; paint: (density: WardrobeDensity) => ImageData | null }
 
 /**
- * Finished figures, at most `limit` of them (256 are 4 MB, and 16 MB more for those shown at 2x).
+ * Finished figures, at most `limit` of them (256 are 4 MB, and 16 MB more when the world shows them at 2x).
  * With `recycle` a new figure takes over the canvas of the oldest: the WebGL world keeps every image it has seen, but
  * understands `revision`. The canvas world knows an image by its identity, so there every figure gets a new one.
  */
@@ -55,7 +57,7 @@ export class FigureCache {
     const image = slot?.image ?? canvas(FIGURE_SIZE), context = image.getContext('2d'); if (context === null) return null;
     context.putImageData(pixels(1), 0, 0);
     const revision = ++this.#revision;
-    if (slot === undefined) { slot = { image, revision, layers, paint: () => null }; this.#register(slot); }
+    if (slot === undefined) { const made: Slot = { image, revision, layers, paint: () => null, redrawn: () => this.#dense(made) }; slot = made; this.#register(slot); }
     slot.revision = revision; slot.layers = layers; slot.tip = heldTip(layers, pose.group, pose.index, art.reader(1));
     slot.paint = density => layers.every(layer => art.has(layer.sheet, density)) ? pixels(density) : null;
     this.#slots.set(key, slot); this.painted?.(image, revision);
@@ -74,6 +76,15 @@ export class FigureCache {
     if (this.#paintDetail(slot)) return;
     const { revision } = slot;
     void Promise.all(slot.layers.map(layer => this.art.request(layer.sheet, 2))).then(() => { if (slot.revision === revision) this.#paintDetail(slot); });
+  }
+  /** The interface scales its copy itself, so the world has a canvas of its own. */
+  #dense(slot: Slot): { image: HTMLCanvasElement; revision: number } | null {
+    if (slot.dense?.of === slot.revision) return slot.dense;
+    const pixels = slot.paint(2); if (pixels === null) return null;
+    const image = slot.dense?.image ?? canvas(FIGURE_SIZE * 2), context = image.getContext('2d'); if (context === null) return null;
+    context.putImageData(pixels, 0, 0); markCanvasDensity(image, 2);
+    slot.dense = { image, revision: ++this.#revision, of: slot.revision }; this.painted?.(image, this.#revision);
+    return slot.dense;
   }
   #paintDetail(slot: Slot): boolean {
     const detail = slot.detail!, context = detail.getContext('2d'), image = slot.paint(2); if (context === null) return false;

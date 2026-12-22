@@ -54,10 +54,24 @@ export function detailBands(pageHeight: number, placements: readonly DetailPlace
   if (start < pageHeight) bands.push({ y: start, height: pageHeight - start });
   return bands;
 }
+/** Positions of the bands that hold frames of an asset which also has frames in band `index`. The world draws an asset
+ * in detail only when all its frames are there. */
+export function detailBandPeers(bands: readonly DetailBand[], index: number, placements: readonly DetailPlacement[], redrawn: ReadonlySet<string>): number[] {
+  const inside = (band: DetailBand, { y }: DetailPlacement): boolean => y >= band.y && y < band.y + band.height;
+  const names = new Set(placements.filter(placement => redrawn.has(placement.name) && inside(bands[index]!, placement)).map(({ name }) => name));
+  return bands.flatMap((band, other) => other !== index && placements.some(placement => names.has(placement.name) && inside(band, placement)) ? [other] : []);
+}
+/** What a page does to a redrawn asset: in another season the native drawing changes colour, and the detail art has no
+ * colours for that, so the asset keeps its native drawing; a page without baked shadows takes them out of both. */
+export interface DetailTreatment {
+  readonly native?: (name: string) => boolean;
+  /** Clears the translucent pixels, which in detail art are always the ground shadow. */
+  readonly clearShadow?: (name: string) => boolean;
+}
 /** One band at `density`, or null when none of its assets has that detail. Neighbours are enlarged as they are. */
 export function composeDetailBand(page: { readonly width: number; readonly rgba: Uint8Array }, band: DetailBand,
-  placements: readonly DetailPlacement[], art: DetailArt, density: DetailDensity): Uint8Array | null {
-  const redrawn = placements.filter(({ name, y }) => y >= band.y && y < band.y + band.height && art[density].has(name));
+  placements: readonly DetailPlacement[], art: DetailArt, density: DetailDensity, treatment: DetailTreatment = {}): Uint8Array | null {
+  const redrawn = placements.filter(({ name, y }) => y >= band.y && y < band.y + band.height && art[density].has(name) && treatment.native?.(name) !== true);
   if (redrawn.length === 0) return null;
   const width = page.width * density, result = new Uint8Array(width * band.height * density * 4), target = new Uint32Array(result.buffer);
   const source = new Uint32Array(page.rgba.slice(band.y * page.width * 4, (band.y + band.height) * page.width * 4).buffer);
@@ -67,10 +81,14 @@ export function composeDetailBand(page: { readonly width: number; readonly rgba:
     for (let copy = 1; copy < density; copy += 1) target.copyWithin(row + copy * width, row, row + width);
   }
   for (const placement of redrawn) {
-    const png = art[density].get(placement.name)!, span = placement.width * density * 4;
+    const png = art[density].get(placement.name)!, span = placement.width * density * 4, clear = treatment.clearShadow?.(placement.name) === true;
     for (let row = 0; row < placement.height * density; row += 1) {
       const from = (row * png.width + placement.sourceIndex * placement.width * density) * 4;
-      result.set(png.rgba.subarray(from, from + span), (((placement.y - band.y) * density + row) * width + placement.x * density) * 4);
+      const to = (((placement.y - band.y) * density + row) * width + placement.x * density) * 4;
+      result.set(png.rgba.subarray(from, from + span), to);
+      if (clear) for (let pixel = to; pixel < to + span; pixel += 4) {
+        if (result[pixel + 3]! > 0 && result[pixel + 3]! < 255) result.fill(0, pixel, pixel + 4);
+      }
     }
   }
   return result;

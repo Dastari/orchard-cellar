@@ -21,6 +21,7 @@ import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, presentationMoving } from './overworld-prediction.js';
 import { worldPlayerIsOffline } from './player-presence.js';
+import { withPlayerArt } from '@orchard/engine/player-figure';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 function carriedObjectStateJson(
@@ -189,8 +190,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       const contact=seated.anchor;
       enqueueWorldDepth(contact.x,contact.y,{footY:contact.y,tie:`placeable:${seated.row.id}`,draw:()=>{
         // Nobody eats with a sword in the hand.
-        drawHearthSeatedGroup(context,art,seated.placement,{...appearance,wardrobe:{...appearance.wardrobe,held:undefined}},cameraX,cameraY,scale,
-          hearthSeatedFrame(renderTickClock.renderTick,player.actionStartedTick,reducedMotionPreference.matches));
+        const wardrobe={...appearance.wardrobe,held:undefined};
+        withPlayerArt(context,wardrobe,()=>drawHearthSeatedGroup(context,art,seated.placement,{...appearance,wardrobe},cameraX,cameraY,scale,
+          hearthSeatedFrame(renderTickClock.renderTick,player.actionStartedTick,reducedMotionPreference.matches)));
       }},contact.y,'south');
       continue;
     }
@@ -363,8 +365,10 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             );
           }
         };
-        if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, terrainContactY, drawPlayer);
-        else drawPlayer();
+        withPlayerArt(context, appearance.wardrobe, () => {
+          if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, terrainContactY, drawPlayer);
+          else drawPlayer();
+        });
       },
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'
