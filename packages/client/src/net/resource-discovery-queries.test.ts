@@ -203,16 +203,16 @@ describe('resource-only discovery subscriptions', () => {
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "magic_cast"'))).toHaveLength(1);
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(2);
 
-      // Removing ore_mapping drops ore discovery (22 -> 21) via atomic dynamic handover while
-      // keeping active + pending counted; then removing fishing_mapping drops the last discovery query (21 -> 20).
+      // Removing ore_mapping drops ore discovery (24 -> 23) via atomic dynamic handover while
+      // keeping active + pending counted; then removing fishing_mapping drops the last discovery query (23 -> 22).
       const skillTable = table('ownPlayerSkillNodes');
       const oreMappingRow = skillTable.rows.find((row) => row.nodeId === 'ore_mapping')!;
       skillTable.deleted[0]?.({ event: { id: 'del-ore-mapping' } }, oreMappingRow);
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles).toHaveLength(9);
-      // Both active (22) and pending dynamic replacement (12: 10 core + 1 fishing aux + 1 fish discovery) are counted.
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(22 + 12);
+      // Both active (24) and pending dynamic replacement (14: 12 core + 1 fishing aux + 1 fish discovery) are counted.
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(24 + 14);
       expect(handles[6]!.closed).toBe(false);
       handles[7]!.apply();
       handles[8]!.apply();
@@ -220,7 +220,7 @@ describe('resource-only discovery subscriptions', () => {
 
       expect(handles[6]!.closed).toBe(true);
       expect(handles[4]!.closed).toBe(false);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(21);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(23);
       expect(handles[8]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
 
       const fishMappingRow = skillTable.rows.find((row) => row.nodeId === 'fishing_mapping')!;
@@ -228,14 +228,14 @@ describe('resource-only discovery subscriptions', () => {
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles).toHaveLength(11);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(21 + 11);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(23 + 13);
       expect(handles[8]!.closed).toBe(false);
       handles[9]!.apply();
       handles[10]!.apply();
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles[8]!.closed).toBe(true);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(20);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(22);
       expect(handles[10]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(0);
     });
   });
