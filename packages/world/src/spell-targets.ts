@@ -3,6 +3,7 @@ import { combatSegmentObstructed, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, 
 import { distance, type Point } from '@orchard/sim/pixel-magic';
 import type { WorldReducerContext as Context } from './index.js';
 import type { SpellMoment } from './spell-kinds.js';
+import { chunkAt } from './world-rules.js';
 
 /** What the caster asked for: the point chosen, the id of a creature or placed object, and a name for anything else
  * (the identity of a player, the name of a lodestone). */
@@ -34,6 +35,16 @@ export function strikeEnemy(moment: SpellMoment, npc: Npc, damageCenti: number, 
   const profile = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
   return profile ? s.damageRogueEnemy(ctx, npc, profile, cast.owner, damageCenti, false, tick)
     : s.damageOutdoorEnemy(ctx, npc, cast.owner, damageCenti, false, tick, origin, 'magic');
+}
+
+/** Living enemies round a point, the nearest first. Wildlife and villagers are none. */
+export function enemiesNear({ ctx, cast }: SpellMoment, at: Point, reach: number): Npc[] {
+  const found: Npc[] = [];
+  for (let x = chunkAt(at.x - reach); x <= chunkAt(at.x + reach); x += 1) for (let y = chunkAt(at.y - reach); y <= chunkAt(at.y + reach); y += 1) {
+    for (const npc of ctx.db.world_npc.by_chunk.filter([cast.spaceId, x, y])) if (npc.health > 0 && distance(npc, at) <= reach
+      && (ctx.db.outdoor_enemy_profile.npcId.find(npc.id) || ctx.db.rogue_enemy_profile.npcId.find(npc.id))) found.push(npc);
+  }
+  return found.sort((a, b) => distance(a, at) - distance(b, at));
 }
 
 const middle = (value: number) => Math.floor(value / T) * T + T / 2;

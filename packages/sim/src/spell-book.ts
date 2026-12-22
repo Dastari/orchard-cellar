@@ -48,11 +48,15 @@ export function spellNumbers(row: SpellContentDefinition, trained: ReadonlyMap<s
     ...ABSENT, ...row.numbers, manaCenti: row.price.manaCenti, refundCenti: 0, castTicks: row.castTicks,
     cooldownTicks: row.cooldownTicks, recoveryTicks: row.recoveryTicks, range: row.target.range ?? 0,
   };
-  for (const { capability, ranks, from, adds } of row.training) {
+  const percent: Partial<Record<TrainedSpellNumber, number>> = {};
+  for (const { capability, ranks, above = 0, from, adds = {}, percent: parts = {} } of row.training) {
     const rank = Math.min(ranks, trained.get(capability) ?? 0);
-    const times = from === undefined ? rank : Number(rank >= from);
-    if (times > 0) for (const name of Object.keys(adds) as TrainedSpellNumber[]) numbers[name] = Math.max(0, numbers[name] + adds[name]! * times);
+    const times = from === undefined ? Math.max(0, rank - above) : Number(rank >= from);
+    if (times === 0) continue;
+    for (const name of Object.keys(adds) as TrainedSpellNumber[]) numbers[name] = Math.max(0, numbers[name] + adds[name]! * times);
+    for (const name of Object.keys(parts) as TrainedSpellNumber[]) percent[name] = (percent[name] ?? 100) + parts[name]! * times;
   }
+  for (const name of Object.keys(percent) as TrainedSpellNumber[]) numbers[name] = Math.max(0, Math.round(numbers[name] * percent[name]! / 100));
   return numbers;
 }
 /** The same for a character's skill ranks. */
@@ -63,7 +67,7 @@ export function trainedSpellNumbers(registry: ContentRegistry, ranks: Readonly<R
 /** The spell whose training a capability is, and the number it changes first: what the skill window shows. */
 export function spellTrainedBy(book: SpellBook, capability: string): { readonly row: SpellContentDefinition; readonly number: TrainedSpellNumber } | null {
   for (const row of book.spells.values()) for (const training of row.training) {
-    if (training.capability === capability) return { row, number: Object.keys(training.adds)[0] as TrainedSpellNumber };
+    if (training.capability === capability) return { row, number: Object.keys(training.adds ?? training.percent ?? {})[0] as TrainedSpellNumber };
   }
   return null;
 }

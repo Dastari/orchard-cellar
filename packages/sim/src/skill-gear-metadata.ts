@@ -1,7 +1,7 @@
 import { ContentParseError } from './content/parse-contract.js';
 
 export const SKILL_RANK_EFFECT_TARGETS = ['attackPower','rangedPower','toolVigourCost','sprintVigourCost',
-  'criticalChance','swingSpeed','bowDrawTime','maxHealth','sprintSpeed','vigourRegen'] as const;
+  'criticalChance','swingSpeed','bowDrawTime','maxHealth','maxMana','sprintSpeed','vigourRegen'] as const;
 export const SKILL_RANK_EFFECT_CONTEXTS = ['global','weapon','melee','ranged','farming','mining','fishing','woodcutting','exploration'] as const;
 export interface SkillRankEffect {
   readonly target: typeof SKILL_RANK_EFFECT_TARGETS[number];

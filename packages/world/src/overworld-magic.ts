@@ -7,6 +7,7 @@ import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
 import { ensureLearnedSpells, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 import { SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
+import { endSpellStates } from './spell-state.js';
 import { checkTarget, chooseTarget, type Refusal } from './spell-targets.js';
 
 /**
@@ -20,17 +21,18 @@ import { checkTarget, chooseTarget, type Refusal } from './spell-targets.js';
  * reads no scroll and teaches nothing, and what it took is given back with the caster's other vitals at the end.
  */
 
-// One high-water mark per caster and target, independent of cast lifetime or reconnects.
+// One high-water mark per caster and target, and for what a spell does to one thing once a day. Independent of cast
+// lifetime or reconnects.
 export const magic_practice = table(
   { name: 'magic_practice' },
   { id: t.string().primaryKey(), day: t.u64() },
 );
 
-function firstPracticeToday(ctx: Context, owner: Context['sender'], tick: bigint, target: string): boolean {
-  const id = owner.toHexString() + ':' + target;
+function firstToday(ctx: Context, id: string, tick: bigint, mark = true): boolean {
   const day = tick / BigInt(AUTHORITY_TICKS_PER_DAY);
   const previous = ctx.db.magic_practice.id.find(id);
   if (previous && previous.day >= day) return false;
+  if (!mark) return true;
   if (previous) ctx.db.magic_practice.id.update({ id, day });
   else ctx.db.magic_practice.insert({ id, day });
   return true;
@@ -143,9 +145,10 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
   return {
     ctx, s, tick, cast, player, row,
     get numbers() { return numbers ??= trainedSpellNumbers(registry, untrained ? {} : s.playerSkillRanks(ctx, cast.owner), row); },
+    onceToday: (name, mark) => firstToday(ctx, name, tick, mark),
     practise(targets = ['']) {
       if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;
-      const fresh = targets.filter(target => firstPracticeToday(ctx, cast.owner, tick, target ? `${cast.spell}:${target}` : cast.spell));
+      const fresh = targets.filter(target => firstToday(ctx, `${cast.owner.toHexString()}:${target ? `${cast.spell}:${target}` : cast.spell}`, tick));
       if (fresh.length > 0 && row.practice > 0) s.grantSkillExperience(ctx, cast.owner, 'magic', BigInt(fresh.length * row.practice));
     },
   };
@@ -277,6 +280,7 @@ function stepCharge(moment: SpellMoment): void {
 }
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;
+  if (tick % 20n === 0n) endSpellStates(ctx.db, tick);
   for (const { id } of [...casts.iter()]) {
     // An earlier cast of this tick may have ended this one.
     const cast = casts.id.find(id);
