@@ -1173,7 +1173,7 @@
         "fromTileY": 454,
         "toSpace": "space:willow_barn",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966817",
@@ -1237,7 +1237,7 @@
         "fromTileY": 405,
         "toSpace": "space:willow_carpenter",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966805",
@@ -1319,7 +1319,7 @@
         "fromTileY": 422,
         "toSpace": "space:willow_furnisher",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966807",
@@ -1411,7 +1411,7 @@
         "fromTileY": 379,
         "toSpace": "space:willow_garden_cottage",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966813",
@@ -1474,7 +1474,7 @@
         "fromTileY": 402,
         "toSpace": "space:willow_general_store",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966803",
@@ -1553,7 +1553,7 @@
         "fromTileY": 454,
         "toSpace": "space:willow_greenhouse",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966819",
@@ -1616,7 +1616,7 @@
         "fromTileY": 382,
         "toSpace": "space:willow_guild",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966811",
@@ -1648,7 +1648,7 @@
     "audioBed": "homestead",
     "hearthInteriorCatalog": [
       16,
-      24,
+      26,
       16,
       27,
       13,
@@ -1699,7 +1699,7 @@
         "fromTileY": 390,
         "toSpace": "space:willow_inn",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966801",
@@ -1773,7 +1773,7 @@
         "fromTileY": 427,
         "toSpace": "space:willow_orchard_cottage",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966815",
@@ -1839,7 +1839,7 @@
         "fromTileY": 425,
         "toSpace": "space:willow_smith",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966809",
