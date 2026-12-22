@@ -15,7 +15,6 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
-import { objectHasAuthoredTag } from './content/object-interaction.js';
 
 type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'snapshot' | 'animatedOpenChestId' | 'closingChestId' | 'chestAnimationStartedAtMs' | 'debugEntitiesHidden' |
