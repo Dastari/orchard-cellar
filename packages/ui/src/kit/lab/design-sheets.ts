@@ -30,6 +30,7 @@ import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
 import { uiLabGameOptions } from './game-mock.js';
 import { UI_LAB_WORKS } from './machine-works.js';
+import { uiLabTradeBench } from './trade-bench-samples.js';
 import { UI_MACHINE_SAMPLES, uiLabMachine, uiLabMachineSheet, uiMachineSample, uiLabStation } from './machine-samples.js';
 
 export const DESIGN_VIEWPORTS = {
@@ -493,5 +494,7 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
       return uiLabStation(mocks, uiMachineSample(machine), { width: width - 4, height: height - 4, touch: viewport.startsWith('phone') }, open); }; return [
     { id: `live-${machine}`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks)) },
     { id: `live-${machine}-open`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks, machine === 'workbench' ? 'book' : 'bag')) }]; }),
+  ...([['stocked', 'arming_sword'], ['empty', 'steel_cuirass']] as const).map(([state, piece]): DesignSheet => ({ id: `trade-bench-${state}`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'],
+    build: (ui, mocks, viewport) => { const { width, height } = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabTradeBench(mocks, state, piece, { width, height, touch: viewport.startsWith('phone') })); } })),
   { id: 'crafting-book-expanded', viewports: ['desktop'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, true, recipeBook(mocks, false))) },
 ];

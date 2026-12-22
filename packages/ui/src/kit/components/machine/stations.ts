@@ -222,6 +222,7 @@ function benchModel(facts: UiStationFacts): UiMachineModel {
     outputs: [{ slot: 'result', ...(shown ? { itemKind: shown.itemKind } : {}), name: shown ? facts.name(shown.itemKind) : 'Nothing yet', words: able ? 'Take it' : '', linkState: able ? 'run' : 'empty' }],
     hero: { art: 'workbench', state: 'base', room: 'shop', lit: true, ...(shown ? { over: { itemKind: shown.itemKind, part: able ? 1 : list.length ? list.filter(item => item.have >= item.need).length / list.length * .6 : 0 } } : {}) },
     cards: [{ title: 'It needs', icon: 'list', weight: 1.4, parts: list.length ? list.slice(0, 4) : [{ kind: 'pair', name: 'Pick a recipe first', value: '' }, { kind: 'pair', name: 'The pattern shows where things go', value: '' }] },
-      { title: 'Recipes', icon: 'tools', parts: [{ kind: 'pair', name: 'You know', value: String(bench.recipes.length) }, { kind: 'pair', name: 'Can make now', value: String(ready), tone: ready ? 'good' : 'text' }] }],
+      { title: 'Recipes', icon: 'tools', parts: [{ kind: 'pair', name: 'You know', value: String(bench.recipes.length) }, { kind: 'pair', name: 'Can make now', value: String(ready), tone: ready ? 'good' : 'text' },
+        ...(shown && bench.experience ? [{ kind: 'pair' as const, name: 'Experience', value: `+${bench.experience}`, tone: 'good' as const }] : [])] }],
     controls: { left: [act(UI_STATION_ACTIONS.clear, 'Clear the bench', { disabled: !any })], right: [act(UI_STATION_ACTIONS.makeAll, 'Make all', { disabled: !able }), act(UI_STATION_ACTIONS.make, 'Make', { icon: 'tools', tone: able ? 'green' : 'peach', disabled: !able })] }, running: false };
 }

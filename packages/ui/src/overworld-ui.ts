@@ -4,6 +4,8 @@ import type { GameFeedbackModel } from './game-host/feedback.js';
 import { GameHud, type GameHudSurface } from './game-host/hud.js';
 import { DelveConfirmationUi, UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
+import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
+import { pieceResult } from '@orchard/sim/trades';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
@@ -105,7 +107,7 @@ type LightingSettingsMode = 'basic' | 'classic' | 'dynamic';
 export function lightingSettingsMode(model: { readonly lightingQuality?: LightingQuality; readonly lightingModel?: LightingModel }): LightingSettingsMode {
   return model.lightingQuality === 'basic' ? 'basic' : model.lightingModel === 'unified' ? 'dynamic' : 'classic';
 }
-type FrameSurface = 'inventory' | 'crafting' | 'entity' | 'merchant';
+type FrameSurface = 'inventory' | 'crafting' | 'bench' | 'entity' | 'merchant';
 
 /** Bespoke bootstrap effects keep their art; newly authored effects remain
  * legible without being misrepresented as one of those known statuses. */
@@ -118,7 +120,7 @@ export function effectStatusAsset(skin: UiSkin, effectKind: string): LoadedAsset
             : skin.selectorNeutral;
 }
 
-export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'delve-confirmation' | 'system' | 'settings' | 'developer' | 'help';
+export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'bench' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'delve-confirmation' | 'system' | 'settings' | 'developer' | 'help';
 export type ContentFrameWindow = 'pack' | 'crafting' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | 'shop';
 
 export function contentFrameDefinitionForSurface(
@@ -354,6 +356,10 @@ export interface OverworldUiModel {
   readonly skillPointNotice?: SkillPointNotice | null;
   readonly nearbyCraftingStations?: readonly CraftingStation[];
   readonly knownRecipeIds?: readonly string[];
+  /** The trade bench the player stands at. */
+  readonly tradeBench?: TradeBenchFacts | null;
+  /** The kinds of piece this character has made before. */
+  readonly madeKinds?: ReadonlySet<string>;
   readonly character?: CharacterScreenModel;
   readonly skills?: SkillTreeModel;
   readonly statistics?: StatisticsScreenModel;
@@ -441,6 +447,7 @@ export interface OverworldUiCallbacks {
   readonly throwMenuItem: (container: string, index: number, wholeStack: boolean) => void;
   readonly returnInventoryCursor: () => void;
   readonly craftInventoryRecipe: (recipeId: string, craftAll: boolean) => void;
+  readonly makeAtStation?: (recipeId: string, pieces: number) => void;
   /** Resolves when the authority placed the pattern; rejects when it refused (the host shows why). */
   readonly ghostFillCraftingRecipe: (recipeId: string) => void | Promise<unknown>;
   readonly closeChest: () => void;
@@ -1427,6 +1434,23 @@ export class OverworldUi {
     });
   }
   disposeRetainedSystem(): void { this.systemMenus?.dispose(); this.systemMenus = null; }
+
+  /** The window of every trade bench (wiki: Systems/Trades). A new bench is content only, so nothing here changes for it. */
+  private tradeBench: TradeBenchWindow | null = null;
+  get retainedBenchActive(): boolean { return this.tradeBench?.active === true; }
+  enableRetainedBench(art: UiKitArt): UiRoot {
+    this.tradeBench ??= new TradeBenchWindow(art, {
+      make: (recipeId, pieces) => this.callbacks.makeAtStation?.(recipeId, pieces),
+      close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
+    }, this.ensureRetainedArtwork());
+    this.syncRetainedBench(); return this.tradeBench.root;
+  }
+  private syncRetainedBench(): void {
+    this.tradeBench?.update(this.openWindowValue === 'bench' ? this.model.tradeBench ?? null : null,
+      { width: this.model.width, height: this.model.height, touch: this.model.touchControls === true });
+  }
+  disposeRetainedBench(): void { this.tradeBench?.dispose(); this.tradeBench = null; }
+
   enableRetainedCharacter(art: UiKitArt): { readonly character: UiRoot; readonly statistics: UiRoot; readonly skills: UiRoot } {
     const navigation = { onKey: (key: string, repeat: boolean) => { if (!['i', 'c', 'p', 'k', 'o', 'l'].includes(key.toLowerCase())) return false; if (!repeat) this.handleKeyDown(`Key${key.toUpperCase()}`, false); return true; }, onNavigate: (page: UiGameBookChapter) => { this.openWindow = page; }, onClose: () => { this.openWindow = null; } };
     if (!this.characterScreen || !this.statisticsScreen || !this.skillTree) {
@@ -1647,6 +1671,7 @@ export class OverworldUi {
           ingredients: entry.ingredients.map(ingredient => ({ ...ingredient, name: this.itemDefinition(ingredient.itemKind)?.displayName ?? ingredient.itemKind })) })),
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
+        experience: this.recipeExperience(recipeId ?? this.selectedCraftingRecipeId),
         requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
       } } : {}),
     });
@@ -2803,7 +2828,7 @@ export class OverworldUi {
   }
 
   pointerMove(point: UiPoint, _modifiers: { readonly shift?: boolean } = {}): void {
-    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) && !this.blockingUpdatePromptVisible) {
       this.systemCursorMove(point);
       return;
     }
@@ -2856,7 +2881,7 @@ export class OverworldUi {
     readonly shift?: boolean;
     readonly pointerType?: string;
   } = {}): boolean {
-    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) && !this.blockingUpdatePromptVisible) {
       this.systemCursorDown(point);
       return true;
     }
@@ -2972,7 +2997,7 @@ export class OverworldUi {
   }
 
   pointerUp(point: UiPoint, button: number, modifiers: { readonly shift?: boolean } = {}): boolean {
-    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) && !this.blockingUpdatePromptVisible) {
       return true;
     }
     this.inventoryTouchStart = null;
@@ -3028,7 +3053,7 @@ export class OverworldUi {
   wheel(point: UiPoint, deltaX: number, deltaY: number): boolean {
     if (this.blockingUpdatePromptVisible) return true;
     if(this.openWindowValue==='outdoor-rewards'&&this.outdoorRewards.wheel(point,deltaY,this.layout.progressionWindow))return true;
-    if (this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) return true;
+    if (this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) return true;
     if ((this.openWindowValue === 'inventory' || this.openWindowValue === 'furnace'
       || this.openWindowValue === 'cooking' || this.openWindowValue === 'press'
       || this.openWindowValue === 'fermentation')
@@ -3539,7 +3564,8 @@ export class OverworldUi {
     this.contained('hud', () => this.syncRetainedHud());
     this.contained('character', () => this.syncRetainedCharacter());
     this.contained('system', () => this.syncRetainedSystem());
-    if (this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) { this.windowNode.visible = false; this.closeNode.visible = false; }
+    this.contained('bench', () => this.syncRetainedBench());
+    if (this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive || this.retainedBenchActive) { this.windowNode.visible = false; this.closeNode.visible = false; }
     else this.closeNode.visible = true;
     if (this.retainedInventoryActive) {
       if (this.inventoryFilterInput) { this.inventoryFilterInput.hidden = true; this.inventoryFilterInput.blur(); }
@@ -4042,6 +4068,7 @@ export class OverworldUi {
     if (window === 'character') { this.contained('character', () => this.characterScreen?.draw(context)); return; }
     if (window === 'statistics') { this.contained('statistics', () => this.statisticsScreen?.draw(context)); return; }
     if (this.retainedSystemActive) { this.contained('system', () => this.systemMenus!.draw(context)); return; }
+    if (window === 'bench') { this.contained('bench', () => this.tradeBench?.draw(context)); return; }
     if (window === 'quests') { this.contained('quests', () => this.questLog?.draw(context)); return; }
     if (this.retainedInventoryActive) {
       this.contained('inventory', () => this.retainedMenus!.draw(context));
@@ -4510,6 +4537,12 @@ export class OverworldUi {
     return `Requires ${name} rank ${requirement.minimumRank}`;
   }
 
+
+  /** What making the recipe once gives the Journeyman, with the extra for a first piece. */
+  private recipeExperience(recipeId: string | null): number {
+    const recipe = recipeId === null ? undefined : this.model.contentRegistry?.compiled.recipes[recipeId.replace(/^recipe:/u, '')];
+    return recipe === undefined ? 0 : pieceResult(recipe, 1, this.model.madeKinds ?? new Set()).experience;
+  }
 
   private craftingStationLabel(station: CraftingStation): string {
     return this.itemDefinition(station)?.displayName ?? sentenceCase(station);
