@@ -16,7 +16,7 @@ import {
 } from './quests.js';
 import { BRONZE_PER_SILVER } from './commerce.js';
 import { TILE_SIZE_FIXED } from './state.js';
-import { bootstrapContentRows } from './content/bootstrap-registry.js';
+import { bootstrapContentRegistry, bootstrapContentRows } from './content/bootstrap-registry.js';
 import { buildContentRegistry } from './content/registry.js';
 
 const definitions = Object.values(QUEST_DEFINITIONS);
@@ -211,5 +211,33 @@ describe('quest definitions and progress', () => {
       rewards: { bronze: -1n, experience: [{ track: '', amount: 0n }], items: [{ itemKind: 'book', count: 0 }] },
     } satisfies QuestDefinition;
     expect(validateQuestDefinition(malformed).length).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe('From Orchard to Cellar guidance', () => {
+  const registry = bootstrapContentRegistry();
+  const bob = registry.dialogues.get('dialogue:farmer_bob')!;
+  const line = (id: string) => bob.nodes.find((node) => node.id === id)!.body.toLowerCase();
+
+  it('names every fruit the press takes, so a new content fruit cannot leave Bob out of date', () => {
+    const pressable = [...registry.processes.values()].filter(({ adapter }) => adapter === 'press')
+      .map(({ input }) => registry.items.get(input.item)!.displayName.toLowerCase());
+    expect(pressable.length).toBeGreaterThan(0);
+    for (const id of ['bottle_request', 'bottle_reminder']) {
+      for (const fruit of pressable) expect(line(id), `${id}: ${fruit}`).toContain(fruit.replace(/y$/, 'ies').replace(/h$/, 'hes'));
+    }
+    // The quest before this one teaches strawberries, which the press refuses.
+    expect(pressable).not.toContain('strawberry');
+    expect(line('bottle_request')).toContain('strawberries will not press');
+  });
+
+  it('offers both buyers that count, and does not make Marlow the only one (BUG-096)', () => {
+    const sale = registry.quests.get('quest:marlow_first_bottle')!.objectives.find(({ id }) => id === 'sell_bottle')!;
+    expect(sale).toMatchObject({ kind: 'statistic', statisticKind: 'items_sold', subjectKind: 'bottles', count: 1 });
+    expect(sale.label).toBe('Sell 1 Bottle to a buyer such as Marlow');
+    for (const id of ['bottle_accepted', 'bottle_reminder']) {
+      expect(line(id)).toContain('marlow');
+      expect(line(id)).toContain('mara');
+    }
   });
 });

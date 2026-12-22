@@ -318,7 +318,7 @@
     "objectives": [
       {
         "id": "press_fruit",
-        "label": "Press 3 Fruit into Must",
+        "label": "Press 3 tree fruit or grapes into Must",
         "kind": "statistic",
         "statisticKind": "press_cycles_completed",
         "subjectKind": "",
@@ -334,7 +334,7 @@
       },
       {
         "id": "sell_bottle",
-        "label": "Sell 1 Bottle to Marlow",
+        "label": "Sell 1 Bottle to a buyer such as Marlow",
         "kind": "statistic",
         "statisticKind": "items_sold",
         "subjectKind": "bottles",

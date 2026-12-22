@@ -119,7 +119,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     { itemKind: 'furniture_rustic_cooking_range', caption: 'Cooking range: a cooking station for the home.' },
   ] },
   { title: 'FRUIT PRESS', entries: [
-    'Bring harvested fruit to a placed fruit press and open it with E. Put supported fruit into its input.',
+    'Apples, pears, peaches, cherries and grapes can be pressed. Strawberries cannot. Open a placed fruit press with E and put the fruit into its input.',
     'Pressing starts automatically. When it finishes, collect the must and pomace from their output slots.',
     'Must continues the cellar chain in a fermentation cask. Pomace is useful for composting and crop care.',
     'Watch the progress display, supply input and clear output slots to keep production moving.',

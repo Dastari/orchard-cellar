@@ -274,7 +274,7 @@
       {
         "id": "bottle_request",
         "speaker": "Farmer Bob",
-        "body": "Jane wrote the whole chain down. Press three pieces of fruit into Must, age three Must in a Fermentation Cask, then sell the finished Bottle to Marlow. Do that and I will help mark out more room at your homestead.",
+        "body": "Jane wrote the whole chain down. Pick three apples, pears, peaches, cherries or grapes. A ripe tree gives two. Strawberries will not press; she tried. Turn the fruit into Must in a Fruit Press, age three Must in a Fermentation Cask, then sell the finished Bottle. Do that and I will help mark out more room at your homestead.",
         "mode": "dialogue",
         "choices": [
           {
@@ -299,7 +299,7 @@
       {
         "id": "bottle_accepted",
         "speaker": "Farmer Bob",
-        "body": "Fruit Press first, Fermentation Cask second, Marlow last. Jane underlined that last part twice. She never trusted him around an unpriced bottle.",
+        "body": "Fruit Press first, Fermentation Cask second, a buyer last. Marlow will take it, or Mara at the inn over in Willowharbour. Jane never trusted Marlow around an unpriced bottle.",
         "mode": "dialogue",
         "choices": [
           {
@@ -312,7 +312,7 @@
       {
         "id": "bottle_reminder",
         "speaker": "Farmer Bob",
-        "body": "Press three Fruit, age the three Must into one Bottle, and sell it to Marlow. Jane's journal contains the station recipes if you read it from your inventory.",
+        "body": "Press three apples, pears, peaches, cherries or grapes. Age the three Must into one Bottle, then sell it to Marlow, or fill Mara's order at the Willowharbour inn. Jane's journal contains the station recipes if you read it from your inventory.",
         "mode": "dialogue",
         "choices": [
           {
