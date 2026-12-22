@@ -53,6 +53,7 @@ class FakeSubscription {
 }
 class FakeConnection {
   readonly subscriptions: FakeSubscription[] = [];
+  private askedCharacter = false;
   readonly tableMap = new Map<string, FakeTable>();
   readonly db = new Proxy({}, { get: (_target, key) => this.table(String(key)) });
   readonly reducers = { enterpriseCommand: vi.fn(async (value: unknown) => { void value; }), acknowledgeInventoryProtocol:vi.fn(async(args:unknown)=>{ void args; }), setInput: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined),
@@ -74,7 +75,10 @@ class FakeConnection {
     return table;
   }
   subscriptionBuilder(): FakeSubscription {
-    const subscription = new FakeSubscription(); this.subscriptions.push(subscription); return subscription;
+    const subscription = new FakeSubscription();
+    // The first question is which character this connection plays. It is answered at once: the account's first one.
+    if (!this.askedCharacter) { this.askedCharacter = true; void Promise.resolve().then(() => subscription.applied()); return subscription; }
+    this.subscriptions.push(subscription); return subscription;
   }
   builder(): object {
     const builder = {
@@ -156,6 +160,36 @@ describe('authenticated OverworldConnection recovery', () => {
     const network = new OverworldConnection('owner', () => undefined, 'http://example.test', 'world', new LatencyInjector(0, 0));
     networks.push(network); return network;
   }
+
+  it('plays the character the world names, and a new connection of the same account may play another', async () => {
+    const second = Identity.fromString('2'.padStart(64, '0')), third = Identity.fromString('3'.padStart(64, '0'));
+    const playing = (connection: FakeConnection, played: Identity): void => {
+      connection.table('ownCharacters').rows = [identity, second, third].map(each => ({ identity: each, played: each === played }));
+    };
+    const network = create(); await flush();
+    playing(connections[0]!, second);
+    await connections[0]!.connected(connections[0]!, identity, 'test-token'); await flush();
+    expect(network.identity?.isEqual(second)).toBe(true);
+    connections[0]!.disconnected(connections[0]!, undefined); await vi.advanceTimersByTimeAsync(2000);
+    playing(connections[1]!, third);
+    await connections[1]!.connected(connections[1]!, identity, 'test-token'); await flush();
+    expect(network.identity?.isEqual(third)).toBe(true);
+    expect(network.recoveryState).not.toBe('sign-in-required');
+  });
+
+  it('goes back to the camp once when this connection has no place in the world or the account plays elsewhere', async () => {
+    const notice = (kind: string, own: boolean): Row => ({ kind, body: '', connectionId: { isEqual: () => own, toHexString: () => own ? 'test-connection' : 'another-device' } });
+    for (const [row, leaves] of [[notice('camp', true), 1], [notice('motd', false), 1], [notice('motd', true), 0]] as const) {
+      connections.length = 0;
+      const network = create(), sent = vi.fn(); network.onSentToCamp = sent; await flush();
+      const connection = connections[0]!;
+      await hydrate(connection); applyTopsideCore(connection); await flush();
+      const event = { event: { id: 'notice' } };
+      for (const inserted of connection.table('ownConnectionNotices').inserted) { inserted(event, row); inserted(event, row); }
+      await flush();
+      expect(sent).toHaveBeenCalledTimes(leaves);
+    }
+  });
 
   it('recovers a failed owner stream with a cooldown while the workshop stays open', async () => {
     const network = create(); await flush();

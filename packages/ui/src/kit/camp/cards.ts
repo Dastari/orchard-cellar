@@ -2,7 +2,7 @@ import type { PlayerAppearanceSelection } from '@orchard/sim';
 import { camp, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
 import type { CampIcon } from './icons.js';
-import { campShape, footRoom, sideRoom } from './model.js';
+import { campShape, sideRoom } from './model.js';
 import { wrapText } from './brush.js';
 import { beamHeight, button, buttonWidth, icon, main, notice, noticeHeight, over, panel, say, tube, type Notice } from './parts.js';
 import { drawSignInCamp, type CampShape } from './scene.js';

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { type Canvas, createCanvas, loadImage } from '@napi-rs/canvas';
 import type { LoadedAsset } from '../../../assets.js';
 import { CampPictures } from '../../camp/pictures.js';
 import { CampStage } from '../../camp/stage.js';
@@ -19,7 +19,7 @@ export async function campSettled(): Promise<void> { for (let turn = 0; turn < 6
 export interface CampTestWindow { readonly width: number; readonly height: number; readonly dpr?: number; readonly touch?: boolean }
 const files = new Map<string, Promise<CanvasImageSource>>();
 /** A camp with its real pictures and art, on a canvas of this size. */
-export async function campTestStage({ width, height, dpr = 1, touch = width < 1000 }: CampTestWindow): Promise<{ readonly stage: CampStage; readonly canvas: ReturnType<typeof createCanvas>; draw(): Promise<void> }> {
+export async function campTestStage({ width, height, dpr = 1, touch = width < 1000 }: CampTestWindow): Promise<{ readonly stage: CampStage; readonly canvas: Canvas; draw(): Promise<void> }> {
   const kit = await uiTestArt(), stages: CampStage[] = [];
   const pictures = new CampPictures(() => { for (const each of stages) each.refresh(); }, address => {
     let file = files.get(address);
