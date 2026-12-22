@@ -36,8 +36,8 @@ export interface UiMachineWorldPicture {
   /** Three in a row, for what is laid in lines: a belt or a shaft. */ readonly run?: 'level' | 'upright';
 }
 export interface UiMachineHero {
-  readonly art: UiMachineHeroArt | 'world'; readonly world?: UiMachineWorldPicture; readonly state: string;
-  readonly room?: 'shop' | 'fire' | 'vault' | 'moon'; readonly lit?: boolean;
+  /** 'hands' is work without a station: a cloth on the grass. */ readonly art: UiMachineHeroArt | 'world' | 'hands'; readonly world?: UiMachineWorldPicture; readonly state: string;
+  readonly room?: 'shop' | 'fire' | 'vault' | 'moon' | 'field'; readonly lit?: boolean;
   /** What hangs over the fire. */ readonly food?: string;
   /** What lies on it, in the middle. */ readonly load?: string;
   /** What a bench is making: its dark shape fills from below, 0 to 1. */

@@ -1660,6 +1660,7 @@ export class OverworldUi {
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
         experience: this.recipeExperience(recipeId ?? this.selectedCraftingRecipeId),
+        byHand: !(this.model.nearbyCraftingStations ?? []).includes('workbench'),
         requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
       } } : {}),
     });

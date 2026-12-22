@@ -407,6 +407,12 @@ export const CropPatch = __t.object("CropPatch", {
 });
 export type CropPatch = __Infer<typeof CropPatch>;
 
+export const DelveEssence = __t.object("DelveEssence", {
+  identity: __t.identity(),
+  quantity: __t.u16(),
+});
+export type DelveEssence = __Infer<typeof DelveEssence>;
+
 export const DelveRecord = __t.object("DelveRecord", {
   identity: __t.identity(),
   runId: __t.u64(),
@@ -726,6 +732,7 @@ export const MagicCast = __t.object("MagicCast", {
   target: __t.u64(),
   power: __t.u32(),
   cells: __t.u16(),
+  subject: __t.string(),
 });
 export type MagicCast = __Infer<typeof MagicCast>;
 
@@ -1122,6 +1129,9 @@ export type OwnTradeOffers = __Infer<typeof OwnTradeOffers>;
 export const OwnTradeSession = __t.object("OwnTradeSession", {});
 export type OwnTradeSession = __Infer<typeof OwnTradeSession>;
 
+export const OwnTravel = __t.object("OwnTravel", {});
+export type OwnTravel = __Infer<typeof OwnTravel>;
+
 export const OwnVillageOrders = __t.object("OwnVillageOrders", {});
 export type OwnVillageOrders = __Infer<typeof OwnVillageOrders>;
 
@@ -1282,6 +1292,14 @@ export const PlayerKnownRecipe = __t.object("PlayerKnownRecipe", {
   sourceKind: __t.string(),
 });
 export type PlayerKnownRecipe = __Infer<typeof PlayerKnownRecipe>;
+
+export const PlayerLodestone = __t.object("PlayerLodestone", {
+  id: __t.string(),
+  identity: __t.identity(),
+  stone: __t.string(),
+  wokenTick: __t.u64(),
+});
+export type PlayerLodestone = __Infer<typeof PlayerLodestone>;
 
 export const PlayerParty = __t.object("PlayerParty", {
   id: __t.u64(),
@@ -1542,6 +1560,15 @@ export const PlayerTradeSession = __t.object("PlayerTradeSession", {
   createdTick: __t.u64(),
 });
 export type PlayerTradeSession = __Infer<typeof PlayerTradeSession>;
+
+export const PlayerTravel = __t.object("PlayerTravel", {
+  identity: __t.identity(),
+  journeyTick: __t.u64(),
+  fightTick: __t.u64(),
+  word: __t.string(),
+  wordTick: __t.u64(),
+});
+export type PlayerTravel = __Infer<typeof PlayerTravel>;
 
 export const PlayerVillageOrderProgress = __t.object("PlayerVillageOrderProgress", {
   identity: __t.identity(),
@@ -1811,6 +1838,18 @@ export const SpellBook = __t.object("SpellBook", {
 });
 export type SpellBook = __Infer<typeof SpellBook>;
 
+export const SpellState = __t.object("SpellState", {
+  id: __t.string(),
+  spaceId: __t.u16(),
+  subject: __t.string(),
+  kind: __t.string(),
+  amount: __t.u32(),
+  since: __t.u64(),
+  until: __t.u64(),
+  owner: __t.identity(),
+});
+export type SpellState = __Infer<typeof SpellState>;
+
 export const StagedTown = __t.object("StagedTown", {
   town: __t.string(),
   revision: __t.u32(),
@@ -1894,6 +1933,46 @@ export const TownRoutine = __t.object("TownRoutine", {
   state: __t.string(),
 });
 export type TownRoutine = __Infer<typeof TownRoutine>;
+
+export const TravelCast = __t.object("TravelCast", {
+  id: __t.u64(),
+  owner: __t.identity(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  kind: __t.string(),
+  x: __t.i32(),
+  y: __t.i32(),
+  stone: __t.string(),
+  to: __t.string(),
+  start: __t.u64(),
+  ends: __t.u64(),
+  ready: __t.bool(),
+});
+export type TravelCast = __Infer<typeof TravelCast>;
+
+export const TravelPassage = __t.object("TravelPassage", {
+  id: __t.u64(),
+  owner: __t.identity(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  kind: __t.string(),
+  coming: __t.bool(),
+  x: __t.i32(),
+  y: __t.i32(),
+  tick: __t.u64(),
+});
+export type TravelPassage = __Infer<typeof TravelPassage>;
+
+export const TravelRecord = __t.object("TravelRecord", {
+  stones: __t.array(__t.string()),
+  journeyReady: __t.u64(),
+  fightReady: __t.u64(),
+  word: __t.string(),
+  wordTick: __t.u64(),
+});
+export type TravelRecord = __Infer<typeof TravelRecord>;
 
 export const TraversalHazardState = __t.object("TraversalHazardState", {
   id: __t.string(),

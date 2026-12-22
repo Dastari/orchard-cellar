@@ -403,8 +403,8 @@ function titleScreen(ui: UiFactory, mocks: UiLabMocks, state: TitleState, viewpo
 }
 
 /** The real game crafting surface (content frame path) with its recipe book open. */
-function gameCrafting(ui: UiFactory, mocks: UiLabMocks, open: boolean): UiElement {
-  const surface = ui.gameSurface(uiLabGameOptions('crafting', {}, mocks));
+function gameCrafting(ui: UiFactory, mocks: UiLabMocks, open: boolean, byHand = false): UiElement {
+  const options = uiLabGameOptions('crafting', {}, mocks), surface = ui.gameSurface(byHand && options.crafting ? { ...options, crafting: { ...options.crafting, byHand } } : options);
   const find = (node: UiElement): UiElement | undefined => node.kind === 'crafting-bench' ? node : node.children.map(find).find(Boolean);
   const bench = find(surface) as (UiElement & { setRecipeBook?: (open: boolean) => void }) | undefined;
   bench?.setRecipeBook?.(open);
@@ -464,6 +464,7 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },
   { id: 'b4-help', viewports: ['desktop', 'phone', 'phone-landscape'], build: helpBook },
   { id: 'game-crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false) },
+  { id: 'game-crafting-hands', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false, true) },
   { id: 'game-crafting-open', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, true) },
   { id: 'tooltips', viewports: ['desktop'], build: (ui, mocks) => tooltipSheet(ui, mocks) },
   { id: 'hud', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => hudSheet(ui, mocks, viewport) },

@@ -19,6 +19,8 @@ export interface UiCraftingSnapshot {
   readonly recipes: readonly UiCraftingRecipe[]; readonly selected: string | null;
   readonly pattern: readonly (string | null)[]; readonly output: ItemStack | null;
   readonly requirement?: string;
+  /** No workbench is near: the window shows work by hand and does not speak of a bench. */
+  readonly byHand?: boolean;
   /** Journeyman experience for making it once. */
   readonly experience?: number;
 }
