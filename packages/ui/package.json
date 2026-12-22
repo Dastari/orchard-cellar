@@ -14,6 +14,7 @@
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
     "./camp": "./src/kit/camp/index.ts",
+    "./delve": "./src/kit/delve/index.ts",
     "./studio": "./src/studio-entry.ts"
   },
   "scripts": {

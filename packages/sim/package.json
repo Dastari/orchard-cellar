@@ -48,6 +48,8 @@
     "./hearth-interiors": "./src/hearth-interiors.ts",
     "./hearth-lobby": "./src/hearth-lobby.ts",
     "./roguelike": "./src/roguelike.ts",
+    "./delve-boon-card": "./src/delve-boon-card.ts",
+    "./delve-record": "./src/delve-record.ts",
     "./net-timing": "./src/net-timing.ts",
     "./timing": "./src/timing.ts",
     "./station-fire": "./src/station-fire.ts",

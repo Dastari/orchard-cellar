@@ -207,6 +207,8 @@ export * from './fruit-seeds.js';
 export * from './orchard-harvest.js';
 
 export * from './delve-keepsake.js';
+export * from './delve-record.js';
+export * from './delve-boon-card.js';
 
 export * from './connected-boundaries.js';
 export * from './turf-bank.js';

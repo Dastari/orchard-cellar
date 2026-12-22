@@ -1,8 +1,8 @@
 import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
-import { GameHud, type GameHudSurface } from './game-host/hud.js';
-import { DelveConfirmationUi, UpdateReadyUi } from './game-host/overlays.js';
+import { GameHud, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
+import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
@@ -34,7 +34,7 @@ import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, 
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { spells, type Spell } from '@orchard/sim/pixel-magic';
 import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
-import type { UiSlotStatus } from './kit/components/inventory.js';
+import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
@@ -118,7 +118,7 @@ export function effectStatusAsset(skin: UiSkin, effectKind: string): LoadedAsset
             : skin.selectorNeutral;
 }
 
-export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'delve-confirmation' | 'system' | 'settings' | 'developer' | 'help';
+export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'system' | 'settings' | 'developer' | 'help';
 export type ContentFrameWindow = 'pack' | 'crafting' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | 'shop';
 
 export function contentFrameDefinitionForSurface(
@@ -416,7 +416,6 @@ export interface OverworldUiCallbacks {
   readonly changeCharacter?: () => void;
   readonly signOut: () => void;
   readonly quitToTitle: () => void;
-  readonly startDelve: () => void;
   readonly exitDelve: () => void;
   readonly toggleFullscreen: () => void;
   readonly checkForClientUpdate: () => void;
@@ -536,8 +535,6 @@ export interface OverworldUiLayout {
   readonly cookingTimer: UiRect;
   readonly processorStatus: UiRect;
   readonly resumeButton: UiRect;
-  readonly delveConfirmButton: UiRect;
-  readonly delveCancelButton: UiRect;
   readonly exitDelveButton: UiRect;
   readonly helpButton: UiRect;
   readonly settingsButton: UiRect;
@@ -1153,18 +1150,6 @@ export function overworldUiLayout(width: number, height: number, options: Overwo
       height: 12,
     },
     resumeButton: systemMenuButton('resume'),
-    delveConfirmButton: {
-      x: window.x + 28 + Math.floor((window.width - 48) / 2),
-      y: window.y + window.height - 45,
-      width: Math.floor((window.width - 48) / 2),
-      height: BUTTON_HEIGHT.regular,
-    },
-    delveCancelButton: {
-      x: window.x + 20,
-      y: window.y + window.height - 45,
-      width: Math.floor((window.width - 48) / 2),
-      height: BUTTON_HEIGHT.regular,
-    },
     exitDelveButton: systemMenuButton('exitDelve'),
     settingsButton: systemMenuButton('settings'),
     helpButton: systemMenuButton('help'),
@@ -1319,6 +1304,14 @@ export class OverworldUi {
   get questTrackerVisible(): boolean { return this.gameHud?.questTrackerVisible ?? true; }
   get questTrackerRegion(): UiRect | undefined { return this.gameHud?.questTrackerRegion; }
   get retainedHudActive(): boolean { return this.gameHud?.active === true; }
+  /** Where the HUD lies now, for what the Delve puts beside it. */
+  get hudPlaces(): GameHudPlaces | null { return this.gameHud?.places ?? null; }
+  /** An item's bare picture, for screens that show a thing and hold no slot. */
+  itemPicture(context: CanvasRenderingContext2D, itemKind: string, x: number, y: number, size: number): void {
+    this.pictures ??= uiSlotArt({ artwork: () => this.ensureRetainedArtwork(), iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) });
+    paintUiItemPicture(context, this.pictures, itemKind, x, y, size);
+  }
+  private pictures: ReturnType<typeof uiSlotArt> | null = null;
   retainedHudVisible(surface: GameHudSurface): boolean { return this.gameHud?.isVisible(surface) === true; }
   private syncRetainedHud(): void {
     const hud = this.gameHud; if (!hud) return;
@@ -1350,30 +1343,19 @@ export class OverworldUi {
   }
   disposeRetainedHud(): void { this.gameHud?.dispose(); this.gameHud = null; }
 
-  private delveConfirmation: DelveConfirmationUi | null = null;
   private updateReady: UpdateReadyUi | null = null;
-  enableRetainedOverlays(art: UiKitArt): { readonly confirmation: UiRoot; readonly update: UiRoot } {
-    this.delveConfirmation ??= new DelveConfirmationUi(art, {
-      begin: () => this.confirmDelve(), cancel: () => { this.openWindow = null; },
-    });
+  enableRetainedOverlays(art: UiKitArt): { readonly update: UiRoot } {
     this.updateReady ??= new UpdateReadyUi(art, { refresh: () => this.callbacks.applyClientUpdate() });
     this.syncRetainedOverlays();
-    return { confirmation: this.delveConfirmation.root, update: this.updateReady.root };
+    return { update: this.updateReady.root };
   }
   private syncRetainedOverlays(): void {
     const { width, height } = this.model;
-    this.delveConfirmation?.update({ width, height,
-      sessionKey: this.model.interactionSessionKey ?? String(this.model.connected),
-      visible: this.openWindowValue === 'delve-confirmation' && this.model.connected,
-      canBegin: this.model.connected && !this.model.delveActive,
-    });
     this.updateReady?.update({ width, height, status: this.model.pwaUpdateStatus ?? 'unsupported' });
-    if (this.delveConfirmation) { this.delveConfirmButton.node.visible = false; this.delveCancelButton.node.visible = false; }
     if (this.updateReady) this.updatePromptNode.visible = false;
   }
-  get retainedConfirmationActive(): boolean { return this.delveConfirmation?.active === true; }
   disposeRetainedOverlays(): void {
-    this.delveConfirmation?.dispose(); this.updateReady?.dispose(); this.delveConfirmation = null; this.updateReady = null;
+    this.updateReady?.dispose(); this.updateReady = null;
   }
 
   private systemMenus: SystemMenus | null = null;
@@ -1716,8 +1698,6 @@ export class OverworldUi {
   private readonly chestSortNode: WidgetNode;
   private readonly barrelSortNode: WidgetNode;
   private readonly resumeNode: WidgetNode;
-  private readonly delveConfirmButton: CanvasButton;
-  private readonly delveCancelButton: CanvasButton;
   private readonly exitDelveNode: WidgetNode;
   private readonly helpNode: WidgetNode;
   private readonly settingsNode: WidgetNode;
@@ -2095,21 +2075,6 @@ export class OverworldUi {
         return true;
       },
     });
-    this.delveConfirmButton = new CanvasButton({
-      id: 'window.delve-confirmation.confirm',
-      skin,
-      fonts,
-      label: 'Begin delve',
-      tone: 'success',
-      onPress: () => this.confirmDelve(),
-    });
-    this.delveCancelButton = new CanvasButton({
-      id: 'window.delve-confirmation.cancel',
-      skin,
-      fonts,
-      label: 'Cancel',
-      onPress: () => { this.openWindow = null; },
-    });
     this.exitDelveNode = widget('button', 'window.system.exit-delve', {
       onPointer: (event) => {
         if (event.kind !== 'pointer_down' || this.model.delveActive !== true) return false;
@@ -2305,8 +2270,6 @@ export class OverworldUi {
       this.chestSortNode,
       this.barrelSortNode,
       this.resumeNode,
-      this.delveConfirmButton.node,
-      this.delveCancelButton.node,
       this.exitDelveNode,
       this.helpNode,
       this.settingsNode,
@@ -2414,12 +2377,6 @@ export class OverworldUi {
     this.callbacks.setAudioVolume(bus, Math.max(0.05, this.audioRestoreVolume[bus]));
   }
 
-  private confirmDelve(): void {
-    if (this.openWindowValue !== 'delve-confirmation') return;
-    this.openWindow = null;
-    this.callbacks.startDelve();
-  }
-
   openQuest(questId: string): boolean {
     if (!this.questLog?.select(questId)) return false;
     this.openWindow = 'quests';
@@ -2490,9 +2447,6 @@ export class OverworldUi {
     this.questLog?.update(model.quests ?? []);
     this.outdoorRewards.update(model.outdoorRewards??[],model.delveActive===true);
     if (this.openWindowValue === 'developer' && !model.canAdministerWorld) this.openWindowValue = 'system';
-    if (this.openWindowValue === 'delve-confirmation' && model.delveActive === true) {
-      this.openWindowValue = null;
-    }
     const pack = model.shipHold && model.contentRegistry
       ? contentFrameDefinitionForSurface(model.contentRegistry.frames, 'inventory') : null;
     // Building every authored frame is expensive. Registry snapshots and the
@@ -2544,8 +2498,6 @@ export class OverworldUi {
     const press = this.slotGestures.press;
     if (press?.cursorWasHeld && press.targets.length > 0) this.applyQuickCraftPreview(press.targets, press.button === 'right' ? 'one_each' : 'even');
     this.resumeNode.setBounds(this.layout.resumeButton);
-    this.delveConfirmButton.setBounds(this.layout.delveConfirmButton);
-    this.delveCancelButton.setBounds(this.layout.delveCancelButton);
     this.exitDelveNode.setBounds(this.layout.exitDelveButton);
     this.helpNode.setBounds(this.layout.helpButton);
     this.settingsNode.setBounds(this.layout.settingsButton);
@@ -2734,11 +2686,6 @@ export class OverworldUi {
       this.syncActiveWindow();
       return true;
     }
-    if (!this.delveConfirmation && this.openWindowValue === 'delve-confirmation'
-      && (code === 'Enter' || code === 'Space' || code === 'KeyE')) {
-      this.confirmDelve();
-      return true;
-    }
     if (code === 'Escape') {
       if (this.openWindowValue === 'settings' || this.openWindowValue === 'developer' || this.openWindowValue === 'help') this.openWindow = 'system';
       else if (this.openWindowValue !== null) this.openWindow = null;
@@ -2803,7 +2750,7 @@ export class OverworldUi {
   }
 
   pointerMove(point: UiPoint, _modifiers: { readonly shift?: boolean } = {}): void {
-    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
       this.systemCursorMove(point);
       return;
     }
@@ -2856,7 +2803,7 @@ export class OverworldUi {
     readonly shift?: boolean;
     readonly pointerType?: string;
   } = {}): boolean {
-    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
       this.systemCursorDown(point);
       return true;
     }
@@ -2972,7 +2919,7 @@ export class OverworldUi {
   }
 
   pointerUp(point: UiPoint, button: number, modifiers: { readonly shift?: boolean } = {}): boolean {
-    if ((this.retainedConfirmationActive || this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
+    if ((this.retainedInventoryActive || this.retainedReadingActive || this.retainedCharacterActive || this.retainedSystemActive) && !this.blockingUpdatePromptVisible) {
       return true;
     }
     this.inventoryTouchStart = null;
@@ -3102,12 +3049,6 @@ export class OverworldUi {
     if (includeHud) this.drawHud(context);
     if (this.openWindowValue === 'help') this.helpBook?.draw(context);
     else if (this.openWindowValue) {
-      if (!this.delveConfirmation && this.openWindowValue === 'delve-confirmation') {
-        context.save();
-        context.fillStyle = 'rgba(20, 14, 19, 0.68)';
-        context.fillRect(0, 0, this.model.width, this.model.height);
-        context.restore();
-      }
       this.drawWindow(context, this.openWindowValue);
     }
     if (!this.retainedFeedback) {
@@ -3436,7 +3377,6 @@ export class OverworldUi {
     const cookingVisible = this.openWindowValue === 'cooking';
     const pressVisible = this.openWindowValue === 'press';
     const fermentationVisible = this.openWindowValue === 'fermentation';
-    const delveConfirmationVisible = this.openWindowValue === 'delve-confirmation';
     const systemVisible = !this.systemMenus && this.openWindowValue === 'system';
     const settingsVisible = !this.systemMenus && this.openWindowValue === 'settings';
     const developerVisible = !this.systemMenus && this.openWindowValue === 'developer' && this.model.canAdministerWorld;
@@ -3465,8 +3405,6 @@ export class OverworldUi {
       : craftingVisible ? this.layout.craftingBackpackSortButton : this.layout.inventorySortButton);
     this.chestSortNode.visible = chestVisible;
     this.barrelSortNode.visible = barrelVisible;
-    this.delveConfirmButton.node.visible = delveConfirmationVisible;
-    this.delveCancelButton.node.visible = delveConfirmationVisible;
     for (const node of [this.resumeNode, this.helpNode, this.settingsNode, this.fullscreenNode, this.signOutNode, this.quitNode]) {
       node.visible = systemVisible;
     }
@@ -4037,7 +3975,6 @@ export class OverworldUi {
   }
 
   private drawWindow(context: CanvasRenderingContext2D, window: OverworldWindow): void {
-    if (window === 'delve-confirmation' && this.delveConfirmation) { this.delveConfirmation.draw(context); return; }
     if (window === 'skills') { this.contained('skills', () => this.skillTree?.draw(context)); return; }
     if (window === 'character') { this.contained('character', () => this.characterScreen?.draw(context)); return; }
     if (window === 'statistics') { this.contained('statistics', () => this.statisticsScreen?.draw(context)); return; }
@@ -4070,7 +4007,6 @@ export class OverworldUi {
           : window === 'fermentation' ? 'Fermentation Cask'
           : window === 'ferry' ? 'Island ferry'
           : window === 'outdoor-rewards' ? 'Expedition rewards'
-          : window === 'delve-confirmation' ? 'Start delve'
           : window === 'settings' ? 'Settings'
             : window === 'developer' ? 'Developer tools' : SYSTEM_MENU_TITLE);
     this.windowRibbon.draw(context, title, rect.x + rect.width / 2, rect.y - 5);
@@ -4080,32 +4016,10 @@ export class OverworldUi {
     });
     if(window==='outdoor-rewards')this.outdoorRewards.draw(context,rect);
     else if(window==='ferry')this.ferryMenu.draw(context,rect);
-    else if (window === 'delve-confirmation') this.drawDelveConfirmation(context, rect);
     else if (window === 'settings') this.drawSettings(context);
     else if (window === 'developer') this.drawDeveloper(context);
     else this.drawSystemMenu(context);
   }
-
-  private drawDelveConfirmation(context: CanvasRenderingContext2D, rect: UiRect): void {
-    const compact = rect.height < 170;
-    drawLabel(context, this.fonts, 'Begin a solo delve?', rect.x + rect.width / 2, rect.y + (compact ? 32 : 37), {
-      align: 'center', color: '#5f3b24', font: 'header',
-    });
-    drawLabel(context, this.fonts, '12 rooms. Home recipe on first win.',
-      rect.x + rect.width / 2, rect.y + (compact ? 52 : 60), { align: 'center', color: '#6b4428' });
-    drawLabel(context, this.fonts, 'Boons and embers last for this run.',
-      rect.x + rect.width / 2, rect.y + (compact ? 66 : 75), { align: 'center', color: '#8c5d3a' });
-    drawLabel(context, this.fonts, 'You return here when the run ends.',
-      rect.x + rect.width / 2, rect.y + (compact ? 80 : 90), { align: 'center', color: '#8c5d3a' });
-    if (!compact) {
-      drawLabel(context, this.fonts, 'E / Enter: begin   Esc: cancel',
-        rect.x + rect.width / 2, rect.y + rect.height - 65, { align: 'center', color: '#986846' });
-    }
-    this.delveConfirmButton.draw(context);
-    this.delveCancelButton.draw(context);
-  }
-
-
 
   /** The open surface's live, enabled slot for a ref (the retained frame's bindings, or this host's own slots). */
   private itemSlotFor(ref: UiSlotRef): ItemSlot | null {

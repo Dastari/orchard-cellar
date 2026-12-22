@@ -6,6 +6,17 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - Ground you remember outside your sight fades evenly into the dark. The loose tan, grey and teal squares there are gone.
 - Coal lasts about thirty times longer in a boiler: 200 seconds a piece. One jug of must by steam costs three coal, or two when a gearbox turns the press at double speed. A waterwheel still costs nothing to run.
+### The Cellar Delve has new screens
+
+- Every screen of the Cellar Delve is new, painted in twice the detail: the entrance, choosing a boon, the Trader, the way through the rooms and both endings. They fit a computer, a phone and a phone on its side.
+- Boons are cards that turn over one by one. A card says what it does in one sentence, what you have now and what you will have, and which of your boons it goes well with. Press 1, 2 or 3, or tap a card and tap it again to take it. With reduced motion the cards simply lie there.
+- Doors shine through the wall and carry a sign that says what waits behind them. A row of twelve beads shows how deep you are, and a guardian has a bar with its name, its Health and how often it still gets up.
+- The Trader can be paid from the first meeting: prices start at 8 embers. Buy as much as you can pay for, or leave for free.
+- When a run ends, you see how far you came: rooms won, enemies beaten, time, embers, boons and what stopped you. The entrance remembers your deepest room and your wins.
+- After the third guardian you go straight up into the morning, without a last boon you could no longer use.
+- Each win after the first adds a small gold stud to the Delver Memorial Planter in your home.
+- Lucky Strike adds whole points: 5 more in every 100 hits are critical, or more when it is rarer. Field Dressing says what it does: it gives back a share of your full Health.
+- Inside, the ribbon reads Cavern, Caldera or Crypt, and the map shows stone instead of grass and sea.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 

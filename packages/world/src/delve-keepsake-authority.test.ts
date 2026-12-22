@@ -15,7 +15,7 @@ function fixture() {
   const identity = { toHexString: () => 'player' };
   const partner = { toHexString: () => 'partner' };
   let registry = sim.bootstrapContentRegistry();
-  const run = { id: 1n, phase: 'complete', roomNumber: 11, roomKind: 'boss', updatedTick: 20n };
+  const run = { id: 1n, phase: 'complete', roomNumber: 11, roomKind: 'boss', updatedTick: 20n, createdTick: 10n, theme: 'dungeon', wave: 2, currency: 312 };
   let storedRun: typeof run | null = run;
   const receipt = new Map<string, { id: string; identity: typeof identity; flag: string }>();
   const knowledge = new Map<string, Row>();
@@ -26,7 +26,11 @@ function fixture() {
     savedHealthRemainder: 1, savedManaRemainder: 2, savedVigourRemainder: 3, savedHungerCenti: 5600,
   }]));
   const originalMembers = [...members.values()];
-  const upgrades = new Map([['1:boon', { id: '1:boon' }]]);
+  const upgrades = new Map([['1:boon', { id: '1:boon', upgradeId: 'keen_edge', magnitudePermille: 160, stacks: 1 }]]);
+  const records = new Map<string, Row>(), wins = new Map<string, number>();
+  let tally: { runId: bigint; foes: number } | null = { runId: 1n, foes: 58 };
+  const keep = (row: Row & { identity: typeof identity }) => { records.set(row.identity.toHexString(), row); };
+  const count = (row: { identity: typeof identity; wins: number }) => { wins.set(row.identity.toHexString(), row.wins); };
   const positions = new Map([identity, partner].map(id => [id.toHexString(), { identity: id, facing: 'down', spaceId: 50000 }]));
   const stats = new Map<string, Row>([identity, partner].map(id => [id.toHexString(), { identity: id, healthCenti: 99000 }]));
   const survival = new Map<string, Row>([identity, partner].map(id => [id.toHexString(), { identity: id, hungerCenti: 9900 }]));
@@ -36,6 +40,9 @@ function fixture() {
     rogue_run: { id: { find: (id: bigint) => storedRun?.id === id ? storedRun : null, delete: () => { storedRun = null; } } },
     rogue_run_member: { by_run: { filter: () => members.values() }, identity: { delete: (id: typeof identity) => members.delete(id.toHexString()) } },
     rogue_run_upgrade: { by_run: { filter: () => upgrades.values() }, id: { delete: (id: string) => upgrades.delete(id) } },
+    rogue_run_tally: { runId: { find: () => tally, delete: () => { tally = null; } } },
+    delve_record: { insert: keep, identity: { find: (id: typeof identity) => records.get(id.toHexString()) ?? null, update: keep } },
+    delve_wins: { insert: count, identity: { find: (id: typeof identity) => wins.has(id.toHexString()) ? { identity: id, wins: wins.get(id.toHexString()) } : null, update: count } },
     player_position: { identity: { find: (id: typeof identity) => positions.get(id.toHexString()) ?? null,
       update: (row: typeof positions extends Map<string, infer R> ? R : never) => positions.set(row.identity.toHexString(), row) } },
     player_stats: { identity: { find: (id: typeof identity) => stats.get(id.toHexString()) ?? null,
@@ -58,9 +65,9 @@ function fixture() {
       statistics.set(key, { value: (statistics.get(key)?.value ?? 0n) + delta });
     },
   });
-  return { run, receipt, knowledge, statistics, members, upgrades, stats, survival, positions,
+  return { run, receipt, records, wins, knowledge, statistics, members, upgrades, stats, survival, positions,
     get cleaned() { return cleaned; },
-    finish: (patch = {}) => api.finishRogueRun(ctx, { ...run, ...patch }),
+    finish: (patch = {}, fall?: { left?: boolean; by?: string }) => api.finishRogueRun(ctx, { ...run, ...patch }, fall),
     reconnect: () => api.syncDelveCompletionKeepsake(ctx, identity, 200n),
     stat: (kind: string) => statistics.get(JSON.stringify(['player', kind, '']))?.value ?? 0n,
     setContent: (value: sim.ContentRegistry) => { registry = value; },
@@ -145,5 +152,26 @@ describe('Delve completion return-home reward', () => {
       f.statistics.clear(); f.reconnect();
       expect(f.stat('delves_completed')).toBe(2n); expect(f.knowledge.size).toBe(1);
     }
+  });
+  it('writes down the last run and the best for every ending, and teaches the recipe once', () => {
+    const f = fixture();
+    Object.assign(f.run, { phase: 'combat', roomNumber: 7, theme: 'volcanic', wave: 1, currency: 120 });
+    f.finish({}, { by: 'Caldera Guardian' });
+    expect(f.records.get('player')).toMatchObject({ runId: 1n, outcome: 'fell', room: 8, roomsWon: 7, foes: 58, embers: 120, ticks: 90n,
+      felledBy: 'Caldera Guardian', taught: false, bestRoom: 8, previousBestRoom: 0 });
+    expect(JSON.parse(f.records.get('player')!.boonsJson as string)).toEqual([['keen_edge', 160, 1]]);
+    expect(f.stats.get('player')).toMatchObject({ healthCenti: 4300, manaCenti: 2200, vigourCenti: 8100 });
+    f.newRun(); Object.assign(f.run, { phase: 'doors', roomNumber: 1 }); f.newRun(); f.finish({}, { left: true });
+    expect(f.records.get('player')).toMatchObject({ outcome: 'left', room: 2, roomsWon: 2, felledBy: '', bestRoom: 8, previousBestRoom: 8 });
+    expect(f.wins.size).toBe(0);
+    Object.assign(f.run, { phase: 'complete', roomNumber: 11 }); f.newRun(); f.finish();
+    expect(f.records.get('player')).toMatchObject({ outcome: 'won', room: 12, roomsWon: 12, taught: true, bestRoom: 12 });
+    f.newRun(); f.finish();
+    expect(f.records.get('player')).toMatchObject({ outcome: 'won', taught: false });
+    expect(f.wins.get('player')).toBe(2);
+  });
+  it('gives players who won before the marks their count when they connect', () => {
+    const f = fixture(); f.finish(); f.wins.clear(); f.reconnect(); f.reconnect();
+    expect(f.wins.get('player')).toBe(1);
   });
 });

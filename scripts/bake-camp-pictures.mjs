@@ -1,4 +1,4 @@
-/* global Buffer, console, process */
+/* global console, process */
 /**
  * Bakes the night camp of the character screens into small picture sheets (wiki: Decisions/UI-D2).
  *
@@ -9,9 +9,9 @@
  * line are baked again, the others stay; run them in separate processes to bake several at once, then `join`.
  */
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
-import { deflateSync, crc32 } from 'node:zlib';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { indexed, pack } from './picture-sheets.mjs';
 
 const [, , artRoot, ...wanted] = process.argv;
 if (!artRoot) throw new Error('Say where the art lies: node scripts/bake-camp-pictures.mjs <art checkout>/art/hd [sheet ...]');
@@ -130,41 +130,7 @@ function moving() {
   return { sprites, info, scene: { width: 0, height: 0 } };
 }
 
-// ---------- packing and writing ----------
-/** Shelves: the highest pictures first, each shelf as wide as the widest picture. */
-function pack(sprites) {
-  const list = Object.entries(sprites).sort(([, a], [, b]) => b.height - a.height || b.width - a.width), width = Math.max(...list.map(([, s]) => s.width));
-  const shelves = []; let bottom = 0; const at = {};
-  for (const [key, s] of list) {
-    let shelf = shelves.find(q => q.x + s.width <= width && q.height >= s.height);
-    if (!shelf) { shelf = { x: 0, y: bottom, height: s.height }; shelves.push(shelf); bottom += s.height; }
-    at[key] = [shelf.x, shelf.y, s.width, s.height]; shelf.x += s.width;
-  }
-  const sheet = image(width, bottom);
-  for (const [key, s] of list) put(sheet, s, at[key][0], at[key][1]);
-  return { sheet, at };
-}
-/** At most 255 colours: the frequent ones stay exactly, a rare one becomes its nearest neighbour. */
-function indexed(img) {
-  const count = new Map(), n = img.width * img.height, key = o => img.data[o] << 16 | img.data[o + 1] << 8 | img.data[o + 2];
-  for (let p = 0; p < n; p += 1) if (img.data[p * 4 + 3] === 255) count.set(key(p * 4), (count.get(key(p * 4)) ?? 0) + 1);
-  const all = [...count].sort((a, b) => b[1] - a[1]), palette = all.slice(0, 255).map(([c]) => c), index = new Map(palette.map((c, i) => [c, i + 1]));
-  let moved = 0;
-  for (const [c, uses] of all.slice(255)) {
-    let best = 1e9, which = 0;
-    palette.forEach((q, i) => { const r = (c >> 16) - (q >> 16), g = (c >> 8 & 255) - (q >> 8 & 255), b = (c & 255) - (q & 255), d = 3 * r * r + 4 * g * g + 2 * b * b; if (d < best) { best = d; which = i + 1; } });
-    index.set(c, which); moved += uses;
-  }
-  const bits = palette.length < 16 ? 4 : 8, row = Math.ceil(img.width * bits / 8), raw = Buffer.alloc((row + 1) * img.height);
-  for (let y = 0; y < img.height; y += 1) for (let x = 0; x < img.width; x += 1) {
-    const p = y * img.width + x, v = img.data[p * 4 + 3] === 255 ? index.get(key(p * 4)) : 0, o = y * (row + 1) + 1;
-    if (bits === 8) raw[o + x] = v; else raw[o + (x >> 1)] |= x % 2 ? v : v << 4;
-  }
-  const chunk = (type, data) => { const head = Buffer.from(type, 'latin1'), body = Buffer.concat([head, data]), size = Buffer.alloc(4), sum = Buffer.alloc(4); size.writeUInt32BE(data.length); sum.writeUInt32BE(crc32(body)); return Buffer.concat([size, body, sum]); };
-  const header = Buffer.alloc(13); header.writeUInt32BE(img.width, 0); header.writeUInt32BE(img.height, 4); header[8] = bits; header[9] = 3;
-  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('PLTE', Buffer.from([0, 0, 0, ...palette.flatMap(c => [c >> 16, c >> 8 & 255, c & 255])])), chunk('tRNS', Buffer.from([0])), chunk('IDAT', deflateSync(raw, { level: 9, memLevel: 9 })), chunk('IEND', Buffer.alloc(0))]);
-  return { png, colours: all.length, moved };
-}
+// ---------- writing ----------
 const SHEETS = {
   'desk-night': () => scene('desk', 'night'), 'desk-dawn': () => scene('desk', 'dawn'), 'hello-night': () => scene('hello', 'night'),
   'upright-night': () => scene('upright', 'night'), 'upright-dawn': () => scene('upright', 'dawn'),

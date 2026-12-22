@@ -298,20 +298,6 @@ function updateDialog(ui: UiFactory): UiElement {
     ui.text('A new version of Orchard & Cellar is ready. Reload to update; your progress is saved.', { wrap: true, layout: { width: 'grow' } }),
     ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Later', tone: 'primary', onPress: () => {} }), ui.button({ label: 'Reload', tone: 'success', onPress: () => {} })])] });
 }
-function delveConfirm(ui: UiFactory): UiElement {
-  return uiWindow({ id: 'design.delve', title: 'THE CELLAR DELVE', onClose: () => {}, layout: { direction: 'column', gap: 6, width: uiFixed(220) }, children: [
-    ui.text('Twelve rooms beneath the old cellar. Each run is new; embers you earn buy boons from the Cellar Trader.', { wrap: true, layout: { width: 'grow' } }),
-    uiLedgerRow('Rooms', '12'), uiLedgerRow('Your best', 'Room 7'), uiLedgerRow('Entry', 'Free'),
-    ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Stay', tone: 'primary', onPress: () => {} }), ui.button({ label: 'Delve', tone: 'danger', onPress: () => {} })])] });
-}
-function delveRewards(ui: UiFactory): UiElement {
-  return ui.delveRewards({ onChoose: () => {}, onLeaveShop: () => {}, model: {
-    run: { roomNumber: 2, roomKind: 'shop', theme: 'cellar', phase: 'reward', wave: 0, maximumWaves: 3, currency: 20 },
-    offers: ['keen_edge', 'iron_heart', 'field_dressing'].map((upgradeId, slot) => ({
-      slot, upgradeId, rarity: ['uncommon', 'rare', 'legendary'][slot]!, magnitudePermille: 160, cost: (slot + 1) * 10,
-    })),
-  } });
-}
 function buildPalette(ui: UiFactory, mocks: UiLabMocks): UiElement {
   const { artwork } = uiLabInventory(mocks);
   const kinds = ['workbench', 'chest', 'barrel', 'furnace', 'cooking_fire', 'fruit_press', 'fermentation_cask', 'lantern', 'torch'];
@@ -471,8 +457,7 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   ...(['signed-out', 'welcome', 'loading', 'error', 'name'] as const).map((state): DesignSheet => ({ id: `title-${state}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => titleScreen(ui, mocks, state, viewport) })),
   { id: 'b4-gateway', viewports: ['desktop'], build: ui => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [gatewayWindow(ui, 'signed-out'), gatewayWindow(ui, 'error')])) },
   { id: 'b4-name', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, nameWindow(ui, mocks, false)) },
-  { id: 'b4-dialogs', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [updateDialog(ui), delveConfirm(ui), nameWindow(ui, mocks, true)])) },
-  { id: 'b4-delve-rewards', viewports: ['desktop', 'phone', 'phone-landscape'], build: delveRewards },
+  { id: 'b4-dialogs', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [updateDialog(ui), nameWindow(ui, mocks, true)])) },
   { id: 'b4-build', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, buildPalette(ui, mocks)) },
   { id: 'b4-online-target', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 24, align: 'center' }, [onlinePlayers(ui), targetFrame(ui, mocks)])) },
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },

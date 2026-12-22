@@ -276,6 +276,7 @@ import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
+import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import HomesteadRow from "./homestead_table";
 import LiveMapHeadRow from "./live_map_head_table";
@@ -304,6 +305,7 @@ import OwnContentEditorGrantRow from "./own_content_editor_grant_table";
 import OwnContentRevisionsRow from "./own_content_revisions_table";
 import OwnCookingJobRow from "./own_cooking_job_table";
 import OwnCurrentHomesteadRow from "./own_current_homestead_table";
+import OwnDelveRecordRow from "./own_delve_record_table";
 import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
@@ -436,6 +438,17 @@ const tablesSchema = __schema({
       { name: 'content_head_pack_id_key', constraint: 'unique', columns: ['packId'] },
     ],
   }, ContentHeadRow),
+  delveWins: __table({
+    name: 'delve_wins',
+    indexes: [
+      { accessor: 'identity', name: 'delve_wins_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+    ],
+    constraints: [
+      { name: 'delve_wins_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, DelveWinsRow),
   enemyAttack: __table({
     name: 'enemy_attack',
     indexes: [
@@ -1224,6 +1237,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnCurrentHomesteadRow),
+  ownDelveRecord: __table({
+    name: 'own_delve_record',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnDelveRecordRow),
   ownEffects: __table({
     name: 'own_effects',
     indexes: [
@@ -1837,6 +1857,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "content_definition": Omit<typeof tablesSchema.schemaType.tables["contentDefinition"], "accessorName"> & { readonly accessorName: "content_definition" };
     /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
     readonly "content_head": Omit<typeof tablesSchema.schemaType.tables["contentHead"], "accessorName"> & { readonly accessorName: "content_head" };
+    /** @deprecated Use `delveWins` instead. This alias will be removed in the next major version. */
+    readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
@@ -1926,6 +1948,7 @@ const tableAccessorAliases = {
   "cellar_excavation": "cellarExcavation",
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
+  "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
@@ -1988,6 +2011,8 @@ export type Tables = __TablesBase & {
   readonly "content_definition": __TablesBase["contentDefinition"];
   /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
   readonly "content_head": __TablesBase["contentHead"];
+  /** @deprecated Use `delveWins` instead. This alias will be removed in the next major version. */
+  readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */

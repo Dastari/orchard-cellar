@@ -291,10 +291,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
   ] },
   { title: 'Delves', entries: [
-    'A Delve is a private run entered through its travel prompt. Confirm when you are ready, then clear rooms, choose a boon and pick the next door.',
-    'Run boons help during that run. Guardian rooms test your preparation and choices.',
+    'A Delve is a private run of twelve rooms. Go down when you are ready, win the room, take a boon and pick the next door. The signs say what waits behind each door.',
+    'Boons last until the run ends. A guardian waits in rooms 4, 8 and 12. It gets up twice more; the marks beside its bar count that.',
     'Run-only items and boons do not leave the Delve. Your normal vitals and supplies return when you exit, rather than becoming expedition loot.',
     'A first complete victory teaches a lasting decorative keepsake pattern for your residence. The recipe book records that discovery.',
-    'Use the exit action if you want to leave a run. Read room and reward prompts before choosing.',
+    'Enemies drop embers. The Cellar Trader sells boons for them, as many as you can pay. Embers go cold when the run ends.',
+    'To leave a run early, open the menu and choose Exit delve.',
   ] },
 ];

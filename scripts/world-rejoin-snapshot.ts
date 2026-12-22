@@ -95,7 +95,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -143,6 +143,8 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownPlayerStatisticMilestones', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerSkillTracks', categories: ['progression'], cardinality: 'at_least_one', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownSpells', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'spell_bar' },
+  { accessor: 'ownDelveRecord', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'delve_record' },
+  { accessor: 'delveWins', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'identity', introducedWith: 'delve_record' },
   { accessor: 'ownPlayerSkillNodes', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownQuestWorldItems', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerThought', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -430,9 +432,11 @@ export function compareWorldRejoinSnapshots(
   }
   // Views introduced with the container cells or the farm skills are compared raw only when both snapshots have them; the derived
   // custody tables always compare, so a capture before the move and one after it still prove every item kept.
-  // The spell rows are made from the old spell book at the first login, so they too compare only against themselves.
+  // The spell rows are made from the old spell book at the first login, and the count of Delve wins from its receipt, so
+  // they too compare only against themselves.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
-    introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar' ? [accessor] : [])));
+    introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
+      || introducedWith === 'delve_record' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

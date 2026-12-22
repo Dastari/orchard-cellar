@@ -106,6 +106,7 @@ function vitalLabel(kind: UiVitalKind, value: UiVitalValues | undefined, centi: 
   const number = (n: number | undefined) => n === undefined ? '—' : centi ? (n / 100).toFixed(1) : String(Math.round(n));
   return `${sentenceCase(kind)} ${number(current)} / ${number(maximum)}`;
 }
+export interface GameHudPlaces { readonly ribbon: UiRect; readonly map: UiRect; readonly effects: UiRect | null; readonly bars: UiRect; readonly target: UiRect | null; readonly rest: readonly UiRect[] }
 /** Three production compositions, sharing the host's snapshot and command transport.
  * No subscriptions, inventory controller, prediction, timers, DOM listeners or RAF. */
 export class GameHud {
@@ -341,6 +342,14 @@ export class GameHud {
   get active(): boolean { return this.model !== null; }
   isVisible(surface: GameHudSurface): boolean { return this.model !== null && this.model.visible?.[surface] !== false; }
   get minimapBounds(): UiRect { return { ...this.map.rect }; }
+  /** Where the HUD lies now, for what the Delve puts beside it. */
+  get places(): GameHudPlaces {
+    const compact = this.compactTouchLayout, shown = (node: UiElement): boolean => node.style.visible !== false, rect = (node: UiElement): UiRect => ({ ...node.rect });
+    return { ribbon: rect(compact ? this.compactZone : this.zonePanel), map: rect(compact ? this.compactMap : this.map),
+      effects: !compact && shown(this.effectViewport) ? rect(this.effectViewport) : null, bars: rect(compact ? this.compactViews.you : this.player),
+      target: !compact && shown(this.target) ? rect(this.target) : null,
+      rest: [this.hotbarPanel, ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon].filter(shown)].map(rect) };
+  }
   private get compactQuestLayout(): boolean { return this.height < 230 && (this.model?.trackedQuestCount ?? 0) > 0; }
   private get effectiveMapCollapsed(): boolean { return this.compactTouchLayout ? false : this.compactQuestLayout ? !this.compactMapExpanded : this.mapCollapsed; }
   get questTrackerVisible(): boolean { return this.compactTouchLayout || !this.compactQuestLayout || !this.compactMapExpanded; }

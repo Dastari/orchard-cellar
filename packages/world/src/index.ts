@@ -70,7 +70,7 @@ import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
 import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
-import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe } from '@orchard/sim';
+import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe, nextDelveRecord, rogueUpgradeModifiers, type DelveOutcome } from '@orchard/sim';
 import { orchardHarvestResult, orchardFruitStatus } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
 import { toolSwingContains, toolSwingChunks, runtimeResourceTargetVector } from '@orchard/sim';
@@ -852,6 +852,8 @@ const FIRST_ROGUE_SPACE_ID = 50_000;
 const LAST_ROGUE_SPACE_ID = 59_999;
 const ROGUE_NPC_ID_BASE = 9_100_000_000_000n;
 const ROGUE_ENEMY_DEFEAT_RETENTION_TICKS = BigInt(Math.max(8, Math.floor(AUTHORITY_HZ * 0.7)));
+/** The last guardian is seen to fall before the run ends. */
+const ROGUE_ENDING_TICKS = BigInt(Math.max(12, Math.floor(AUTHORITY_HZ * 1.6)));
 const ROGUE_ENEMY_ATTACK_INTERVAL_TICKS = BigInt(Math.max(12, Math.floor(AUTHORITY_HZ * 1.2)));
 const ARCHERY_TARGET_EMBEDDED_ARROW_TICKS = BigInt(RECOVERABLE_ARROW_LIFETIME_TICKS);
 
@@ -1580,6 +1582,23 @@ const rogue_run_upgrade = table(
     stacks: t.u8(), magnitudePermille: t.u16(),
   },
 );
+
+/** Enemies beaten in a run. Beside `rogue_run`, so that row keeps its shape for clients that are already connected. */
+const rogue_run_tally = table({ name: 'rogue_run_tally' }, { runId: t.u64().primaryKey(), foes: t.u16() });
+
+/** The last run of a character and the best so far, kept after the run itself is gone (sim: `delve-record.ts`). */
+const delve_record = table(
+  { name: 'delve_record' },
+  {
+    identity: t.identity().primaryKey(), runId: t.u64(), outcome: t.string(), room: t.u8(), roomsWon: t.u8(),
+    theme: t.string(), wave: t.u8(), foes: t.u16(), embers: t.u16(), ticks: t.u64(), endedTick: t.u64(),
+    felledBy: t.string(), boonsJson: t.string(), taught: t.bool(),
+    bestRoom: t.u8(), previousBestRoom: t.u8(), longestTicks: t.u64(),
+  },
+);
+
+/** How often a character came back up. Public, because the marks on a planter in their home are there for visitors too. */
+const delve_wins = table({ name: 'delve_wins', public: true }, { identity: t.identity().primaryKey(), wins: t.u32() });
 
 /** One-shot additive backfills must never be inferred forever from a gameplay
  * value such as zero health, which becomes meaningful when combat ships. */
@@ -3411,6 +3430,9 @@ const spacetimedb = schema({
   rogue_room_exit,
   rogue_reward_offer,
   rogue_run_upgrade,
+  rogue_run_tally,
+  delve_record,
+  delve_wins,
   player_effect,
   stats_migration,
   player_statistic,
@@ -4778,6 +4800,9 @@ function syncDelveCompletionKeepsake(
   const receipt = ctx.db.player_quest_flag.id.find(`${identityHex}:${DELVE_COMPLETION_FLAG}`);
   const total = delveCompletionTotal(receipt?.flag);
   if (total === 0n) return;
+  const wins = Number(total > 4_294_967_295n ? 4_294_967_295n : total), shown = ctx.db.delve_wins.identity.find(identity);
+  if (shown === null) ctx.db.delve_wins.insert({ identity, wins });
+  else if (shown.wins !== wins) ctx.db.delve_wins.identity.update({ identity, wins });
   const registry = contentRegistry(ctx);
   const statistic = runtimeStatisticDefinition(registry, DELVE_COMPLETION_STATISTIC);
   if (statistic !== null && statistic.reserved !== true && statistic.aggregation === 'counter'
@@ -4812,7 +4837,10 @@ function recordDelveCompletion(
   syncDelveCompletionKeepsake(ctx, identity, authorityTick);
 }
 
-function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow): void {
+/** What a player did not decide themselves: `by` names the enemy, or `lava`. */
+type RogueRunFall = { readonly left?: boolean; readonly by?: string };
+
+function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow, fall: RogueRunFall = {}): void {
   // The stored run, not a stale caller snapshot, controls reward and cleanup.
   const stored = ctx.db.rogue_run.id.find(run.id);
   if (stored === null) return;
@@ -4820,12 +4848,24 @@ function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow): void {
   const victorious = run.phase === 'complete' && run.roomNumber === ROGUE_RUN_ROOM_COUNT - 1
     && run.roomKind === 'boss';
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? run.updatedTick;
+  const outcome: DelveOutcome = victorious ? 'won' : fall.left === true ? 'left' : 'fell';
+  const boons = [...ctx.db.rogue_run_upgrade.by_run.filter(run.id)];
+  const foes = ctx.db.rogue_run_tally.runId.find(run.id)?.foes ?? 0;
   clearRogueRoomRows(ctx, run);
-  for (const upgrade of [...ctx.db.rogue_run_upgrade.by_run.filter(run.id)]) {
-    ctx.db.rogue_run_upgrade.id.delete(upgrade.id);
-  }
+  for (const upgrade of boons) ctx.db.rogue_run_upgrade.id.delete(upgrade.id);
+  ctx.db.rogue_run_tally.runId.delete(run.id);
   for (const member of [...ctx.db.rogue_run_member.by_run.filter(run.id)]) {
+    const before = ctx.db.delve_record.identity.find(member.identity);
+    const wonBefore = victorious && delveCompletionTotal(
+      ctx.db.player_quest_flag.id.find(`${member.identity.toHexString()}:${DELVE_COMPLETION_FLAG}`)?.flag) > 0n;
     if (victorious) recordDelveCompletion(ctx, member.identity, authorityTick);
+    const record = { identity: member.identity, ...nextDelveRecord(before, {
+      runId: run.id, outcome, roomNumber: run.roomNumber, roomQuiet: run.phase !== 'combat', theme: run.theme,
+      wave: run.wave, foes, embers: run.currency, startedTick: run.createdTick, endedTick: authorityTick,
+      felledBy: fall.by ?? '', boons, taught: victorious && !wonBefore,
+    }) };
+    if (before === null) ctx.db.delve_record.insert(record);
+    else ctx.db.delve_record.identity.update(record);
     const position = ctx.db.player_position.identity.find(member.identity);
     if (position !== null) teleportPlayer(
       ctx, position, member.returnSpaceId, member.returnX, member.returnY,
@@ -4863,6 +4903,9 @@ function completeRogueEnemyDefeat(
   const liveEnemies = [...ctx.db.rogue_enemy_profile.by_run.filter(run.id)].some((profile) => (
     ctx.db.world_npc.id.find(profile.npcId)?.health !== 0
   ));
+  const beaten = ctx.db.rogue_run_tally.runId.find(run.id);
+  if (beaten === null) ctx.db.rogue_run_tally.insert({ runId: run.id, foes: 1 });
+  else ctx.db.rogue_run_tally.runId.update({ runId: run.id, foes: Math.min(65_535, beaten.foes + 1) });
   if (liveEnemies) return;
   const nextWave = run.wave + 1;
   if (nextWave < run.maximumWaves) {
@@ -4871,7 +4914,20 @@ function completeRogueEnemyDefeat(
     spawnRogueWave(ctx, next, nextWave, authorityTick);
     return;
   }
+  if (run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1) {
+    // Nothing is left to choose a boon for. The run ends a moment later, in the tick: here an attack is still being
+    // settled, and it would write its own health and vigour over the ones the player gets back.
+    ctx.db.rogue_run.id.update({ ...run, phase: 'complete', updatedTick: authorityTick });
+    return;
+  }
   beginRogueReward(ctx, run, authorityTick);
+}
+
+/** Brings players home whose last guardian has fallen, also those who are not connected at the moment. */
+function finishWonRogueRuns(ctx: WorldReducerContext, authorityTick: bigint): void {
+  for (const run of [...ctx.db.rogue_run.iter()]) {
+    if (run.phase === 'complete' && authorityTick >= run.updatedTick + ROGUE_ENDING_TICKS) finishRogueRun(ctx, run);
+  }
 }
 
 function homesteadMemberId(spaceId: number, identityHex: string): string {
@@ -6110,26 +6166,7 @@ function activePlayerModifiers(
   const hunger = ctx.db.player_survival.identity.find(identity)?.hungerCenti ?? HUNGER_MAX_CENTI;
   const hungerModifiers = modifiersForHunger(hunger);
   const run = rogueRunForIdentity(ctx, identity);
-  const rogueModifiers: Modifier[] = run === null ? [] : [...ctx.db.rogue_run_upgrade.by_run.filter(run.id)]
-    .flatMap((upgrade): readonly Modifier[] => {
-      const definition = rogueUpgradeDefinition(registry,upgrade.upgradeId);
-      if (definition === null || definition.modifierKind === 'healing'
-        || definition.modifierKind === 'move_speed' || definition.modifierKind === 'knockback') return [];
-      const target: Modifier['target'] = definition.modifierKind === 'sword_damage' ? 'attackPower'
-        : definition.modifierKind === 'bow_damage' ? 'rangedPower'
-          : definition.modifierKind === 'attack_speed' ? 'swingSpeed'
-            : definition.modifierKind === 'max_health' ? 'maxHealth'
-              : definition.modifierKind === 'critical_chance' ? 'criticalChance'
-              : 'attackPower';
-      const direction = definition.modifierKind === 'attack_speed' ? -1 : 1;
-      return [{
-        id: `rogue.${upgrade.upgradeId}`,
-        target,
-        layer: 'pctAdd',
-        value: direction * upgrade.magnitudePermille * 10,
-        source: 'environment',
-      }];
-    });
+  const rogueModifiers = run === null ? [] : rogueUpgradeModifiers(registry, ctx.db.rogue_run_upgrade.by_run.filter(run.id));
   return [
     ...loadout.modifiers,
     ...hungerModifiers,
@@ -8446,6 +8483,12 @@ export const ownRogueRunUpgrades = spacetimedb.view(
   },
 );
 
+export const ownDelveRecord = spacetimedb.view(
+  { name: 'own_delve_record', public: true },
+  t.option(delve_record.rowType),
+  (ctx) => ctx.db.delve_record.identity.find(ctx.sender) ?? undefined,
+);
+
 export const ownPlayerStatistics = spacetimedb.view(
   { name: 'own_player_statistics', public: true },
   t.array(player_statistic.rowType),
@@ -9738,25 +9781,28 @@ export const chooseRogueReward = spacetimedb.reducer(
         regenTick: clock.authorityTick,
       });
     }
-    for (const row of [...ctx.db.rogue_reward_offer.by_run.filter(run.id)]) {
-      ctx.db.rogue_reward_offer.id.delete(row.id);
-    }
+    // A Trader keeps selling until the player leaves or nothing is left. Everywhere else one boon ends the choice.
+    ctx.db.rogue_reward_offer.id.delete(offer.id);
+    const others = [...ctx.db.rogue_reward_offer.by_run.filter(run.id)];
+    const selling = run.roomKind === 'shop' && others.length > 0;
+    if (!selling) for (const row of others) ctx.db.rogue_reward_offer.id.delete(row.id);
     const nextRun = {
       ...run,
       currency: run.currency - offer.cost,
-      phase: run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1 ? 'complete' : 'doors',
+      phase: selling ? 'reward' : run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1 ? 'complete' : 'doors',
       updatedTick: clock.authorityTick,
     };
     ctx.db.rogue_run.id.update(nextRun);
     if (nextRun.phase === 'complete') {
+      // Only a run that stood at its last boon before the ending changed gets here.
       finishRogueRun(ctx, nextRun);
       return;
     }
-    insertRogueExits(ctx, nextRun);
+    if (!selling) insertRogueExits(ctx, nextRun);
   },
 );
 
-/** Leaves an optional shop without buying. Reward rooms intentionally do not
+/** Leaves an optional shop, with or without having bought. Reward rooms intentionally do not
  * expose this reducer: combat, elite, treasure, and guardian rewards are the
  * run's primary pacing beat and must be resolved before continuing. */
 export const skipRogueReward = spacetimedb.reducer({}, (ctx) => {
@@ -9816,7 +9862,7 @@ export const abandonRogueRun = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const run = rogueRunForIdentity(ctx, ctx.sender);
   if (run === null) throw new SenderError('descent_not_active');
-  finishRogueRun(ctx, run);
+  finishRogueRun(ctx, run, { left: true });
 });
 
 function parseDirection(value: string): Direction | null {
@@ -24518,7 +24564,7 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
     ctx.db.player_stats.identity.update({ ...stats, healthCenti: nextHealth, healthRemainder: 0, regenTick: tick });
     if (nextHealth === 0) {
       clearTraversalHazards(ctx, key);
-      if (run !== null) finishRogueRun(ctx, run);
+      if (run !== null) finishRogueRun(ctx, run, { by: 'lava' });
       else recoverOutdoorKnockout(ctx, player, tick, combat!, recoveryCollision);
     }
   }
@@ -24655,7 +24701,7 @@ function stepCommittedRogueAttack(
       ctx.db.player_stats.identity.update({...stats,healthCenti:nextHealth,vigourCenti:incoming.vigourCenti,healthRemainder:0,regenTick:authorityTick});
       if(nextHealth===0){
         if(outdoor!==undefined)recoverOutdoorKnockout(ctx,victim,authorityTick,outdoor.policy,collision);
-        else {ctx.db.enemy_attack.npcId.delete(npc.id);finishRogueRun(ctx,run!);return true;}
+        else {ctx.db.enemy_attack.npcId.delete(npc.id);finishRogueRun(ctx,run!,{by:npc.displayName});return true;}
       }
     }
   }
@@ -28189,6 +28235,7 @@ export const stepWorld = spacetimedb.reducer(
       else updateCounters.nonWildlifeNpcNoopSkips += 1;
     }
     stepTraversalHazards(ctx, authorityTick, onlinePlayers, occupiedNpcs, collisionBySpace);
+    finishWonRogueRuns(ctx, authorityTick);
     tickStageTiming(telemetryTimingSample, 'npc', true);
     finishTickTelemetry(authorityTick, updateCounters, obstacleCount);
   },

@@ -20,6 +20,8 @@ const PUBLIC_TABLES = [
   // Creatures and combat.
   'world_npc', 'world_wildlife_profile', 'outdoor_enemy_profile', 'rogue_enemy_profile', 'enemy_attack',
   'world_projectile', 'world_combat_target', 'magic_cast',
+  // How often a character came back up from the Delve: the marks on their planter show it to every visitor.
+  'delve_wins',
 ];
 
 interface DeclaredTable { readonly name: string; readonly visibility: 'public' | 'private' | 'unclear' }
