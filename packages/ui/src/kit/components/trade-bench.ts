@@ -11,6 +11,7 @@ import { uiList, uiTabFace, uiTabStrip } from './collections.js';
 import { paintUiItemPicture, uiSlot } from './inventory.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { paintUiKitIcon, paintUiRowWash, paintUiStrip, uiCard, uiFact, uiHeading, uiTabWidth, UI_TAB_HEIGHT } from './parts.js';
+import { uiCountOf } from './machine/stations.js';
 import { uiSlotArt } from './slot-art.js';
 import { uiText } from './text.js';
 import { uiWindow, type UiWindowElement } from './window.js';
@@ -54,7 +55,7 @@ const shortOf = (piece: UiTradeBenchPiece) => piece.needs.find(need => need.carr
 function stateOf(piece: UiTradeBenchPiece): { readonly state: UiStatusState; readonly text: string } {
   if (piece.locked) return { state: 'locked', text: piece.locked };
   const short = shortOf(piece);
-  if (short) return { state: 'needs', text: `Missing ${short.needed - short.carried} ${short.name}` };
+  if (short) return { state: 'needs', text: `Missing ${uiCountOf(short.needed - short.carried, short.name)}` };
   return { state: 'ready', text: piece.pieces > 1 ? `Enough for ${piece.pieces}` : 'You have all it needs' };
 }
 
