@@ -1,4 +1,5 @@
-import type { Direction, StoredPlayerAppearance } from '@orchard/sim';
+import type { Direction } from '@orchard/sim';
+import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
 import { artDetailVersion } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';
@@ -47,7 +48,7 @@ export function campFigure(looks: CampLooks, facing: Direction, scale: number, a
   let missing = false;
   const box = { x: 16 * scale, y: 8 * scale, width: 32 * scale, height: 40 * scale };
   if (!drawFigurePreview(context, wardrobeFigures, dressed(looks), facing, box))
-    paintUiCharacterPortrait(context, looks, facing, box, name => { const asset = art(name); missing ||= asset === undefined; return asset; });
+    paintUiCharacterPortrait(context, settledAppearance(looks), facing, box, name => { const asset = art(name); missing ||= asset === undefined; return asset; });
   const image = campPixels(context, size, size), [, top, , bottom] = solidBounds(image);
   if (bottom <= top) return null;
   if (light !== undefined) {
