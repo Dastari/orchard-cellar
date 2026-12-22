@@ -287,8 +287,8 @@
     "displayName": "Iona",
     "home": {
       "spaceId": 65525,
-      "tileX": 18,
-      "tileY": 15
+      "tileX": 16,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {
@@ -334,8 +334,8 @@
     "displayName": "Rowan",
     "home": {
       "spaceId": 65522,
-      "tileX": 18,
-      "tileY": 15
+      "tileX": 16,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {
@@ -362,8 +362,8 @@
     "displayName": "Nell",
     "home": {
       "spaceId": 65520,
-      "tileX": 15,
-      "tileY": 6
+      "tileX": 17,
+      "tileY": 13
     },
     "facing": "down",
     "ai": {
@@ -415,8 +415,8 @@
     "displayName": "Ada",
     "home": {
       "spaceId": 65523,
-      "tileX": 18,
-      "tileY": 15
+      "tileX": 17,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {
@@ -467,8 +467,8 @@
     "displayName": "Mara",
     "home": {
       "spaceId": 65520,
-      "tileX": 14,
-      "tileY": 15
+      "tileX": 13,
+      "tileY": 21
     },
     "facing": "down",
     "ai": {
@@ -600,8 +600,8 @@
     "displayName": "Bram",
     "home": {
       "spaceId": 65524,
-      "tileX": 15,
-      "tileY": 15
+      "tileX": 16,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {
@@ -627,8 +627,8 @@
     "displayName": "Tavi",
     "home": {
       "spaceId": 65521,
-      "tileX": 16,
-      "tileY": 15
+      "tileX": 15,
+      "tileY": 22
     },
     "facing": "down",
     "ai": {

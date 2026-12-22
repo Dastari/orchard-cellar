@@ -16,7 +16,15 @@ function fixture() {
   const actor = base.npcs.get('npc:willow_furnisher')!;
   const npcs = new Map(base.npcs);
   npcs.set('npc:guest', { ...actor, id: 'npc:guest', runtimeId });
-  const registry = { ...base, npcs };
+  // Every bed in the shop belongs to someone, so the guest gets a spare one in the bedroom corner.
+  const shop = base.spaces.get('space:willow_furnisher')!;
+  const [kind, rooms, furniture, posts] = shop.hearthInterior!;
+  const owned = runtimeHearthInteriorForSpace(base, shop.spaceId)!.furniture;
+  const spare = furniture!.split(';')[owned.findIndex((f) => f.kind.endsWith('_bed'))]!.slice(0, 2);
+  const at = [15, 16].map((n) => n.toString(36)).join('');
+  const spaces = new Map(base.spaces);
+  spaces.set(shop.id, { ...shop, hearthInterior: [kind, rooms, `${furniture};${spare}${at}`, posts] as NonNullable<typeof shop.hearthInterior> });
+  const registry = { ...base, npcs, spaces };
   const pkg: TownPackage = staffedTownCandidate(registry);
   const town = pkg.towns[0]!;
   pkg.towns = [town];
@@ -32,9 +40,9 @@ function fixture() {
   town.sites = [
     { id: 'door', spaceId: 0, tileX: enter!.fromTileX, tileY: enter!.fromTileY },
     { id: 'inn', spaceId, tileX: enter!.toTileX, tileY: enter!.toTileY },
-    { id: 'kitchen', spaceId, tileX: 16, tileY: 21 },
+    { id: 'kitchen', spaceId, tileX: 16, tileY: 22 },
   ];
-  const bed = runtimeHearthInteriorForSpace(registry, spaceId)!.furniture.find((f) => f.kind.endsWith('_bed'))!;
+  const bed = runtimeHearthInteriorForSpace(registry, spaceId)!.furniture.at(-1)!;
   town.rooms = [{ ...town.rooms[0]!, bed: bed.id }];
   const staged = { town: target, revision: 1, raw: '' };
   publishTown(target, JSON.stringify({ ...pkg, expectedRevision: null }), {
@@ -161,10 +169,10 @@ it('runs both kitchens once, keeping payroll, staffing hooks and shared role loo
 
   // Both workers need fresh routes on the same tick. The other town gets
   // first choice on the next tick, while the first follows its saved path.
-  // Start off the portal landing at (16, 24), where a worker can step
+  // Start off the portal landing at (16, 26), where a worker can step
   // clear of the doorway without consuming the route budget.
   for (const npc of actors.values())
-    Object.assign(npc, navigation.site(npc.spaceId, 16, 23), { wanderDirection: 'idle' });
+    Object.assign(npc, navigation.site(npc.spaceId, 16, 25), { wanderDirection: 'idle' });
   const search = vi.spyOn(navigation, 'route');
   try {
     dispatch(time + 1n);

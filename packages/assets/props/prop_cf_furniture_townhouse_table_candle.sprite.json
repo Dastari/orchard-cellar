@@ -1,0 +1,50 @@
+{
+  "name": "prop_cf_furniture_townhouse_table_candle",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "........0.......",
+        ".......010......",
+        ".......020......",
+        "......03030.....",
+        "......03330.....",
+        "......04440.....",
+        ".....0045400....",
+        "....060555060...",
+        "....067000760...",
+        "....086666680...",
+        "....908888809...",
+        ".....9000009....",
+        "......99999.....",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#181425",
+    "1": "#f77622",
+    "2": "#feae34",
+    "3": "#c33243",
+    "4": "#9e2835",
+    "5": "#7a1f2a",
+    "6": "#ffc825",
+    "7": "#ffa214",
+    "8": "#ed7614",
+    "9": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Placeable_Decoration.png"
+}

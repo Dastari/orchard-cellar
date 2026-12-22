@@ -1,0 +1,44 @@
+{
+  "name": "tile_cf_hearth_bluetile_floor",
+  "category": "tiles",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000100000001",
+        "0000000100000001",
+        "0000000100000001",
+        "0000000100000001",
+        "2000000120000001",
+        "2222222122222221",
+        "3333333133333331",
+        "1111111111111111",
+        "0000000100000001",
+        "0000000100000001",
+        "0000000100000001",
+        "0000000100000001",
+        "2000000120000001",
+        "2222222122222221",
+        "3333333133333331",
+        "1111111111111111"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#8e9ab4",
+    "1": "#56627b",
+    "2": "#a6b0c4",
+    "3": "#6c7c9d"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/Houses_Interiors/Wood_Floor_Tiles.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Wood_Floor_Tiles.png"
+}

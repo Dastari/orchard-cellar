@@ -1,0 +1,50 @@
+{
+  "name": "prop_cf_furniture_rustic_oven_cloths",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..000000000000..",
+        ".01111111111110.",
+        ".02232222223220.",
+        "..034300003530..",
+        "...3463...3573..",
+        "..34863..35973..",
+        "..363863.353973.",
+        "...348633575373.",
+        "...343833735393.",
+        "...3633..33733..",
+        "...383....393...",
+        "...33.....33....",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#bf6f4a",
+    "2": "#8a4836",
+    "3": "#181425",
+    "4": "#ffeb57",
+    "5": "#00cdf9",
+    "6": "#ffc825",
+    "7": "#0098dc",
+    "8": "#ed7614",
+    "9": "#0069aa"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen_Furniture.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Kitchen_Furniture.png"
+}

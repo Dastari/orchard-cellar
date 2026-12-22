@@ -106,9 +106,10 @@ export function harbourHomes() {
         if (
           occupied.has(key) ||
           collision.blocked[cell.tileY * i.sizeTiles + cell.tileX] !== 0 ||
-          [i.arrival, i.exit].some(
+          // A mat may lie in the doorway; anything solid may not.
+          (item.shape.layer !== "floor" && [i.arrival, i.exit].some(
             (p) => p.tileX === cell.tileX && p.tileY === cell.tileY,
-          )
+          ))
         )
           throw Error(i.kind + " invalid footprint " + item.id);
         occupied.add(key);

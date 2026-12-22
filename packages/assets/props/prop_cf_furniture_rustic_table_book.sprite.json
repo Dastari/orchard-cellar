@@ -1,0 +1,46 @@
+{
+  "name": "prop_cf_furniture_rustic_table_book",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "....0000000.....",
+        "...012232210....",
+        "...012232210....",
+        "...012232210....",
+        "...012232210....",
+        "...044434440....",
+        "...000000000....",
+        "...555555555....",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#b4b4b4",
+    "2": "#ffffff",
+    "3": "#5d2c28",
+    "4": "#858585",
+    "5": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Placeable_Decoration.png"
+}

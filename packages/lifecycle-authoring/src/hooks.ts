@@ -108,7 +108,8 @@ function validateHookTypes(source: string): void {
   host.getSourceFile = (name, language, onError, shouldCreate) => name === path
     ? ts.createSourceFile(name, source, language, true) : getSourceFile(name, language, onError, shouldCreate);
   const program = ts.createProgram([path], options, host);
-  const errors = ts.getPreEmitDiagnostics(program).filter(d => d.file?.fileName === path);
+  // Only the authored file is ours to judge; checking every engine source it imports took seconds per hook.
+  const errors = ts.getPreEmitDiagnostics(program, program.getSourceFile(path)).filter(d => d.file?.fileName === path);
   if (errors.length > 0) throw new Error(`hook engine API type error: ${ts.flattenDiagnosticMessageText(errors[0]!.messageText, ' ')}`);
   const checker = program.getTypeChecker();
   const contains = (type: ts.Type, flags: ts.TypeFlags): boolean => (type.flags & flags) !== 0

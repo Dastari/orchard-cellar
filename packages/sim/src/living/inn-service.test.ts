@@ -36,11 +36,15 @@ describe('sim living inn-service', () => {
     const layout = discoverInnLayout(willowInn, 6);
     expect(layout.seats).toHaveLength(6);
     expect(new Set(layout.seats.map((s) => s.tableId))).toEqual(
-      new Set(['furniture_rustic_dining_table:12:20', 'furniture_rustic_dining_table:20:20', 'furniture_rustic_dining_table:12:25']),
+      new Set(['furniture_rustic_dining_table:11:26', 'furniture_rustic_dining_table:21:23']),
     );
-    expect(layout.kitchenPass).toEqual({ tileX: 15, tileY: 7 });
-    expect(layout.hearth).toEqual({ tileX: 21, tileY: 13 });
-    expect(layout.counter).toEqual({ tileX: 14, tileY: 15 });
+    expect(layout.kitchenPass).toEqual({ tileX: 18, tileY: 14 });
+    expect(layout.hearth).toEqual({ tileX: 19, tileY: 19 });
+    expect(layout.counter).toEqual({ tileX: 13, tileY: 21 });
+
+    // Every guest sits on a chair or stool that is really there.
+    const chairs = new Set(willowInn.furniture.filter((f) => /_(chair|stool)$/.test(f.kind)).map((f) => `${f.tileX},${f.tileY}`));
+    for (const seat of layout.seats) expect(chairs.has(`${seat.seatTileX},${seat.seatTileY}`), seat.seatId).toBe(true);
 
     const synthetic: HearthInterior = {
       kind: 'inn',

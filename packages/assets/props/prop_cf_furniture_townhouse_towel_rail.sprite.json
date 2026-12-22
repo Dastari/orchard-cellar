@@ -1,0 +1,44 @@
+{
+  "name": "prop_cf_furniture_townhouse_towel_rail",
+  "category": "props",
+  "size": [
+    16,
+    14
+  ],
+  "anchor": [
+    8,
+    13
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....000000.....",
+        "..000111111000..",
+        ".02301111110430.",
+        "..000111111000..",
+        "....01111110....",
+        "....01110510....",
+        "....01110510....",
+        "....01110510....",
+        "....01110510....",
+        "....01110510....",
+        "....01110550....",
+        "....0555000.....",
+        ".....000........"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#00cdf9",
+    "2": "#f6ca9f",
+    "3": "#e69c69",
+    "4": "#bf6f4a",
+    "5": "#0098dc"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Bathroom_Furniture.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Bathroom_Furniture.png"
+}

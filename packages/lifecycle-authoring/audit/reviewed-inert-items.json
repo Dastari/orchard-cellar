@@ -1,13 +1,13 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 407,
+    "bootstrapItemCount": 545,
     "lifecycleRevision": 21,
     "lifecycleBundleSha256": "5a3b98bcbd1cdc1cf3bbe6e39b6fded80c45b427e1b7c6380d42271009e33e84",
     "authoredCallbackCount": 160,
     "inertItemCount": 143,
-    "dataGraphItemCount": 69,
-    "transactionItemCount": 35
+    "dataGraphItemCount": 138,
+    "transactionItemCount": 104
   },
   "reattestation": {
     "date": "2026-12-21",

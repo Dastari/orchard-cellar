@@ -5,7 +5,7 @@ import { innAttendance, innBoard, innLot, openInn, runInn, type InnState } from 
 const registry = bootstrapContentRegistry();
 const site = (spaceId: number, x: number, y: number) =>
   innAttendance(registry, { spaceId, x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED });
-const kitchen = site(65520, 15, 6);
+const kitchen = site(65520, 18, 13);
 const landing = site(0, 204, 400);
 const farm = site(0, 128, 457);
 

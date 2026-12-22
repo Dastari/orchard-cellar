@@ -55,14 +55,15 @@ describe('furniture acquisition', () => {
       { ...recipe, kind: 'shapeless', inputs: { wood: 10 } });
     expect(unchanged).toMatchObject({ ok: true, movedQuantity: 0, containers: incompatible });
   });
-  it('connects all 32 shop pieces to finished purchases and learned recipes without resale arbitrage', () => {
-    const offers = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => offer.item);
+  it('connects all 101 shop pieces to finished purchases and learned recipes without resale arbitrage', () => {
+    // Furniture is Ada's; plants, barrels and tableware are sold with the groceries.
+    const offers = ['shop:willow_furnisher', 'shop:willow_storekeeper'].map(id => registry.shops.get(id)!.offers.map(offer => offer.item as string));
     const shopPieces = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.id !== 'delver_memorial_planter');
-    expect(shopPieces).toHaveLength(32);
+    expect(shopPieces).toHaveLength(101);
     for (const shape of shopPieces) {
       const id = shape.id, item = registry.items.get(`item:${id}`)!, plan = registry.items.get(`item:${id}_plan`)!;
       const recipe = registry.recipes.get(`recipe:${id}`)!;
-      expect(offers).toContain(item.id); expect(offers).toContain(plan.id);
+      expect(offers.filter(list => list.includes(item.id) && list.includes(plan.id)), id).toHaveLength(1);
       expect(recipe.output).toEqual({ item: item.id, count: 1 });
       expect(runtimeRecipeIdsUnlockedByBook(registry, `${id}_plan`)).toEqual([id]);
       expect(plan.onUse[0]!.effects).toContainEqual({ consumeSelected: 1 });
@@ -77,7 +78,7 @@ describe('furniture acquisition', () => {
   });
   it('reserves the one earned keepsake for Delve recipe knowledge rather than a shop or plan', () => {
     const id = 'delver_memorial_planter';
-    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(33);
+    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(102);
     expect(HEARTH_FURNITURE_SHAPES[id]).toBeDefined();
     const reward = delveCompletionRecipe(registry)!;
     expect(reward.id).toBe(`recipe:${id}`);

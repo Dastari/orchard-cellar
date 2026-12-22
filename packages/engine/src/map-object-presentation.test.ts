@@ -364,7 +364,11 @@ const engineSource = dirname(fileURLToPath(import.meta.url));
 const packagesRoot = resolve(engineSource, '../..');
 const LEGACY_MODULE = /\/packages\/(?:sim\/src\/(?:index|procedural-terrain[^/]*|survival-world[^/]*|map-compiler[^/]*|map-document-v3)|engine\/src\/(?:terrain|live-map-runtime|editor-terrain))\.ts$/u;
 
+/** The walks below meet the same files many times over, so each is parsed once. */
+const parsedSpecifiers = new Map<string, string[]>();
 function valueImportSpecifiers(file: string): string[] {
+  const parsed = parsedSpecifiers.get(file);
+  if (parsed) return parsed;
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, false);
   const specifiers: string[] = [];
   for (const statement of source.statements) {
@@ -384,6 +388,7 @@ function valueImportSpecifiers(file: string): string[] {
     }
     specifiers.push(statement.moduleSpecifier.text);
   }
+  parsedSpecifiers.set(file, specifiers);
   return specifiers;
 }
 

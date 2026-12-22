@@ -904,7 +904,7 @@ export class GroundChunkCache {
         if(terrain.generator==='village_interior'){
           if(!terrain.blocked[index]) {
             const style=terrain.hearthInteriorFloorStyles?.[index]??0;
-            const floor=style===1?art.hearthTownhouseFloor:style===2?art.rogueDungeonFloor:style===3?art.farmland:art.woodFloor;
+            const floor=[art.woodFloor,art.hearthTownhouseFloor,art.rogueDungeonFloor,art.farmland,art.hearthCheckerFloor,art.hearthBluetileFloor,art.hearthParquetFloor][style]??art.woodFloor;
             drawGroundAsset(context,floor,localX,localY,style===3?46:0);
           }
           else {

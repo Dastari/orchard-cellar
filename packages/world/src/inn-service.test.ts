@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
-import { decodeInnServiceNotice } from '../../sim/src/living/inn-service.js';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, runtimeHearthInteriorForSpace, TILE_SIZE_FIXED } from '@orchard/sim';
+import { decodeInnServiceNotice, discoverInnLayout } from '../../sim/src/living/inn-service.js';
 import { activateEconomy, household } from './economy.js';
 import { advanceEconomy, innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
 import {
@@ -24,9 +24,11 @@ const pos = (spaceId: number, tileX: number, tileY: number) => ({
   x: (tileX + 0.5) * TILE_SIZE_FIXED,
   y: (tileY + 0.5) * TILE_SIZE_FIXED,
 });
-const kitchenPos = pos(65520, 15, 6);
-const table1Pos = pos(65520, 12, 21);
-const table2Pos = pos(65520, 20, 21);
+const kitchenPos = pos(65520, 18, 13);
+const tables = [...new Map(discoverInnLayout(runtimeHearthInteriorForSpace(registry, 65520)!, 6).seats
+  .map((seat) => [seat.tableId, seat])).values()];
+const table1Pos = pos(65520, tables[0]!.tableTileX, tables[0]!.tableTileY + 1);
+const table2Pos = pos(65520, tables[1]!.tableTileX, tables[1]!.tableTileY + 1);
 const landingPos = pos(0, 204, 400);
 const restart = (s: InnState): InnState => JSON.parse(JSON.stringify(s));
 

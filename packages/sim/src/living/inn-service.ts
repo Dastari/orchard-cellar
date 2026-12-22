@@ -307,7 +307,9 @@ export function discoverInnLayout(interior: HearthInterior, targetBookings = DEF
 
       for (let s = 0; s < perTable && seats.length < targetBookings; s++) {
         const slot = seatSlots[s % seatSlots.length]!;
-        const chair = s === 0 ? nearbyChairs[0] : s === perTable - 1 ? nearbyChairs[1] : undefined;
+        // Everyone gets a real chair when there are enough; otherwise two sit and the rest stand along the front.
+        const seated = nearbyChairs.length >= perTable;
+        const chair = seated ? nearbyChairs[s] : s === 0 ? nearbyChairs[0] : s === perTable - 1 ? nearbyChairs[1] : undefined;
         seats.push({
           seatId: `table-${t + 1}-seat-${s + 1}`,
           tableId: table.id,
@@ -315,7 +317,7 @@ export function discoverInnLayout(interior: HearthInterior, targetBookings = DEF
           tableTileY: table.tileY,
           seatTileX: chair ? chair.tileX : table.tileX + slot[0],
           seatTileY: chair ? chair.tileY : table.tileY + slot[1],
-          plateOffsetPx: slot[2],
+          plateOffsetPx: seated ? [(chair!.tileX - table.tileX) * 10, chair!.tileY < table.tileY ? -22 : -16] : slot[2],
         });
       }
     }

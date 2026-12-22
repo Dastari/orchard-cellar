@@ -1,0 +1,50 @@
+{
+  "name": "prop_cf_furniture_rustic_flower_pot",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00.........",
+        "....0..0........",
+        "...111.0........",
+        "..123310.00.....",
+        "..1223100..0....",
+        "..121210..111...",
+        "...1.1.0.12331..",
+        "....00.0.12231..",
+        "....0404012121..",
+        "....5044601.1...",
+        "....5506055.....",
+        "....5755585.....",
+        "....5777885.....",
+        "....9578859.....",
+        "....9955599.....",
+        ".....99999......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#265c42",
+    "1": "#8b361d",
+    "2": "#ffa214",
+    "3": "#d07d01",
+    "4": "#50af5d",
+    "5": "#5d2c28",
+    "6": "#3e8948",
+    "7": "#e69c69",
+    "8": "#bf6f4a",
+    "9": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Outdoor decoration/Outdoor_Decor_Animations/Flower_Animations/Potted/Flowers_4_Potted_Anim.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Flowers_4_Potted_Anim.png"
+}

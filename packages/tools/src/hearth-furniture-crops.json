@@ -3,7 +3,7 @@
   "reviewer": "independent Astra review",
   "date": "2026-09-09",
   "status": "proposal; not imported or approved for publication",
-  "count": 24,
+  "count": 93,
   "units": {
     "x_y_width_height": "native source pixels; preserve palette and alpha",
     "gridWidth_gridHeight": "16px logical placement cells; upright art and small native fringe may overhang",
@@ -647,6 +647,1657 @@
       },
       "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
       "reviewStatus": "proposed-native-crop-and-geometry; import/contact-fixture-required"
+    },
+    {
+      "suffix": "rustic_potted_cactus",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_potted_snake_plant",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 16,
+      "y": 0,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_climbing_ivy",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 48,
+      "y": 0,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_potted_sunflower",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 64,
+      "y": 0,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_potted_lavender",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 80,
+      "y": 0,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_potted_salvia",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 96,
+      "y": 128,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_potted_bluebells",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 112,
+      "y": 128,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_monstera",
+      "sheet": "House_Plants",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+      "x": 136,
+      "y": 128,
+      "width": 32,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        16,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "c538ab4b559b5363e3011e3294d5abd422a5b107d6c4520ca99f358fe9d216ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_heather_tub",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 16,
+      "y": 192,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_rose_tub",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 64,
+      "y": 192,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_table_fern",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 64,
+      "y": 112,
+      "width": 16,
+      "height": 17,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        16
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_table_lily",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 48,
+      "y": 104,
+      "width": 16,
+      "height": 22,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        21
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_kitchen_counter",
+      "sheet": "Kitchen",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen.png",
+      "x": 48,
+      "y": 157,
+      "width": 16,
+      "height": 19,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        18
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 8,
+        "depth": 11
+      },
+      "tabletopSurface": {
+        "insetLeft": 0,
+        "insetTop": 0,
+        "width": 1,
+        "height": 1,
+        "liftPixels": 8
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "fd5192bddc22a227fbfb6017cd67a221006def6fcaa79fca2222644581b02875",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_counter",
+      "sheet": "Kitchen",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen.png",
+      "x": 432,
+      "y": 189,
+      "width": 16,
+      "height": 19,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        18
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 8,
+        "depth": 11
+      },
+      "tabletopSurface": {
+        "insetLeft": 0,
+        "insetTop": 0,
+        "width": 1,
+        "height": 1,
+        "liftPixels": 8
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "fd5192bddc22a227fbfb6017cd67a221006def6fcaa79fca2222644581b02875",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_teal_counter",
+      "sheet": "Kitchen",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen.png",
+      "x": 560,
+      "y": 189,
+      "width": 16,
+      "height": 19,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        18
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 8,
+        "depth": 11
+      },
+      "tabletopSurface": {
+        "insetLeft": 0,
+        "insetTop": 0,
+        "width": 1,
+        "height": 1,
+        "liftPixels": 8
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "fd5192bddc22a227fbfb6017cd67a221006def6fcaa79fca2222644581b02875",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_kitchen_sink",
+      "sheet": "Kitchen_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen_Furniture.png",
+      "x": 16,
+      "y": 40,
+      "width": 16,
+      "height": 24,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        23
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 8,
+        "depth": 11
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "5827413a04b75443e62f27b705ae407f6074009cc664f07d32dbe1bebacd7fa1",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_icebox",
+      "sheet": "Kitchen_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen_Furniture.png",
+      "x": 16,
+      "y": 64,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 8,
+        "depth": 11
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "5827413a04b75443e62f27b705ae407f6074009cc664f07d32dbe1bebacd7fa1",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_range_hood",
+      "sheet": "Kitchen_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen_Furniture.png",
+      "x": 96,
+      "y": 0,
+      "width": 16,
+      "height": 24,
+      "gridWidth": 1,
+      "gridHeight": 2,
+      "layer": "wall",
+      "anchor": [
+        8,
+        23
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "5827413a04b75443e62f27b705ae407f6074009cc664f07d32dbe1bebacd7fa1",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_pan_rack",
+      "sheet": "Kitchen_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen_Furniture.png",
+      "x": 64,
+      "y": 72,
+      "width": 32,
+      "height": 20,
+      "gridWidth": 2,
+      "gridHeight": 1,
+      "layer": "wall",
+      "anchor": [
+        16,
+        19
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "5827413a04b75443e62f27b705ae407f6074009cc664f07d32dbe1bebacd7fa1",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_oven_cloths",
+      "sheet": "Kitchen_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen_Furniture.png",
+      "x": 96,
+      "y": 72,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "wall",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "5827413a04b75443e62f27b705ae407f6074009cc664f07d32dbe1bebacd7fa1",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_apple_barrel",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 0,
+      "y": 136,
+      "width": 16,
+      "height": 24,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        23
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_herb_barrel",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 32,
+      "y": 136,
+      "width": 16,
+      "height": 24,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        23
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_cider_keg",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 64,
+      "y": 228,
+      "width": 16,
+      "height": 28,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        27
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 10
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_firewood",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 32,
+      "y": 224,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 7
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_table_bread",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 0,
+      "y": 48,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_table_cheese",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 16,
+      "y": 48,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_table_mug",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 96,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_table_plate",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 112,
+      "y": 16,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_table_pot",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 112,
+      "y": 48,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_table_book",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 80,
+      "y": 48,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_table_books",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 112,
+      "y": 64,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_table_candle",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 0,
+      "y": 96,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "light": {
+        "profile": "flame",
+        "offsetY": -9,
+        "radiusTiles": 2,
+        "bakedFlame": false,
+        "switchable": true
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_table_tonic",
+      "sheet": "Placeable_Decoration",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+      "x": 16,
+      "y": 16,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "tabletop",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3bb5488a9941b50afc016d474c2aa1ecec749a6703aa7115be0c21d463fd6e58",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_toilet",
+      "sheet": "Bathroom_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Bathroom_Furniture.png",
+      "x": 16,
+      "y": 144,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 12
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "6d6d31e09d8930b1c90e17518386cfe7ba2c8468c73024760cf59d29dfe5ce33",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_standing_mirror",
+      "sheet": "Bathroom_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Bathroom_Furniture.png",
+      "x": 0,
+      "y": 200,
+      "width": 16,
+      "height": 24,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        23
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 6,
+        "depth": 5
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "6d6d31e09d8930b1c90e17518386cfe7ba2c8468c73024760cf59d29dfe5ce33",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_towel_rail",
+      "sheet": "Bathroom_Furniture",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Bathroom_Furniture.png",
+      "x": 32,
+      "y": 352,
+      "width": 16,
+      "height": 14,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "wall",
+      "anchor": [
+        8,
+        13
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "6d6d31e09d8930b1c90e17518386cfe7ba2c8468c73024760cf59d29dfe5ce33",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_longcase_clock",
+      "sheet": "Clocks",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Clocks.png",
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "897cf4dc66e73ba8afe71e250994041c9b9a953e83e616052824017f553c55c1",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_round_clock",
+      "sheet": "Clocks",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Clocks.png",
+      "x": 48,
+      "y": 16,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "wall",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "897cf4dc66e73ba8afe71e250994041c9b9a953e83e616052824017f553c55c1",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_landscape",
+      "sheet": "Indoor_Decor",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+      "x": 48,
+      "y": 32,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "wall",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bada30be435fc18230696a46a85cd8f7cb62d8870b8753be79bfcbd2da7f95c6",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_nightstand",
+      "sheet": "Furniture_Other",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Furniture_Other.png",
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "tabletopSurface": {
+        "insetLeft": 0,
+        "insetTop": 0,
+        "width": 1,
+        "height": 1,
+        "liftPixels": 8
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3d05997e7eb0fe94cc7511b188adeb7c51c188063404f3c21ec2dec5d1a1c89b",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_low_sideboard",
+      "sheet": "Furniture_Other",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Furniture_Other.png",
+      "x": 0,
+      "y": 282,
+      "width": 32,
+      "height": 20,
+      "gridWidth": 2,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        16,
+        19
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 15,
+        "depth": 10
+      },
+      "tabletopSurface": {
+        "insetLeft": 0,
+        "insetTop": 0,
+        "width": 2,
+        "height": 1,
+        "liftPixels": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3d05997e7eb0fe94cc7511b188adeb7c51c188063404f3c21ec2dec5d1a1c89b",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_piano",
+      "sheet": "Furniture_Other",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Furniture_Other.png",
+      "x": 0,
+      "y": 318,
+      "width": 32,
+      "height": 34,
+      "gridWidth": 2,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        16,
+        33
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 14,
+        "depth": 13
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3d05997e7eb0fe94cc7511b188adeb7c51c188063404f3c21ec2dec5d1a1c89b",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_guitar",
+      "sheet": "Furniture_Other",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Furniture_Other.png",
+      "x": 32,
+      "y": 325,
+      "width": 16,
+      "height": 27,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        26
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 5
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "3d05997e7eb0fe94cc7511b188adeb7c51c188063404f3c21ec2dec5d1a1c89b",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_parlour_stove",
+      "sheet": "Fireplaces",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Fireplaces.png",
+      "x": 80,
+      "y": 5,
+      "width": 16,
+      "height": 43,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        42
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "light": {
+        "profile": "flame",
+        "offsetY": -6,
+        "radiusTiles": 3,
+        "bakedFlame": false,
+        "switchable": true
+      },
+      "additionalFrames": [
+        {
+          "name": "burn",
+          "sheet": "Fireplaces",
+          "x": 64,
+          "y": 5,
+          "width": 16,
+          "height": 43,
+          "anchor": [
+            8,
+            42
+          ],
+          "bakedFlame": true
+        }
+      ],
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "cde8dc14d2e9ae59f83636c4bc38028c105305a588406ffb86fe6e3f01faab88",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_armchair",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 16,
+      "y": 320,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "seatPoseOffset": 12,
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_armchair_right",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 0,
+      "y": 320,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-east",
+      "base": {
+        "halfWidth": 6,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_armchair_left",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 48,
+      "y": 320,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-west",
+      "base": {
+        "halfWidth": 6,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_loveseat",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 80,
+      "y": 320,
+      "width": 32,
+      "height": 32,
+      "gridWidth": 2,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        16,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 14,
+        "depth": 10
+      },
+      "seatPoseOffset": 12,
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_armchair",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 16,
+      "y": 256,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 9
+      },
+      "seatPoseOffset": 12,
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_armchair_right",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 0,
+      "y": 256,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-east",
+      "base": {
+        "halfWidth": 6,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_armchair_left",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 48,
+      "y": 256,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-west",
+      "base": {
+        "halfWidth": 6,
+        "depth": 9
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_loveseat",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 80,
+      "y": 256,
+      "width": 32,
+      "height": 32,
+      "gridWidth": 2,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        16,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 14,
+        "depth": 10
+      },
+      "seatPoseOffset": 12,
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_stool",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 160,
+      "y": 256,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "seatPoseOffset": 12,
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_chair_right",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 0,
+      "y": 32,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-east",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_chair_left",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 48,
+      "y": 32,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-west",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_chair_back",
+      "sheet": "Chairs",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Chairs.png",
+      "x": 32,
+      "y": 32,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-north",
+      "base": {
+        "halfWidth": 5,
+        "depth": 6
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "8bd8c262d7611111fcb8d18b587b912fe838bbf4424abb001d01beb9250e540f",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_pink_bed",
+      "sheet": "Beds",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Beds.png",
+      "x": 32,
+      "y": 96,
+      "width": 16,
+      "height": 32,
+      "gridWidth": 1,
+      "gridHeight": 2,
+      "layer": "standing",
+      "anchor": [
+        8,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 7,
+        "depth": 26
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "55a4d8c8ed52234d39bf4237e890a7a04f2d2f0dc1199f8edcdb2b3d4d8953c5",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_bed",
+      "sheet": "Beds",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Beds.png",
+      "x": 0,
+      "y": 160,
+      "width": 32,
+      "height": 32,
+      "gridWidth": 2,
+      "gridHeight": 2,
+      "layer": "standing",
+      "anchor": [
+        16,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 15,
+        "depth": 27
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "55a4d8c8ed52234d39bf4237e890a7a04f2d2f0dc1199f8edcdb2b3d4d8953c5",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_bed",
+      "sheet": "Beds",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Beds.png",
+      "x": 0,
+      "y": 64,
+      "width": 32,
+      "height": 32,
+      "gridWidth": 2,
+      "gridHeight": 2,
+      "layer": "standing",
+      "anchor": [
+        16,
+        31
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 15,
+        "depth": 27
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "55a4d8c8ed52234d39bf4237e890a7a04f2d2f0dc1199f8edcdb2b3d4d8953c5",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_tea_table",
+      "sheet": "Tables",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Tables.png",
+      "x": 72,
+      "y": 344,
+      "width": 34,
+      "height": 33,
+      "gridWidth": 2,
+      "gridHeight": 2,
+      "layer": "standing",
+      "anchor": [
+        16,
+        32
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 14,
+        "depth": 14
+      },
+      "tabletopSurface": {
+        "insetLeft": 0,
+        "insetTop": 0,
+        "width": 2,
+        "height": 1,
+        "liftPixels": 20
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "f3967ea0854ffa8d8c0bdb3cc8d4e920c959b5ed2239df95513d0205ddfea5c8",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_tea_table",
+      "sheet": "Tables",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Tables.png",
+      "x": 72,
+      "y": 536,
+      "width": 34,
+      "height": 33,
+      "gridWidth": 2,
+      "gridHeight": 2,
+      "layer": "standing",
+      "anchor": [
+        16,
+        32
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 14,
+        "depth": 14
+      },
+      "tabletopSurface": {
+        "insetLeft": 0,
+        "insetTop": 0,
+        "width": 2,
+        "height": 1,
+        "liftPixels": 20
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "f3967ea0854ffa8d8c0bdb3cc8d4e920c959b5ed2239df95513d0205ddfea5c8",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_rug",
+      "sheet": "Carpets",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Carpets.png",
+      "x": 48,
+      "y": 160,
+      "width": 48,
+      "height": 48,
+      "gridWidth": 3,
+      "gridHeight": 3,
+      "layer": "floor",
+      "anchor": [
+        24,
+        47
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "4cdb2130c051939287f1b0ca77b089abd8a10217e0f2151eccaee43918536cd0",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_blue_rug",
+      "sheet": "Carpets",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Carpets.png",
+      "x": 48,
+      "y": 80,
+      "width": 48,
+      "height": 48,
+      "gridWidth": 3,
+      "gridHeight": 3,
+      "layer": "floor",
+      "anchor": [
+        24,
+        47
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "4cdb2130c051939287f1b0ca77b089abd8a10217e0f2151eccaee43918536cd0",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_rug",
+      "sheet": "Carpets",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Carpets.png",
+      "x": 144,
+      "y": 400,
+      "width": 48,
+      "height": 48,
+      "gridWidth": 3,
+      "gridHeight": 3,
+      "layer": "floor",
+      "anchor": [
+        24,
+        47
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "4cdb2130c051939287f1b0ca77b089abd8a10217e0f2151eccaee43918536cd0",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_green_round_rug",
+      "sheet": "Carpets",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Carpets.png",
+      "x": 0,
+      "y": 208,
+      "width": 32,
+      "height": 32,
+      "gridWidth": 2,
+      "gridHeight": 2,
+      "layer": "floor",
+      "anchor": [
+        16,
+        31
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "4cdb2130c051939287f1b0ca77b089abd8a10217e0f2151eccaee43918536cd0",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "townhouse_red_round_rug",
+      "sheet": "Carpets",
+      "source": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Carpets.png",
+      "x": 0,
+      "y": 448,
+      "width": 32,
+      "height": 32,
+      "gridWidth": 2,
+      "gridHeight": 2,
+      "layer": "floor",
+      "anchor": [
+        16,
+        31
+      ],
+      "orientation": "native-south",
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "4cdb2130c051939287f1b0ca77b089abd8a10217e0f2151eccaee43918536cd0",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_flower_pot",
+      "sheet": "../../Outdoor decoration/Outdoor_Decor_Animations/Flower_Animations/Potted/Flowers_4_Potted_Anim",
+      "source": "references/art/kenmi/cute-fantasy/core/Outdoor decoration/Outdoor_Decor_Animations/Flower_Animations/Potted/Flowers_4_Potted_Anim.png",
+      "x": 0,
+      "y": 96,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 5,
+        "depth": 5
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "e2910c3666f90e1959f3567e00964a110674f95362dbef45ec5a21dfd55678ba",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_hay_bale",
+      "sheet": "../../Outdoor decoration/Hay_Bales",
+      "source": "references/art/kenmi/cute-fantasy/core/Outdoor decoration/Hay_Bales.png",
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 16,
+      "gridWidth": 1,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        8,
+        15
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 6,
+        "depth": 8
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bcd2287b5edd27692fce2ccd6743ba2d25528157f08374d0fa992cdba352a847",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
+    },
+    {
+      "suffix": "rustic_hay_stack",
+      "sheet": "../../Outdoor decoration/Hay_Bales",
+      "source": "references/art/kenmi/cute-fantasy/core/Outdoor decoration/Hay_Bales.png",
+      "x": 16,
+      "y": 0,
+      "width": 32,
+      "height": 16,
+      "gridWidth": 2,
+      "gridHeight": 1,
+      "layer": "standing",
+      "anchor": [
+        16,
+        15
+      ],
+      "orientation": "native-south",
+      "base": {
+        "halfWidth": 14,
+        "depth": 10
+      },
+      "notes": "Native Cute Fantasy crop for the cosy-interiors set.",
+      "sourceSha256": "bcd2287b5edd27692fce2ccd6743ba2d25528157f08374d0fa992cdba352a847",
+      "reviewStatus": "reviewed-on-contact-sheet-2026-12-22"
     }
   ],
   "existingCropCorrection": {

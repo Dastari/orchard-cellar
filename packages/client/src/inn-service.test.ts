@@ -198,7 +198,7 @@ describe('client inn-service native visual component and mobile controls', () =>
 
     const camera = { spaceId: 65520, cameraX: 60, cameraY: 80, scale: 2 };
     const items = innServiceDepthItems(active, camera, undefined, 500);
-    expect(items).toHaveLength(4); // kitchen pass + 3 dining tables
+    expect(items).toHaveLength(3); // kitchen pass + 2 dining tables
     expect(innServiceDepthItems(active, { ...camera, spaceId: 0 })).toHaveLength(0);
 
     const previewA = createCanvas(640, 360);
@@ -265,15 +265,15 @@ describe('client inn-service native visual component and mobile controls', () =>
       });
       expect(seatActionForViewer(active.seats[3]!, active)).toEqual({
         label: 'Clear Table (+2b)',
-        action: 'service/clean/table-2-seat-2',
+        action: 'service/clean/table-2-seat-1',
       });
       expect(seatActionForViewer(active.seats[4]!, active)).toEqual({
         label: 'Serve Meal',
-        action: 'service/serve/table-3-seat-1',
+        action: 'service/serve/table-2-seat-2',
       });
       expect(seatActionForViewer(active.seats[5]!, active)).toEqual({
         label: 'Take Seat',
-        action: 'service/seat/table-3-seat-2',
+        action: 'service/seat/table-2-seat-3',
       });
 
       const sent: [string, number][] = [];
