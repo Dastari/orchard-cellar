@@ -12,9 +12,12 @@ export interface CampFigure {
   readonly canvas: CampCanvas; readonly size: number;
   /** Highest row with anything on it, in the figure's own pixels. */
   readonly top: number;
+  /** All its art has arrived. */
+  readonly whole: boolean;
 }
-/** A person stands on a cell of 64 by 64; the soles are here. */
+/** A person stands on a cell of 64 by 64, round the 32 by 40 of the world's own, so hats and staffs have room. */
 const CELL = 64;
+/** The soles, on that cell. */
 export const CAMP_SOLES = { x: 31.5, y: 39.4 } as const;
 /** Where the upper body ends: everything above it sinks with a breath. */
 export const CAMP_BELT = 34.4;
@@ -25,7 +28,9 @@ export function campFigure(looks: PlayerAppearanceSelection, facing: Direction, 
   const key = JSON.stringify([looks, facing, scale, light, artDetailVersion()]), known = figures.get(key);
   if (known !== undefined) return known;
   const size = CELL * scale, { canvas, context } = campCanvas(size, size);
-  paintUiCharacterPortrait(context, looks, facing, { x: 0, y: 0, width: size, height: size }, art);
+  // art arrives piece by piece: what is drawn before all of it is there is shown, but not kept
+  let missing = false;
+  paintUiCharacterPortrait(context, looks, facing, { x: 16 * scale, y: 8 * scale, width: 32 * scale, height: 40 * scale }, name => { const asset = art(name); missing ||= asset === undefined; return asset; });
   const image = context.getImageData(0, 0, size, size), [, top, , bottom] = solidBounds(image);
   if (bottom <= top) return null;
   if (light !== undefined) {
@@ -33,7 +38,8 @@ export function campFigure(looks: PlayerAppearanceSelection, facing: Direction, 
     data.data.set(light === 'moonlight' ? moonlit(image.data, size) : lightCampFigure(image, light));
     context.putImageData(data, 0, 0);
   }
-  const figure = { canvas, size, top };
+  const figure = { canvas, size, top, whole: !missing };
+  if (missing) return figure;
   if (figures.size > 160) figures.clear();
   figures.set(key, figure);
   return figure;
@@ -67,6 +73,6 @@ export function campShade(scale: number, art: CampArt, looks: PlayerAppearanceSe
     else if (there(x - 1, y) || there(x + 1, y) || there(x, y - 1) || there(x, y + 1)) data.data.set((x + y) % 9 < 6 ? [255, 227, 154, 255] : [11, 10, 24, 255], at);
   }
   context.putImageData(data, 0, 0);
-  outlines.set(key, canvas);
+  if (figure.whole) outlines.set(key, canvas);
   return canvas;
 }

@@ -90,6 +90,17 @@ export class CampBrush {
     this.picture(picture, 0, 0, w, h, Math.round(x), Math.round(y));
     this.context.globalAlpha = before;
   }
+  /** The same small picture to draw from in pieces. */
+  made(key: string, width: number, height: number, colourAt: (x: number, y: number) => Colour | null): CampCanvas {
+    return paintedPicture(`${key}:${width}x${height}`, width, height, colourAt);
+  }
+  /** Part of a picture drawn longer: only for plain runs, where every row or column is the same. */
+  stretch(image: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, x: number, y: number, width: number, height: number): void {
+    const smooth = this.context.imageSmoothingEnabled;
+    this.context.imageSmoothingEnabled = false;
+    this.context.drawImage(image, sx, sy, sw, sh, x, y, width, height);
+    this.context.imageSmoothingEnabled = smooth;
+  }
   /** Part of a picture, every pixel `zoom` wide. */
   picture(image: CanvasImageSource, sx: number, sy: number, width: number, height: number, x: number, y: number, zoom = 1): void {
     const smooth = this.context.imageSmoothingEnabled;
