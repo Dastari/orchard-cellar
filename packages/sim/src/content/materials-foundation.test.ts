@@ -27,11 +27,13 @@ describe('materials foundation', () => {
     const used = new Set<string>(recipes.flatMap((recipe): string[] => recipe.recipeKind === 'shaped'
       ? recipe.pattern.flat().filter((cell) => cell !== null)
       : recipe.inputs.map((input) => input.item)));
-    for (const process of registry.processes.values()) used.add(process.input.item);
+    for (const process of registry.processes.values()) for (const input of [process.input, ...(process.moreInputs ?? [])]) used.add(input.item);
+    for (const machine of registry.machines.values()) if (machine.item !== undefined) used.add(machine.item);
     const unused = items.filter((item) => item.tags.includes('material.pending_source') && !used.has(item.id)).map((item) => item.id);
-    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees).
+    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees), and the first
+    // parts of the supply chain, which its next step uses.
     expect(unused.sort()).toEqual([
-      'item:arcane_essence', 'item:chitin', 'item:ember_essence',
+      'item:arcane_essence', 'item:beam', 'item:chitin', 'item:cut_stone', 'item:ember_essence',
       'item:salt', 'item:scale', 'item:shell', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
     ]);
   });

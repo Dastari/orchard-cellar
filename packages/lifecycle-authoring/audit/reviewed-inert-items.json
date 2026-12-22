@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 545,
+    "bootstrapItemCount": 549,
     "lifecycleRevision": 22,
     "lifecycleBundleSha256": "725eb7e62f5e78d3f7d9daa4dc03f7a474c8d64e8536b3dc19f4dc66c31ca92b",
     "authoredCallbackCount": 160,
-    "inertItemCount": 143,
+    "inertItemCount": 147,
     "dataGraphItemCount": 138,
     "transactionItemCount": 104
   },
   "reattestation": {
-    "date": "2026-12-21",
-    "note": "The Pocket Compass is a crafting input. The Field Map opens local exploration memory. Neither item invokes a world action."
+    "date": "2026-12-23",
+    "note": "The first items of the supply chain: two parts the sawmill makes, and two machines. The workshop reads the item when a machine is placed or taken down; none has an action of its own."
   },
   "groups": [
     {
@@ -228,9 +228,11 @@
       "itemIds": [
         "item:animal_fat",
         "item:arcane_essence",
+        "item:beam",
         "item:beeswax",
         "item:bone",
         "item:chitin",
+        "item:cut_stone",
         "item:ember_essence",
         "item:feather",
         "item:pond_slime",
@@ -260,6 +262,16 @@
       "reason": "Opens the client map without changing inventory or world state.",
       "itemIds": [
         "item:field_map"
+      ]
+    },
+    {
+      "classification": "workshop_machine",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "A machine is placed and taken down in the workshop's build menu, which pays with the item. Using it from the hand does nothing.",
+      "itemIds": [
+        "item:crusher",
+        "item:sawmill"
       ]
     }
   ]
