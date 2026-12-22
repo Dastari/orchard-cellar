@@ -1530,7 +1530,6 @@ export type PlayerTradeSession = __Infer<typeof PlayerTradeSession>;
 export const PlayerTravel = __t.object("PlayerTravel", {
   identity: __t.identity(),
   journeyTick: __t.u64(),
-  hearthTick: __t.u64(),
   fightTick: __t.u64(),
   word: __t.string(),
   wordTick: __t.u64(),
@@ -1917,7 +1916,6 @@ export type TravelPassage = __Infer<typeof TravelPassage>;
 export const TravelRecord = __t.object("TravelRecord", {
   stones: __t.array(__t.string()),
   journeyReady: __t.u64(),
-  hearthReady: __t.u64(),
   fightReady: __t.u64(),
   word: __t.string(),
   wordTick: __t.u64(),

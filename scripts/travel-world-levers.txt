@@ -4,6 +4,6 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
   const identity = Identity.fromString(who);
   if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: 0, lit: false });
   else if (what === 'skill') grantSkillExperience(ctx, identity, kind as never, BigInt(count));
-  else if (what === 'rested') { const row = ctx.db.player_travel.identity.find(identity); if (row !== null) ctx.db.player_travel.identity.update({ ...row, journeyReady: 0n, hearthReady: 0n, fightReady: 0n }); }
+  else if (what === 'rested') { const row = ctx.db.player_travel.identity.find(identity); if (row !== null) ctx.db.player_travel.identity.update({ ...row, journeyTick: 0n, fightTick: 0n }); }
   else throw new SenderError('no_such_lever');
 });
