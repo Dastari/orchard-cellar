@@ -24,16 +24,19 @@ export const HOTBAR_SLOT_COUNT = HOTBAR_SLOT_BINDINGS.length;
  * read, and the offsets below). It is not a capacity: a player's backpack is as large as the equipped bag makes it
  * (`accessibleBackpackCapacity`). */
 export const BACKPACK_SLOT_COUNT = 20;
-export const EQUIPMENT_SLOT_COUNT = 10;
+export const EQUIPMENT_SLOT_COUNT = 11;
+/** The equipment cells the frozen legacy global numbering knew. Equipment may grow; that numbering never does. */
+const LEGACY_EQUIPMENT_SLOT_COUNT = 10;
 export const CRAFTING_SLOT_COUNT = 9;
 
 export const HOTBAR_SLOT_OFFSET = 0;
 export const BACKPACK_SLOT_OFFSET = HOTBAR_SLOT_OFFSET + HOTBAR_SLOT_COUNT;
 export const EQUIPMENT_SLOT_OFFSET = BACKPACK_SLOT_OFFSET + BACKPACK_SLOT_COUNT;
-export const CRAFTING_SLOT_OFFSET = EQUIPMENT_SLOT_OFFSET + EQUIPMENT_SLOT_COUNT;
+export const CRAFTING_SLOT_OFFSET = EQUIPMENT_SLOT_OFFSET + LEGACY_EQUIPMENT_SLOT_COUNT;
 export const INVENTORY_SLOT_COUNT = CRAFTING_SLOT_OFFSET + CRAFTING_SLOT_COUNT;
 
-/** Stable paper-doll indices. Body is appended; Pack and Watch retain identity.
+/** Stable paper-doll indices. Body and Cloak are appended; Pack and Watch retain identity. A cell is stored by container
+ * and index, so an appended slot moves nothing. Cloak came after the legacy global numbering and has no number in it.
  * Tags resolve against the active content registry in both UI and authority. */
 export const EQUIPMENT_SLOTS = [
   { index: 0, id: 'neck', label: 'Neck', iconAnimation: 'neck', requiredTags: ['gear.neck'] },
@@ -46,6 +49,7 @@ export const EQUIPMENT_SLOTS = [
   { index: 7, id: 'legs', label: 'Legs', iconAnimation: 'legs', requiredTags: ['gear.legs'] },
   { index: 8, id: 'feet', label: 'Feet', iconAnimation: 'feet', requiredTags: ['gear.feet'] },
   { index: 9, id: 'body', label: 'Body', iconAnimation: 'body', requiredTags: ['gear.body'] },
+  { index: 10, id: 'cloak', label: 'Cloak', iconAnimation: 'cloak', requiredTags: ['gear.cloak'] },
 ] as const;
 export const ACTIVE_EQUIPMENT_SLOTS = EQUIPMENT_SLOTS;
 export type ActiveEquipmentSlotId = (typeof ACTIVE_EQUIPMENT_SLOTS)[number]['id'];
@@ -75,7 +79,7 @@ export function inventoryContainerSlotOffset(containerId: PlayerInventoryContain
   return containerId === 'equipment' ? EQUIPMENT_SLOT_OFFSET : CRAFTING_SLOT_OFFSET;
 }
 
-/** A container's cells in the legacy global numbering. The backpack's 20 is that numbering only; its capacity is
+/** The cells of a fixed container. The backpack's 20 is the legacy global numbering only; its capacity is
  * `accessibleBackpackCapacity`. */
 export function inventoryContainerSlotCount(containerId: PlayerInventoryContainerId): number {
   if (containerId === 'hotbar') return HOTBAR_SLOT_COUNT;

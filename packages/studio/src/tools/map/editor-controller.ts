@@ -1,3 +1,4 @@
+import type { StoredPlayerAppearance } from '@orchard/sim/appearance';
 import { MAP_SPATIAL_COLOURS } from './spatial-colours.js';
 import {mapEditorObjectOccupiedCells} from './connected-object-footprint.js';
 import {classifyLiveOwnership,type MapEditorLiveOwnership} from './live-ownership.js';
@@ -434,12 +435,7 @@ export interface MapEditorLiveMarker {
   readonly playerControlled?: boolean;
   /** Generated wildlife uses simulation-owned homes rather than authored homes. */
   readonly systemControlled?: boolean;
-  readonly appearance?: {
-    readonly hairKind: string;
-    readonly shirtKind: string;
-    readonly pantsKind: string;
-    readonly shoesKind: string;
-  };
+  readonly appearance?: StoredPlayerAppearance;
   readonly online?: boolean;
   readonly animationPhase?: number;
 }

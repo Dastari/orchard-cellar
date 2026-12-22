@@ -100,14 +100,14 @@ function fixture() {
 }
 
 describe('equipment authority transitions',()=>{
-  it('projects the equipped helmet and clears it on removal without exposing weapons',()=>{
+  it('projects the equipped helmet and shield and clears the helmet on removal without exposing weapons',()=>{
     const f=fixture();
     f.inventory.set(31,{...f.inventory.get(33)!,id:'gear-player:31',slot:31,itemKind:'hearth_common_head'});
     f.api.updateEquippedForIdentity(f.ctx,f.ctx.sender);
-    expect(f.ctx.db.player_appearance.identity.find()?.visibleGear).toBe('hearth_common_head');
+    expect(f.ctx.db.player_appearance.identity.find()?.visibleGear).toBe('hearth_common_head,hearth_rare_shield');
     f.inventory.delete(31);
     f.api.updateEquippedForIdentity(f.ctx,f.ctx.sender);
-    expect(f.ctx.db.player_appearance.identity.find()?.visibleGear).toBe('');
+    expect(f.ctx.db.player_appearance.identity.find()?.visibleGear).toBe('hearth_rare_shield');
   });
   it('clamps off-hand reserves when drawing and does not refill them on cancellation',()=>{
     const f=fixture();

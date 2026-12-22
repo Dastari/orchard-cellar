@@ -1047,6 +1047,10 @@ export const PlayerAppearance = __t.object("PlayerAppearance", {
   pantsKind: __t.string(),
   shoesKind: __t.string(),
   visibleGear: __t.string(),
+  hairColour: __t.string(),
+  skin: __t.string(),
+  eyes: __t.string(),
+  beard: __t.string(),
 });
 export type PlayerAppearance = __Infer<typeof PlayerAppearance>;
 

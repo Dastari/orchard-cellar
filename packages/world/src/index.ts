@@ -275,6 +275,10 @@ import {
   projectileTraversalCollision,
   generatePlayerAppearance,
   isPlayerAppearanceSelection,
+  PLAIN_TRAITS,
+  type PlayerAppearanceSelection,
+  sameAppearance,
+  settledAppearance,
   runtimePlayerAppearanceCatalog,
   isSkillTrack,
   SKILL_TRACKS,
@@ -963,8 +967,9 @@ const account_active_character = table(
 );
 
 // Public because every client must assemble the same modular character sprite.
-// There is deliberately no client reducer for this row: it is generated once
-// by the authority and then persists with the character.
+// The authority makes it with the character; `changeAppearance` is the only other
+// writer of the looks. Rows from before the wardrobe keep their old hair kind and
+// read through `settledAppearance`.
 const player_appearance = table(
   { name: 'player_appearance', public: true },
   {
@@ -974,8 +979,18 @@ const player_appearance = table(
     pantsKind: t.string(),
     shoesKind: t.string(),
     visibleGear: t.string().default(''),
+    // Appended with defaults: an empty colour is the one the old hair kind had.
+    hairColour: t.string().default(''),
+    skin: t.string().default(PLAIN_TRAITS.skin),
+    eyes: t.string().default(PLAIN_TRAITS.eyes),
+    beard: t.string().default(PLAIN_TRAITS.beard),
   },
 );
+/** A character's looks as reducer arguments. Every reducer that takes looks spreads this, and `changeAppearance` checks them. */
+const APPEARANCE_ARGS = {
+  hairKind: t.string(), shirtKind: t.string(), pantsKind: t.string(), shoesKind: t.string(),
+  hairColour: t.string(), skin: t.string(), eyes: t.string(), beard: t.string(),
+};
 
 const player_position = table(
   {
@@ -11574,7 +11589,7 @@ function selectedBehaviourItem(ctx: WorldReducerContext): {
   };
 }
 
-/** The item in one equipment cell, by its equipment index (0-9, `EQUIPMENT_SLOTS`); `use_selected`'s `equipmentIndex`
+/** The item in one equipment cell, by its equipment index (`EQUIPMENT_SLOTS`); `use_selected`'s `equipmentIndex`
  * (inventory protocol 3, Uncapped Storage step 5). */
 function equipmentBehaviourItem(
   ctx: WorldReducerContext,
@@ -19164,18 +19179,16 @@ export const setDisplayName = spacetimedb.reducer(
   },
 );
 
-function changeAppearance(
-  ctx: WorldReducerContext,
-  appearance: { readonly hairKind: string; readonly shirtKind: string; readonly pantsKind: string; readonly shoesKind: string },
-): void {
+function changeAppearance(ctx: WorldReducerContext, wanted: PlayerAppearanceSelection): void {
   const appearanceCatalog = runtimePlayerAppearanceCatalog(contentRegistry(ctx));
+  // Named one by one, so that nothing else a caller passes along can reach the row.
+  const appearance = settledAppearance(wanted);
   if (appearanceCatalog === null || !isPlayerAppearanceSelection(appearanceCatalog, appearance)) {
     throw new SenderError('invalid_appearance');
   }
   const existing = ctx.db.player_appearance.identity.find(ctx.sender);
   if (existing === null) throw new SenderError('appearance_not_ready');
-  if (existing.hairKind === appearance.hairKind && existing.shirtKind === appearance.shirtKind
-    && existing.pantsKind === appearance.pantsKind && existing.shoesKind === appearance.shoesKind) return;
+  if (sameAppearance(settledAppearance(existing), appearance)) return;
   ctx.db.player_appearance.identity.update({ ...existing, ...appearance });
   recordPlayerStatistic(
     ctx, ctx.sender, 'appearance_changes', 1n,
@@ -19184,7 +19197,7 @@ function changeAppearance(
 }
 
 export const setAppearance = spacetimedb.reducer(
-  { hairKind: t.string(), shirtKind: t.string(), pantsKind: t.string(), shoesKind: t.string() },
+  APPEARANCE_ARGS,
   (ctx, appearance) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     changeAppearance(ctx, appearance);
@@ -19208,7 +19221,7 @@ function accountCharacterRow(ctx: WorldReducerContext, account: Identity, number
 
 /** Makes another character: name and looks. It gets a body and its first belongings when it first enters the world. */
 export const createCharacter = spacetimedb.reducer(
-  { displayName: t.string(), hairKind: t.string(), shirtKind: t.string(), pantsKind: t.string(), shoesKind: t.string() },
+  { displayName: t.string(), ...APPEARANCE_ARGS },
   accountOnly((ctx, { displayName, ...appearance }) => {
     const account = ctx.sender;
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
@@ -21866,7 +21879,7 @@ function updateEquippedForIdentity(
   if (survival === null || position === null) return;
   const inventory = containers ?? loadPlayerInventory(ctx, identity).containers;
   const appearance = ctx.db.player_appearance.identity.find(identity);
-  const gear = visibleGear(inventory.equipment);
+  const gear = visibleGear(inventory.equipment, activeItemContainerContent(ctx));
   if (appearance && appearance.visibleGear !== gear) {
     ctx.db.player_appearance.identity.update({ ...appearance, visibleGear: gear });
   }

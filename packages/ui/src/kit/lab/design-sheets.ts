@@ -44,7 +44,7 @@ export interface DesignSheet {
   build(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement;
 }
 
-const APPEARANCE = { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' } as const;
+const APPEARANCE = { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' } as const;
 const centred = (ui: UiFactory, child: UiElement) => ui.flex({ width: 'grow', height: 'grow', justify: 'center', align: 'center' }, [child]);
 const section = (ui: UiFactory, label: string, children: readonly UiElement[]) => ui.flex({ direction: 'column', gap: 4, shrink: 0 }, [ui.text(label, { role: 'label' }), ...children]);
 
