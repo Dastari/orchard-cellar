@@ -31,7 +31,13 @@ function mocks(): UiLabMocks {
   return { art, activate: () => {}, assets, actors: [{ id: actor.name, asset: actor.name, label: 'Desert Person 1', kind: 'npc', animations: Object.keys(actor.metadata.animations), companions: [] }] };
 }
 
+/** A picture of the world to lay under the sheets (DESIGN_RENDER_BACKDROP, two of its pixels to one of the interface). */
+let world: Awaited<ReturnType<typeof loadImage>> | null = null;
 function paintBackdrop(context: CanvasRenderingContext2D, width: number, height: number): void {
+  if (world) {
+    const scale = Math.max(.5, width / world.width, height / world.height), w = world.width * scale, h = world.height * scale;
+    context.drawImage(world as unknown as CanvasImageSource, Math.round((width - w) / 2), Math.round((height - h) / 2), w, h); return;
+  }
   const grass = assets.get('tile_cf_grass')!;
   const frame = grass.metadata.animations[Object.keys(grass.metadata.animations)[0]!]![0]!;
   for (let y = 0; y < height; y += frame.height) for (let x = 0; x < width; x += frame.width)
@@ -60,6 +66,7 @@ async function render(name: string, viewport: DesignViewport, build: () => UiEle
 describe.skipIf(!enabled)('design renders', () => {
   beforeAll(async () => {
     art = await uiTestArt();
+    if (process.env['DESIGN_RENDER_BACKDROP']) world = await loadImage(readFileSync(process.env['DESIGN_RENDER_BACKDROP']));
     for (const name of ['tile_cf_grass', 'tile_cf_stone_cliff_variants']) assets.set(name, uiTestAsset(name, 'tiles'));
     const actor = uiTestAsset('npc_cf_desert_person_01', 'characters'); assets.set(actor.name, actor);
     for (const node of SKILL_NODE_DEFINITIONS) assets.set(node.iconAsset, uiTestAsset(node.iconAsset, 'ui'));

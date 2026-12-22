@@ -18,13 +18,13 @@ import { uiSlot } from '../components/inventory.js';
 import { uiGlyph, uiGlyphButton } from '../components/window.js';
 import { uiHintPanel } from '../components/tooltip.js';
 import { uiItemTooltip } from '../components/item-tooltip.js';
-import { uiChoiceButton, uiDialogueBody, uiMenuTab, uiMuteButton, uiSettingRow } from '../components/social.js';
+import { uiChoiceButton, uiDialogueBody } from '../components/social.js';
 import { uiTouchAction, uiTouchPad } from '../components/touch-game.js';
 import { uiGameLogo, uiHeroButton, uiLoadingBar, uiTextLink, uiTitleBackdrop } from '../components/gateway-game.js';
 import { uiChatPanel, uiNameplate, uiNotice, uiToastCard, uiWorldHover } from '../components/feedback-game.js';
 import { uiMerchant } from '../components/merchant.js';
 import { uiCurrency } from '../components/currency.js';
-import { uiSwitch } from '../components/forms.js';
+import { uiSettings } from '../components/settings.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
@@ -261,23 +261,13 @@ function chestWindow(ui: UiFactory, mocks: UiLabMocks): UiElement {
 }
 function gameMenu(): UiElement {
   const items = [['Resume', 'success'], ['Character', 'primary'], ['Settings', 'primary'], ['Help', 'primary'], ['Fullscreen', 'primary'], ['Check for update', 'primary'], ['Sign out', 'danger'], ['Quit to title', 'danger']] as const;
-  return uiWindow({ id: 'design.menu', title: 'MENU', onClose: () => {}, layout: { direction: 'column', gap: 2, width: uiFixed(150) },
+  return uiWindow({ id: 'design.menu', title: 'Menu', onClose: () => {}, layout: { direction: 'column', gap: 2, width: uiFixed(150) },
     children: items.map(([label, tone]) => uiChoiceButton({ label, tone, onPress: () => {} })) });
 }
-const SETTINGS_TABS = [['Gameplay', 'gear'], ['Controls', 'lever'], ['Video', 'search'], ['Audio', 'play'], ['Interface', 'list'], ['Access', 'info']] as const;
-function settingsWindow(ui: UiFactory, page: 'Audio' | 'Gameplay'): UiElement {
-  const audioRow = (label: string, kind: 'sound' | 'music', value: number) => ui.flex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch' }, [
-    uiMuteButton({ label, kind, muted: value === 0, onToggle: () => {} }), ui.text(label, { layout: { width: uiFixed(56) } }),
-    ui.slider({ label, value: value * 100, layout: { width: uiFixed(96), height: uiFixed(26) } }), ui.text(`${Math.round(value * 100)}%`, { align: 'right', layout: { width: uiFixed(26) } })]);
-  const toggle = (label: string, value: boolean, hint?: string) => uiSettingRow(label, uiSwitch({ label, value, bare: true, coloured: true }), hint);
-  const content = page === 'Audio'
-    ? [audioRow('Master', 'sound', .8), audioRow('Music', 'music', .7), audioRow('Effects', 'sound', 0), toggle('Music in background', true), toggle('Sounds in background', false)]
-    : [toggle('Player nameplates', true, 'Same as pressing N'), toggle('Show tutorial hints', true), toggle('Confirm rare item drops', true), toggle('Auto-sort pickups', false), toggle('Hold to harvest', false)];
-  const panel = ui.frame({ style: 'parchment_plain', padding: 8, layout: { direction: 'column', gap: 4, width: uiFixed(236), height: uiFixed(180) },
-    children: [uiPageHeading(page, undefined, { rule: false }), ...content] });
-  const tabs = ui.flex({ direction: 'column', gap: 2 }, [...SETTINGS_TABS.map(([label, glyph]) => uiMenuTab({ label, icon: glyph, active: label === page, onPress: () => {} })),
-    ui.flex({ height: uiFixed(8) }, []), uiMenuTab({ label: 'Back', icon: 'left', standalone: true, active: false, onPress: () => {} })]);
-  return uiWindow({ id: 'design.settings', title: 'SETTINGS', onClose: () => {}, layout: { direction: 'row', gap: 8, align: 'start' }, children: [tabs, panel] });
+/** The game's own settings window. */
+function settingsWindow(tab: 'audio' | 'gameplay', touch: boolean): UiElement {
+  return uiSettings({ tab, model: { touchControls: touch, audioVolumes: { master: .8, music: .7, sfx: 0 }, audioBackground: { music: true, sounds: false }, nameplatesVisible: true },
+    onVolume: () => {}, onMute: () => {}, onBackground: () => {}, onNameplates: () => {}, onLighting: () => {}, onBack: () => {} });
 }
 function feedbackSheet(ui: UiFactory): UiElement {
   return ui.flex({ width: 'grow', height: 'grow', direction: 'row', gap: 24, justify: 'center', align: 'center' }, [
@@ -446,9 +436,9 @@ const CHAT_LINES: readonly (readonly [string, string])[] = [
   ['[Trade] Wren: Selling iron bars, 40 bronze each', '#fff1cf'], ['[From Toby] Meet me at the orchard before the sun goes down.', '#ef9dea'], ['[General] Mara: The press is free now', '#fff1cf'],
 ];
 /** The game's own chat, open, in the corner and at the size the client gives it. */
-function chatSheet(ui: UiFactory, viewport: DesignSheetViewport, draft: string, suggestions = false): UiElement {
+function chatSheet(ui: UiFactory, viewport: DesignSheetViewport, draft: string, suggestions = false, open = true): UiElement {
   const { width, height } = DESIGN_VIEWPORTS[viewport], phone = viewport === 'phone';
-  const chat = ui.chat({ model: { open: true, collapsed: false, unread: false, hovered: false, touch: phone, blocked: false,
+  const chat = ui.chat({ model: { open, collapsed: false, unread: false, hovered: false, touch: phone, blocked: false,
     lines: CHAT_LINES.map(([text, color], index) => ({ id: String(index), text, color, arrivedAt: 0 })),
     suggestions: suggestions ? [{ label: '/whisper Mara', completion: '/whisper Mara ' }, { label: '/who', completion: '/who' }] : [], suggestionIndex: 0 },
   onSubmit: () => {}, onChange: () => {}, onToggle: () => {}, onSuggestionIndex: () => {}, onComplete: () => {}, onMove: () => {}, onMoveEnd: () => {} });
@@ -470,6 +460,7 @@ function barsAndMenus(ui: UiFactory, viewport: DesignSheetViewport): UiElement {
 }
 export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'chat-open', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, 'I will bring two baskets') },
+  { id: 'chat-closed', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, '', false, false) },
   { id: 'chat-command', viewports: ['desktop'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, '/w', true) },
   { id: 'bars-menus', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => barsAndMenus(ui, viewport) },
   { id: 'book-skills', viewports: ['desktop', 'phone', 'phone-landscape'], build: skillWindow },
@@ -481,8 +472,8 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'trade', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, tradeWindow(ui, mocks)) },
   { id: 'chest', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, chestWindow(ui, mocks)) },
   { id: 'game-menu', viewports: ['desktop'], build: ui => centred(ui, gameMenu()) },
-  { id: 'settings-audio', viewports: ['desktop', 'phone'], build: ui => centred(ui, settingsWindow(ui, 'Audio')) },
-  { id: 'settings-gameplay', viewports: ['desktop'], build: ui => centred(ui, settingsWindow(ui, 'Gameplay')) },
+  { id: 'settings-audio', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => centred(ui, settingsWindow('audio', viewport === 'phone')) },
+  { id: 'settings-gameplay', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => centred(ui, settingsWindow('gameplay', viewport === 'phone')) },
   { id: 'feedback', viewports: ['desktop'], build: ui => feedbackSheet(ui) },
   ...(['signed-out', 'welcome', 'loading', 'error', 'name'] as const).map((state): DesignSheet => ({ id: `title-${state}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => titleScreen(ui, mocks, state, viewport) })),
   { id: 'b4-gateway', viewports: ['desktop'], build: ui => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [gatewayWindow(ui, 'signed-out'), gatewayWindow(ui, 'error')])) },
