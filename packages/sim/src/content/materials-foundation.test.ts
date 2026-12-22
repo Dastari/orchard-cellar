@@ -31,8 +31,19 @@ describe('materials foundation', () => {
     const unused = items.filter((item) => item.tags.includes('material.pending_source') && !used.has(item.id)).map((item) => item.id);
     // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees).
     expect(unused.sort()).toEqual([
-      'item:animal_fat', 'item:arcane_essence', 'item:bone', 'item:chitin', 'item:ember_essence',
+      'item:arcane_essence', 'item:chitin', 'item:ember_essence',
       'item:salt', 'item:scale', 'item:shell', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
     ]);
+  });
+
+  it('gets hide, fat, bone and feathers from hunting, and coal and tin from mining', () => {
+    const dropsOf = (id: string) => registry.loots.get(id as never)!.groups.flatMap((group) => (
+      group.entries.flatMap((entry) => 'item' in entry.target ? [entry.target.item as string] : [])));
+    expect(dropsOf('loot:wildlife_cow')).toEqual(['item:raw_beef', 'item:raw_hide', 'item:animal_fat', 'item:bone']);
+    for (const bird of ['chicken', 'rooster', 'duck', 'goose']) expect(dropsOf(`loot:wildlife_${bird}`)).toContain('item:feather');
+    expect(dropsOf('loot:mining_rock_large')).toContain('item:coal');
+    expect(dropsOf('loot:mining_ore_copper')).toContain('item:tin_ore');
+    // Leather is tanned from raw hide, never found on an animal (Craft-D2).
+    for (const id of registry.loots.keys()) if (id.startsWith('loot:wildlife_')) expect(dropsOf(id)).not.toContain('item:leather');
   });
 });
