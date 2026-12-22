@@ -236,7 +236,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
 
   const win = uiWindow({
     id: 'game.enterprise',
-    title: options.model.title ?? 'WORKSHOP BUSINESS',
+    title: options.model.title ?? 'Workshop business',
     frame: 'wood',
     accent: 'hearth',
     closeControl: close,
@@ -313,10 +313,10 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
     const capRatio = model.totalSpendCapBronze > 0 ? model.spentBronze / model.totalSpendCapBronze : 1;
     const capTone: UiTone = model.mandateExpired ? 'danger' : capRatio >= 0.8 ? 'warning' : 'success';
     const businessStateText = model.paused
-      ? 'PAUSED - NEW SHIFTS HALTED'
+      ? 'Paused - new shifts halted'
       : model.mandateExpired
-        ? 'MANDATE EXPIRED - RENEW TO RESUME'
-        : `ACTIVE - ${model.mandateRemainingLabel}`;
+        ? 'Mandate expired - renew to resume'
+        : `Active - ${model.mandateRemainingLabel}`;
 
     const locked = mutationsLocked();
     const canFund10 = !locked && model.walletBronze >= 10;
@@ -381,10 +381,10 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
           }),
         ]),
         uiFlex({ direction: 'row', wrap: true, gap: isCompact() ? 8 : 12, align: 'center', width: 'grow' }, [
-          metricChip('enterprise.metric.wallet', 'WALLET', model.walletBronze),
-          metricChip('enterprise.metric.operating', 'OPERATING', model.operatingBronze),
-          metricChip('enterprise.metric.reserved', 'RESERVED', model.reservedBronze),
-          metricChip('enterprise.metric.available', 'AVAILABLE', model.availableBronze),
+          metricChip('enterprise.metric.wallet', 'Wallet', model.walletBronze),
+          metricChip('enterprise.metric.operating', 'Operating', model.operatingBronze),
+          metricChip('enterprise.metric.reserved', 'Reserved', model.reservedBronze),
+          metricChip('enterprise.metric.available', 'Available', model.availableBronze),
         ]),
         uiFlex({ direction: 'column', gap: 2, width: 'grow' }, [
           uiText(
@@ -619,7 +619,7 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
       padding: 8,
       layout: { direction: 'column', gap: 6, width: 'grow' },
       children: [
-        uiText('OFFER TERMS', { role: 'label' }),
+        uiText('Offer terms', { role: 'label' }),
         machineStrip,
         presetStrip,
         uiFlex({ direction: 'row', wrap: true, gap: 8, align: 'center', width: 'grow' }, [
@@ -748,10 +748,10 @@ export function uiEnterpriseWindow(options: UiEnterpriseWindowOptions): UiEnterp
       );
 
     return uiFlex({ id: 'enterprise.ledger.section', direction: 'column', gap: 8, width: 'grow' }, [
-      uiText('SETTLEMENT RECEIPTS', { role: 'label' }),
+      uiText('Settlement receipts', { role: 'label' }),
       ...receiptNodes,
       uiWindowDivider(),
-      uiText('RECENT DECISIONS & EVENTS', { role: 'label' }),
+      uiText('Recent decisions & events', { role: 'label' }),
       ...(activityNodes.length ? activityNodes : [uiText('No activity recorded yet.', { role: 'caption' })]),
     ]);
   }

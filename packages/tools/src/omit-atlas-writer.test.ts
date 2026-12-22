@@ -4,6 +4,7 @@ import { buildAtlases } from './build-atlas.js';
 import { decodePng } from './assets/png.js';
 
 vi.mock('./build-backdrop-pages.js', () => ({ buildBackdropPages: vi.fn(async () => undefined) }));
+vi.mock('./wardrobe/publish.js', () => ({ publishWardrobe: vi.fn(async () => 0) }));
 vi.mock('node:fs/promises', async (original) => ({
   ...await original<typeof import('node:fs/promises')>(),
   mkdir: vi.fn(async () => undefined), readdir: vi.fn(async () => []), writeFile: vi.fn(async () => undefined),

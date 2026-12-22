@@ -122,7 +122,8 @@ describe('authored frame action routing', () => {
     expect(processors).toContain('startTick: startTickFor(placeable, adapter)');
     expect(processors).toContain('}, authorityTick, processorOptions(');
     expect(processors).toContain('writeSettledSlots(ctx, placeable.id, before, settled.slots, dependencies)');
-    expect(processors).toContain('const cookStartedBy = settled.startTick === undefined ? undefined : placeable.cookStartedBy');
+    // Food that waits for fuel still belongs to its cook; the cook is forgotten once the food is gone.
+    expect(processors).toContain('const cookStartedBy = settled.slots[topology.inputSlots[0]!] == null ? undefined : placeable.cookStartedBy');
     expect(processors).toContain('cookStartTick: settled.startTick');
     expect(processors.indexOf('settleProcess(definitions, adapter'))
       .toBeLessThan(processors.indexOf('writeSettledSlots(ctx, placeable.id, before, settled.slots, dependencies)'));

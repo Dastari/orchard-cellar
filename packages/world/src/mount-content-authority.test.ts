@@ -60,6 +60,6 @@ describe('authored mount authority integration', () => {
     }
     expect(npcRuntimeSource).toContain("definition.mount?.adapter === 'horse'");
     expect(clientSource).toContain('runtimeNpcMount(snapshot.content.registry, npc)');
-    expect(clientSource).toContain("horse.displayName.trim() || 'HORSE'");
+    expect(clientSource).toContain("horse.displayName.trim() || 'Horse'");
   });
 });

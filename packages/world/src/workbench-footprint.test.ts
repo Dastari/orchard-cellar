@@ -51,7 +51,7 @@ it('dismantles the workbench after three axe hits and drops four planks exactly 
     player_position: { identity: { find: () => position } },
     player_survival: { identity: { find: () => ({ selectedSlot: 0 }) } },
     world_clock: { id: { find: () => ({ authorityTick: 10n }) } },
-    object_lifecycle_state: { placeableId: { delete: vi.fn() } },
+    object_lifecycle_state: { placeableId: { delete: vi.fn() } }, station_fire: { placeableId: { find: () => null, delete: vi.fn() } },
     world_placeable: { id: { find: () => present ? bench : null, delete: () => { present = false; } } },
     player_container_cell: { id: { find: () => ({ itemKind: 'axe' }) } },
     player_cooking_job: { by_target: { filter: () => [] } },
@@ -72,7 +72,7 @@ it('dismantles the workbench after three axe hits and drops four planks exactly 
     authoredHitsDamageable: () => sim.runtimeObjectDamageable(registry, bench),
     authoredSalvageRecipe: () => sim.runtimeRecipeDefinition(registry, 'workbench'),
     isAuthoredLandmarkPlaceable: () => false, requireWorldModificationAuthorized: vi.fn(),
-    mountedNpcFor: () => null, requireUsableTool: vi.fn(), campfireWithinReach: () => true,
+    mountedNpcFor: () => null, requireUsableTool: vi.fn(), campfireWithinReach: () => true, campfireWoodHasBurnt: () => false,
     processorAdapterForPlaceableBehaviour: () => null, dropWorldItemStack: dropped, recordPlayerStatistic: vi.fn(),
   });
   for (let hit = 0; hit < 2; hit++) harvest(ctx, 1n, true, { prepaid: true });

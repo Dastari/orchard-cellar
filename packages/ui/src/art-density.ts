@@ -42,6 +42,11 @@ export function artDetailVersion(): number { return version; }
 export function onArtDetailReady(listener: () => void): () => void {
   listeners.add(listener); return () => { listeners.delete(listener); };
 }
+/** Tells every retained surface that better art can be drawn now: a detail image, or a sheet of the wardrobe. */
+export function announceArt(): void {
+  version += 1;
+  for (const listener of listeners) listener();
+}
 function bandArt(band: ArtDetailBand): BandArt {
   const known = band.key === undefined ? undefined : shared.get(band.key)?.deref();
   if (known !== undefined) return known;
@@ -70,9 +75,7 @@ function request({ band }: ArtLevel): Promise<CanvasImageSource> {
     if (band.loading !== loading) return;
     band.image = image; worldVersion += 1;
     // The world repaints every frame; only the interface has surfaces to refresh.
-    if (!band.held) return;
-    version += 1;
-    for (const listener of listeners) listener();
+    if (band.held) announceArt();
   }, (error: unknown) => { console.warn('Detail art failed to load; keeping the native art', error); });
   return loading;
 }
@@ -172,14 +175,15 @@ const MIB = 1024 * 1024;
 export const WORLD_ART_IDLE_MS = 4000;
 const RETRY_MS = 30_000, REFUSAL_MS = 500;
 /** Decoded detail the world may keep at once: less on a phone or a computer with little memory. */
-export function defaultWorldArtBudget(host: { readonly deviceMemory?: number; readonly coarse: boolean }): number {
+export function defaultWorldArtBudget(host: { readonly deviceMemory?: number | undefined; readonly coarse: boolean }): number {
   return (host.coarse || (host.deviceMemory ?? 8) <= 4 ? 64 : 160) * MIB;
 }
-function hostBudget(): number {
-  if (typeof navigator === 'undefined') return 160 * MIB;
-  return defaultWorldArtBudget({ deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
-    coarse: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches });
+/** What this device says about itself, for `defaultWorldArtBudget`. */
+export function artHost(): { readonly deviceMemory?: number | undefined; readonly coarse: boolean } {
+  return { deviceMemory: typeof navigator === 'undefined' ? undefined : (navigator as { deviceMemory?: number }).deviceMemory,
+    coarse: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches };
 }
+function hostBudget(): number { return defaultWorldArtBudget(artHost()); }
 const worldBands = new Set<BandArt>();
 const droppedListeners = new Set<(image: CanvasImageSource) => void>();
 let worldBytes = 0, budget: number | undefined, clock = 0, refusedUntil = 0, refusals = 0, drops = 0;

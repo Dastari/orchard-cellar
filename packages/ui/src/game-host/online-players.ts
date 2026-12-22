@@ -1,3 +1,4 @@
+import { sentenceCase } from '../wording.js';
 import type { UiRect } from '../geometry.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiOnlinePlayers } from '../kit/components/online-players.js';
@@ -70,9 +71,9 @@ export class GameOnlinePlayers {
     // Closed intervals stay closed until the controlled host becomes active again.
     this.view.setStyle({ visible: this.active });
     if (model) this.view.setProps({ players: model.players.map(player => ({ id: player.identityHex,
-      label: `${player.displayName}${player.self ? '  (YOU)' : ''}${player.idleMinutes === null ? '' : `  (idle ${player.idleMinutes} min)`}${player.homesteadRole === null ? '' : `  [${player.homesteadRole.toUpperCase()}]`}`,
+      label: `${player.displayName}${player.self ? '  (you)' : ''}${player.idleMinutes === null ? '' : `  (idle ${player.idleMinutes} min)`}${player.homesteadRole === null ? '' : `  [${sentenceCase(player.homesteadRole)}]`}`,
       name: player.displayName, self: this.isSelf(player),
-      caption: this.isSelf(player) ? 'You' : player.homesteadRole === null ? '' : player.homesteadRole[0]!.toUpperCase() + player.homesteadRole.slice(1),
+      caption: this.isSelf(player) ? 'You' : player.homesteadRole === null ? '' : sentenceCase(player.homesteadRole),
       status: player.idleMinutes === null ? '' : `Idle ${player.idleMinutes} min`,
       idle: player.idleMinutes !== null, manageable: this.manageable(player), whisper: !this.isSelf(player) && player.identityHex !== '',
     })) });

@@ -54,9 +54,9 @@ export function villageOrderRewards(registry:ContentRegistry,progress:VillageOrd
 export function villageOrderMilestoneDisplay(registry:ContentRegistry,progress:VillageOrderProgress,known:readonly string[]){
   validateVillageOrderProgress(progress);
   const next=milestones.find(m=>!known.includes(m.recipeId));
-  if(!next)return {milestoneTitle:'BOTH MEAL RECIPES LEARNED',milestoneProgress:'Prepare meals in your recipe book.'};
+  if(!next)return {milestoneTitle:'Both meal recipes learned',milestoneProgress:'Prepare meals in your recipe book.'};
   const raw=Math.min(progress.rawKinds.length,next.raw),preserved=Math.min(progress.preservedKinds.length,next.preserved);
   const ready=raw===next.raw&&preserved===next.preserved&&Number(progress.bottleDelivered)>=next.bottle;
-  return {milestoneTitle:`${next.name.toUpperCase()}${rewardAvailable(registry,next.recipeId)?ready?' - NEXT DELIVERY':'':' - UNAVAILABLE'}`,
+  return {milestoneTitle:`${next.name}${rewardAvailable(registry,next.recipeId)?ready?' - next delivery':'':' - unavailable'}`,
     milestoneProgress:`Distinct raw ${raw}/${next.raw}  Preserved ${preserved}/${next.preserved}${next.bottle?`  Bottle ${Number(progress.bottleDelivered)}/1`:''}`};
 }

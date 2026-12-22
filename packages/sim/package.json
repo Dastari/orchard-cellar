@@ -50,6 +50,7 @@
     "./roguelike": "./src/roguelike.ts",
     "./net-timing": "./src/net-timing.ts",
     "./timing": "./src/timing.ts",
+    "./station-fire": "./src/station-fire.ts",
     "./movement": "./src/movement.ts",
     "./boats": "./src/boats.ts",
     "./raised-terrain-autotile": "./src/raised-terrain-autotile.ts",

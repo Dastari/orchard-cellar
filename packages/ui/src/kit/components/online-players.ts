@@ -45,7 +45,7 @@ export function uiOnlinePlayers(options: UiOnlinePlayersOptions): UiWindowElemen
     maxHeight: uiFixed(options.listMaxHeight ?? 220) });
   const empty = uiText('No players online.', { wrap: true, layout: { width: 'grow' } });
   const body = uiFlex({ direction: 'column', gap: 4, width: uiFixed(240), maxWidth: { mode: 'percent', fraction: 1 } }, [list]);
-  const frame = uiWindow({ id: options.id, title: 'ONLINE', onClose: options.onClose, layout: { direction: 'column' }, children: [body] });
+  const frame = uiWindow({ id: options.id, title: 'Online', onClose: options.onClose, layout: { direction: 'column' }, children: [body] });
   Object.assign(frame.hooks, { onDismiss: () => options.onClose() });
   // The window takes focus when it opens (without a ring), so no row tooltip covers the roster until you move.
   frame.focusable = true;
@@ -53,7 +53,7 @@ export function uiOnlinePlayers(options: UiOnlinePlayersOptions): UiWindowElemen
   if (options.layout) frame.setStyle(options.layout);
   const sync = (element: UiElement): void => {
     const players = element.props['players'] as readonly UiOnlinePlayer[];
-    frame.setWindowTitle(`ONLINE  ${players.length}`);
+    frame.setWindowTitle(`Online  ${players.length}`);
     const ids = new Set(players.map(player => player.id));
     for (const [id, entry] of rows) if (!ids.has(id)) { entry.row.dispose(); rows.delete(id); }
     const children: UiElement[] = [];

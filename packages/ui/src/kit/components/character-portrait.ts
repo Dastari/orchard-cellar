@@ -2,6 +2,7 @@ import { drawArt } from '../../art-density.js';
 import type { Direction, PlayerAppearanceSelection } from '@orchard/sim';
 import { idleAvatarAnimationForDirection } from '@orchard/sim/character-animation';
 import type { LoadedAsset } from '../../assets.js';
+import { drawFigurePreview, personLook, wardrobeFigures } from '../../wardrobe/index.js';
 import type { UiRect } from '../../geometry.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { PLAYER_RIG_CORE_ASSETS, PLAYER_RIG_HAIR_ASSETS, PLAYER_RIG_PANTS_ASSETS, PLAYER_RIG_SHIRT_ASSETS, PLAYER_RIG_SHOE_ASSETS, playerRigAssetEntry } from '../../player-rig-assets.js';
@@ -11,6 +12,7 @@ export function uiCharacterPortraitAssets(appearance: PlayerAppearanceSelection)
 }
 /** Actor pixels only. The parent kit viewport owns clipping and all controls. */
 export function paintUiCharacterPortrait(context:CanvasRenderingContext2D,appearance:PlayerAppearanceSelection,facing:Direction,bounds:UiRect,asset:(name:string)=>LoadedAsset|undefined):void {
+ if(typeof document!=='undefined'&&drawFigurePreview(context,wardrobeFigures,personLook(appearance),facing,bounds))return;
  const layers=uiCharacterPortraitAssets(appearance).map(asset),animation=idleAvatarAnimationForDirection(facing),base=layers[0];
  if(!base)return;const reference=selectAtlasFrame(base.metadata,animation,0);if(!reference)return;
  const scale=Math.max(1,Math.floor(Math.min(bounds.width/reference.width,bounds.height/reference.height))),width=reference.width*scale,height=reference.height*scale;

@@ -157,6 +157,7 @@ describe('compiled processor behaviour handlers', () => {
       fuelPolicy: { acceptedItems: ['item:coal', 'item:wood', 'item:plank'], unitsPerItem: 1 },
     });
     expect(processDefinition('campfire_cooking', 'raw_beef')).toMatchObject({
+      fuelPolicy: { acceptedItems: ['item:coal', 'item:wood', 'item:plank'], unitsPerItem: 1 },
       stationTag: 'station.campfire',
       outputs: [{ item: 'item:cooked_beef', count: 1 }],
       experience: { skill: 'farming', amount: 7 },
@@ -190,20 +191,21 @@ describe('generic process settlement parity', () => {
     const genericStart = settle('smelting', {
       slots: initial.slots, startTick: initial.smeltStartTick,
     }, 100n);
-    expect(genericStart).toEqual({
-      slots: initial.slots,
+    // Work starts, so the first piece of wood goes on the fire.
+    expect(genericStart).toMatchObject({
+      slots: [{ itemKind: 'iron_ore', quantity: 3 }, { itemKind: 'wood', quantity: 2 }, null],
       startTick: 100n,
       completed: 0,
       completedInputKind: null,
     });
     const tick = 100n + BigInt(processDefinition('smelting', 'iron_ore').ticksPerUnit) * 2n;
     const generic = settle('smelting', {
-      slots: genericStart.slots, startTick: genericStart.startTick,
+      slots: genericStart.slots, startTick: genericStart.startTick, fire: genericStart.fire!,
     }, tick);
-    expect(generic).toEqual({
+    expect(generic).toMatchObject({
       slots: [
         { itemKind: 'iron_ore', quantity: 1 },
-        { itemKind: 'wood', quantity: 1 },
+        null,
         { itemKind: 'iron_bar', quantity: 2 },
       ],
       startTick: tick,
@@ -219,8 +221,8 @@ describe('generic process settlement parity', () => {
     const generic = settle('campfire_cooking', {
       slots: initial.slots, startTick: initial.cookStartTick, lit: initial.lit,
     }, tick);
-    expect(generic).toEqual({
-      slots: [null, { itemKind: 'cooked_beef', quantity: 2 }],
+    expect(generic).toMatchObject({
+      slots: [null, { itemKind: 'cooked_beef', quantity: 2 }, null],
       startTick: undefined,
       completed: 2,
       completedInputKind: 'raw_beef',

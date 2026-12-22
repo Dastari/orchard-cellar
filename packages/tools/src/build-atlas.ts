@@ -1,4 +1,5 @@
 import { contentAddressedFilename, semanticAtlasPack } from './assets/semantic-packs.js';
+import { publishWardrobe } from './wardrobe/publish.js';
 import { clearDeclaredPagePixels, pageShadowSelections, type DeclaredPageAsset } from './assets/omit-atlas-page.js';
 import { buildBackdropPages } from './build-backdrop-pages.js';
 import { compileEmissiveFrames } from './assets/emissive.js';
@@ -427,6 +428,7 @@ export async function buildAtlases(): Promise<void> {
   // Its own file: atlas.packs.json is the world's asset revision, and detail art must not change it.
   await writeFile(new URL('atlas.detail.json', outputRoot), JSON.stringify({ schemaVersion: 1, pages: detailPages }));
   console.log(`Built detail art for ${Object.keys(detailPages).length} pages.`);
+  console.log(`Published ${await publishWardrobe(outputRoot)} wardrobe sheets.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await buildAtlases();

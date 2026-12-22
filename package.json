@@ -30,6 +30,7 @@
     "world:chunks:browser-acceptance": "bash scripts/run-chunk-runtime-browser-acceptance.sh",
     "world:chunks:parity-gate": "tsx scripts/chunk-authority-parity-gate.ts",
     "assets:render": "npm run render -w @orchard/tools --",
+    "render:wardrobe": "tsx scripts/render-wardrobe.ts",
     "assets:preview": "npm run preview -w @orchard/tools",
     "music:render": "npm run music:render -w @orchard/tools --",
     "assets:import": "npm run import -w @orchard/tools --",

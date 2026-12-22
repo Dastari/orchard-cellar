@@ -385,7 +385,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -402,6 +402,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1
@@ -550,7 +553,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -567,6 +570,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1
@@ -799,7 +805,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -816,6 +822,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1
@@ -2134,7 +2143,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -2151,6 +2160,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1

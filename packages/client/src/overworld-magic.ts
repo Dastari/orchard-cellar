@@ -7,7 +7,8 @@ import type { MagicCast } from '@orchard/world-bindings/types';
 // Compositor contract: projected world pixels, keyed by identity hex. Supply
 // measured hand and tip together to replace the default casting pose. The
 // projectile detaches at release, even if the actor walks or leaves the frame.
-export type MagicAnchor = Point & { hand?: Point; tip?: Point };
+/** `holding`: the staff or wand is already part of the drawn character. */
+export type MagicAnchor = Point & { hand?: Point; tip?: Point; holding?: boolean };
 const followThroughTicks = 3;
 const styles = {
   fire: defaults('fire'),
@@ -56,6 +57,7 @@ export function magicScene(
     aim: Point;
     light?: Point;
     focus: string;
+    drawFocus: boolean;
   }[] = [];
   for (const c of rows) {
     if (frames.length >= 24) break;
@@ -110,6 +112,7 @@ export function magicScene(
       tip,
       aim,
       focus: c.focus,
+      drawFocus: scroll || !(charging ? actor : pose)?.holding,
       light: spell === 'wisp' && !charging && actor ? wispPoint(actor) : undefined,
       frame: {
         id: Number(c.id % 65536n),
@@ -138,14 +141,14 @@ export function drawMagic(
   ctx.scale(scale, scale);
   ctx.translate(-cameraX, -cameraY);
   let remaining = 180;
-  for (const { frame, light, hand, tip, aim, focus } of scene) {
+  for (const { frame, light, hand, tip, aim, focus, drawFocus } of scene) {
     const { spell, release } = frame;
     if (!release || Number(tick) - release < followThroughTicks) {
       ctx.fillStyle = '#6c392a';
       if (focus === 'wisp_scroll') {
         ctx.fillStyle = '#ffe5a0';
         ctx.fillRect(Math.round(hand.x) - 3, Math.round(hand.y) - 4, 7, 6);
-      } else {
+      } else if (drawFocus) {
         for (let i = focus === 'ash_staff' ? -10 : 0; i <= 16; i++) {
           const x = Math.round(hand.x + ((tip.x - hand.x) * i) / 16),
             y = Math.round(hand.y + ((tip.y - hand.y) * i) / 16);
