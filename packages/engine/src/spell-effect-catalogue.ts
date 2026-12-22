@@ -2,6 +2,7 @@ import { burstArt, cloudArt, dropArt, flameArt, orbArt, puffArt, ringArt, scorch
 import { SPELL_RAMPS } from './spell-effect-ramps.js';
 import type { SpellEffect } from './spell-effects.js';
 import { frostShard, kindle, mend, mending, quicken, slowed, spark, wet } from './spell-effects-roads.js';
+import { BLINK_SPELL, HEARTH_SPELL } from './travel-ways.js';
 
 export { SPELL_RAMPS };
 
@@ -102,6 +103,6 @@ export const wispLight: SpellEffect = {
 };
 
 export const SPELL_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map(
-  [firebolt, kindle, spark, summonRain, quicken, frostShard, wispLight, mend].map(effect => [effect.id, effect]));
+  [firebolt, kindle, spark, summonRain, quicken, frostShard, wispLight, mend, BLINK_SPELL, HEARTH_SPELL].map(effect => [effect.id, effect]));
 /** What a spell leaves on someone, by the `kind` of the state. A kind without an entry shows nothing. */
 export const SPELL_STATE_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([wet, slowed, mending].map(effect => [effect.id, effect]));

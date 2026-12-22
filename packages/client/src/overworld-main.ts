@@ -11,8 +11,8 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
-import { aimSpell, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
-import { spellBook, type Spell } from '@orchard/sim/spell-book';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
 import { SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
@@ -420,7 +420,8 @@ function castSpellAtPointer(spell: Spell): void {
       && row.target.objects!.includes(placed.kind))?.id ?? null,
   });
   if (typeof aim === 'string') return setToast(aim, 'failure');
-  sendMagic(spell, aim);
+  sendMagic(spell, row.spellKind === 'blink' ? { ...aim, ...blinkPoint(predicted.position, aim,
+    trainedSpellNumbers(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot), row).range * FIXED_UNITS_PER_PIXEL) } : aim);
 }
 function liveSpellBook() { return spellBook(latestSnapshot.content.registry); }
 function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, done?: () => void): void {

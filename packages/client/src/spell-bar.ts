@@ -1,4 +1,4 @@
-import type { Direction, ItemStack, Spell, SpellBook, SpellContentDefinition, SpellTargetKind } from '@orchard/sim';
+import { TILE_SIZE_FIXED, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
 import { directionFromAim } from '@orchard/sim/ranged';
 import type { SpellBarEntry } from '@orchard/ui';
@@ -86,6 +86,17 @@ export function aimSpell({ target }: SpellContentDefinition, { point, npc, playe
     case 'object': return object === null ? `Aim at ${target.prompt}` : { ...at, target: object };
     case 'tile': case 'direction': return point ? at : 'Choose a place on the ground';
   }
+}
+
+/** Blink goes as far as it can towards a point that is further away: nobody counts tiles in a fight. The server takes the
+ * middle of the tile, which must be in reach. Fixed units. */
+export function blinkPoint(from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, range: number): { readonly x: number; readonly y: number } {
+  const away = Math.hypot(to.x - from.x, to.y - from.y), middle = (value: number) => (Math.floor(value / TILE_SIZE_FIXED) + .5) * TILE_SIZE_FIXED;
+  for (let reach = Math.min(away, range); reach > 0; reach -= TILE_SIZE_FIXED / 8) {
+    const point = { x: Math.round(from.x + (to.x - from.x) * reach / away), y: Math.round(from.y + (to.y - from.y) * reach / away) };
+    if (Math.hypot(middle(point.x) - from.x, middle(point.y) - from.y) <= range) return point;
+  }
+  return to;
 }
 
 /** How long the staff or wand stays in hand after a spell leaves it. */

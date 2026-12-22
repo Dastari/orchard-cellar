@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, spellBook, type Spell, type SpellContentDefinition } from '@orchard/sim';
 import type { MagicCast } from '@orchard/world-bindings/types';
-import { aimSpell, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 
 const book = spellBook(bootstrapContentRegistry()), of = (spell: string) => book.spells.get(spell)!;
 const row = (spell: string, slot = 0, readyTick = 0n) => ({ spell, slot, learned: true, readyTick, cooldownTicks: 40 });
@@ -89,4 +89,15 @@ it('reads the pointer as each kind of target asks', () => {
   expect(at({ kind: 'direction', range, prompt: 'a direction' })).toMatchObject({ x: 5, y: 6 });
   expect(at({ kind: 'tile', range, prompt: 'a place' }, { point: null })).toBe('Choose a place on the ground');
   expect(at({ kind: 'self' }, { point: null })).toMatchObject({ x: 0, y: 0 });
+});
+
+describe('where a Blink goes', () => {
+  const T = 256, range = 56 * 16, from = { x: 10.5 * T, y: 10 * T };
+  const reaches = (to: { x: number; y: number }) => { const { x, y } = blinkPoint(from, to, range), tile = [Math.floor(x / T), Math.floor(y / T)] as const; return { tile, away: Math.hypot((tile[0] + .5) * T - from.x, (tile[1] + .5) * T - from.y) }; };
+  it('takes the tile that was chosen when it is near enough', () => { expect(reaches({ x: 12.2 * T, y: 9.4 * T }).tile).toEqual([12, 9]); });
+  it('goes as far as it can towards a point that is further away, and always to a tile in reach', () => {
+    expect(reaches({ x: 30 * T, y: 9.6 * T }).tile).toEqual([13, 9]);
+    for (let turn = 0; turn < 32; turn += 1) { const angle = turn / 32 * Math.PI * 2, { away } = reaches({ x: from.x + Math.cos(angle) * 20 * T, y: from.y + Math.sin(angle) * 20 * T }); expect(away, String(turn)).toBeLessThanOrEqual(range); expect(away, String(turn)).toBeGreaterThan(2.2 * T); }
+  });
+  it('stays where it is asked to stay', () => { expect(blinkPoint(from, from, range)).toEqual(from); });
 });

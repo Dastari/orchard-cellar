@@ -8,6 +8,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Travel from an awake lodestone to any other you have woken, also without any magic. It costs Essence: 1 within a land, 2 to the next and 3 to the furthest. Stand still for three seconds; you pay only when you leave.
 - Magic does not carry cargo. You take your gear and at most two stacks of heavy goods such as ore, wood or stone, and no barrels, chests, carts or animals. You cannot travel in a fight or out of a delve, and the game says why.
 - Undead sometimes drop Arcane Essence, and the creatures of Cinderwake drop Ember Essence.
+- Hearth Recall, a new skill at Magic level 6, takes you home: stand still for eight seconds beside a warm light and you are at your own hearth. It costs 25 Mana, works from every land and rests for 20 minutes.
+- Blink, a new skill at Magic level 14, moves you up to three tiles at once, four at rank 2, over a brook or a fallen tree. It never goes through walls, gates or cliffs. It costs 15 Mana.
 - Magic works everywhere: in houses, cellars, caves, the Cellar Delve and on farms. Summon Rain still needs open sky. In the Delve a spell costs only Mana: the staff or wand does not wear, scrolls stay unread and nothing is learned, because your bags are locked there.
 - No spell harms anyone or anything in Willowharbour. Light works there as before.
 - Settings, Access: "Reduced flashes" makes spells and hits glow instead of flash. It works beside your device's own setting for reduced motion.

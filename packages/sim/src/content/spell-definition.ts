@@ -26,6 +26,10 @@ export const SPELL_KINDS = {
   arc: ['damageCenti', 'jumpCenti', 'targets', 'radiusTiles'],
   /** Lets crops on wet soil grow one stage. */
   growth: ['targets', 'radiusTiles'],
+  /** Moves the caster a few tiles at once, as far as the range goes. */
+  blink: [],
+  /** Takes the caster home to their own hearth. */
+  home: [],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 

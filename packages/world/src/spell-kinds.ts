@@ -9,6 +9,7 @@ import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
 import { npcSubject, objectSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
 import { enemiesNear, enemyAllowed, friendOf, strikeEnemy, type Refusal } from './spell-targets.js';
+import { blink, home } from './travel-spells.js';
 
 export type SpellCast = NonNullable<ReturnType<Context['db']['magic_cast']['id']['find']>>;
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
@@ -279,4 +280,4 @@ const growth: SpellBehaviour = {
 };
 
 /** One behaviour for each kind in `SPELL_KINDS`. */
-export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = { bolt, rain, light, kindle, mend, arc, growth };
+export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = { bolt, rain, light, kindle, mend, arc, growth, blink, home };

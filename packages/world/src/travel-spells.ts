@@ -36,7 +36,8 @@ export const blink: SpellBehaviour = {
   release(moment) {
     const { ctx, s, player, tick, practise } = moment, end = blinkEnd(moment);
     if (end !== null) { depart(ctx, s, player, 'blink', { spaceId: player.spaceId, ...end }, tick); practise(); }
-    return { flightTicks: 0, stayTicks: 1 };
+    // Kept for a second, so that every client sees it go and nobody takes it for a broken cast.
+    return { flightTicks: 0, stayTicks: 20 };
   },
 };
 
