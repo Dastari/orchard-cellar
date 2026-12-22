@@ -46,7 +46,7 @@
     },
     {
       "id": "held-light-rendering",
-      "anchor": "const heldLightEquipped = equippedLight !== undefined",
+      "anchor": "const heldLightEquipped = focus === null && equippedLight !== undefined",
       "selectedKinds": [
         "lantern",
         "torch"

@@ -40,15 +40,18 @@ function chunkMetadataText(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes.subarray(44, 44 + length));
 }
 
-/** Decoding may cost this many times the parse of the same metadata (about two when this was set). */
-const DECODE_PARSE_BUDGET = 3.2;
-/** Middle of the main thread's processor time in ms; waiting for a busy machine does not count. */
-function medianCpuMs(rounds: number, work: () => unknown): number {
+/** Decoding may cost this many times the parse of the same metadata (1.9 to 3.5 in nine runs, busy computer and CI). */
+const DECODE_PARSE_BUDGET = 5;
+/**
+ * Middle cost of one run in ms of the main thread's processor time; waiting for a busy machine does not count.
+ * Linux counts that time in steps of about 1 ms, so a comparison of short runs has to time a batch of them.
+ */
+function medianCpuMs(rounds: number, batch: number, work: () => unknown): number {
   const samples = Array.from({ length: rounds }, () => {
     const before = process.threadCpuUsage();
-    work();
+    for (let run = 0; run < batch; run++) work();
     const { user, system } = process.threadCpuUsage(before);
-    return (user + system) / 1_000;
+    return (user + system) / 1_000 / batch;
   });
   return samples.sort((a, b) => a - b)[Math.floor(rounds / 2)]!;
 }
@@ -107,14 +110,14 @@ describe('chunk blobs under production-like prefab collision density (BUG-044)',
     const times: number[] = [];
     for (const [index, bytes] of published.blobs.entries()) {
       const v1 = decodeWorldChunk(legacy.blobs[index]!), decoded = decodeWorldChunk(bytes);
-      times.push(medianCpuMs(3, () => decodeWorldChunk(bytes)));
+      times.push(medianCpuMs(3, 1, () => decodeWorldChunk(bytes)));
       expect([v1.authoritySchema, decoded.authoritySchema]).toEqual([1, 2]);
       expect(comparable(decoded)).toEqual(comparable(v1));
     }
     const slowest = times.indexOf(Math.max(...times)), head = published.manifest.chunks[slowest]!;
     const dense = published.blobs[published.manifest.chunks.findIndex(({ cx, cy }) => cx === DENSE_CHUNK.cx && cy === DENSE_CHUNK.cy)]!;
     const metadata = chunkMetadataText(dense);
-    const parse = medianCpuMs(21, () => JSON.parse(metadata)), decode = medianCpuMs(21, () => decodeWorldChunk(dense));
+    const parse = medianCpuMs(9, 40, () => JSON.parse(metadata)), decode = medianCpuMs(9, 40, () => decodeWorldChunk(dense));
     console.info(`Slowest decode (${head.cx},${head.cy}) ${published.blobs[slowest]!.length} bytes, ${times[slowest]!.toFixed(3)} ms; `
       + `densest chunk ${decode.toFixed(3)} ms, ${(decode / parse).toFixed(2)} times the parse of its own metadata`);
     // The plan's budget was 4 ms per chunk. Hosted runners differ by a factor of two (the same 455 KB took
