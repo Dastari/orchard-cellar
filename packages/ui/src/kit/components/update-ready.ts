@@ -11,7 +11,7 @@ export interface UiUpdateReadyOptions {
 /** An update decision stays above gameplay; the wooden close and Escape are equivalent to Later. */
 export function uiUpdateReady(options: UiUpdateReadyOptions): UiWindowElement {
   const later = () => { if (!dialog.visible) return; dialog.setStyle({ visible: false }); options.onLater(); };
-  const dialog = uiWindow({ id: 'game.update-ready', title: 'UPDATE READY', onClose: later,
+  const dialog = uiWindow({ id: 'game.update-ready', title: 'Update ready', onClose: later,
     layout: { direction: 'column', gap: 8, width: uiFixed(200), maxWidth: { mode: 'percent', fraction: 1 }, ...options.layout }, children: [
       uiText('A new version of Orchard & Cellar is ready. Reload to update; your progress is saved.', { wrap: true, layout: { width: 'grow' } }),
       uiFlex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [

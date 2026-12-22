@@ -178,7 +178,7 @@ export function uiMinimap(options: UiMinimapOptions): UiMinimapElement {
   });
   const updateMinimap = (next: UiMinimapModel) => {
     model = next; collapsed.setStyle({ visible: Boolean(model.collapsed) }); frame.setStyle({ visible: !model.collapsed });
-    out.setDisabled(model.zoom <= (options.minZoom ?? 1)); into.setDisabled(model.zoom >= (options.maxZoom ?? 4)); label.setProps({ text: `MAP ${model.zoom}X` });
+    out.setDisabled(model.zoom <= (options.minZoom ?? 1)); into.setDisabled(model.zoom >= (options.maxZoom ?? 4)); label.setProps({ text: `Map ${model.zoom}x` });
   };
   updateMinimap(options); return Object.assign(root, { updateMinimap });
 }

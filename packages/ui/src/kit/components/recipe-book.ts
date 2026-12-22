@@ -100,7 +100,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
         uiText(entry.output.quantity > 1 ? `Makes ${entry.output.quantity}` : 'Makes 1', { role: 'caption' }),
       ]),
     ]),
-    uiText('NEEDS', { role: 'label', layout: { shrink: 0 } }),
+    uiText('Needs', { role: 'label', layout: { shrink: 0 } }),
     ...entry.ingredients.map(ingredient => ingredientRow(ingredient, options)),
     ...((entry.status === 'locked' || entry.status === 'station') ? [uiText(entry.reason ?? (entry.station ? `Use a ${entry.station}` : 'Not available yet'), { wrap: true, layout: { alignSelf: 'stretch', shrink: 0 } }).setProps({ ink: '#9e2835' })]
       : entry.station ? [uiText(`Use a ${entry.station}`, { wrap: true })] : []),

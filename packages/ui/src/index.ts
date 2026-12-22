@@ -7,6 +7,7 @@ export * from './pixel-ui.js';
 export * from './layout.js';
 export * from './nine-slice.js';
 export * from './widget.js';
+export * from './wording.js';
 export * from './input-router.js';
 export * from './drag-context.js';
 export * from './container-binding.js';

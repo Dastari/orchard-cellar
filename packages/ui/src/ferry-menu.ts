@@ -22,8 +22,8 @@ export class FerryMenu {
     this.pending=true;this.error='';
     void Promise.resolve().then(()=>this.travel(this.source,destination.id)).then(()=>{this.pending=false;this.arrived();}).catch((error:unknown)=>{
       this.pending=false;const message=error instanceof Error?error.message:String(error);
-      this.error=message.includes('out_of_reach')?'MOVE CLOSER TO THE FERRY.':message.includes('landing_blocked')?'ARRIVAL DOCK BLOCKED. TRY AGAIN.'
-        :message.includes('preparing')?'DESTINATION PREPARING. TRY AGAIN.':message.includes('boat_cannot')?'DISEMBARK BEFORE TAKING THE FERRY.':'FERRY UNAVAILABLE. PLEASE TRY AGAIN.';
+      this.error=message.includes('out_of_reach')?'Move closer to the ferry.':message.includes('landing_blocked')?'Arrival dock blocked. Try again.'
+        :message.includes('preparing')?'Destination preparing. Try again.':message.includes('boat_cannot')?'Disembark before taking the ferry.':'Ferry unavailable. Please try again.';
     });
   }
   key(code:string):boolean {if(code==='Digit1'){this.depart(0);return true;}if(code==='Digit2'){this.depart(1);return true;}return false;}
@@ -35,14 +35,14 @@ export class FerryMenu {
     const text=(value:string,y:number,color='#4d2e22')=>drawPixelText(context,this.fonts,value.slice(0,Math.floor((frame.width-40)/6)),frame.x+20,y,{color});
     const content=this.registry(),network=content===undefined?null:runtimeHearthFerryNetwork(content);
     const source=network?.byId.get(this.source),destinations=network===null?[]:hearthFerryDestinations(network,this.source);
-    if(source===undefined){text('FERRY ROUTES UNAVAILABLE.',frame.y+38);return;}
-    text(`FROM ${source.name.toUpperCase()}`,frame.y+38);
-    text('CHOOSE A DESTINATION. ALL TRIPS FREE.',frame.y+55);
+    if(source===undefined){text('Ferry routes unavailable.',frame.y+38);return;}
+    text(`From ${source.name}`,frame.y+38);
+    text('Choose a destination. All trips free.',frame.y+55);
     const buttons=ferryMenuButtons(frame);
     destinations.forEach((destination,index)=>drawButton(context,this.skin,this.fonts,buttons[index]!,{
-      label:`${index+1}. ${destination.name.toUpperCase()}`,state:this.pending?'disabled':'idle',
+      label:`${index+1}. ${destination.name}`,state:this.pending?'disabled':'idle',
       tone:destination.dangerous?'danger':'success'}));
-    text(destinations.some(({dangerous})=>dangerous)?'DANGEROUS DESTINATIONS ARE MARKED.':'SAFE PASSAGE.',frame.y+190);
-    text(this.error||(this.pending?'DEPARTING...':'RETURN TRIPS ARE ALWAYS FREE.'),frame.y+210,this.error?'#9b352d':'#6b4428');
+    text(destinations.some(({dangerous})=>dangerous)?'Dangerous destinations are marked.':'Safe passage.',frame.y+190);
+    text(this.error||(this.pending?'Departing...':'Return trips are always free.'),frame.y+210,this.error?'#9b352d':'#6b4428');
   }
 }

@@ -10,7 +10,7 @@ export type UiTouchAction = Exclude<TouchControlAction, 'movement'>;
 const TOUCH_DISCS: Record<UiTouchAction, { readonly tone: UiTouchTone; readonly icon: string; readonly key: string }> = {
   interact: { tone: 'success', icon: 'touch.hand', key: touchActionKeyLabel(TOUCH_ACTION_KEY_CODES.interact) }, secondary: { tone: 'primary', icon: 'touch.tool', key: touchActionKeyLabel(TOUCH_ACTION_KEY_CODES.secondary) },
   jump: { tone: 'primary', icon: 'touch.jump', key: touchActionKeyLabel(TOUCH_ACTION_KEY_CODES.jump) }, dodge: { tone: 'info', icon: 'touch.dodge', key: touchActionKeyLabel(TOUCH_ACTION_KEY_CODES.dodge) },
-  block: { tone: 'danger', icon: 'touch.block', key: 'HOLD' },
+  block: { tone: 'danger', icon: 'touch.block', key: 'Hold' },
 };
 export interface UiTouchControlsOptions {
   readonly id?: string; readonly placement?: 'inline' | 'hud'; readonly layout?: UiStyle;
