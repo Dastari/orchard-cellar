@@ -41,7 +41,7 @@ export function uiTestAsset(name: string, category = name.startsWith('font_') ? 
 /** Gives every loaded test asset its shipped detail drawing, for pictures that should look like the game on a dense
  * screen. A drawing loads when it is first painted enlarged, so paint twice with a turn of the event loop between. */
 export function useUiTestDetailArt(): void {
-  for (const [name, asset] of assets) for (const category of ['ui', 'props', 'characters', 'tiles', 'fonts', 'icons']) {
+  for (const [name, asset] of assets) for (const category of ['ui', 'props', 'machines', 'characters', 'tiles', 'fonts', 'icons']) {
     const file = new URL(`../../../../../assets/detail/${category}/${name}.hd2.png`, import.meta.url);
     if (!existsSync(file)) continue;
     const page = asset.image as unknown as { readonly width: number; readonly height: number };

@@ -2,6 +2,7 @@ import { SKILL_NODE_DEFINITIONS } from '@orchard/sim';
 import { UI_CHARACTER_PORTRAIT_ASSETS } from '../components/character-portrait.js';
 import { itemDefinition } from '@orchard/sim';
 import { UI_LAB_ITEM_KINDS } from './inventory-mock.js';
+import { UI_LAB_MACHINE_LOOKS } from './machine-samples.js';
 import { uiElementEnabled } from '../runtime/element.js';
 import { uiTopModal } from '../runtime/layers.js';
 /// <reference types="node" />
@@ -17,7 +18,7 @@ import { UI_LAB_SPECIMENS, uiLabVariants } from './registry.js';
 import { uiTestAsset, uiTestArt } from './testing/art.js';
 let art: UiKitArt;
 const actorAssets = new Map<string, ReturnType<typeof uiTestAsset>>();
-beforeAll(async () => { art = await uiTestArt(); for (const name of ['tile_cf_grass', 'tile_cf_stone_cliff_variants']) actorAssets.set(name, uiTestAsset(name, 'tiles')); const actor = uiTestAsset('npc_cf_desert_person_01', 'characters'); actorAssets.set(actor.name, actor); for (const node of SKILL_NODE_DEFINITIONS) actorAssets.set(node.iconAsset,uiTestAsset(node.iconAsset,'ui')); for (const name of UI_CHARACTER_PORTRAIT_ASSETS) actorAssets.set(name,uiTestAsset(name,'characters')); for (const name of ['icon_cf_quest_offer', 'icon_cf_quest_complete']) actorAssets.set(name, uiTestAsset(name, 'ui')); for (const kind of UI_LAB_ITEM_KINDS) { const name = itemDefinition(kind)?.iconKey; if (name) actorAssets.set(name, uiTestAsset(name, name.startsWith('item_') || name.startsWith('prop_') ? 'props' : 'ui')); } });
+beforeAll(async () => { art = await uiTestArt(); for (const name of ['tile_cf_grass', 'tile_cf_stone_cliff_variants']) actorAssets.set(name, uiTestAsset(name, 'tiles')); const actor = uiTestAsset('npc_cf_desert_person_01', 'characters'); actorAssets.set(actor.name, actor); for (const node of SKILL_NODE_DEFINITIONS) actorAssets.set(node.iconAsset,uiTestAsset(node.iconAsset,'ui')); for (const name of UI_CHARACTER_PORTRAIT_ASSETS) actorAssets.set(name,uiTestAsset(name,'characters')); for (const name of ['icon_cf_quest_offer', 'icon_cf_quest_complete']) actorAssets.set(name, uiTestAsset(name, 'ui')); for (const kind of UI_LAB_ITEM_KINDS) { const name = itemDefinition(kind)?.iconKey; if (name) actorAssets.set(name, uiTestAsset(name, name.startsWith('item_') || name.startsWith('prop_') ? 'props' : 'ui')); } for (const name of UI_LAB_MACHINE_LOOKS) actorAssets.set(name, uiTestAsset(name, 'props')); });
 function mocks(activate: (id: string) => void) {
   const actor = actorAssets.values().next().value!;
   return { art, activate, assets: actorAssets, actors: [{ id: actor.name, asset: actor.name, label: 'Desert Person 1', kind: 'npc' as const,

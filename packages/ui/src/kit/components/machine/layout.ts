@@ -29,7 +29,7 @@ export function uiMachineShape(m: UiMachineModel): string {
   return [m.id, m.title, m.frame, m.size ?? '', m.made ? `${m.made.name}|${m.made.itemKind ?? ''}|${action(m.made.action)}` : '', m.status.title, m.status.text ?? '', m.status.progress === undefined ? 0 : 1,
     (m.status.time ?? '').length, m.status.short?.title ?? '', m.status.short?.text ?? '', action(m.status.action), ...m.inputs.map(goods), '>', ...m.outputs.map(goods), ...(m.grid ?? []), m.need ? 1 : 0, ...(m.bag ?? []).map(b => b.itemKind), m.inputNote ?? '', action(m.collect),
     (m.goesTo ?? []).length, m.freeIn ? 1 : 0, m.freeOut ? 1 : 0, m.caption ? 1 : 0, m.note ? 1 : 0, ...m.cards.map(c => `${c.title}|${c.weight ?? 1}|${c.parts.map(part => part.kind + ('slot' in part ? part.slot ?? '' : '')).join()}`),
-    ...m.controls.left.map(action), '/', ...m.controls.right.map(action)].join('\n');
+    ...m.controls.left.map(action), '/', ...m.controls.right.map(action), '/', ...(m.controls.touch ?? []).map(action)].join('\n');
 }
 export function uiMachineButtonWidth(action: UiMachineAction, height: number): number {
   return action.round ? height : Math.max(18, measurePixelText(action.label, 1, 'bold') + (action.icon ? 13 : 0) + 14);
@@ -43,10 +43,12 @@ type Op = (p: UiMachinePaint, m: UiMachineModel) => void;
 export interface UiMachineRoom { readonly width?: number; readonly height?: number;
   /** Whether a round button opens the backpack, for a screen without room for it beside the machine. */ readonly bag?: boolean }
 export const UI_MACHINE_BAG: UiMachineAction = { id: 'bag', label: 'Backpack', icon: 'bag', round: true };
-/** Between two thumbs there is room for the backpack and two actions: the first one, and what helps most at the end. */
+/** Between two thumbs there is room for the backpack, the round buttons and two actions: the first one, and what helps most at the end. */
 export function uiMachineTouchControls(m: UiMachineModel, bag = true): UiMachineModel['controls'] {
-  const first = m.controls.left[0], last = m.collect ?? m.controls.right.at(-1) ?? m.controls.left[1];
-  return { left: bag ? [UI_MACHINE_BAG] : [], right: [first, last].filter((a, k, all): a is UiMachineAction => !!a && all.findIndex(b => b?.id === a.id) === k) };
+  const small = m.controls.left.filter(a => a.round), left = [...(bag ? [UI_MACHINE_BAG] : []), ...small];
+  if (m.controls.touch) return { left, right: m.controls.touch };
+  const words = m.controls.left.filter(a => !a.round), first = words[0], last = m.collect ?? m.controls.right.at(-1) ?? words[1];
+  return { left, right: [first, last].filter((a, k, all): a is UiMachineAction => !!a && all.findIndex(b => b?.id === a.id) === k) };
 }
 /** The drawn window, or, on a screen too low for it, the same without what helps least: first the last cards of numbers,
  * then, sideways, the head line that repeats what is being made. Nothing with an item slot ever goes. */
@@ -54,7 +56,7 @@ export function layoutUiMachine(model: UiMachineModel, arrangement: UiMachineArr
   let m = model, layout = arrangeMachine(m, arrangement, room);
   while (layout.height > (room.height ?? Infinity)) {
     const last = m.cards.at(-1);
-    if (last && m.cards.length > 1 && !last.parts.some(part => 'slot' in part && part.slot)) m = { ...m, cards: m.cards.slice(0, -1) };
+    if (last && (m.cards.length > 1 || arrangement === 'wide' && m.note !== undefined) && !last.parts.some(part => 'slot' in part && part.slot)) m = { ...m, cards: m.cards.slice(0, -1) };
     else if (arrangement === 'wide' && m.made && !m.made.action) { const rest = { ...m }; delete (rest as { made?: unknown }).made; m = rest; } else break;
     layout = arrangeMachine(m, arrangement, room);
   }
@@ -236,11 +238,13 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     // Sideways: what it makes, how it stands and its fire on the left; the goods and the numbers on the right.
     const col = Math.floor((w - 6) / 2), right = x + col + 6; let l = top, r = top;
     if (m.made) l += header(x, l, col); l += strip(x, l, col, M.strip) + 4;
-    const used = l + (m.cards.length ? cardHeight(m.cards[0]!, col) + 4 : 0) + high;
+    const noted = m.note === undefined ? [] : wrap(m.note, col, false, 2), said = noted.length ? noted.length * LINE + 3 : 0;
+    const used = l + (m.cards.length ? cardHeight(m.cards[0]!, col) + 4 : 0) + said + high;
     if (m.cards[0]) cardBox(0, x, l, col, cardHeight(m.cards[0], col));
     const rest = m.cards.slice(1).map(c => cardHeight(c, col)), flowH = m.grid ? scrolls ? 112 : 106 : Math.max(88, used - top - rest.reduce((a, b) => a + b + 4, 0) - 5);
     r += m.grid ? flowBench(right, r, col) : flowSmall(right, r, col, flowH); rest.forEach((tall, k) => { cardBox(k + 1, right, r, col, tall); r += tall + 4; });
-    height = Math.max(used, r - 4) + M.bottom + spec.inset.bottom; if (anyControls) buttonRow(x, height - spec.inset.bottom - M.bottom - high, col);
+    height = Math.max(used, r - 4) + M.bottom + spec.inset.bottom; const row = height - spec.inset.bottom - M.bottom - high; if (anyControls) buttonRow(x, row, col);
+    if (said) add((p, model) => wrap(model.note ?? '', col, false, 2).forEach((line, k) => text(p, x + col / 2, row - said + 1 + k * LINE, line, { ink: p.ground.muted, align: 'center' })));
   } else {
     if (m.made) y += header(x, y, w);
     y += strip(x, y, w, arrangement === 'full' || arrangement === 'belts' ? M.strip : arrangement === 'phone' ? 33 : 30) + M.gap;

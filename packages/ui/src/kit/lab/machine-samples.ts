@@ -12,21 +12,23 @@ import { uiCraftingFrame, type UiCraftingFrameElement } from '../components/craf
 import type { UiStationFrameElement } from '../components/machine/station-frame.js';
 import { UiInventoryController, UiInventoryInteractionModel } from '../runtime/inventory.js';
 import { uiMachineBackpack } from '../components/machine/backpack.js';
-import type { UiMachineArrangement } from '../components/machine/layout.js';
+import type { UiMachineArrangement, UiMachineRoom } from '../components/machine/layout.js';
 import type { UiMachineModel } from '../components/machine/model.js';
 import { uiStationModel, type UiStationFacts, type UiStationKind } from '../components/machine/stations.js';
 import { uiPoweredMachineModel, type UiPoweredMachineFacts } from '../components/machine/powered.js';
 import { uiMachineWindow } from '../components/machine/window.js';
-import { UI_LAB_WORKS } from './machine-works.js';
+import { uiFreightModel, uiMachineHold, type UiFreightFacts } from '../components/machine/carriers.js';
+import { UI_LAB_BAG, UI_LAB_LOOKS, UI_LAB_WORKS } from './machine-works.js';
 import type { UiElement } from '../runtime/element.js';
 import { UiElement as Element } from '../runtime/element.js';
 import { uiLabItemArtwork } from './inventory-mock.js';
 import type { UiLabMocks } from './registry.js';
 
 const stack = (itemKind: string, quantity: number): ItemStack => ({ itemKind, quantity });
-const BAG: readonly ItemStack[] = [stack('iron_ore', 14), stack('copper_ore', 9), stack('coal', 12), stack('wood', 23), stack('plank', 8), stack('copper_bar', 21), stack('tin_bar', 6), stack('raw_fish', 6), stack('raw_beef', 3), stack('grape', 17), stack('apple', 9), stack('must', 4), stack('carrot', 22), stack('beetroot', 5), stack('stick', 9), stack('iron_bar', 5), stack('rope', 3)];
+const BAG = UI_LAB_BAG;
 const BELT: readonly (ItemStack | null)[] = [stack('pickaxe', 1), stack('axe', 1), null, stack('lantern', 1), null, stack('torch', 8)];
-export const UI_LAB_MACHINE_ITEMS = [...new Set([...BAG.map(s => s.itemKind), 'cooked_fish', 'cooked_beef', 'pomace', 'bottles', 'iron_pickaxe', 'pickaxe', 'axe', 'lantern', 'torch', 'bronze_bar', 'copper_bar', 'preserved_carrot'])];
+export const UI_LAB_MACHINE_ITEMS = [...new Set([...BAG.map(s => s.itemKind), 'cooked_fish', 'cooked_beef', 'pomace', 'bottles', 'iron_pickaxe', 'pickaxe', 'axe', 'lantern', 'torch', 'bronze_bar', 'copper_bar', 'preserved_carrot', 'beam', 'stone', 'sand'])];
+export const UI_LAB_MACHINE_LOOKS = [...new Set(Object.values(UI_LAB_LOOKS).map(({ asset }) => asset))];
 const carried = (kind: string) => BAG.reduce((sum, s) => sum + (s.itemKind === kind ? s.quantity : 0), 0);
 const name = (kind: string) => itemDefinition(kind)?.displayName ?? kind;
 const recipe = (id: string, input: string, count: number, outputs: readonly string[], ticksPerUnit: number, fuel = false) => ({ id: `process:${id}`, kind: 'process', input: { item: `item:${input}`, count }, outputs: outputs.map(item => ({ item: `item:${item}`, count: 1 })), ticksPerUnit,
@@ -42,7 +44,8 @@ function fire(kind: 'furnace' | 'campfire', from: ProcessContentDefinition, fuel
     work: { doneTicks: done, startTick: working ? 0n : null, endTick: working ? 1n : null, stopTick: null, unitsPossible: units }, burning: left ? { itemKind: fuelKind, totalTicks: each, leftTicks: left, endTick: working ? 1n : null } : null,
     fuel: fuel ? stack(fuelKind, fuel) : null, fuelForUnits: raw ? Math.floor((left + fuel * each + done) / unit) : 0, input: raw ? stack(input, raw) : null, output: s.out ? stack(output, s.out) : null, slots: kind === 'furnace' ? { input: 0, fuel: 1, output: 2 } : { input: 0, fuel: 2, output: 1 } };
 }
-export interface UiMachineSample { readonly model: UiMachineModel; readonly stacks: Readonly<Record<string, ItemStack | null>>; readonly result?: ItemStack; /** What a station's live frame reads. */ readonly facts?: UiStationFacts }
+export interface UiMachineSample { readonly model: UiMachineModel; readonly stacks: Readonly<Record<string, ItemStack | null>>; readonly result?: ItemStack; /** What a station's live frame reads. */ readonly facts?: UiStationFacts;
+  /** How it stands in the world, by its name in `UI_LAB_LOOKS`. */ readonly look?: string; /** Goods go in from the backpack. */ readonly bagged?: boolean }
 function station(kind: UiStationKind, title: string, slots: readonly (ItemStack | null)[], more: Partial<UiStationFacts>): UiMachineSample {
   const facts: UiStationFacts = { kind, id: `machine.${kind}`, title, inputs: [0], outputs: [1], stack: index => slots[index] ?? null, carried, name, most: kind => itemDefinition(kind)?.maxStack, processes: [], ...more };
   const stacks: Record<string, ItemStack | null> = {}; slots.forEach((s, index) => { stacks[`entity:${index}`] = s; }); for (let index = 0; index < 9; index++) stacks[`crafting:${index}`] = facts.benchStack?.(index) ?? null;
@@ -61,8 +64,11 @@ const swap = (sample: UiMachineSample, change: Partial<UiMachineModel>): UiMachi
 const WORK: FireSample = { status: 'working', raw: 6, out: 4, fuel: 3, left: 8200, done: .6 };
 
 /** The powered machines, from the same simulation the game runs. */
-const powered = (facts: UiPoweredMachineFacts): UiMachineSample => ({ stacks: { fuel: facts.view.fuel?.stock[0] ? stack(facts.view.fuel.stock[0].kind, facts.view.fuel.stock[0].count) : null }, model: uiPoweredMachineModel(facts) });
-const states = (samples: Readonly<Record<string, () => UiPoweredMachineFacts>>) => Object.fromEntries(Object.entries(samples).map(([state, facts]) => [state, () => powered(facts())]));
+const held = (list: readonly ItemStack[]) => Object.fromEntries(Array.from({ length: 9 }, (_, index) => [`hold:${index}`, list[index] ?? null]));
+const powered = (facts: UiPoweredMachineFacts, look?: string): UiMachineSample => ({ stacks: { fuel: facts.view.fuel?.stock[0] ? stack(facts.view.fuel.stock[0].kind, facts.view.fuel.stock[0].count) : null, ...held(uiMachineHold(facts.view)) }, model: uiPoweredMachineModel(facts), ...(look ? { look } : {}), bagged: facts.bag !== undefined });
+const states = <K extends string>(samples: Readonly<Record<K, () => UiPoweredMachineFacts>>, look?: string) => Object.fromEntries(Object.entries<() => UiPoweredMachineFacts>(samples).map(([state, facts]) => [state, () => powered(facts(), look)])) as Record<K, () => UiMachineSample>;
+const freight = (cargo: readonly ItemStack[], more: Partial<UiFreightFacts> = {}): UiMachineSample => ({ stacks: held(cargo), look: 'freight', bagged: true, model: uiFreightModel({ id: '1', cargo, places: 8, most: () => 99, name, standing: true, near: true, bag: BAG, takes: () => true,
+  beside: [{ id: 1, name: 'Loader', flow: 'load', stack: stack('plank', 24) }, { id: 2, name: 'Bin', flow: 'unload', stack: cargo[0] ?? null }], ...more }) });
 
 /** Every state, by machine. The first one of each is the machine at work. */
 export const UI_MACHINE_SAMPLES = {
@@ -75,6 +81,9 @@ export const UI_MACHINE_SAMPLES = {
   barrel: { curing: () => barrel([stack('carrot', 16)], time('running', .5, 900), true), empty: () => barrel([], time('idle', 0, null, 'unsealed')), fill: () => barrel([stack('carrot', 16)], time('idle', 0, null, 'unsealed')), mixed: () => barrel([stack('carrot', 12), stack('beetroot', 3)], time('idle', 0, null, 'unsealed')) },
   workbench: { ready: () => bench(true, true), empty: () => bench(false, false), planned: () => bench(false, true), locked: () => bench(true, true, 'REQUIRES MINING 3') },
   sawmill: states(UI_LAB_WORKS.sawmill), engine: states(UI_LAB_WORKS.engine), boiler: states(UI_LAB_WORKS.boiler),
+  crusher: states(UI_LAB_WORKS.crusher, 'crusher'), wheel: states(UI_LAB_WORKS.wheel, 'wheel'), 'hand-mill': states(UI_LAB_WORKS['hand-mill'], 'hand-mill'), belt: states(UI_LAB_WORKS.belt, 'belt'), shaft: states(UI_LAB_WORKS.shaft, 'shaft'), bin: states(UI_LAB_WORKS.bin, 'bin'), hopper: states(UI_LAB_WORKS.hopper, 'hopper'),
+  freight: { loaded: () => freight([stack('plank', 48), stack('iron_bar', 12), stack('coal', 30)]), empty: () => freight([], { beside: [] }), moving: () => freight([stack('plank', 48)], { standing: false, beside: [] }) },
+  tools: { sawmill: () => powered({ ...UI_LAB_WORKS.sawmill.working(), tools: true, boost: 'ready', staff: { label: 'Hire staff', line: 'Nobody works here yet.' } }), visitor: () => powered({ ...UI_LAB_WORKS.sawmill['out-of-wood'](), may: () => false, note: 'What you put in stays in this workshop.' }) },
 } as const satisfies Record<string, Record<string, () => UiMachineSample>>;
 export type UiMachineSampleId = keyof typeof UI_MACHINE_SAMPLES;
 export function uiMachineSample(machine: string, state?: string): UiMachineSample {
@@ -83,20 +92,23 @@ export function uiMachineSample(machine: string, state?: string): UiMachineSampl
 
 const animation = (item: ItemStack) => itemDefinition(item.itemKind)?.iconAnimation ?? 'idle';
 /** One sample as the game shows it: the machine and, where there is room, the backpack beside it. */
-export function uiLabMachine(mocks: UiLabMocks, sample: UiMachineSample, options: { readonly arrangement?: UiMachineArrangement; readonly room?: { readonly width?: number; readonly height?: number }; readonly bag?: boolean } = {}): UiElement {
+export function uiLabMachine(mocks: UiLabMocks, sample: UiMachineSample, options: { readonly arrangement?: UiMachineArrangement; readonly room?: UiMachineRoom; readonly bag?: boolean } = {}): UiElement {
   const artwork = uiLabItemArtwork(mocks, UI_LAB_MACHINE_ITEMS);
-  const model = sample.model, ghosts = new Map([...model.inputs, ...model.outputs, ...model.cards.flatMap(c => c.parts.flatMap(p => p.kind === 'fuel' ? [p] : []))].flatMap(g => g.slot && g.itemKind ? [[g.slot, stack(g.itemKind, 1)] as const] : []));
+  const look = sample.look === undefined ? undefined : UI_LAB_LOOKS[sample.look]; if (look) mocks.requestAsset?.(look.asset);
+  // The picture arrives after the window does, so it is looked up when it is painted.
+  const hero = !look ? sample.model.hero : Object.defineProperty({ ...sample.model.hero }, 'world', { enumerable: true, get: () => { const asset = mocks.assets?.get(look.asset); return asset && { ...look, asset }; } });
+  const model: UiMachineModel = { ...sample.model, hero }, ghosts = new Map([...model.inputs, ...model.outputs, ...model.cards.flatMap(c => c.parts.flatMap(p => p.kind === 'fuel' ? [p] : []))].flatMap(g => g.slot && g.itemKind ? [[g.slot, stack(g.itemKind, 1)] as const] : []));
   const machine = uiMachineWindow({ model, artwork, iconAnimation: animation, onClose: () => {}, onAction: id => mocks.activate(id),
     slot: key => /^(made$|bag:|inputs:|outputs:)/u.test(key) ? undefined : uiSlot({ label: key === 'result' ? 'Craft result' : key, stack: key === 'result' ? sample.result ?? null : sample.stacks[key] ?? null, ghost: () => ghosts.get(key) ?? null, artwork, iconAnimation: animation, onPress: () => {} }) });
   machine.arrange(options.arrangement ?? model.size ?? 'full', options.room);
-  if (!options.bag) return machine;
-  const usable = new Set([...model.inputs.map(g => g.itemKind), ...model.cards.flatMap(c => c.parts.flatMap(p => p.kind === 'fuel' ? ['coal', 'wood', 'plank'] : p.kind === 'need' ? [p.itemKind] : []))]);
+  if (!(options.bag ?? sample.bagged) || options.arrangement) return machine;
+  const usable = sample.bagged ? new Set(BAG.map(item => item.itemKind)) : new Set([...model.inputs.map(g => g.itemKind), ...model.cards.flatMap(c => c.parts.flatMap(p => p.kind === 'fuel' ? ['coal', 'wood', 'plank'] : p.kind === 'need' ? [p.itemKind] : []))]);
   return uiFlex({ direction: 'row', gap: 8, align: 'start', shrink: 0 }, [machine, uiMachineBackpack({ id: 'machine.backpack', usable: item => usable.has(item.itemKind), hint: () => 'Shift-click puts a stack in.', used: () => ({ count: BAG.length, capacity: 20 }),
     backpack: { id: 'machine.bag', container: 'backpack', count: 20, stack: index => BAG[index] ?? null, artwork, iconAnimation: animation, onSort: () => {} }, belt: { container: 'hotbar', count: HOTBAR_SLOT_COUNT, stack: index => BELT[index] ?? null, artwork, iconAnimation: animation, selected: () => 0 } })]);
 }
 /** Several windows on one sheet. */
 export function uiLabMachineSheet(mocks: UiLabMocks, list: readonly (readonly [machine: string, state?: string])[], arrangement?: UiMachineArrangement, room?: { readonly width?: number; readonly height?: number }): UiElement {
-  return new Element({ style: { display: 'flex', direction: 'row', wrap: true, gap: 12, align: 'start', justify: 'center', padding: 8, width: 'grow', height: 'grow' }, children: list.map(([machine, state]) => uiLabMachine(mocks, swap(uiMachineSample(machine, state), { id: `machine.${machine}.${state ?? 'first'}` }), { ...(arrangement ? { arrangement } : {}), ...(room ? { room } : {}) })) });
+  return new Element({ style: { display: 'flex', direction: 'row', wrap: true, gap: 12, align: 'start', justify: 'center', padding: 8, width: 'grow', height: 'grow' }, children: list.map(([machine, state]) => uiLabMachine(mocks, swap(uiMachineSample(machine, state), { id: `machine.${machine}.${state ?? 'first'}` }), { bag: false, ...(arrangement ? { arrangement } : {}), ...(room ? { room } : {}) })) });
 }
 
 const definitions = bootstrapContentDefinitions(), byKind = <T extends string>(kind: T) => new Map(definitions.filter(d => d.kind === kind).map(d => [d.id, d]));

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { UI_LAB_WORKS } from '../../lab/machine-works.js';
-import { uiHasPoweredWindow, uiPoweredCommand, uiPoweredMachineModel } from './powered.js';
+import { uiPoweredCommand, uiPoweredMachineModel } from './powered.js';
 import { layoutUiMachine } from './layout.js';
+import { uiFreightCommand, uiFreightModel, type UiFreightFacts } from './carriers.js';
 
 const all = Object.entries(UI_LAB_WORKS).flatMap(([machine, states]) => Object.entries(states).map(([state, facts]) => [`${machine}/${state}`, facts] as const));
 describe('powered machine windows', () => {
@@ -53,9 +54,47 @@ describe('powered machine windows', () => {
     expect(uiPoweredCommand('load', visitor(sawmill['out-of-wood'](), false))).toBeNull();
     expect(uiPoweredCommand('load', visitor(sawmill['out-of-wood']()))).toMatchObject({ op: 'deposit' });
   });
-  it('opens only for machines that have a drawing', () => { expect(['sawmill', 'mill', 'press', 'boiler', 'steam_engine'].every(uiHasPoweredWindow)).toBe(true); expect(uiHasPoweredWindow('belt_straight')).toBe(false); });
   it.each(all)('lays out %s on a desktop and a phone', (_name, facts) => {
     const model = uiPoweredMachineModel(facts());
     for (const arrangement of ['belts', 'phone', 'wide'] as const) expect(JSON.stringify(layoutUiMachine(model, arrangement, {}))).not.toContain('null');
+  });
+});
+
+describe('windows of what carries, keeps and is turned by hand', () => {
+  const { bin, belt, wheel, 'hand-mill': handMill, sawmill } = UI_LAB_WORKS, first = <T>(states: Record<string, () => T>) => Object.values(states)[0]!();
+  it('turns a crank by hand and says how many turns are needed', () => {
+    const facts = first(handMill), { id } = facts.view, model = uiPoweredMachineModel(facts);
+    expect(facts.view.turns).toBeGreaterThan(1); expect(model.controls.right.at(-1)).toMatchObject({ id: 'crank', tone: 'green' });
+    expect(uiPoweredCommand('crank', facts)).toEqual({ id, op: 'crank' });
+    expect(uiPoweredCommand('crank', first(sawmill))).toBeNull();
+  });
+  it('takes a pressed stack from a bin and puts one in from the backpack, as far as there is room', () => {
+    const facts = first(bin), { view } = facts, held = view.outputs[0]!;
+    expect(uiPoweredCommand('take', facts, { itemKind: held.kind, quantity: held.stock })).toEqual({ id: view.id, op: 'withdraw', store: 'input', stack: { kind: held.kind, count: held.stock } });
+    expect(uiPoweredCommand('put', facts, { itemKind: 'wood', quantity: 99 })).toEqual({ id: view.id, op: 'deposit', store: 'input', stack: { kind: 'wood', count: view.room } });
+    expect(uiPoweredCommand('put', { ...facts, mayLoad: () => false }, { itemKind: 'wood', quantity: 1 })).toBeNull();
+    expect(uiPoweredCommand('put', first(sawmill), { itemKind: 'wood', quantity: 1 })).toBeNull();
+  });
+  it('says what turns a shaft and what comes along a belt, not that a wheel in a dry place has water', () => {
+    expect(uiPoweredMachineModel(first(belt)).inputs[0]).toMatchObject({ words: 'sends goods' });
+    for (const facts of Object.values(wheel)) { const { view } = facts(); expect(uiPoweredMachineModel(facts()).inputs[0]).toMatchObject({ words: view.state === 'no_water' ? 'none behind it' : 'runs behind it' }); }
+  });
+  it('asks before it takes a machine down, and keeps that and double speed behind the round button', () => {
+    const facts = first(sawmill), closed = uiPoweredMachineModel(facts), open = uiPoweredMachineModel({ ...facts, tools: true, boost: 'ready', staff: { label: 'Hire staff' } });
+    expect(closed.controls.left.at(-1)).toMatchObject({ id: 'tools', round: true }); expect(JSON.stringify(closed)).not.toContain('Take down');
+    expect(open.status).toMatchObject({ title: 'Take it down?', action: { id: 'remove', tone: 'red' } }); expect(open.controls.right.map(({ id }) => id)).toEqual(['boost', 'staff']);
+    expect(uiPoweredCommand('boost', facts)).toBeNull(); expect(uiPoweredCommand('boost', { ...facts, boost: 'ready' })).toMatchObject({ op: 'boost' });
+    expect(uiPoweredCommand('remove', { ...facts, may: () => false })).toBeNull();
+  });
+  it('loads and unloads a freight car only while it stands, and only what fits', () => {
+    const facts: UiFreightFacts = { id: 'r1.1', cargo: [{ itemKind: 'plank', quantity: 90 }], places: 2, most: () => 99, name: kind => kind, standing: true, near: true, bag: [], takes: kind => kind !== 'sword',
+      beside: [{ id: 4, name: 'Bin', flow: 'unload', stack: { itemKind: 'plank', quantity: 32 } }, { id: 5, name: 'Loader', flow: 'load', stack: null }] };
+    expect(uiFreightCommand('port:4', facts)).toEqual({ op: 'unload', port: 4, stack: { itemKind: 'plank', quantity: 32 } }); expect(uiFreightCommand('port:5', facts)).toBeNull();
+    expect(uiFreightCommand('put', facts, { itemKind: 'wood', quantity: 50 })).toEqual({ op: 'load', stack: { itemKind: 'wood', quantity: 50 } });
+    expect(uiFreightCommand('put', { ...facts, places: 1 }, { itemKind: 'plank', quantity: 50 })).toEqual({ op: 'load', stack: { itemKind: 'plank', quantity: 9 } });
+    expect(uiFreightCommand('put', facts, { itemKind: 'sword', quantity: 1 })).toBeNull();
+    expect(uiFreightCommand('take', facts, facts.cargo[0])).toMatchObject({ op: 'unload', stack: { quantity: 90 } });
+    for (const action of ['take', 'port:4']) expect(uiFreightCommand(action, { ...facts, standing: false }, facts.cargo[0]), action).toBeNull();
+    expect(uiFreightCommand('take', { ...facts, near: false }, facts.cargo[0])).toBeNull(); expect(uiFreightModel(facts).controls.right.map(({ disabled }) => disabled)).toEqual([false, true]);
   });
 });

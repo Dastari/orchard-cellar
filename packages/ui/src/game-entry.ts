@@ -12,4 +12,4 @@ export { DelveRewardsUi } from './game-host/overlays.js';
 export { GameOnlinePlayers, type GameOnlinePlayersModel, type OnlinePlayerManagementRequest } from './game-host/online-players.js';
 
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
-export { GameMachineWindow, uiHasPoweredWindow, uiPoweredCommand, type UiPoweredMachineFacts } from './game-host/machine-window.js';
+export { GameMachineWindow, UI_POWERED_ACTIONS, gameFreightPane, gameMachinePane, uiFreightCommand, uiPoweredCommand, type GameMachinePane, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture, type UiPoweredMachineFacts } from './game-host/machine-window.js';

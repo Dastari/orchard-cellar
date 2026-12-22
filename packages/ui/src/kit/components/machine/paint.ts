@@ -110,6 +110,19 @@ function standHero(p: UiMachinePaint, name: keyof typeof UI_MACHINE_HEROES, stat
   if (dim) p.context.globalAlpha *= .45;
   drawArt(p.context, entry.asset.image, source.x, source.y, source.width, source.height, left, top, hero.width * scale, hero.height * scale); p.context.restore();
 }
+/** A machine drawn from its picture in the world. Its foot stands on the floor; belts and shafts lie there in a row. */
+function standWorld(p: UiMachinePaint, hero: UiMachineHero, middle: number, floor: number, room: UiRect, dim: boolean): void {
+  const world = hero.world; if (!world) return;
+  const { asset: { metadata, image, anchor }, animation, run } = world, frames = metadata.animations[animation], pace = 1000 / (metadata.animationMeta?.[animation]?.fps ?? 8);
+  const source = frames?.[p.still ? 0 : Math.floor(p.now / pace) % frames.length]; if (!source) return;
+  const across = run === 'level' ? 3 : 1, down = run === 'upright' ? 3 : 1, wide = source.width * across, tall = source.height * down;
+  const scale = Math.max(1, Math.min(3, Math.floor(Math.min((room.width - 6) / wide, (floor - room.y - 3) / tall) * 2) / 2)), foot = run ? 1 : source.height - (anchor[1] || source.height - 1) - 1;
+  const left = Math.round(middle - wide * scale / 2), top = Math.round(floor - (tall - foot) * scale) + (run ? 4 : 0);
+  p.context.save(); p.context.beginPath(); p.context.rect(room.x, room.y, room.width, room.height); p.context.clip(); if (dim) p.context.globalAlpha *= .45;
+  for (let k = 0; k < across * down; k++) drawArt(p.context, image, source.x, source.y, source.width, source.height, left + (across > 1 ? k * source.width * scale : 0), top + (down > 1 ? k * source.height * scale : 0), source.width * scale, source.height * scale);
+  p.context.restore();
+  if (hero.load !== undefined) itemPicture(p, hero.load, Math.round(middle - 12), Math.round(top + tall * scale / 2 - 14), 24);
+}
 function shadow(p: UiMachinePaint, middle: number, floor: number, half: number, lit: boolean): void {
   p.context.fillStyle = lit ? '#3a2220' : '#170f13';
   for (const [dy, share] of [[-3, .55], [-2, .8], [-1, .94], [0, 1], [1, .9], [2, .7]] as const) p.context.fillRect(Math.round(middle - half * share), floor + dy, Math.round(half * share * 2), 1);
@@ -123,6 +136,7 @@ export function paintWell(p: UiMachinePaint, r: UiRect, hero: UiMachineHero): vo
   if (hero.art === 'steam_engine') {
     shadow(p, middle, floor, 34, lit); standHero(p, 'boiler', hero.state, middle - 17, floor, { ...inner, width: 38 * 1.5 }, !lit); standHero(p, 'engine', hero.state, middle + 17, floor, { ...inner, width: 60, x: middle }, !lit); return;
   }
+  if (hero.art === 'world') { if (!hero.world?.run) shadow(p, middle, floor, 26, lit); standWorld(p, hero, middle, floor, inner, !lit); return; }
   const box = UI_MACHINE_HEROES[hero.art].box; shadow(p, middle, floor, Math.min(inner.width / 2, (box[2] - box[0]) * .56 + 1), lit);
   standHero(p, hero.art, hero.state, middle, floor, inner, !lit);
   if (hero.food !== undefined) {
