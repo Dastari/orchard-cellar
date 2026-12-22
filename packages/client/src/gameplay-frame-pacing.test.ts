@@ -10,11 +10,11 @@ describe('F3 gameplay pacing', () => {
       metrics.recordRafTimestamp(time);
       if (time !== 16 && time !== 48) metrics.record(2, 10);
     }
-    expect(pacing.lines(200, () => [])).toEqual(['FPS 20.0  P95 86.0MS  OVER 50MS 1/3']);
+    expect(pacing.lines(200, () => [])).toEqual(['FPS 20.0  P95 86.0ms  Over 50ms 1/3']);
     pacing.reset();
     metrics.recordRafTimestamp(5000);
     metrics.record(1, 10);
-    expect(pacing.lines(5001, () => [])).toEqual(['SAMPLING FPS']);
+    expect(pacing.lines(5001, () => [])).toEqual(['Sampling FPS']);
   });
 
   it('limits diagnostic collection to four updates per second and disconnects on close', () => {

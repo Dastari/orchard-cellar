@@ -1,3 +1,4 @@
+import { sentenceCase } from '../wording.js';
 import { drawArt } from '../art-density.js';
 import type { ContainerSnapshot, CursorClickButton, CursorInteractionResult, ItemStack, QuickCraftMode, ContentRegistry } from '@orchard/sim';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, clickContainerSlot, itemDefinition, itemStacksCompatible, isUniqueQuestItemKind, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveItemStack, slotAcceptsItem } from '@orchard/sim/item-containers';
@@ -175,8 +176,8 @@ function pointerButton(button: number): CursorClickButton | null {
 
 function cursorStatus(result: CursorInteractionResult): string {
   return result.ok
-    ? `${result.outcome.toUpperCase()} ${result.movedQuantity}`
-    : result.code.replaceAll('_', ' ').toUpperCase();
+    ? `${sentenceCase(result.outcome)} ${result.movedQuantity}`
+    : sentenceCase(result.code);
 }
 
 /**
@@ -188,7 +189,7 @@ export class UiInventoryInteractionModel {
   private containersValue: Readonly<Record<string, ContainerSnapshot>>;
   private cursorValue: ItemStack | null;
   private gestureValue: QuickCraftGesture | null = null;
-  private statusValue = 'READY — LEFT PICKUP / RIGHT SPLIT / DRAG TO DISTRIBUTE';
+  private statusValue = 'Ready — left pickup / right split / drag to distribute';
 
   constructor(
     containers: Readonly<Record<string, ContainerSnapshot>>,
@@ -231,7 +232,7 @@ export class UiInventoryInteractionModel {
     options: UiInventoryGestureOptions = {},
   ): UiInventoryAction {
     const clickButton = pointerButton(button);
-    if (clickButton === null) return this.action(false, 'UNSUPPORTED POINTER BUTTON');
+    if (clickButton === null) return this.action(false, 'Unsupported pointer button');
     if (options.shift === true && this.cursorValue === null) return this.quickMove(ref);
     if (options.double === true) return this.pickupAll(ref, clickButton);
     if (this.cursorValue === null) return this.click(ref, clickButton);
@@ -240,7 +241,7 @@ export class UiInventoryInteractionModel {
       mode: clickButton === 'right' ? 'one_each' : 'even',
       targets: [ref],
     };
-    this.statusValue = clickButton === 'right' ? 'RIGHT DRAG — ONE PER SLOT' : 'LEFT DRAG — EVEN DISTRIBUTION';
+    this.statusValue = clickButton === 'right' ? 'Right drag — one per slot' : 'Left drag — even distribution';
     return { ok: true, status: this.statusValue };
   }
 
@@ -253,7 +254,7 @@ export class UiInventoryInteractionModel {
 
   pointerUp(ref?: UiInventorySlotRef): UiInventoryAction {
     const gesture = this.gestureValue;
-    if (gesture === null) return this.action(false, 'NO ACTIVE SLOT GESTURE');
+    if (gesture === null) return this.action(false, 'No active slot gesture');
     if (ref !== undefined) this.pointerEnter(ref);
     this.gestureValue = null;
     if (gesture.targets.length <= 1) return this.click(gesture.targets[0]!, gesture.button);
@@ -266,7 +267,7 @@ export class UiInventoryInteractionModel {
 
   cancel(): void {
     this.gestureValue = null;
-    this.statusValue = 'DRAG CANCELLED — CURSOR STACK PRESERVED';
+    this.statusValue = 'Drag cancelled — cursor stack preserved';
   }
 
   private preview(): { readonly containers: Readonly<Record<string, ContainerSnapshot>>; readonly cursor: ItemStack | null } {
@@ -299,9 +300,9 @@ export class UiInventoryInteractionModel {
       fromIndex: ref.index,
       toContainers: destinations,
     }, BOOTSTRAP_ITEM_CONTAINER_CONTENT);
-    if (!result.ok) return this.action(false, result.code.replaceAll('_', ' ').toUpperCase());
+    if (!result.ok) return this.action(false, sentenceCase(result.code));
     this.containersValue = result.containers;
-    return this.action(true, `${result.outcome.toUpperCase()} ${result.movedQuantity}`);
+    return this.action(true, `${sentenceCase(result.outcome)} ${result.movedQuantity}`);
   }
 
   private pickupAll(ref: UiInventorySlotRef, button: CursorClickButton): UiInventoryAction {
@@ -309,7 +310,7 @@ export class UiInventoryInteractionModel {
       const picked = clickContainerSlot(this.containersValue, null, {
         container: ref.container, index: ref.index, button,
       }, BOOTSTRAP_ITEM_CONTAINER_CONTENT);
-      if (!picked.ok) return this.action(false, picked.code.replaceAll('_', ' ').toUpperCase());
+      if (!picked.ok) return this.action(false, sentenceCase(picked.code));
       this.containersValue = picked.containers;
       this.cursorValue = picked.cursor;
     }
@@ -498,7 +499,7 @@ export function drawUiInventorySlot(
 }
 
 export function uiInventoryStackName(item: ItemStack | null): string {
-  if (item === null) return 'EMPTY';
+  if (item === null) return 'Empty';
   const name = itemDefinition(item.itemKind)?.displayName ?? item.itemKind.replaceAll('_', ' ');
-  return `${name.toUpperCase()} ×${item.quantity}`;
+  return `${name} ×${item.quantity}`;
 }

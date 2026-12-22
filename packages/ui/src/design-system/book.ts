@@ -1,3 +1,4 @@
+import { sentenceCase } from '../wording.js';
 import {
   drawPixelText,
   drawPixelTextInRect,
@@ -546,7 +547,7 @@ function drawBookmark(
   context.fillStyle = palette.face;
   const face = insetRect(rect, { left: 2, top: 2, right: 2, bottom: active ? 3 : 2 });
   context.fillRect(face.x, face.y, face.width, face.height);
-  drawPixelTextInRect(context, fonts, bookmark.label.toUpperCase(), {
+  drawPixelTextInRect(context, fonts, bookmark.label, {
     x: rect.x + 5,
     y: rect.y,
     width: Math.max(0, rect.width - 10),
@@ -590,7 +591,7 @@ function drawPage(
         context.strokeStyle = entry.embedKind === 'chart' ? '#2d6f98' : '#8b5a3c';
         context.strokeRect(rect.x + 0.5, rect.y + 0.5, Math.max(0, rect.width - 1), Math.max(0, rect.height - 1));
         drawPixelTextInRect(context, fonts,
-          (entry.label ?? `${entry.embedKind}: ${entry.reference}`).toUpperCase(), rect, {
+          entry.label ?? sentenceCase(`${entry.embedKind}: ${entry.reference}`), rect, {
             color: '#51351f', verticalAlign: 'center', overflow: 'ellipsis', paddingX: 4,
           });
       }

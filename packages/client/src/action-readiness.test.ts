@@ -10,7 +10,7 @@ describe('optimistic item action readiness', () => {
     expect(pointerPreflight).toBeGreaterThanOrEqual(0);
     expect(pointerPreflight).toBeLessThan(pointer.indexOf('performFarmToolAction('));
     expect(pointerPreflight).toBeLessThan(pointer.indexOf('targetFishingTile()'));
-    expect(pointerPreflight).toBeLessThan(pointer.indexOf("setToast('TARGET A CLEAR WATER TILE'"));
+    expect(pointerPreflight).toBeLessThan(pointer.indexOf("setToast('Target a clear water tile'"));
     const keyboard = source.slice(source.indexOf("if (event.code === 'KeyF'"), source.indexOf("if (event.code === 'Space'"));
     const fishing = keyboard.slice(keyboard.indexOf('if (fishingToolAction !== null)'));
     expect(fishing.indexOf('ignoreDistantTileToolInput(snapshot)')).toBeGreaterThanOrEqual(0);

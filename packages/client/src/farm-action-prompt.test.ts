@@ -15,7 +15,7 @@ const BASE: FarmActionPromptState = {
 
 describe('farm action prompt', () => {
   it('offers to water a dry planted crop when the watering can is selected', () => {
-    expect(farmActionPrompt({ ...BASE, cropName: 'Strawberry' })).toBe('[F] WATER STRAWBERRY');
+    expect(farmActionPrompt({ ...BASE, cropName: 'Strawberry' })).toBe('[F] Water Strawberry');
   });
 
   it('reports the selected crop as already watered from its current soil window', () => {
@@ -24,7 +24,7 @@ describe('farm action prompt', () => {
       cropName: 'Strawberry',
       soilWatered: true,
       cropWatered: true,
-    })).toBe('STRAWBERRY ALREADY WATERED');
+    })).toBe('Strawberry already watered');
   });
 
   it('retains passive crop status when no farm tool action takes priority', () => {
@@ -32,7 +32,7 @@ describe('farm action prompt', () => {
       ...BASE,
       selectedTool: null,
       cropName: 'Strawberry',
-    })).toBe('STRAWBERRY NEEDS WATER');
+    })).toBe('Strawberry needs water');
   });
 
   it('uses the inventory interaction key for mature crop harvesting', () => {
@@ -42,13 +42,13 @@ describe('farm action prompt', () => {
       cropName: 'Strawberry',
       cropMature: true,
       cropWatered: true,
-    })).toBe('[E] HARVEST STRAWBERRY');
+    })).toBe('[E] Harvest Strawberry');
   });
 
   it('offers to dig up a crop at any growth stage when the hoe is selected', () => {
     const crop = { ...BASE, selectedTool: 'cultivate' as const, cropName: 'Strawberry' };
-    expect(farmActionPrompt({ ...crop, cropMature: false })).toBe('[F] DIG UP STRAWBERRY');
-    expect(farmActionPrompt({ ...crop, cropMature: true })).toBe('[F] DIG UP STRAWBERRY');
+    expect(farmActionPrompt({ ...crop, cropMature: false })).toBe('[F] Dig up Strawberry');
+    expect(farmActionPrompt({ ...crop, cropMature: true })).toBe('[F] Dig up Strawberry');
   });
 });
 
@@ -56,18 +56,18 @@ describe('farm action prompt', () => {
 it('offers tree-seed planting on grass and soil while crop seeds still need tilling', () => {
   const seed = { ...BASE, selectedTool: null, seedSelected: true };
   for (const soilExists of [false, true]) {
-    expect(farmActionPrompt({ ...seed, treeSeedSelected: true, soilExists })).toBe('[F] PLANT TREE SEED');
+    expect(farmActionPrompt({ ...seed, treeSeedSelected: true, soilExists })).toBe('[F] Plant tree seed');
   }
-  expect(farmActionPrompt({ ...seed, soilExists: false })).toBe('TILL SOIL BEFORE PLANTING');
-  expect(farmActionPrompt({ ...seed, soilExists: true })).toBe('[F] PLANT SEEDS');
+  expect(farmActionPrompt({ ...seed, soilExists: false })).toBe('Till soil before planting');
+  expect(farmActionPrompt({ ...seed, soilExists: true })).toBe('[F] Plant seeds');
 });
 
 it('explains compost treatment and refuses misleading repeat prompts', () => {
   const compost = { ...BASE, selectedTool: null, compostSelected: true, cropName: 'Strawberry' };
-  expect(farmActionPrompt(compost)).toBe('[F] COMPOST STRAWBERRY (+25% GROWTH, ONCE PER PLANTING)');
-  expect(farmActionPrompt({ ...compost, cropComposted: true })).toBe('STRAWBERRY ALREADY COMPOSTED');
-  expect(farmActionPrompt({ ...compost, cropMature: true })).toBe('[E] HARVEST STRAWBERRY');
-  expect(farmActionPrompt({ ...compost, cropName: null })).toBe('TARGET A GROWING CROP');
+  expect(farmActionPrompt(compost)).toBe('[F] Compost Strawberry (+25% growth, once per planting)');
+  expect(farmActionPrompt({ ...compost, cropComposted: true })).toBe('Strawberry already composted');
+  expect(farmActionPrompt({ ...compost, cropMature: true })).toBe('[E] Harvest Strawberry');
+  expect(farmActionPrompt({ ...compost, cropName: null })).toBe('Target a growing crop');
 });
 
 describe('shovel prompt', () => {
@@ -76,8 +76,8 @@ describe('shovel prompt', () => {
     soilExists: false, soilWatered: false, cropName: null, cropMature: false, cropWatered: false,
   } as const;
   it('names what the ground holds and stays quiet elsewhere', () => {
-    expect(farmActionPrompt({ ...state, digGround: 'sand' })).toBe('[F] DIG SAND');
-    expect(farmActionPrompt({ ...state, digGround: 'clay' })).toBe('[F] DIG CLAY');
+    expect(farmActionPrompt({ ...state, digGround: 'sand' })).toBe('[F] Dig sand');
+    expect(farmActionPrompt({ ...state, digGround: 'clay' })).toBe('[F] Dig clay');
     expect(farmActionPrompt({ ...state, digGround: null })).toBeNull();
   });
 });

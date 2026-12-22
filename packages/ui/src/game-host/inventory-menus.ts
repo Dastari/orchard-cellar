@@ -140,9 +140,9 @@ export class InventoryMenus {
     // A locked result is an empty slot that takes no input, so find it by where it is, not by hit-testing.
     const result = this.root.entries().find(entry => entry.element.label === 'Craft result')?.element;
     if (result && containsPoint(result.clip, point) && this.snapshot?.crafting?.requirement) return this.snapshot.crafting.requirement;
-    if (hits.some(node => node.label === 'Sort inventory')) return 'SORT & STACK';
+    if (hits.some(node => node.label === 'Sort inventory')) return 'Sort & stack';
     const item = this.itemAt(point);
-    return item ? this.authority.label(item).toUpperCase() : null;
+    return item ? this.authority.label(item) : null;
   }
 
   update(snapshot: InventoryMenuSnapshot | null): void {

@@ -89,7 +89,7 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
   // Nine slots across; the rail reserves only a narrow gutter. Hosts cap the height so long catalogues scroll here.
   const scroll = uiScrollArea({ id: 'build.scroll', gap: 8, width: uiFixed(274), maxWidth: { mode: 'percent', fraction: 1 }, height: 'fit', padding: { right: 6 } },
     [catalogue, construction, selection, expansionView]);
-  const frame = uiWindow({ id: 'game.build-palette', title: 'BUILD', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [scroll] });
+  const frame = uiWindow({ id: 'game.build-palette', title: 'Build', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [scroll] });
   // A docked HUD window: presses on its wood and parchment never reach the world beneath. The window
   // itself takes keyboard focus when build mode opens (without a focus ring), so X works at once.
   frame.pointerMode = 'capture'; frame.focusable = true; frame.setProps({ focusChrome: true }, false);
@@ -106,7 +106,7 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
   const updateBuildPalette = (next: UiBuildPaletteModel): void => {
     model = next;
     const view = model.view ?? 'catalogue', pending = model.constructionPending === true;
-    frame.setWindowTitle(view === 'construction' || model.constructionTool ? 'CONSTRUCT' : model.furnishing ? 'FURNISH' : 'BUILD');
+    frame.setWindowTitle(view === 'construction' || model.constructionTool ? 'Construct' : model.furnishing ? 'Furnish' : 'Build');
     visible(catalogue, view === 'catalogue'); visible(construction, view === 'construction');
     visible(selection, view === 'selection'); visible(expansionView, view === 'expansion');
     if (view !== previousView) {

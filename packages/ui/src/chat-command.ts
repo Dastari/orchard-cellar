@@ -46,21 +46,21 @@ export function parseChatSubmission(
     const parts = whisperParts(whisper, onlinePlayerNames);
     return parts !== null && parts.body.length > 0
       ? { kind: 'whisper', ...parts }
-      : { kind: 'error', message: 'USAGE: /whisper <player> <message>' };
+      : { kind: 'error', message: 'Usage: /whisper <player> <message>' };
   }
   const reply = commandBody(body, ['reply', 'r']);
   if (reply !== null) return reply.length > 0
     ? { kind: 'reply', body: reply }
-    : { kind: 'error', message: 'USAGE: /reply <message>' };
+    : { kind: 'error', message: 'Usage: /reply <message>' };
   const say = commandBody(body, ['say']);
   if (say !== null) return say.length > 0
     ? { kind: 'speech', speechKind: 'say', body: say }
-    : { kind: 'error', message: 'USAGE: /say <message>' };
+    : { kind: 'error', message: 'Usage: /say <message>' };
   const shout = commandBody(body, ['shout', 'yell']);
   if (shout !== null) return shout.length > 0
     ? { kind: 'speech', speechKind: 'shout', body: shout }
-    : { kind: 'error', message: 'USAGE: /shout <message>' };
-  return { kind: 'error', message: 'UNKNOWN COMMAND' };
+    : { kind: 'error', message: 'Usage: /shout <message>' };
+  return { kind: 'error', message: 'Unknown command' };
 }
 
 function playerSuggestions(
@@ -72,7 +72,7 @@ function playerSuggestions(
     .filter((name) => name.toLocaleLowerCase('en-US').startsWith(argument.toLocaleLowerCase('en-US')))
     .sort((left, right) => left.localeCompare(right))
     .slice(0, 3)
-    .map((name) => ({ completion: `/${command} ${name} `, label: `${name}  PLAYER` }));
+    .map((name) => ({ completion: `/${command} ${name} `, label: `${name}  Player` }));
 }
 
 export function chatCommandSuggestions(
@@ -116,8 +116,8 @@ export function chatCommandSuggestions(
     if (lower.startsWith(`/${command} `)) return [{
       completion: value,
       label: replyPlayerName === null
-        ? `/${command} <message>  NO INCOMING WHISPER`
-        : `/${command} <message>  TO ${replyPlayerName}`,
+        ? `/${command} <message>  No incoming whisper`
+        : `/${command} <message>  To ${replyPlayerName}`,
     }];
   }
   const command = commands.find((candidate) => lower.startsWith(`/${candidate.name} `));

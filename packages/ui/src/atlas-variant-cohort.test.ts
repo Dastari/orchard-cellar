@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LoadedAsset } from './assets.js';
 import { AtlasVariantCohort, type AtlasVariantBinding } from './atlas-variant-cohort.js';
 import type { VariantPageRequest } from './atlas-variant-page.js';
@@ -40,6 +40,14 @@ describe('atomic world omit-page cohorts', () => {
     expect(cohort.diagnostics()).toMatchObject({ pageCount: 2, decodedPageBytes: 262144, recoloredSurfaceBytes: 0 });
   });
 
+  it('ties detail art to a page without baked shadows, but never to a recoloured copy of it', async () => {
+    const { loads, load } = loader(), cohort = new AtlasVariantCohort(load), detail = vi.fn(), recoloured = vi.fn();
+    await cohort.register(asset('plain'), { ...binding('plain.omit.png'), detail });
+    await cohort.register(asset('marked'), { ...binding('marked.omit.png'), detail: recoloured, recolor: () => ({ width: 1, height: 1 }) as HTMLCanvasElement });
+    const prepared = cohort.prepare(); await tick(); loads.forEach(({ resolve }) => resolve()); await prepared;
+    expect(detail).toHaveBeenCalledExactlyOnceWith(loads.find(({ filename }) => filename === 'plain.omit.png')!.image);
+    expect(recoloured).not.toHaveBeenCalled();
+  });
   it('deduplicates affected-page neighbors and keeps the prior cohort while a late asset waits', async () => {
     const { loads, load } = loader(), cohort = new AtlasVariantCohort(load);
     const first = asset('first'), neighbor = asset('neighbor');

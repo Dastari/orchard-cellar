@@ -149,7 +149,7 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     },
   });
   // Beside the icon, not below it, so the hint never covers the first line of an open chat log (owner request 2026-09-28).
-  const toggleTip = uiTooltip(() => model.touch ? '' : 'CHAT', toggle, undefined, { side: 'right' });
+  const toggleTip = uiTooltip(() => model.touch ? '' : 'Chat', toggle, undefined, { side: 'right' });
   const baseShell = uiFlex({ id: 'game.chat', width: 'grow', height: 'grow', gap: 4, ...options.layout }, [
     uiFlex({ direction: 'row', width: 'grow', shrink: 0 }, [toggleTip]), panel, suggestions, inputPanel,
   ]);
