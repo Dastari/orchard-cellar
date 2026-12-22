@@ -1,4 +1,4 @@
-import { WorldTouchInput, WORLD_TOUCH_HOLD_MS } from './world-touch-input.js';
+import { WorldTouchInput, WORLD_TOUCH_ARMED_HOLD_MS } from './world-touch-input.js';
 import { SpellCaster } from './spell-bar.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
@@ -80,7 +80,7 @@ it('resolves armed touch spells only after a completed world tap', () => {
     spellCaster.press('rain');
     worldTouchInput.pointerUp(cancelled);
     const hold = down(6);
-    vi.advanceTimersByTime(WORLD_TOUCH_HOLD_MS);
+    vi.advanceTimersByTime(WORLD_TOUCH_ARMED_HOLD_MS);
     worldTouchInput.pointerUp(hold);
     const tap = down(7);
     expect(send).not.toHaveBeenCalled();
