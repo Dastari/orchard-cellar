@@ -2,6 +2,10 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- Coal lasts about thirty times longer in a boiler: 200 seconds a piece. One jug of must by steam costs three coal, or two when a gearbox turns the press at double speed. A waterwheel still costs nothing to run.
+
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
 - Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.

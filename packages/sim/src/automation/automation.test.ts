@@ -150,12 +150,16 @@ describe('estate workshops', () => {
     f.feed(boiler, 'coal');
     f.tick(5, { ...site, terrain: () => 'floor' });
     expect(f.get(boiler).state).toBe('no_water');
-    f.tick(65);
+    f.tick(1);
+    // One piece lasts 200 seconds. Leave this one 63 steps.
+    expect(steam(f.get(boiler))).toBe(1999);
+    f.get(boiler).burning!.left = 63 * STEP_TICKS * machines.machines.get('boiler')!.burnPermille;
+    f.tick(64);
     expect(f.get(mill).input[0]?.count).toBe(1);
     expect(f.get(boiler).burning).toBeNull();
     f.feed(boiler, 'coal');
     f.tick(100);
-    expect(steam(f.get(boiler))).toBe(56);
+    expect(steam(f.get(boiler))).toBe(1992);
   });
   it('matches the press process, preserves both products across replay and freezes unloaded mines', () => {
     expect(bootstrapDefinitionsOfKind('process').find((p) => p.id === 'process:press_apple')).toMatchObject({
@@ -258,7 +262,7 @@ describe('estate workshops', () => {
     expect(f.get(boiler).fuel).toEqual([{ kind: 'coal', count: 1 }]);
     f.send({ op: 'stop', id: wheel });
     f.tick();
-    expect(steam(f.get(boiler))).toBe(63);
+    expect(steam(f.get(boiler))).toBe(1999);
     f.tick(7, { ...site, terrain: () => 'floor' });
     expect(total(f.get(other).output)).toBe(4);
   });

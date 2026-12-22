@@ -363,7 +363,7 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   f.send('deposit', { id: 3, kind: 'wood', count: 1 });
   simulation = true;
   f.run(8);
-  expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 56 * 187_500 }, fuel: [] });
+  expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 1992 * 6_000 }, fuel: [] });
   expect(f.works().machines[2]?.output).toEqual([{ kind: 'plank', count: 4 }]);
   expect(workshopTerrain(undefined, false, true, () => true)).toBe('water');
   expect(workshopTerrain(undefined, false, true, () => false)).toBe('blocked');
