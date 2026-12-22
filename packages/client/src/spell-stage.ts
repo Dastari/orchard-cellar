@@ -1,0 +1,273 @@
+import { SPELL_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
+import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
+  type SpellDepth, type SpellEffect, type SpellPhase, type SpellPoint, type SpellView } from '@orchard/engine/spell-effects';
+import { SpellLights } from '@orchard/engine/spell-lights';
+import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
+import type { PointLight, RgbColor } from '@orchard/engine/lighting';
+import type { WorldDepthItem } from '@orchard/engine/renderer';
+import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
+import type { MagicCast } from '@orchard/world-bindings/types';
+
+/** Projected world pixels. `holding`: the staff or wand is already part of the drawn character. */
+export type MagicAnchor = Point & { hand?: Point; tip?: Point; holding?: boolean };
+/** Casts on show at once, and the marks of earlier ones that are still fading. */
+export const MAX_STAGED_SPELLS = 40;
+
+export interface SpellSceneInput {
+  readonly rows: Iterable<MagicCast>;
+  readonly space: number;
+  /** The smooth clock of everything else that moves, and the newest tick the server told us. */
+  readonly tick: number;
+  readonly anchors: ReadonlyMap<string, MagicAnchor>;
+  /** How far a ground point is lifted on the screen by its height. */
+  readonly project: (x: number, y: number) => number;
+  readonly elevationAt?: (x: number, y: number) => number;
+  /** Where the creature is now that a bolt was aimed at; unprojected. */
+  readonly target?: (id: bigint) => Point | undefined;
+  /** Further places that a spell touches, in projected pixels, for spells that jump. */
+  readonly points?: (id: bigint) => readonly Point[] | undefined;
+  /** Hidden casts are neither drawn nor lit. */
+  readonly visible?: (x: number, y: number) => boolean;
+  readonly own?: string | undefined;
+  /** Middle of the view, projected. */
+  readonly centreX: number;
+  readonly centreY: number;
+  /** Reduced motion or reduced flashes. */
+  readonly calm: boolean;
+}
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+interface Slot {
+  key: bigint; used: boolean; seen: number; owner: string; focus: string; spell: string; hidden: boolean; space: number;
+  /** Foot of the caster at the cast, its last anchor, and the tip relative to that anchor, projected. */
+  readonly foot: SpellPoint; readonly tipOffset: SpellPoint; tipKnown: boolean; actor: MagicAnchor | undefined;
+  readonly view: SpellView;
+  /** Unprojected ground rows of caster and target, for the painter's order; and the lift of each. */
+  casterX: number; casterY: number; targetY: number; targetX: number; casterLevel: number; targetLevel: number; side: number;
+  readonly items: readonly Mutable<WorldDepthItem>[];
+}
+
+/**
+ * Turns the replicated casts into pictures, light and sound. The rows decide all that matters; what is kept here is
+ * only what a row cannot tell: that a charge was broken off, and the traces that outlive the row.
+ */
+export class SpellStage {
+  readonly painter = new SpellPainter();
+  readonly lights = new SpellLights();
+  private readonly slots: Slot[] = [];
+  private frame = 0;
+  private space = -1;
+  private tick = 0;
+  /** Ticks since the last picture. */
+  private step = 0;
+  private calm = false;
+  private readonly options: { calm: boolean; motes: number; lift?: number } = { calm: false, motes: 0 };
+  private readonly shine = { calm: false, centreX: 0, centreY: 0, elevation: 0, own: false };
+  private anchors: ReadonlyMap<string, MagicAnchor> = new Map();
+  private readonly heard = new Map<string, number>();
+  private context: CanvasRenderingContext2D | null = null;
+  private readonly camera = { x: 0, y: 0, scale: 1 };
+  private receiver: ((x: number, y: number, draw: () => void, face: 'flat' | 'south') => void) | undefined;
+  /** Called once for each phase that begins and has a sound. */
+  sound: ((name: string, view: SpellView) => void) | undefined;
+  constructor(private readonly effects: ReadonlyMap<string, SpellEffect> = SPELL_EFFECTS) {}
+
+  clear(): void { for (const slot of this.slots) slot.used = false; this.lights.begin(); this.lights.gate.clear(); }
+  /** The casts now on show, for tests and the debug panel. */
+  *views(): Iterable<SpellView> { for (const slot of this.slots) if (slot.used && !slot.hidden) yield slot.view; }
+
+  update(input: SpellSceneInput): void {
+    if (input.space !== this.space) { this.clear(); this.space = input.space; }
+    const before = this.tick; this.tick = input.tick; this.step = Math.min(10, input.tick - before); this.calm = input.calm; this.anchors = input.anchors; this.frame += 1; this.painter.art.beginFrame();
+    this.options.calm = input.calm; this.options.motes = SPELL_MOTE_BUDGET;
+    for (const row of input.rows) {
+      const effect = row.spaceId === input.space ? this.effects.get(row.spell) : undefined; if (effect === undefined) continue;
+      const slot = this.slot(row, effect); if (slot !== undefined) this.follow(slot, row, input);
+    }
+    this.lights.begin();
+    for (const slot of this.slots) {
+      if (!slot.used) continue;
+      const { view } = slot, { effect } = view; view.tick = input.tick;
+      if (slot.seen !== this.frame) this.lost(slot, input);
+      if (!slot.used) continue;
+      this.place(slot, input);
+      const done = view.cancelled >= 0 ? view.tick - view.cancelled > SPELL_END_TICKS : view.ended >= 0 ? view.tick - view.ended > SPELL_END_TICKS : view.impact >= 0 && view.tick - view.impact > effect.after;
+      if (done) { if (slot.seen !== this.frame) slot.used = false; continue; }
+      if (slot.hidden) continue;
+const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; shine.centreY = input.centreY; shine.own = slot.owner === input.own; shine.elevation = spellPhaseTime(view, 'impact') >= 0 && effect.path !== 'none' ? slot.targetLevel : slot.casterLevel;
+      this.lights.add(view, shine);
+      if (this.sound !== undefined && effect.sounds !== undefined && before > 0) for (const phase of PHASES) {
+        const name = effect.sounds[phase]; if (name === undefined) continue;
+        const now = spellPhaseTime(view, phase); if (now < 0 || now >= view.tick - before + .001 || now >= 4) continue;
+        // Near ones only, and many casts at once are one sound.
+        const { x, y } = view.places[phase === 'impact' ? 'aim' : 'caster'], near = shine.own || Math.hypot(x - input.centreX, y - input.centreY) < HEARD;
+        if (near && Math.abs(input.tick - (this.heard.get(name) ?? -99)) > 2) { this.heard.set(name, input.tick); this.sound(name, view); }
+      }
+    }
+  }
+  private slot(row: MagicCast, effect: SpellEffect): Slot | undefined {
+    let free: Slot | undefined;
+    for (const slot of this.slots) if (slot.used && slot.key === row.id) return slot; else if (!slot.used) free ??= slot;
+    // A row that is new to us but long over has nothing left to show.
+    if (row.expires && this.tick >= Number(row.expires)) return undefined;
+    if (free === undefined) {
+      if (this.slots.length < MAX_STAGED_SPELLS) { free = this.create(this.slots.length); this.slots.push(free); }
+      else { let oldest: Slot | undefined; for (const slot of this.slots) if (slot.seen !== this.frame && (oldest === undefined || slot.view.start < oldest.view.start)) oldest = slot; if (oldest === undefined) return undefined; free = oldest; }
+    }
+    const { view } = free;
+    free.used = true; free.key = row.id; free.owner = row.owner.toHexString(); free.focus = row.focus; free.spell = row.spell; free.space = row.spaceId; free.tipKnown = false; free.actor = undefined;
+    view.id = Number(row.id % 65536n); view.effect = effect; view.start = Number(row.start); view.release = view.impact = view.cancelled = view.ended = -1; view.wide = false; view.cellCount = 0;
+    view.places.follower.x = view.places.origin.x = Number.NaN;
+    return free;
+  }
+  /** Takes over what the row says. */
+  private follow(slot: Slot, row: MagicCast, input: SpellSceneInput): void {
+    const { view } = slot, { places, effect } = view, x = row.x / U, y = row.y / U, aimX = row.aimX / U, aimY = row.aimY / U;
+    slot.seen = this.frame; slot.hidden = input.visible !== undefined && !input.visible(x, y);
+    slot.foot.x = x; slot.foot.y = y - input.project(x, y); slot.casterX = x; slot.casterY = y; slot.targetX = aimX; slot.targetY = aimY; slot.side = aimX < x ? -1 : 1;
+    slot.casterLevel = input.elevationAt?.(x, y) ?? 0; slot.targetLevel = input.elevationAt?.(aimX, aimY) ?? 0;
+    places.aim.x = places.ground.x = aimX; places.ground.y = aimY - input.project(aimX, aimY); places.aim.y = places.ground.y - effect.aimLift;
+    if (row.release) { view.release = Number(row.release); view.impact = Number(row.impact); }
+    view.wide = row.cells === WIDE_RAIN; view.cellCount = 0;
+    if (effect.aim === 'area') {
+      const mask = view.wide ? row.power : row.cells, radius = view.wide ? 2 : 1, width = radius * 2 + 1;
+      for (let i = 0; i < width * width; i += 1) if (mask & 1 << i) {
+        const cellX = aimX + (i % width - radius) * 16, cellY = aimY + (Math.floor(i / width) - radius) * 16;
+        view.cells[view.cellCount * 2] = cellX; view.cells[view.cellCount * 2 + 1] = cellY - input.project(cellX, cellY); view.cellCount += 1;
+      }
+    }
+    const points = input.points?.(row.id);
+    if (points !== undefined) for (const point of points) if (view.cellCount < MAX_SPELL_CELLS) { view.cells[view.cellCount * 2] = point.x; view.cells[view.cellCount * 2 + 1] = point.y; view.cellCount += 1; }
+    const actor = input.anchors.get(slot.owner); slot.actor = actor;
+    const target = input.target?.(row.target);
+    if (target !== undefined && Math.hypot(target.x - aimX, target.y - aimY) < 64) { places.target.x = target.x; places.target.y = target.y - input.project(target.x, target.y); } else { places.target.x = places.ground.x; places.target.y = places.ground.y; }
+  }
+  /** The row is gone: a charge was broken off, a wisp was let go, anything else simply burns out. */
+  private lost(slot: Slot, input: SpellSceneInput): void {
+    const { view } = slot, actor = input.anchors.get(slot.owner); slot.actor = actor;
+    if (view.release < 0) { if (view.cancelled < 0) view.cancelled = view.tick; }
+    else if (!Number.isFinite(view.effect.after) && view.ended < 0) view.ended = Math.max(view.tick, view.impact);
+  }
+  private place(slot: Slot, input: SpellSceneInput): void {
+    const { view, actor } = slot, { places, effect } = view, charging = view.release < 0 || view.tick < view.release;
+    places.caster.x = actor?.x ?? slot.foot.x; places.caster.y = (actor?.y ?? slot.foot.y) - SHOES;
+    // Someone who comes in the middle of a flight has not seen where it began.
+    const late = Number.isNaN(places.origin.x);
+    if (charging && view.cancelled < 0 || late) this.tip(slot, actor);
+    if (charging || late) { const from = effect.start === 'caster' ? places.caster : places.tip; places.origin.x = from.x; places.origin.y = from.y; }
+    placeSpellHead(view);
+    if (effect.path === 'none' && !charging) {
+      // It leaves the tip for its place behind the shoulder and lags a little when its owner walks.
+      const { follower } = places, goalX = places.caster.x - slot.side * 17, goalY = places.caster.y - 25;
+      if (Number.isNaN(follower.x)) { const settled = view.tick - view.release > 20; follower.x = settled ? goalX : places.origin.x; follower.y = settled ? goalY : places.origin.y; }
+      if (view.ended < 0 && actor !== undefined) {
+        const pull = input.calm || Math.hypot(goalX - follower.x, goalY - follower.y) > 96 ? 1 : 1 - .75 ** Math.max(0, this.step);
+        follower.x += (goalX - follower.x) * pull; follower.y += (goalY - follower.y) * pull;
+        if (Math.abs(goalX - follower.x) < .3) follower.x = goalX; if (Math.abs(goalY - follower.y) < .3) follower.y = goalY;
+      }
+      slot.hidden ||= actor === undefined && view.ended < 0;
+    }
+  }
+  /** The tip is measured while the figure is drawn, after the lights: use the offset of the last picture. */
+  private tip(slot: Slot, actor: MagicAnchor | undefined): void {
+    const { tip } = slot.view.places, lift = Math.min(1, Math.max(0, slot.view.tick - slot.view.start) / SPELL_CHARGE_TICKS);
+    if (actor?.tip !== undefined || actor?.hand !== undefined) {
+      const point = actor.tip ?? focusTip(slot, actor.hand!, lift); slot.tipOffset.x = point.x - actor.x; slot.tipOffset.y = point.y - actor.y; slot.tipKnown = true;
+    }
+    const base = actor ?? slot.foot;
+    if (slot.tipKnown) { tip.x = base.x + slot.tipOffset.x; tip.y = base.y + slot.tipOffset.y; }
+    else { const hand = { x: base.x + slot.side * 5, y: base.y - 7 - lift * 3 }, point = focusTip(slot, hand, lift); tip.x = point.x; tip.y = point.y; }
+  }
+
+  /** Puts what is on show into the painter's queue: marks below everyone, flames behind and in front of what they touch. */
+  enqueue(items: WorldDepthItem[], context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, groundFootY: number, receiver?: SpellStage['receiver']): void {
+    this.context = context; this.camera.x = cameraX; this.camera.y = cameraY; this.camera.scale = scale; this.receiver = receiver;
+    for (const slot of this.slots) {
+      if (!slot.used || slot.hidden) continue;
+      const { view } = slot, { places } = view, hit = spellPhaseTime(view, 'impact') >= 0 && view.effect.path !== 'none', flying = spellPhaseTime(view, 'flight') >= 0 && view.effect.path !== 'none';
+      const p = flying && view.impact > view.release ? (view.tick - view.release) / (view.impact - view.release) : 0;
+      // The row on which it stands: the caster, the ground below the bolt, or what was hit.
+      const centre = hit ? places.ground.y : flying ? places.caster.y + SHOES + (places.ground.y - places.caster.y - SHOES) * p : places.caster.y + SHOES, level = hit || p > .5 ? slot.targetLevel : slot.casterLevel, area = hit && view.effect.aim === 'area' ? view.wide ? 40 : 24 : 0;
+      for (let i = 0; i < DEPTHS.length; i += 1) {
+        const depth = DEPTHS[i]!; if (!this.painter.has(view, depth, false, this.options) && !this.painter.has(view, depth, true, this.options) && !(depth === 'front' && spellPhaseTime(view, 'charge') >= 0)) continue;
+        const item = slot.items[i]!;
+        item.footY = depth === 'ground' ? groundFootY : depth === 'behind' ? centre - area - .5 : centre + area + (hit ? BLAST : 1.5); item.elevationLayer = Math.ceil(Math.max(0, level - .001)); item.depthOffset = terrainProjectedSortOffset(level);
+        // A prepared item keeps last picture's keys; start clean.
+        item.tie = TIES[slotIndex(item)]!; const prepared = item as Partial<Mutable<WorldDepthItem>>; delete prepared.sortKey; delete prepared.sortIdentity; delete prepared.debugTie;
+        items.push(item);
+      }
+    }
+  }
+  private create(index: number): Slot {
+    const items = DEPTHS.map((depth, i) => {
+      const item: Mutable<WorldDepthItem> = { footY: 0, tie: TIES[index * 3 + i]!, elevationLayer: 0, depthPhase: depth === 'ground' ? 'surface' : 'entity', draw: () => this.draw(slot, depth) };
+      indices.set(item, index * 3 + i); return item;
+    });
+    const slot: Slot = { key: 0n, used: false, seen: 0, owner: '', focus: '', spell: '', hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, actor: undefined,
+      view: createSpellView(SPELL_EFFECTS.values().next().value!), casterX: 0, casterY: 0, targetY: 0, targetX: 0, casterLevel: 0, targetLevel: 0, side: 1, items };
+    return slot;
+  }
+  private draw(slot: Slot, depth: SpellDepth): void {
+    const context = this.context; if (context === null) return;
+    const { view } = slot, { painter, options, camera } = this;
+    context.save(); context.imageSmoothingEnabled = false;
+    if (depth === 'front' && spellPhaseTime(view, 'charge') >= 0) {
+      // The figure has been drawn by now, so its hand is known to the pixel.
+      const { tip, origin } = view.places; if (view.cancelled < 0) { slot.actor = this.anchors.get(slot.owner) ?? slot.actor; this.tip(slot, slot.actor); if (view.effect.start !== 'caster') { origin.x = tip.x; origin.y = tip.y; } }
+      this.focus(context, slot);
+    }
+    if (painter.has(view, depth, true, options)) {
+      const hit = spellPhaseTime(view, 'impact') >= 0 && view.effect.path !== 'none';
+      options.lift = hit ? slot.targetY - view.places.ground.y : slot.casterY - slot.foot.y;
+      if (this.receiver) this.receiver(hit ? slot.targetX : slot.casterX, hit ? slot.targetY : slot.casterY, () => painter.paint(context, view, depth, true, camera, options), depth === 'ground' ? 'flat' : 'south');
+      else painter.paint(context, view, depth, true, camera, options);
+    }
+    painter.paint(context, view, depth, false, camera, options);
+    context.restore();
+  }
+  /** Corners round the ground that will be touched; they close in while the spell gathers. */
+  private marker(context: CanvasRenderingContext2D, view: SpellView): void {
+    const { scale } = this.camera, { ground } = view.places, area = view.effect.aim === 'area', t = spellPhaseTime(view, 'charge'), unit = scale > 1 ? scale / 2 : 1;
+    const half = Math.round((area ? 24 : 8) + (this.calm ? 0 : Math.max(0, 1 - t / 4) * 5)), arm = area ? 6 : 4, x = Math.round(ground.x * scale) - Math.round(this.camera.x * scale), y = Math.round(ground.y * scale) - Math.round(this.camera.y * scale), flat = area ? 1 : .55;
+    for (const [grow, colour] of [[unit, view.effect.ramp[0]!], [0, view.effect.ramp[view.effect.ramp.length - 3]!]] as const) {
+      context.fillStyle = colour;
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const cx = x + sx * half * scale, cy = y + Math.round(sy * half * flat * scale);
+        box(context, sx > 0 ? cx - arm * scale : cx, cy - (sy > 0 ? scale : 0), arm * scale, scale, grow);
+        box(context, sx > 0 ? cx - scale : cx, sy > 0 ? cy - arm * scale * flat : cy, scale, arm * scale * flat, grow);
+      }
+    }
+  }
+  /** A figure without a wardrobe holds nothing, and nobody is drawn holding a scroll: show the thing itself. */
+  private focus(context: CanvasRenderingContext2D, slot: Slot): void {
+    const { actor, focus, side } = slot, scroll = focus === 'wisp_scroll'; if (!scroll && actor?.holding) return;
+    const { tip } = slot.view.places, { scale } = this.camera, hand = actor?.hand ?? { x: tip.x - side * 4, y: tip.y + (scroll ? 3 : focus === 'ash_staff' ? 15 : 8) };
+    const px = (x: number, y: number, w: number, h: number, colour: string): void => { context.fillStyle = colour; context.fillRect(Math.round(x * scale) - Math.round(this.camera.x * scale), Math.round(y * scale) - Math.round(this.camera.y * scale), w * scale, h * scale); };
+    if (scroll) { px(hand.x - 5, hand.y - 5, 11, 8, '#5a2726'); px(hand.x - 4, hand.y - 4, 9, 6, '#fde3b0'); px(hand.x - 2, hand.y - 3, 5, 1, '#1fa4cf'); px(hand.x - 2, hand.y - 1, 4, 1, '#1fa4cf'); px(hand.x - 5, hand.y - 6, 11, 2, '#cf9450'); return; }
+    const steps = Math.max(1, Math.ceil(Math.hypot(tip.x - hand.x, tip.y - hand.y))), below = focus === 'ash_staff' ? 9 : 2;
+    for (const [grow, colour] of [[1, '#260f1c'], [0, '#b06436']] as const) for (let i = -below; i <= steps; i += 1) px(Math.round(hand.x + (tip.x - hand.x) * i / steps) - grow, Math.round(hand.y + (tip.y - hand.y) * i / steps) - grow, 1 + grow * 2, 1 + grow * 2, colour);
+  }
+  pushLights(lights: PointLight[]): void { this.lights.pushTo(lights); }
+  /** After the light pass of the frame. `smooth`: the light layer is filtered, as in Classic and Dynamic. */
+  compose(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, ambient: RgbColor, smooth: boolean): void {
+    this.camera.x = cameraX; this.camera.y = cameraY; this.camera.scale = scale; this.lights.compose(context, this.camera, ambient, smooth);
+    // Where a spell will land is information: night must not hide it.
+    for (const slot of this.slots) if (slot.used && !slot.hidden && slot.view.effect.aim !== undefined && spellPhaseTime(slot.view, 'charge') >= 0) this.marker(context, slot.view);
+  }
+}
+/** A player's anchor lies this far below the soles, see `terrainContactWorldYForPlayer`. */
+const SHOES = 8;
+/** What is hit stands inside the blast: a figure's anchor may lie a little in front of the point. */
+const BLAST = 10;
+const DEPTHS: readonly SpellDepth[] = ['ground', 'behind', 'front'];
+const PHASES: readonly SpellPhase[] = ['charge', 'cancel', 'release', 'impact', 'end'];
+/** Pixels from the middle of the view. */
+const HEARD = 190;
+const TIES: readonly string[] = Array.from({ length: MAX_STAGED_SPELLS * 3 }, (_, index) => `spell:${index}`);
+const indices = new WeakMap<object, number>();
+const slotIndex = (item: object): number => indices.get(item)!;
+function box(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, grow: number): void { context.fillRect(Math.round(x - grow), Math.round(y - grow), Math.round(w + grow * 2), Math.round(h + grow * 2)); }
+function focusTip(slot: { side: number; focus: string }, hand: Point, lift: number): Point {
+  const scroll = slot.focus === 'wisp_scroll';
+  return { x: hand.x + slot.side * (scroll ? 1 : 3 + lift * 4), y: hand.y - (scroll ? 5 : slot.focus === 'ash_staff' ? 15 : 8) };
+}
