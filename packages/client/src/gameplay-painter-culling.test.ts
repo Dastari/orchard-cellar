@@ -50,6 +50,26 @@ describe('gameplay painter culling, edge equivalence and work counts', () => {
     expect(draw).toHaveBeenCalledTimes(1);
   });
 
+  it('lights ground pieces as ground and standing pieces as standing', () => {
+    const terrain = {
+      spaceId: 0, seed: 1, version: 1, width: 4, height: 4,
+      biomes: new Uint8Array(16).fill(4), blocked: new Uint8Array(16),
+      horseJumpableTerrain: new Uint8Array(16), elevations: new Int16Array(16),
+      dirtCliffRoles: new Uint8Array(16), dirtTerraces: new Uint8Array(16),
+    };
+    const context = { save: vi.fn(), restore: vi.fn(), translate: vi.fn() } as unknown as CanvasRenderingContext2D;
+    const faces: Record<string, string | undefined> = {};
+    let current = '';
+    const painter = createGameplayPainter({
+      terrain, context, scale: 2, seasonalDynamic: true, projectionAt: () => 0, projectionFromElevation: () => 0,
+      drawWorldReceiver: (_x, _y, paint, face) => { paint(); faces[current] = face; },
+    });
+    painter.enqueueWorldDepth(8, 32, { footY: 32, depthPhase: 'surface', tie: 'live-map:00:object:paving:body', draw: () => { current = 'paving'; } });
+    painter.enqueueWorldDepth(24, 32, { footY: 32, depthPhase: 'entity', tie: 'live-map:01:object:barrel:body', draw: () => { current = 'barrel'; } });
+    for (const item of sortGameplayWorldDepthItems(painter.worldDepthItems)) item.draw();
+    expect(faces).toEqual({ paving: 'flat', barrel: 'south' });
+  });
+
   it('preserves NPC interpolation across screen edges while culling distant NPCs before expensive lookups', () => {
     const visible = { left: 100, top: 100, right: 200, bottom: 200 };
     const crossingNpc = {
