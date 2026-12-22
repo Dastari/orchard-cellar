@@ -21,6 +21,7 @@ export interface SkillView {
   readonly rank: number; readonly max: number; /** Ranks lent by worn things. */ readonly gear: number; /** Ranks planned on top. */ readonly planned: number;
   readonly state: SkillState; /** The skill that has to be learnt first. */ readonly needs: SkillNodeDefinition | null;
   /** One more point fits here now, after the planned ones. */ readonly fits: boolean;
+  /** Only planned points open it; what is learnt does not. */ readonly planOpens: boolean;
 }
 export interface SkillTrackState {
   readonly track: string; readonly level: number; /** 0 to 1 on the way to the next level. */ readonly progress: number;
@@ -70,6 +71,7 @@ export function readSkillTrack(model: SkillTreeModel, track: string, plan: Skill
   const level = skillLevelForExperience(experience, progression), from = skillExperienceForLevel(level, progression), to = skillExperienceForLevel(level + 1, progression);
   const ranks = skillRanksOf(model), ahead = plannedRanks(ranks, plan), owned = ownedSkillNodesWithPrerequisites(nodes, ahead), purchase = purchaseState(model, track, plan);
   const points = availableSkillPoints(experience, row?.spentPoints ?? 0, row?.bonusPoints ?? 0, progression), used = pointsOf(byId, plan), has = (id: string) => byId.get(id)?.root === true || (ahead[id] ?? 0) > 0;
+  const mine = ownedSkillNodesWithPrerequisites(nodes, ranks), learnt = (id: string) => byId.get(id)?.root === true || (ranks[id] ?? 0) > 0;
   const skills = new Map<string, SkillView>();
   for (const node of here) {
     const rank = node.root ? 0 : Math.max(0, ranks[node.id] ?? 0), missing = (node.prerequisites ?? []).filter(id => !owned.has(id)).map(id => byId.get(id)).filter(entry => entry !== undefined);
@@ -78,15 +80,17 @@ export function readSkillTrack(model: SkillTreeModel, track: string, plan: Skill
     const doors = missing.length > 0 ? missing : linked ? [] : node.connects.map(id => byId.get(id)).filter(entry => entry !== undefined).filter(entry => !comesLater(entry, ranks)).sort((a, b) => skillLevelOf(a) - skillLevelOf(b));
     const state: SkillState = comesLater(node, ranks) ? 'later' : node.root || rank >= node.maxRank ? 'full' : rank > 0 ? 'owned' : level < (node.requiresLevel ?? 0) ? 'level' : doors.length > 0 ? 'before' : 'open';
     skills.set(node.id, { node, id: node.id, kind: skillKindOf(node), lane: skillLaneOf(node), level: skillLevelOf(node), rank, max: node.maxRank, gear: rank > 0 ? Math.max(0, model.equipmentSkills?.bonuses[node.id] ?? 0) : 0,
-      planned: Math.max(0, (ahead[node.id] ?? 0) - rank), state, needs: doors[0] ?? null, fits: skillPurchaseRejectionForNodes(model.nodes, node.id, purchase, progression) === null });
+      planned: Math.max(0, (ahead[node.id] ?? 0) - rank), state, needs: doors[0] ?? null, fits: skillPurchaseRejectionForNodes(model.nodes, node.id, purchase, progression) === null,
+      planOpens: !node.root && rank === 0 && !((node.prerequisites ?? []).every(id => mine.has(id)) && node.connects.some(learnt)) });
   }
   return { track, level, progress: level >= progression.levelCap ? 1 : Math.max(0, Math.min(1, Number(experience - from) / Math.max(1, Number(to - from)))), points, used, left: Math.max(0, points - used), spent: row?.spentPoints ?? 0,
     respecCost: skillRespecCostBronze(row?.respecCount ?? 0, progression), skills, ranks };
 }
 
-/** What can be learnt with the points that are left: started skills first, then the highest level. */
+/** What can be learnt with the points that are left: started skills first, then the highest level. What only the plan opens comes last, so that
+ * the skill under the finger keeps its place when a point is added to it. */
 export const skillsToLearn = (state: SkillTrackState, lane?: string | null): readonly SkillView[] => [...state.skills.values()].filter(skill => skill.fits && (!lane || skill.lane === lane))
-  .sort((a, b) => Number(b.rank > 0) - Number(a.rank > 0) || b.level - a.level);
+  .sort((a, b) => Number(b.rank > 0) - Number(a.rank > 0) || Number(a.planOpens) - Number(b.planOpens) || b.level - a.level);
 /** The skills a skill leads to and that are not yet as far as itself. */
 export const skillsOpenedBy = (state: SkillTrackState, skill: SkillView): readonly SkillView[] => skill.state === 'later' ? [] : skill.node.connects.map(id => state.skills.get(id))
   .filter(next => next !== undefined).filter(next => next.kind !== 'root' && next.state !== 'later' && next.level >= skill.level && !(next.rank > 0 && next.level === skill.level));
