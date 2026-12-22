@@ -70,7 +70,7 @@ it.each(['running','paused'] as const)('passes authoritative processor %s timing
  const deps={interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
  snapshot:{content:{registry:{}},placeables:{revision:2},liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
- hoveredInteractionTile:null,debugEntitiesHidden:false,timingHoverIndex:{pick:()=>processor},activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,
+ hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>processor},activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,
  worldZoom:1,uiScale:1,projectionAt:()=>16,processorTiming,authorityTick:900n,timingLabels};
  expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
  expect(processorTiming).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ it.each([false,true])('preserves crop projection and reveals soil-water detail o
  const deps={interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
  snapshot:{content:{registry:{}},placeables:{revision:2},resources:{revision:3},crops:{size:1},soil:new Map([[1n,soil]]),liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
- hoveredInteractionTile:null,debugEntitiesHidden:false,timingHoverIndex:{pick:()=>null},growthTimingHoverIndex:{pick:()=>({kind:'crop',row})},
+ hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>null},growthTimingHoverIndex:{pick:()=>({kind:'crop',row})},
  activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,worldZoom:1,uiScale:1,projectionAt:()=>16,authorityTick:900n,timingLabels,
  cropDefinitionForSnapshot:()=>definition,cropAutomaticallyWateredForSnapshot:()=>false,cropCalendarOffsetForSnapshot:()=>50n,
  cropGreenhouseProtectedForSnapshot:()=>true,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}};

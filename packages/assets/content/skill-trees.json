@@ -1998,7 +1998,7 @@
         "iconAsset": "icon_skill_ind_eye",
         "track": "industry",
         "name": "Workshop Eye",
-        "description": "See the speed, the queue and the idle time of a workshop machine without opening it.",
+        "description": "See the speed, the queue and the idle time of a workshop machine without opening it, and the time left on a furnace, press or barrel nearby.",
         "position": [
           210,
           -63
