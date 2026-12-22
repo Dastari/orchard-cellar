@@ -11,6 +11,7 @@ describe('authored frame definitions', () => {
     const frames = bootstrapFrameDefinitions();
     expect(frames.map(({ id }) => id)).toEqual([
       'frame:barrel',
+      'frame:bench',
       'frame:chest',
       'frame:cooking',
       'frame:crafting',

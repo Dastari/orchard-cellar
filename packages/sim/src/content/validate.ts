@@ -46,6 +46,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_dialogue_graph',
   'cyclic_quest_prerequisite',
   'invalid_loot_weight',
+  'invalid_recipe_experience',
   'definition_too_large',
   'definition_count_exceeded',
   'pack_too_large',
@@ -974,6 +975,12 @@ function validateObjectDefinition(
       errors.push(issue(
         'error', 'unresolved_reference',
         `damageable salvage recipe does not resolve: ${components.damageable.salvageRecipe}`,
+        definition.id, 'components.damageable.salvageRecipe',
+      ));
+    } else if (salvage.experience !== undefined) {
+      errors.push(issue(
+        'error', 'invalid_recipe_experience',
+        `${salvage.id} gives experience, but breaking the object gives its parts back`,
         definition.id, 'components.damageable.salvageRecipe',
       ));
     } else if (definition.retired !== true && salvage.retired === true) {

@@ -253,7 +253,15 @@ export interface ItemQuantity {
   readonly count: number;
 }
 
+/** The five trades of the Journeyman track. */
+export const TRADES = ['smithing', 'leather', 'tailoring', 'woodwork', 'jewels'] as const;
+export type TradeId = typeof TRADES[number];
+
 interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDefinitionId> {
+  /** The trade the recipe belongs to. The bench names it. */
+  readonly trade?: TradeId;
+  /** Journeyman experience for making it once, before the bonus for the first piece of its kind. Needs a trade. */
+  readonly experience?: number;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
   readonly output: ItemQuantity;
@@ -741,8 +749,13 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
     ? undefined
     : record(source.stationRequirement, '$.stationRequirement');
   const unlock = source.unlockHint === undefined ? undefined : record(source.unlockHint, '$.unlockHint');
+  const trade = source.trade === undefined ? undefined : stringValue(source.trade, '$.trade');
+  if (trade !== undefined && !(TRADES as readonly string[]).includes(trade)) fail('invalid_type', '$.trade', `unknown trade ${trade}`);
+  if (source.experience !== undefined && trade === undefined) fail('invalid_type', '$.experience', 'a recipe with experience needs a trade');
   const shared = {
     ...base(source, 'recipe'),
+    ...(trade === undefined ? {} : { trade: trade as TradeId }),
+    ...(source.experience === undefined ? {} : { experience: integer(source.experience, '$.experience', 1) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {

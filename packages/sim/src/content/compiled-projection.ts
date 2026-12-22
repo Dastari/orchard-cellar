@@ -1,6 +1,6 @@
 import { AUTHORITY_HZ } from '../net-timing.js';
 import type { Modifier } from '../modifiers.js';
-import type { ItemContentDefinition, ProcessContentDefinition, RecipeContentDefinition, ShopContentDefinition } from './definitions.js';
+import type { ItemContentDefinition, ProcessContentDefinition, RecipeContentDefinition, ShopContentDefinition, TradeId } from './definitions.js';
 import {
   compiledCreatureProjection, compiledCropProjection, compiledSpaceProjection,
   compiledSpawnProjection, compiledStatisticProjection, compiledUpgradeProjection,
@@ -50,15 +50,15 @@ export interface CompiledItemDefinition {
   readonly modifiers?: readonly Modifier[];
 }
 
-type CraftingStation = 'workbench' | 'furnace' | 'anvil' | 'campfire';
-
 interface CompiledRecipeBase {
   readonly id: string;
   readonly output: {
     readonly itemKind: string;
     readonly quantity: number;
   };
-  readonly station?: CraftingStation;
+  readonly station?: string;
+  readonly trade?: TradeId;
+  readonly experience?: number;
   readonly requiresKnowledge?: boolean;
 }
 
@@ -101,7 +101,9 @@ function legacyRecipe(definition: RecipeContentDefinition): CompiledRecipeDefini
     id: slug(definition.id),
     ...(definition.requiresKnowledge === undefined ? {} : { requiresKnowledge: definition.requiresKnowledge }),
     output: { itemKind: slug(definition.output.item), quantity: definition.output.count },
-    ...(station === undefined ? {} : { station: station as CraftingStation }),
+    ...(definition.trade === undefined ? {} : { trade: definition.trade }),
+    ...(definition.experience === undefined ? {} : { experience: definition.experience }),
+    ...(station === undefined ? {} : { station }),
   };
   return definition.recipeKind === 'shaped'
     ? {

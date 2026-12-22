@@ -5,7 +5,7 @@ export type { FrameDefinitionId } from './object-definition.js';
 export type FrameStyle = 'wood_parchment' | 'wood' | 'parchment';
 export type FramePaneKind = 'slots' | 'bar' | 'label' | 'recipe_list' | 'paper_doll' | 'tabs' | 'text' | 'button_row';
 export type FrameSelfBinding = 'backpack' | 'hotbar' | 'equipment' | 'crafting';
-export type FrameSurface = 'inventory' | 'crafting' | 'entity' | 'merchant';
+export type FrameSurface = 'inventory' | 'crafting' | 'entity' | 'merchant' | 'bench';
 export type FrameEntityContainer = 'chest' | 'placeable' | 'stash';
 
 export interface FrameVisibilityPredicate {
@@ -97,7 +97,7 @@ const ID_PATTERN = /^frame:[a-z0-9]+(?:_[a-z0-9]+)*$/;
 const REFERENCE_PATTERN = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
 const PANE_KINDS = new Set<FramePaneKind>(['slots', 'bar', 'label', 'recipe_list', 'paper_doll', 'tabs', 'text', 'button_row']);
 const FRAME_STYLES = new Set<FrameStyle>(['wood_parchment', 'wood', 'parchment']);
-const FRAME_SURFACES = new Set<FrameSurface>(['inventory', 'crafting', 'entity', 'merchant']);
+const FRAME_SURFACES = new Set<FrameSurface>(['inventory', 'crafting', 'entity', 'merchant', 'bench']);
 
 function record(value: unknown, path: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path}: expected object`);

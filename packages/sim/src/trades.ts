@@ -1,0 +1,109 @@
+import { TRADES, type TradeId } from './content/definitions.js';
+import type { ContentRegistry } from './content/registry.js';
+import {
+  quickMoveItemStack, slotIsTakeOnly,
+  type ContainerSnapshot, type ItemContainerContentResolver, type ItemQuality, type ItemRuleErrorCode,
+} from './item-containers.js';
+import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
+
+/** What the five trades share (wiki: Systems/Trades). A trade is content: its recipes name the trade and the station,
+ * and a placed object with that station tag opens the bench. Nothing here knows a single trade by name. */
+
+export const TRADE_NAMES: Readonly<Record<TradeId, string>> = {
+  smithing: 'Smithing', leather: 'Leather', tailoring: 'Tailoring', woodwork: 'Woodwork', jewels: 'Jewels',
+};
+
+/** The first piece of its kind counts this many times. */
+export const FIRST_PIECE_FACTOR = 5;
+/** The most pieces one request makes. */
+export const BENCH_BATCH_MAXIMUM = 99;
+
+const FIRST_PIECE = 'made:';
+/** How a first piece stands in the record that also holds the first machines (`player_industry.machineKinds`). */
+export const firstPieceKey = (itemKind: string): string => `${FIRST_PIECE}${itemKind}`;
+/** The kinds of piece that record says somebody has made. */
+export function madeItemKinds(record: readonly string[]): ReadonlySet<string> {
+  return new Set(record.flatMap((key) => key.startsWith(FIRST_PIECE) ? [key.slice(FIRST_PIECE.length)] : []));
+}
+
+/** What making `pieces` of one recipe gives. The server hands this out and the bench shows it beforehand, so a later
+ * quality step has one place to change. */
+export interface PieceResult {
+  readonly itemKind: string;
+  readonly quantity: number;
+  /** Every piece is plain until skill decides about quality. */
+  readonly quality: ItemQuality;
+  readonly experience: number;
+  /** The part of `experience` that comes from it being the first of its kind. */
+  readonly firstBonus: number;
+}
+export function pieceResult(recipe: RecipeDefinition, pieces: number, made: ReadonlySet<string>): PieceResult {
+  const each = recipe.experience ?? 0, { itemKind, quantity } = recipe.output;
+  const firstBonus = pieces > 0 && !made.has(itemKind) ? each * (FIRST_PIECE_FACTOR - 1) : 0;
+  return { itemKind, quantity: quantity * pieces, quality: 'common', experience: each * pieces + firstBonus, firstBonus };
+}
+
+/** Everything that is made at a station, trade by trade and from the first piece to the last. */
+export function benchRecipes(registry: ContentRegistry, station: string): readonly RecipeDefinition[] {
+  const order = ({ id, trade, output }: RecipeDefinition) => {
+    const item = registry.items.get(`item:${output.itemKind}`);
+    return { trade: trade === undefined ? TRADES.length : TRADES.indexOf(trade), level: item?.equip?.itemLevel ?? 0, name: item?.displayName ?? id };
+  };
+  return Object.values(registry.compiled.recipes)
+    .filter((recipe) => recipe.station === station && registry.recipes.get(`recipe:${recipe.id}`)?.retired !== true)
+    .map((recipe) => ({ recipe, ...order(recipe) }))
+    .sort((a, b) => a.trade - b.trade || a.level - b.level || a.name.localeCompare(b.name) || a.recipe.id.localeCompare(b.recipe.id))
+    .map(({ recipe }) => recipe);
+}
+
+/** The containers a bench takes from and gives to. */
+export interface CarriedContainers { readonly hotbar: ContainerSnapshot; readonly backpack: ContainerSnapshot }
+/** The backpack goes first, so the tools on the hot bar stay where they are for as long as possible. */
+const CARRIED = ['backpack', 'hotbar'] as const;
+
+/** A cell the bench may empty. A copy with its own gear record is somebody's own piece, so the bench leaves it alone. */
+const usable = (container: ContainerSnapshot, index: number, itemKind: string): boolean => {
+  const stack = container.slots[index];
+  return stack?.itemKind === itemKind && stack.quantity > 0 && stack.gear === undefined && !slotIsTakeOnly(container, index);
+};
+
+export interface BenchNeed { readonly itemKind: string; readonly needed: number; readonly carried: number }
+export function benchNeeds(recipe: RecipeDefinition, containers: CarriedContainers): readonly BenchNeed[] {
+  return recipeIngredientStacks(recipe).map(({ itemKind, quantity }) => ({
+    itemKind, needed: quantity,
+    carried: CARRIED.reduce((total, id) => total + containers[id].slots.reduce((sum, stack, index) =>
+      sum + (stack && usable(containers[id], index, itemKind) ? stack.quantity : 0), 0), 0),
+  }));
+}
+/** How often the carried goods are enough. There may still be no room for the result. */
+export function benchPieces(needs: readonly BenchNeed[]): number {
+  return needs.length === 0 ? 0 : Math.min(BENCH_BATCH_MAXIMUM, ...needs.map(({ needed, carried }) => Math.floor(carried / needed)));
+}
+
+export type MakePieceResult =
+  | { readonly ok: true; readonly containers: CarriedContainers }
+  | { readonly ok: false; readonly code: ItemRuleErrorCode };
+/** Makes a recipe once, straight from what somebody carries, and puts the result there. All of it happens or nothing. */
+export function makePiece(
+  containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver,
+): MakePieceResult {
+  const slots = { hotbar: [...containers.hotbar.slots], backpack: [...containers.backpack.slots] };
+  for (const { itemKind, quantity } of recipeIngredientStacks(recipe)) {
+    let missing = quantity;
+    for (const id of CARRIED) for (let index = 0; index < slots[id].length && missing > 0; index += 1) {
+      if (!usable(containers[id], index, itemKind)) continue;
+      const stack = slots[id][index]!, taken = Math.min(missing, stack.quantity);
+      slots[id][index] = taken === stack.quantity ? null : { ...stack, quantity: stack.quantity - taken };
+      missing -= taken;
+    }
+    if (missing > 0) return { ok: false, code: 'recipe_inputs_missing' };
+  }
+  const placed = quickMoveItemStack({
+    output: { id: 'output', capacity: 1, slots: [{ ...recipe.output }] },
+    hotbar: { ...containers.hotbar, slots: slots.hotbar }, backpack: { ...containers.backpack, slots: slots.backpack },
+  }, { fromContainer: 'output', fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, content);
+  if (!placed.ok) return { ok: false, code: placed.code === 'container_full' ? 'recipe_output_blocked' : placed.code };
+  if (placed.movedQuantity !== recipe.output.quantity) return { ok: false, code: 'recipe_output_blocked' };
+  return { ok: true, containers: { hotbar: placed.containers.hotbar!, backpack: placed.containers.backpack! } };
+}
+
