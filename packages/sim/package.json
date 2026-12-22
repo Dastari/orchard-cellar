@@ -101,7 +101,7 @@
     "./explorer-skills": "./src/explorer-skills.ts",
     "./fishing": "./src/fishing.ts",
     "./fruit-seeds": "./src/fruit-seeds.ts",
-    "./magic-skills": "./src/magic-skills.ts",
+    "./spell-book": "./src/spell-book.ts",
     "./industry-skills": "./src/industry-skills.ts",
     "./sailing-skills": "./src/sailing-skills.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",

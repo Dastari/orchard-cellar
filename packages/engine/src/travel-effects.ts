@@ -2,6 +2,8 @@ import { PORTAL_AFTER_TICKS, PORTAL_BEATS, PORTAL_CLOSING_TICKS, PORTAL_MIDDLE, 
 import { burstArt, ringArt, starArt } from './spell-effect-art.js';
 import { spellChance, type SpellArt, type SpellEffect, type SpellLayer, type SpellRamp } from './spell-effects.js';
 
+/** A picture in the air that no spell row stands for, so it names its own sounds. */
+export interface TravelEffect extends SpellEffect { readonly sounds?: { readonly charge?: string; readonly impact?: string } }
 /** What the air of a land carries. A door draws it in on one side and lets it out on the other. */
 export type TravelLand = 'grass' | 'sand' | 'fern' | 'falls' | 'ash';
 interface Air { readonly loose: SpellRamp; readonly dust: SpellRamp; /** Falls (1) or climbs (-1). */ readonly sinks: 1 | -1 }
@@ -17,9 +19,9 @@ const DOOR: Pick<SpellLayer, 'at' | 'dy'> = { at: 'ground', dy: -PORTAL_MIDDLE }
 
 /** Three seconds: a door is torn, a stone is woken, a traveller gathers. */
 const GATHER = 60;
-const effects = new Map<string, SpellEffect>();
+const effects = new Map<string, TravelEffect>();
 /** The air and the light of a door that stands for `life` ticks: `here` is the land round it, `there` the one behind it. */
-export function portalEffect(here: TravelLand, there: TravelLand, life: number): SpellEffect {
+export function portalEffect(here: TravelLand, there: TravelLand, life: number): TravelEffect {
   const id = `portal:${here}:${there}:${life}`, known = effects.get(id); if (known !== undefined) return known;
   if (effects.size > 24) effects.clear();
   const near = AIR[here], far = AIR[there], settled = PORTAL_OPENING_TICKS, end = life - PORTAL_CLOSING_TICKS;
@@ -27,7 +29,7 @@ export function portalEffect(here: TravelLand, there: TravelLand, life: number):
   const curve = [0, .5, 3, .8, 11, .9, 13, 2.1, 20, 1.5, settled + 4, 1.12];
   if (life > 160) for (const beat of PORTAL_BEATS) curve.push(life - beat, 1.1, life - beat + 4, .62, life - beat + 8, 1.05);
   curve.push(end, .9, end + 6, 1.9, life - 1, 1.2, life + 5, .25, life + 14, 0);
-  const effect: SpellEffect = { id, ramp: TRAVEL_RAMP, path: 'straight', aimLift: PORTAL_MIDDLE, chargeTicks: GATHER, after: life + PORTAL_AFTER_TICKS,
+  const effect: TravelEffect = { id, ramp: TRAVEL_RAMP, path: 'straight', aimLift: PORTAL_MIDDLE, chargeTicks: GATHER, after: life + PORTAL_AFTER_TICKS,
     sounds: { charge: 'travel_portal_charge', impact: 'travel_portal_open' },
     layers: [
       // Before: the air begins to run to one point.
@@ -76,11 +78,11 @@ const shaftArt: SpellArt = { id: 'travel-shaft', width: 30, height: 92, anchorX:
   if (spellChance(Math.floor(x), Math.floor((y + p * 60) / 5), 2) < up * 1.15 - .1 + p * .35) return -1;
   return side < wide * .35 ? 5 : side < wide * .7 ? 4 : 2;
 } };
-const wakes = new Map<string, SpellEffect>();
-const once = (id: string, make: () => SpellEffect): SpellEffect => { let effect = wakes.get(id); if (effect === undefined) wakes.set(id, effect = make()); return effect; };
+const wakes = new Map<string, TravelEffect>();
+const once = (id: string, make: () => TravelEffect): TravelEffect => { let effect = wakes.get(id); if (effect === undefined) wakes.set(id, effect = make()); return effect; };
 const EYE_LIGHT = (curve: readonly number[], phase: 'charge' | 'impact'): SpellEffect['lights'][number] => ({ phase, at: 'ground', dy: 4, colour: TRAVEL_LIGHT, tiles: 4.6, curve });
 /** A hand on a sleeping stone: light runs into the eye until it opens. The place `caster` is the one who wakes it. */
-export function wakingEffect(land: TravelLand): SpellEffect {
+export function wakingEffect(land: TravelLand): TravelEffect {
   return once(`wake:${land}`, () => ({ id: `lodestone-wake:${land}`, ramp: TRAVEL_RAMP, path: 'none', aimLift: 0, chargeTicks: GATHER, after: 46, sounds: { charge: 'travel_stone_touch', impact: 'travel_stone_wake' },
     layers: [
       { ...eyeOf(land), kind: 'motes', phase: 'charge', depth: 'front', count: 18, life: 24, radius: [34, 2], squash: .9, swirl: .35, tone: [1, 5], size: [1, 1.5] },
@@ -96,7 +98,7 @@ export function wakingEffect(land: TravelLand): SpellEffect {
     lights: [EYE_LIGHT([0, .05, 40, .45, 60, .7], 'charge'), { ...EYE_LIGHT([0, 2, 6, 1.5, 24, .7, 46, 0], 'impact'), flash: true }] }));
 }
 /** The moments before a journey. The stone hums, and a sign turns on the ground under the traveller. */
-export function channelEffect(land: TravelLand): SpellEffect {
+export function channelEffect(land: TravelLand): TravelEffect {
   return once(`channel:${land}`, () => ({ id: `travel-channel:${land}`, ramp: TRAVEL_RAMP, path: 'none', aimLift: 0, chargeTicks: 600, after: 1, sounds: { charge: 'travel_channel' },
     layers: [
       { kind: 'sprite', phase: 'charge', at: 'caster', depth: 'ground', art: signArt, every: 1, from: 3 },
@@ -107,7 +109,7 @@ export function channelEffect(land: TravelLand): SpellEffect {
     lights: [{ phase: 'charge', at: 'caster', colour: TRAVEL_LIGHT, tiles: 3.6, curve: [0, 0, 20, .35, 50, .8, 60, 1.1] }] }));
 }
 /** Somebody has gone, or stands here all of a sudden. */
-export function passageEffect(land: TravelLand, coming: boolean): SpellEffect {
+export function passageEffect(land: TravelLand, coming: boolean): TravelEffect {
   return once(`${coming ? 'come' : 'go'}:${land}`, () => ({ id: `travel-${coming ? 'come' : 'go'}:${land}`, ramp: TRAVEL_RAMP, path: 'none', aimLift: 0, after: 44, sounds: { impact: coming ? 'travel_arrive' : 'travel_depart' },
     layers: [
       { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'behind', art: shaftArt, to: coming ? 13 : 10 },

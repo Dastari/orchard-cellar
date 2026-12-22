@@ -1,7 +1,7 @@
 import { createPortalView, PORTAL_AFTER_TICKS, PORTAL_SIGN, PORTAL_SIZE, PortalArt, type PortalPicture, type PortalView } from '@orchard/engine/portal-art';
-import { createSpellView, SPELL_MOTE_BUDGET, SpellPainter, type SpellDepth, type SpellEffect, type SpellView } from '@orchard/engine/spell-effects';
+import { createSpellView, SPELL_MOTE_BUDGET, SpellPainter, type SpellDepth, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
-import { portalEffect, type TravelLand } from '@orchard/engine/travel-effects';
+import { portalEffect, type TravelEffect, type TravelLand } from '@orchard/engine/travel-effects';
 import { TRAVEL_FIGURE, TravelFigure, type FigureShift } from '@orchard/engine/travel-figure';
 import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
 import type { PointLight, RgbColor } from '@orchard/engine/lighting';
@@ -26,7 +26,7 @@ export interface TravelShift {
 }
 /** Light and dust in the air for something that has no body: a stone that wakes, a traveller who gathers, a passing. */
 export interface TravelAir {
-  readonly key: string; readonly effect: SpellEffect;
+  readonly key: string; readonly effect: TravelEffect;
   /** The ground it stands on, and the soles of the one it is about; world pixels. */ readonly x: number; readonly y: number; readonly soleX: number; readonly soleY: number;
   readonly start: number; /** When it came true, or -1 while it still gathers. */ readonly done: number; readonly own: boolean;
 }
@@ -133,7 +133,7 @@ export class TravelStage {
     if (view.cancelled >= 0 ? input.tick - view.cancelled > BROKEN_TICKS : view.impact >= 0 && input.tick - view.impact > view.effect.after) { air.used = false; return; }
     if (air.hidden) return;
     this.lights.add(view, { calm: input.calm, centreX: input.centreX, centreY: input.centreY, elevation: air.level, own: air.own });
-    if (this.sound === undefined || before <= 0) return; const { sounds } = view.effect;
+    if (this.sound === undefined || before <= 0) return; const { sounds } = view.effect as TravelEffect;
     if (sounds?.charge !== undefined && view.release < 0 && crossed(before, input.tick, view.start)) this.sound(sounds.charge, view.places.caster.x, view.places.caster.y);
     if (sounds?.impact !== undefined && view.impact >= 0 && crossed(before, input.tick, view.impact)) this.sound(sounds.impact, view.places.caster.x, view.places.caster.y);
   }

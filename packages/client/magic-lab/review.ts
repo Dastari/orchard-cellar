@@ -19,6 +19,7 @@ import { appearanceLook } from '@orchard/engine/player-figure';
 import { lookSheets, wardrobeArt, type WardrobeLook } from '@orchard/ui/wardrobe';
 import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import type { MagicCast } from '@orchard/world-bindings/types';
+import { labBook } from './book.js';
 import { SpellStage, type MagicAnchor } from '../src/spell-stage.js';
 
 Object.assign(wardrobeArt, { source: await repositoryWardrobe() });
@@ -95,7 +96,7 @@ export class Scene {
     for (const actor of now) { const known = anchors.get(actor.id); if (known) { known.x = actor.x; known.y = actor.y; } else anchors.set(actor.id, { x: actor.x, y: actor.y }); }
     const lights: PointLight[] = [...place.lights], own = this.casts[0]?.owner;
     if (!this.old) {
-      stage.update({ rows, space: 1, tick, anchors, project: () => 0, own, centreX: view.x + view.width / 2, centreY: view.y + view.height / 2, calm: this.calm,
+      stage.update({ rows, book: labBook, space: 1, tick, anchors, project: () => 0, own, centreX: view.x + view.width / 2, centreY: view.y + view.height / 2, calm: this.calm,
         target: () => undefined, points: id => id === BigInt(this.casts[0]!.id) ? this.points : undefined });
       stage.pushLights(lights);
     }

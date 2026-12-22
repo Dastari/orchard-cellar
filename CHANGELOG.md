@@ -8,6 +8,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Travel from an awake lodestone to any other you have woken, also without any magic. It costs Essence: 1 within a land, 2 to the next and 3 to the furthest. Stand still for three seconds; you pay only when you leave.
 - Magic does not carry cargo. You take your gear and at most two stacks of heavy goods such as ore, wood or stone, and no barrels, chests, carts or animals. You cannot travel in a fight or out of a delve, and the game says why.
 - Undead sometimes drop Arcane Essence, and the creatures of Cinderwake drop Ember Essence.
+- Magic works everywhere: in houses, cellars, caves, the Cellar Delve and on farms. Summon Rain still needs open sky. In the Delve a spell costs only Mana: the staff or wand does not wear, scrolls stay unread and nothing is learned, because your bags are locked there.
+- No spell harms anyone or anything in Willowharbour. Light works there as before.
+- Settings, Access: "Reduced flashes" makes spells and hits glow instead of flash. It works beside your device's own setting for reduced motion.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 

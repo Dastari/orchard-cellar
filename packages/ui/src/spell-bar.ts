@@ -1,11 +1,12 @@
-import type { ItemStack } from '@orchard/sim';
-import { isSpell, spells, type Spell } from '@orchard/sim/pixel-magic';
+import type { ItemStack, Spell, SpellContentDefinition } from '@orchard/sim';
 import type { UiSlotCooldown, UiSlotLack } from './kit/components/inventory.js';
 import type { UiSlotAuthority, UiSlotRef, UiSlotSource } from './kit/components/slot-controller.js';
 
 /** One learned spell as the hotbar shows it. `slot` is a hotbar index, or -1 off the bar. */
 export interface SpellBarEntry {
   readonly spell: Spell;
+  /** Its name, price, icon and target. */
+  readonly row: SpellContentDefinition;
   readonly slot: number;
   readonly cooldown?: UiSlotCooldown | null;
   /** What is missing to cast it: too little Mana, or no staff or wand (`tool`). */
@@ -21,13 +22,11 @@ const PREFIX = 'spell:';
  * screen: it is never sent to the server and never enters a container. */
 export function spellStack(spell: Spell): ItemStack { return { itemKind: PREFIX + spell, quantity: 1 }; }
 export function spellOfKind(itemKind: string | undefined): Spell | null {
-  const id = itemKind?.startsWith(PREFIX) ? itemKind.slice(PREFIX.length) : '';
-  return isSpell(id) ? id : null;
+  return itemKind?.startsWith(PREFIX) ? itemKind.slice(PREFIX.length) : null;
 }
-/** The slot label of a spell, or null for an item. */
-export function spellLabel(itemKind: string): string | null {
-  const spell = spellOfKind(itemKind);
-  return spell === null ? null : `${spells[spell].name} · ${spells[spell].cost / 100} Mana`;
+/** The slot label of a spell. */
+export function spellLabel({ name, price }: SpellContentDefinition): string {
+  return `${name} · ${price.manaCenti / 100} Mana`;
 }
 
 /**

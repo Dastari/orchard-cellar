@@ -61,18 +61,6 @@ export const SKILL_NODE_CAPABILITIES = [
   'explorer_cave_whisperer',
   'explorer_field_notes',
   'explorer_deep_pockets',
-  'magic_fire_mastery',
-  'magic_fire_refund',
-  'magic_fire_tempo',
-  'magic_fire_recovery',
-  'magic_rain_mastery',
-  'magic_rain_refund',
-  'magic_rain_tempo',
-  'magic_rain_recovery',
-  'magic_wisp_mastery',
-  'magic_wisp_refund',
-  'magic_wisp_tempo',
-  'magic_wisp_recovery',
   'industry_belt',
   'industry_crank',
   'industry_wind',
@@ -92,7 +80,10 @@ export const SKILL_NODE_CAPABILITIES = [
   'sailing_stowage',
   'sailing_lantern',
 ] as const;
-export type SkillNodeCapability = (typeof SKILL_NODE_CAPABILITIES)[number];
+/** `magic_*` belongs to the spells: each `spell` row names what trains it, so a new spell needs no entry here. */
+export type SkillNodeCapability = (typeof SKILL_NODE_CAPABILITIES)[number] | `magic_${string}`;
+const isSkillNodeCapability = (value: string): value is SkillNodeCapability =>
+  (SKILL_NODE_CAPABILITIES as readonly string[]).includes(value) || /^magic(?:_[a-z0-9]+)+$/u.test(value);
 
 interface SkillNodeDefinition extends SkillGearMetadata {
   readonly id: string;
@@ -1201,12 +1192,12 @@ export function parseSkillTreeDefinition(value: string | unknown): SkillTreeCont
     const capabilities = entry.capabilities === undefined ? undefined
       : array(entry.capabilities, `${path}.capabilities`).map((capability, capabilityIndex) => {
         const parsed = string(capability, `${path}.capabilities[${capabilityIndex}]`);
-        if (!(SKILL_NODE_CAPABILITIES as readonly string[]).includes(parsed)) {
+        if (!isSkillNodeCapability(parsed)) {
           throw new ContentParseError(
             'invalid_type', `${path}.capabilities[${capabilityIndex}]`, 'unsupported skill capability',
           );
         }
-        return parsed as SkillNodeCapability;
+        return parsed;
       });
     if (capabilities !== undefined && (capabilities.length === 0
       || capabilities.length > SKILL_NODE_CAPABILITIES.length

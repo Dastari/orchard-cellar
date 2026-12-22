@@ -1,0 +1,207 @@
+[
+  {
+    "id": "spell:fire",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Firebolt",
+    "road": "fire",
+    "order": 100,
+    "icon": "magic_fire_mastery",
+    "spellKind": "bolt",
+    "target": {
+      "kind": "enemy",
+      "range": 224,
+      "prompt": "an enemy"
+    },
+    "price": {
+      "manaCenti": 1200
+    },
+    "castTicks": 6,
+    "cooldownTicks": 28,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 900,
+      "damagePerIntCenti": 50,
+      "burnCenti": 100,
+      "burns": 3,
+      "burnEveryTicks": 10,
+      "speed": 12
+    },
+    "training": [
+      {
+        "capability": "magic_fire_mastery",
+        "ranks": 3,
+        "adds": {
+          "damageCenti": 200
+        }
+      },
+      {
+        "capability": "magic_fire_refund",
+        "ranks": 3,
+        "adds": {
+          "refundCenti": 100
+        }
+      },
+      {
+        "capability": "magic_fire_tempo",
+        "ranks": 3,
+        "adds": {
+          "cooldownTicks": -2
+        }
+      },
+      {
+        "capability": "magic_fire_recovery",
+        "ranks": 3,
+        "adds": {
+          "recoveryTicks": -1
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 10,
+    "budget": "single",
+    "effect": "fire",
+    "sounds": {
+      "release": "tool_swing",
+      "impact": "tool_clink"
+    },
+    "learn": {
+      "primer": "item:aether_primer"
+    }
+  },
+  {
+    "id": "spell:rain",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Summon Rain",
+    "road": "rain",
+    "order": 300,
+    "icon": "magic_rain_mastery",
+    "spellKind": "rain",
+    "target": {
+      "kind": "tile",
+      "range": 208,
+      "prompt": "your dry crops"
+    },
+    "price": {
+      "manaCenti": 2400
+    },
+    "castTicks": 6,
+    "cooldownTicks": 60,
+    "recoveryTicks": 5,
+    "numbers": {
+      "radiusTiles": 1,
+      "speed": 12
+    },
+    "training": [
+      {
+        "capability": "magic_rain_mastery",
+        "ranks": 3,
+        "adds": {
+          "cooldownTicks": -5
+        }
+      },
+      {
+        "capability": "magic_rain_mastery",
+        "ranks": 3,
+        "from": 3,
+        "adds": {
+          "radiusTiles": 1
+        }
+      },
+      {
+        "capability": "magic_rain_refund",
+        "ranks": 3,
+        "adds": {
+          "refundCenti": 200
+        }
+      },
+      {
+        "capability": "magic_rain_tempo",
+        "ranks": 3,
+        "adds": {
+          "speed": 4
+        }
+      },
+      {
+        "capability": "magic_rain_recovery",
+        "ranks": 3,
+        "adds": {
+          "recoveryTicks": -1
+        }
+      }
+    ],
+    "openSky": true,
+    "practice": 5,
+    "budget": "help",
+    "effect": "rain",
+    "sounds": {
+      "release": "wind_gust"
+    },
+    "learn": {
+      "primer": "item:aether_primer"
+    }
+  },
+  {
+    "id": "spell:wisp",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Wisp Light",
+    "road": "light",
+    "order": 400,
+    "icon": "magic_wisp_mastery",
+    "spellKind": "light",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 800
+    },
+    "castTicks": 6,
+    "cooldownTicks": 40,
+    "recoveryTicks": 5,
+    "numbers": {
+      "durationTicks": 200
+    },
+    "training": [
+      {
+        "capability": "magic_wisp_mastery",
+        "ranks": 1,
+        "adds": {
+          "durationTicks": 200
+        }
+      },
+      {
+        "capability": "magic_wisp_refund",
+        "ranks": 3,
+        "adds": {
+          "refundCenti": 50
+        }
+      },
+      {
+        "capability": "magic_wisp_tempo",
+        "ranks": 3,
+        "adds": {
+          "durationTicks": 100
+        }
+      },
+      {
+        "capability": "magic_wisp_recovery",
+        "ranks": 3,
+        "adds": {
+          "recoveryTicks": -1
+        }
+      }
+    ],
+    "practice": 20,
+    "budget": "help",
+    "effect": "wisp",
+    "sounds": {
+      "release": "ui_confirm"
+    },
+    "learn": {
+      "primer": "item:aether_primer"
+    },
+    "scroll": "item:wisp_scroll"
+  }
+]

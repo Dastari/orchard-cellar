@@ -22,6 +22,7 @@ export interface UiSettingsModel {
   readonly audioVolumes: Readonly<Record<UiAudioBus, number>>;
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
   readonly nameplatesVisible?: boolean;
+  readonly reducedFlashes?: boolean;
   readonly fullscreen?: boolean;
   readonly lightingModel?: 'classic' | 'unified';
   readonly lightingMode?: 'basic' | 'classic' | 'dynamic';
@@ -39,6 +40,7 @@ export interface UiSettingsOptions {
   readonly onMute: (bus: UiAudioBus) => void;
   readonly onBackground: (bus: 'music' | 'sounds', value: boolean) => void;
   readonly onNameplates: (visible: boolean) => void;
+  readonly onReducedFlashes?: (reduced: boolean) => void;
   readonly onLighting: (value: 'classic' | 'unified') => void;
   readonly onLightingMode?: (mode: 'basic' | 'classic' | 'dynamic') => void;
   readonly onWorldScale?: (scale: '1x' | '2x' | 'native') => void;
@@ -94,6 +96,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const music = toggle('settings.background.music', 'Music in background', value => options.onBackground('music', value));
   const sounds = toggle('settings.background.sounds', 'Sounds in background', value => options.onBackground('sounds', value));
   const nameplates = toggle('settings.nameplates', 'Player nameplates', options.onNameplates);
+  const flashes = toggle('settings.reduced-flashes', 'Reduced flashes', options.onReducedFlashes, options.onReducedFlashes === undefined);
   const display = uiText('');
   const lighting = uiSelect({touch: touchMode, id:'settings.lighting',label:'Lighting model',options:[{value:'classic',label:'Classic'},{value:'unified',label:'Unified V2'}],onChange:value=>{if(value==='classic'||value==='unified')options.onLighting(value);}});
   const lightingMode = uiSelect({ touch: touchMode, id: 'settings.lighting-mode', label: 'Lighting', options: ['basic', 'classic', 'dynamic'].map(value => ({ value, label: sentenceCase(value) })),
@@ -130,7 +133,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
       ...reserved([['Pixel scaling', 'Integer'], ['World zoom', 'Auto'], ['UI scale', 'Auto'], ['Weather detail', 'High']])]),
     audio: page([...audio, row('Music in background', music), row('Sounds in background', sounds)]),
     interface: page([...reserved([['HUD visibility', 'Full'], ['Minimap', 'Expanded'], ['Chat timestamps', 'Off'], ['Tooltip delay', 'Short'], ['Item labels', 'On'], ['UI safe area', 'Auto']]), later()]),
-    accessibility: page([...reserved([['Reduced motion', 'Off'], ['Flash reduction', 'Off'], ['High contrast', 'Off'], ['Chat text size', 'Normal'], ['Colour filter', 'None'], ['Hold assist', 'Off']]), later()]),
+    accessibility: page([row('Reduced flashes', flashes, touchMode ? undefined : 'Spells and hits glow instead of flashing'), ...reserved([['Reduced motion', 'As on your device'], ['High contrast', 'Off'], ['Chat text size', 'Normal'], ['Colour filter', 'None'], ['Hold assist', 'Off']]), later()]),
   };
   const heading = uiFlex({ alignSelf: 'stretch', shrink: 0 });
   // The page reserves its wood scroll rail only when its rows overflow.
@@ -213,7 +216,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     webgl.setProps({ value: model.experimentalWebGL === true }, false);
     fallback.setProps({ text: model.lightingFallbackReason ?? '' }).setStyle({ visible: Boolean(model.lightingFallbackReason) });
     for(const [bus,control] of volumes){const value=model.audioVolumes[bus];control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${bus==='sfx'?'Effects':bus==='master'?'Master':'Music'}`;control.mute.invalidate();}
-    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);
+    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);flashes.setProps({value:model.reducedFlashes??false},false);
     display.setProps({text:`Display mode: ${model.fullscreen?'fullscreen':'windowed'}`, ink: UI_SETTINGS_INKS.label});
     const value=model.lightingModel??'classic';lighting.children[0]!.setProps({value,label:value==='classic'?'Classic':'Unified V2'});
   };

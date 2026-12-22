@@ -1,8 +1,9 @@
+import { readdirSync } from 'node:fs';
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { SPELL_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
 import type { SpellEffect, SpellView } from '@orchard/engine/spell-effects';
-import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL as U, spellBook } from '@orchard/sim';
 import { WIDE_RAIN } from '@orchard/sim/pixel-magic';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -16,7 +17,7 @@ const cast = { id: 1n, owner: owner('caster'), spaceId: 1, x: 24 * U, y: 48 * U,
   start: 10n, release: 16n, impact: 23n, expires: 55n, cells: 0, power: 0, target: 0n } as MagicCast;
 const charge = { ...cast, release: 0n, impact: 0n, expires: 0n } as MagicCast;
 const standing: MagicAnchor = { x: 24, y: 48, hand: { x: 31, y: 40 }, tip: { x: 36, y: 22 }, holding: true };
-const input = (rows: MagicCast[], tick: number, more: Partial<SpellSceneInput> = {}): SpellSceneInput => ({ rows, space: 1, tick, anchors: new Map([['caster', standing]]), project: () => 0, own: 'caster', centreX: 72, centreY: 40, calm: false, ...more });
+const input = (rows: MagicCast[], tick: number, more: Partial<SpellSceneInput> = {}): SpellSceneInput => ({ rows, book: spellBook(bootstrapContentRegistry()), space: 1, tick, anchors: new Map([['caster', standing]]), project: () => 0, own: 'caster', centreX: 72, centreY: 40, calm: false, ...more });
 const show = (rows: MagicCast[], tick: number, more?: Partial<SpellSceneInput>, stage = new SpellStage()): SpellView[] => { stage.update(input(rows, tick, more)); return [...stage.views()]; };
 /** Everything the stage puts into the world, in the painter's order, without light. */
 function picture(stage: SpellStage, between: (context: CanvasRenderingContext2D) => void = () => undefined): Buffer {
@@ -120,4 +121,12 @@ it('lights the caster, the flight and the hit, and nothing that is hidden', () =
   const lights = (row: MagicCast, tick: number, more?: Partial<SpellSceneInput>) => { const stage = new SpellStage(), list: { worldX: number; worldY: number }[] = []; show([row], tick, more, stage); stage.pushLights(list as never); return list; };
   expect(lights(charge, 14)[0]).toMatchObject({ worldX: 36, worldY: 22 }); expect(lights(cast, 22)[0]!.worldX).toBeGreaterThan(80); expect(lights(cast, 24)[0]).toMatchObject({ worldX: 104, worldY: 41 });
   expect(lights(cast, 24, { visible: () => false })).toHaveLength(0);
+});
+it('finds the look and the sounds that every spell row names', () => {
+  const recorded = new Set(readdirSync(new URL('../../assets/sfx/', import.meta.url)).map(file => file.replace('.sfx.json', '')));
+  const { spells } = spellBook(bootstrapContentRegistry()); expect(spells.size).toBeGreaterThan(0);
+  for (const row of spells.values()) {
+    expect(SPELL_EFFECTS.has(row.effect), row.id).toBe(true);
+    for (const name of Object.values(row.sounds ?? {})) expect(recorded, row.id).toContain(name);
+  }
 });

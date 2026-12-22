@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
-import { BOOTSTRAP_PROGRESSION, SKILL_NODE_DEFINITIONS, type SkillNodeDefinition } from '@orchard/sim';
+import { BOOTSTRAP_PROGRESSION, bootstrapContentRegistry, SKILL_NODE_DEFINITIONS, spellBook, type SkillNodeDefinition } from '@orchard/sim';
 import { skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
@@ -167,7 +167,7 @@ describe('finding the way', () => {
     for (const id of Object.keys(SKILL_WAITS_FOR)) expect(SKILL_NODE_DEFINITIONS.find(node => node.id === id)?.implemented, id).toBeUndefined();
   });
   it('puts a spell the player knows on the bar and takes it off, by button or by dragging its picture', () => {
-    const known = (slot: number) => model(12, { magic_rain_mastery: 1 }, { spells: [{ spell: 'rain', slot }] }), f = fixture(800, 500, known(-1)); f.ui.selectTrack('magic'); f.press('skill:magic_fire_mastery'); expect(f.find('skills.bar')).toBeUndefined();
+    const known = (slot: number) => model(12, { magic_rain_mastery: 1 }, { spells: [{ spell: 'rain', row: spellBook(bootstrapContentRegistry()).spells.get('rain')!, slot }] }), f = fixture(800, 500, known(-1)); f.ui.selectTrack('magic'); f.press('skill:magic_fire_mastery'); expect(f.find('skills.bar')).toBeUndefined();
     f.press('skill:magic_rain_refund'); expect(f.node('skills.bar').label).toBe('Put Summon Rain on your bar'); f.press('skills.bar'); expect(f.bar.put).toHaveBeenCalledExactlyOnceWith('rain'); expect(f.words()).not.toContain('Your bar is full');
     f.bar.put.mockReturnValueOnce(false); f.press('skills.bar'); expect(f.words()).toContain('Your bar is full. Take something off it first.');
     f.ui.update(known(3)); expect(f.node('skills.bar').label).toBe('Take Summon Rain off your bar, slot 4'); f.press('skills.bar'); expect(f.bar.remove).toHaveBeenCalledExactlyOnceWith('rain');

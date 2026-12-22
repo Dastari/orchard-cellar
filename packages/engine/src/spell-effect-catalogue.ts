@@ -14,7 +14,6 @@ const { fire: FIRE, ember: EMBER, smoke: SMOKE, water: WATER, storm: STORM, spir
 
 export const firebolt: SpellEffect = {
   id: 'fire', ramp: FIRE, path: 'straight', aimLift: 7, aim: 'point', after: 150,
-  sounds: { release: 'tool_swing', impact: 'tool_clink' },
   layers: [
     // Gather: sparks are drawn in to the tip and close on a seed that swells.
     { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 14, life: 5, radius: [17, 1], swirl: .38, tone: [2, 5], size: [1, 1.5], decorative: true },
@@ -55,7 +54,6 @@ export const firebolt: SpellEffect = {
 
 export const summonRain: SpellEffect = {
   id: 'rain', ramp: WATER, path: 'lob', aimLift: 0, lobLift: 46, aim: 'area', after: 110,
-  sounds: { release: 'wind_gust' },
   layers: [
     // Gather: beads of water spiral up round the staff.
     { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 12, life: 6, radius: [13, 1], squash: .6, swirl: .8, rise: -5, tone: [2, 5], size: [1, 1.5], decorative: true },
@@ -86,7 +84,6 @@ export const summonRain: SpellEffect = {
 
 export const wispLight: SpellEffect = {
   id: 'wisp', ramp: SPIRIT, path: 'none', aimLift: 0, after: Number.POSITIVE_INFINITY,
-  sounds: { release: 'ui_confirm' },
   layers: [
     { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 10, life: 6, radius: [12, 1], swirl: -.6, tone: [2, 5], size: [1, 1], decorative: true },
     { kind: 'sprite', phase: 'charge', at: 'tip', depth: 'front', art: orbArt('wisp-seed', 2.6, [1, 5], .4, 4, 61), every: 1.5 },

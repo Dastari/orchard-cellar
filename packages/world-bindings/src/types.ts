@@ -705,6 +705,7 @@ export const MagicCast = __t.object("MagicCast", {
   target: __t.u64(),
   power: __t.u32(),
   cells: __t.u16(),
+  subject: __t.string(),
 });
 export type MagicCast = __Infer<typeof MagicCast>;
 

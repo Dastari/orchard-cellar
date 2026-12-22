@@ -1,4 +1,4 @@
-import type { CropDefinition, FarmingSkillEffects, SkillNodeDefinition, SkillRankEffect } from '@orchard/sim';
+import type { CropDefinition, FarmingSkillEffects, SkillNodeDefinition, SkillRankEffect, TrainedSpellNumber } from '@orchard/sim';
 import { BASE_CRITICAL_CHANCE_BASIS_POINTS } from '@orchard/sim/combat';
 import { PERFECT_VOLLEY_CHANCE_PERCENT, PIERCING_FLIGHT_TICKS, PIERCING_SPEED_PIXELS_PER_TICK, POWER_SWING_DAMAGE_PERCENT, SHIELD_DISCIPLINE_DRAIN_PERCENT, resolveBowVolley } from '@orchard/sim/combat-skills';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
@@ -11,7 +11,7 @@ import {
 import { fishingCastTicks } from '@orchard/sim/fishing';
 import { fruitSeedChanceBps } from '@orchard/sim/fruit-seeds';
 import { ENGINEER_BOOST_TICKS, STEAM_RESERVE_TICKS, beltRate, cleanPourPercent, cooperedBatch, fireRates, powerNeed, stacksPerStop, strokeWork, wheelPower } from '@orchard/sim/industry-skills';
-import { magicSpellEffects } from '@orchard/sim/magic-skills';
+import { spellBook, spellNumbers, spellTrainedBy } from '@orchard/sim/spell-book';
 import { MINING_ROCK_BONUS_PERCENT, miningHitsUntilYield, mixedNodeStoneChancePercent } from '@orchard/sim/mining';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import { COAST_PILOT_TILES, LANTERN_WATCH_TILES, SAIL_TRIM_PERCENT, SEA_LEGS_PERCENT, STOWAGE_STACKS } from '@orchard/sim/sailing-skills';
@@ -110,17 +110,22 @@ const RULES: Readonly<Record<string, SkillValue>> = {
   sail_stowage: { what: 'more stacks in a hold', at: rank => some(rank, () => `+${STOWAGE_STACKS * rank}`) },
   sail_lantern: { what: 'farther light at sea', at: rank => some(rank, () => `+${tiles(LANTERN_WATCH_TILES * rank)}`) },
 };
+/** How each number of a spell reads. `gain`: only what the training adds is told. */
+const SPELL_WORDS: Readonly<Partial<Record<TrainedSpellNumber, { readonly what: (spell: string) => string; readonly gain?: true; readonly word: (value: number) => string }>>> = {
+  refundCenti: { what: () => 'Mana back per cast', gain: true, word: value => number(value / 100) },
+  recoveryTicks: { what: () => 'until you move again', word: seconds },
+  cooldownTicks: { what: () => 'wait between casts', word: seconds },
+  durationTicks: { what: spell => `your ${spell} lasts`, word: seconds },
+  speed: { what: spell => `how far ${spell} flies in a second`, word: value => tiles(value * AUTHORITY_HZ / 16) },
+  damageCenti: { what: spell => `more ${spell} damage`, gain: true, word: value => `+${number(value / 100)}` },
+};
 /** Values of the spells, with the ranks the player already has in their other skills. */
-function spellValue(node: SkillNodeDefinition, ranks: Readonly<Record<string, number>>): SkillValue | null {
-  const [, spell, part] = /^magic_(fire|rain|wisp)_(mastery|refund|tempo|recovery)$/u.exec(node.id) ?? []; if (!spell || !part) return null;
-  const own = (name: string) => ranks[`magic_${spell}_${name}`] ?? 0, kind = spell as 'fire' | 'rain' | 'wisp';
-  const at = (rank: number) => magicSpellEffects(kind, { mastery: own('mastery'), refund: own('refund'), tempo: own('tempo'), recovery: own('recovery'), [part]: rank });
-  if (part === 'refund') return { what: 'Mana back per cast', at: rank => some(at(rank).refundCenti, value => number(value / 100)) };
-  if (part === 'recovery') return { what: 'until you move again', at: rank => seconds(at(rank).recoveryTicks) };
-  if (spell === 'wisp') return { what: 'your light lasts', at: rank => seconds(at(rank).lightTicks) };
-  if (spell === 'rain' && part === 'tempo') return { what: 'how far the rain flies in a second', at: rank => tiles(at(rank).speed * AUTHORITY_HZ / 16) };
-  if (spell === 'fire' && part === 'mastery') return { what: 'more Firebolt damage', at: rank => some(at(rank).damageCenti, value => `+${number(value / 100)}`) };
-  return { what: 'wait between casts', at: rank => seconds(at(rank).cooldown) };
+function spellValue(node: SkillNodeDefinition, { ranks, nodes }: SkillValueContext): SkillValue | null {
+  const [capability] = node.capabilities ?? [], trains = capability && spellTrainedBy(spellBook(bootstrapContentRegistry()), capability), words = trains && SPELL_WORDS[trains.number];
+  if (!trains || !words) return null;
+  const others = new Map(nodes.flatMap(entry => (entry.capabilities ?? []).map(name => [name as string, ranks[entry.id] ?? 0])));
+  const at = (rank: number) => spellNumbers(trains.row, new Map(others).set(capability, rank))[trains.number];
+  return { what: words.what(trains.row.name), at: rank => words.gain ? some(at(rank) - at(0), words.word) : words.word(at(rank)) };
 }
 /** Skills that show what is far away carry their reach in the data; the first rank grows from the reach of the skill before. */
 function reachValue(node: SkillNodeDefinition, nodes: readonly SkillNodeDefinition[]): SkillValue | null {
@@ -136,5 +141,5 @@ export function skillValueOf(node: SkillNodeDefinition, { ranks, nodes }: SkillV
   // The first comb a wild hive gives, with the ranks the player has for more of them.
   if (node.id === 'beekeeping') return { what: 'honeycomb from a wild hive', at: rank => some(rank, () => String(wildHiveHoneycombs(1_000_000, { hiveKeeper: ranks['hive_keeper'] ?? 0 }).combs)) };
   const effect = node.effectsPerRank?.[0];
-  return RULES[node.id] ?? spellValue(node, ranks) ?? reachValue(node, nodes) ?? (effect ? effectValue(effect) : null);
+  return RULES[node.id] ?? spellValue(node, { ranks, nodes }) ?? reachValue(node, nodes) ?? (effect ? effectValue(effect) : null);
 }

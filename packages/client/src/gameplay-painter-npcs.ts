@@ -9,6 +9,7 @@ import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawOrchardSloop, drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { withNativeArt } from '@orchard/engine/world-detail';
+import { readReducedFlashes } from '@orchard/ui';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -184,7 +185,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       presentation?.targetBounds ?? { halfWidth: 16, height: 26 },
     ), x, y));
     const drawWildlifeActor = (): void => {
-      drawWildlifeHitFlash(context, () => hitAge < NPC_HIT_FLASH_MS && !reducedMotionPreference.matches, () => {
+      drawWildlifeHitFlash(context, () => hitAge < NPC_HIT_FLASH_MS && !reducedMotionPreference.matches && !readReducedFlashes(), () => {
       if (horseAdapter) drawOverworldHorse(
         context, art, x, y, facing, moving, animationFrame,
         cameraX, cameraY, scale, false, undefined, profile?.variant ?? 0, npc.wanderDirection,

@@ -61,7 +61,7 @@ import { LIVE_ISLAND_OUTSIDE_MAP_BIOME, type LiveIslandCollisionRuntime, type Li
 import { composeLiveIslandCollision, runtimeSuppressesGeneratedResource } from './content/live-island-composition.js';
 import { CHUNK_AUTHORITY_AUDIT_TARGET_KEY, CHUNK_AUTHORITY_SPACE_ID, adminSpaceFlagsBySpace, adminVisibleSpaceFlags, chunkAuthorityAuditPayload, chunkAuthorityMode, parseChunkAuthorityMode, planChunkAuthorityFlags, preserveOwnerOnlySpaceFlags } from './chunk-authority-setting.js';
 import { CONTENT_SCOPES, isStudioScope, resolveStudioScopes, requireContentScopes, requireScriptApproval, type StudioScope, type ScopeMembership, type ScopeGrant, type ScopeOverride } from '../../sim/src/studio-scopes.js';
-import { buildSpaceRegistry } from '@orchard/sim';
+import { buildSpaceRegistry, spellBook } from '@orchard/sim';
 import { buildAdminAreaPage, type AdminAreaRow } from './admin/spatial-page.js';
 import { runtimeActivityExperience, runtimeProgression } from '@orchard/sim';
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
@@ -6781,6 +6781,8 @@ function applyTrackChange(ctx: WorldReducerContext, track: SkillTrack): void {
     if (boat && runtimeNpcMount(contentRegistry(ctx), boat)?.adapter === 'boat') {
       ensureShipHold(ctx.db, boat.id, boat.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
     }
+  } else if (track === 'magic') {
+    ensureLearnedSpells(ctx.db, ctx.sender, spellBook(contentRegistry(ctx)), playerSkillRanks(ctx, ctx.sender));
   }
 }
 
@@ -8373,7 +8375,7 @@ export const ownCombatState = spacetimedb.view(
 
 export const ownSpells = spacetimedb.view(
   { name: 'own_spells', public: true }, t.array(ownSpellRow),
-  (ctx) => ownSpellRows(ctx.db, ctx.sender),
+  (ctx) => ownSpellRows(ctx.db, ctx.sender, spellBook(contentRegistry(ctx))),
 );
 
 export const ownTravel = spacetimedb.view(
@@ -14647,7 +14649,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     else ctx.db.inventory_migration.identity.update(currentMigration);
   }
   grantNewPlayerRecipeKnowledge(ctx, newPlayerLoadout);
-  ensureLearnedSpells(ctx.db, ctx.sender);
+  ensureLearnedSpells(ctx.db, ctx.sender, spellBook(contentRegistry(ctx)), playerSkillRanks(ctx, ctx.sender));
   const survivalMigration = ctx.db.player_survival_migration.identity.find(ctx.sender);
   if (survivalMigration === null || survivalMigration.hungerVersion < 1) {
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -28395,9 +28397,9 @@ export const auditChunkAuthority = spacetimedb.procedure(
 const magicServices = {
   playerSkillRanks, contentRegistry, grantSkillExperience,
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
-  tradeForPlayer, handsOccupiedFor, mountedNpcFor, homesteadForSpace, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
+  tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
-  outdoorEnemyDamageAllowed, damageOutdoorEnemy, combatRecovery,
+  outdoorEnemyDamageAllowed, damageOutdoorEnemy, rogueRunForIdentity, damageRogueEnemy, combatRecovery,
 };
 export type MagicServices = typeof magicServices;
 
@@ -28432,13 +28434,22 @@ export const castSpell = spacetimedb.reducer(
   { spell: t.string(), x: t.i32(), y: t.i32(), observed: t.u64(), target: t.u64() },
   (ctx, args) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    requireInventoryProtocol(ctx);
+    requestMagic(ctx, magicServices, args);
+  },
+);
+/** The same with a `subject`: the player, lodestone or other thing a spell names. `castSpell` stays for open tabs. */
+export const castSpellAt = spacetimedb.reducer(
+  { spell: t.string(), x: t.i32(), y: t.i32(), observed: t.u64(), target: t.u64(), subject: t.string() },
+  (ctx, args) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    requireInventoryProtocol(ctx);
     requestMagic(ctx, magicServices, args);
   },
 );
 
 const spellBarServices = {
-  loadPlayerInventory, writePlayerInventory, updateEquippedForIdentity, activeItemContainerContent,
+  loadPlayerInventory, writePlayerInventory, updateEquippedForIdentity, activeItemContainerContent, contentRegistry, playerSkillRanks,
 };
 export type SpellBarServices = typeof spellBarServices;
 
