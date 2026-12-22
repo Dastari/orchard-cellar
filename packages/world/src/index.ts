@@ -26678,6 +26678,13 @@ function expirePresenceLeases(
   return active;
 }
 
+/** Another island is open to travellers when its ferry could go there. */
+function landIsOpen(ctx: WorldReducerContext, land: string): boolean {
+  const registry = contentRegistry(ctx), network = runtimeHearthFerryNetwork(registry), dock = network?.byId.get(land); if (!network || !dock) return false;
+  if (liveIslandCombatPolicy(ctx)?.regionAt({ spaceId: network.spaceId, tileX: dock.arrival.tileX, tileY: dock.arrival.tileY })?.id !== dock.availabilityRegion) return false;
+  return !dock.requiresOutdoorEncounters || activeHearthEncounterDefinitions(registry).every(definition => ctx.db.outdoor_encounter.id.find(definition.id) !== null);
+}
+
 export const stepWorld = spacetimedb.reducer(
   { onSchedule: movement_timer },
   { scheduledMessage: movement_timer.rowType },
@@ -28403,18 +28410,12 @@ export type MagicServices = typeof magicServices;
 
 const travelServices = {
   ...magicServices,
-  rogueRunForIdentity, liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer,
+  rogueRunForIdentity, liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer, landIsOpen,
   spaceIsDelve: (ctx: WorldReducerContext, spaceId: number) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.generator === 'roguelike',
   bondedFreight: (ctx: WorldReducerContext, identity: WorldReducerContext['sender']) => shipmentFor(ctx.db, identity) !== null,
   itemName: (ctx: WorldReducerContext, itemKind: string) => runtimeItemDefinition(contentRegistry(ctx), itemKind)?.displayName ?? itemKind.replaceAll('_', ' '),
   questDone: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], quest: string) => [...ctx.db.player_quest.by_identity.filter(identity)]
     .some(row => (row.questId === quest || `quest:${row.questId}` === quest) && (row.completedTick !== undefined || row.turnedInTick !== undefined)),
-  /** Another island is open to travellers when its ferry could go there. */
-  landIsOpen: (ctx: WorldReducerContext, land: string) => {
-    const registry = contentRegistry(ctx), network = runtimeHearthFerryNetwork(registry), dock = network?.byId.get(land); if (!network || !dock) return false;
-    if (liveIslandCombatPolicy(ctx)?.regionAt({ spaceId: network.spaceId, tileX: dock.arrival.tileX, tileY: dock.arrival.tileY })?.id !== dock.availabilityRegion) return false;
-    return !dock.requiresOutdoorEncounters || activeHearthEncounterDefinitions(registry).every(definition => ctx.db.outdoor_encounter.id.find(definition.id) !== null);
-  },
 };
 export type TravelServices = typeof travelServices;
 

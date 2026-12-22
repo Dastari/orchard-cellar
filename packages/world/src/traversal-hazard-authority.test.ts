@@ -104,7 +104,7 @@ function sinkFixture(rogue = false, role = 'guard') {
     traversalHazardDamage: () => incoming, mountedNpcFor: () => null,
     liveIslandCombatPolicy: () => ({}), collisionForSpace: () => ({}),
     TOPSIDE_SPACE_ID: 1, outdoorRecoveryPosition: () => ({x:0,y:0}),
-    cancelFishingCastFor: () => events.push('cancel_fishing'), clearTraversalHazards: () => events.push('clear_hazards'),
+    cancelFishingCastFor: () => events.push('cancel_fishing'), noteFight: () => events.push('note_fight'), clearTraversalHazards: () => events.push('clear_hazards'),
     finishRogueRun: () => events.push('finish_run'), recoverOutdoorKnockout: () => events.push('recover'),
     runtimeNpcMount: () => null,
     npcTraversalActor: () => ({ kind: 'definition', definitionId: 'enemy:test' }),
@@ -129,12 +129,12 @@ describe('hazard health sinks', () => {
   it('applies player health once, clears regen remainder and cancels interrupted fishing', () => {
     const f = sinkFixture(); f.players();
     expect(f.stats()).toMatchObject({ healthCenti: 75, healthRemainder: 0, regenTick: 20n });
-    expect(f.events).toEqual(['cancel_fishing']);
+    expect(f.events).toEqual(['cancel_fishing', 'note_fight']);
   });
   it('uses existing knockout recovery and clears pending hazard debt on death', () => {
     const f = sinkFixture(); f.damage(100); f.players();
     expect(f.stats().healthCenti).toBe(0);
-    expect(f.events).toEqual(['cancel_fishing', 'clear_hazards', 'recover']);
+    expect(f.events).toEqual(['cancel_fishing', 'note_fight', 'clear_hazards', 'recover']);
   });
   it('finishes a defeated rogue run through its existing restoration path', () => {
     const f = sinkFixture(true); f.damage(100); f.players();
