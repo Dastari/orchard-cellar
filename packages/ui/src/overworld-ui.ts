@@ -34,7 +34,7 @@ import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, 
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { spells, type Spell } from '@orchard/sim/pixel-magic';
 import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
-import type { UiSlotStatus } from './kit/components/inventory.js';
+import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
@@ -1306,8 +1306,12 @@ export class OverworldUi {
   get retainedHudActive(): boolean { return this.gameHud?.active === true; }
   /** Where the HUD lies now, for what the Delve puts beside it. */
   get hudPlaces(): GameHudPlaces | null { return this.gameHud?.places ?? null; }
-  /** An item's icon in a box of any size, as the slots draw it. */
-  drawItem(context: CanvasRenderingContext2D, box: UiRect, itemKind: string): void { this.drawItemIcon(context, box, itemKind); }
+  /** An item's bare picture, for screens that show a thing and hold no slot. */
+  itemPicture(context: CanvasRenderingContext2D, itemKind: string, x: number, y: number, size: number): void {
+    this.pictures ??= uiSlotArt({ artwork: () => this.ensureRetainedArtwork(), iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) });
+    paintUiItemPicture(context, this.pictures, itemKind, x, y, size);
+  }
+  private pictures: ReturnType<typeof uiSlotArt> | null = null;
   retainedHudVisible(surface: GameHudSurface): boolean { return this.gameHud?.isVisible(surface) === true; }
   private syncRetainedHud(): void {
     const hud = this.gameHud; if (!hud) return;

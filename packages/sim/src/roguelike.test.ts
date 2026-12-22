@@ -130,7 +130,7 @@ describe('room-based roguelike generation', () => {
 
   it('resolves the eight canonical boons through durable authored ids',()=>{
     const registry=bootstrapContentRegistry();
-    expect(activeRogueUpgradeDefinitions(registry)!.map(({card:_card,...definition})=>definition)).toEqual([
+    expect(activeRogueUpgradeDefinitions(registry)!.map(definition=>Object.fromEntries(Object.entries(definition).filter(([key])=>key!=='card')))).toEqual([
       {id:'keen_edge',name:'Keen Edge',description:'Sword attacks deal more damage.',modifierKind:'sword_damage',baseMagnitudePermille:160},
       {id:'fletchers_eye',name:"Fletcher's Eye",description:'Arrows deal more damage.',modifierKind:'bow_damage',baseMagnitudePermille:160},
       {id:'quick_hands',name:'Quick Hands',description:'Attack recovery is shorter.',modifierKind:'attack_speed',baseMagnitudePermille:120},

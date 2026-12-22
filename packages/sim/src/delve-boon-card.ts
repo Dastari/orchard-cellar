@@ -1,4 +1,4 @@
-import type { DelveBoonCardContent, DelveBoonPicture } from './content/world-definition.js';
+import type { DelveBoonPicture } from './content/world-definition.js';
 import { rogueUpgradeDefinition, type RogueBoonRegistry, type RogueUpgradeDefinition } from './roguelike.js';
 
 /** Whole percentages, always rounded down: a card never promises more than the rule gives. */

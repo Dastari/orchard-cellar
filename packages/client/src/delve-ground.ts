@@ -60,7 +60,8 @@ export function shadeAboveRoom(context: CanvasRenderingContext2D, light: { reado
   context.fillRect(Math.round(-cameraX * scale), 0, width * scale, Math.round(-cameraY * scale)); context.restore();
 }
 
-const PLANTER = 'delver_memorial_planter', MARKS_IN_A_ROW = 5;
+/** Rows of studs above the foot of the urn: its rim first, then its body. */
+const PLANTER = 'delver_memorial_planter', MARKS_IN_A_ROW = 4, MARK_ROWS = [8, 5, 3] as const;
 /** One small gold stud on the urn for every win after the first. */
 export function delvePlanterItems(snapshot: Snapshot, scene: DelveGroundScene): WorldDepthItem[] {
   const items: WorldDepthItem[] = [];
@@ -78,7 +79,7 @@ function studs({ context, cameraX, cameraY, scale }: DelveGroundScene, marks: nu
   const fill = context.fillStyle, dot = Math.max(1, Math.round(scale)), half = Math.max(1, Math.round(scale / 2));
   for (let mark = 0; mark < marks; mark += 1) {
     const row = Math.floor(mark / MARKS_IN_A_ROW), wide = Math.min(MARKS_IN_A_ROW, marks - row * MARKS_IN_A_ROW);
-    const left = Math.round((x - cameraX) * scale + (mark % MARKS_IN_A_ROW - (wide - 1) / 2) * dot * 1.5 - dot / 2), top = Math.round((foot - 11 + row * 2 - cameraY) * scale);
+    const left = Math.round((x - cameraX) * scale + (mark % MARKS_IN_A_ROW - (wide - 1) / 2) * dot * 1.5 - dot / 2), top = Math.round((foot - (MARK_ROWS[row] ?? 3) - cameraY) * scale);
     context.fillStyle = '#8a5a14'; context.fillRect(left, top, dot, dot);
     context.fillStyle = '#ffd96a'; context.fillRect(left, top, dot, half);
   }

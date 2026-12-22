@@ -1424,7 +1424,7 @@ const delve: DelveGate = new DelveGate({
   climb: () => { portalTransitionStartedAtMs = performance.now(); return inPlayerWords(network.abandonRogueRun()); },
   enterDoor: enterRogueDoor,
   figures: {
-    item: (c, itemKind, x, y, size) => overworldUi.drawItem(c.context, { x, y, width: size, height: size }, itemKind),
+    item: (c, itemKind, x, y, size) => overworldUi.itemPicture(c.context, itemKind, x, y, size),
     // A figure stands nine pixels above the lower edge of its cell.
     player: (c, x, y, zoom) => drawPlayerPaperDoll(c.context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', { x: x - 16 * zoom, y: y - 31 * zoom, width: 32 * zoom, height: 40 * zoom }),
   },
