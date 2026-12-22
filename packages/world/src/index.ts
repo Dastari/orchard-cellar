@@ -68,7 +68,7 @@ import { orchardHarvestResult, orchardFruitStatus } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
 import { toolSwingContains, toolSwingChunks, runtimeResourceTargetVector } from '@orchard/sim';
 import { npcBehaviourDefinitionId } from './behaviour/npc-target.js';
-import { planCharacterCreation, planCharacterDeletion, planCharacterEntry, planCharacterRestore, type AccountCharacter } from '@orchard/sim';
+import { planCharacterCreation, planCharacterDeletion, planCharacterEntry, planCharacterRestore, waitsAtCamp, type AccountCharacter } from '@orchard/sim';
 import { fruitSeedDrop, fruitTreeForSeed, plantedFruitTreeId, isPlantedFruitTreeId, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_SMALL_PROGRESS } from '@orchard/sim';
 import { vehicleCustodyPlan } from './behaviour/vehicle.js';
 import {
@@ -107,6 +107,7 @@ import {
   modifiersForHunger,
   CURRENT_EQUIPMENT_LAYOUT_VERSION,
   migrateEquipmentLayout,
+  CAMP_NOTICE,
   EQUIPMENT_SLOT_COUNT,
   EQUIPMENT_SLOT_RESTRICTIONS,
   activeEquipmentSlotAccepts,
@@ -8737,6 +8738,57 @@ export const ownCharacterSkillTracks = spacetimedb.view(
     .flatMap((row) => [...ctx.db.player_skill_track.by_identity.filter(row.identity)])),
 );
 
+/** What the choosing screen tells about each character: how it is, what it holds and wears, where it was last. One that
+ * has never been in the world has no row. */
+export const ownCharacterSheets = spacetimedb.view(
+  { name: 'own_character_sheets', public: true },
+  t.array(t.object('OwnCharacterSheet', {
+    identity: t.identity(), health: t.u32(), healthMax: t.u32(), vigour: t.u32(), vigourMax: t.u32(),
+    hunger: t.u32(), hungerMax: t.u32(), balanceBronze: t.u64(),
+    /** `farm`, or the name of the island or room. Empty when it has none. */
+    place: t.string(),
+    held: t.array(t.object('OwnCharacterSheetItem', { slot: t.u8(), itemKind: t.string(), quantity: t.u16() })),
+    worn: t.array(t.object('OwnCharacterSheetPiece', { slot: t.u8(), itemKind: t.string() })),
+  })),
+  accountOnly((ctx) => {
+    const world = ctx as unknown as WorldReducerContext;
+    return [...ctx.db.account_character.by_account.filter(ctx.sender)].flatMap(({ identity }) => {
+      const stats = ctx.db.player_stats.identity.find(identity);
+      const survival = ctx.db.player_survival.identity.find(identity);
+      if (stats === null || survival === null) return [];
+      const resolved = resolvedStatsForRow(world, stats, identity, stats.regenTick);
+      const cells = (container: 'hotbar' | 'equipment') => [...ctx.db.player_container_cell.by_identity_container
+        .filter([identity, container])].filter((cell) => cell.quantity > 0).sort((left, right) => left.index - right.index);
+      const points = (centi: number) => Math.max(0, Math.ceil(centi / 100));
+      return [{
+        identity, health: points(Math.min(stats.healthCenti, resolved.maxHealthCenti)), healthMax: points(resolved.maxHealthCenti),
+        vigour: points(Math.min(stats.vigourCenti, resolved.maxVigourCenti)), vigourMax: points(resolved.maxVigourCenti),
+        hunger: points(survival.hungerCenti), hungerMax: points(HUNGER_MAX_CENTI),
+        balanceBronze: ctx.db.player_wallet.identity.find(identity)?.balanceBronze ?? 0n,
+        place: characterPlace(world, identity),
+        held: cells('hotbar').map((cell) => ({ slot: cell.index, itemKind: cell.itemKind, quantity: cell.quantity })),
+        worn: cells('equipment').map((cell) => ({ slot: cell.index, itemKind: cell.itemKind })),
+      }];
+    });
+  }),
+);
+
+function characterPlace(ctx: WorldReducerContext, identity: Identity): string {
+  const position = ctx.db.player_position.identity.find(identity);
+  if (position === null) return '';
+  const tileX = Math.floor(position.x / TILE_SIZE_FIXED), tileY = Math.floor(position.y / TILE_SIZE_FIXED);
+  if (position.spaceId === TOPSIDE_SPACE_ID) {
+    return Object.values(HEARTH_ISLANDS).find((island) => tileX >= island.minX && tileX <= island.maxX
+      && tileY >= island.minY && tileY <= island.maxY)?.name ?? 'Orchard Island';
+  }
+  const generator = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId));
+  if (generator === null || generator === undefined) return '';
+  if (['homestead', 'residence', 'cellar'].includes(generator.generator)) return 'farm';
+  if (generator.generator === 'roguelike') return 'The Delve';
+  // Rooms with a written name have capitals; the others carry a word from the code.
+  return /^[A-Z]/u.test(generator.name) ? generator.name : '';
+}
+
 export const ownConnectionNotices = spacetimedb.view(
   { name: 'own_connection_notices', public: true },
   t.array(connection_notice.rowType),
@@ -14028,7 +14080,7 @@ function prepareCharacter(ctx: WorldReducerContext): void {
 
 /** Connection bootstrap owns authentication, global additive migrations and
  * presence leasing. Character spawn/inventory setup stays in onConnect. */
-function prepareConnection(ctx: WorldReducerContext): WorldEntry {
+function prepareConnection(ctx: WorldReducerContext, waiting: boolean): void {
   ensureContentRegistrySeed(ctx);
   if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
   const authRejection = authenticationRejection(ctx.senderAuth.jwt);
@@ -14093,7 +14145,7 @@ function prepareConnection(ctx: WorldReducerContext): WorldEntry {
   ctx.db.connection_notice.insert({
     connectionId: ctx.connectionId,
     identity: account,
-    kind: 'motd',
+    kind: waiting ? CAMP_NOTICE : 'motd',
     body: motd.body,
     issuedAt: ctx.timestamp,
   });
@@ -14159,6 +14211,11 @@ function prepareConnection(ctx: WorldReducerContext): WorldEntry {
     else ctx.db.world_seed.id.update(nextWorld);
   }
   ensurePrivateStateMigration(ctx);
+}
+
+/** Says that the character `ctx.sender` is in the world on this connection. */
+function leaseConnection(ctx: WorldReducerContext): WorldEntry {
+  if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
   const existingPresences = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
   const firstLiveConnection = existingPresences
     .every((presence) => presenceLeaseExpired(
@@ -14303,7 +14360,11 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
     });
     return;
   }
-  enterWorld(ctx, prepareConnection(ctx));
+  // At the camp nobody is in the world until a character is chosen. A deleted character does not come back by connecting.
+  const waiting = waitsAtCamp(ctx.connectionId.__connection_id__)
+    || ctx.db.account_character.identity.find(ctx.sender)?.deletedAt !== undefined;
+  prepareConnection(ctx, waiting);
+  if (!waiting) enterWorld(ctx, leaseConnection(ctx));
 });
 
 /** Puts the character `ctx.sender` into the world on this connection, making its body and first belongings if it has
@@ -14662,7 +14723,7 @@ function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldCon
 export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
   if (ctx.connectionId === null) return;
   const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
-  if (notice?.kind === 'content_recovery' && sameAccount(notice.identity, ctx.sender)) {
+  if ((notice?.kind === 'content_recovery' || notice?.kind === CAMP_NOTICE) && sameAccount(notice.identity, ctx.sender)) {
     ctx.db.inventory_protocol.connectionId.delete(ctx.connectionId);
     ctx.db.player_defense_input.connectionId.delete(ctx.connectionId);
     deleteSessionChatNoticesForConnection(ctx, ctx.connectionId);
@@ -19137,23 +19198,29 @@ export const abandonQuest = spacetimedb.reducer(
 );
 
 
-/** Names the character `ctx.sender`, once. Null when it already has that name. */
-function chooseCharacterName(ctx: WorldReducerContext, displayName: string): string | null {
-  const profile = ctx.db.player_public.identity.find(ctx.sender);
-  if (profile === null) throw new SenderError('player_not_ready');
+/** A name written as the rules want it, that nobody else has. */
+function freeCharacterName(ctx: WorldReducerContext, displayName: string): string {
   const validName = validateDisplayName(displayName);
-  const character = ctx.db.character_profile.identity.find(ctx.sender);
-  if (character === null) throw new SenderError('character_profile_not_ready');
-  if (character.nameChosen) {
-    if (profile.displayName.toLocaleLowerCase('en-US') === validName.toLocaleLowerCase('en-US')) return null;
-    throw new SenderError('character_name_already_set');
-  }
   const duplicate = [...ctx.db.player_public.iter()].some((candidate) => (
     !candidate.identity.isEqual(ctx.sender)
     && ctx.db.character_profile.identity.find(candidate.identity)?.nameChosen === true
     && candidate.displayName.toLocaleLowerCase('en-US') === validName.toLocaleLowerCase('en-US')
   ));
   if (duplicate) throw new SenderError('display_name_taken');
+  return validName;
+}
+
+/** Names the character `ctx.sender`, once. Null when it already has that name. */
+function chooseCharacterName(ctx: WorldReducerContext, displayName: string): string | null {
+  const profile = ctx.db.player_public.identity.find(ctx.sender);
+  if (profile === null) throw new SenderError('player_not_ready');
+  const character = ctx.db.character_profile.identity.find(ctx.sender);
+  if (character === null) throw new SenderError('character_profile_not_ready');
+  if (character.nameChosen) {
+    if (profile.displayName.toLocaleLowerCase('en-US') === validateDisplayName(displayName).toLocaleLowerCase('en-US')) return null;
+    throw new SenderError('character_name_already_set');
+  }
+  const validName = freeCharacterName(ctx, displayName);
   ctx.db.player_public.identity.update({
     ...profile,
     displayName: validName,
@@ -19219,19 +19286,25 @@ function accountCharacterRow(ctx: WorldReducerContext, account: Identity, number
   return row;
 }
 
-/** Makes another character: name and looks. It gets a body and its first belongings when it first enters the world. */
+/** Makes a character: name and looks. It gets a body and its first belongings when it first enters the world. The first
+ * character exists from the first sign-in, so while it has no name, making one means making that one. */
 export const createCharacter = spacetimedb.reducer(
   { displayName: t.string(), ...APPEARANCE_ARGS },
   accountOnly((ctx, { displayName, ...appearance }) => {
     const account = ctx.sender;
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
-    const plan = planCharacterCreation(accountCharacters(ctx, account));
-    if (!plan.ok) throw new SenderError(plan.code);
-    const identity = characterOf(account, plan.value);
-    ctx.db.account_character.insert({
-      identity, account, number: plan.value, createdAt: ctx.timestamp, lastEnteredAt: undefined, deletedAt: undefined,
-    });
-    ctx.db.player_public.insert({
+    const first = ctx.db.account_character.identity.find(account);
+    let identity = account;
+    if (first === null || first.deletedAt !== undefined
+      || ctx.db.character_profile.identity.find(account)?.nameChosen !== false) {
+      const plan = planCharacterCreation(accountCharacters(ctx, account));
+      if (!plan.ok) throw new SenderError(plan.code);
+      identity = characterOf(account, plan.value);
+      ctx.db.account_character.insert({
+        identity, account, number: plan.value, createdAt: ctx.timestamp, lastEnteredAt: undefined, deletedAt: undefined,
+      });
+    }
+    if (ctx.db.player_public.identity.find(identity) === null) ctx.db.player_public.insert({
       identity, displayName: 'New Farmer', online: false, lastActiveAtMicros: ctx.timestamp.microsSinceUnixEpoch,
     });
     actAs(ctx, identity);
@@ -19241,41 +19314,82 @@ export const createCharacter = spacetimedb.reducer(
   }),
 );
 
-/** Leaves the world as the character being played and enters it as another. Every open tab of the account follows. */
+/** Gives one of the account's characters another name. Everything else about it stays. */
+export const renameCharacter = spacetimedb.reducer(
+  { number: t.u8(), displayName: t.string() },
+  accountOnly((ctx, { number, displayName }) => {
+    const account = ctx.sender;
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
+    const plan = planCharacterEntry(accountCharacters(ctx, account), number);
+    if (!plan.ok) throw new SenderError(plan.code);
+    actAs(ctx, accountCharacterRow(ctx, account, number).identity);
+    const profile = ctx.db.player_public.identity.find(ctx.sender);
+    if (profile === null || ctx.db.character_profile.identity.find(ctx.sender)?.nameChosen !== true) {
+      throw new SenderError('player_not_ready');
+    }
+    ctx.db.player_public.identity.update({ ...profile, displayName: freeCharacterName(ctx, displayName) });
+  }),
+);
+
+/** Changes the looks of one of the account's characters, whether or not it is being played. */
+export const setCharacterAppearance = spacetimedb.reducer(
+  { number: t.u8(), hairKind: t.string(), shirtKind: t.string(), pantsKind: t.string(), shoesKind: t.string() },
+  accountOnly((ctx, { number, ...appearance }) => {
+    const account = ctx.sender;
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
+    const plan = planCharacterEntry(accountCharacters(ctx, account), number);
+    if (!plan.ok) throw new SenderError(plan.code);
+    actAs(ctx, accountCharacterRow(ctx, account, number).identity);
+    changeAppearance(ctx, appearance);
+  }),
+);
+
+/** Enters the world as a character. From the camp, whoever was playing on another device goes back to the camp there.
+ * From inside the world, the character being played leaves and every open tab of the account follows. */
 export const enterAsCharacter = spacetimedb.reducer(
   { number: t.u8() },
   accountOnly((ctx, { number }) => {
     const account = ctx.sender;
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
     if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
-    if (ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.kind === 'content_recovery') {
-      throw new SenderError('content_reconnect_required');
-    }
+    const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
+    if (notice?.kind === 'content_recovery') throw new SenderError('content_reconnect_required');
+    const waiting = notice?.kind === CAMP_NOTICE;
     const plan = planCharacterEntry(accountCharacters(ctx, account), number);
     if (!plan.ok) throw new SenderError(plan.code);
     const entering = accountCharacterRow(ctx, account, number).identity;
     const leaving = playedCharacter(ctx.db, account);
-    if (entering.isEqual(leaving)) return;
+    const changing = !entering.isEqual(leaving);
+    if (!changing && !waiting) return;
     const connections = [...ctx.db.connection_presence_v2.by_identity.filter(leaving)];
-    if (!connections.some((presence) => presence.connectionId.isEqual(ctx.connectionId!))) {
+    if (!waiting && !connections.some((presence) => presence.connectionId.isEqual(ctx.connectionId!))) {
       throw new SenderError('presence_not_ready');
     }
+    const wasInWorld = ctx.db.player_public.identity.find(leaving)?.online === true;
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     actAs(ctx, leaving);
     // Changing character in the middle of a blow would be a free escape from it.
     const combat = ctx.db.player_combat_state.identity.find(leaving);
-    if (combat !== null && (combat.kind === 'block' || authorityTick < combat.readyTick)) throw new SenderError('combat_recovery');
+    if (changing && wasInWorld && combat !== null
+      && (combat.kind === 'block' || authorityTick < combat.readyTick)) throw new SenderError('combat_recovery');
     for (const presence of connections) settleLeavingCharacter(ctx, presence.connectionId);
-    flushPlayerStatisticTime(ctx, leaving, authorityTick, true);
+    if (connections.length > 0) flushPlayerStatisticTime(ctx, leaving, authorityTick, true);
     for (const presence of connections) {
-      ctx.db.connection_presence_v2.connectionId.update({ ...presence, identity: entering });
+      if (!waiting) { ctx.db.connection_presence_v2.connectionId.update({ ...presence, identity: entering }); continue; }
+      ctx.db.connection_presence_v2.connectionId.delete(presence.connectionId);
+      const other = ctx.db.connection_notice.connectionId.find(presence.connectionId);
+      if (other !== null) ctx.db.connection_notice.connectionId.update({ ...other, kind: CAMP_NOTICE });
     }
-    takeCharacterOutOfWorld(ctx, leaving, authorityTick);
+    if (changing && wasInWorld) takeCharacterOutOfWorld(ctx, leaving, authorityTick);
     const active = { account, identity: entering };
     if (ctx.db.account_active_character.account.find(account) === null) ctx.db.account_active_character.insert(active);
     else ctx.db.account_active_character.account.update(active);
     actAs(ctx, entering);
-    enterWorld(ctx, { connectionId: ctx.connectionId, firstLiveConnection: true, firstStatisticSession: true });
+    if (waiting) {
+      ctx.db.connection_notice.connectionId.update({ ...notice, kind: 'motd', issuedAt: ctx.timestamp });
+      ctx.db.connection_presence_v2.insert({ connectionId: ctx.connectionId, identity: entering, lastSeenAt: ctx.timestamp });
+    }
+    enterWorld(ctx, { connectionId: ctx.connectionId, firstLiveConnection: changing || !wasInWorld, firstStatisticSession: true });
   }),
 );
 
@@ -19286,11 +19400,15 @@ export const deleteCharacter = spacetimedb.reducer(
     const account = ctx.sender;
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
     const identity = characterOf(account, number);
-    // The one being played counts as in the world: change to another first.
-    const inWorld = playedCharacter(ctx.db, account).isEqual(identity)
-      || ctx.db.player_public.identity.find(identity)?.online === true;
+    // In the world means that somebody is playing it. After its last connection closed it only stands there for a while.
+    const presences = [...ctx.db.connection_presence_v2.by_identity.filter(identity)];
+    const inWorld = presences.some((presence) => ctx.db.connection_notice.connectionId.find(presence.connectionId) !== null);
     const plan = planCharacterDeletion(accountCharacters(ctx, account), number, typedName, inWorld);
     if (!plan.ok) throw new SenderError(plan.code);
+    for (const presence of presences) ctx.db.connection_presence_v2.connectionId.delete(presence.connectionId);
+    if (ctx.db.player_public.identity.find(identity)?.online === true) {
+      takeCharacterOutOfWorld(ctx, identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+    }
     ctx.db.account_character.identity.update({ ...accountCharacterRow(ctx, account, number), deletedAt: ctx.timestamp });
   }),
 );
@@ -19377,6 +19495,8 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { activ
   if (ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.kind === 'content_recovery') {
     throw new SenderError('content_reconnect_required');
   }
+  // Waiting at the camp, or sent back there by another device: this connection keeps nobody in the world.
+  if (ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.kind === CAMP_NOTICE) return;
   const openPlaceable = ctx.db.active_placeable.identity.find(ctx.sender);
   if (openPlaceable !== null) {
     const placeable = ctx.db.world_placeable.id.find(openPlaceable.placeableId);

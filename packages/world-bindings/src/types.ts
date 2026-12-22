@@ -845,6 +845,41 @@ export type OwnCharacterAppearances = __Infer<typeof OwnCharacterAppearances>;
 export const OwnCharacterProfile = __t.object("OwnCharacterProfile", {});
 export type OwnCharacterProfile = __Infer<typeof OwnCharacterProfile>;
 
+export const OwnCharacterSheet = __t.object("OwnCharacterSheet", {
+  identity: __t.identity(),
+  health: __t.u32(),
+  healthMax: __t.u32(),
+  vigour: __t.u32(),
+  vigourMax: __t.u32(),
+  hunger: __t.u32(),
+  hungerMax: __t.u32(),
+  balanceBronze: __t.u64(),
+  place: __t.string(),
+  get held() {
+    return __t.array(OwnCharacterSheetItem);
+  },
+  get worn() {
+    return __t.array(OwnCharacterSheetPiece);
+  },
+});
+export type OwnCharacterSheet = __Infer<typeof OwnCharacterSheet>;
+
+export const OwnCharacterSheetItem = __t.object("OwnCharacterSheetItem", {
+  slot: __t.u8(),
+  itemKind: __t.string(),
+  quantity: __t.u16(),
+});
+export type OwnCharacterSheetItem = __Infer<typeof OwnCharacterSheetItem>;
+
+export const OwnCharacterSheetPiece = __t.object("OwnCharacterSheetPiece", {
+  slot: __t.u8(),
+  itemKind: __t.string(),
+});
+export type OwnCharacterSheetPiece = __Infer<typeof OwnCharacterSheetPiece>;
+
+export const OwnCharacterSheets = __t.object("OwnCharacterSheets", {});
+export type OwnCharacterSheets = __Infer<typeof OwnCharacterSheets>;
+
 export const OwnCharacterSkillTracks = __t.object("OwnCharacterSkillTracks", {});
 export type OwnCharacterSkillTracks = __Infer<typeof OwnCharacterSkillTracks>;
 

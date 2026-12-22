@@ -4,9 +4,9 @@ import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { WORLD_CHUNK_CACHE_CONTROL } from './world-chunk-serving.js';
 
-/** Files whose name changes with their contents: Vite's bundles, atlas pages and atlas packs. The query is not
+/** Files whose name changes with their contents: Vite's bundles and pictures, atlas pages and atlas packs. The query is not
  * stripped and nothing is decoded, so only the exact address the game asks for matches. */
-const HASHED_FILE = /^\/(?:assets\/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.(?:js|css)|generated\/(?:atlas-[a-f0-9]{64}\.png|pack-[a-f0-9]{64}\.json))$/u;
+const HASHED_FILE = /^\/(?:assets\/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.(?:js|css|png)|generated\/(?:atlas-[a-f0-9]{64}\.png|pack-[a-f0-9]{64}\.json))$/u;
 
 export function isHashedFile(url: string): boolean { return HASHED_FILE.test(url); }
 
