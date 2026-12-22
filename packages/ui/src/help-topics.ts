@@ -49,7 +49,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Stone-tinted players with a pulsing lightning nameplate are offline and cannot interact.',
   ] },
   { title: 'Chat and commands', touchEntries: [
-    'Tap the speech bubble to show or hide chat. Green means unread messages.',
+    'Tap the speech bubble to read and write, and again to put chat away. Green means unread messages.',
     'Type a message for general chat. Start with /say for nearby speech or /shout to reach farther.',
     'Use /w followed by a name and message to whisper. Use /r to reply.',
   ], entries: [
