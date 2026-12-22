@@ -1,0 +1,381 @@
+import type { ItemDefinitionId, ItemQuantity, ProcessDefinitionId } from './definitions.js';
+import { ContentParseError } from './parse-contract.js';
+
+/**
+ * Machines of the workshop (wiki: Roadmap/Supply Chain, step S2). One `machine` row says everything the simulation
+ * knows about a machine: the tiles it stands on, where belts and shafts meet it, what it holds, what it needs and
+ * which station's processes it runs. The simulation knows only the engine types below, never a machine by name.
+ *
+ * Everything with a direction is written for a machine that faces east; the simulation turns it.
+ * Tiles count from the first footprint tile, x to the east and y to the south.
+ */
+export type MachineDefinitionId = `machine:${string}`;
+export type MachineSide = 'north' | 'east' | 'south' | 'west';
+export const MACHINE_SIDES = ['north', 'east', 'south', 'west'] as const satisfies readonly MachineSide[];
+
+/** What a store holds, or a port passes. Only `item` can be used until pipes exist. */
+export type MachineMedium = 'item' | 'liquid';
+
+export interface MachineCell {
+  readonly x: number;
+  readonly y: number;
+  readonly ground: 'floor' | 'water';
+}
+
+/** Where a belt (or later a pipe) meets the machine: the side of one of its tiles. */
+export interface MachinePort {
+  readonly side: MachineSide;
+  readonly x: number;
+  readonly y: number;
+  readonly flow: 'in' | 'out';
+  readonly medium: MachineMedium;
+}
+
+export interface MachineShaftPort {
+  readonly side: MachineSide;
+  readonly x: number;
+  readonly y: number;
+  readonly flow: 'in' | 'out';
+}
+
+export interface MachineStore {
+  readonly role: 'input' | 'output' | 'fuel';
+  readonly medium: MachineMedium;
+  /** Pieces of one kind the store holds (for the output: all kinds together). */
+  readonly room: number;
+}
+
+export type MachineEngine =
+  | {
+    /** Runs every process of one station. */
+    readonly type: 'process';
+    readonly stationTag: string;
+    /** 1000 makes a process take exactly its `ticksPerUnit`. */
+    readonly speedPermille: number;
+    /** What it makes when what is in it would do for several processes and nobody chose. */
+    readonly defaultProcess?: ProcessDefinitionId;
+    /** Worked by hand: how much of a process one stroke does. Such a machine never runs by itself. */
+    readonly strokeTicks?: number;
+  }
+  | {
+    /** Carries one piece at a time from its in-ports to its out-ports. Several out-ports take turns. */
+    readonly type: 'belt';
+    readonly travelTicks: number;
+    /** Several in-ports take turns. */
+    readonly takeTurns?: boolean;
+    /** The piece a dragged run of belts is laid with. */
+    readonly run?: 'straight' | 'corner';
+  }
+  | {
+    /** Holds goods of every kind. */
+    readonly type: 'store';
+    /** Puts what it holds on its out-port. */
+    readonly passesOn?: boolean;
+    /** Loads or unloads a freight car that stops beside it. */
+    readonly freight?: 'load' | 'unload';
+  }
+  | {
+    /** Passes turning power on to its out-ports, this many times as fast. */
+    readonly type: 'shaft';
+    readonly speed: number;
+  }
+  | {
+    /** Turned by the water tiles of its own footprint. */
+    readonly type: 'wheel';
+    readonly gives: number;
+  }
+  | {
+    /** Burns fuel beside water and drives the steam engine in front of it. */
+    readonly type: 'boiler';
+  }
+  | {
+    /** Turned by the boiler behind it. */
+    readonly type: 'steam_engine';
+    readonly gives: number;
+  };
+
+export interface MachineContentDefinition {
+  readonly id: MachineDefinitionId;
+  readonly kind: 'machine';
+  readonly schemaVersion: 1;
+  readonly retired?: boolean;
+  readonly replacement?: MachineDefinitionId;
+  readonly displayName: string;
+  /** One line for its window, such as "Saws logs into planks". */
+  readonly description?: string;
+  /** Place in the build list, lowest first. */
+  readonly order: number;
+  /** Not in the build list. For a machine whose materials have no source yet; one that a player holds can be placed. */
+  readonly hidden?: boolean;
+  /** The item it is placed from, and becomes again when it is taken down. */
+  readonly item?: ItemDefinitionId;
+  /** Without an item: what is paid to build it on the spot, and given back when it is taken down. */
+  readonly cost?: readonly ItemQuantity[];
+  /** Directions it can face. Omitted means all four. */
+  readonly facings?: readonly MachineSide[];
+  /** The first tile is the one that is clicked, `0, 0`, and always floor. */
+  readonly footprint: readonly MachineCell[];
+  readonly ports: readonly MachinePort[];
+  /** Where shafts meet it. */
+  readonly shaft?: {
+    readonly ports: readonly MachineShaftPort[];
+    /** Turning power that enters by one port goes on through the others. */
+    readonly through?: boolean;
+  };
+  readonly stores: readonly MachineStore[];
+  readonly engine: MachineEngine;
+  /** Turning power it needs to run at its full speed. */
+  readonly power?: { readonly need: number };
+  readonly fuel?: {
+    readonly accepts: readonly ItemDefinitionId[];
+    /** How fast a piece burns; 1000 is the burn time every fire uses (see `station-fire.ts`). */
+    readonly burnPermille: number;
+  };
+  /** Asset with the animations idle, run, done, blocked and unpowered, and its small icon. */
+  readonly look?: { readonly asset: string; readonly icon: string };
+}
+
+const ID = /^[a-z][a-z0-9_]*$/u;
+function fail(path: string, message: string): never {
+  throw new ContentParseError('invalid_type', path, message);
+}
+function record(value: unknown, path: string, keys: readonly string[]): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return fail(path, 'expected object');
+  const unknown = Object.keys(value).find((key) => !keys.includes(key));
+  if (unknown !== undefined) return fail(`${path}.${unknown}`, 'unknown field');
+  return value as Record<string, unknown>;
+}
+function list<T>(value: unknown, path: string, parse: (entry: unknown, path: string) => T): readonly T[] {
+  if (!Array.isArray(value)) return fail(path, 'expected array');
+  return value.map((entry, index) => parse(entry, `${path}[${index}]`));
+}
+function text(value: unknown, path: string): string {
+  return typeof value === 'string' && value.length > 0 ? value : fail(path, 'expected non-empty string');
+}
+function integer(value: unknown, path: string, minimum: number, maximum = 1_000_000): number {
+  return Number.isSafeInteger(value) && (value as number) >= minimum && (value as number) <= maximum
+    ? value as number : fail(path, `expected integer from ${minimum} to ${maximum}`);
+}
+function choice<T extends string>(value: unknown, path: string, choices: readonly T[]): T {
+  return choices.includes(value as T) ? value as T : fail(path, `expected one of ${choices.join(', ')}`);
+}
+function flag(value: unknown, path: string): boolean {
+  return typeof value === 'boolean' ? value : fail(path, 'expected boolean');
+}
+function reference<T extends string>(value: unknown, path: string, kind: string): T {
+  const id = text(value, path), slug = id.slice(kind.length + 1);
+  return id.startsWith(`${kind}:`) && ID.test(slug) ? id as T : fail(path, `expected ${kind} id`);
+}
+/** Adds a field only when the source has it, so that a row keeps exactly the fields it was written with. */
+function optional<K extends string, T>(source: Record<string, unknown>, key: K, path: string,
+  parse: (value: unknown, path: string) => T): { readonly [P in K]?: T } {
+  return source[key] === undefined ? {} : { [key]: parse(source[key], `${path}.${key}`) } as { [P in K]: T };
+}
+const quantity = (value: unknown, path: string): ItemQuantity => {
+  const source = record(value, path, ['item', 'count']);
+  return { item: reference(source.item, `${path}.item`, 'item'), count: integer(source.count, `${path}.count`, 1) };
+};
+
+function parseEngine(value: unknown, path: string): MachineEngine {
+  if (value === null || typeof value !== 'object') return fail(path, 'expected object');
+  const type = choice((value as { type?: unknown }).type, `${path}.type`,
+    ['process', 'belt', 'store', 'shaft', 'wheel', 'boiler', 'steam_engine'] as const);
+  const fields = (...names: string[]) => record(value, path, ['type', ...names]);
+  switch (type) {
+    case 'process': {
+      const source = fields('stationTag', 'speedPermille', 'defaultProcess', 'strokeTicks');
+      return {
+        type, stationTag: text(source.stationTag, `${path}.stationTag`),
+        speedPermille: integer(source.speedPermille, `${path}.speedPermille`, 1),
+        ...optional(source, 'defaultProcess', path, (v, p) => reference<ProcessDefinitionId>(v, p, 'process')),
+        ...optional(source, 'strokeTicks', path, (v, p) => integer(v, p, 1)),
+      };
+    }
+    case 'belt': {
+      const source = fields('travelTicks', 'takeTurns', 'run');
+      return {
+        type, travelTicks: integer(source.travelTicks, `${path}.travelTicks`, 2),
+        ...optional(source, 'takeTurns', path, flag),
+        ...optional(source, 'run', path, (v, p) => choice(v, p, ['straight', 'corner'] as const)),
+      };
+    }
+    case 'store': {
+      const source = fields('passesOn', 'freight');
+      return {
+        type, ...optional(source, 'passesOn', path, flag),
+        ...optional(source, 'freight', path, (v, p) => choice(v, p, ['load', 'unload'] as const)),
+      };
+    }
+    case 'shaft': return { type, speed: integer(fields('speed').speed, `${path}.speed`, 1, 16) };
+    case 'wheel': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
+    case 'boiler': fields(); return { type };
+    case 'steam_engine': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
+  }
+}
+
+function parseCell(value: unknown, path: string, extra: readonly string[]) {
+  const source = record(value, path, ['x', 'y', ...extra]);
+  return { source, x: integer(source.x, `${path}.x`, -8, 8), y: integer(source.y, `${path}.y`, -8, 8) };
+}
+function parsePort(value: unknown, path: string, extra: readonly string[]) {
+  const { source, x, y } = parseCell(value, path, ['side', 'flow', ...extra]);
+  return {
+    source,
+    port: {
+      side: choice(source.side, `${path}.side`, MACHINE_SIDES), x, y,
+      flow: choice(source.flow, `${path}.flow`, ['in', 'out'] as const),
+    },
+  };
+}
+const medium = (value: unknown, path: string) => choice(value, path, ['item', 'liquid'] as const);
+
+/** Reads one row. `parseContentDefinition` checked id, kind and version before. */
+export function parseMachineFields(source: Record<string, unknown>): Omit<MachineContentDefinition,
+  'id' | 'kind' | 'schemaVersion' | 'retired' | 'replacement'> {
+  record(source, '$', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'displayName', 'description', 'order',
+    'hidden', 'item', 'cost', 'facings', 'footprint', 'ports', 'shaft', 'stores', 'engine', 'power', 'fuel', 'look']);
+  const definition = {
+    displayName: text(source.displayName, '$.displayName'),
+    ...optional(source, 'description', '$', text),
+    order: integer(source.order, '$.order', 0),
+    ...optional(source, 'hidden', '$', flag),
+    ...optional(source, 'item', '$', (v, p) => reference<ItemDefinitionId>(v, p, 'item')),
+    ...optional(source, 'cost', '$', (v, p) => list(v, p, quantity)),
+    ...optional(source, 'facings', '$', (v, p) => list(v, p, (entry, at) => choice(entry, at, MACHINE_SIDES))),
+    footprint: list(source.footprint, '$.footprint', (entry, path): MachineCell => {
+      const cell = parseCell(entry, path, ['ground']);
+      return { x: cell.x, y: cell.y, ground: choice(cell.source.ground, `${path}.ground`, ['floor', 'water'] as const) };
+    }),
+    ports: list(source.ports, '$.ports', (entry, path): MachinePort => {
+      const { source: raw, port } = parsePort(entry, path, ['medium']);
+      return { ...port, medium: medium(raw.medium, `${path}.medium`) };
+    }),
+    ...optional(source, 'shaft', '$', (value, path) => {
+      const shaft = record(value, path, ['ports', 'through']);
+      return {
+        ports: list(shaft.ports, `${path}.ports`, (entry, at): MachineShaftPort => parsePort(entry, at, []).port),
+        ...optional(shaft, 'through', path, flag),
+      };
+    }),
+    stores: list(source.stores, '$.stores', (entry, path): MachineStore => {
+      const store = record(entry, path, ['role', 'medium', 'room']);
+      return {
+        role: choice(store.role, `${path}.role`, ['input', 'output', 'fuel'] as const),
+        medium: medium(store.medium, `${path}.medium`), room: integer(store.room, `${path}.room`, 1, 10_000),
+      };
+    }),
+    engine: parseEngine(source.engine, '$.engine'),
+    ...optional(source, 'power', '$', (value, path) => (
+      { need: integer(record(value, path, ['need']).need, `${path}.need`, 1) })),
+    ...optional(source, 'fuel', '$', (value, path) => {
+      const fuel = record(value, path, ['accepts', 'burnPermille']);
+      return {
+        accepts: list(fuel.accepts, `${path}.accepts`, (entry, at) => reference<ItemDefinitionId>(entry, at, 'item')),
+        burnPermille: integer(fuel.burnPermille, `${path}.burnPermille`, 1),
+      };
+    }),
+    ...optional(source, 'look', '$', (value, path) => {
+      const look = record(value, path, ['asset', 'icon']);
+      return { asset: text(look.asset, `${path}.asset`), icon: text(look.icon, `${path}.icon`) };
+    }),
+  };
+  return definition;
+}
+
+export interface MachineIssue { readonly id: string; readonly path: string; readonly message: string }
+
+interface MachineProcess {
+  readonly id: string;
+  readonly stationTag: string;
+  readonly retired?: boolean;
+  readonly input: ItemQuantity;
+  readonly moreInputs?: readonly ItemQuantity[];
+  readonly outputs: readonly ItemQuantity[];
+}
+
+const STEP: Record<MachineSide, readonly [number, number]> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
+
+/** Rules that need the whole pack, or more than one field. */
+export function machineDefinitionIssues(
+  machines: readonly MachineContentDefinition[], processes: readonly MachineProcess[],
+): readonly MachineIssue[] {
+  const issues: MachineIssue[] = [];
+  const live = machines.filter((machine) => machine.retired !== true);
+  const active = processes.filter((process) => process.retired !== true);
+  for (const machine of live) {
+    const add = (path: string, message: string) => issues.push({ id: machine.id, path, message });
+    const { engine, footprint, stores } = machine;
+    const store = (role: MachineStore['role']) => stores.find((entry) => entry.role === role && entry.medium === 'item');
+    if ((machine.item === undefined) === ((machine.cost?.length ?? 0) === 0)) {
+      add('item', 'a machine is placed from an item or built for a cost, exactly one of them');
+    }
+    if (machine.facings !== undefined && (machine.facings.length === 0 || new Set(machine.facings).size !== machine.facings.length)) {
+      add('facings', 'facings must be different directions, at least one');
+    }
+    const cells = new Set(footprint.map(({ x, y }) => `${x},${y}`));
+    const root = footprint[0];
+    if (root === undefined || root.x !== 0 || root.y !== 0 || root.ground !== 'floor') add('footprint', 'the first tile must be 0, 0 on floor');
+    if (cells.size !== footprint.length) add('footprint', 'a tile is listed twice');
+    const checkPorts = (ports: readonly MachineShaftPort[], path: string) => ports.forEach((port, index) => {
+      const [dx, dy] = STEP[port.side];
+      if (!cells.has(`${port.x},${port.y}`)) add(`${path}[${index}]`, 'the port is not on a tile of the machine');
+      else if (cells.has(`${port.x + dx},${port.y + dy}`)) add(`${path}[${index}]`, 'the port faces another tile of the machine');
+      if (ports.some((other, at) => at < index && other.side === port.side && other.x === port.x && other.y === port.y && other.flow === port.flow)) {
+        add(`${path}[${index}]`, 'the port is listed twice');
+      }
+    });
+    checkPorts(machine.ports, 'ports');
+    checkPorts(machine.shaft?.ports ?? [], 'shaft.ports');
+    if (machine.ports.some((port) => port.medium === 'liquid') || stores.some((entry) => entry.medium === 'liquid')) {
+      add('ports', 'nothing can carry a liquid yet; pipes and tanks come later');
+    }
+    if (new Set(stores.map(({ role, medium: held }) => `${role}/${held}`)).size !== stores.length) add('stores', 'two stores have the same role');
+    const shaftIn = machine.shaft?.ports.some((port) => port.flow === 'in') === true;
+    const shaftOut = machine.shaft?.ports.some((port) => port.flow === 'out') === true;
+    if (machine.power !== undefined && (engine.type !== 'process' || !shaftIn)) add('power', 'only a machine that runs processes and has a shaft port can need turning power');
+    if (machine.shaft?.through === true && machine.power === undefined) add('shaft.through', 'only a machine that uses turning power can pass it on');
+    if ((machine.fuel !== undefined) !== (store('fuel') !== undefined)) add('fuel', 'fuel needs a fuel store, and a fuel store needs fuel');
+    if (machine.fuel?.accepts.length === 0) add('fuel.accepts', 'names no fuel');
+    if (machine.fuel !== undefined && engine.type !== 'process' && engine.type !== 'boiler') add('fuel', 'only processes and boilers burn fuel');
+    const water = footprint.some(({ ground }) => ground === 'water');
+    switch (engine.type) {
+      case 'process': {
+        const runs = active.filter((process) => process.stationTag === engine.stationTag);
+        const input = store('input'), output = store('output');
+        if (runs.length === 0) add('engine.stationTag', `no process belongs to ${engine.stationTag}`);
+        if (input === undefined || output === undefined) add('stores', 'a machine that runs processes needs an input and an output store');
+        if (engine.defaultProcess !== undefined && !runs.some(({ id }) => id === engine.defaultProcess)) {
+          add('engine.defaultProcess', `${engine.defaultProcess} is not a process of this station`);
+        }
+        if (engine.strokeTicks !== undefined && (machine.power !== undefined || machine.fuel !== undefined)) add('engine.strokeTicks', 'a machine worked by hand needs neither turning power nor fuel');
+        if (engine.strokeTicks === undefined && machine.power === undefined && machine.fuel === undefined) add('engine', 'needs turning power, fuel or a hand to run');
+        for (const process of runs) {
+          if ([process.input, ...(process.moreInputs ?? [])].some(({ count }) => count > (input?.room ?? 0))) add('stores', `the input store cannot hold what ${process.id} needs`);
+          if (process.outputs.reduce((sum, { count }) => sum + count, 0) > (output?.room ?? 0)) add('stores', `the output store cannot hold what ${process.id} makes`);
+        }
+        break;
+      }
+      case 'belt':
+        if (!machine.ports.some(({ flow }) => flow === 'in') || !machine.ports.some(({ flow }) => flow === 'out')) add('ports', 'a belt needs a way in and a way out');
+        if (store('input')?.room !== 1) add('stores', 'a belt holds one piece');
+        if (engine.travelTicks % 2 !== 0) add('engine.travelTicks', 'the workshop moves every two ticks; use an even number');
+        break;
+      case 'store':
+        if (store('input') === undefined) add('stores', 'needs an input store');
+        if (engine.passesOn === true && !machine.ports.some(({ flow }) => flow === 'out')) add('ports', 'needs a way out');
+        break;
+      case 'shaft': if (!shaftIn || !shaftOut) add('shaft', 'needs a port where power comes in and one where it goes out'); break;
+      case 'wheel':
+        if (!shaftOut) add('shaft', 'needs a port where power goes out');
+        if (!water) add('footprint', 'needs a tile in water');
+        break;
+      case 'boiler': if (machine.fuel === undefined) add('fuel', 'a boiler burns fuel'); break;
+      case 'steam_engine': if (!shaftOut) add('shaft', 'needs a port where power goes out'); break;
+    }
+  }
+  for (const run of ['straight', 'corner'] as const) {
+    const pieces = live.filter(({ engine }) => engine.type === 'belt' && engine.run === run);
+    if (pieces.length > 1) issues.push({ id: pieces[1]!.id, path: 'engine.run', message: `${pieces[0]!.id} is already the ${run} belt` });
+  }
+  return issues;
+}

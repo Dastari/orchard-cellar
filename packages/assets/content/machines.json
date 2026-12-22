@@ -1,0 +1,971 @@
+[
+  {
+    "id": "machine:belt_corner",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Belt Corner",
+    "description": "Carries goods round a bend",
+    "order": 100,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8,
+      "run": "corner"
+    }
+  },
+  {
+    "id": "machine:belt_straight",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Belt",
+    "description": "Carries goods straight on",
+    "order": 90,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8,
+      "run": "straight"
+    }
+  },
+  {
+    "id": "machine:bin",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Bin",
+    "description": "Holds goods",
+    "order": 140,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "store",
+      "freight": "unload"
+    }
+  },
+  {
+    "id": "machine:boiler",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Boiler",
+    "description": "Burns coal beside water and drives a steam engine",
+    "order": 30,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "boiler"
+    },
+    "fuel": {
+      "accepts": [
+        "item:coal"
+      ],
+      "burnPermille": 93750
+    }
+  },
+  {
+    "id": "machine:gearbox",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Gearbox",
+    "description": "Turns power to three sides, at twice the speed",
+    "order": 60,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "shaft",
+      "speed": 2
+    }
+  },
+  {
+    "id": "machine:hand_mill",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Hand Mill",
+    "description": "Saws wood into planks, turned by hand",
+    "order": 10,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 3
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.plank_mill",
+      "speedPermille": 1000,
+      "strokeTicks": 4
+    }
+  },
+  {
+    "id": "machine:hopper",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Hopper",
+    "description": "Holds goods and puts them on a belt",
+    "order": 130,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "store",
+      "passesOn": true,
+      "freight": "unload"
+    }
+  },
+  {
+    "id": "machine:loader",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Loader",
+    "description": "Loads a freight car that stops in front of it",
+    "order": 150,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "store",
+      "freight": "load"
+    }
+  },
+  {
+    "id": "machine:merger",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Merger",
+    "description": "Joins up to three belts into one",
+    "order": 120,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8,
+      "takeTurns": true
+    }
+  },
+  {
+    "id": "machine:mill",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Mill",
+    "description": "Saws wood into planks",
+    "order": 70,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        }
+      ]
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.plank_mill",
+      "speedPermille": 1000
+    },
+    "power": {
+      "need": 2
+    }
+  },
+  {
+    "id": "machine:press",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Press",
+    "description": "Presses fruit into must",
+    "order": 80,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        }
+      ]
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.press",
+      "speedPermille": 500
+    },
+    "power": {
+      "need": 2
+    }
+  },
+  {
+    "id": "machine:shaft",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Shaft",
+    "description": "Carries turning power straight on",
+    "order": 50,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "shaft",
+      "speed": 1
+    }
+  },
+  {
+    "id": "machine:splitter",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Splitter",
+    "description": "Sends goods left and right in turn",
+    "order": 110,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8
+    }
+  },
+  {
+    "id": "machine:steam_engine",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Steam Engine",
+    "description": "Turns a shaft with the steam of the boiler behind it",
+    "order": 40,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "steam_engine",
+      "gives": 8
+    }
+  },
+  {
+    "id": "machine:waterwheel",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Water Wheel",
+    "description": "Turned by the water behind it",
+    "order": 20,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": -1,
+        "y": 0,
+        "ground": "water"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "wheel",
+      "gives": 4
+    }
+  }
+]

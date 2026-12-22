@@ -1,3 +1,4 @@
+import { bootstrapMachineCatalogue } from '@orchard/sim/automation';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -370,6 +371,7 @@ function createEnterpriseWorldHarness(options: {
     return {
       spaceId,
       claim,
+      machines: bootstrapMachineCatalogue(),
       get tick() {
         return authorityTick;
       },
@@ -469,7 +471,8 @@ function createEnterpriseWorldHarness(options: {
             if (home && wRow) {
               return withWorkshopCollision(
                 base,
-                loadWorkshop({ claim: { owner: home.owner.hex, type: 'plot', id: String(spaceId) }, spaceId, row: wRow }),
+                loadWorkshop({ claim: { owner: home.owner.hex, type: 'plot', id: String(spaceId) }, spaceId, row: wRow, machines: bootstrapMachineCatalogue(), tick: authorityTick }),
+                bootstrapMachineCatalogue(),
               );
             }
           }
@@ -886,6 +889,7 @@ describe('player enterprise world backend integration', () => {
     expect(
       resolveEnterpriseWorkpoint(
         works,
+        bootstrapMachineCatalogue(),
         1,
         map,
         site(h.aliceSpace, HOMESTEAD_ENTRY_TILE.tileX, HOMESTEAD_ENTRY_TILE.tileY),

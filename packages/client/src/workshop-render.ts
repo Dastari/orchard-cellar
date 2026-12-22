@@ -2,16 +2,27 @@ import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard
 import {
   key,
   offset,
-  parts,
   rotate,
   visual,
   type Machine,
+  type MachineCatalogue,
   type Plan,
   type Tile,
   type Works,
 } from '@orchard/sim/automation';
-import mapping from '../../assets/props/automation_mapping.json' with { type: 'json' };
-import { incomingSide, outputs, type WorkshopPreview } from './workshop.js';
+import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
+import { incomingSide, machineGrid, outputs, type WorkshopPreview } from './workshop.js';
+
+interface MachineArt {
+  readonly asset: string;
+  readonly icon: string;
+  readonly idle: string;
+  readonly run: string;
+  /** Centre of the machine's first tile in the drawing. */
+  readonly rootCenter: readonly number[];
+}
+/** By machine and direction; `<direction>_left` is a belt that is fed from its other side. */
+const mapping: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> = mappingJson;
 
 export interface WorkshopCamera {
   spaceId: number;
@@ -24,7 +35,7 @@ export async function loadWorkshopArt(
   load: (name: string) => Promise<LoadedAsset> = loadGeneratedAsset,
 ): Promise<WorkshopArt> {
   const names = new Set(
-    parts.flatMap((kind) => Object.values(mapping[kind]).flatMap((row) => [row.asset, row.icon])),
+    Object.values(mapping).flatMap((rows) => Object.values(rows).flatMap((row) => [row.asset, row.icon])),
   );
   return Object.fromEntries(await Promise.all([...names].map(async (name) => [name, await load(name)])));
 }
@@ -50,17 +61,16 @@ export function workshopBuildTile(camera: WorkshopCamera, x: number, y: number, 
 }
 
 type Grid = ReadonlyMap<string, Machine>;
-export function workshopFrame(p: Plan, grid: Grid, input?: Plan['direction']) {
-  if (p.kind === 'belt_corner' && (input ?? incomingSide(p, grid)) === rotate(p.direction, -1))
-    return mapping.belt_corner[`${p.direction}_left`];
-  return mapping[p.kind][p.direction];
+export function workshopFrame(p: Plan, grid: Grid, machines: MachineCatalogue, input?: Plan['direction']): MachineArt | undefined {
+  const rows = mapping[p.kind], left = rows?.[`${p.direction}_left`];
+  return left && (input ?? incomingSide(p, grid, machines)) === rotate(p.direction, -1) ? left : rows?.[p.direction];
 }
 
-export function cargo(m: Machine, grid: Grid) {
-  const { item, progressFraction } = visual(m);
+export function cargo(m: Machine, grid: Grid, machines: MachineCatalogue) {
+  const { item, progressFraction } = visual(m, machines);
   if (!item) return null;
-  const out = outputs(m);
-  const side = progressFraction < 0.5 ? incomingSide(m, grid) : out[m.cursor % out.length]!;
+  const out = outputs(m, machines);
+  const side = progressFraction < 0.5 ? incomingSide(m, grid, machines) : out[m.cursor % out.length]!;
   const end = offset(m, side);
   const distance = Math.abs(progressFraction - 0.5) * 16;
   return {
@@ -98,7 +108,8 @@ function sprite(
 
 export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt, kind: Plan['kind']) {
   ctx.imageSmoothingEnabled = false;
-  sprite(ctx, art[mapping[kind].east.icon], 'base', 0, 0, 0, 1);
+  const icon = mapping[kind]?.east?.icon;
+  if (icon) sprite(ctx, art[icon], 'base', 0, 0, 0, 1);
 }
 
 /** Camera offsets in world pixels. Pass art.itemIcons from the active overworld art. */
@@ -106,6 +117,7 @@ export function drawWorkshop(
   ctx: CanvasRenderingContext2D,
   camera: WorkshopCamera,
   works: Works,
+  catalogue: MachineCatalogue,
   art: WorkshopArt,
   items: WorkshopArt,
   ms: number,
@@ -116,9 +128,10 @@ export function drawWorkshop(
   const x = (v: number) => Math.round(v * scale) - Math.round(camera.cameraX * scale);
   const y = (v: number) => Math.round(v * scale) - Math.round(camera.cameraY * scale);
   const machines = works.machines.filter((m) => m.spaceId === spaceId).sort((a, b) => a.tileY - b.tileY);
-  const grid = new Map(machines.map((m) => [key(m), m]));
+  const grid = machineGrid(machines, catalogue);
   const draw = (p: Plan, running: boolean, input?: Plan['direction']) => {
-    const row = workshopFrame(p, grid, input);
+    const row = workshopFrame(p, grid, catalogue, input);
+    if (!row) return;
     sprite(
       ctx,
       art[row.asset],
@@ -136,30 +149,26 @@ export function drawWorkshop(
   };
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  for (const m of machines) draw(m, m.status === 'running');
+  for (const m of machines) draw(m, m.state === 'working' || m.state === 'low_power');
   for (const m of machines) {
-    const parcel = cargo(m, grid);
+    const parcel = cargo(m, grid, catalogue);
     if (parcel) sprite(ctx, items[parcel.item], 'base', 0, x(parcel.x - 4), y(parcel.y - 4), scale / 2);
-    if (m.status === 'jammed' || m.id === selectedId) mark(m, m.status === 'jammed' ? '#ff8f5e' : '#ffe98a');
+    if (m.state === 'output_full' || m.id === selectedId) mark(m, m.state === 'output_full' ? '#ff8f5e' : '#ffe98a');
   }
   if (ghost && ghost.plan.spaceId === spaceId) {
     ctx.globalAlpha *= 0.65;
     if (ghost.pieces) {
       for (const piece of ghost.pieces) {
-        const plan: Plan = {
-          ...piece,
-          kind: piece.shape === 'corner' ? 'belt_corner' : 'belt_straight',
-          direction: piece.output,
-        };
-        draw(plan, false, piece.input);
+        const kind = piece.shape === 'corner' ? catalogue.belts.corner : catalogue.belts.straight;
+        if (kind) draw({ ...piece, kind, direction: piece.output }, false, piece.input);
       }
     } else draw(ghost.plan, false);
     for (const tile of ghost.tiles) mark(tile, ghost.error ? '#ff8f5e' : '#b4e07c');
-    const ports = outputs(ghost.plan);
-    if (ghost.plan.kind !== 'waterwheel') ports.push(incomingSide(ghost.plan, grid));
+    const ports = outputs(ghost.plan, catalogue);
+    if (catalogue.machines.get(ghost.plan.kind)?.engine.type !== 'wheel') ports.push(incomingSide(ghost.plan, grid, catalogue));
     for (const d of ports) {
       const end = offset(ghost.plan, d);
-      ctx.fillStyle = outputs(ghost.plan).includes(d) ? '#ffe98a' : '#7cc0e8';
+      ctx.fillStyle = outputs(ghost.plan, catalogue).includes(d) ? '#ffe98a' : '#7cc0e8';
       ctx.fillRect(
         x((end.tileX + ghost.plan.tileX) * 8 + 6),
         y((end.tileY + ghost.plan.tileY) * 8 + 6),

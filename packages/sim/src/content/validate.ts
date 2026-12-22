@@ -18,6 +18,7 @@ import type { ResourceContentDefinition } from './resource-definition.js';
 import type { LoadoutContentDefinition } from './loadout-definition.js';
 import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
+import { machineDefinitionIssues } from './machine-definition.js';
 
 export const MAX_CONTENT_DEFINITION_BYTES = 64 * 1024;
 export const MAX_CONTENT_PACK_BYTES = 8 * 1024 * 1024;
@@ -56,6 +57,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_terrain_reference',
   'invalid_world_definition',
   'invalid_gear_definition',
+  'invalid_machine_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -203,6 +205,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'process': return [
       definition.input.item,
+      ...(definition.moreInputs ?? []).map(({ item }) => item),
       ...definition.outputs.map(({ item }) => item),
       ...(definition.fuelPolicy?.acceptedItems ?? []),
     ];
@@ -224,6 +227,10 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'loadout': return definition.entries.map(({ item }) => item);
     case 'encounter': return definition.reward.drops.map(({ item }) => item);
+    case 'machine': return [
+      ...(definition.item === undefined ? [] : [definition.item]),
+      ...(definition.cost ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
+    ];
     case 'balance': return 'profile' in definition && definition.profile === 'residence_construction'
       ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[] : [];
     case 'dialogue': case 'creature': case 'spawn':
@@ -1651,6 +1658,10 @@ export function validateContentDefinitions(
   for (const gearIssue of gearCatalogueIssues(definitions, gearBoostableNodes)) {
     errors.push(issue('error', gearIssue.code, gearIssue.message, gearIssue.definitionId, gearIssue.path));
   }
+  const machineProcesses = definitions.filter((definition): definition is ProcessContentDefinition => definition.kind === 'process');
+  for (const { id, path, message } of machineDefinitionIssues(
+    definitions.filter(definition => definition.kind === 'machine'), machineProcesses,
+  )) errors.push(issue('error', 'invalid_machine_definition', message, id, path));
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'skill_tree') continue;
@@ -1793,6 +1804,9 @@ export function validateContentDefinitions(
 
   const legacyJobOwners = new Map<string, string>();
   const activeProcessInputs = new Map<string, string>();
+  // A hand station picks its process by the one thing in its input slot. A machine can hold several and be told what to make.
+  const handStationTags = new Set(definitions.flatMap((definition) => definition.kind === 'object'
+    && definition.components.processor !== undefined ? [definition.components.processor.processTag] : []));
   for (const definition of definitions) {
     if (definition.kind !== 'process') continue;
     if (definition.legacyJob !== undefined) {
@@ -1803,14 +1817,19 @@ export function validateContentDefinitions(
       else legacyJobOwners.set(recipeId, definition.id);
     }
     if (definition.retired === true) continue;
-    const inputKey = `${definition.stationTag}\u0000${definition.input.item}`;
-    const inputOwner = activeProcessInputs.get(inputKey);
-    if (inputOwner !== undefined) errors.push(issue(
-      'error', 'ambiguous_interaction',
-      `process input ${definition.input.item} at ${definition.stationTag} is already owned by ${inputOwner}`,
-      definition.id, 'input.item',
-    ));
-    else activeProcessInputs.set(inputKey, definition.id);
+    if (handStationTags.has(definition.stationTag)) {
+      if (definition.moreInputs !== undefined) errors.push(issue('error', 'invalid_component_set',
+        `${definition.stationTag} is a hand station with one input slot; only machines run a process with several inputs`,
+        definition.id, 'moreInputs'));
+      const inputKey = `${definition.stationTag}\u0000${definition.input.item}`;
+      const inputOwner = activeProcessInputs.get(inputKey);
+      if (inputOwner !== undefined) errors.push(issue(
+        'error', 'ambiguous_interaction',
+        `process input ${definition.input.item} at ${definition.stationTag} is already owned by ${inputOwner}`,
+        definition.id, 'input.item',
+      ));
+      else activeProcessInputs.set(inputKey, definition.id);
+    }
     if (definition.experience !== undefined) {
       const matchingTracks = definitions.filter((candidate) => candidate.kind === 'skill_tree'
         && candidate.retired !== true && candidate.track === definition.experience?.skill);

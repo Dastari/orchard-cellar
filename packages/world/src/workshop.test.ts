@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bootstrapMachineCatalogue, writeWorks } from '@orchard/sim/automation';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 import {
   applyWorkshopCommand,
@@ -29,6 +30,7 @@ function fixture(type: 'plot' | 'mine' = 'plot') {
     spaceId: type === 'plot' ? 1 : 42,
     tick: 1n,
     row: null,
+    machines: bootstrapMachineCatalogue(),
     site: {
       actor: 'owner',
       automated: true,
@@ -105,10 +107,12 @@ describe('workshop reducer adapter', () => {
     resumed.store.tick = 90000n;
     stepWorkshop(resumed.store);
     stepWorkshop(resumed.store);
-    expect(resumed.works().machines[1]).toMatchObject({ spaceId: 42, progress: 4, power: 2 });
+    expect(resumed.works().machines[1]).toMatchObject({ spaceId: 42, progress: 8000, power: 2 });
     resumed.run(4);
     f.run(5);
-    expect(resumed.works()).toEqual(f.works());
+    // Same machines, another time of day.
+    const goods = (w: ReturnType<typeof f.works>) => w.machines.map((m) => ({ ...m, made: m.made?.counts }));
+    expect(goods(resumed.works())).toEqual(goods(f.works()));
     expect(f.works().machines[1]?.output).toEqual([{ kind: 'plank', count: 4 }]);
   });
 
@@ -121,9 +125,9 @@ describe('workshop reducer adapter', () => {
     const writes = f.writes;
     f.run(100);
     expect(f.writes).toBe(writes);
-    const [view] = workshopVisuals(f.works());
-    expect(view).toMatchObject({ status: 'jammed', item: 'wood' });
-    for (const field of ['input', 'output', 'owner', 'steam', 'cursor', 'receipt'])
+    const [view] = workshopVisuals(f.works(), f.store.machines);
+    expect(view).toMatchObject({ state: 'output_full', item: 'wood' });
+    for (const field of ['input', 'output', 'owner', 'fuel', 'cursor', 'receipt'])
       expect(view).not.toHaveProperty(field);
     f.send('stop', { id: 1 });
     f.run(10);
@@ -181,12 +185,14 @@ describe('workshop reducer adapter', () => {
         f.send('place', { kind: 'bin', tileX: 1, tileY: 0, direction: 'east', ...extra }),
       ).toThrow();
     f.place('bin');
-    for (const count of [-1, 0, 1.5, 33, '1'])
+    for (const count of [-1, 0, 1.5, 10_001, '1'])
       expect(() => f.send('deposit', { id: 1, kind: 'wood', count })).toThrow('quantity');
     const w = f.works();
-    w.machines[0]!.input = [{ kind: 'gold', count: 1 }];
-    f.store.row!.stateJson = JSON.stringify(w);
-    expect(() => f.send('remove', { id: 1 })).toThrow('Invalid saved');
+    const whole = f.store.row!.stateJson;
+    for (const input of [[{ kind: 'gold', count: -1 }], [{ kind: 'Gold!', count: 1 }], 'wood']) {
+      f.store.row!.stateJson = JSON.stringify({ ...JSON.parse(whole), machines: [{ ...w.machines[0], input }] });
+      expect(() => f.send('remove', { id: 1 })).toThrow('Invalid saved');
+    }
     expect(f.writes).toBe(1);
   });
 });
@@ -246,12 +252,12 @@ it('pays with sparse stock and retains the first completed hand batch unlock aft
   expect(f.bag.slots[0]?.quantity).toBe(2);
   f.send('deposit', { id: 1, kind: 'wood', count: 1 });
   for (let i = 0; i < 3; i++) f.send('crank', { id: 1 });
-  expect(automationUnlocked(false, f.works())).toBe(false);
+  expect(automationUnlocked(false, f.works(), f.store.machines)).toBe(false);
   f.send('crank', { id: 1 });
-  const unlocked = automationUnlocked(false, f.works());
+  const unlocked = automationUnlocked(false, f.works(), f.store.machines);
   expect(unlocked).toBe(true);
   f.send('remove', { id: 1 });
-  expect(automationUnlocked(unlocked, f.works())).toBe(true);
+  expect(automationUnlocked(unlocked, f.works(), f.store.machines)).toBe(true);
 });
 
 it('runs a paid boiler, engine and mill off station water in a dry mine without allowing wheel overlap', () => {
@@ -271,7 +277,7 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   f.send('deposit', { id: 3, kind: 'wood', count: 1 });
   simulation = true;
   f.run(8);
-  expect(f.works().machines[0]).toMatchObject({ steam: 56, input: [] });
+  expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 56 * 187_500 }, fuel: [] });
   expect(f.works().machines[2]?.output).toEqual([{ kind: 'plank', count: 4 }]);
   expect(workshopTerrain(undefined, false, true, () => true)).toBe('water');
   expect(workshopTerrain(undefined, false, true, () => false)).toBe('blocked');
@@ -293,7 +299,7 @@ it('projects empty and saved workshops only to the member owning the current plo
   const deps = {
     t: new Proxy({}, { get: () => () => null }),
     spacetimedb: { view: (_name: unknown, _type: unknown, callback: unknown) => callback },
-    membershipRejection, productionAuthEnabled: () => production, createWorks,
+    membershipRejection, productionAuthEnabled: () => production, createWorks, writeWorks,
     homesteadForSpace: () => ({ spaceId: 7, residenceSpaceId: 8, owner: sender }),
   };
   const read = new Function(...Object.keys(deps), js + '\nreturn ownWorkshop')(...Object.values(deps));
@@ -306,7 +312,7 @@ it('projects empty and saved workshops only to the member owning the current plo
       workshop: { spaceId: { find: (id: number) => id === 9 ? saved : null } },
     },
   });
-  expect(snapshot(7)).toEqual([{ spaceId: 7, stateJson: JSON.stringify(createWorks('owner')), automated: false }]);
+  expect(snapshot(7)).toEqual([{ spaceId: 7, stateJson: writeWorks(createWorks('owner')), automated: false }]);
   expect(snapshot(9)).toEqual([{ spaceId: 9, stateJson: saved.stateJson, automated: true }]);
   expect(snapshot(8)).toEqual([]);
   expect(snapshot(9, { toHexString: () => 'visitor' })).toEqual([]);

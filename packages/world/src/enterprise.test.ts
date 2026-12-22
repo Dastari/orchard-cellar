@@ -1,3 +1,4 @@
+import { bootstrapMachineCatalogue } from '@orchard/sim/automation';
 import { describe, expect, it } from 'vitest';
 import {
   AUTHORITY_TICKS_PER_DAY,
@@ -65,6 +66,7 @@ function createWorldFixture(owner = 'player-alice', spaceId = 10000) {
     spaceId,
     claim,
     site,
+    machines: bootstrapMachineCatalogue(),
     get tick() {
       return tick;
     },
@@ -82,6 +84,7 @@ function createWorldFixture(owner = 'player-alice', spaceId = 10000) {
     spaceId,
     claim,
     site,
+    machines: bootstrapMachineCatalogue(),
     workshop: workshopStore,
     get tick() {
       return tick;
@@ -128,6 +131,7 @@ function createWorldFixture(owner = 'player-alice', spaceId = 10000) {
     const scopedStore: EnterprisePlayerStore = {
       ...enterpriseStore,
       site: { ...site, actor },
+      machines: bootstrapMachineCatalogue(),
       get tick() {
         return tick;
       },

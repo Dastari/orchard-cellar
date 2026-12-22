@@ -9,7 +9,7 @@ import {
   type Command,
   type Direction,
   type Machine,
-  type Part,
+  type MachineCatalogue,
   type Plan,
   type Site,
   type Stack,
@@ -39,63 +39,51 @@ export const reasons: Record<string, string> = {
   materials: 'Missing construction materials.',
 };
 
-export function outputs(p: Plan): Direction[] {
-  const d = p.direction;
-  switch (p.kind) {
-    case 'bin':
-    case 'loader':
-      return [];
-    case 'splitter':
-      return [rotate(d, -1), rotate(d)];
-    case 'gearbox':
-      return [d, rotate(d, -1), rotate(d)];
-    default:
-      return [d];
-  }
+const facing = (p: Plan, machines: MachineCatalogue) => machines.machines.get(p.kind)?.at[p.direction];
+
+/** Sides where goods, or else turning power, leave a machine. */
+export function outputs(p: Plan, machines: MachineCatalogue): Direction[] {
+  const at = facing(p, machines);
+  if (!at) return [];
+  const { engine, throughShaft } = machines.machines.get(p.kind)!;
+  if (engine.type === 'boiler') return [p.direction];
+  const ports = at.goodsOut.length || throughShaft ? at.goodsOut : at.shaftOut;
+  return [...new Set(ports.map(({ side }) => side))];
 }
 
-// d is the direction of travel into the receiving tile.
-function connects(from: Plan, to: Plan, d: Direction) {
-  if (!outputs(from).includes(d)) return false;
-  if (from.kind === 'boiler') return to.kind === 'steam_engine' && to.direction === d;
-  if (['shaft', 'gearbox', 'waterwheel', 'steam_engine'].includes(from.kind))
-    return (
-      ['mill', 'press'].includes(to.kind) || (['shaft', 'gearbox'].includes(to.kind) && to.direction === d)
-    );
-  switch (to.kind) {
-    case 'belt_corner':
-      return [rotate(d), rotate(d, -1)].includes(to.direction);
-    case 'merger':
-      return to.direction !== rotate(d, 2);
-    case 'belt_straight':
-    case 'splitter':
-      return to.direction === d;
-    case 'shaft':
-    case 'gearbox':
-    case 'steam_engine':
-    case 'waterwheel':
-      return false;
-    default:
-      return true;
-  }
+/** Whether one machine gives goods or turning power to the other. */
+function connects(from: Plan, to: Plan, machines: MachineCatalogue) {
+  const a = facing(from, machines), b = facing(to, machines);
+  if (!a || !b) return false;
+  if (machines.machines.get(from.kind)!.engine.type === 'boiler')
+    return machines.machines.get(to.kind)!.engine.type === 'steam_engine' && to.direction === from.direction
+      && key(offset(from, from.direction)) === key(to);
+  const meets = (outs: typeof a.goodsOut, ins: typeof b.goodsIn) => outs.some((out) => {
+    const tile = offset({ ...from, tileX: from.tileX + out.x, tileY: from.tileY + out.y }, out.side);
+    return ins.some((into) => into.side === rotate(out.side, 2) && to.tileX + into.x === tile.tileX && to.tileY + into.y === tile.tileY);
+  });
+  return meets(a.goodsOut, b.goodsIn) || meets(a.shaftOut, b.shaftIn);
 }
 
-export function incomingSide(p: Plan, grid: ReadonlyMap<string, Machine>) {
-  const back = rotate(p.direction, 2);
-  if (p.kind !== 'belt_corner' && p.kind !== 'merger') return back;
-  const sides = [rotate(p.direction), rotate(p.direction, -1)];
-  if (p.kind === 'merger') {
-    // After transfer the merger cursor points one past the winning travel direction.
+/** The side a belt is fed from, and the back of anything else. */
+export function incomingSide(p: Plan, grid: ReadonlyMap<string, Machine>, machines: MachineCatalogue) {
+  const engine = machines.machines.get(p.kind)?.engine;
+  const sides = engine?.type === 'belt' ? facing(p, machines)!.goodsIn.map(({ side }) => side) : [];
+  if (sides.length < 2) return rotate(p.direction, 2);
+  if (engine?.type === 'belt' && engine.takeTurns) {
+    // After a delivery the cursor points one past the winning travel direction.
     const machine = grid.get(key(p));
     if (machine?.input.length) return rotate(directions[0], machine.cursor + 1);
-    sides.unshift(back);
   }
-  return (
-    sides.find((side) => {
-      const source = grid.get(key(offset(p, side)));
-      return source && connects(source, p, rotate(side, 2));
-    }) ?? sides[0]!
-  );
+  return sides.find((side) => {
+    const source = grid.get(key(offset(p, side)));
+    return source && connects(source, p, machines);
+  }) ?? sides[0]!;
+}
+
+/** The machine on every tile, not only on the first one of each. */
+export function machineGrid(list: readonly Machine[], machines: MachineCatalogue): ReadonlyMap<string, Machine> {
+  return new Map(list.flatMap((m) => footprint(m, machines).map((t) => [key(t), m] as const)));
 }
 
 export function placement(snapshot: WorkshopSnapshot, plan: Plan, auto = true) {
@@ -104,17 +92,17 @@ export function placement(snapshot: WorkshopSnapshot, plan: Plan, auto = true) {
   let best = first,
     score = -1;
   if (auto) {
-    const grid = new Map(works.machines.map((m) => [key(m), m]));
+    const grid = machineGrid(works.machines, site.machines);
     for (const turns of [0, 1, -1, 2]) {
       const candidate = turns ? preview(works, site, plan, turns) : first;
       if (candidate.error) continue;
       const p = candidate.plan;
       let matches = 0;
-      for (const side of directions) {
-        const neighbour = grid.get(key(offset(p, side)));
+      const beside = new Set(candidate.tiles.flatMap((t) => directions.map((side) => grid.get(key(offset(t, side))))));
+      for (const neighbour of beside) {
         if (!neighbour) continue;
-        if (connects(neighbour, p, rotate(side, 2))) matches += 2;
-        if (connects(p, neighbour, side)) matches++;
+        if (connects(neighbour, p, site.machines)) matches += 2;
+        if (connects(p, neighbour, site.machines)) matches++;
       }
       if (matches > score) {
         score = matches;
@@ -135,7 +123,7 @@ export type WorkshopSend = (command: Command | BeltRun, revision: number) => voi
 
 /** UI state only. Read the current authority snapshot again on every action. */
 export class Workshop {
-  part: Part | null = null;
+  part: string | null = null;
   direction: Direction = 'east';
   target: Tile | null = null;
   private drag: {
@@ -154,7 +142,7 @@ export class Workshop {
     const { works } = this.read();
     return works.owner === this.owner ? works.machines.find((m) => m.id === this.selection) : undefined;
   }
-  choose(part: Part | null) {
+  choose(part: string | null) {
     this.drag = null;
     this.part = part;
     this.selection = null;
@@ -175,7 +163,7 @@ export class Workshop {
     return this.ghost;
   }
   press(tile: Tile) {
-    if (this.part !== 'belt_straight') return this.activate(tile);
+    if (this.part === null || this.part !== this.read().site.machines.belts.straight) return this.activate(tile);
     this.target = tile;
     this.drag = { start: tile, revision: this.read().works.revision };
     return true;
@@ -205,29 +193,35 @@ export class Workshop {
       const route = planRun(run, () => null);
       if (!route.ok) return null;
       const { pieces } = route;
+      const { straight, corner } = snapshot.site.machines.belts;
       const previews = pieces.map(({ spaceId, tileX, tileY, shape, output }) =>
         preview(snapshot.works, snapshot.site, {
           spaceId,
           tileX,
           tileY,
-          kind: shape === 'corner' ? 'belt_corner' : 'belt_straight',
+          kind: (shape === 'corner' ? corner : straight) ?? '',
           direction: output,
         }),
       );
-      const count = previews.reduce((n, p) => n + p.cost[0]!.count, 0);
+      const cost: Stack[] = [];
+      for (const { kind, count } of previews.flatMap((p) => p.cost)) {
+        const same = cost.find((s) => s.kind === kind);
+        if (same) same.count += count;
+        else cost.push({ kind, count });
+      }
       const error =
         revision !== snapshot.works.revision
           ? 'stale'
           : snapshot.works.machines.length + pieces.length > workshopLimit
             ? 'limit'
             : (previews.find((p) => p.error)?.error ??
-              (snapshot.available && snapshot.available('wood') < count ? 'materials' : null));
+              (cost.some((s) => (snapshot.available?.(s.kind) ?? Infinity) < s.count) ? 'materials' : null));
       return {
         ...previews.at(-1)!,
         run,
         pieces,
         tiles: pieces,
-        cost: [{ kind: 'wood', count }],
+        cost,
         error,
         reason: error ? (reasons[error] ?? error) : null,
       };
@@ -241,14 +235,14 @@ export class Workshop {
   }
   select(tile: Tile) {
     this.choose(null);
-    const { works } = this.read();
+    const { works, site } = this.read();
     const hit = key({
       ...tile,
       tileX: Math.floor(tile.tileX),
       tileY: Math.floor(tile.tileY),
     });
     this.owner = works.owner;
-    this.selection = works.machines.find((m) => footprint(m).some((t) => key(t) === hit))?.id ?? null;
+    this.selection = works.machines.find((m) => footprint(m, site.machines).some((t) => key(t) === hit))?.id ?? null;
     return this.machine;
   }
   activate(tile: Tile) {
