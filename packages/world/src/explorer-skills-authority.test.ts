@@ -22,8 +22,10 @@ function discovery(rank: number) {
     grantSkillExperience: (_ctx: unknown, _identity: unknown, track: string, amount: bigint) => { expect(track).toBe('explorer'); granted.push(amount); } };
   const run = new Function(...Object.keys(dependencies), ts.transpile(`${declaration('playerSkillRanks')}\n${declaration('discoverPlayerRegion')}\nreturn discoverPlayerRegion;`,
     { target: ts.ScriptTarget.ES2022 }))(...Object.values(dependencies)) as (...args: unknown[]) => void;
-  return { step: (from: object, to: object) => run(ctx, identity, from, to), granted, rows, reads: () => reads };
+  return { step: (from: object, to: object, biomeAt?: (x: number, y: number) => string) => run(ctx, identity, from, to, biomeAt), granted, rows, reads: () => reads };
 }
+
+const discoveryPlain = (rank: number) => rank === 0 ? 10n : 16n;
 
 describe('explorer skills in the world', () => {
   it.each([[0, 10n], [1, 12n], [3, 16n]] as const)('gives Explorer experience once per new region at Field Notes rank %i', (rank, reward) => {
@@ -34,6 +36,15 @@ describe('explorer skills in the world', () => {
     world.step(at(31, 5), at(32, 5));
     expect(world.granted).toHaveLength(2);
     expect(world.rows.size).toBe(1);
+  });
+  it.each([[0, 20n], [3, 32n]] as const)('gives extra experience for a new region with a coast, seen from a boat, at Field Notes rank %i', (rank, reward) => {
+    const world = discovery(rank);
+    const shore = (x: number) => x < 40 ? 'water' : 'meadow';
+    world.step(at(31, 5), at(32, 5), shore);
+    // The same water again, and open sea with no land in it.
+    world.step(at(31, 5), at(32, 5), shore);
+    world.step(at(63, 5), at(64, 5), () => 'water');
+    expect(world.granted).toEqual([reward, discoveryPlain(rank)]);
   });
   it('touches no table for a step inside a region or in any other space', () => {
     const world = discovery(3);
