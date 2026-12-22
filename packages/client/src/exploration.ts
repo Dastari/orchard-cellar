@@ -21,23 +21,30 @@ const radius2 = SIGHT_TILES ** 2;
 const ROOF = 254,
   WALL = 255,
   UNKNOWN = '#0d1421';
-const colors = [
-  UNKNOWN,
-  ...BIOME_COLORS.map((color) => {
-    const rgb = parseInt(color.slice(1), 16);
-    return (
-      'rgb(' +
-      [rgb >> 16, (rgb >> 8) & 255, rgb & 255]
-        .map((v, i) => Math.round(v * 0.34 + [10, 19, 34][i]!))
-        .join(',') +
-      ')'
-    );
-  }),
-];
+const faded = (color: string) => {
+  const rgb = parseInt(color.slice(1), 16);
+  return (
+    'rgb(' +
+    [rgb >> 16, (rgb >> 8) & 255, rgb & 255]
+      .map((v, i) => Math.round(v * 0.34 + [10, 19, 34][i]!))
+      .join(',') +
+    ')'
+  );
+};
+const colors = [UNKNOWN, ...BIOME_COLORS.map(faded)];
 /** Full daylight leaves the remembered colours as authored. */
 const DAYLIGHT = { r: 255, g: 255, b: 255 };
 colors[ROOF] = '#98694e';
 colors[WALL] = '#c6a37b';
+/** The field map marks buildings in bright colours, to be found on it. In the fog
+ * those same colours are lone bright squares, so buildings fade there like the land. */
+const fogColors = [...colors];
+fogColors[ROOF] = faded(colors[ROOF]);
+fogColors[WALL] = faded(colors[WALL]);
+/** Remembered ground sinks into the dark over this distance past the sight rim, and
+ * keeps a trace of itself beyond it, so that a wide view still shows where you were. */
+const FOG_FADE_TILES = 10,
+  FOG_FADE_ALPHA = 0.75;
 
 export interface Sight {
   x: number;
@@ -225,6 +232,7 @@ export class Exploration {
   // Until a wide view first needs the overlay, remember just the populated pages.
   private initialPages = new Set<number>();
   private overlay?: CanvasRenderingContext2D;
+  private softened?: CanvasRenderingContext2D;
   private stamp = '';
   private textureVersion = 0;
   constructor(
@@ -243,7 +251,7 @@ export class Exploration {
     if (this.cells[i] === value) return false;
     this.cells[i] = value;
     if (this.atlas) {
-      this.atlas.fillStyle = colors[value] ?? UNKNOWN;
+      this.atlas.fillStyle = fogColors[value] ?? UNKNOWN;
       this.atlas.fillRect(x, y, 1, 1);
     } else this.initialPages.add(Math.floor(y / side) * 65536 + Math.floor(x / side));
     return true;
@@ -400,7 +408,7 @@ export class Exploration {
             for (let x = startX; x < Math.min(startX + side, this.width); x++) {
               const v = this.cells[y * this.width + x]!;
               if (!v) continue;
-              atlas.fillStyle = colors[v]!;
+              atlas.fillStyle = fogColors[v]!;
               atlas.fillRect(x, y, 1, 1);
             }
         }
@@ -418,18 +426,32 @@ export class Exploration {
     if (stamp !== this.stamp) {
       this.stamp = stamp;
       this.textureVersion++;
-      out.imageSmoothingEnabled = false;
-      out.fillStyle = UNKNOWN;
+      // One flat colour per tile reads as loose squares. Halve the tiles, then stretch
+      // them smoothly: neighbours run into each other over about three tiles.
+      const softWidth = Math.ceil(width / 8),
+        softHeight = Math.ceil(height / 8);
+      if (this.softened?.canvas.width !== softWidth || this.softened.canvas.height !== softHeight)
+        this.softened = surface(softWidth, softHeight);
+      const soft = this.softened ?? out;
+      soft.imageSmoothingEnabled = true;
+      soft.fillStyle = UNKNOWN;
+      soft.fillRect(0, 0, softWidth, softHeight);
+      soft.drawImage(this.atlas.canvas, left / 16, top / 16, softWidth * 2, softHeight * 2, 0, 0, softWidth, softHeight);
+      out.imageSmoothingEnabled = true;
+      out.drawImage(soft.canvas, 0, 0, softWidth, softHeight, 0, 0, softWidth * 8, softHeight * 8);
+      const x = Math.round((px - left) / 4),
+        y = Math.round((py - top) / 4);
+      const dusk = out.createRadialGradient(x, y, radius / 4, x, y, radius / 4 + FOG_FADE_TILES * 4);
+      dusk.addColorStop(0, 'rgba(13,20,33,0)');
+      dusk.addColorStop(1, `rgba(13,20,33,${FOG_FADE_ALPHA})`);
+      out.fillStyle = dusk;
       out.fillRect(0, 0, width, height);
-      out.drawImage(this.atlas.canvas, left / 16, top / 16, width / 4, height / 4, 0, 0, width, height);
       if (red! < 255 || green! < 255 || blue! < 255) {
         out.globalCompositeOperation = 'multiply';
         out.fillStyle = `rgb(${red},${green},${blue})`;
         out.fillRect(0, 0, width, height);
         out.globalCompositeOperation = 'source-over';
       }
-      const x = Math.round((px - left) / 4),
-        y = Math.round((py - top) / 4);
       const fade = out.createRadialGradient(x, y, radius / 4 - 8, x, y, radius / 4);
       fade.addColorStop(0, 'black');
       fade.addColorStop(1, 'transparent');
@@ -443,8 +465,9 @@ export class Exploration {
       { image: out.canvas, x: 0, y: 0, width, height },
       { revision: this.textureVersion },
     );
+    // The raster is coarse, four world pixels a texel: smooth it, or its rim shows steps.
     const smooth = ctx.imageSmoothingEnabled;
-    if (smooth) ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(
       out.canvas,
       Math.round((left - cameraX) * scale),
@@ -452,7 +475,7 @@ export class Exploration {
       width * 4 * scale,
       height * 4 * scale,
     );
-    if (smooth) ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = smooth;
   }
 }
 
