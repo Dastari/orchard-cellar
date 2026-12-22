@@ -57,7 +57,7 @@ describe('overworld regional subscriptions', () => {
       { minX: 0, minY: 0, maxX: 2, maxY: 1 },
       30_001,
       'cellar',
-    )).toBe(22);
+    )).toBe(23);
   });
 
   it('World/Spaces & Interiors: bounds an instance space and budgets every space-aware table', () => {
@@ -122,7 +122,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(21);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(22);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
     // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
     expect(TOPSIDE_SIGHT_RADIUS_TILES).toBe(24);
@@ -205,7 +205,7 @@ describe('overworld regional subscriptions', () => {
     const stage2Settled = 2 + 5 + 28 + regionSubscriptionQueryCount(bounds);
     // Cellar excavation moved to a dedicated per-space subscription, removing
     // that table from ordinary viewport churn.
-    expect(stage2Settled).toBe(58);
+    expect(stage2Settled).toBe(59);
     expect(stage2Settled).toBeLessThanOrEqual(stage1Baseline);
   });
 });

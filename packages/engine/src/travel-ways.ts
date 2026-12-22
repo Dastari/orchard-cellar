@@ -55,7 +55,7 @@ export const PORTAL_SPELL: SpellEffect = { id: 'portal', ramp: TRAVEL_RAMP, path
     { ...SEAM, kind: 'motes', phase: 'cancel', depth: 'front', count: 20, life: 13, burst: true, radius: [2, 22], squash: 1.2, rise: -10, tone: [4, 0], size: [1.5, .5] },
   ],
   lights: [
-    { phase: 'charge', at: 'tip', colour: TRAVEL_LIGHT, tiles: 2.6, curve: [0, .1, 10, .7] },
+    { phase: 'charge', at: 'tip', colour: TRAVEL_LIGHT, tiles: 2.6, curve: [0, .1, 10, .7, 40, .6, PORTAL_CHARGE, .4] },
     { phase: 'charge', at: 'ground', dy: -PORTAL_MIDDLE - BELOW_SOLES, colour: TRAVEL_LIGHT, tiles: 4, curve: [0, .1, 40, .7, PORTAL_CHARGE, 1] },
     { phase: 'cancel', at: 'ground', dy: -PORTAL_MIDDLE - BELOW_SOLES, colour: TRAVEL_LIGHT, tiles: 4, curve: [0, .6, 9, 0] },
   ] };

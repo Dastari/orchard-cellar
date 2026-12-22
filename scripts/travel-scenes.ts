@@ -55,7 +55,7 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
   },
   /** Blink over open ground, and against a wall: `TRAVEL_BLINK=x,y` is where it starts. */
   async blinkspell(stage) {
-    const [x = 392, y = 404] = (process.env['TRAVEL_BLINK'] ?? '').split(',').map(Number), fay = await stage.join(`Fay${tag}`); await fay.look(3);
+    const [x = 392, y = 404] = (process.env['TRAVEL_BLINK'] || '392,404').split(',').map(Number), fay = await stage.join(`Fay${tag}`); await fay.look(3);
     await fay.lever('bag', 'staff_orb', 1, 4); await fay.lever('spell', 'magic_ways_blink|blink', 1, 8); await fay.to(x, y); await fay.light(12); await stage.sleep(600); await fay.shot('blink-bar');
     const from = fay.at(); await fay.key('Digit9'); await fay.point(3, 0); await fay.film('blink-go', [60, 160, 260, 380, 520, 700, 1000]); console.log('blink', JSON.stringify(from), JSON.stringify(fay.at()));
   },
@@ -68,14 +68,16 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
   /** The whole Portal as a player has it: pressed on the hotbar, a stone chosen, three seconds, the door, two go through.
    * `TRAVEL_DOOR=stone,hour`. */
   async portalspell(stage) {
-    const [to = 'ash', hour = '22'] = (process.env['TRAVEL_DOOR'] || 'ash,22').split(','), stone = stage.stones.get(to)!, middle = stage.stones.get('middle')!;
-    const [kim, leo, mia] = await Promise.all([stage.join(`Kim${tag}`), stage.join(`Leo${tag}`), stage.join(`Mia${tag}`)]); await Promise.all([kim, leo, mia].map(one => one.look(3)));
-    await kim.lever('bag', 'staff_orb', 1, 4); await kim.lever('bag', 'arcane_essence', 9, 5); await kim.lever('spell', 'magic_ways_portal|portal', 1, 8); for (const id of ['middle', 'moss', to]) await kim.lever('woken', id);
-    await kim.to(middle.tileX + 6, middle.tileY + 7); await leo.to(middle.tileX + 5, middle.tileY + 9); await mia.to(stone.tileX + 2, stone.tileY + 3); await Promise.all([kim, leo, mia].map(one => one.light(Number(hour))));
-    await kim.key('KeyD', 40); await stage.sleep(700); await Promise.all([kim, leo, mia].map(one => one.settled())); await kim.key('Digit9'); await stage.sleep(700); console.log(JSON.stringify(await kim.status()), await kim.page.evaluate('document.activeElement?.className + " | " + [...document.querySelectorAll(".machine-overlay")].map(e => e.className + e.hidden).join()')); await kim.shot(`portal-${to}-window`);
-    const name = to; for (let at = 0; at < 12 && !await kim.page.evaluate(`window.__orchardOverworld.travelStatus().casts.length > 0 || [...document.querySelectorAll('.machine-overlay:not([hidden])')].length === 0`); at += 1) { await kim.key('Tab'); await kim.key('Enter'); await stage.sleep(200); }
+    const [to = 'ash', hour = '22', screen = 'desktop'] = (process.env['TRAVEL_DOOR'] || 'ash,22').split(',') as [string?, string?, ('desktop' | 'phone')?], awake = new Set(['middle', 'moss', 'falls', to]), stone = stage.stones.get(to)!, middle = stage.stones.get('middle')!;
+    const [kim, leo, mia] = await Promise.all([stage.join(`Kim${tag}`, screen), stage.join(`Leo${tag}`, screen), stage.join(`Mia${tag}`, screen)]); await Promise.all([kim, leo, mia].map(one => one.look(3)));
+    await kim.lever('bag', 'staff_orb', 1, 4); await kim.lever('bag', 'arcane_essence', 9, 5); await kim.lever('spell', 'magic_ways_portal|portal', 1, 8); for (const id of awake) await kim.lever('woken', id);
+    await kim.to(middle.tileX + 6, middle.tileY + 7); await leo.to(middle.tileX + 9, middle.tileY + 8); await mia.to(stone.tileX + 2, stone.tileY + 3); await Promise.all([kim, leo, mia].map(one => one.light(Number(hour))));
+    await kim.key('KeyD', 40); await stage.sleep(700); await Promise.all([kim, leo, mia].map(one => one.settled())); await kim.key('Digit9'); await stage.sleep(700); console.log(JSON.stringify(await kim.status()), await kim.page.evaluate('document.activeElement?.className + " | " + [...document.querySelectorAll(".machine-overlay")].map(e => e.className + e.hidden).join()')); 
+    const name = `${to}-${hour}${screen === 'phone' ? '-phone' : ''}`, rows = [...stage.stones.keys()].filter(id => awake.has(id)); for (let at = 0; at <= rows.indexOf(to); at += 1) await kim.key('Tab');
+    await kim.shot(`portal-${name}-window`); await kim.key('Enter');
     const early = [300, 1200, 2100, 2700, 2950, 3150, 3350, 3600, 3900, 4400, 5200]; await Promise.all([kim.film(`portal-${name}-cast`, early), leo.film(`portal-${name}-cast-seen`, early), mia.film(`portal-${name}-cast-far`, [2700, 3350, 3900, 5200])]);
+    await leo.until('the door', 'window.__orchardOverworld.travelStatus().doors.some(door => door.opened + 30 < window.__orchardOverworld.travelStatus().tick)', 30_000); await Promise.all([kim.shot(`portal-${name}-open`), leo.shot(`portal-${name}-open-seen`), mia.shot(`portal-${name}-open-far`)]);
     await leo.key('KeyE'); const steps = [120, 300, 500, 700, 900, 1200, 1800, 2600]; await Promise.all([leo.film(`portal-${name}-guest`, steps), mia.film(`portal-${name}-guest-out`, steps)]); console.log(JSON.stringify(await leo.status()), JSON.stringify(leo.at()));
-    await kim.shot(`portal-${name}-stands`); await stage.sleep(17_000); await kim.film(`portal-${name}-shut`, [0, 1500, 3000, 4000, 4500, 5000, 5400, 5800, 6300, 7000, 8000]); console.log(JSON.stringify(kim.at()));
+    await kim.shot(`portal-${name}-stands`); await kim.until('the warning', 'window.__orchardOverworld.travelStatus().doors.every(door => door.closes - 110 < window.__orchardOverworld.travelStatus().tick)', 60_000); await kim.film(`portal-${name}-shut`, [0, 1500, 3000, 4000, 5000]); await kim.until('the end', 'window.__orchardOverworld.travelStatus().doors.every(door => door.closes - 12 < window.__orchardOverworld.travelStatus().tick)', 60_000); await kim.film(`portal-${name}-gone`, [0, 150, 300, 450, 600, 750, 900, 1100, 1300, 1600, 2000, 2600]); console.log(JSON.stringify(kim.at()));
   },
 };

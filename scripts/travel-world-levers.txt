@@ -2,7 +2,7 @@
 // ---- only in the disposable copy that scripts/travel-world.sh publishes ----
 export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), kind: t.string(), count: t.u32(), slot: t.u16() }, (ctx, { who, what, kind, count, slot }) => {
   const identity = Identity.fromString(who);
-  if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: 0, lit: false });
+  if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: storedDurability(ctx, kind), lit: false });
   else if (what === 'skill') grantSkillExperience(ctx, identity, kind as never, BigInt(count));
   else if (what === 'rested') { const row = ctx.db.player_travel.identity.find(identity); if (row !== null) ctx.db.player_travel.identity.update({ ...row, journeyTick: 0n, fightTick: 0n }); }
   else if (what === 'door' || what === 'blink') {

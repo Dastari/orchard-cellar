@@ -181,7 +181,7 @@ describe('placing a spell', () => {
     sync({}); expect(w.layout().spells).toEqual({ fire: 0, rain: 1, wisp: 2 });
     sync({ magic_spark: 1 }); expect(w.layout().spells).toMatchObject({ spark: 3 });
     const known = () => characterSpells.ownSpellRows(w.db as never, mage as never, book).filter(({ learned }) => learned).map(({ spell }) => spell);
-    expect(known()).toEqual(['fire', 'rain', 'wisp', 'spark']);
+    expect(known()).toEqual(['fire', 'spark', 'rain', 'wisp']);
     sync({}); expect(known()).toEqual(['fire', 'rain', 'wisp']); expect(w.layout().spells).toMatchObject({ spark: -1 });
     sync({ magic_spark: 2 }); expect(known()).toContain('spark');
   });
