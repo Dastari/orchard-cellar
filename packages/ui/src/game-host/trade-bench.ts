@@ -1,8 +1,7 @@
-import {
-  BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, pieceResult, runtimeRecipeSkillSatisfied, TRADE_NAMES,
-  type CarriedContainers, type ContentRegistry, type ItemStack,
-} from '@orchard/sim';
+import type { CarriedContainers, ContentRegistry } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
+import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
+import { BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
 import { equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';

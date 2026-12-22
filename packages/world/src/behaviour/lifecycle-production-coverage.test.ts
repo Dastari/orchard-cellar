@@ -90,7 +90,8 @@ describe('lifecycle registration versus production raise coverage', () => {
 
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
-      use: { registrations: 38, production: 'raised' },
+      // The anvil's trade bench adds one.
+      use: { registrations: 39, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
       // Sixty-nine plan graphs plus cooking-range light/put_out.
