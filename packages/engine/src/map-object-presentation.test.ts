@@ -555,9 +555,10 @@ it('lights lamps and house windows by the time of day it is given, and throws a 
   await vi.waitFor(() => expect(draw(tick(22)).length).toBeGreaterThan(2));
   const noon = draw(tick(12)), night = draw(tick(22));
   expect(noon).toHaveLength(2);
-  expect(night).toHaveLength(2 + 3);
+  // Three lit windows, and the glass of the lamp once more on top.
+  expect(night).toHaveLength(2 + 3 + 1);
   // The lamp changes to its lit drawing with the same clock.
-  expect(night.at(-1)).not.toEqual(noon.at(-1));
+  expect(night.at(-2)).not.toEqual(noon.at(-1));
   // An administrator can move the calendar away from the running clock: the calendar decides.
   const lights = (calendar: bigint) => mapObjectPointLights(records, registry, tick(12), true, undefined, calendar);
   expect(lights(tick(12))).toEqual([]);

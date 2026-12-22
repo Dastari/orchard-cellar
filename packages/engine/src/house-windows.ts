@@ -35,6 +35,17 @@ const HOUSES: ReadonlyMap<string, HouseWindows> = new Map(Object.entries({
   building_village_farmhouse: FARMHOUSE,
 }));
 
+/** The burning part of each lamp's lit drawing. */
+const LAMP_GLASS: ReadonlyMap<string, WindowPane> = new Map(Object.entries({
+  prop_village_lamp_garden: [5, 8, 6, 7],
+  prop_village_lamp_quay: [23, 20, 5, 6],
+  prop_village_lamp_yard: [5, 13, 6, 4],
+  structure_village_lighthouse: [25, 17, 15, 12],
+} satisfies Record<string, WindowPane>));
+
+/** Where a lamp's flame shows through its glass, or undefined for any other drawing. */
+export function lampGlass(assetName: string): WindowPane | undefined { return LAMP_GLASS.get(assetName); }
+
 /** The lit windows of a house someone lives or works in, or undefined for any other drawing. */
 export function houseWindows(assetName: string): HouseWindows | undefined { return HOUSES.get(assetName); }
 

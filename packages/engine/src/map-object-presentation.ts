@@ -38,7 +38,7 @@ import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinde
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
-import { houseWindows, WINDOW_LIGHT, windowIsLit } from './house-windows.js';
+import { houseWindows, lampGlass, WINDOW_LIGHT, windowIsLit, type WindowPane } from './house-windows.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
 import { mapShadowContacts } from './map-shadow-contacts.js';
@@ -493,13 +493,14 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   return result;
 }
 
-const windowPaneFrames = new WeakMap<LoadedAsset, AtlasFrame[]>();
-/** One window out of the drawing that holds all lit windows of a house. */
-function windowPaneFrame(asset: LoadedAsset, index: number, x: number, y: number, width: number, height: number): AtlasFrame {
-  let frames = windowPaneFrames.get(asset);
-  if (frames === undefined) windowPaneFrames.set(asset, frames = []);
-  const whole = selectAtlasFrame(asset.metadata, 'base', 0)!;
-  return frames[index] ??= { ...whole, x: whole.x + x, y: whole.y + y, width, height };
+const glowingParts = new WeakMap<AtlasFrame, Map<number, AtlasFrame>>();
+/** One window out of the drawing that holds all lit windows of a house, or the glass of a lamp. */
+function glowingPart(whole: AtlasFrame, x: number, y: number, width: number, height: number): AtlasFrame {
+  let parts = glowingParts.get(whole);
+  if (parts === undefined) glowingParts.set(whole, parts = new Map());
+  let part = parts.get(y * 1024 + x);
+  if (part === undefined) parts.set(y * 1024 + x, part = { ...whole, x: whole.x + x, y: whole.y + y, width, height });
+  return part;
 }
 
 export function enqueueMapObjects(
@@ -635,14 +636,20 @@ export function enqueueMapObjects(
         frame.width * options.scale,
         frame.height * options.scale,
       );
-      const windows = lampTick === undefined || !aligned ? undefined : houseWindows(asset.name);
-      const panes = windows === undefined ? null : loadedAsset(windows.art);
-      if (windows !== undefined && panes !== null) for (const [index, [x, y, width, height]] of windows.panes.entries()) {
-        if (!windowIsLit(asset.name, object.tileX, object.tileY, index, lampTick!)) continue;
-        const lit = worldAssetFrameSource(options.context, panes, windowPaneFrame(panes, index, x - windows.x, y - windows.y, width, height), undefined, false)!;
-        options.context.drawImage(lit.image, lit.x, lit.y, width, height,
-          (direct ? screenX : 0) + (x - asset.anchor[0]) * options.scale, (direct ? screenY : 0) + (y - asset.anchor[1]) * options.scale,
-          width * options.scale, height * options.scale);
+      // Flames and lit rooms shine by themselves: the light that falls on the lamp or the wall does not shade them.
+      if (lampTick !== undefined && aligned) {
+        const glow = (art: LoadedAsset, whole: AtlasFrame, artX: number, artY: number, [x, y, width, height]: WindowPane): void => {
+          const lit = worldAssetFrameSource(options.context, art, glowingPart(whole, x - artX, y - artY, width, height), undefined, false)!;
+          options.context.drawImage(lit.image, lit.x, lit.y, width, height,
+            (direct ? screenX : 0) + (x - asset.anchor[0]) * options.scale, (direct ? screenY : 0) + (y - asset.anchor[1]) * options.scale,
+            width * options.scale, height * options.scale);
+        };
+        const windows = houseWindows(asset.name), panes = windows === undefined ? null : loadedAsset(windows.art);
+        if (windows !== undefined && panes !== null) for (const [index, pane] of windows.panes.entries()) {
+          if (windowIsLit(asset.name, object.tileX, object.tileY, index, lampTick)) glow(panes, selectAtlasFrame(panes.metadata, 'base', 0)!, windows.x, windows.y, pane);
+        }
+        const glass = lampGlass(asset.name);
+        if (glass !== undefined && streetlampState('{}', lampTick).lit) glow(asset, frame, 0, 0, glass);
       }
       if (!direct) options.context.restore();
     };
