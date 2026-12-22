@@ -2866,7 +2866,7 @@ it('reuses authored frame geometry across HUD updates and refreshes it when layo
   }
 
   ui.update({ ...base, touchControls: true, skillPointNotice });
-  expect(status.textContent).toBe('1 new magic skill point. Tap the notice to open Skills.');
+  expect(status.textContent).toBe('1 new Magic skill point. Tap the notice to open Skills.');
   const shipHold = { id: 1n, boatId: 2n, capacity: 8, cells: [] };
   ui.update({ ...base, shipHold });
   const aboard = view.layout;

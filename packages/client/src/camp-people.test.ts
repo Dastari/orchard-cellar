@@ -18,14 +18,14 @@ const rows: CampRows = {
   appearances: [{ identity: who(0), hairKind: 'hair_4_ginger', shirtKind: 'farmer_red', pantsKind: 'farmer_blue', shoesKind: 'brown', visibleGear: '', hairColour: '', skin: 'light', eyes: 'natural', beard: 'none' }],
   sheets: [{ identity: who(0), health: 86, healthMax: 100, vigour: 64, vigourMax: 90, hunger: 71, hungerMax: 100, balanceBronze: 128n, place: 'farm',
     held: [{ slot: 2, itemKind: 'hoe', quantity: 1 }], worn: [{ slot: 4, itemKind: 'backpack' }] }],
-  skillTracks: [track(0, 'farming', 14), track(0, 'combat', 3), track(1, 'magic', 5)],
+  skillTracks: [track(0, 'farming', 14), track(0, 'combat', 3), track(1, 'magic', 5), track(1, 'industry', 6)],
 };
 
 describe('the people at the camp', () => {
   it('lists who can be played, then who can be brought back, and nobody who was never named or is gone for good', () => {
     const people = campPeople(rows, false, NOW);
     expect(people.map(({ name }) => name)).toEqual(['Wren', 'Tam', 'Odette']);
-    expect(people.map(({ level, title }) => `${level} ${title}`)).toEqual(['14 Farmer', '5 Mage', '0 Farmer']);
+    expect(people.map(({ level, title }) => `${level} ${title}`)).toEqual(['14 Farmer', '6 Engineer', '0 Farmer']);
     expect(people[2]?.daysLeft).toBe(12);
     expect(people[0]).toMatchObject({ where: 'On the farm', seen: '2 hours ago', looks: { hairKind: 'flicked_bob', hairColour: 'ginger', skin: 'light', eyes: 'natural', beard: 'none' } });
     expect(people[0]?.sheet?.held[2]).toEqual({ itemKind: 'hoe', quantity: 1 }); expect(people[0]?.sheet?.held[0]).toBeNull();

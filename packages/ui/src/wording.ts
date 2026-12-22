@@ -20,3 +20,8 @@ export function sentenceCase(text: string, names: readonly string[] = []): strin
   }
   return words;
 }
+
+/** What a skill track is called wherever a player reads it, as on the tabs of the skill window. */
+export function skillTrackName(track: string): string {
+  return track === 'explorer' ? 'Journeyman' : sentenceCase(track);
+}

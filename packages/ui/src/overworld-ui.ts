@@ -1,4 +1,4 @@
-import { sentenceCase } from './wording.js';
+import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
 import { GameHud, type GameHudSurface } from './game-host/hud.js';
@@ -2482,7 +2482,7 @@ export class OverworldUi {
       const skillAction = model.touchControls ? 'Tap the notice to open Skills.' : 'Press K to open that skill tree.';
       const skillStatus = model.skillPointNotice === null || model.skillPointNotice === undefined
         ? ''
-        : `${model.skillPointNotice.points} new ${model.skillPointNotice.track} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. ${skillAction}`;
+        : `${model.skillPointNotice.points} new ${skillTrackName(model.skillPointNotice.track)} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. ${skillAction}`;
       const status = [watchStatus, skillStatus].filter(Boolean).join(' ');
       if (this.watchStatusOutput.textContent !== status) this.watchStatusOutput.textContent = status;
     }
@@ -3850,8 +3850,8 @@ export class OverworldUi {
     const notice = this.model.skillPointNotice;
     if (notice === null || notice === undefined) return null;
     const label = notice.points === 1
-      ? `New ${sentenceCase(notice.track)} skill point · Open`
-      : `${notice.points} new ${sentenceCase(notice.track)} skill points · Open`;
+      ? `New ${skillTrackName(notice.track)} skill point · Open`
+      : `${notice.points} new ${skillTrackName(notice.track)} skill points · Open`;
     const width = Math.min(this.model.width - 12, Math.max(164, measurePixelText(label) + 42));
     const frame = {
       x: Math.round((this.model.width - width) / 2),
@@ -3879,8 +3879,8 @@ export class OverworldUi {
     context.stroke();
     context.restore();
     const text = notice.points === 1
-      ? `New ${sentenceCase(notice.track)} skill point · Open`
-      : `${notice.points} new ${sentenceCase(notice.track)} skill points · Open`;
+      ? `New ${skillTrackName(notice.track)} skill point · Open`
+      : `${notice.points} new ${skillTrackName(notice.track)} skill points · Open`;
     drawLabel(context, this.fonts, fitLabel(text, 36), layout.frame.x + (layout.frame.width - 21) / 2, layout.frame.y + 5, {
       align: 'center', color: '#fff1cf',
     });

@@ -59,6 +59,7 @@ export function equipmentDescriptionLines(
     const change=old?.attackKind===item.combat.attackKind?` (current ${old.baseDamageCenti/100})`:'';
     lines.push(`Base damage ${item.combat.baseDamageCenti/100}${change}`);
     lines.push('Bonuses apply when equipped and selected');
+    if (item.ranged !== undefined) lines.push(`Shoots ${(registry.items.get(item.ranged.ammunition)?.displayName ?? 'Arrow').toLowerCase()}s from your bags`);
   }
   lines.push(...(item.modifiers??[]).map(equipmentModifierLabel));
   if (item.tool?.swing !== undefined) {

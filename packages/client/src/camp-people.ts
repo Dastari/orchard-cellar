@@ -6,7 +6,8 @@ import type { CampLooks, CampRows } from './net/camp-connection.js';
 /** The account's rows in the words of the choosing screen. */
 const SKILLS: readonly { readonly track: SkillTrack; readonly name: string; readonly title: string }[] = [
   { track: 'farming', name: 'Farming', title: 'Farmer' }, { track: 'magic', name: 'Magic', title: 'Mage' },
-  { track: 'explorer', name: 'Exploring', title: 'Explorer' }, { track: 'combat', name: 'Combat', title: 'Fighter' },
+  { track: 'explorer', name: 'Journeyman', title: 'Explorer' }, { track: 'combat', name: 'Combat', title: 'Fighter' },
+  { track: 'industry', name: 'Industry', title: 'Engineer' },
 ];
 /** Index of the equipment cell, in the order the page shows them. */
 const WORN = [

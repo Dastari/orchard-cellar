@@ -1,4 +1,4 @@
-import { sentenceCase } from './wording.js';
+import { skillTrackName } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
@@ -121,7 +121,7 @@ export function dialogueChoiceRewardTooltip(choice: DialogueChoice | null | unde
     if (purse.bronze > 0)
         rewards.push(`${purse.bronze} bronze`);
     for (const reward of definition.rewards.experience) {
-        rewards.push(`${reward.amount} ${sentenceCase(reward.track)} XP`);
+        rewards.push(`${reward.amount} ${skillTrackName(reward.track)} XP`);
     }
     for (const reward of definition.rewards.items) {
         const name = itemPresentationName(reward.itemKind, registry);

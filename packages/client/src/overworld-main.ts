@@ -37,7 +37,7 @@ import { WorldInteractionRegistry } from './world-interactions.js';
 import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
-import { ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
+import { ammunitionFailures, ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
 import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
@@ -253,7 +253,7 @@ import {
 } from '@orchard/ui';
 import { entityTargetAtWorldPoint, sameEntityTarget, targetKey, type SelectedEntityTarget, type TargetableWorldEntity } from './entity-targeting.js';
 import { ChatOverlay } from '@orchard/ui';
-import { parseChatSubmission, sentenceCase } from '@orchard/ui';
+import { parseChatSubmission, sentenceCase, skillTrackName } from '@orchard/ui';
 import {
   edgeSpeechAnchor,
   speechBubbleHeadOffset,
@@ -653,7 +653,14 @@ function updateSkillPointNotice(snapshot: OverworldView): void {
 function setFailureToast(error: unknown, ticks = 120, overrides: FailureWording = []): void {
   const raw = (error instanceof Error ? error.message : String(error)).toLowerCase();
   if (SILENT_FAILURES.some((code) => raw.includes(code))) return;
-  setToast(failureToastText(error, overrides), 'failure', ticks);
+  setToast(failureToastText(error, [...overrides, ...ammunitionFailures(selectedAmmunitionLabel())]), 'failure', ticks);
+}
+
+/** What the ranged weapon in hand shoots, by name. */
+function selectedAmmunitionLabel(): string {
+  return liveItemLabel(latestSnapshot, runtimeRangedWeaponDefinition(
+    latestSnapshot.content.registry, selectedItem(latestSnapshot),
+  )?.ammunitionItemKind ?? 'arrow');
 }
 
 function rogueRewardClaimedMessage(run: { readonly roomNumber: number }): string {
@@ -1017,7 +1024,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   setAppearance: (appearance) => showPredictedInventoryResult(network.setAppearance(appearance), 'Appearance updated'),
   prioritizeEquipmentSkill:(nodeId)=>showResult(network.prioritizeEquipmentSkill(nodeId),'Equipment skill priority updated'),
   purchaseSkillNode: (nodeId) => showReportedResult(network.purchaseSkillNode(nodeId), 'Skill rank learned'),
-  resetSkillTree: (track) => showResult(network.resetSkillTree(track), `${sentenceCase(track)} tree reset`),
+  resetSkillTree: (track) => showResult(network.resetSkillTree(track), `${skillTrackName(track)} tree reset`),
   dismissSkillPointNotice,
   setAudioVolume: (bus, value) => audio.setVolume(bus, value),
   setAudioBackground: (bus, enabled) => audio.setBackgroundPlayback(bus, enabled),
@@ -1565,7 +1572,7 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
       ...(purse.gold > 0n ? [`${purse.gold} gold`] : []),
       ...(purse.silver > 0 ? [`${purse.silver} silver`] : []),
       ...(purse.bronze > 0 ? [`${purse.bronze} bronze`] : []),
-      ...definition.rewards.experience.map((reward) => `${reward.amount} ${sentenceCase(reward.track)} XP`),
+      ...definition.rewards.experience.map((reward) => `${reward.amount} ${skillTrackName(reward.track)} XP`),
       ...definition.rewards.items.map((reward) => {
         const name = liveItemDefinition(snapshot, reward.itemKind)?.displayName ?? reward.itemKind.replaceAll('_', ' ');
         return `${reward.count} ${name}`;
@@ -2635,7 +2642,7 @@ function update(): void {
   const discovered = discoveryWatch.observe(trainedTracks.length === 0 ? undefined
     : trainedTracks.find(row => row.track === 'explorer')?.experience ?? 0n, discoveries);
   if (discovered !== null) {
-    setToast(`New ${discovered === discoveries[1] ? 'coast found' : 'ground explored'}: +${discovered} Explorer experience`, 'success', 90);
+    setToast(`New ${discovered === discoveries[1] ? 'coast found' : 'ground explored'}: +${discovered} Journeyman experience`, 'success', 90);
   }
   const direction = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' ? 'idle' : directionFromKeys();
   const mount = localMount(snapshot);
@@ -6891,7 +6898,7 @@ function releaseBowShot(): void {
       if (pendingBowProjectile?.token === token) pendingBowProjectile = null;
       throw error;
     }).finally(() => { optimisticVigourCenti = null; }),
-    'Arrow loosed',
+    `${selectedAmmunitionLabel()} loosed`,
     actionPresentationToken,
   );
 }

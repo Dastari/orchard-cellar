@@ -16,6 +16,10 @@ describe('equipment inspection',()=>{
     expect(lines).toContain('Bonuses apply when equipped and selected');
     expect(JSON.stringify({inventory,ranks})).toBe(before);
   });
+  it('says what a bow and a sling shoot',()=>{
+    expect(equipmentDescriptionLines(registry,'bow',[],0,{})).toContain('Shoots arrows from your bags');
+    expect(equipmentDescriptionLines(registry,'sling',[],0,{})).toContain('Shoots pebbles from your bags');
+  });
   it('explains untrained skills and uses honest shared appearance wording',()=>{
     const lines=equipmentDescriptionLines(registry,'hearth_legendary_body',[],0,{})!;
     expect(lines).toContain('Inactive: train this skill first');
