@@ -174,9 +174,10 @@ export function runTopsideFogBenchmark(): TopsideFogBenchmarkReport {
 
   // Pre-fog globals = 10 + 2 (time) = 12 (included activeFishingCasts, willowCart, ownShipment);
   // Pre-fog topside regional = 20 (included rogueEnemyProfile, unbounded spacePortal).
-  const legacyGlobalAndRegionalQueries = 12 + 20;
+  // The three travel tables came later; like every regional table they would have been read by either scheme.
+  const legacyGlobalAndRegionalQueries = 12 + 20 + 3;
   // Post-fog globals = 7 + 2 (time) = 9 (activeFishingCasts/willowCart scoped, ownShipment moved to self);
-  // Post-fog topside regional = dynamicBuilt.queryCount + staticBuilt.queryCount (20 outside Willowharbour, 21 inside).
+  // Post-fog topside regional = dynamicBuilt.queryCount + staticBuilt.queryCount (23 outside Willowharbour, 24 inside).
   const fogGlobalAndRegionalQueries = 9 + dynamicBuilt.queryCount + staticBuilt.queryCount;
 
   const fogMovingRows = population.movingActors.filter((actor) =>

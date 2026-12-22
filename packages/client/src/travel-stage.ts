@@ -21,7 +21,7 @@ export interface TravelShift {
   /** Where it goes to (or, coming, where it comes from): each from -1 to 1. */ readonly side: number; readonly down?: number; /** In the light of a hearth. */ readonly warm?: boolean;
   /** This player, who may walk on while the last slivers still come in. */ readonly own?: boolean;
   /** The anchor of the figure, as in the player row; its soles lie `SOLES` above. */ readonly x: number; readonly y: number;
-  /** The door that is passed, whose skin answers. */ readonly door?: number;
+  /** The door that is passed, whose skin answers, and its foot: the figure is drawn from one to the other. */ readonly door?: number; readonly doorX?: number; readonly doorY?: number;
   /** Once gone, the figure stays gone for this long, until the server has moved it. */ readonly stays?: number;
   /** Paints the figure as it stands, soles at the point it is given. */
   readonly draw: (context: CanvasRenderingContext2D, solesX: number, solesY: number, scale: number) => void;
@@ -94,6 +94,10 @@ export class TravelStage {
     for (const [id, shift] of this.shifts) {
       const { what } = shift; if (input.tick > what.start + lasts(what) + 2) { this.shifts.delete(id); continue; }
       if (what.own && what.coming) { shift.x = input.viewerX; shift.y = input.viewerY; }
+      if (what.doorX !== undefined && what.doorY !== undefined) {
+        const p = Math.max(0, Math.min(1, (input.tick - what.start) / what.ticks)), near = Math.min(1, (what.coming ? 1 - p : p) * 1.7), t = near * near * (3 - 2 * near), fromX = what.own && what.coming ? input.viewerX : what.x, fromY = what.own && what.coming ? input.viewerY : what.y;
+        shift.x = fromX + (what.doorX - fromX) * t; shift.y = fromY + (what.doorY + SOLES + 1 - fromY) * t;
+      }
       shift.lift = input.project(shift.x, shift.y - SOLES); shift.level = input.elevationAt?.(shift.x, shift.y - SOLES) ?? 0;
     }
     for (const door of this.doors) {

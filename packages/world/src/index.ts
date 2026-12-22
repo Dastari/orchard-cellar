@@ -36,7 +36,7 @@ import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
   character_spell, ensureLearnedSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellSlotRestrictions,
 } from './character-spells.js';
-import { delve_essence, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travelReady } from './travel.js';
+import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import {
   Railway,
@@ -3499,7 +3499,7 @@ const spacetimedb = schema({
   world_crop,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell,
-  player_lodestone, player_travel, travel_cast, travel_passage, delve_essence,
+  player_lodestone, player_travel, travel_cast, travel_passage, travel_portal, delve_essence,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -28401,7 +28401,7 @@ const magicServices = {
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, rogueRunForIdentity, damageRogueEnemy, combatRecovery,
   // Journeys, by spell or by lodestone.
-  liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer, homesteadForOwner,
+  liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer, homesteadForOwner, homesteadForSpace,
   spaceIsDelve: (ctx: WorldReducerContext, spaceId: number) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.generator === 'roguelike',
   bondedFreight: (ctx: WorldReducerContext, identity: WorldReducerContext['sender']) => shipmentFor(ctx.db, identity) !== null,
   itemName: (ctx: WorldReducerContext, itemKind: string) => runtimeItemDefinition(contentRegistry(ctx), itemKind)?.displayName ?? itemKind.replaceAll('_', ' '),
@@ -28422,6 +28422,12 @@ export const touchLodestone = spacetimedb.reducer({ stone: t.string(), to: t.str
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   touchStone(ctx, magicServices, args);
+});
+/** One step into a door of light, for its caster and for seven others. */
+export const enterPortal = spacetimedb.reducer({ portal: t.u64() }, (ctx, { portal }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  enterDoor(ctx, magicServices, portal);
 });
 export const leaveLodestone = spacetimedb.reducer({}, ctx => interruptTravel(ctx));
 /** The traveller's screen has the far land, so nobody comes out into an empty world. */

@@ -1914,6 +1914,26 @@ export const TravelPassage = __t.object("TravelPassage", {
 });
 export type TravelPassage = __Infer<typeof TravelPassage>;
 
+export const TravelPortal = __t.object("TravelPortal", {
+  id: __t.u64(),
+  door: __t.u64(),
+  owner: __t.identity(),
+  entrance: __t.bool(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  otherSpace: __t.u16(),
+  otherX: __t.i32(),
+  otherY: __t.i32(),
+  stone: __t.string(),
+  opened: __t.u64(),
+  closes: __t.u64(),
+  guests: __t.u8(),
+});
+export type TravelPortal = __Infer<typeof TravelPortal>;
+
 export const TravelRecord = __t.object("TravelRecord", {
   stones: __t.array(__t.string()),
   journeyReady: __t.u64(),

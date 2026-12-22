@@ -98,7 +98,7 @@ export const HEARTBEAT_INTERVAL_MS = 10_000;
  */
 export const HIDDEN_HEARTBEAT_LIMIT_MS = 4 * 60_000;
 const RTT_SAMPLE_CAPACITY = 256;
-const WORLD_REGION_RANGE_QUERIES = 20;
+const WORLD_REGION_RANGE_QUERIES = 21;
 const ROGUE_REGION_RANGE_QUERIES = 7;
 export const MAX_VIEW_RADIUS = 9;
 export const REGION_CENTER_DEADBAND_TILES = 8;
@@ -1553,6 +1553,9 @@ export class OverworldConnection {
   ownTravel() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTravel.iter() ?? []) return row; return undefined; }
   travelCasts() { return this.gameplayReady ? this.connection?.db.travelCast.iter() ?? [] : []; }
   travelPassages() { return this.gameplayReady ? this.connection?.db.travelPassage.iter() ?? [] : []; }
+  /** The ends of doors of light near here. */
+  travelPortals() { return this.gameplayReady ? this.connection?.db.travelPortal.iter() ?? [] : []; }
+  enterPortal(portal: bigint): Promise<void> { return this.reducer(connection => connection.reducers.enterPortal({ portal })); }
   touchLodestone(stone: string, to: string): Promise<void> { return this.reducer(connection => connection.reducers.touchLodestone({ stone, to })); }
   leaveLodestone(): Promise<void> { return this.reducer(connection => connection.reducers.leaveLodestone({})); }
   travelLandReady(cast: bigint): Promise<void> { return this.reducer(connection => connection.reducers.travelLandReady({ cast })); }
@@ -1826,6 +1829,10 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    const travelPortals = tables.travelPortal
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     const projectiles = tables.worldProjectile
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -1885,7 +1892,7 @@ export class OverworldConnection {
     const coreQueries = rogueInstance
       ? [positions, playerJumps, projectiles, magicCasts, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
-          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, travelCasts, travelPassages, combatTargets,
+          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];

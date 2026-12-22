@@ -1,12 +1,12 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, bootstrapContentRegistry, lodestoneNetwork, lodestoneObstacles, tileAnchor, TRAVEL } from '@orchard/sim';
-import { findDelveEssence, interruptTravel, noteFight, ownTravelSnapshot, stepTravel, takeDelveEssence, touchLodestone, travelReady } from './travel.js';
+import { enterPortal, findDelveEssence, interruptTravel, noteFight, openPortal, portalLanding, ownTravelSnapshot, stepTravel, takeDelveEssence, touchLodestone, travelReady } from './travel.js';
 import type { TravelServices, WorldReducerContext } from './index.js';
 
 type Row = Record<string, unknown>;
 interface FakeKey { find(value: unknown): Row | null; delete(value: unknown): boolean; update(row: Row): Row; filter(value: unknown): Row[] }
-type FakeTable = { readonly rows: Row[]; insert(row: Row): Row } & { readonly [key in 'id' | 'identity' | 'by_owner' | 'by_identity' | 'by_chunk']: FakeKey };
+type FakeTable = { readonly rows: Row[]; insert(row: Row): Row } & { readonly [key in 'id' | 'identity' | 'by_owner' | 'by_identity' | 'by_chunk' | 'by_door']: FakeKey };
 /** A table in memory with the primary key and the indexes that travel uses. */
 function table(key: string, index?: string, field?: string) {
   const rows: Row[] = []; let next = 1n; const same = (a: unknown, b: unknown): boolean => a === b;
@@ -23,7 +23,7 @@ const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me 
 function world() {
   const start = tileAnchor(middle.tileX, middle.tileY + 2);
   const db = { player_position: table('identity'), player_public: table('identity'), player_seat: table('identity'), rail_rider: table('identity'), bow_charge: table('identity'), fishing_cast: table('identity'), world_clock: table('id'),
-    world_resource: table('id', 'by_chunk', 'none'), player_lodestone: table('id', 'by_identity', 'identity'), player_travel: table('identity'), travel_cast: table('id', 'by_owner', 'owner'), travel_passage: table('id'), delve_essence: table('identity') };
+    world_resource: table('id', 'by_chunk', 'none'), player_lodestone: table('id', 'by_identity', 'identity'), player_travel: table('identity'), travel_cast: table('id', 'by_owner', 'owner'), travel_passage: table('id'), travel_portal: table('id', 'by_door', 'door'), delve_essence: table('identity') };
   db.player_position.insert({ identity: me, ...start, spaceId: 0, chunkX: 0, chunkY: 0, moving: false }); db.player_public.insert({ identity: me, online: true }); db.world_clock.insert({ id: 0, authorityTick: 5000n });
   const state = { trade: null as object | null, mount: null as object | null, carrying: false, delve: false, bonded: false, health: 1000, open: true, quests: new Set<string>(), xp: 0n };
   const cells: { itemKind: string; quantity: number; index: number }[] = [{ itemKind: 'arcane_essence', quantity: 5, index: 0 }];
@@ -86,4 +86,29 @@ describe('from stone to stone', () => {
 it('hands out the essence of a descent once', () => {
   for (let i = 0; i < 400; i += 1) findDelveEssence(w.ctx, me as never, BigInt(i), 7n);
   const found = takeDelveEssence(w.ctx, me as never); expect(found).toBeGreaterThan(25); expect(found).toBeLessThan(80); expect(takeDelveEssence(w.ctx, me as never)).toBe(0);
+});
+describe('a door of light', () => {
+  /** A door two steps to the right that leads to the Moss Stone, opened by this player or anybody else. */
+  const open = (stone = moss): bigint => { const p = w.db.player_position.rows[0]!, far = portalLanding(w.ctx, w.services, network, stone); if (typeof far === 'string') throw new Error(far); openPortal(w.ctx, p as never, network, stone, { x: w.at().x + 512, y: w.at().y }, far, w.clock()); return w.db.travel_portal.rows.at(-2)!.id as bigint; };
+  it('takes in whoever presses the key, awake stone or not, and sets them down before the other end', () => {
+    const door = open(); expect(w.db.travel_portal.rows).toHaveLength(2); w.db.player_position.rows[0]!.moving = true;
+    enterPortal(w.ctx, w.services, door); w.ready(); w.run(TRAVEL.doorTicks); expect(Math.abs(w.at().x - tileAnchor(moss.tileX + 4, 0).x)).toBeLessThan(400); expect(w.own().stones).toEqual([]);
+    expect(w.db.travel_portal.rows.map(row => row.guests)).toEqual([7, 7]); expect(w.db.travel_passage.rows.map(row => row.kind)).toEqual(['door', 'door']); expect(w.own().journeyReady).toBeGreaterThan(w.clock()); expect(w.essence()).toBe(5);
+  });
+  it('sets eight people down on eight tiles and lets no ninth through', () => {
+    const start = w.at(), door = open(), seen = new Set<string>();
+    for (let i = 0; i < 8; i += 1) { enterPortal(w.ctx, w.services, door); w.ready(); w.run(TRAVEL.doorTicks); seen.add(`${w.at().x},${w.at().y}`); Object.assign(w.db.player_position.rows[0]!, start); w.db.player_travel.rows[0]!.journeyTick = 0n; }
+    expect(seen.size).toBe(8); expect(() => enterPortal(w.ctx, w.services, door)).toThrow('nobody else');
+  });
+  it('keeps every rule of a journey: gates, rest, fights, freight and distance', () => {
+    const door = open({ ...falls }); const own = network.byId.get('falls') as { gate: string }, tell = (text: string): void => { expect(() => enterPortal(w.ctx, w.services, door)).toThrow(text); };
+    noteFight(w.ctx, me as never, w.clock()); tell('Not in a fight'); w.db.player_travel.rows[0]!.fightTick = 0n; w.db.player_travel.rows[0]!.journeyTick = w.clock(); tell('just travelled'); w.db.player_travel.rows[0]!.journeyTick = 0n;
+    w.cells.push({ itemKind: 'stone', quantity: 400, index: 1 }); tell('Leave'); w.cells[1]!.quantity = 0; w.db.player_position.rows[0]!.x = w.at().x - 3000; tell('Go closer'); expect(own.gate).toBeDefined();
+    expect(() => enterPortal(w.ctx, w.services, w.db.travel_portal.rows[1]!.id as bigint)).toThrow('closed');
+  });
+  it('shuts after thirty seconds, but not on somebody who is on the threshold', () => {
+    const door = open(); w.run(TRAVEL.portal.openTicks - 3); enterPortal(w.ctx, w.services, door); w.ready(); w.run(TRAVEL.doorTicks); expect(w.own().journeyReady).toBeGreaterThan(w.clock());
+    w.run(120); expect(w.db.travel_portal.rows).toHaveLength(0);
+    const second = (() => { Object.assign(w.db.player_position.rows[0]!, tileAnchor(middle.tileX, middle.tileY + 2)); return open(); })(); w.run(TRAVEL.portal.openTicks); expect(() => enterPortal(w.ctx, w.services, second)).toThrow('closed');
+  });
 });
