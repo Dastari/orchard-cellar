@@ -19,6 +19,7 @@ import {
   drawWorkshop,
   drawWorkshopIcon,
   loadWorkshopArt,
+  machinePose,
   workshopFrame,
   workshopTile,
   workshopBuildTile,
@@ -136,7 +137,8 @@ describe('Workshop controls', () => {
 function native(name: string) {
   const source = JSON.parse(
     readFileSync(new URL('../../assets/props/' + name + '.sprite.json', import.meta.url), 'utf8'),
-  ) as { size: [number, number]; frames: Record<string, string[][]> };
+  ) as { size: [number, number]; anchor: [number, number]; frames: Record<string, string[][]>; sourcePalette?: Record<string, string> };
+  const colors: Record<string, string> = source.sourcePalette ?? palette.colors;
   const [width, height] = source.size;
   const image = createCanvas(width * Object.values(source.frames).flat().length, height);
   const ctx = image.getContext('2d');
@@ -150,7 +152,7 @@ function native(name: string) {
         rows.forEach((row, y) =>
           [...row].forEach((pixel, i) => {
             if (pixel === '.') return;
-            ctx.fillStyle = palette.colors[pixel as keyof typeof palette.colors];
+            ctx.fillStyle = colors[pixel]!;
             ctx.fillRect(x + i, y, 1, 1);
           }),
         );
@@ -158,7 +160,7 @@ function native(name: string) {
       }),
     ]),
   );
-  return { image, metadata: { animations } } as unknown as LoadedAsset;
+  return { image, anchor: source.anchor, metadata: { animations } } as unknown as LoadedAsset;
 }
 describe('Workshop world pass', () => {
   it.each([1, 2, 3, 6])('round trips the snapped camera at %ix', (scale) => {
@@ -193,7 +195,7 @@ describe('Workshop world pass', () => {
     expect(parcel(step(works, site))).toBeNull();
   });
   it('renders native icons, machines, tread animation and only snapshot cargo', async () => {
-    const art = await loadWorkshopArt(async (name) => native(name));
+    const art = await loadWorkshopArt(machines, async (name) => native(name));
     const items = { wood: native('item_cf_wood') };
     const canvas = createCanvas(288, 128),
       ctx = canvas.getContext('2d');
@@ -209,7 +211,7 @@ describe('Workshop world pass', () => {
       parts.forEach((_, i) => {
         ctx.save();
         ctx.translate((i + 2) * 16, 0);
-        drawWorkshopIcon(context, art, parts[i]!);
+        drawWorkshopIcon(context, art, machines, parts[i]!);
         ctx.restore();
         expect(ctx.getImageData((i + 2) * 16, 0, 16, 16).data.some(Boolean)).toBe(true);
       });
@@ -222,5 +224,29 @@ describe('Workshop world pass', () => {
     if (process.env.WORKSHOP_PROOF) writeFileSync(process.env.WORKSHOP_PROOF, first);
     works.machines[1]!.input = [];
     expect(render(0).equals(first)).toBe(false);
+  });
+  it('draws a machine by the look of its row: above its tiles, moving when it works, with a sign when it cannot', async () => {
+    const art = await loadWorkshopArt(machines, async (name) => native(name));
+    const canvas = createCanvas(160, 96), ctx = canvas.getContext('2d');
+    const poses = { idle: 'idle', working: 'run', low_power: 'run', output_full: 'blocked', no_power: 'unpowered' } as const;
+    const pictures = Object.entries(poses).map(([state, pose]) => {
+      const saw = { ...machine('sawmill', 2, 4), state: state as Machine['state'] }, crusher = { ...machine('crusher', 6, 4), state: saw.state };
+      expect(machinePose(saw, art.automation_sawmill!, saw)).toBe(pose);
+      ctx.clearRect(0, 0, 160, 96);
+      drawWorkshop(ctx as unknown as CanvasRenderingContext2D, { spaceId: 1, scale: 1, cameraX: 0, cameraY: 0 },
+        { ...createWorks('a'), machines: [saw, crusher] }, machines, art, {}, 0);
+      const drawn = (x: number, y: number, width: number, height: number) => ctx.getImageData(x, y, width, height).data.some(Boolean);
+      // The sawmill stands on tiles 2 to 4 and the crusher on 6 and 7; both rise above them and touch nothing beside or below.
+      for (const tile of [2, 3, 4, 6, 7]) expect(drawn(tile * 16, 64, 16, 16)).toBe(true);
+      expect(drawn(32, 36, 48, 12) && drawn(96, 24, 32, 16)).toBe(true);
+      if (state !== 'output_full') expect([drawn(0, 0, 32, 96), drawn(80, 0, 16, 96), drawn(128, 0, 32, 96), drawn(0, 80, 160, 16)]).toEqual([false, false, false, false]);
+      return canvas.toBuffer('image/png').toString('base64');
+    });
+    expect(new Set(pictures).size).toBe(4);
+    const hopper = machine('hopper', 1, 1, 'south');
+    expect(machinePose(hopper, art.automation_hopper!, { ...hopper, state: 'output_full' })).toBe('blocked_south');
+    expect(machinePose(hopper, art.automation_hopper!)).toBe('idle_south');
+    const done = { ...machine('sawmill', 2, 4), state: 'needs_input' as const, output: [{ kind: 'plank', count: 2 }] };
+    expect(machinePose(done, art.automation_sawmill!, done)).toBe('done');
   });
 });

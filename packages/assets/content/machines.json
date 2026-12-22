@@ -238,6 +238,98 @@
     }
   },
   {
+    "id": "machine:crusher",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Powered Crusher",
+    "description": "Crushes stone into sand, and gem ore into dust",
+    "order": 170,
+    "hidden": true,
+    "item": "item:crusher",
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.crusher",
+      "speedPermille": 1000
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_crusher",
+      "icon": "item_crusher"
+    }
+  },
+  {
     "id": "machine:gearbox",
     "kind": "machine",
     "schemaVersion": 1,
@@ -440,6 +532,10 @@
       "type": "store",
       "passesOn": true,
       "freight": "unload"
+    },
+    "look": {
+      "asset": "automation_hopper",
+      "icon": "automation_hopper_icon"
     }
   },
   {
@@ -785,6 +881,109 @@
     },
     "power": {
       "need": 2
+    }
+  },
+  {
+    "id": "machine:sawmill",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Powered Sawmill",
+    "description": "Saws wood into planks or beams, and stone into blocks",
+    "order": 160,
+    "hidden": true,
+    "item": "item:sawmill",
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.saw",
+      "speedPermille": 1000,
+      "defaultProcess": "process:saw_planks"
+    },
+    "power": {
+      "need": 2
+    },
+    "look": {
+      "asset": "automation_sawmill",
+      "icon": "item_sawmill"
     }
   },
   {

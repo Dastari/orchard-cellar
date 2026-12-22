@@ -6,8 +6,8 @@ import type { ContentRegistry } from '../content/registry.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import { fuelBurnTicks } from '../station-fire.js';
 import {
-  STEP_TICKS, command, createWorks, emptyMachine, footprint, jobOf, key, machineCatalogue, machineView, missingFor, readWorks, run,
-  step, total, writeWorks, type Command, type Direction, type Machine, type Site, type Works,
+  STEP_TICKS, bootstrapMachineCatalogue, command, createWorks, emptyMachine, footprint, jobOf, key, machineCatalogue, machineView, missingFor, readWorks, run,
+  step, total, writeWorks, type Command, type Direction, type Machine, type Plan, type Site, type Works,
 } from './index.js';
 
 /** A furnace with two inputs, fuel and shaft, and a wide saw that lets its shaft through. No code knows either. */
@@ -384,5 +384,48 @@ describe('what a window shows about a machine', () => {
     expect(view(w, 4)).toMatchObject({ inputs: [], outputs: [{ kind: 'wood', stock: 4, room: 32, links: [] }], freeInputs: 4 });
     expect(view(w, 5)).toMatchObject({ name: 'lost_machine', state: 'bad_site', inputs: [{ kind: 'wood', stock: 4 }] });
     expect(machineView(w, 99, machines)).toBeNull();
+  });
+});
+
+describe('the sawmill and the crusher, which are content rows only', () => {
+  const content = bootstrapMachineCatalogue(), world: Site = { ...site, machines: content };
+  const made = (kind: string, input: [string, number], recipe: string | null = null, ticks = 1200) => {
+    const w = build(['waterwheel', 1, 1], [kind, 2, 2]);
+    Object.assign(w.machines[1]!, { input: [{ kind: input[0], count: input[1] }], recipe });
+    return steps(w, ticks / STEP_TICKS, world).machines[1]!;
+  };
+  it('saws planks, beams and stone blocks', () => {
+    expect(made('sawmill', ['wood', 3])).toMatchObject({ input: [], output: [{ kind: 'plank', count: 18 }], state: 'needs_input' });
+    expect(made('sawmill', ['wood', 3], 'process:saw_beam')).toMatchObject({ input: [{ kind: 'wood', count: 1 }], output: [{ kind: 'beam', count: 1 }] });
+    expect(made('sawmill', ['stone', 4])).toMatchObject({ input: [], output: [{ kind: 'cut_stone', count: 2 }] });
+  });
+  it('crushes stone and gem ore', () => {
+    expect(made('crusher', ['stone', 5])).toMatchObject({ input: [], output: [{ kind: 'sand', count: 5 }] });
+    for (const gem of ['amethyst', 'emerald', 'ruby', 'sapphire', 'topaz'])
+      expect(made('crusher', [`${gem}_ore`, 2])).toMatchObject({ input: [], output: [{ kind: `${gem}_dust`, count: 8 }] });
+  });
+  it('work in one line: a hopper feeds the crusher, and one shaft turns both', () => {
+    let w = build(['waterwheel', 1, 1], ['sawmill', 2, 2], ['hopper', 5, 3, 'north'], ['belt_corner', 5, 2, 'east'], ['shaft', 5, 1], ['crusher', 6, 2], ['belt_straight', 8, 2], ['bin', 9, 2]);
+    w.machines[1]!.input = [{ kind: 'wood', count: 1 }];
+    w.machines[2]!.input = [{ kind: 'stone', count: 3 }];
+    w = steps(w, 10, world);
+    // They need 6 together and the wheel gives 4: both run at two thirds.
+    expect(machineView(w, 2, content)).toMatchObject({ state: 'low_power', power: { need: 2, gives: 4, others: 4 }, recipe: { id: 'process:saw_planks' } });
+    w = steps(w, 2000, world);
+    // The belt corner takes goods from the hopper only, so the planks stay in the sawmill for a hand to fetch.
+    expect(w.machines[7]!.input).toEqual([{ kind: 'sand', count: 3 }]);
+    expect(w.machines[1]!.output).toEqual([{ kind: 'plank', count: 6 }]);
+  });
+  it('are placed from their item, and only somebody who has one is offered them', () => {
+    expect(content.offered.map(({ kind }) => kind)).not.toContain('sawmill');
+    expect(content.offered.map(({ kind }) => kind)).toContain('hopper');
+    const plan: Plan = { kind: 'sawmill', spaceId: 1, tileX: 3, tileY: 4, direction: 'east' };
+    const place = (inventory: ContainerSnapshot) => command(build(), 0, world, inventory, { op: 'place', plan });
+    expect(place(bag(['wood', 20], ['iron_bar', 20]))).toMatchObject({ ok: false });
+    const placed = place(bag(['sawmill', 1]));
+    if (!placed.ok) throw new Error(placed.error);
+    expect(placed.inventory.slots.some(Boolean)).toBe(false);
+    const taken = command(placed.works, 1, world, placed.inventory, { op: 'remove', id: 1 });
+    expect(taken).toMatchObject({ ok: true, inventory: { slots: expect.arrayContaining([{ itemKind: 'sawmill', quantity: 1 }]) } });
   });
 });

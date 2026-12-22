@@ -1,11 +1,13 @@
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import {
+  footprint,
   key,
   offset,
   rotate,
   visual,
   type Machine,
   type MachineCatalogue,
+  type MachineState,
   type Plan,
   type Tile,
   type Works,
@@ -21,7 +23,7 @@ interface MachineArt {
   /** Centre of the machine's first tile in the drawing. */
   readonly rootCenter: readonly number[];
 }
-/** By machine and direction; `<direction>_left` is a belt that is fed from its other side. */
+/** Machines from before a row could name its own look. By machine and direction; `<direction>_left` is a belt that is fed from its other side. */
 const mapping: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> = mappingJson;
 
 export interface WorkshopCamera {
@@ -31,12 +33,15 @@ export interface WorkshopCamera {
   scale: number;
 }
 export type WorkshopArt = Readonly<Record<string, LoadedAsset>>;
+/** The art of every machine in the content: a new row with a `look` needs nothing here. */
 export async function loadWorkshopArt(
+  machines: MachineCatalogue,
   load: (name: string) => Promise<LoadedAsset> = loadGeneratedAsset,
 ): Promise<WorkshopArt> {
-  const names = new Set(
-    Object.values(mapping).flatMap((rows) => Object.values(rows).flatMap((row) => [row.asset, row.icon])),
-  );
+  const names = new Set([
+    ...Object.values(mapping).flatMap((rows) => Object.values(rows).flatMap((row) => [row.asset, row.icon])),
+    ...[...machines.machines.values()].flatMap(({ definition: { look } }) => (look ? [look.asset, look.icon] : [])),
+  ]);
   return Object.fromEntries(await Promise.all([...names].map(async (name) => [name, await load(name)])));
 }
 
@@ -106,9 +111,19 @@ function sprite(
     );
 }
 
-export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt, kind: Plan['kind']) {
+const POSES: Partial<Record<MachineState, string>> = {
+  working: 'run', low_power: 'run', output_full: 'blocked', no_power: 'unpowered', no_fuel: 'unpowered', no_water: 'unpowered',
+};
+/** The animation of a machine with a `look`. One that is drawn for each direction has it at the end of the name. */
+export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine): string {
+  const made = m !== undefined && m.state !== 'off' && m.output.length > 0;
+  const pose = (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
+  return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => asset.metadata.animations[name]) ?? 'idle';
+}
+
+export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt, machines: MachineCatalogue, kind: Plan['kind']) {
   ctx.imageSmoothingEnabled = false;
-  const icon = mapping[kind]?.east?.icon;
+  const icon = machines.machines.get(kind)?.definition.look?.icon ?? mapping[kind]?.east?.icon;
   if (icon) sprite(ctx, art[icon], 'base', 0, 0, 0, 1);
 }
 
@@ -129,49 +144,67 @@ export function drawWorkshop(
   const y = (v: number) => Math.round(v * scale) - Math.round(camera.cameraY * scale);
   const machines = works.machines.filter((m) => m.spaceId === spaceId).sort((a, b) => a.tileY - b.tileY);
   const grid = machineGrid(machines, catalogue);
-  const draw = (p: Plan, running: boolean, input?: Plan['direction']) => {
+  const draw = (p: Plan, m?: Machine, input?: Plan['direction']) => {
+    const spec = catalogue.machines.get(p.kind), look = spec?.definition.look && art[spec.definition.look.asset];
+    if (look) {
+      // The anchor is the middle of the bottom edge of the tiles it stands on.
+      const cells = spec.at[p.direction].cells, columns = cells.map((cell) => cell.x);
+      const middle = p.tileX * 16 + (Math.min(...columns) + Math.max(...columns) + 1) * 8;
+      const bottom = (p.tileY + Math.max(...cells.map((cell) => cell.y)) + 1) * 16;
+      sprite(ctx, look, machinePose(p, look, m), ms, x(middle - look.anchor[0]), y(bottom - 1 - look.anchor[1]), scale);
+      return;
+    }
     const row = workshopFrame(p, grid, catalogue, input);
     if (!row) return;
     sprite(
       ctx,
       art[row.asset],
-      running ? row.run : row.idle,
+      m?.state === 'working' || m?.state === 'low_power' ? row.run : row.idle,
       ms,
       x(p.tileX * 16 + 8 - row.rootCenter[0]!),
       y(p.tileY * 16 + 8 - row.rootCenter[1]!),
       scale,
     );
   };
-  const mark = (t: Tile, color: string) => {
+  const mark = (t: Tile, color: string, columns = 1, rows = 1) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = scale;
-    ctx.strokeRect(x(t.tileX * 16) + scale / 2, y(t.tileY * 16) + scale / 2, 15 * scale, 15 * scale);
+    ctx.strokeRect(x(t.tileX * 16) + scale / 2, y(t.tileY * 16) + scale / 2, (columns * 16 - 1) * scale, (rows * 16 - 1) * scale);
   };
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  for (const m of machines) draw(m, m.state === 'working' || m.state === 'low_power');
+  for (const m of machines) draw(m, m);
   for (const m of machines) {
     const parcel = cargo(m, grid, catalogue);
     if (parcel) sprite(ctx, items[parcel.item], 'base', 0, x(parcel.x - 4), y(parcel.y - 4), scale / 2);
-    if (m.state === 'output_full' || m.id === selectedId) mark(m, m.state === 'output_full' ? '#ff8f5e' : '#ffe98a');
+    if (m.state === 'output_full' || m.id === selectedId) {
+      const tiles = catalogue.machines.get(m.kind)?.definition.look ? footprint(m, catalogue) : [m];
+      const xs = tiles.map(({ tileX }) => tileX), ys = tiles.map(({ tileY }) => tileY), left = Math.min(...xs), top = Math.min(...ys);
+      mark({ spaceId, tileX: left, tileY: top }, m.state === 'output_full' ? '#ff8f5e' : '#ffe98a', Math.max(...xs) - left + 1, Math.max(...ys) - top + 1);
+    }
   }
   if (ghost && ghost.plan.spaceId === spaceId) {
     ctx.globalAlpha *= 0.65;
     if (ghost.pieces) {
       for (const piece of ghost.pieces) {
         const kind = piece.shape === 'corner' ? catalogue.belts.corner : catalogue.belts.straight;
-        if (kind) draw({ ...piece, kind, direction: piece.output }, false, piece.input);
+        if (kind) draw({ ...piece, kind, direction: piece.output }, undefined, piece.input);
       }
-    } else draw(ghost.plan, false);
+    } else draw(ghost.plan);
     for (const tile of ghost.tiles) mark(tile, ghost.error ? '#ff8f5e' : '#b4e07c');
     const ports = outputs(ghost.plan, catalogue);
     if (catalogue.machines.get(ghost.plan.kind)?.engine.type !== 'wheel') ports.push(incomingSide(ghost.plan, grid, catalogue));
+    const at = catalogue.machines.get(ghost.plan.kind)?.at[ghost.plan.direction];
     for (const d of ports) {
-      const end = offset(ghost.plan, d);
-      ctx.fillStyle = outputs(ghost.plan, catalogue).includes(d) ? '#ffe98a' : '#7cc0e8';
+      const out = outputs(ghost.plan, catalogue).includes(d);
+      // The belt or shaft may meet another tile than the first one.
+      const port = [...(out ? at?.goodsOut ?? [] : at?.goodsIn ?? []), ...(at?.shaftOut ?? []), ...(at?.shaftIn ?? [])].find(({ side }) => side === d);
+      const start = { ...ghost.plan, tileX: ghost.plan.tileX + (port?.x ?? 0), tileY: ghost.plan.tileY + (port?.y ?? 0) };
+      const end = offset(start, d);
+      ctx.fillStyle = out ? '#ffe98a' : '#7cc0e8';
       ctx.fillRect(
-        x((end.tileX + ghost.plan.tileX) * 8 + 6),
-        y((end.tileY + ghost.plan.tileY) * 8 + 6),
+        x((end.tileX + start.tileX) * 8 + 6),
+        y((end.tileY + start.tileY) * 8 + 6),
         4 * scale,
         4 * scale,
       );
