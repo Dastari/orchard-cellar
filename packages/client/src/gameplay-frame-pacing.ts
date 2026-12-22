@@ -37,8 +37,8 @@ export class GameplayFramePacing {
     if (now < this.refreshAt) return this.cached;
     const pace = this.intervals.snapshot();
     this.cached = [
-      pace.count === 0 ? 'SAMPLING FPS' :
-        `FPS ${(1000 / pace.mean).toFixed(1)}  P95 ${pace.p95.toFixed(1)}MS  OVER 50MS ${this.intervals.countAbove(50)}/${pace.count}`,
+      pace.count === 0 ? 'Sampling FPS' :
+        `FPS ${(1000 / pace.mean).toFixed(1)}  P95 ${pace.p95.toFixed(1)}ms  Over 50ms ${this.intervals.countAbove(50)}/${pace.count}`,
       ...details(),
     ];
     this.refreshAt = now + 250;

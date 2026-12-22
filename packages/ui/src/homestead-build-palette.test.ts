@@ -101,7 +101,7 @@ describe('production build palette retained host', () => {
     const palette = fixture(); key(palette, 'construction');
     for (const tool of HEARTH_CONSTRUCTION_TOOLS) expect(control(palette, `tool.${tool.id}`).label).toBe(tool.label);
     key(palette, 'tool.doorway_ew'); expect(palette.constructionTool).toBe('doorway_ew');
-    palette.setModel({ ...base, constructionCanApply: true, constructionStatus: { footprint: 4, materials: ['USE 16 WOOD'], notice: 'Checked on apply' } });
+    palette.setModel({ ...base, constructionCanApply: true, constructionStatus: { footprint: 4, materials: ['Use 16 wood'], notice: 'Checked on apply' } });
     key(palette, 'apply'); expect(palette.takeConstructionApply()).toBe(true); expect(palette.takeConstructionApply()).toBe(false);
     palette.setModel({ ...base, constructionCanApply: true, constructionPending: true });
     key(palette, 'apply'); key(palette, 'cancel'); expect(palette.takeConstructionApply()).toBe(false); expect(palette.takeConstructionCancel()).toBe(false);

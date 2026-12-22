@@ -18,18 +18,17 @@ import { uiPageScroll, uiSelectablePageRow, uiWrappedPageHeading } from './quest
 export interface UiHelpTopic extends HelpTopic { readonly id: string }
 export interface UiHelpChapter { readonly id: string; readonly label: string; readonly icon: string; readonly topics: readonly UiHelpTopic[] }
 
-const readingCase = (title: string) => title.charAt(0) + title.slice(1).toLowerCase();
 const anchorOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '');
 /** The guide's chapters: each existing help topic sits in exactly one; anything unassigned joins the last chapter. */
 const CHAPTER_TOPICS: readonly { readonly id: string; readonly label: string; readonly icon: string; readonly titles: readonly string[] }[] = [
-  { id: 'basics', label: 'Basics', icon: 'chapter.quests', titles: ['MOVEMENT', 'ACTIONS', 'WINDOWS', 'CHAT AND COMMANDS', 'HELP BOOK'] },
-  { id: 'crafting', label: 'Crafting', icon: 'chapter.skills', titles: ['INVENTORY', 'CRAFTING', 'TOOLS AND REPAIR', 'FURNACE', 'COOKING FIRES', 'FRUIT PRESS', 'FERMENTATION CASK', 'PRESERVING BARREL', 'BUILDING AND HOMESTEADS', 'WORKSHOP'] },
-  { id: 'world', label: 'World', icon: 'chapter.statistics', titles: ['FARMING', 'ORCHARD', 'MINING AND CELLARS', 'FISHING', 'WILDLIFE AND ANIMALS', 'WEATHER AND TIME', 'HORSES AND TRAVEL', 'BOATS AND CARGO', 'RAILWAY', 'DIALOGUE AND TRADE'] },
-  { id: 'adventures', label: 'Adventures', icon: 'chapter.character', titles: ['QUESTS AND ORDERS', 'VITALS AND FOOD', 'SKILLS AND EQUIPMENT', 'COMBAT AND EXPEDITIONS', 'MAGIC', 'DELVES'] },
+  { id: 'basics', label: 'Basics', icon: 'chapter.quests', titles: ['Movement', 'Actions', 'Windows', 'Chat and commands', 'Help book'] },
+  { id: 'crafting', label: 'Crafting', icon: 'chapter.skills', titles: ['Inventory', 'Crafting', 'Tools and repair', 'Furnace', 'Cooking fires', 'Fruit Press', 'Fermentation Cask', 'Preserving Barrel', 'Building and homesteads', 'Workshop'] },
+  { id: 'world', label: 'World', icon: 'chapter.statistics', titles: ['Farming', 'Orchard', 'Mining and cellars', 'Fishing', 'Wildlife and animals', 'Weather and time', 'Horses and travel', 'Boats and cargo', 'Railway', 'Dialogue and trade'] },
+  { id: 'adventures', label: 'Adventures', icon: 'chapter.character', titles: ['Quests and orders', 'Vitals and food', 'Skills and equipment', 'Combat and expeditions', 'Magic', 'Delves'] },
 ];
 export const UI_HELP_CHAPTERS: readonly UiHelpChapter[] = CHAPTER_TOPICS.map((chapter, index) => ({ id: chapter.id, label: chapter.label, icon: chapter.icon,
   topics: HELP_TOPICS.filter(topic => chapter.titles.includes(topic.title) || index === CHAPTER_TOPICS.length - 1 && !CHAPTER_TOPICS.some(entry => entry.titles.includes(topic.title)))
-    .map(topic => ({ ...topic, id: anchorOf(topic.title), title: readingCase(topic.title) })) }));
+    .map(topic => ({ ...topic, id: anchorOf(topic.title) })) }));
 /** Every topic as one authored markdown source, in chapter order (kept for content checks and the migration lab). */
 export const UI_HELP_BOOK_SOURCE = UI_HELP_CHAPTERS.flatMap(chapter => chapter.topics).map(topic => `## ${topic.title}\n\n${topic.entries.map(entry => `- ${entry}`).join('\n')}`).join('\n\n');
 
@@ -151,9 +150,9 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
     if (key === 'End') return step('last', true);
     return false;
   };
-  const frame = new UiElement({ id: 'game.help.frame', kind: 'flex', label: 'ORCHARD GUIDE', props: { touchScroll: true }, style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow' },
+  const frame = new UiElement({ id: 'game.help.frame', kind: 'flex', label: 'Orchard guide', props: { touchScroll: true }, style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow' },
     pointerMode: 'capture', onPointer: () => true, onWheel: () => true });
-  const host = new UiElement({ id: 'game.help', kind: 'help-book', label: 'ORCHARD GUIDE',
+  const host = new UiElement({ id: 'game.help', kind: 'help-book', label: 'Orchard guide',
     style: { display: 'stack', width: 'grow', height: 'grow', ...options.layout }, children: [frame],
     onKeyCapture(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return false;

@@ -7,13 +7,13 @@ it('routes UI opening and world actions through the same proximity resolver', ()
   const registry = new WorldInteractionRegistry<{ fruitReady: boolean }>();
   const open = vi.fn(), pick = vi.fn();
   registry.register('repair-panel', () => [{ kind: 'custom-panel', stableId: 'panel:1',
-    x: 10, y: 0, reachFixed: 20, prompt: '[E] OPEN', activate: open }]);
+    x: 10, y: 0, reachFixed: 20, prompt: '[E] Open', activate: open }]);
   registry.register('tree', state => state.fruitReady ? [{ kind: 'tree', stableId: 'tree:1',
-    x: 20, y: 0, reachFixed: 5, prompt: '[E] PICK', activate: pick }] : []);
-  expect(registry.resolve({ fruitReady: true }, 0, 0)?.prompt).toBe('[E] OPEN');
+    x: 20, y: 0, reachFixed: 5, prompt: '[E] Pick', activate: pick }] : []);
+  expect(registry.resolve({ fruitReady: true }, 0, 0)?.prompt).toBe('[E] Open');
   expect(open).not.toHaveBeenCalled();
   const target = registry.resolve({ fruitReady: true }, 19, 0)!;
-  expect(target.prompt).toBe('[E] PICK');
+  expect(target.prompt).toBe('[E] Pick');
   target.activate();
   expect(pick).toHaveBeenCalledOnce();
   registry.resolve({ fruitReady: false }, 19, 0)!.activate();
@@ -38,7 +38,7 @@ it('uses deterministic distance, priority and identity ordering across providers
 it('preserves exclusive dismount and validates registration lifecycle', () => {
   const registry = new WorldInteractionRegistry<void>();
   const provider = () => [{ kind: 'boat', stableId: 'boat:1', x: 2, y: 0,
-    prompt: '[E] LEAVE BOAT', activate: vi.fn(), exclusive: true }];
+    prompt: '[E] Leave boat', activate: vi.fn(), exclusive: true }];
   const remove = registry.register('mount', provider);
   expect(() => registry.register('mount', provider)).toThrow('already registered');
   registry.register('near', () => [{ kind: 'custom', stableId: 'near', x: 0, y: 0,
@@ -93,7 +93,7 @@ it('uses the production provider and E handler to resolve fresh state before act
   const closingEntityWindows = { interacted: vi.fn() };
   const dependencies = { closingEntityWindows,
     worldInteractions: registry, collectLegacyInteractions: () => targets,
-    localMount: () => null, interactionPrompt: () => '[E] PICK APPLE', activateInteraction: activate,
+    localMount: () => null, interactionPrompt: () => '[E] Pick apple', activateInteraction: activate,
     predicted: { position: { x: 0, y: 0 } }, latestSnapshot: snapshot,
     event: { code: 'KeyE', repeat: false, preventDefault: vi.fn() },
     network: { ownPosition: () => null },
@@ -101,13 +101,13 @@ it('uses the production provider and E handler to resolve fresh state before act
   const run = (body: string) => new Function(...Object.keys(dependencies), ts.transpileModule(body,
     { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText)(...Object.values(dependencies));
   run(registration.getText(source));
-  expect(registry.resolve(snapshot, 0, 0)?.prompt).toBe('[E] PICK APPLE');
+  expect(registry.resolve(snapshot, 0, 0)?.prompt).toBe('[E] Pick apple');
   run(`${selector.getText(source)}\n${handler.getText(source)}`);
   expect(activate).toHaveBeenCalledWith(tree, snapshot);
   expect(closingEntityWindows.interacted).toHaveBeenCalledOnce();
   targets = [];
   registry.register('new-ui', () => [{ kind: 'new-ui', stableId: 'panel:1', x: 0, y: 0,
-    reachFixed: 10, prompt: '[E] OPEN', activate: open }]);
+    reachFixed: 10, prompt: '[E] Open', activate: open }]);
   run(`${selector.getText(source)}\n${handler.getText(source)}`);
   expect(open).toHaveBeenCalledOnce();
   expect(activate).toHaveBeenCalledOnce();

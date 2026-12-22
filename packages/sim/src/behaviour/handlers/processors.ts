@@ -1,6 +1,7 @@
 import type { ProcessContentDefinition } from '../../content/definitions.js';
 import type { ObjectContentDefinition } from '../../content/object-definition.js';
 import { maxStackFor, type ItemStack } from '../../item-containers.js';
+import { settleStationFire, type StationFireRules, type StationFireState, type StationFireStatus } from '../../station-fire.js';
 import { effectsResult } from '../handler.js';
 import {
   createHandlerRegistry,
@@ -14,6 +15,8 @@ export interface ProcessSettlementState {
   readonly slots: readonly (ItemStack | null)[];
   readonly startTick: bigint | undefined;
   readonly lit?: boolean;
+  /** Stored fuel state of a furnace or campfire; missing for a station from before fuel times. */
+  readonly fire?: StationFireState | null;
 }
 
 export interface ProcessSettlementOptions {
@@ -40,6 +43,9 @@ export interface SettledProcess {
   readonly startTick: bigint | undefined;
   readonly completed: number;
   readonly completedInputKind: string | null;
+  /** Fuel state to store, for a station that burns fuel. The same object as before when nothing changed. */
+  readonly fire?: StationFireState;
+  readonly status?: StationFireStatus;
 }
 
 function itemKind(id: string): string {
@@ -169,6 +175,23 @@ function settleBarrelProcess(
   };
 }
 
+/** The fuel rules of a furnace or campfire; null for a station that burns nothing. */
+export function stationFireRules(
+  definitions: Iterable<ProcessContentDefinition>,
+  adapter: ProcessAdapter,
+  options: Pick<ProcessSettlementOptions, 'topology' | 'maxStackForItem' | 'catchUpCap'>,
+): StationFireRules | null {
+  const fuelSlot = options.topology.fuelSlots[0];
+  if (fuelSlot === undefined || (adapter !== 'smelting' && adapter !== 'campfire_cooking')) return null;
+  return {
+    kind: adapter === 'smelting' ? 'furnace' : 'campfire',
+    definitions: definitionsFor(definitions, adapter),
+    inputSlot: options.topology.inputSlots[0]!, fuelSlot, outputSlots: options.topology.outputSlots,
+    maxStackForItem: options.maxStackForItem ?? maxStackFor,
+    ...(options.catchUpCap === undefined ? {} : { catchUpCap: options.catchUpCap }),
+  };
+}
+
 /**
  * Settles every current processor from live process definitions. The adapter
  * selects only the stable slot topology; recipes, durations, fuel and outputs
@@ -186,6 +209,13 @@ export function settleProcess(
     return settleBarrelProcess(matching, state, authorityTick, options);
   }
   const slots = normalizedSlots(state.slots, options.topology.slotCount);
+  const fireRules = stationFireRules(options.ticksPerUnit === undefined ? matching
+    : matching.map((definition) => ({ ...definition, ticksPerUnit: Number(options.ticksPerUnit) })), adapter, options);
+  if (fireRules !== null) {
+    return settleStationFire(fireRules, {
+      slots, startTick: state.startTick, fire: state.fire ?? null, lit: adapter === 'smelting' || state.lit === true,
+    }, authorityTick);
+  }
   const maximumFor = options.maxStackForItem ?? maxStackFor;
   const inputSlot = options.topology.inputSlots[0]!;
   const input = slots[inputSlot] ?? null;
@@ -211,20 +241,10 @@ export function settleProcess(
           maximumFor,
         ) / output.count,
       )));
-  const fuelSlot = options.topology.fuelSlots[0];
-  const fuel = fuelSlot === undefined ? null : slots[fuelSlot] ?? null;
-  const fuelPolicy = definition?.fuelPolicy;
-  const fuelAccepted = fuel !== null && fuelPolicy !== undefined
-    && fuelPolicy.acceptedItems.some((id) => itemKind(id) === fuel.itemKind);
-  const fuelUnits = fuelPolicy === undefined
-    ? Number.MAX_SAFE_INTEGER
-    : fuelAccepted && fuelPolicy !== undefined && fuelPolicy.unitsPerItem > 0
-      ? fuel!.quantity * fuelPolicy.unitsPerItem
-      : 0;
   const catchUpCap = options.catchUpCap === undefined
     ? Number.MAX_SAFE_INTEGER
     : Math.max(0, Math.trunc(options.catchUpCap));
-  const availableUnits = Math.min(inputUnits, outputUnits, fuelUnits, catchUpCap);
+  const availableUnits = Math.min(inputUnits, outputUnits, catchUpCap);
   if (!enabled || definition === undefined || duration <= 0n || availableUnits <= 0) {
     return { slots, startTick: undefined, completed: 0, completedInputKind: null };
   }
@@ -240,10 +260,6 @@ export function settleProcess(
     return { slots, startTick: undefined, completed: 0, completedInputKind: null };
   }
   slots[inputSlot] = reduceStack(input!, completed * definition.input.count);
-  if (fuelPolicy !== undefined && fuelSlot !== undefined) {
-    const consumedFuel = Math.ceil(completed / fuelPolicy!.unitsPerItem);
-    slots[fuelSlot] = reduceStack(fuel!, consumedFuel);
-  }
   outputs.forEach((output, index) => {
     const slot = targets[index]!;
     const current = slots[slot];
@@ -263,8 +279,7 @@ export function settleProcess(
         itemKind(output.item),
         maximumFor,
       ) >= output.count
-    ))
-    && (fuelPolicy === undefined || (fuelSlot !== undefined && (slots[fuelSlot]?.quantity ?? 0) > 0));
+    ));
   return {
     slots,
     startTick: canContinue ? nextBoundary : undefined,

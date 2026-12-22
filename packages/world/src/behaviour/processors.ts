@@ -18,6 +18,8 @@ import {
   type PlayerStatisticKind,
   type SkillTrack,
   type ContentRegistry,
+  type StationFireState,
+  type StationFireStatus,
 } from '@orchard/sim';
 
 import type { WorldPlaceableRow, WorldReducerContext } from '../index.js';
@@ -121,6 +123,19 @@ export function cellarInterfaceForPlaceableBehaviour(
   const adapter = processorAdapterForPlaceableBehaviour(registry, placeable);
   if (adapter === 'press') return 'press';
   return adapter === 'fermentation' ? 'fermentation' : null;
+}
+
+type StationFireRow = NonNullable<ReturnType<WorldReducerContext['db']['station_fire']['placeableId']['find']>>;
+
+export function stationFireState(row: StationFireRow | null): StationFireState | null {
+  return row === null ? null : {
+    burningKind: row.burningKind ?? null, burnTicksLeft: row.burnTicksLeft,
+    workKind: row.workKind ?? null, workTicks: row.workTicks, working: row.working, anchorTick: row.anchorTick,
+  };
+}
+
+export function stationFireRow(placeableId: bigint, status: StationFireStatus, fire: StationFireState): StationFireRow {
+  return { ...fire, placeableId, status, burningKind: fire.burningKind ?? undefined, workKind: fire.workKind ?? undefined };
 }
 
 function processDefinitionForInput(
@@ -229,8 +244,11 @@ export function settleProcessorPlaceableBehaviour(
   const inputKind = (adapter === 'barrel'
     ? topology.inputSlots.map(slot => before[slot]).find(stack => stack != null)
     : before[topology.inputSlots[0]!])?.itemKind;
+  const fireRow = topology.fuelSlots.length === 0 ? null : ctx.db.station_fire.placeableId.find(placeable.id);
+  const fireBefore = stationFireState(fireRow);
   const settled = settleProcess(definitions, adapter, {
     slots: before,
+    fire: fireBefore,
     startTick: startTickFor(placeable, adapter),
     lit: placeable.lit,
   }, authorityTick, processorOptions(
@@ -256,6 +274,11 @@ export function settleProcessorPlaceableBehaviour(
     }
   }
   writeSettledSlots(ctx, placeable.id, before, settled.slots, dependencies);
+  if (settled.fire !== undefined && settled.status !== undefined) {
+    const next = stationFireRow(placeable.id, settled.status, settled.fire);
+    if (fireRow === null) ctx.db.station_fire.insert(next);
+    else if (settled.fire !== fireBefore || settled.status !== fireRow.status) ctx.db.station_fire.placeableId.update(next);
+  }
 
   const producer = adapter === 'campfire_cooking'
     ? placeable.cookStartedBy
@@ -277,7 +300,8 @@ export function settleProcessorPlaceableBehaviour(
       ctx.db.world_placeable.id.update({ ...placeable, smeltStartTick: settled.startTick });
     }
   } else if (adapter === 'campfire_cooking') {
-    const cookStartedBy = settled.startTick === undefined ? undefined : placeable.cookStartedBy;
+    // Food waiting for fuel or for a light still belongs to whoever put it on.
+    const cookStartedBy = settled.slots[topology.inputSlots[0]!] == null ? undefined : placeable.cookStartedBy;
     const cookInputKind = settled.startTick === undefined
       ? undefined : before[topology.inputSlots[0]!]?.itemKind;
     if (settled.startTick !== placeable.cookStartTick

@@ -30,12 +30,12 @@ function model(): GameFeedbackModel {
     speech: [{ id: 'public', x: 80, y: 90, kind: 'say', text: 'Meet at the orchard.' },
       { id: 'private', x: 200, y: 110, kind: 'tell', text: 'Only the recipient sees this.' },
       { id: 'thought', x: 150, y: 150, kind: 'thought', text: 'Remember my tools.' }],
-    hint: { x: 160, y: 175, title: 'APPLE TREE', lines: ['PAUSED', 'NEEDS WATER'], progress: .5, tone: 'warning' },
+    hint: { x: 160, y: 175, title: 'Apple Tree', lines: ['Paused', 'Needs water'], progress: .5, tone: 'warning' },
     fishing: { id: 'cast:7', x: 40, y: 40, progress: .25 },
   }, hud: {
-    prompt: { text: 'E — WATER TREE', anchor: { x: 160, y: 175 } },
+    prompt: { text: 'E — water tree', anchor: { x: 160, y: 175 } },
     toast: { text: 'Not enough space', tone: 'danger', anchor: { x: 160, y: 130 } },
-    tooltip: { text: 'COPPER PICK\nDURABILITY 12 / 20', anchor: { x: 160, y: 70 } },
+    tooltip: { text: 'Copper Pick\nDurability 12 / 20', anchor: { x: 160, y: 70 } },
     notice: { id: 'farming:3', track: 'farming', points: 2, y: 100 },
   } };
 }
@@ -54,7 +54,7 @@ describe('production feedback compositions', () => {
     const f = await fixture(), m = model();
     f.host.update({ ...m, world: { ...m.world, nameplates: [], fishing: null,
       feedback: [{ ...m.world.feedback[0]!, x: 100, y: 88 }, { ...m.world.feedback[1]!, x: 100, y: 45 }],
-      hint: { x: 100, y: 100, title: 'APPLE TREE', lines: ['NEEDS WATER BEFORE IT FRUITS'], tone: 'neutral' },
+      hint: { x: 100, y: 100, title: 'Apple Tree', lines: ['Needs water before it fruits'], tone: 'neutral' },
       speech: [{ id: 'speech', x: 270, y: 170, kind: 'say', text: 'Hello' }],
     } });
     const root = f.host.roots.world, paints: string[] = [];
@@ -81,7 +81,7 @@ describe('production feedback compositions', () => {
   it('respects projected equipment clearance for an oversized multiline tooltip', async () => {
     const f = await fixture(), m = model();
     f.host.setBounds({ worldWidth: 160, worldHeight: 90, hudWidth: 160, hudHeight: 90 });
-    f.host.update({ ...m, hud: { ...m.hud, tooltip: { text: Array.from({ length: 20 }, (_, i) => `EQUIPMENT DETAIL ${i}`).join('\n'),
+    f.host.update({ ...m, hud: { ...m.hud, tooltip: { text: Array.from({ length: 20 }, (_, i) => `Equipment detail ${i}`).join('\n'),
       anchor: { x: 80, y: 54 }, maxHeight: 50 } } });
     const frame = f.host.roots.hud.entries().find(row => row.element.id === 'game.feedback.tooltip.frame')!.element;
     expect(frame.rect.height).toBeLessThanOrEqual(50);
@@ -92,7 +92,7 @@ describe('production feedback compositions', () => {
   it.each([[106,60,48], [320,180,55], [800,600,506]])('keeps simultaneous toast and notice separated at %ix%i', async (width, height, bottom) => {
     const f = await fixture(), m = model();
     f.host.setBounds({ worldWidth: width, worldHeight: height, hudWidth: width, hudHeight: height });
-    f.host.update({ ...m, hud: { ...m.hud, prompt: null, tooltip: null, toast: { text: 'NOT ENOUGH SPACE', tone: 'danger', anchor: { x: width / 2, y: bottom } },
+    f.host.update({ ...m, hud: { ...m.hud, prompt: null, tooltip: null, toast: { text: 'Not enough space', tone: 'danger', anchor: { x: width / 2, y: bottom } },
       notice: { ...m.hud.notice!, y: bottom - 36 } } });
     const toast = f.host.roots.hud.entries().find(row => row.element.id === 'game.feedback.toast.frame')!.element;
     const notice = f.node('game.feedback.notice');
@@ -117,7 +117,7 @@ describe('production feedback compositions', () => {
     const point = f.point(f.node('game.feedback.notice:open'));
     root.pointer({ type: 'down', point, pointerId: 1, button: 0 });
     // Toasts stop at two lines (BUG-043), so this one is anchored high enough to leave the notice under 16px.
-    const longToast = { text: 'NOT ENOUGH SPACE IN THIS FULL INVENTORY', tone: 'danger' as const, anchor: { x: 53, y: 40 } };
+    const longToast = { text: 'Not enough space in this full inventory', tone: 'danger' as const, anchor: { x: 53, y: 40 } };
     f.host.update({ ...m, hud: { ...m.hud, toast: longToast } });
     expect(f.host.noticeVisible).toBe(false); expect(f.host.noticeActive).toBe(false);
     root.pointer({ type: 'up', point, pointerId: 1, button: 0 }); root.key({ key: 'Enter' });
@@ -138,10 +138,10 @@ describe('production feedback compositions', () => {
       return { frame, node, lines: uiTextLines(String(node.props['text']), node.rect.width, 'body', true, GAME_TOAST_MAX_LINES, true) };
     };
     it('keeps a short toast on one line at its natural width', async () => {
-      const { frame, lines } = await toastIn('NOT ENOUGH INVENTORY SPACE');
-      expect(lines).toEqual(['NOT ENOUGH INVENTORY SPACE']);
+      const { frame, lines } = await toastIn('Not enough inventory space');
+      expect(lines).toEqual(['Not enough inventory space']);
       // The width of its letters, plus the glyph, gap and padding allowance.
-      expect(frame.rect.width).toBe(measurePixelText('NOT ENOUGH INVENTORY SPACE') + 36); expect(frame.rect.height).toBe(24);
+      expect(frame.rect.width).toBe(measurePixelText('Not enough inventory space') + 36); expect(frame.rect.height).toBe(24);
     });
     it('wraps a long toast by words onto two balanced lines', async () => {
       const text = 'You need more ranks in this specialization before you can use this tool on hard stone';
@@ -160,8 +160,8 @@ describe('production feedback compositions', () => {
     });
     it('fits both lines of a toast that only just wraps on a narrow HUD', async () => {
       // A 240-wide HUD leaves the text 196px beside the glyph.
-      const { frame, node, lines } = await toastIn('EMPTY THE EXTRA PACK SLOTS BEFORE UNEQUIPPING IT', 240);
-      expect(lines).toHaveLength(2); expect(lines.join(' ')).toBe('EMPTY THE EXTRA PACK SLOTS BEFORE UNEQUIPPING IT');
+      const { frame, node, lines } = await toastIn('Empty the extra pack slots before you unequip the backpack', 240);
+      expect(lines).toHaveLength(2); expect(lines.join(' ')).toBe('Empty the extra pack slots before you unequip the backpack');
       expect(node.rect.height).toBe(20); expect(frame.rect.height).toBe(28);
     });
     it('never balances a toast into a word break the full width kept whole', async () => {
@@ -181,7 +181,7 @@ describe('production feedback compositions', () => {
       expect(balancedToastWidth(text, 160, 32, 104)).toBe(longest + 32);
     });
     it('re-sizes a cached toast whenever its text or room changes', async () => {
-      const long = 'You need more ranks in this specialization before you can use this tool on hard stone', short = 'NOT ENOUGH SPACE';
+      const long = 'You need more ranks in this specialization before you can use this tool on hard stone', short = 'Not enough space';
       const f = await fixture(), m = model();
       const show = (text: string, width: number) => {
         f.host.setBounds({ worldWidth: width, worldHeight: 200, hudWidth: width, hudHeight: 200 });
@@ -190,11 +190,11 @@ describe('production feedback compositions', () => {
         return `${frame.rect.width}x${frame.rect.height}`;
       };
       const fresh = [show(long, 400), show(short, 400), show(long, 180)];
-      expect(fresh[0]).toMatch(/x28$/u); expect(fresh[1]).toBe(`${measurePixelText('NOT ENOUGH SPACE') + 36}x24`); expect(fresh[2]).not.toBe(fresh[0]);
+      expect(fresh[0]).toMatch(/x28$/u); expect(fresh[1]).toBe(`${measurePixelText('Not enough space') + 36}x24`); expect(fresh[2]).not.toBe(fresh[0]);
       expect([show(long, 400), show(long, 400), show(short, 400), show(long, 180)]).toEqual([fresh[0], fresh[0], fresh[1], fresh[2]]);
     });
     it('caps a toast at two lines and marks the cut with an ellipsis after a whole word', async () => {
-      const text = 'THIS MESSAGE IS FAR TOO LONG FOR ANY TOAST TO SHOW IN FULL BECAUSE IT KEEPS GOING WELL PAST TWO LINES OF TEXT AND THEN SOME MORE WORDS AFTER THAT';
+      const text = 'This message is far too long for any toast to show in full because it keeps going well past two lines of text and then some more words after that, and yet more after those';
       const { frame, lines } = await toastIn(text);
       expect(lines).toHaveLength(2); expect(lines[1]!.endsWith('...')).toBe(true);
       expect(text.startsWith(`${lines.join(' ').slice(0, -3)} `)).toBe(true);
@@ -204,7 +204,7 @@ describe('production feedback compositions', () => {
   // BUG-049: a label with a glyph beside its text used to be measured as if the text had the whole row,
   // so a wrapped prompt got too little height and its lower lines were clipped.
   it.each(['danger', 'success'] as const)('fits every wrapped line of a %s prompt with a glyph (BUG-049)', async (tone) => {
-    const f = await fixture(), m = model(), text = '[E] HARVEST THE ANCIENT APPLE TREE AND GATHER ITS FRUIT';
+    const f = await fixture(), m = model(), text = '[E] Harvest the ancient Apple Tree and gather all of its ripe winter fruit';
     f.host.setBounds({ worldWidth: 160, worldHeight: 120, hudWidth: 160, hudHeight: 120 });
     f.host.update({ ...m, hud: { ...m.hud, toast: null, tooltip: null, notice: null, prompt: { text, tone, anchor: { x: 80, y: 110 } } } });
     const find = (id: string) => f.host.roots.hud.entries().find(row => row.element.id === id)!.element;
@@ -294,11 +294,11 @@ describe('production feedback compositions', () => {
       const logicalWidth = Math.floor(width / scale), height = Math.floor((width === 320 ? 180 : 600) / scale);
       f.host.setBounds({ worldWidth: logicalWidth, worldHeight: height, hudWidth: logicalWidth, hudHeight: height }, 1.25);
       const m = model(); f.host.update({ ...m, world: { ...m.world, hint: null }, hud: { ...m.hud,
-        tooltip: { text: 'A VERY LONG COPPER PICKAXE NAME WITH DURABILITY 12 / 20', anchor: { x: logicalWidth / 2, y: height } } } });
+        tooltip: { text: 'A very long Copper Pickaxe name with durability 12 / 20', anchor: { x: logicalWidth / 2, y: height } } } });
       for (const [name, root] of Object.entries(f.host.roots)) {
         const canvas = trackingCanvas(Math.ceil(width * 1.25), Math.ceil(height * scale * 1.25));
         const context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
-        setPixelTextDensity(2, 1); glyphs = []; drawPixelText(context, f.art.pixel, 'CALIBRATE', 0, 0, { font: 'header' });
+        setPixelTextDensity(2, 1); glyphs = []; drawPixelText(context, f.art.pixel, 'Calibrate', 0, 0, { font: 'header' });
         expect(glyphs).toContain('title'); context.clearRect(0, 0, canvas.width, canvas.height); glyphs = [];
         root.draw(context, 500, false, { scale, x: 0, y: 0 });
         expect(glyphs).toContain(scale === 1 ? 'tiny' : 'text');

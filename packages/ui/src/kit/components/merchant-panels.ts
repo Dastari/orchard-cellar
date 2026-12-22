@@ -51,11 +51,11 @@ export function uiMerchantPanel(options: UiMerchantPanelOptions): UiMerchantPane
     const next = uiGlyphButton({ id: 'merchant.panel.next', glyph: 'glyph.next', label: 'Next offers', chrome: 'none', onPress: () => options.page(1) });
     const page = uiText('', { align: 'center', layout: { width: uiFixed(32) } });
     const pages = uiFlex({ direction: 'row', gap: 2, align: 'center' }, [previous, page, next]);
-    const createConfirm = () => uiButton({ id: 'merchant.panel.confirm', label: 'CONFIRM', tone: 'success', onPress: event => { if (model.canConfirm && !model.pending)
+    const createConfirm = () => uiButton({ id: 'merchant.panel.confirm', label: 'Confirm', tone: 'success', onPress: event => { if (model.canConfirm && !model.pending)
             options.confirm(event); } });
     let confirm = createConfirm();
     const actions = uiFlex({ direction: 'row', wrap: true, align: 'center', gap: 4, shrink: 0, width: uiFixed(PANEL_WIDTH), maxWidth: { mode: 'percent', fraction: 1 } }, [back, pages, uiFlex({ grow: 1 }, []), confirm]);
-    const frame = uiWindow({ id: 'game.merchant.panel', title: model.title.toUpperCase(), onClose: options.close, layout: { direction: 'column', gap: 6, ...options.layout }, children: [content, notice, actions] });
+    const frame = uiWindow({ id: 'game.merchant.panel', title: model.title, onClose: options.close, layout: { direction: 'column', gap: 6, ...options.layout }, children: [content, notice, actions] });
     const scroll = frame.children[0]!;
     const updatePanel = (value: UiMerchantPanelModel) => {
         const changed = model.id !== value.id;
@@ -65,10 +65,10 @@ export function uiMerchantPanel(options: UiMerchantPanelOptions): UiMerchantPane
             confirm = createConfirm();
             actions.append(confirm);
         }
-        frame.setWindowTitle(model.title.toUpperCase());
+        frame.setWindowTitle(model.title);
         notice.setProps({ text: model.notice }).setStyle({ visible: !!model.notice });
         back.setProps({ label: model.backLabel });
-        confirm.setProps({ label: model.pending ? 'PENDING' : model.confirmLabel ?? '' }).setDisabled(!model.canConfirm || model.pending).setStyle({ visible: !!model.confirmLabel });
+        confirm.setProps({ label: model.pending ? 'Pending' : model.confirmLabel ?? '' }).setDisabled(!model.canConfirm || model.pending).setStyle({ visible: !!model.confirmLabel });
         pages.setStyle({ visible: (model.pages ?? 1) > 1 });
         previous.setDisabled((model.page ?? 0) <= 0 || model.pending);
         next.setDisabled((model.page ?? 0) + 1 >= (model.pages ?? 1) || model.pending);

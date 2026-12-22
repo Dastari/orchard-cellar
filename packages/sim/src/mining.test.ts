@@ -68,7 +68,7 @@ describe('repeatable mining loop', () => {
 
   it('maps richness bands to readable labels and shrinking pure art', () => {
     expect([1, 2, 3, 4, 5, 6].map(miningNodeRichnessLabel))
-      .toEqual(['LOW', 'LOW', 'MEDIUM', 'MEDIUM', 'RICH', 'RICH']);
+      .toEqual(['Low', 'Low', 'Medium', 'Medium', 'Rich', 'Rich']);
     expect([6, 4, 2].map((value) => miningNodeArtVariant('pure', value)))
       .toEqual(['pure_large', 'pure_medium', 'pure_small']);
     expect(miningNodeArtVariant('pristine', 1)).toBe('pristine');

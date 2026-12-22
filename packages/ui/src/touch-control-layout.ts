@@ -1,3 +1,4 @@
+import { sentenceCase } from './wording.js';
 import type { UiPoint, UiRect } from './geometry.js';
 
 export type TouchDirection =
@@ -21,8 +22,8 @@ export interface TouchControlPreferences {
 
 /** Keyboard codes behind the touch actions: the world's key handler and the thumb discs' labels share them. */
 export const TOUCH_ACTION_KEY_CODES = { interact: 'KeyE', secondary: 'KeyF', jump: 'Space', dodge: 'KeyR' } as const;
-/** The printed key for a code: "KeyR" reads R, "Space" reads SPACE. */
-export function touchActionKeyLabel(code: string): string { return code.startsWith('Key') ? code.slice(3) : code.toUpperCase(); }
+/** The printed key for a code: "KeyR" reads R, "Space" reads Space. */
+export function touchActionKeyLabel(code: string): string { return code.startsWith('Key') ? code.slice(3) : sentenceCase(code); }
 export const MAX_TOUCH_BOTTOM_OFFSET = 120;
 export const DEFAULT_TOUCH_CONTROL_PREFERENCES: TouchControlPreferences = { swapped: false, bottomOffset: 0 };
 

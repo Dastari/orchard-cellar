@@ -118,7 +118,7 @@ it('persists distinct family credit and exactly-once knowledge through repeated 
   deliverOrder('pantry_potatoes');deliverOrder('inn_vintage');
   expect(f.snapshot().known).toEqual(['owner:pantry_lunch','owner:cellar_supper']);
   const reconnected=f.api.ownVillageOrders({...f.ctx});
-  expect(reconnected.every(row=>row.milestoneTitle==='BOTH MEAL RECIPES LEARNED')).toBe(true);
+  expect(reconnected.every(row=>row.milestoneTitle==='Both meal recipes learned')).toBe(true);
   expect(f.api.ownVillageOrders({...f.ctx,sender:f.other})[0]?.learnedMeals).toEqual([]);
   const knowledgeWrites=f.writes.filter(write=>write==='knowledge').length;
   deliverOrder('inn_vintage');expect(f.writes.filter(write=>write==='knowledge')).toHaveLength(knowledgeWrites);

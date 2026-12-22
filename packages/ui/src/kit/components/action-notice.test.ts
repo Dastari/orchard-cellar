@@ -8,7 +8,7 @@ import { uiFixed } from '../layout/box.js';
 describe('action notices', () => {
   it('fits both dense OPEN/X controls in a16px row without cropping their glyph height', () => {
     const root = new UiRoot({ scale: 1 }); root.resize(94,16);
-    const frame = root.mount(uiActionNotice({ id: 'dense', message: 'OPEN', compact: true, dense: true,
+    const frame = root.mount(uiActionNotice({ id: 'dense', message: 'Open', compact: true, dense: true,
       activateOn: 'up', onOpen: vi.fn(), onDismiss: vi.fn() })); root.arrange();
     expect(frame.rect.height).toBe(16);
     for (const { element } of root.entries().filter(row => row.element.focusable)) {
@@ -18,7 +18,7 @@ describe('action notices', () => {
   });
   it('offers compact release activation without changing the default specimen contract', () => {
     const root = new UiRoot({ scale: 1 }); root.resize(106,60);
-    const open = vi.fn(); root.mount(uiActionNotice({ id: 'compact', message: 'NEW FARMING SKILL POINT · OPEN',
+    const open = vi.fn(); root.mount(uiActionNotice({ id: 'compact', message: 'New Farming skill point · Open',
       compact: true, activateOn: 'up', onOpen: open, onDismiss: vi.fn() })); root.arrange();
     const button = root.entries().find(row => row.element.id === 'compact:open')!.element;
     const point = { x: button.rect.x + 2, y: button.rect.y + 2 };
@@ -30,7 +30,7 @@ describe('action notices', () => {
   it.each([240,320,640])('keeps both actions clipped and keyboard operable at width %i', width => {
     const root = new UiRoot({ scale: 1 }); root.resize(width,100);
     const open = vi.fn(), dismiss = vi.fn();
-    const notice = root.mount(uiActionNotice({ id: 'notice', message: 'NEW FARMING SKILL POINT · OPEN',
+    const notice = root.mount(uiActionNotice({ id: 'notice', message: 'New Farming skill point · Open',
       tone: 'success', onOpen: open, onDismiss: dismiss, layout: { zLayer: 'toast' } }));
     root.arrange();
     const controls = root.entries().filter(entry => entry.element.focusable).map(entry => entry.element);

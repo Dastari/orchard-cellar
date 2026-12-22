@@ -6,6 +6,7 @@ import {
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
+  PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
   REQUIRED_REJOIN_TABLES,
   WORLD_REJOIN_EXCLUSIONS,
   RETIRED_CHEST_ACCESSORS,
@@ -261,7 +262,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownActiveDialogue', 'ownActiveHearthStash', 'ownCombatState',
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
-      'activeRailway', 'ownWorkshop',
+      'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -358,8 +359,16 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -1) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -2) }))
       .toThrow('invalid_world_rejoin_snapshot');
+  });
+
+  it('accepts the exact exclusion list from before stations had a fire', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_STATION_FIRE_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('b0e4342a325551a27622618c1bd8128fba26134466d89678d4d9e05be4deff33');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_STATION_FIRE_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before the shared inn notice', () => {

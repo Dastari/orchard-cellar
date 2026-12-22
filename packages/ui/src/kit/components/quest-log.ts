@@ -99,7 +99,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
   const ordered = () => [...entries.filter(entry => entry.state !== 'complete'), ...entries.filter(entry => entry.state === 'complete')];
   const current = () => entries.find(entry => entry.id === selected);
   const rows = new Map<string, { readonly key: string; readonly element: UiElement }>();
-  const activeLabel = uiPageLabel('ACTIVE'), completedLabel = uiPageLabel('COMPLETED');
+  const activeLabel = uiPageLabel('Active'), completedLabel = uiPageLabel('Completed');
   const empty = uiText('No active quests', { wrap: true, layout: { alignSelf: 'stretch' } });
 
   const move = (step: number | 'first' | 'last') => {
@@ -169,8 +169,8 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     if (!quest) { detailColumn.append(uiText('Quests you accept are written here.', { wrap: true, layout: { alignSelf: 'stretch' } })); return; }
     headingHost.append(uiWrappedPageHeading(quest.title, quest.giver ? `From ${quest.giver}` : undefined));
     detailColumn.append(uiText(quest.summary, { wrap: true, layout: { alignSelf: 'stretch' } }));
-    if (quest.state === 'complete') detailColumn.append(uiPageLabel('READY TO TURN IN'));
-    if (quest.objectives.length) detailColumn.append(uiPageLabel('OBJECTIVES'));
+    if (quest.state === 'complete') detailColumn.append(uiPageLabel('Ready to turn in'));
+    if (quest.objectives.length) detailColumn.append(uiPageLabel('Objectives'));
     for (const objective of quest.objectives) {
       const progress = objective.progress ?? '';
       // Multi-item progress ("1/3 Apple, 0/2 Pear") gets its own wrapped line instead of crushing the label.
@@ -179,7 +179,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
         .append(uiText(progress, { role: 'caption', wrap: true, layout: { alignSelf: 'stretch', padding: { left: 12 } } }));
     }
     if (quest.rewards.length) {
-      detailColumn.append(uiPageLabel('REWARDS'));
+      detailColumn.append(uiPageLabel('Rewards'));
       for (const reward of quest.rewards) detailColumn.append(uiText(reward, { wrap: true, layout: { alignSelf: 'stretch' } }));
     }
   };
