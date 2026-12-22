@@ -76,6 +76,8 @@ export function foresterStumpProgress(rank: number): number {
 /** Honey that fills one comb in a wild hive, and combs taken in one visit. */
 export const WILD_HIVE_HONEY_PER_COMB = 25;
 export const WILD_HIVE_COMBS_PER_VISIT = 4;
+/** The most honey a wild hive holds: ten combs. */
+export const WILD_HIVE_HONEY_CAPACITY = 10 * WILD_HIVE_HONEY_PER_COMB;
 
 function hiveKeeperRank(skills: Pick<FarmingSkillEffects, 'hiveKeeper'>): number {
   return Math.min(3, Math.max(0, skills.hiveKeeper));
@@ -90,8 +92,10 @@ export function wildHiveHoneycombs(
   honey: number, skills: Pick<FarmingSkillEffects, 'hiveKeeper'>,
 ): { readonly combs: number; readonly honey: number } {
   const cost = combCost(WILD_HIVE_HONEY_PER_COMB, skills);
-  const combs = Math.min(WILD_HIVE_COMBS_PER_VISIT + 2 * hiveKeeperRank(skills), Math.floor(Math.max(0, honey) / cost));
-  return { combs, honey: honey - combs * cost };
+  // Hives filled before the limit was set hold more; the surplus is gone with the first visit.
+  const held = Math.min(WILD_HIVE_HONEY_CAPACITY, Math.max(0, honey));
+  const combs = Math.min(WILD_HIVE_COMBS_PER_VISIT + 2 * hiveKeeperRank(skills), Math.floor(held / cost));
+  return { combs, honey: held - combs * cost };
 }
 
 /** A kept hive needs no timer: its combs follow from when it was last emptied. */

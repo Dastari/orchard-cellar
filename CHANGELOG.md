@@ -8,7 +8,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - The world's nature, creatures, machines, buildings and ground are redrawn in twice the detail. Choose World scale 2x or Native to see it; 1x stays the default for now.
 - Furnaces, campfires and cooking fires burn real fuel. A plank lasts 2½ minutes, a log 5 and a piece of coal 10, and the window shows how long the fire still burns. Anything cooking when the fire goes out waits for more fuel.
 - All 26 skills that did nothing before now work, such as Multishot, Blade Dancer, Deep Pockets, Night Eyes and Beekeeping. Finding a new part of the island gives Journeyman experience.
-- Honeycomb comes from wild hives and from a beehive you can build.
+- Honeycomb comes from wild hives, ten at most from a full one, and from a beehive you can build.
 - Workshops make up for the time nobody was there, for up to 24 hours, as long as fuel, goods and room last. The powered press takes every fruit the Fruit Press takes.
 - Firebolt, Summon Rain and Wisp Light are redrawn and light up the ground, walls and people around them. A cancelled spell fizzles out, and scorched or wet ground fades afterwards.
 - Learned spells go on the hotbar like items. Press a slot to aim or cast; a staff or wand only has to be in your bags. The slot shows cooldown, too little Mana and a missing staff. The separate spell bar is gone.

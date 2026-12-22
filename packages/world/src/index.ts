@@ -265,6 +265,7 @@ import {
   foresterStumpProgress,
   graftedFruitQuantity,
   stepFollowingWildlife,
+  WILD_HIVE_HONEY_CAPACITY,
   wildHiveHoneycombs,
   homesteadRoleAtLeast,
   isHomesteadMemberRole,
@@ -841,7 +842,6 @@ const DEFAULT_BACKPACK_CAPACITY = BASE_BACKPACK_CAPACITY;
 const STARTING_CURRENCY_BRONZE = BRONZE_PER_GOLD;
 const MAX_WORLD_CALENDAR_TICK = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 4 * 999);
 const HIVE_PRODUCTION_INTERVAL_TICKS = BigInt(Math.max(1, Math.floor(AUTHORITY_TICKS_PER_DAY / 20)));
-const HIVE_HONEY_CAPACITY = 1_000;
 const WORLD_OCEAN_EXPANSION_VERSION = 22;
 const WORLD_OCEAN_SHIFT_FIXED = SURVIVAL_ISLAND_OFFSET_TILES * TILE_SIZE_FIXED;
 const DEBUG_PORTAL_TOPSIDE_TILE = { x: SURVIVAL_ISLAND_OFFSET_TILES + 20, y: SURVIVAL_ISLAND_OFFSET_TILES + 20 } as const;
@@ -26985,10 +26985,10 @@ export const stepWorld = spacetimedb.reducer(
     // deterministic generated hive roster bounds this scan independently of players.
     if (hiveProducesHoneyAtTick(calendarTick)) {
       for (const hive of ctx.db.world_hive.iter()) {
-        if (hive.nextProductionTick > authorityTick || hive.honey >= HIVE_HONEY_CAPACITY) continue;
+        if (hive.nextProductionTick > authorityTick || hive.honey >= WILD_HIVE_HONEY_CAPACITY) continue;
         ctx.db.world_hive.id.update({
           ...hive,
-          honey: Math.min(HIVE_HONEY_CAPACITY, hive.honey + Math.max(1, hive.beeCount)),
+          honey: Math.min(WILD_HIVE_HONEY_CAPACITY, hive.honey + Math.max(1, hive.beeCount)),
           nextProductionTick: authorityTick + HIVE_PRODUCTION_INTERVAL_TICKS,
         });
       }

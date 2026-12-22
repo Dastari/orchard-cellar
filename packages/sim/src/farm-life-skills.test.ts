@@ -65,10 +65,14 @@ describe('farming skills: rank 0, 1 and the last rank', () => {
     const gather = (honey: number, rank: number) => sim.wildHiveHoneycombs(honey, at('hive_keeper', rank));
     expect(gather(24, 0)).toEqual({ combs: 0, honey: 24 });
     expect(gather(60, 0)).toEqual({ combs: 2, honey: 10 });
-    expect(gather(1_000, 0)).toEqual({ combs: 4, honey: 900 });
-    expect(gather(1_000, 1).combs).toBe(6);
-    expect(gather(1_000, 3).combs).toBe(10);
-    expect(1_000 - gather(1_000, 3).honey).toBe(170);
+    expect(gather(250, 0)).toEqual({ combs: 4, honey: 150 });
+    expect(gather(250, 1).combs).toBe(6);
+    expect(gather(250, 3).combs).toBe(10);
+    expect(250 - gather(250, 3).honey).toBe(170);
+    // A hive that filled up before the limit gives ten combs in all, not forty.
+    let honey = 1_000, combs = 0;
+    for (let visit = 0; visit < 5; visit += 1) { const got = gather(honey, 0); honey = got.honey; combs += got.combs; }
+    expect(combs).toBe(10);
   });
 
   it('fills a kept beehive over time without losing the comb in progress', () => {
