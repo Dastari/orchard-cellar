@@ -4,7 +4,7 @@ import { rowQueries, rowsUnderMapChange } from './map-change-rows.js';
 
 const box = { minX: 100, minY: 100, maxX: 115, maxY: 111 }, start = [102, 105] as const;
 const grass = { elevation: 0, surface: 'grass', feature: 'none', biome: 'meadow' } as const;
-function island(change: (cells: MapDocumentV3['cells']) => void = () => undefined): MapDocumentV3 {
+function island(change: (cells: Record<string, MapDocumentV3['cells'][string]>) => void = () => undefined): MapDocumentV3 {
   const cells: Record<string, MapDocumentV3['cells'][string]> = {};
   for (let y = box.minY; y <= box.maxY; y++) for (let x = box.minX; x <= box.maxX; x++) cells[`${x},${y}`] = { ...grass };
   change(cells);
@@ -42,6 +42,15 @@ describe('what players own on ground a new map changes', () => {
     const housed = { ...island(), prefabs: [prefab], objects: [{ id: 'house', prefabId: 'house', prefabRevision: prefab.revision, tileX: 106, tileY: 104, elevation: 0,
       layer: 'objects', quarterTurns: 0 as const, flipX: false, enabled: true }] } as unknown as MapDocumentV3;
     expect(rowsUnderMapChange(island(), housed, { world_chest: [place(1, 106, 104)] }, box, start).rows.map(({ fate }) => fate)).toEqual(['blocked']);
+  });
+
+  it('finds a row whose number a new street lamp needs, wherever it stands', () => {
+    const prefab = { ...createMapPrefabDocument({ id: 'lamp', title: 'Lamp' }), placements: [{ id: 'visual', assetId: 1, assetName: 'prop_cf_hearth_streetlamp', visual: { kind: 'state' as const, name: 'base', frameIndex: 0 },
+      tileX: 0, tileY: 0, elevation: 0, layer: 'object' as const, quarterTurns: 0 as const, flipX: false }] };
+    const lit = { ...island(), prefabs: [prefab], objects: [{ id: 'lamp', prefabId: 'lamp', prefabRevision: prefab.revision, tileX: 106, tileY: 104, elevation: 0, layer: 'objects', quarterTurns: 0 as const, flipX: false, enabled: true }] } as unknown as MapDocumentV3;
+    const id = 3_400_000_000 + 104 * 512 + 106;
+    const { rows } = rowsUnderMapChange(island(), lit, { world_placeable: [place(id, 300, 300, { definitionId: 'object:chest' }), place(id + 1, 300, 301, { definitionId: 'object:chest' })] }, box, start);
+    expect(rows.map(({ key, fate }) => [key, fate])).toEqual([[String(id), 'number']]);
   });
 
   it('only ever reads', () => {

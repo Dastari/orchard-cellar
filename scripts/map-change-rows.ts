@@ -12,8 +12,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
-  collisionMapForCompiledMapDocument, compileMapDocument, FIXED_UNITS_PER_PIXEL, HEARTH_ISLANDS, parseMapDocumentV3, resolvedMapCellAt,
-  terrainDocumentForMapV3, TILE_SIZE_FIXED, type MapDocumentV3,
+  collisionMapForCompiledMapDocument, compileMapDocument, FIXED_UNITS_PER_PIXEL, HEARTH_ISLANDS, mapStreetlampPlans, parseMapDocumentV3, resolvedMapCellAt,
+  STREETLAMP_DEFINITION, terrainDocumentForMapV3, TILE_SIZE_FIXED, type MapDocumentV3,
 } from '../packages/sim/src/index.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { readTokenFile } from './chunk-authority-live-rows.js';
@@ -42,8 +42,9 @@ const TABLES = {
 } as const satisfies Record<string, { x: string; y: string; label: string; fixed?: true; field?: true; space?: null }>;
 type TableName = keyof typeof TABLES;
 
-/** `stays`: as before. `ground`: the field under it is gone. `blocked`: something solid stands there now. `cut-off`: nobody can walk up to it any more. */
-export type RowFate = 'stays' | 'ground' | 'blocked' | 'cut-off';
+/** `stays`: as before. `ground`: the field under it is gone. `blocked`: something solid stands there now. `cut-off`: nobody can walk up to it any more. `number`: a new
+ * street lamp needs the number this row has, so the world would refuse the map. */
+export type RowFate = 'stays' | 'ground' | 'blocked' | 'cut-off' | 'number';
 export interface RowReport {
   readonly table: TableName; readonly label: string; readonly key: string; readonly what: string; readonly owner: string;
   readonly tileX: number; readonly tileY: number; readonly fate: RowFate; readonly because: string;
@@ -96,6 +97,7 @@ const near = (reached: ReadonlySet<string>, x: number, y: number) =>
 /** Every row inside the box, with what the new map does to it. `start` is a tile everyone can reach on both maps. */
 export function rowsUnderMapChange(before: MapDocumentV3, after: MapDocumentV3, tables: RowTables, box: TileBox, start: readonly [number, number]): MapChangeReport {
   const old = ground(before, box), next = ground(after, box), oldReach = old.reach([start]), nextReach = next.reach([start]);
+  const lamps = new Map(mapStreetlampPlans(after).map(plan => [String(plan.id), plan]));
   const given = normalise(tables), rows: RowReport[] = [], missingTables: string[] = [];
   for (const [table, place] of Object.entries(TABLES) as [TableName, { x: string; y: string; label: string; fixed?: true; field?: true; space?: null }][]) {
     const list = given.get(camel(table));
@@ -104,9 +106,11 @@ export function rowsUnderMapChange(before: MapDocumentV3, after: MapDocumentV3, 
       if (place.space !== null && Number(row.spaceId ?? 0) !== 0) continue;
       const at = (value: unknown) => place.fixed ? Math.floor(Number(value) / TILE_SIZE_FIXED) : Number(value), tileX = at(row[place.x]), tileY = at(row[place.y]);
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY)) throw new Error(`${table}: a row without a place (${place.x}, ${place.y})`);
-      if (tileX < box.minX || tileX > box.maxX || tileY < box.minY || tileY > box.maxY) continue;
+      const lamp = table === 'world_placeable' && row.definitionId !== STREETLAMP_DEFINITION ? lamps.get(String(row.id)) : undefined;
+      if (lamp === undefined && (tileX < box.minX || tileX > box.maxX || tileY < box.minY || tileY > box.maxY)) continue;
       const was = old.blocked(tileX, tileY), is = next.blocked(tileX, tileY), oldKind = old.kind(tileX, tileY), nextKind = next.kind(tileX, tileY);
-      const [fate, because]: [RowFate, string] = is && !was ? ['blocked', is]
+      const [fate, because]: [RowFate, string] = lamp !== undefined ? ['number', `the new street lamp at ${lamp.tileX},${lamp.tileY} has the same number`]
+        : is && !was ? ['blocked', is]
         : place.field && oldKind !== nextKind ? ['ground', `${oldKind} is now ${nextKind}`]
           : near(oldReach, tileX, tileY) && !near(nextReach, tileX, tileY) ? ['cut-off', 'no way there on foot'] : ['stays', ''];
       rows.push({ table, label: place.label, key: first(row, 'id', 'identity', 'npcId', 'spaceId', 'claimKey') || `${tileX},${tileY}`,
@@ -137,8 +141,8 @@ async function read(host: string, database: string, token: string | null): Promi
 }
 
 const readMap = (path: string): MapDocumentV3 => {
-  const file = JSON.parse(readFileSync(path, 'utf8')) as { document?: unknown; documentJson?: string };
-  return parseMapDocumentV3(file.documentJson ?? (typeof file.document === 'string' ? file.document : JSON.stringify(file.document ?? file)));
+  const file = JSON.parse(readFileSync(path, 'utf8')) as { document?: unknown; documentJson?: string; mapRow?: { documentJson: string } };
+  return parseMapDocumentV3(file.mapRow?.documentJson ?? file.documentJson ?? (typeof file.document === 'string' ? file.document : JSON.stringify(file.document ?? file)));
 };
 
 async function main(): Promise<void> {
@@ -148,7 +152,7 @@ async function main(): Promise<void> {
     const tokenFile = option('token-file'), { tables, refused } = await read(need('read'), need('database'), tokenFile === undefined ? null : await readTokenFile(tokenFile));
     writeFileSync(need('out'), JSON.stringify({ capturedAt: new Date().toISOString(), tables }, (_, value) => typeof value === 'bigint' ? value.toString() : value as unknown), { mode: 0o600 });
     for (const [table, rows] of Object.entries(tables)) console.log(`${table}: ${rows.length} rows`);
-    if (refused.length > 0) console.log(`not readable without the owner's token: ${refused.join(', ')}`);
+    if (refused.length > 0) console.log(`not readable with this token: ${refused.join(', ')}`);
     return;
   }
   const [minX, minY, maxX, maxY] = option('box')?.split(',').map(Number) ?? Object.values(((b) => [b.minX, b.minY, b.maxX, b.maxY])(HEARTH_ISLANDS.willowharbour));
