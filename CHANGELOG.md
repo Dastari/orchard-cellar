@@ -2,12 +2,13 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Unreleased
+## Root 0.99.0 / Game 0.71.0 / World 0.47.0 / Sim 0.49.0 — New Willowharbour, the Delve and a book of spells
 
+- Seen from the side, a carried bow is in the front hand and points the way you look. It pointed behind you.
+- Crafting by hand shows a work cloth and only counts what your hands can make. The workbench appears when you stand at one.
+- The strip with the account name and the keyboard hints under the camp is gone.
 - Ground you remember outside your sight fades evenly into the dark. The loose tan, grey and teal squares there are gone.
 - Coal lasts about thirty times longer in a boiler: 200 seconds a piece. One jug of must by steam costs three coal, or two when a gearbox turns the press at double speed. A waterwheel still costs nothing to run.
-### The Cellar Delve has new screens
-
 - Every screen of the Cellar Delve is new, painted in twice the detail: the entrance, choosing a boon, the Trader, the way through the rooms and both endings. They fit a computer, a phone and a phone on its side.
 - Boons are cards that turn over one by one. A card says what it does in one sentence, what you have now and what you will have, and which of your boons it goes well with. Press 1, 2 or 3, or tap a card and tap it again to take it. With reduced motion the cards simply lie there.
 - Doors shine through the wall and carry a sign that says what waits behind them. A row of twelve beads shows how deep you are, and a guardian has a bar with its name, its Health and how often it still gets up.

@@ -67,7 +67,7 @@ function paintRoom(context: CanvasRenderingContext2D, room: Room, width: number,
   context.globalAlpha = 1;
   dot(0, top, w, floor, skin.floor[1]);
   for (let y = 1; y < floor; y++) { const v = (y - floor * .45) / (floor * .62), half = 1 - v * v; if (half > 0) { const span = Math.sqrt(half) * w * .44; dot(Math.ceil(w / 2 - span), top + y, Math.floor(span * 2), 1, skin.floor[2]); }
-    for (let x = mod(Math.round(w / 2), 24); x < w; x += 24) { const at = Math.round(w / 2 + (x - w / 2) * (1 + y * .012)); if (at >= 0 && at < w) dot(at, top + y, 1, 1, skin.floor[0]); } }
+    if (room !== 'field') for (let x = mod(Math.round(w / 2), 24); x < w; x += 24) { const at = Math.round(w / 2 + (x - w / 2) * (1 + y * .012)); if (at >= 0 && at < w) dot(at, top + y, 1, 1, skin.floor[0]); } }
   dot(0, top, w, 1, skin.floor[0]); dot(0, 0, w, 1, uiMixInk(skin.wall[0], '#0a0408', .35));
 }
 /** The lit room, kept per size and density: a window that is open draws it once. */
