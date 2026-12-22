@@ -1253,14 +1253,17 @@ export class OverworldUi {
       );
       const details = gear === null ? null : item?.durability === undefined ? gear : gear.map(line =>
         line.startsWith('MAX DURABILITY ') ? `DURABILITY ${item.durability} / ${line.slice(15)}` : line);
+      // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
+      const label = item !== null && !text.startsWith('REQUIRES ') && this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true
+        ? `${text}\nPLACE IT INSIDE YOUR HOME` : text;
       const base = this.touchInventoryTooltipRect();
       // A pointer names the slot it rests on: the label (and any details) sits centred just above that slot, so
       // it never covers the window's hotbar row. Near the top of a short screen, where the details don't fit above,
       // the host hangs them just below the slot instead; either way they never cover it. Touch keeps its labels
       // below the window hotbar, clear of the finger.
       const slot = this.retainedInventoryActive && this.model.touchControls !== true ? this.retainedMenus?.slotAt(this.pointer)?.rect ?? null : null;
-      tooltip = slot ? { text: details?.join('\n') ?? text, anchor: { x: slot.x + slot.width / 2, y: slot.y - 4 }, below: slot.y + slot.height + 4, tone: 'neutral' }
-        : { text: details?.join('\n') ?? text, anchor: { x: this.model.width / 2, y: details ? base.y - 4 : base.y + base.height },
+      tooltip = slot ? { text: details?.join('\n') ?? label, anchor: { x: slot.x + slot.width / 2, y: slot.y - 4 }, below: slot.y + slot.height + 4, tone: 'neutral' }
+        : { text: details?.join('\n') ?? label, anchor: { x: this.model.width / 2, y: details ? base.y - 4 : base.y + base.height },
           ...(details ? { maxHeight: Math.max(0, base.y - 8) } : {}), tone: 'neutral' };
     }
     const prompt = this.openWindowValue === null && !tooltip ? this.model.prompt : null;
