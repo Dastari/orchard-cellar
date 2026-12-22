@@ -17,6 +17,20 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
       leverTravel.depart(ctx, magicServices, p, 'blink', { spaceId: p.spaceId, ...end }, tick);
     }
   }
+  // A skill at a rank, and the spell it teaches on a slot of the hotbar: `kind` is `node|spell`.
+  else if (what === 'spell') {
+    const [nodeId = '', spell = ''] = kind.split('|'), hex = identity.toHexString(), id = playerSkillNodeId(hex, nodeId), row = { id, identity, track: 'magic', nodeId, rank: count };
+    if (ctx.db.player_skill_node.id.find(id) === null) ctx.db.player_skill_node.insert(row); else ctx.db.player_skill_node.id.update(row);
+    ensureLearnedSpells(ctx.db, identity, spellBook(contentRegistry(ctx)), playerSkillRanks(ctx, identity));
+    for (const own of ctx.db.character_spell.by_identity.filter(identity)) if (own.spell === spell) ctx.db.character_spell.id.update({ ...own, slot, readyTick: 0n });
+  }
+  // A small estate of one's own at a place nobody looks at, with its house.
+  else if (what === 'home') {
+    const spaceId = nextHomesteadSpaceId(ctx);
+    ctx.db.homestead.insert({ spaceId, owner: identity, ownerName: kind, overworldTileX: count, overworldTileY: slot, sizeTier: 0, siteSeed: spaceId, accessMode: 'owner_gate', establishedTick: 0n,
+      residenceSpaceId: nextResidenceSpacePair(ctx), residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false });
+    installHomesteadChildSpaces(ctx);
+  }
   else throw new SenderError('no_such_lever');
 });
 import * as leverSim from '@orchard/sim';

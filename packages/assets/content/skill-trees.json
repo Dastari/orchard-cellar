@@ -1998,7 +1998,7 @@
         "iconAsset": "icon_skill_ind_eye",
         "track": "industry",
         "name": "Workshop Eye",
-        "description": "See the speed, the queue and the idle time of a workshop machine without opening it.",
+        "description": "See the speed, the queue and the idle time of a workshop machine without opening it, and the time left on a furnace, press or barrel nearby.",
         "position": [
           210,
           -63
@@ -2333,7 +2333,9 @@
         "connects": [
           "magic_fire_mastery",
           "magic_rain_mastery",
-          "magic_wisp_mastery"
+          "magic_wisp_mastery",
+          "magic_storm_spark",
+          "magic_ways_hearth"
         ],
         "maxRank": 0,
         "pointCost": 0,
@@ -2374,7 +2376,8 @@
         ],
         "connects": [
           "magic_fire_mastery",
-          "magic_fire_tempo"
+          "magic_fire_tempo",
+          "magic_fire_kindle"
         ],
         "maxRank": 3,
         "pointCost": 1,
@@ -2402,7 +2405,7 @@
           "magic_fire_recovery"
         ],
         "maxRank": 3,
-        "pointCost": 2,
+        "pointCost": 1,
         "requiresLevel": 7,
         "implemented": true,
         "prerequisites": [
@@ -2426,7 +2429,7 @@
           "magic_fire_tempo"
         ],
         "maxRank": 3,
-        "pointCost": 2,
+        "pointCost": 1,
         "requiresLevel": 12,
         "implemented": true,
         "prerequisites": [
@@ -2470,7 +2473,8 @@
         ],
         "connects": [
           "magic_rain_mastery",
-          "magic_rain_tempo"
+          "magic_rain_tempo",
+          "magic_rain_quicken"
         ],
         "maxRank": 3,
         "pointCost": 1,
@@ -2498,7 +2502,7 @@
           "magic_rain_recovery"
         ],
         "maxRank": 3,
-        "pointCost": 2,
+        "pointCost": 1,
         "requiresLevel": 7,
         "implemented": true,
         "prerequisites": [
@@ -2519,10 +2523,11 @@
           -420
         ],
         "connects": [
-          "magic_rain_tempo"
+          "magic_rain_tempo",
+          "magic_rain_green_hands"
         ],
         "maxRank": 3,
-        "pointCost": 2,
+        "pointCost": 1,
         "requiresLevel": 12,
         "implemented": true,
         "prerequisites": [
@@ -2566,7 +2571,8 @@
         ],
         "connects": [
           "magic_wisp_mastery",
-          "magic_wisp_tempo"
+          "magic_wisp_tempo",
+          "magic_wisp_mend"
         ],
         "maxRank": 3,
         "pointCost": 1,
@@ -2594,7 +2600,7 @@
           "magic_wisp_recovery"
         ],
         "maxRank": 3,
-        "pointCost": 2,
+        "pointCost": 1,
         "requiresLevel": 7,
         "implemented": true,
         "prerequisites": [
@@ -2618,7 +2624,7 @@
           "magic_wisp_tempo"
         ],
         "maxRank": 3,
-        "pointCost": 2,
+        "pointCost": 1,
         "requiresLevel": 12,
         "implemented": true,
         "prerequisites": [
@@ -2626,6 +2632,245 @@
         ],
         "capabilities": [
           "magic_wisp_recovery"
+        ]
+      },
+      {
+        "id": "magic_fire_kindle",
+        "iconAsset": "icon_skill_magic_fire_kindle",
+        "track": "magic",
+        "name": "Kindle",
+        "description": "Lights a fire, furnace or torch and feeds it as one Plank. Rank 2: as one Wood. A fire takes it once in 5 minutes.",
+        "position": [
+          -230,
+          -210
+        ],
+        "connects": [
+          "magic_fire_refund"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 4,
+        "implemented": true,
+        "prerequisites": [
+          "magic_fire_refund"
+        ],
+        "capabilities": [
+          "magic_fire_kindle"
+        ]
+      },
+      {
+        "id": "magic_storm_spark",
+        "iconAsset": "icon_skill_magic_storm_spark",
+        "track": "magic",
+        "name": "Spark",
+        "description": "8 damage at once, and 4 to the next enemy within 3 tiles. One more jump at rank 2. Wet enemies pass it on twice as far.",
+        "position": [
+          -65,
+          -105
+        ],
+        "connects": [
+          "magic_root",
+          "magic_storm_focused_mind"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "implemented": true,
+        "capabilities": [
+          "magic_storm_spark"
+        ]
+      },
+      {
+        "id": "magic_storm_focused_mind",
+        "iconAsset": "icon_skill_magic_storm_focused_mind",
+        "track": "magic",
+        "name": "Focused Mind",
+        "description": "Fire and Storm spells are ready 5% sooner per rank.",
+        "position": [
+          -65,
+          -210
+        ],
+        "connects": [
+          "magic_storm_spark"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 10,
+        "implemented": true,
+        "prerequisites": [
+          "magic_storm_spark"
+        ],
+        "capabilities": [
+          "magic_storm_focused_mind"
+        ]
+      },
+      {
+        "id": "magic_rain_quicken",
+        "iconAsset": "icon_skill_magic_rain_quicken",
+        "track": "magic",
+        "name": "Quicken Growth",
+        "description": "A crop on wet soil grows one stage, once a day. 3 crops at rank 2, 5 crops and fruit trees at rank 3.",
+        "position": [
+          65,
+          -210
+        ],
+        "connects": [
+          "magic_rain_refund",
+          "magic_rain_frost_shard"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "implemented": true,
+        "prerequisites": [
+          "magic_rain_refund"
+        ],
+        "capabilities": [
+          "magic_rain_quicken"
+        ]
+      },
+      {
+        "id": "magic_rain_frost_shard",
+        "iconAsset": "icon_skill_magic_rain_frost_shard",
+        "track": "magic",
+        "name": "Frost Shard",
+        "description": "12 damage, and the enemy is 40% slower for 4 seconds, 70% when it is wet. 2 more damage per further rank.",
+        "position": [
+          65,
+          -315
+        ],
+        "connects": [
+          "magic_rain_quicken"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "implemented": true,
+        "prerequisites": [
+          "magic_rain_quicken"
+        ],
+        "capabilities": [
+          "magic_rain_frost_shard"
+        ]
+      },
+      {
+        "id": "magic_rain_green_hands",
+        "iconAsset": "icon_skill_magic_rain_green_hands",
+        "track": "magic",
+        "name": "Green Hands",
+        "description": "Rain spells cost 10% less Mana per rank.",
+        "position": [
+          0,
+          -525
+        ],
+        "connects": [
+          "magic_rain_recovery"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 20,
+        "implemented": true,
+        "prerequisites": [
+          "magic_rain_recovery"
+        ],
+        "capabilities": [
+          "magic_rain_green_hands"
+        ]
+      },
+      {
+        "id": "magic_wisp_mend",
+        "iconAsset": "icon_skill_magic_wisp_mend",
+        "track": "magic",
+        "name": "Mend",
+        "description": "Gives you or a friend back 18 Health in 6 seconds. 3 more per further rank.",
+        "position": [
+          230,
+          -210
+        ],
+        "connects": [
+          "magic_wisp_refund",
+          "magic_wisp_deep_well"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 4,
+        "implemented": true,
+        "prerequisites": [
+          "magic_wisp_refund"
+        ],
+        "capabilities": [
+          "magic_wisp_mend"
+        ]
+      },
+      {
+        "effectsPerRank": [
+          {
+            "target": "maxMana",
+            "value": 500,
+            "context": "global"
+          }
+        ],
+        "id": "magic_wisp_deep_well",
+        "iconAsset": "icon_skill_magic_wisp_deep_well",
+        "track": "magic",
+        "name": "Deep Well",
+        "description": "5% more Mana per rank.",
+        "position": [
+          230,
+          -315
+        ],
+        "connects": [
+          "magic_wisp_mend"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "implemented": true,
+        "prerequisites": [
+          "magic_wisp_mend"
+        ]
+      },
+      {
+        "id": "magic_ways_hearth",
+        "iconAsset": "icon_skill_magic_ways_hearth",
+        "track": "magic",
+        "name": "Hearth Recall",
+        "description": "Takes you home to your own hearth. Stand still for 8 seconds. Again after 20 minutes.",
+        "position": [
+          330,
+          -105
+        ],
+        "connects": [
+          "magic_root",
+          "magic_ways_blink"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 6,
+        "implemented": true
+      },
+      {
+        "id": "magic_ways_blink",
+        "iconAsset": "icon_skill_magic_ways_blink",
+        "track": "magic",
+        "name": "Blink",
+        "description": "3 tiles at once, the way you point, over a brook or a stump. Never through walls, gates or cliffs. 4 tiles at rank 2.",
+        "position": [
+          330,
+          -210
+        ],
+        "connects": [
+          "magic_ways_hearth"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 14,
+        "implemented": true,
+        "prerequisites": [
+          "magic_ways_hearth"
+        ],
+        "capabilities": [
+          "magic_ways_blink"
         ]
       }
     ]

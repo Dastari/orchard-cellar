@@ -220,6 +220,15 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'You cannot travel while mounted, in a trade, in a delve or within ten seconds of a fight. Wait two minutes between journeys.',
     'Undead sometimes drop Arcane Essence. The creatures of Cinderwake drop Ember Essence, which pays just as well.',
   ] },
+  { title: 'Ways of light', touchEntries: [
+    'Learn Hearth Recall and Blink in the Magic skills, then put them on your hotbar.',
+    'Hearth Recall takes you to your own hearth. Stand still for eight seconds.',
+    'Blink: tap its slot, then tap a place up to three tiles away.',
+  ], entries: [
+    'Hearth Recall (Magic 6) takes you to your own hearth from anywhere on the islands. Stand still for eight seconds; a step or a hit breaks it, and then it costs nothing. It rests for 20 minutes.',
+    'Blink (Magic 14) moves you at once, up to three tiles, four at rank 2. It crosses a brook or a fallen tree, never a wall, a gate or a cliff, and only goes where you could also walk.',
+    'The rules for lodestones count for Hearth Recall too: no fight in the last ten seconds, no delve, no cargo.',
+  ] },
   { title: 'Boats and cargo', touchEntries: [
     'Select a boat on the hotbar. Aim at open water near shore and tap F to launch.',
     'Move close until Board Boat appears. Tap E to board. Use the thumb pad to steer.',

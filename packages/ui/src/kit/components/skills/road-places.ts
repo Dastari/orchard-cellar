@@ -3,7 +3,8 @@
  * `bend` says how a link curves: 0 even, 1 turns early, 2 late, 3 at both ends, 4 in the middle. A skill that has no place here still shows: see
  * `placeSkillRoad`. `roads.test.ts` proves that nothing touches and that every link is in the skill data. */
 export interface SkillRoadPlaces {
-  readonly track: string; readonly lanes: readonly string[]; readonly small: boolean; readonly width: number; readonly height: number;
+  readonly track: string; readonly lanes: readonly string[]; /** The painted land, when it is not the road's own. */ readonly land?: string;
+  /** The strips stand for spans of levels: a skill stands in the strip that begins at or before its own. */ readonly spans?: true; readonly small: boolean; readonly width: number; readonly height: number;
   readonly columns: readonly (readonly [level: number, from: number, to: number])[];
   readonly at: Readonly<Record<string, readonly [x: number, y: number, side: 't' | 'b']>>;
   readonly bend: Readonly<Record<string, 0 | 1 | 2 | 3 | 4>>;
@@ -24,13 +25,22 @@ export const SKILL_ROAD_PLACES = {
       'piercing_shot|steady_draw': 3, 'critical_eye|multishot': 2, 'blade_dancer|power_swing': 1, 'battle_hardened|blade_dancer': 3,
       'multishot|perfect_volley': 2,
     } },
-  magic: { track: 'magic', lanes: ['fire', 'rain', 'wisp'], small: false, width: 1180, height: 410,
-    columns: [[1, 124, 330], [3, 330, 521], [7, 521, 740], [12, 740, 1180]],
+  elements: { track: 'magic', lanes: ['fire', 'storm', 'rain'], land: 'magic', spans: true, small: true, width: 1180, height: 410,
+    columns: [[1, 100, 204], [3, 204, 420], [7, 420, 622], [12, 622, 806], [16, 806, 936], [20, 936, 1180]],
     at: {
-      magic_root: [64, 206, 'b'], magic_fire_mastery: [232, 86, 'b'], magic_fire_refund: [425, 86, 'b'], magic_fire_tempo: [628, 86, 'b'],
-      magic_fire_recovery: [880, 100, 'b'], magic_rain_mastery: [232, 206, 'b'], magic_rain_refund: [425, 206, 'b'],
-      magic_rain_tempo: [628, 206, 'b'], magic_rain_recovery: [1040, 206, 'b'], magic_wisp_mastery: [232, 322, 'b'],
-      magic_wisp_refund: [425, 322, 'b'], magic_wisp_tempo: [628, 322, 'b'], magic_wisp_recovery: [880, 306, 'b'],
+      magic_root: [54, 206, 'b'], magic_fire_mastery: [150, 64, 'b'], magic_fire_refund: [252, 64, 'b'], magic_fire_kindle: [356, 120, 'b'],
+      magic_fire_tempo: [470, 64, 'b'], magic_fire_recovery: [676, 64, 'b'], magic_storm_spark: [500, 158, 'b'],
+      magic_storm_focused_mind: [584, 158, 'b'], magic_rain_mastery: [150, 252, 'b'], magic_rain_refund: [252, 252, 'b'],
+      magic_rain_tempo: [470, 252, 'b'], magic_rain_recovery: [676, 252, 'b'], magic_rain_green_hands: [994, 252, 'b'],
+      magic_rain_quicken: [356, 346, 'b'], magic_rain_frost_shard: [500, 346, 'b'],
+    },
+    bend: { 'magic_root|magic_storm_spark': 2 } },
+  lightways: { track: 'magic', lanes: ['wisp', 'ways'], land: 'magic', spans: true, small: true, width: 1180, height: 410,
+    columns: [[1, 110, 230], [3, 230, 450], [6, 450, 670], [12, 670, 1180]],
+    at: {
+      magic_root: [56, 206, 'b'], magic_wisp_mastery: [170, 76, 'b'], magic_wisp_refund: [280, 76, 'b'], magic_wisp_tempo: [540, 76, 'b'],
+      magic_wisp_recovery: [730, 76, 'b'], magic_wisp_mend: [350, 190, 'b'], magic_wisp_deep_well: [420, 190, 'b'],
+      magic_ways_hearth: [490, 316, 'b'], magic_ways_blink: [840, 316, 'b'],
     },
     bend: {} },
   fields: { track: 'farming', lanes: ['farming'], small: true, width: 1180, height: 410,

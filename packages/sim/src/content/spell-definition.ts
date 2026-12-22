@@ -18,6 +18,18 @@ export const SPELL_KINDS = {
   rain: ['radiusTiles', 'speed'],
   /** A light that follows the caster. A new one takes the place of the old. */
   light: ['durationTicks'],
+  /** Lights a placed fire and feeds it. */
+  kindle: ['fuelTicks'],
+  /** Gives Health back to a player, a part each second. */
+  mend: ['healCenti', 'durationTicks'],
+  /** Strikes an enemy at once and jumps on to the next one. */
+  arc: ['damageCenti', 'jumpCenti', 'targets', 'radiusTiles'],
+  /** Lets crops on wet soil grow one stage. */
+  growth: ['targets', 'radiusTiles'],
+  /** Moves the caster a few tiles at once, as far as the range goes. */
+  blink: [],
+  /** Takes the caster home to their own hearth. */
+  home: [],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 
@@ -25,13 +37,16 @@ export type SpellKind = keyof typeof SPELL_KINDS;
 export const SPELL_NUMBERS = [
   /** On the one hit, plus this much for each point of Intelligence. */ 'damageCenti', 'damagePerIntCenti',
   /** After the hit: this much, this often. */ 'burnCenti', 'burns', 'burnEveryTicks',
-  /** To the next enemy the bolt jumps to. */ 'jumpCenti',
+  /** To each enemy the bolt jumps to. */ 'jumpCenti',
   /** Health given back, or damage a ward takes. */ 'healCenti',
-  /** How long an enemy is held; a slowed enemy counts in part. */ 'holdTicks',
-  /** At most this many enemies or friends, and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
+  /** How long an enemy is held. */ 'holdTicks',
+  /** How long an enemy is slowed, and by how much. */ 'slowTicks', 'slowPercent',
+  /** How long a fire burns on this. A Plank gives 3000, a Wood 6000. */ 'fuelTicks',
+  /** At most this many enemies, friends or crops, and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
+  /** 1: fruit trees too. */ 'fruitTrees',
   /** Time between two blows, of a servant or of a standing spell. */ 'strikeEveryTicks',
   /** World pixels a tick. */ 'speed',
-  /** Tiles round the middle one. */ 'radiusTiles',
+  /** Tiles round the middle one; for an arc, how far it jumps. */ 'radiusTiles',
   /** How long it stays. */ 'durationTicks',
 ] as const;
 export type SpellNumber = typeof SPELL_NUMBERS[number];
@@ -67,9 +82,13 @@ export interface SpellTraining {
   readonly capability: `magic_${string}`;
   /** Counts at most this many ranks. */
   readonly ranks: number;
+  /** Counts only the ranks above this one: 1 for the skill that teaches the spell, whose first rank is the spell. */
+  readonly above?: number;
   /** Adds once, from this rank on, instead of for each rank. */
   readonly from?: number;
-  readonly adds: Readonly<Partial<Record<TrainedSpellNumber, number>>>;
+  readonly adds?: Readonly<Partial<Record<TrainedSpellNumber, number>>>;
+  /** The same in hundredths of the number, after all that is added. */
+  readonly percent?: Readonly<Partial<Record<TrainedSpellNumber, number>>>;
 }
 
 /** The rule of the spell budget it must keep (`spell-budget.ts`). */
@@ -191,14 +210,15 @@ export function parseSpellFields(source: Record<string, unknown>): Omit<SpellCon
   const missing = SPELL_KINDS[spellKind].find((name) => own[name] === undefined);
   if (missing !== undefined) return fail(`$.numbers.${missing}`, `a ${spellKind} needs it`);
   const training = list(source.training, '$.training', (entry, path): SpellTraining => {
-    const row = record(entry, path, ['capability', 'ranks', 'from', 'adds']);
+    const row = record(entry, path, ['capability', 'ranks', 'above', 'from', 'adds', 'percent']);
     const capability = word(row.capability, `${path}.capability`);
     if (!capability.startsWith('magic_')) return fail(`${path}.capability`, 'expected a magic_ capability');
-    const adds = numbers(row.adds, `${path}.adds`, [...SPELL_NUMBERS, ...TRAINED_SPELL_FIELDS], -10_000_000);
-    if (Object.keys(adds).length === 0) return fail(`${path}.adds`, 'adds nothing');
+    const changes = (value: unknown, at: string) => numbers(value, at, [...SPELL_NUMBERS, ...TRAINED_SPELL_FIELDS], -10_000_000);
+    const change = { ...optional(row, 'adds', path, changes), ...optional(row, 'percent', path, changes) };
+    if (Object.values(change).every((entry) => Object.keys(entry).length === 0)) return fail(`${path}.adds`, 'adds nothing');
     return {
       capability: capability as `magic_${string}`, ranks: integer(row.ranks, `${path}.ranks`, 1, 20),
-      ...optional(row, 'from', path, (v, p) => integer(v, p, 1, 20)), adds,
+      ...optional(row, 'above', path, (v, p) => integer(v, p, 1, 19)), ...optional(row, 'from', path, (v, p) => integer(v, p, 1, 20)), ...change,
     };
   });
   return {

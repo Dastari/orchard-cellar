@@ -11,8 +11,8 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
-import { aimSpell, castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
-import { spellBook, type Spell } from '@orchard/sim/spell-book';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
 import { SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
@@ -31,6 +31,7 @@ import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
 import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
+import { nearestStation, stationLine } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
 import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
@@ -41,7 +42,7 @@ import { ammunitionFailures, ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAIL
 import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
-import { farmingSkillEffects, farmingCropDefinition } from '@orchard/sim';
+import { farmingSkillEffects, trainedSkillCapabilities, farmingCropDefinition } from '@orchard/sim';
 import { hearthDangerNotice } from '@orchard/sim';
 import { runtimeQuestDefinition } from '@orchard/sim';
 import { runtimeWorldPolicyBalance } from '@orchard/sim';
@@ -420,7 +421,8 @@ function castSpellAtPointer(spell: Spell): void {
       && row.target.objects!.includes(placed.kind))?.id ?? null,
   });
   if (typeof aim === 'string') return setToast(aim, 'failure');
-  sendMagic(spell, aim);
+  sendMagic(spell, row.spellKind === 'blink' ? { ...aim, ...blinkPoint(predicted.position, aim,
+    trainedSpellNumbers(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot), row).range * FIXED_UNITS_PER_PIXEL) } : aim);
 }
 function liveSpellBook() { return spellBook(latestSnapshot.content.registry); }
 function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, done?: () => void): void {
@@ -429,7 +431,8 @@ function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, 
 }
 function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
   return spellBarEntries(network.ownSpells(), {
-    tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0, carried: snapshot.playerCells.carried(),
+    tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0,
+    trained: trainedSkillCapabilities(snapshot.content.registry, trainedSkillRanks(snapshot)), carried: snapshot.playerCells.carried(),
     offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
   }, spellBook(snapshot.content.registry));
 }
@@ -883,6 +886,7 @@ let bowChargeStartingVigourCenti: number | null = null;
 let bowChargeAuthorityPromise: Promise<void> | null = null;
 let bowChargePointerId: number | null = null;
 const timingHoverIndex = new TimingHoverIndex();
+let pointedStationId: bigint | null = null;
 const growthTimingHoverIndex = new GrowthTimingHoverIndex();
 let hoveredInteractionTile: { readonly tileX: number; readonly tileY: number } | null = null;
 let animatedOpenChestId: bigint | null = null;
@@ -3046,6 +3050,10 @@ function explorerSkills(snapshot: OverworldView) {
 
 function sailingSkills(snapshot: OverworldView) {
   return sailingSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
+}
+
+function ownIndustrySkills(snapshot: OverworldView) {
+  return industrySkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
 
 /** Barrels and presses on an estate work with the skills of its owner, also for a guest who looks at them. */
@@ -5393,7 +5401,7 @@ function renderFrame(alpha = 1): void {
   enqueueGameplayNpcs(painterContext);
   enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id),
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
-    castFocus: id => castFocus(network.magicCasts(), id, renderAuthorityTick) });
+    castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
@@ -5412,6 +5420,14 @@ function renderFrame(alpha = 1): void {
   }
   const machineLine = debugEntitiesHidden ? null : industry.label(Number(renderAuthorityTick));
   if (machineLine !== null) nameplates.push(machineLine);
+  else if (!debugEntitiesHidden && ownIndustrySkills(snapshot).eye) {
+    const station = nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId,
+      rows: snapshot.placeables, x: localX / 16, y: localY / 16 });
+    // The pane under the pointer already says it for the station pointed at.
+    const timing = station === null || station.id === pointedStationId ? null : processorTiming(snapshot, station, renderAuthorityTick);
+    if (station !== null && timing !== null) nameplates.push({ x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
+      name: stationLine(timing.object.displayName, timingLabels(timing.timing)) });
+  }
   const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
     ? freightView(network.willowCart, showDonation ? 'touch-ready' : touchControls.available ? 'touch' : 'keyboard')
     : null;
@@ -5450,13 +5466,13 @@ function renderFrame(alpha = 1): void {
   }
   latestTargetableEntities = targetableEntities;
   // Lighting needs the spells before the depth pass. A hand and a tip are measured while the figures are drawn.
-  spellStage.update({ rows: network.magicCasts(), book: spellBook(snapshot.content.registry), reducedFlashes: readReducedFlashes(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
+  spellStage.update({ rows: network.magicCasts(), states: network.spellStates(), book: spellBook(snapshot.content.registry), reducedFlashes: readReducedFlashes(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
     project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight, own: snapshot.identityHex ?? undefined,
     centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches,
     // Fire clings to what it hit, wherever that runs.
-    target: id => {
+    target: (id, fallen) => {
       const npc = snapshot.npcs.get(id), display = npcDisplay.get(id);
-      if (npc === undefined || npc.health <= 0) return undefined;
+      if (npc === undefined || npc.health <= 0 && !fallen) return undefined;
       const at = display === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(id) ?? display, display, alpha);
       return { x: at.x / FIXED_UNITS_PER_PIXEL, y: at.y / FIXED_UNITS_PER_PIXEL };
     } });
@@ -6447,6 +6463,7 @@ function renderFrame(alpha = 1): void {
       }
     }
   }
+  pointedStationId = null;
   if (hoveredDetectedOre === null && !interfaceHidden && !debugEntitiesHidden && worldPointer !== null
     && overworldUi.openWindow === null && !chatOverlay.isOpen) {
     const hoveredProcessor = timingHoverIndex.pick({
@@ -6457,6 +6474,7 @@ function renderFrame(alpha = 1): void {
       projectionAt,
     });
     if (hoveredProcessor !== null) {
+      pointedStationId = hoveredProcessor.id;
       const result = inSight(hoveredProcessor.tileX * 16 + 8, hoveredProcessor.tileY * 16 + 8)
         ? processorTiming(snapshot, hoveredProcessor, authorityTick) : null;
       if (result !== null) {

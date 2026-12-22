@@ -51,7 +51,7 @@ export class Traveller {
     await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`); await sleep(500);
   }
   /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. */
-  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink', kind = '', count = 0, slot = 0): Promise<void> {
+  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home', kind = '', count = 0, slot = 0): Promise<void> {
     const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
     if (!answer.ok) throw new Error(`lever ${what}: ${await answer.text()}`);
   }
@@ -61,6 +61,11 @@ export class Traveller {
   }
   async look(zoom: number): Promise<void> { await this.page.evaluate(`window.__orchardOverworld.setWorldZoom(${zoom})`); await sleep(120); }
   async key(code: string, ms = 60): Promise<void> { await this.page.keyboard.down(code); await sleep(ms); await this.page.keyboard.up(code); }
+  /** Points at a tile, counted from the one this traveller stands on, and clicks. */
+  async point(tilesX: number, tilesY: number): Promise<void> {
+    const { width, height } = this.page.viewportSize(), zoom: number = await this.page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 3');
+    await this.page.mouse.move(width / 2 + tilesX * 16 * zoom, height / 2 + tilesY * 16 * zoom, { steps: 3 }); await sleep(80); await this.page.mouse.down(); await sleep(40); await this.page.mouse.up();
+  }
   async shot(name: string): Promise<void> { await this.page.screenshot({ path: join(out, `${name}.png`) }); }
   async status(): Promise<any> { return this.page.evaluate('window.__orchardOverworld.travelStatus()'); }
   /** Wakes the stone beside this traveller and waits until it is awake. */

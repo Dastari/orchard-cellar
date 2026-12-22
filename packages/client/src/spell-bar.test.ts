@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, spellBook, type Spell, type SpellContentDefinition } from '@orchard/sim';
 import type { MagicCast } from '@orchard/world-bindings/types';
-import { aimSpell, castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 
 const book = spellBook(bootstrapContentRegistry()), of = (spell: string) => book.spells.get(spell)!;
 const row = (spell: string, slot = 0, readyTick = 0n) => ({ spell, slot, learned: true, readyTick, cooldownTicks: 40 });
@@ -15,6 +15,9 @@ describe('spell bar entries', () => {
       { spell: 'fire', row: of('fire'), slot: 1, lack: 'mana', cooldown: null },
       { spell: 'wisp', row: of('wisp'), slot: 2, lack: null, cooldown: { fraction: 0.25, seconds: 0.5 } },
     ]);
+    const cheaper = of('rain').training.find(training => training.percent?.manaCenti !== undefined)!, rain = (manaCenti: number, trained?: ReadonlyMap<string, number>) =>
+      spellBarEntries([row('rain')], { ...state, manaCenti, trained }, book)[0]!.lack;
+    expect([rain(2300), rain(2400), rain(2300, new Map([[cheaper.capability, cheaper.ranks]]))]).toEqual(['mana', null, null]);
     expect(spellBarEntries([row('wisp')], { ...state, carried: [{ ...wand, durability: 0 }] }, book)[0]!.lack).toBe('tool');
     expect(spellBarEntries([row('wisp')], { ...state, carried: [{ ...wand, container: 'stash' }] }, book)[0]!.lack).toBe('tool');
     const staff = { ...wand, itemKind: 'ash_staff' };
@@ -56,12 +59,16 @@ describe('SpellCaster', () => {
 });
 
 it('draws the staff or wand from the start of a charge until just after the release, never a scroll', () => {
-  const cast = (over: Partial<MagicCast>) => ({ owner: { toHexString: () => 'me' }, spell: 'fire', focus: 'ash_wand', start: 10n, release: 0n, ...over }) as unknown as MagicCast;
-  expect(castFocus([cast({})], 'me', 12n)).toBe('ash_wand');
-  expect(castFocus([cast({})], 'other', 12n)).toBeNull();
-  expect(castFocus([cast({ release: 16n })], 'me', 21n)).toBe('ash_wand');
-  expect(castFocus([cast({ release: 16n })], 'me', 22n)).toBeNull();
-  expect(castFocus([cast({ focus: 'wisp_scroll' })], 'me', 12n)).toBeNull();
+  const cast = (over: Partial<MagicCast>) => ({ owner: { toHexString: () => 'me' }, spell: 'fire', focus: 'ash_wand', start: 10n, release: 0n, x: 100, y: 100, aimX: 100, aimY: 100, ...over }) as unknown as MagicCast;
+  const stance = (over: Partial<MagicCast>, who = 'me', tick = 12n) => castStance([cast(over)], who, tick, book);
+  expect(stance({})).toEqual({ focus: 'ash_wand', gesture: 'thrust', released: false, facing: null });
+  expect(stance({}, 'other')).toBeNull();
+  expect(stance({ release: 16n }, 'me', 25n)).toMatchObject({ focus: 'ash_wand', released: true });
+  expect(stance({ release: 16n }, 'me', 26n)).toBeNull();
+  expect(stance({ focus: 'wisp_scroll' })).toBeNull();
+  // They turn to what they aim at, throw what flies and call up the rest.
+  expect(stance({ aimX: 40 })?.facing).toBe('left'); expect(stance({ aimY: 900 })?.facing).toBe('down');
+  expect(['fire', 'spark', 'frost_shard', 'kindle', 'rain', 'wisp', 'mend', 'quicken_growth'].map(spell => stance({ spell })?.gesture)).toEqual([...Array<string>(4).fill('thrust'), ...Array<string>(4).fill('call')]);
   expect([chargingSpell([cast({})], 'me'), chargingSpell([cast({ release: 16n })], 'me'), chargingSpell([cast({})], null)]).toEqual(['fire', null, null]);
 });
 
@@ -85,4 +92,15 @@ it('reads the pointer as each kind of target asks', () => {
   expect(at({ kind: 'direction', range, prompt: 'a direction' })).toMatchObject({ x: 5, y: 6 });
   expect(at({ kind: 'tile', range, prompt: 'a place' }, { point: null })).toBe('Choose a place on the ground');
   expect(at({ kind: 'self' }, { point: null })).toMatchObject({ x: 0, y: 0 });
+});
+
+describe('where a Blink goes', () => {
+  const T = 256, range = 56 * 16, from = { x: 10.5 * T, y: 10 * T };
+  const reaches = (to: { x: number; y: number }) => { const { x, y } = blinkPoint(from, to, range), tile = [Math.floor(x / T), Math.floor(y / T)] as const; return { tile, away: Math.hypot((tile[0] + .5) * T - from.x, (tile[1] + .5) * T - from.y) }; };
+  it('takes the tile that was chosen when it is near enough', () => { expect(reaches({ x: 12.2 * T, y: 9.4 * T }).tile).toEqual([12, 9]); });
+  it('goes as far as it can towards a point that is further away, and always to a tile in reach', () => {
+    expect(reaches({ x: 30 * T, y: 9.6 * T }).tile).toEqual([13, 9]);
+    for (let turn = 0; turn < 32; turn += 1) { const angle = turn / 32 * Math.PI * 2, { away } = reaches({ x: from.x + Math.cos(angle) * 20 * T, y: from.y + Math.sin(angle) * 20 * T }); expect(away, String(turn)).toBeLessThanOrEqual(range); expect(away, String(turn)).toBeGreaterThan(2.2 * T); }
+  });
+  it('stays where it is asked to stay', () => { expect(blinkPoint(from, from, range)).toEqual(from); });
 });

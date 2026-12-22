@@ -166,6 +166,8 @@ export interface SpellEffect {
   readonly lobLift?: number;
   /** Where the path begins; the tip if not said. */
   readonly start?: 'tip' | 'caster';
+  /** It goes on from one creature to the next: they are the cells of the view. */
+  readonly jumps?: boolean;
   /** How the target is marked while the spell gathers. */
   readonly aim?: 'point' | 'area';
   readonly layers: readonly SpellLayer[];

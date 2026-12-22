@@ -1,6 +1,8 @@
-import type { ItemStack, Spell, SpellBook, SpellContentDefinition } from '@orchard/sim';
+import { spellNumbers, TILE_SIZE_FIXED, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
+import { directionFromAim } from '@orchard/sim/ranged';
 import type { SpellBarEntry } from '@orchard/ui';
+import type { CastGesture } from '@orchard/ui/wardrobe';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
 const TICKS_PER_SECOND = 20;
@@ -9,6 +11,8 @@ export interface OwnSpell { readonly spell: string; readonly learned: boolean; r
 export interface CasterState {
   readonly tick: bigint;
   readonly manaCenti: number;
+  /** Ranks of what the character learned: training can make a spell cheaper. */
+  readonly trained?: ReadonlyMap<string, number>;
   readonly carried: readonly CarriedFocus[];
   readonly offHand: ItemStack | null | undefined;
 }
@@ -25,19 +29,23 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
     if (!learned || !row) continue;
     const left = Number(readyTick - state.tick);
     entries.push({
-      spell, row, slot, lack: !focus ? 'tool' : state.manaCenti < row.price.manaCenti ? 'mana' : null,
+      spell, row, slot, lack: !focus ? 'tool' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
       cooldown: left > 0 ? { fraction: Math.min(1, left / Math.max(1, cooldownTicks)), seconds: left / TICKS_PER_SECOND } : null,
     });
   }
   return entries.sort((left, right) => left.row.order - right.row.order);
 }
 
-/** The staff or wand to draw in a character's hand while they cast; null when they hold what they held. A scroll is
- * drawn by the spell itself. */
-export function castFocus(casts: Iterable<MagicCast>, ownerHex: string, tick: bigint): string | null {
+/** How a character stands while they cast: the staff or wand in their hand, drawn back or raised, and where they look. */
+export interface CastStance { readonly focus: string; readonly gesture: CastGesture; /** The spell has left the hand. */ readonly released: boolean; /** Null: they look where they looked. */ readonly facing: Direction | null }
+/** Null when they stand as always. A scroll is drawn by the spell itself. */
+export function castStance(casts: Iterable<MagicCast>, ownerHex: string, tick: bigint, book: SpellBook): CastStance | null {
   for (const cast of casts) {
     if (cast.owner.toHexString() !== ownerHex || !Object.hasOwn(focuses, cast.focus)) continue;
-    if (tick >= cast.start && (!cast.release || tick < cast.release + CAST_HOLD_TICKS)) return cast.focus;
+    if (tick >= cast.start && (!cast.release || tick < cast.release + CAST_HOLD_TICKS)) {
+      const kind = book.spells.get(cast.spell)?.target.kind;
+      return { focus: cast.focus, gesture: kind !== undefined && THROWN.has(kind) ? 'thrust' : 'call', released: cast.release > 0n, facing: directionFromAim(cast.aimX - cast.x, cast.aimY - cast.y) };
+    }
   }
   return null;
 }
@@ -82,8 +90,21 @@ export function aimSpell({ target }: SpellContentDefinition, { point, npc, playe
   }
 }
 
+/** Blink goes as far as it can towards a point that is further away: nobody counts tiles in a fight. The server takes the
+ * middle of the tile, which must be in reach. Fixed units. */
+export function blinkPoint(from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, range: number): { readonly x: number; readonly y: number } {
+  const away = Math.hypot(to.x - from.x, to.y - from.y), middle = (value: number) => (Math.floor(value / TILE_SIZE_FIXED) + .5) * TILE_SIZE_FIXED;
+  for (let reach = Math.min(away, range); reach > 0; reach -= TILE_SIZE_FIXED / 8) {
+    const point = { x: Math.round(from.x + (to.x - from.x) * reach / away), y: Math.round(from.y + (to.y - from.y) * reach / away) };
+    if (Math.hypot(middle(point.x) - from.x, middle(point.y) - from.y) <= range) return point;
+  }
+  return to;
+}
+
 /** How long the staff or wand stays in hand after a spell leaves it. */
-const CAST_HOLD_TICKS = 6n;
+const CAST_HOLD_TICKS = 10n;
+/** Spells that are thrown at something; the others are called up. */
+const THROWN: ReadonlySet<SpellTargetKind> = new Set(['enemy', 'fallen', 'direction', 'object']);
 
 export interface SpellCasterDeps {
   /** Casts at the pointer, or on the caster. */

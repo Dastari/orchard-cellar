@@ -38,6 +38,7 @@ import {
 } from './character-spells.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
+import { enemyPace, enemySteps, spell_state } from './spell-state.js';
 import {
   Railway,
   allowed as railAllowed,
@@ -3498,7 +3499,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell,
+  magic_cast, spell_book, magic_practice, character_spell, spell_state,
   player_lodestone, player_travel, travel_cast, travel_passage, travel_portal, delve_essence,
   world_projectile,
   projectile_charge,
@@ -7600,6 +7601,7 @@ function migrateWorldForOceanExpansion(ctx: WorldReducerContext, installedVersio
   // Projectiles are short-lived and cannot be meaningfully resumed across a
   // module migration; dropping them avoids translating an in-flight trace.
   ctx.db.magic_cast.clear();
+  ctx.db.spell_state.clear();
   ctx.db.world_projectile.clear();
   ctx.db.projectile_charge.clear();
   for (const row of ctx.db.world_chest.iter()) {
@@ -24235,7 +24237,8 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         updateWorldNpc(ctx,{...npc!,facing:npcFacingTowardPoint(npc!,target,parseNpcFacing(npc!.facing)),moving:false,wanderDirection:'tell',authorityTick:tick});
       }else {
         const movement=hearthEnemyMovement(authored,npc!,target,npc!.id%2n===0n);
-        if(movement.moving)moveOutdoorNpc(ctx,npc!,movement.target,definition,policy,actorCollision,tick,movement.activity,authored.speedPermille);
+        if(movement.moving)moveOutdoorNpc(ctx,npc!,movement.target,definition,policy,actorCollision,tick,movement.activity,
+          Math.floor(authored.speedPermille*enemyPace(ctx.db,npc!.id,tick)/100));
         else if(npc!.moving||npc!.wanderDirection!==movement.activity)updateWorldNpc(ctx,{...npc!,moving:false,
           facing:npcFacingTowardPoint(npc!,target,parseNpcFacing(npc!.facing)),wanderDirection:movement.activity,authorityTick:tick});
       }
@@ -24777,6 +24780,7 @@ function stepRogueEnemy(
       ? parseNpcFacing(npc.wanderDirection) : null,
     nextDecisionTick: Number(npc.nextDecisionTick),
   };
+  if (!enemySteps(ctx.db, npc.id, authorityTick)) return;
   const steps = Math.max(1, Math.min(3, Math.round(profile.speedPermille / 650)));
   for (let step = 0; step < steps; step += 1) {
     stepped = stepNpcTowardPoint(stepped, movementTarget, Number(authorityTick), collision, 0);
@@ -26680,6 +26684,13 @@ function expirePresenceLeases(
   return active;
 }
 
+/** Another island is open to travellers when its ferry could go there. */
+function landIsOpen(ctx: WorldReducerContext, land: string): boolean {
+  const registry = contentRegistry(ctx), network = runtimeHearthFerryNetwork(registry), dock = network?.byId.get(land); if (!network || !dock) return false;
+  if (liveIslandCombatPolicy(ctx)?.regionAt({ spaceId: network.spaceId, tileX: dock.arrival.tileX, tileY: dock.arrival.tileY })?.id !== dock.availabilityRegion) return false;
+  return !dock.requiresOutdoorEncounters || activeHearthEncounterDefinitions(registry).every(definition => ctx.db.outdoor_encounter.id.find(definition.id) !== null);
+}
+
 export const stepWorld = spacetimedb.reducer(
   { onSchedule: movement_timer },
   { scheduledMessage: movement_timer.rowType },
@@ -28401,17 +28412,27 @@ const magicServices = {
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, rogueRunForIdentity, damageRogueEnemy, combatRecovery,
   // Journeys, by spell or by lodestone.
-  liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer, homesteadForOwner, homesteadForSpace,
+  liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer, homesteadForOwner, homesteadForSpace, landIsOpen,
   spaceIsDelve: (ctx: WorldReducerContext, spaceId: number) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.generator === 'roguelike',
   bondedFreight: (ctx: WorldReducerContext, identity: WorldReducerContext['sender']) => shipmentFor(ctx.db, identity) !== null,
   itemName: (ctx: WorldReducerContext, itemKind: string) => runtimeItemDefinition(contentRegistry(ctx), itemKind)?.displayName ?? itemKind.replaceAll('_', ' '),
   questDone: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], quest: string) => [...ctx.db.player_quest.by_identity.filter(identity)]
     .some(row => (row.questId === quest || `quest:${row.questId}` === quest) && (row.completedTick !== undefined || row.turnedInTick !== undefined)),
-  /** Another island is open to travellers when its ferry could go there. */
-  landIsOpen: (ctx: WorldReducerContext, land: string) => {
-    const registry = contentRegistry(ctx), network = runtimeHearthFerryNetwork(registry), dock = network?.byId.get(land); if (!network || !dock) return false;
-    if (liveIslandCombatPolicy(ctx)?.regionAt({ spaceId: network.spaceId, tileX: dock.arrival.tileX, tileY: dock.arrival.tileY })?.id !== dock.availabilityRegion) return false;
-    return !dock.requiresOutdoorEncounters || activeHearthEncounterDefinitions(registry).every(definition => ctx.db.outdoor_encounter.id.find(definition.id) !== null);
+  settleProcessorPlaceable, isAuthoredLandmarkPlaceable,
+  /** Real rain, where no roof keeps it off. */
+  rainFallsIn(ctx: WorldReducerContext, spaceId: number): boolean {
+    const environment = ctx.db.world_environment.id.find(0), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
+    return environment !== null && space !== undefined && spaceReceivesRain(space, effectiveSpaceAdminBoolean(ctx, spaceId, 'weather'))
+      && rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', environment.calendarTick);
+  },
+  /** How long the fruit of a tree takes to ripen; 0 for anything that bears none. */
+  fruitCooldownTicks: (ctx: WorldReducerContext, row: WorldResourceRow): bigint =>
+    BigInt(runtimeResourceDefinition(contentRegistry(ctx), row)?.fruitHarvest?.cooldownTicks ?? 0),
+  resourcesNear: (ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number, radius: number): WorldResourceRow[] => {
+    const chunks = new Set([-radius, radius].flatMap(x => [-radius, radius].map(y =>
+      `${chunkAt((tileX + x) * TILE_SIZE_FIXED)}:${chunkAt((tileY + y) * TILE_SIZE_FIXED)}`)));
+    return [...chunks].map(chunk => chunk.split(':').map(Number) as [number, number]).flatMap(([x, y]) => [...ctx.db.world_resource.by_chunk.filter([spaceId, x, y])])
+      .filter(row => Math.abs(row.tileX - tileX) <= radius && Math.abs(row.tileY - tileY) <= radius);
   },
 };
 export type MagicServices = typeof magicServices;
