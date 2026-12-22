@@ -132,6 +132,7 @@ import EnterAsCharacterReducer from "./enter_as_character_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
+import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
@@ -219,6 +220,7 @@ import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TendAnimalReducer from "./tend_animal_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
 import ThrowMenuItemReducer from "./throw_menu_item_reducer";
 import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
@@ -284,6 +286,8 @@ import OwnActiveHearthStashRow from "./own_active_hearth_stash_table";
 import OwnActivePlaceableRow from "./own_active_placeable_table";
 import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
+import OwnAnimalFriendsRow from "./own_animal_friends_table";
+import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
 import OwnCharacterSkillTracksRow from "./own_character_skill_tracks_table";
@@ -1110,6 +1114,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAdminWorldValidationReportsRow),
+  ownAnimalFriends: __table({
+    name: 'own_animal_friends',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnAnimalFriendsRow),
+  ownAnimalProduce: __table({
+    name: 'own_animal_produce',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnAnimalProduceRow),
   ownCharacterAppearances: __table({
     name: 'own_character_appearances',
     indexes: [
@@ -1653,6 +1671,7 @@ const reducersSchema = __reducers(
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
+  __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
@@ -1740,6 +1759,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("tend_animal", TendAnimalReducer),
   __reducerSchema("tend_tree", TendTreeReducer),
   __reducerSchema("throw_menu_item", ThrowMenuItemReducer),
   __reducerSchema("toggle_homestead_gate", ToggleHomesteadGateReducer),

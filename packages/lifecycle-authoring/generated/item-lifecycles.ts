@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "725eb7e62f5e78d3f7d9daa4dc03f7a474c8d64e8536b3dc19f4dc66c31ca92b" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "cdae629315d7b742d483dd4ea156393ac993cb271734bbdd154fcff35a892f75" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -158,6 +158,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (targetTile === undefined) context.block('placement_tile_required');
         else {
           context.emit({ spawnObject: { definitionId: 'object:barrel', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:beehive",
+    id: "item:beehive.place",
+    prompt: "PLACE BEEHIVE",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:beehive', at: targetTile } });
           context.item.consume();
         }
       }
@@ -1645,6 +1662,25 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         else {
           context.emit({ foundHomestead: { at: targetTile } });
           context.item.consume();
+        }
+      }
+    },
+  }),
+  defineItemOnUse({
+    itemId: "item:honeycomb",
+    id: "item:honeycomb.on_use",
+    prompt: "EAT HONEYCOMB",
+    run(context) {
+      const restored = context.item.snapshot.state?.foodRestoreCenti;
+      if (typeof restored !== 'number') context.block('item_food_state_unavailable');
+      else {
+        const fruit = context.item.snapshot.state?.fruit === true;
+        if (context.player.snapshot.vitals.hunger >= 10_000 && !fruit) context.block('hunger_full');
+        else {
+          context.item.consume();
+          context.player.restoreHunger(restored);
+          context.emit({ statistic: { kind: 'food_eaten', subject: context.item.snapshot.kind } });
+          if (fruit) context.item.applyEffect('fruitful_energy');
         }
       }
     },
@@ -3286,6 +3322,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:axe","event":"onUse","id":"item:axe.world_tool","prompt":"USE AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:barn","event":"onUse","id":"item:barn.place","prompt":"PLACE BARN","triggers":["place"]}),
   Object.freeze({"itemId":"item:barrel","event":"onUse","id":"item:barrel.place","prompt":"PLACE BARREL","triggers":["place"]}),
+  Object.freeze({"itemId":"item:beehive","event":"onUse","id":"item:beehive.place","prompt":"PLACE BEEHIVE","triggers":["place"]}),
   Object.freeze({"itemId":"item:beetroot","event":"onUse","id":"item:beetroot.on_use","prompt":"EAT BEETROOT","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:beetroot_seeds","event":"onUse","id":"item.beetroot-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:boat","event":"onUse","id":"item:boat.place","prompt":"LAUNCH BOAT","triggers":["place"]}),
@@ -3352,6 +3389,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:hearth_uncommon_sword","event":"onUse","id":"item:hearth_uncommon_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hoe","event":"onUse","id":"item:hoe.on_use","prompt":"USE HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:homestead_deed","event":"onUse","id":"item:homestead_deed.place","prompt":"ESTABLISH HOMESTEAD","triggers":["place"]}),
+  Object.freeze({"itemId":"item:honeycomb","event":"onUse","id":"item:honeycomb.on_use","prompt":"EAT HONEYCOMB","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:hot_pepper","event":"onUse","id":"item:hot_pepper.on_use","prompt":"EAT HOT PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:hot_pepper_seeds","event":"onUse","id":"item.hot-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:iron_axe","event":"onUse","id":"item:iron_axe.world_tool","prompt":"USE IRON AXE","triggers":["secondary","useWith"]}),

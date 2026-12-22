@@ -27,4 +27,8 @@ export default __t.row({
   facingX: __t.i32().name("facing_x"),
   facingY: __t.i32().name("facing_y"),
   elevation: __t.i16(),
+  guardRaisedTick: __t.u64().name("guard_raised_tick"),
+  perfectUntilTick: __t.u64().name("perfect_until_tick"),
+  perfectGuardTick: __t.u64().name("perfect_guard_tick"),
+  guardDrainCenti: __t.u32().name("guard_drain_centi"),
 });

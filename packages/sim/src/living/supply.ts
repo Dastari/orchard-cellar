@@ -11,7 +11,7 @@ type Method = {
   knowledge?: boolean;
   skill?: { skillNode: string; minimumRank: number };
 };
-type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'shop' | 'starter'; id: string };
+type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'animal' | 'shop' | 'starter'; id: string };
 type Evidence = { sources: Source[]; producedBy: string[]; usedBy: string[] };
 
 function disposition(tags: readonly string[], evidence: Evidence) {
@@ -75,6 +75,13 @@ export function supplyGraph(registry: ContentRegistry) {
     if (r.retired) continue;
     if (r.fruitHarvest) source(r.fruitHarvest.item, 'fruit', r.id);
     if (r.seedItem) source(r.seedItem, 'seed-roll', r.id);
+  }
+  for (const object of registry.objects.values()) {
+    const beehive = object.retired ? undefined : object.components.farming?.beehive;
+    if (beehive) source(beehive.produce, 'hive', object.id);
+  }
+  for (const creature of registry.creatures.values()) {
+    if (!creature.retired && creature.husbandry?.produce) source(creature.husbandry.produce, 'animal', creature.id);
   }
   for (const e of registry.encounters.values()) {
     if (!e.retired) for (const drop of e.reward.drops) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', e.id);

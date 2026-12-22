@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 22,
+  "revision": 23,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -81,6 +81,16 @@
         "place"
       ],
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:barrel', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:beehive",
+      "id": "item:beehive.place",
+      "event": "onUse",
+      "prompt": "PLACE BEEHIVE",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:beehive', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:beetroot",
@@ -723,6 +733,13 @@
         "place"
       ],
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ foundHomestead: { at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:honeycomb",
+      "id": "item:honeycomb.on_use",
+      "event": "onUse",
+      "prompt": "EAT HONEYCOMB",
+      "source": "const restored = context.item.snapshot.state?.foodRestoreCenti;\nif (typeof restored !== 'number') context.block('item_food_state_unavailable');\nelse {\n  const fruit = context.item.snapshot.state?.fruit === true;\n  if (context.player.snapshot.vitals.hunger >= 10_000 && !fruit) context.block('hunger_full');\n  else {\n    context.item.consume();\n    context.player.restoreHunger(restored);\n    context.emit({ statistic: { kind: 'food_eaten', subject: context.item.snapshot.kind } });\n    if (fruit) context.item.applyEffect('fruitful_energy');\n  }\n}"
     },
     {
       "itemId": "item:hot_pepper",
