@@ -1,7 +1,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { balanceShards, slowestFirst } from './test-schedule.js';
-import { testSuite, TEST_SUITES } from './test-suites.js';
+import { LICENSED_ART_TESTS, testSuite, TEST_SUITES } from './test-suites.js';
 import { reportFiles, timingsOf } from './update-test-timings.js';
 
 const timings = { 'a.test.ts': 90, 'b.test.ts': 60, 'c.test.ts': 40, 'd.test.ts': 30 };
@@ -44,6 +44,16 @@ describe('test suites', () => {
   it('runs every test file in exactly one CI job or in the nightly run', () => {
     expect(all.length).toBeGreaterThan(1000);
     expect(['ci-sim', 'ci-rest', 'ci-exhaustive', 'nightly'].flatMap(files).sort()).toEqual([...all].sort());
+  });
+
+  it('leaves nothing to CI alone in a release: what CI skips or cannot fully run is in the release suite', () => {
+    const release = files('release');
+    for (const path of [...files('nightly'), ...LICENSED_ART_TESTS]) expect(release, path).toContain(path);
+    // A case that needs licensed sheets, or files of this computer, is skipped in CI without a word.
+    const skipping = all.filter((path) => path !== 'scripts/test-schedule.test.ts'
+      && /ORCHARD_TEST_LICENSED_ART|(?:skipIf|runIf)\((?:!localSourcesPresent|existsSync)/u.test(readFileSync(new URL(path, root), 'utf8')));
+    expect(skipping.length).toBeGreaterThan(3);
+    expect(skipping.filter((path) => !release.includes(path))).toEqual([]);
   });
 
   it('runs every test file once in `npm test`, and lists no file that is gone', () => {

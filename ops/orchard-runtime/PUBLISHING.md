@@ -144,6 +144,20 @@ The routine entrypoint requires these existing inputs:
   "Publishing chunk heads (S5b)" in README. Turn it on only deliberately.
 - Client chunk runtime: see below.
 
+### The test gate
+
+Both lanes run `npm run test:release` (owner decision Ops-D1). It accepts CI's result for
+exactly the released commit and runs here only what CI cannot: the nightly suite, the tests
+with licensed art or files of this computer, and the check for stale generated assets. It refuses
+
+- a checkout with changed or new files (only `skills-lock.json` and `.agents/` may differ);
+- a Node version other than `.nvmrc`, or `node_modules` that differ from `package-lock.json` (run `npm ci`);
+- a commit without a CI run of its push to `main`, or whose `check` job did not succeed.
+
+A CI run that is still going is waited for, up to 90 minutes after the local part. If GitHub cannot
+be reached the gate fails; `WORLD_RELEASE_TESTS=local` then runs every test here (about 25 minutes or more).
+Run `npm run assets:build` in the release checkout after every pull, before the release.
+
 ### Client chunk runtime in the routine lane
 
 The lane chooses the game client's chunk runtime (static world S5c) itself. It sets

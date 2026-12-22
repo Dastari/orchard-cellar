@@ -21,6 +21,8 @@
     "test:ci:rest": "ORCHARD_TEST_SUITE=ci-rest vitest run",
     "test:ci:exhaustive": "ORCHARD_TEST_SUITE=ci-exhaustive vitest run --no-file-parallelism",
     "test:timings": "tsx scripts/update-test-timings.ts",
+    "test:release": "tsx scripts/release-tests.ts",
+    "test:release:local": "ORCHARD_TEST_SUITE=release vitest run --maxWorkers=4",
     "test:nightly": "ORCHARD_TEST_SUITE=nightly ORCHARD_TIMING_BUDGETS=1 vitest run --no-file-parallelism",
     "assets:validate": "npm run validate -w @orchard/tools",
     "assets:build": "npm run atlas -w @orchard/tools && npm run ui:assets -w @orchard/tools",
