@@ -67,7 +67,7 @@ import { runtimeActivityExperience, runtimeProgression } from '@orchard/sim';
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
-import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
+import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
 import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
@@ -825,7 +825,6 @@ import {
 import {
   createAuthorityBehaviourSnapshot,
   interactEntityBehaviour,
-  placeableTargetMatchesFacingTile,
   type BehaviourActionAuthority,
   type BehaviourTargetKind,
   type ResolvedBehaviourTarget,
@@ -11537,17 +11536,11 @@ function assertBehaviourTargetReach(
         }
         return;
       }
-      const cells = runtimeObjectFootprintTiles(contentRegistry(ctx), {
+      if (target.snapshot.tile.spaceId !== position.spaceId.toString() || placeableReach(contentRegistry(ctx), {
         kind: target.snapshot.definitionId.slice('object:'.length), definitionId: target.snapshot.definitionId,
-        stateJson: JSON.stringify(target.snapshot.state),
+        stateJson: JSON.stringify(target.snapshot.state), open: target.snapshot.state.open === true,
         tileX: target.snapshot.tile.x, tileY: target.snapshot.tile.y,
-      });
-      if (!cells.some(tile => placeableTargetMatchesFacingTile({
-        x: position.x,
-        y: position.y,
-        facing: parseDirection(position.facing) ?? 'down',
-        spaceId: position.spaceId.toString(),
-      }, { ...target.snapshot.tile, x: tile.tileX, y: tile.tileY }))) {
+      }, { x: position.x, y: position.y, facing: parseDirection(position.facing) ?? 'down' }) === null) {
         throw new SenderError('behaviour_target_out_of_range');
       }
       return;
@@ -20689,10 +20682,11 @@ function placeableAtFacingTile(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
 ): WorldPlaceableRow | null {
-  const target = facingTile(position.x, position.y, position.facing);
-  return [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].find((row) => (
-    row.carriedBy === undefined && runtimeObjectOccupiesTile(contentRegistry(ctx), row, target)
-  )) ?? null;
+  return placeableWorkedAt(
+    contentRegistry(ctx),
+    [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].filter((row) => row.carriedBy === undefined),
+    { x: position.x, y: position.y, facing: parseDirection(position.facing) ?? 'down' },
+  );
 }
 
 function placeCarriedHandsObject(

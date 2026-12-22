@@ -116,6 +116,7 @@ export * from './content/object-definition.js';
 export * from './content/object-archetype.js';
 export * from './content/stateful-components.js';
 export * from './content/object-capabilities.js';
+export * from './placeable-reach.js';
 export * from './content/processor-authority.js';
 export * from './content/loot-definition.js';
 export * from './content/loot-statistics.js';

@@ -32,7 +32,7 @@ import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-
 import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
-import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
+import { placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
 import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt } from './orchard-presentation.js';
@@ -3757,10 +3757,11 @@ function targetFacedChest(snapshot: OverworldView): WorldChest | null {
 
 function targetPlaceable(snapshot: OverworldView): WorldPlaceable | null {
   if (predicted === null) return null;
-  const target = facedInteractionTile(predicted.position.x, predicted.position.y, predicted.facing);
-  return snapshot.placeables.find((row) => row.carriedBy === undefined
-    && row.spaceId === activeSpaceDefinition.spaceId
-    && runtimeObjectOccupiesTile(snapshot.content.registry, row, target)) ?? null;
+  return placeableWorkedAt(
+    snapshot.content.registry,
+    snapshot.placeables.filter((row) => row.carriedBy === undefined && row.spaceId === activeSpaceDefinition.spaceId),
+    { x: predicted.position.x, y: predicted.position.y, facing: predicted.facing },
+  );
 }
 
 /** A damaged tool faced at an anvil is repaired by F rather than swung. The
