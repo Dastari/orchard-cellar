@@ -56,14 +56,15 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
   /** Blink over open ground, and against a wall: `TRAVEL_BLINK=x,y` is where it starts. */
   async blinkspell(stage) {
     const [x = 392, y = 404] = (process.env['TRAVEL_BLINK'] || '392,404').split(',').map(Number), fay = await stage.join(`Fay${tag}`); await fay.look(3);
-    await fay.lever('bag', 'staff_orb', 1, 4); await fay.lever('spell', 'magic_ways_blink|blink', 1, 8); await fay.to(x, y); await fay.light(12); await stage.sleep(600); await fay.shot('blink-bar');
+    await fay.lever('bag', 'staff_orb', 1, 4); await fay.lever('spell', 'magic_ways_blink|blink', 1, 8); await fay.to(x, y); await fay.light(12); await fay.settled(); await stage.sleep(600); await fay.shot('blink-bar');
     const from = fay.at(); await fay.key('Digit9'); await fay.point(3, 0); await fay.film('blink-go', [60, 160, 260, 380, 520, 700, 1000]); console.log('blink', JSON.stringify(from), JSON.stringify(fay.at()));
   },
   /** Home from the island, and what the traveller is told there. */
   async hearthspell(stage) {
     const gus = await stage.join(`Gus${tag}`); await gus.look(3); await gus.lever('bag', 'staff_orb', 1, 4); await gus.lever('spell', 'magic_ways_hearth|hearth_recall', 1, 8);
-    await gus.to(394, 404); await gus.light(21); await gus.key('Digit9'); await stage.sleep(700); await gus.shot('hearth-none'); await gus.lever('home', 'Gus', 60, 60); await stage.sleep(700);
-    const from = gus.at(); await gus.key('Digit9'); await gus.film('hearth-go', [1000, 4000, 7000, 7700, 8000, 8300, 8600, 9000, 9600, 10500]); console.log('hearth', JSON.stringify(from), JSON.stringify(gus.at()));
+    await gus.to(394, 404); await gus.light(21); await gus.settled(); await gus.key('Digit9'); await stage.sleep(700); await gus.shot('hearth-none'); await gus.lever('home', 'Gus', 60, 60); await stage.sleep(700);
+    const from = gus.at(); await gus.key('Digit9'); await gus.film('hearth-go', [1000, 4000, 7000]);
+    for (let at = 0; at < 60 && gus.at().spaceId === from.spaceId; at += 1) { await gus.shot(`hearth-leaves-${String(at).padStart(2, '0')}`); await stage.sleep(250); } await gus.film('hearth-comes', [0, 300, 600, 900, 1300, 1800, 2600, 4000]); console.log('hearth', JSON.stringify(from), JSON.stringify(gus.at()));
   },
   /** The whole Portal as a player has it: pressed on the hotbar, a stone chosen, three seconds, the door, two go through.
    * `TRAVEL_DOOR=stone,hour`. */

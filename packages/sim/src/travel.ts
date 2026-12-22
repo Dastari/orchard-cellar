@@ -189,12 +189,16 @@ export function portalPlace(caster: Vec2Fixed, facing: string, map: CollisionMap
   return worst;
 }
 /** Beside the stone it leads to: not before its face, where people stand, and not in another door. */
-const FAR_ENDS = [[4, 1], [-4, 1], [4, 4], [-4, 4], [0, 5], [6, 2], [-6, 2]] as const;
+const FAR_ENDS = [[4, 1], [-4, 1], [-3, 1], [4, 0], [-3, 0], [4, 4], [-4, 4], [0, 5], [6, 2], [-6, 2]] as const;
 export function portalFarPlace(stone: Pick<Lodestone, 'tileX' | 'tileY'>, map: CollisionMap, doors: readonly { tileX: number; tileY: number }[], allowed: (tileX: number, tileY: number) => boolean = () => true): { tileX: number; tileY: number } | null {
-  let shared: { tileX: number; tileY: number } | null = null;
+  const free = (tileX: number, tileY: number): boolean => !positionCollides(tileAnchor(tileX, tileY), map);
+  let best: { tileX: number; tileY: number } | null = null, shared: { tileX: number; tileY: number } | null = null, most = -1;
   for (const [x, y] of FAR_ENDS) {
-    const tileX = stone.tileX + x, tileY = stone.tileY + y; if (!allowed(tileX, tileY) || positionCollides(tileAnchor(tileX, tileY), map) || positionCollides(tileAnchor(tileX, tileY + 1), map)) continue;
-    if (doors.every(door => Math.max(Math.abs(door.tileX - tileX), Math.abs(door.tileY - tileY)) >= TRAVEL.portal.clearTiles)) return { tileX, tileY }; shared ??= { tileX, tileY };
+    const tileX = stone.tileX + x, tileY = stone.tileY + y; if (!allowed(tileX, tileY) || !free(tileX, tileY) || !free(tileX, tileY + 1)) continue;
+    if (doors.some(door => Math.max(Math.abs(door.tileX - tileX), Math.abs(door.tileY - tileY)) < TRAVEL.portal.clearTiles)) { shared ??= { tileX, tileY }; continue; }
+    // A tree before the door hides it and whoever comes out: the one with the most open ground before it wins.
+    let open = 0; for (let side = -1; side <= 1; side += 1) for (let down = 1; down <= 3; down += 1) if (free(tileX + side, tileY + down)) open += 1;
+    if (open > most) { most = open; best = { tileX, tileY }; }
   }
-  return shared ?? travelLanding(lodestoneArrival(stone), map, { allowed });
+  return best ?? shared ?? travelLanding(lodestoneArrival(stone), map, { allowed });
 }

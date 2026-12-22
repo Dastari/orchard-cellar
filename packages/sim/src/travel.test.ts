@@ -108,4 +108,9 @@ describe('the place of a portal', () => {
     const stone = { tileX: 20, tileY: 20 }, first = portalFarPlace(stone, open(40), [])!, second = portalFarPlace(stone, open(40), [first])!; expect(first).toEqual({ tileX: 24, tileY: 21 }); expect(second).toEqual({ tileX: 16, tileY: 21 });
     expect(portalFarPlace(stone, open(40), [], x => x < 20)).toEqual({ tileX: 16, tileY: 21 });
   });
+  it('comes out where the fewest trees hide it', () => {
+    const stone = { tileX: 20, tileY: 20 }, wood = open(40), tree = (x: number, y: number): void => { wood.blocked[y * 40 + x] = 1; }; tree(25, 23); expect(portalFarPlace(stone, wood, [])).toEqual({ tileX: 16, tileY: 21 });
+    for (let x = 0; x < 40; x += 1) for (let y = 23; y < 40; y += 1) tree(x, y); expect(portalFarPlace(stone, wood, [])).toEqual({ tileX: 24, tileY: 20 });
+  });
+
 });
