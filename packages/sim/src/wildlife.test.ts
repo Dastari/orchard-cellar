@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   createSurvivalCollisionMap,
   generateSurvivalDecorations,
@@ -44,23 +44,6 @@ import {
   type AmbientWildlifeState,
 } from './wildlife.js';
 import { AUTHORITY_TICKS_PER_DAY } from './time.js';
-
-// The layouts below ask for the biome of every tile of the island, nine habitats at a time. A biome depends on nothing
-// but its arguments, so within this file each tile of a seed is generated once.
-vi.mock('./survival-world.js', async (original) => {
-  const world = await original<typeof import('./survival-world.js')>();
-  const seeds = new Map<number, (ReturnType<typeof world.survivalBiomeAt> | undefined)[]>();
-  return {
-    ...world,
-    survivalBiomeAt: (seed: number, tileX: number, tileY: number) => {
-      const size = world.SURVIVAL_WORLD_SIZE;
-      if (tileX < 0 || tileY < 0 || tileX >= size || tileY >= size) return world.survivalBiomeAt(seed, tileX, tileY);
-      let tiles = seeds.get(seed);
-      if (tiles === undefined) seeds.set(seed, tiles = new Array<undefined>(size * size));
-      return tiles[tileY * size + tileX] ??= world.survivalBiomeAt(seed, tileX, tileY);
-    },
-  };
-});
 
 /** The island's own collision without live objects; the tests only read it. */
 const islandCollision = (() => {
