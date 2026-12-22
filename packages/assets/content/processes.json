@@ -527,11 +527,11 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_apple"
-    },
-    "machineExperience": 8
+    }
   },
   {
     "id": "process:press_cherry",
@@ -557,11 +557,11 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_cherry"
-    },
-    "machineExperience": 8
+    }
   },
   {
     "id": "process:press_grape",
@@ -587,11 +587,11 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_grape"
-    },
-    "machineExperience": 8
+    }
   },
   {
     "id": "process:press_honeycomb",
@@ -613,11 +613,11 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_peach"
-    },
-    "machineExperience": 8
+    }
   },
   {
     "id": "process:press_peach",
@@ -643,11 +643,11 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_peach"
-    },
-    "machineExperience": 8
+    }
   },
   {
     "id": "process:press_pear",
@@ -673,11 +673,11 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_pear"
-    },
-    "machineExperience": 8
+    }
   },
   {
     "id": "process:roast_chicken",
@@ -805,8 +805,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting",
-    "machineExperience": 12
+    "machineExperience": 12,
+    "adapter": "smelting"
   },
   {
     "id": "process:smelt_copper_ore",
@@ -832,8 +832,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting",
-    "machineExperience": 20
+    "machineExperience": 20,
+    "adapter": "smelting"
   },
   {
     "id": "process:smelt_gold_ore",
@@ -859,8 +859,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting",
-    "machineExperience": 20
+    "machineExperience": 20,
+    "adapter": "smelting"
   },
   {
     "id": "process:smelt_iron_ore",
@@ -886,8 +886,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting",
-    "machineExperience": 20
+    "machineExperience": 20,
+    "adapter": "smelting"
   },
   {
     "id": "process:smelt_sand",
@@ -913,8 +913,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting",
-    "machineExperience": 12
+    "machineExperience": 12,
+    "adapter": "smelting"
   },
   {
     "id": "process:smelt_silver_ore",
@@ -940,8 +940,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting",
-    "machineExperience": 20
+    "machineExperience": 20,
+    "adapter": "smelting"
   },
   {
     "id": "process:smelt_tin_ore",
@@ -967,8 +967,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting",
-    "machineExperience": 20
+    "machineExperience": 20,
+    "adapter": "smelting"
   },
   {
     "id": "process:tan_hide",

@@ -56,7 +56,7 @@ function run(
   slots: readonly (ItemStack | null)[],
   authorityTick: bigint,
   contentRegistry: ContentRegistry = registry,
-  bonuses = { estateRank: 0, barrelingRank: 0 },
+  bonuses: { estateRank: number; barrelingRank: number; crank?: number } = { estateRank: 0, barrelingRank: 0 },
 ) {
   let current = row;
   const slotRows = slots.map((stack, slot) => ({
@@ -69,7 +69,7 @@ function run(
     lit: stack?.lit ?? true,
   }));
   const slotWrites: typeof slotRows = [];
-  const experience: Array<{ identity: unknown; amount: bigint }> = [];
+  const experience: Array<{ identity: unknown; amount: bigint; track?: string }> = [];
   const statistics: Array<{ kind: string; delta: bigint; context?: string }> = [];
   const completions: Array<{ placeableId: bigint; unitsSettled: number }> = [];
   const ctx = {
@@ -103,7 +103,7 @@ function run(
     storedDurability: (_ctx, _itemKind, durability) => durability ?? 0,
     storedLit: (_itemKind, lit) => lit ?? true,
     maxStackForItem: (_ctx, itemKind) => runtimeMaxStack(contentRegistry, itemKind),
-    grantSkillExperience: (_ctx, who, _track, amount) => experience.push({ identity: who, amount }),
+    grantSkillExperience: (_ctx, who, track, amount) => experience.push({ identity: who, amount, ...(track === 'industry' ? { track } : {}) }),
     recordPlayerStatistic: (_ctx, _who, kind, delta, _tick, context) => statistics.push({
       kind,
       delta,
@@ -111,6 +111,7 @@ function run(
     }),
     homesteadUpgradeRank: () => bonuses.estateRank,
     barrelingRank: () => bonuses.barrelingRank,
+    farmIndustry: () => ({ crank: bonuses.crank ?? 0 }),
     processCompleted: (_ctx, completedPlaceable, unitsSettled) => completions.push({
       placeableId: completedPlaceable.id,
       unitsSettled,
@@ -254,7 +255,7 @@ describe('data-backed processor authority adapter', () => {
         { slot: 2, itemKind: 'iron_bar', quantity: 2 },
       ]);
     expect(settled.result.smeltStartTick).toBe(10n + FURNACE_SMELT_TICKS * 2n);
-    expect(settled.experience).toEqual([]);
+    expect(settled.experience).toEqual([{ identity, amount: 40n, track: 'industry' }]);
     expect(settled.statistics).toEqual([]);
     expect(settled.completions).toEqual([{ placeableId: 7n, unitsSettled: 2 }]);
   });
@@ -294,7 +295,7 @@ describe('data-backed processor authority adapter', () => {
         { slot: 1, itemKind: 'must', quantity: 2 },
         { slot: 2, itemKind: 'pomace', quantity: 2 },
       ]);
-    expect(press.experience).toEqual([{ identity, amount: 8n }]);
+    expect(press.experience).toEqual([{ identity, amount: 16n, track: 'industry' }, { identity, amount: 8n }]);
     expect(press.statistics).toEqual([
       { kind: 'fruit_pressed', delta: 2n, context: 'apple' },
       { kind: 'press_cycles_completed', delta: 2n },
@@ -401,4 +402,18 @@ it('keeps an incomplete two-Must input intact until a third unit arrives', () =>
   const started = run(cask, [{ itemKind: 'must', quantity: 3 }, null], 100n);
   expect(started.result.processStartTick).toBe(100n);
   expect(started.slotWrites).toEqual([]);
+});
+
+it.each([[0, 6_000n], [1, 5_769n], [5, 5_000n]])('Crank Arm rank %i: a pressing takes %i ticks', (crank, ticks) => {
+  const press = (now: bigint) => run(placeable('fruit_press', { processStartTick: 0n, processStartedBy: identity, processInputKind: 'apple' }),
+    [{ itemKind: 'apple', quantity: 1 }, null, null], now, registry, { estateRank: 0, barrelingRank: 0, crank });
+  expect(press(ticks - 1n).completions).toEqual([]);
+  expect(press(ticks).completions).toEqual([{ placeableId: 7n, unitsSettled: 1 }]);
+});
+
+it('cures a barrel that was filled by a Cooper, whoever looks at it later and whatever they know', () => {
+  const capacity = registry.objects.get('object:barrel')!.components.processor!.maximumBatch!;
+  const cured = (quantity: number) => run(placeable('barrel', { barrelSealedTick: 0n, barrelSealedBy: identity }),
+    [{ itemKind: 'grape', quantity }, null], 100_000n).completions.length;
+  expect([capacity, Math.floor(capacity * 1.3), Math.floor(capacity * 1.3) + 1].map(cured)).toEqual([1, 1, 0]);
 });

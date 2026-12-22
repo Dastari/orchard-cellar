@@ -292,12 +292,8 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
 /**
  * The workshop as it is now, for everything that changes it. Goods that are put in now must not count for the time
  * before, so a workshop that is behind catches up first. What one budget cannot make up for is given up then.
- * Time spent asleep has nothing to catch up on. */
-export function currentWorkshop(store: WorkshopStore): Works {
-  return caughtUp(store).works;
-}
-/** The same, with the goods that were finished on the way. Whoever saves these works must pass them on, or nobody earns
- * the experience for them. */
+ * Time spent asleep has nothing to catch up on. `made` are the goods finished on the way: whoever saves these works
+ * passes them on, or nobody earns the experience for them. */
 export function caughtUp(store: WorkshopStore): { readonly works: Works; readonly made: readonly Made[] } {
   const works = loadWorkshop(store), now = Number(store.tick);
   if (store.row?.sleeping) return { works: { ...works, tick: now }, made: [] };
