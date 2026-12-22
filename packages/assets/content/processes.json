@@ -573,6 +573,31 @@
     }
   },
   {
+    "id": "process:press_honeycomb",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:honeycomb",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:beeswax",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_peach"
+    }
+  },
+  {
     "id": "process:press_peach",
     "kind": "process",
     "schemaVersion": 1,

@@ -1,11 +1,12 @@
 import { sightCircle } from './exploration.js';
+import { nightEyesSky } from './explorer-presentation.js';
 import {projectPointLightToTerrain} from '@orchard/engine/light-projection';
 import {activeHearthLobbyDefinition} from '@orchard/sim';
 import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { createGameplayPainter } from './gameplay-painter.js';
 import { celestialLightingAtTick, celestialLightingAtCalendar } from '@orchard/engine/celestial-lighting';
-import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID, nightEyesLight } from '@orchard/sim';
 import { visibleWorldBounds, worldPointVisible } from '@orchard/engine/camera';
 import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
@@ -21,7 +22,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
-> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround> };
+> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
@@ -144,12 +145,13 @@ function buildPrepareGameplayPainter(input: Inputs) {
   const pointLights: PointLight[] = [];
   const projectedLight = (light: PointLight, terrainSampleY?: number,terrainSampleX?:number): PointLight =>
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
-  const outdoorSky = lightingPreview === null
+  const nightEyes = input.nightEyes ?? 0;
+  const outdoorSky = nightEyesSky(lightingPreview === null
     ? celestialLightingAtTick(renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, alpha)
-    : celestialLightingAtCalendar(lightingPreview);
+    : celestialLightingAtCalendar(lightingPreview), nightEyes);
   const frameAmbient = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky.combined
-    : activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : activeSpaceDefinition.ambient;
+    : activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(activeSpaceDefinition.ambient, nightEyes);
   const frameSky = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky : { ...outdoorSky, diffuse: frameAmbient, combined: frameAmbient,
       sun: { ...outdoorSky.sun, intensity: 0, illumination: { r: 0, g: 0, b: 0 } },

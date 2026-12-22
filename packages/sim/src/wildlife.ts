@@ -846,6 +846,37 @@ function stepWildlifeToward(
   return null;
 }
 
+const FOLLOW_REST_FIXED = 1.5 * TILE_SIZE_FIXED;
+const FOLLOW_START_FIXED = 2.5 * TILE_SIZE_FIXED;
+const FOLLOW_HURRY_FIXED = 4 * TILE_SIZE_FIXED;
+const FOLLOW_LOST_FIXED = 20 * TILE_SIZE_FIXED;
+/** A player walks 48 a tick: a friend keeps up at a stroll and trots to catch up. */
+const FOLLOW_SPEED_FIXED = 40;
+const FOLLOW_HURRY_SPEED_FIXED = 60;
+
+/** Animal Friend: a befriended farm animal walks after its player. It leaves
+ * its habitat freely but never passes walls, water or other obstacles. */
+export function stepFollowingWildlife(
+  state: AmbientWildlifeState,
+  options: { readonly authorityTick: number; readonly collision: CollisionMap; readonly friend: Vec2Fixed },
+): AmbientWildlifeState {
+  const distance = Math.hypot(options.friend.x - state.position.x, options.friend.y - state.position.y);
+  // Unchanged while it waits, so a resting friend costs no row updates.
+  const resting = !state.moving && state.activity === 'rest' ? state
+    : { ...state, moving: false, activity: 'rest', nextDecisionTick: options.authorityTick + 20 };
+  if (distance > FOLLOW_LOST_FIXED
+    || distance <= (state.moving ? FOLLOW_REST_FIXED : FOLLOW_START_FIXED)) return resting;
+  const speed = distance > FOLLOW_HURRY_FIXED ? FOLLOW_HURRY_SPEED_FIXED : FOLLOW_SPEED_FIXED;
+  // Only the three headings nearest the friend: it slides along a wall but
+  // never paces back and forth behind one.
+  for (const direction of directionsTowardTarget(state, options.friend, options.authorityTick).slice(0, 3)) {
+    const candidate = wildlifeStepCandidate(state.position, direction, speed);
+    if (!movementPositionAllowed(state.position, candidate, options.collision)) continue;
+    return { ...state, position: candidate, facing: facingForMovement(direction), moving: true, activity: direction };
+  }
+  return resting;
+}
+
 /**
  * Advances only an activated animal. The caller can leave distant rows dormant;
  * decisions are hash-derived from durable state, so reactivation is deterministic

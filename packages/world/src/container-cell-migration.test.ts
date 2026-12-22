@@ -310,7 +310,7 @@ function authority(names: readonly string[], dependencies: Record<string, unknow
 
 describe('open-menu moves on container cells', () => {
   const registry = sim.bootstrapContentRegistry();
-  function menuWorld(options: { ship?: sim.ShipCargo; stash?: boolean; debugBackpackSlots?: number; content?: sim.ContentRegistry } = {}) {
+  function menuWorld(options: { ship?: sim.ShipCargo; stash?: boolean; debugBackpackSlots?: number; content?: sim.ContentRegistry; ranks?: Record<string, number> } = {}) {
     const content = options.content ?? registry;
     const db = world(); seedPlayer(db, alice);
     cells.movePlayerToContainerCells(db as never, alice as never, 1);
@@ -319,6 +319,7 @@ describe('open-menu moves on container cells', () => {
     const ship_hold = { id: { update: (row: sim.ShipCargo) => { hold = row; } } };
     const full = {
       ...db, ship_hold, freight_lot: table<Row>('id'),
+      player_skill_node: { by_identity: { filter: () => Object.entries(options.ranks ?? {}).map(([nodeId, rank]) => ({ nodeId, rank })) } },
       world_clock: { id: { find: () => ({ authorityTick: 10n }) } },
       active_chest: { identity: { find: () => null } },
       active_placeable: { identity: { find: () => null } },
@@ -328,7 +329,7 @@ describe('open-menu moves on container cells', () => {
     const ctx = { sender: alice, timestamp: { microsSinceUnixEpoch: 1n }, db: full, senderAuth: { jwt: { issuer: OIDC_ISSUER, audience: [] } } };
     const api = authority([
       'moveOpenMenuItem', 'loadOpenMenuInventory', 'writeOpenMenuInventory', 'loadPlayerInventory', 'writePlayerInventory',
-      'loadHearthStashBuild', 'equippedInventoryCapacity', 'accessibleInventoryContainerCapacity', 'inventoryContainerCapacity',
+      'loadHearthStashBuild', 'equippedInventoryCapacity', 'deepPocketsRank', 'playerSkillRanks', 'accessibleInventoryContainerCapacity', 'inventoryContainerCapacity',
       'playerDebugBackpackSlots', 'withSenderErrors', 'requirePlayerContainerCells', 'sameStoredStack', 'activeItemContainerContent',
       'playerInventoryCursor', 'writePlayerInventoryCursor', 'storedStack', 'storedDurability', 'storedLit',
     ], {
@@ -412,6 +413,22 @@ describe('open-menu moves on container cells', () => {
       .concat(stash ? [] : ['stash:0:applex9', 'stash:17:swordx1']).sort());
     // Only occupied cells are rows.
     expect([...db.player_container_cell.rows.values()].every(row => row['itemKind'] !== 'empty' && (row['quantity'] as number) > 0)).toBe(true);
+  });
+
+  it('uses the Deep Pockets slots, and keeps their items safe when the skill is reset', () => {
+    const ranks: Record<string, number> = { deep_pockets: 4 };
+    const { db, ctx, api } = menuWorld({ ranks });
+    const before = custody(db);
+    api.moveOpenMenuItem(ctx, { fromContainer: 'backpack', fromIndex: 19, toContainer: 'backpack', toIndex: 27, quantity: 18 });
+    expect(db.player_container_cell.id.find('a1:backpack:27')).toMatchObject({ itemKind: 'arrow', quantity: 18 });
+    expect(() => api.moveOpenMenuItem(ctx, { fromContainer: 'backpack', fromIndex: 27, toContainer: 'backpack', toIndex: 28, quantity: 18 })).toThrow();
+    delete ranks['deep_pockets'];
+    // What resetSkillTree does after taking the ranks away.
+    const inventory = api.loadPlayerInventory(ctx, alice);
+    api.writePlayerInventory(ctx, inventory, inventory.containers, inventory.containers);
+    expect(db.player_container_cell.id.find('a1:backpack:27')).toBeNull();
+    expect([...db.inventory_overflow.rows.values()]).toEqual([expect.objectContaining({ identity: alice, itemKind: 'arrow', quantity: 18 })]);
+    expect(custody(db)).toHaveLength(before.length - 1);
   });
 
   it('spills cells stranded past a smaller backpack into overflow with their exact columns on the next write', () => {
@@ -514,12 +531,13 @@ describe('stranded retired items and over-maximum stacks: spill, drain, connect 
       active_chest: { identity: { find: () => null } },
       active_placeable: { identity: { find: () => null } },
       player_trade_session: { iter: () => [][Symbol.iterator]() },
+      player_skill_node: { by_identity: { filter: () => [] } },
     };
     const ctx = { sender: alice, timestamp: { microsSinceUnixEpoch: 1n }, db: full };
     warnings.length = 0;
     const api = authority([
       'moveOpenMenuItem', 'loadOpenMenuInventory', 'writeOpenMenuInventory', 'loadPlayerInventory', 'writePlayerInventory',
-      'loadHearthStashBuild', 'equippedInventoryCapacity', 'accessibleInventoryContainerCapacity', 'inventoryContainerCapacity',
+      'loadHearthStashBuild', 'equippedInventoryCapacity', 'deepPocketsRank', 'playerSkillRanks', 'accessibleInventoryContainerCapacity', 'inventoryContainerCapacity',
       'playerDebugBackpackSlots', 'withSenderErrors', 'requirePlayerContainerCells', 'sameStoredStack', 'activeItemContainerContent',
       'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'drainPlayerOverflowSafely', 'firstIndexRow', 'runOneHertzTickMaintenance',
     ], {

@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry } from '@orchard/sim';
+import { bootstrapContentRegistry, HOTBAR_SLOT_COUNT, MAIN_HAND_SELECTED_SLOT } from '@orchard/sim';
 import type { Spell } from '@orchard/sim/pixel-magic';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiItemArt, type OverworldUiModel } from './overworld-ui.js';
 import { SpellHand, spellLabel, spellOfKind, spellStack, type SpellBarEntry } from './spell-bar.js';
@@ -132,6 +132,14 @@ describe('spells on the hotbar', () => {
       expect(f.ui.barSpell(1)).toBeNull();
       expect(JSON.stringify(Object.values(f.calls).filter(call => call !== f.calls.placeSpell).map(call => call.mock.calls))).not.toContain('spell:');
     } finally { f.dispose(); }
+  });
+  it('never takes the Main Hand selection for a hotbar slot', async () => {
+    const f = await fixture({ selectedSlot: MAIN_HAND_SELECTED_SLOT });
+    f.ui.enableRetainedHud(f.art, () => {});
+    expect(f.ui.barSpell(MAIN_HAND_SELECTED_SLOT)).toBeNull();
+    const cells = (f.ui as unknown as { itemSlots: { made(container: string): Iterable<{ index: number }> } }).itemSlots;
+    expect(Math.max(...[...cells.made('hotbar')].map(({ index }) => index))).toBeLessThan(HOTBAR_SLOT_COUNT);
+    f.ui.disposeRetainedHud();
   });
   it('gives the skill window one call to put a spell on the first free slot', async () => {
     const f = await fixture();

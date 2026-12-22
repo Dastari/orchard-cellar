@@ -1445,6 +1445,13 @@ export class OverworldConnection {
   pickupEmbeddedArrow(projectileId: bigint): Promise<void> {
     return this.reducer((connection) => connection.reducers.pickupEmbeddedArrow({ projectileId }));
   }
+  /** The local player's animals: those following now, and those already gathered from. Both views hold a few rows. */
+  get animalFriends() { return this.connection?.db.ownAnimalFriends.iter() ?? []; }
+  get animalProduce() { return this.connection?.db.ownAnimalProduce.iter() ?? []; }
+  gatherHoneycomb(kept: boolean, id: bigint): Promise<void> {
+    return this.reducer((connection) => connection.reducers.gatherHoneycomb({ kept, id }));
+  }
+  tendAnimal(npcId: bigint): Promise<void> { return this.reducer((connection) => connection.reducers.tendAnimal({ npcId })); }
   gatherWorldResource(resourceId: bigint): Promise<void> {
     return this.reducer((connection) => connection.reducers.gatherWorldResource({ resourceId }));
   }
@@ -1669,6 +1676,8 @@ export class OverworldConnection {
       tables.ownRogueRunUpgrades,
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
+      tables.ownAnimalFriends,
+      tables.ownAnimalProduce,
       tables.ownInventoryCursor,
       tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
       tables.ownActivePlaceable,

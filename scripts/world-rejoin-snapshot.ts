@@ -95,7 +95,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'spell_bar';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -135,6 +135,8 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownOutdoorRewards', categories: ['inventory', 'progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownVillageOrders', categories: ['economy', 'progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
   { accessor: 'ownKnownRecipes', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownAnimalFriends', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'farm_life' },
+  { accessor: 'ownAnimalProduce', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'farm_life' },
   { accessor: 'ownPlayerQuests', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestBaselines', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerStatistics', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -426,11 +428,11 @@ export function compareWorldRejoinSnapshots(
       return Array.isArray(cells) && cells.length === 0;
     })) emptyHoldUpgrades.add(expected.label);
   }
-  // Views introduced with the container cells are compared raw only when both snapshots have them; the derived
+  // Views introduced with the container cells or the farm skills are compared raw only when both snapshots have them; the derived
   // custody tables always compare, so a capture before the move and one after it still prove every item kept.
   // The spell rows are made from the old spell book at the first login, so they too compare only against themselves.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
-    introducedWith === 'container_cells' || introducedWith === 'spell_bar' ? [accessor] : [])));
+    introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

@@ -80,6 +80,7 @@ function world(sender: Person = mage) {
   const ctx = { sender, db, senderAuth: { jwt: null } };
   const registry = sim.bootstrapContentRegistry();
   const equipped = vi.fn();
+  const pockets = { rank: 0 };
   const api = authority([
     'moveOpenMenuItem', 'loadOpenMenuInventory', 'writeOpenMenuInventory', 'loadPlayerInventory', 'writePlayerInventory',
     'equippedInventoryCapacity', 'accessibleInventoryContainerCapacity', 'inventoryContainerCapacity',
@@ -93,7 +94,7 @@ function world(sender: Person = mage) {
     requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false, riddenShipHold: () => null,
     advancePlayerStats: () => {}, updateEquippedForIdentity: equipped, refreshSenderQuestsFromInventory: () => {},
     stashOverflow: (_ctx: unknown, identity: Person, stack: Row) => db.inventory_overflow.insert({ id: 0n, identity, ...stack }),
-    processorRuntimeForPlaceableBehaviour: () => null,
+    processorRuntimeForPlaceableBehaviour: () => null, deepPocketsRank: () => pockets.rank,
   });
   const put = (container: string, index: number, itemKind: string, quantity = 1, durability = 0, identity = sender) =>
     db.player_container_cell.insert({
@@ -115,7 +116,7 @@ function world(sender: Person = mage) {
   const learn = (identity = sender) => characterSpells.learnSpells(db as never, identity as never, SPELLS);
   const place = (spell: string, slot: number) => api['setSpellSlot']!(ctx, { spell, slot });
   const click = (container: string, index: number) => api['inventoryCursorClick']!(ctx, { container, index, button: 'left' });
-  return { db, ctx, api, put, layout, total, learn, place, click, equipped };
+  return { db, ctx, api, put, layout, total, learn, place, click, equipped, pockets };
 }
 
 /** No hotbar cell holds an item and a spell, and no two spells share a cell. */
@@ -256,6 +257,17 @@ describe('items and spell cells', () => {
     w.api['inventoryCursorQuickCraft']!(w.ctx, { targetContainers: ['hotbar', 'hotbar'], targetIndexes: [0, 5], mode: 'even' });
     expect(w.layout()).toEqual({ items: { 'hotbar:5': 'applex4' }, spells: { fire: 0, rain: 1, wisp: 2 } });
     expect(w.total()).toEqual({ apple: 4 });
+  });
+  it('leaves the bar alone when a skill reset closes the Deep Pockets slots', () => {
+    const w = world(); w.pockets.rank = 1; w.learn();
+    w.put('hotbar', 3, 'axe', 1, 50); w.put('backpack', sim.BASE_BACKPACK_CAPACITY, 'wood', 9);
+    const before = w.total(), spells = w.layout().spells;
+    w.pockets.rank = 0;
+    const inventory = w.api['loadPlayerInventory']!(w.ctx, mage) as { containers: unknown };
+    w.api['writePlayerInventory']!(w.ctx, inventory, inventory.containers, inventory.containers);
+    expect(w.total()).toEqual(before);
+    expect(w.layout()).toEqual({ items: { 'hotbar:3': 'axex1' }, spells });
+    expect([...w.db.inventory_overflow.rows.values()]).toMatchObject([{ itemKind: 'wood', quantity: 9 }]);
   });
   it('never loses an item or overlaps a spell in a long run of random moves', () => {
     const w = world(); w.learn();

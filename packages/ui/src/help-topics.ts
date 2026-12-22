@@ -187,7 +187,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Wildlife and animals', entries: [
     'Wildlife lives around its preferred habitats. Animals and birds settle at night; bees return to their hives.',
     'Some animals provide useful meat, hides or other goods. Read item and interaction hints to see what you can gather.',
-    'Hives slowly gather honey. Give wildlife room and pay attention to creatures that can hurt you.',
+    'Hives slowly gather honey. Learn Beekeeping to take honeycomb from them. Give wildlife room and pay attention to creatures that can hurt you.',
     'Horses provide travel rather than tool use; dismount when you want to gather, craft or enter an interior.',
   ] },
   { title: 'Weather and time', entries: [

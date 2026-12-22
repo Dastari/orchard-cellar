@@ -499,4 +499,19 @@ describe('player movement collision', () => {
       width, height, blocked: new Uint8Array(width * height),
     }, 3, 3)).toBeNull();
   });
+
+  it('pays small speed bonuses out in full over a walk, the same from the same position', () => {
+    const map = { width: 400, height: 400, blocked: new Uint8Array(160_000) };
+    const start = { position: { x: 3_333, y: 4_444 }, facing: 'right', moving: false, location: 'estate' } as const;
+    const travelled = (speed: number, direction: 'right' | 'downRight') => {
+      let player: PlayerState = start;
+      for (let step = 0; step < 900; step += 1) player = movePlayerAtSpeedPermille(player, direction, map, speed);
+      return player.position.x - start.position.x;
+    };
+    for (const direction of ['right', 'downRight'] as const) for (const speed of [1_020, 1_050, 1_150, 1_275, 1_375, 1_437]) {
+      expect(Math.abs(travelled(speed, direction) / travelled(1_000, direction) - speed / 1_000), `${direction} ${speed}`).toBeLessThan(0.006);
+    }
+    expect(travelled(1_250, 'right')).toBe(900 * 20);
+    expect(movePlayerAtSpeedPermille(start, 'right', map, 1_020)).toEqual(movePlayerAtSpeedPermille(start, 'right', map, 1_020));
+  });
 });

@@ -114,7 +114,8 @@ export function effectStatusAsset(skin: UiSkin, effectKind: string): LoadedAsset
     : effectKind === 'orchard_tea' ? skin.effectOrchardTea
       : effectKind === 'fruitful_energy' ? skin.effectFruitfulEnergy
         : effectKind === 'well_rested' ? skin.effectWellRested
-          : skin.selectorNeutral;
+          : effectKind === 'blade_rhythm' ? skin.skillIcons?.['blade_dancer'] ?? skin.selectorNeutral
+            : skin.selectorNeutral;
 }
 
 export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'delve-confirmation' | 'system' | 'settings' | 'developer' | 'help';
@@ -3972,8 +3973,8 @@ export class OverworldUi {
     return this.openWindowValue === null ? this.model.prompt : null;
   }
 
-  /** The spell a hotbar slot shows, or null for an item or nothing. */
-  barSpell(index: number): Spell | null { return spellOfKind(this.slotGestures.source.stack({ container: 'hotbar', index })?.itemKind); }
+  /** The spell a hotbar slot shows, or null for an item, nothing, or the Main Hand's selection number. */
+  barSpell(index: number): Spell | null { return index < 0 || index >= HOTBAR_SLOT_COUNT ? null : spellOfKind(this.slotGestures.source.stack({ container: 'hotbar', index })?.itemKind); }
   /** Puts a known spell on the first free hotbar slot; false when the bar is full. */
   putSpellOnBar(spell: Spell): boolean {
     return this.spellHand.putOnBar(spell, index => this.slotGestures.source.stack({ container: 'hotbar', index }) === null, HOTBAR_SLOT_COUNT);
@@ -3994,7 +3995,7 @@ export class OverworldUi {
   private shownSelectedSlot(): number {
     const armed = this.model.armedSpell;
     if (armed) return this.spellHand.known().find(row => row.spell === armed)?.slot ?? -1;
-    return spellOfKind(this.slotGestures.source.stack({ container: 'hotbar', index: this.model.selectedSlot })?.itemKind) === null ? this.model.selectedSlot : -1;
+    return this.barSpell(this.model.selectedSlot) === null ? this.model.selectedSlot : -1;
   }
 
   private hoveredItem(): ItemStack | null {

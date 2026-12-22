@@ -59,7 +59,7 @@ function use(definitionId: string): LifecycleEvent {
 describe('bootstrap authored object behaviour parity', () => {
   it('contains the exact reviewed object graph migration batch', () => {
     expect(objects.map(({ id }) => id)).toEqual([
-      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel',
+      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive',
       'object:camp_cooking_fire', 'object:campfire',
       'object:chest', 'object:cooking_fire', 'object:coop', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
