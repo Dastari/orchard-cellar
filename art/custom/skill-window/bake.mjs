@@ -2,11 +2,14 @@
  * Bakes the pictures of the skill window from the approved drawings: one landscape for each road, one scene for each
  * kind of work (desktop and phone width), the pictures of the trades that come later, and the two recoloured frames.
  * The ichor road is left out: its look is being drawn again. */
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
 import { deflateSync, crc32 } from 'node:zlib';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, URL } from 'node:url';
 
 const shop = process.argv[2]; if (!shop) throw new Error('Name the art/hd folder');
 const skills = file => import(pathToFileURL(`${shop}/families/uinext/skills/${file}`));
