@@ -44,6 +44,7 @@ export const KNOWN_FAILURES = [
   ['animal_following_other', 'This animal is following someone else'],
   ['beekeeping_required', 'Learn Beekeeping in Farming first'],
   ['animal_skill_required', 'Learn Animal Friend or Herd Keeper first'],
+  ['closes_way_out', 'That would close somebody in'],
   ['no_room_for_item', 'No free space for the item in that slot'],
   ['spell_not_learned', 'You have not learned this spell'],
   ['stale_cast', 'That was too slow. Try again'],

@@ -1,4 +1,4 @@
-import type { IndustrySkillEffects } from '@orchard/sim';
+import type { IndustrySkillEffects, ItemStack } from '@orchard/sim';
 import { planRun, workshopLimit, type BeltRun, type RunPiece } from '@orchard/sim/industrial-layout';
 import {
   directions,
@@ -22,9 +22,10 @@ import {
 export interface WorkshopSnapshot {
   works: Works;
   site: Site;
-  selected: Stack | null;
   /** Total spendable quantity across unlocked slots, when available. */
   available?: (kind: string) => number;
+  /** What the player carries, place by place, for a machine that takes anything. */
+  bag?: () => readonly (ItemStack | null)[];
   /** Industry skills of the player. */
   skills?: IndustrySkillEffects;
   /** What the player may do here. Left out for the owner, who may do everything. */
@@ -49,6 +50,7 @@ export const reasons: Record<string, string> = {
   rejected: 'It has no room for that.',
   somebody_there: 'Somebody stands there.',
   closes_way_out: 'That would close somebody in.',
+  too_fast: 'Slower. One turn after the other.',
   engineer_untrained: 'Learn Master Engineer first.',
   engineer_used_today: 'You have used your double speed for today. It is back tomorrow.',
 };
@@ -271,17 +273,6 @@ export class Workshop {
       ghost = this.plan(snapshot);
     if (!ghost || ghost.error) return false;
     this.send({ op: 'place', plan: ghost.plan }, snapshot.works.revision);
-    return true;
-  }
-  act(op: 'start' | 'stop' | 'crank' | 'boost' | 'remove' | 'deposit' | 'withdraw', stack?: Stack) {
-    const { works, selected } = this.read();
-    const m = this.machine;
-    if (!m) return false;
-    if (op === 'deposit' || op === 'withdraw') {
-      const item = op === 'deposit' ? selected : stack;
-      if (!item || item.count < 1) return false;
-      this.send({ op, id: m.id, stack: { kind: item.kind, count: 1 } }, works.revision);
-    } else this.send({ op, id: m.id }, works.revision);
     return true;
   }
 }

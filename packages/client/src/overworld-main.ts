@@ -31,7 +31,7 @@ import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
 import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
-import { nearestStation, stationLine } from './content/station-labels.js';
+import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
 import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
@@ -4326,6 +4326,7 @@ worldInteractions.register('existing-world-entities', snapshot => {
     payload: target,
   }));
 });
+worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions());
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
   return farmLifeInteractions({
@@ -5342,10 +5343,8 @@ function renderFrame(alpha = 1): void {
     bowChargeStartedAtMs, localActionPresentation, authoredActionArt, unknownActionKinds, currentBowChargeMs,
   };
   if (activeSpaceDefinition.generator === 'homestead' || activeSpaceDefinition.generator === 'cellar') {
-    const slot = selectedItemRow(snapshot);
     industry.sync(snapshot, { spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale },
       workshopGround ?? worldCollision, boatCollision, canUseHomesteadBuildMode(snapshot),
-      slot?.quantity ? {kind: slot.itemKind, count: slot.quantity} : null,
       interfaceHidden || anotherModalBlocksIndustry(), Number(renderAuthorityTick));
   } else industry.clear();
   const painter = prepareGameplayPainter(painterInput);
@@ -5379,14 +5378,16 @@ function renderFrame(alpha = 1): void {
       worldDepthItems.push({ ...item, draw: () => item.draw(context) });
     }
   }
+  // One line: for the machine that is pointed at, or else for whatever is nearest, a machine or a station.
   const machineLine = debugEntitiesHidden ? null : industry.label(Number(renderAuthorityTick));
-  if (machineLine !== null) nameplates.push(machineLine);
-  else if (!debugEntitiesHidden && ownIndustrySkills(snapshot).eye) {
-    const station = nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId,
-      rows: snapshot.placeables, x: localX / 16, y: localY / 16 });
+  const reader = { x: localX / 16, y: localY / 16 };
+  const station = debugEntitiesHidden || machineLine?.pointed === true || !ownIndustrySkills(snapshot).eye ? null
+    : nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, rows: snapshot.placeables, ...reader });
+  if (machineLine !== null && (station === null || machineLine.away <= tilesAway(station, reader))) nameplates.push(machineLine);
+  else if (station !== null) {
     // The pane under the pointer already says it for the station pointed at.
-    const timing = station === null || station.id === pointedStationId ? null : processorTiming(snapshot, station, renderAuthorityTick);
-    if (station !== null && timing !== null) nameplates.push({ x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
+    const timing = station.id === pointedStationId ? null : processorTiming(snapshot, station, renderAuthorityTick);
+    if (timing !== null) nameplates.push({ x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
       name: stationLine(timing.object.displayName, timingLabels(timing.timing)) });
   }
   const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
@@ -7112,6 +7113,8 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && documentIsFullscreen()) event.preventDefault();
 }, { capture: true });
 window.addEventListener('keydown', (event) => {
+  // The game menu waits until every panel of the workshop and the railway is closed.
+  if (event.code === 'Escape' && !event.repeat && !chart && industry.closeTopmost()) { event.preventDefault(); return; }
   if (event.target === retainedText.input || industry.enterpriseOpen || chart) return;
   if (event.code === 'KeyM' && !event.ctrlKey && !event.metaKey && !event.altKey && !touchControlsBlocked()) {
     if (!event.repeat) readChart();

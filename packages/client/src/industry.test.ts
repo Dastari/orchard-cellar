@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapMachineCatalogue, createWorks, shareLayout } from '@orchard/sim/automation';
+import { bootstrapMachineCatalogue, createWorks, emptyMachine, shareLayout, shareStates } from '@orchard/sim/automation';
 import { TILE_SIZE_FIXED, bootstrapContentRegistry, characterIdentity, type CollisionMap } from '@orchard/sim';
 import { createEnterprise } from '../../sim/src/living/enterprise.js';
 import { industryHud, pointerInFrame, workshopWire, type IndustryNetwork } from './industry.js';
@@ -111,6 +111,8 @@ describe('shared industry controls', () => {
       const owner = `c200${'0'.repeat(59)}7`, played = characterIdentity(BigInt(`0x${owner}`), 1).toString(16).padStart(64, '0');
       const spaceId = 10002;
       const works = createWorks(owner);
+      works.machines = [['sawmill', 5, 3], ['belt_straight', 4, 5], ['bin', 40, 5]].map(([kind, tileX, tileY], at) =>
+        emptyMachine({ id: at + 1, kind: String(kind), spaceId, tileX: Number(tileX), tileY: Number(tileY), direction: 'east' }));
       const state = createEnterprise(owner, spaceId, { tick: 50 });
       let enterpriseJson: string | null = JSON.stringify({
         spaceId,
@@ -136,6 +138,7 @@ describe('shared industry controls', () => {
           s === spaceId
             ? {
                 workshop: { spaceId, revision: works.revision, automated: true, role: 'owner', layoutJson: shareLayout(works) },
+                machines: [...shareStates(works, bootstrapMachineCatalogue())].map(([id, stateJson]) => ({ spaceId, id, stateJson })),
                 railway: undefined,
               }
             : null,
@@ -168,7 +171,7 @@ describe('shared industry controls', () => {
       };
       const cam = { spaceId, cameraX: 0, cameraY: 0, scale: 2 };
 
-      hud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      hud.sync(snapshot, cam, openMap, openMap, true, false);
       const host = body.children[0]!;
       const menu = host.findByClass('workshop-menu')!;
       const trigger = host.findByClass('workshop-enterprise-trigger')!;
@@ -193,7 +196,7 @@ describe('shared industry controls', () => {
       // Reconnect on same plot keeps modal open in stale/syncing state until snapshot arrives.
       sessionGeneration = 2;
       enterpriseJson = null;
-      hud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      hud.sync(snapshot, cam, openMap, openMap, true, false);
       expect(hud.enterpriseOpen).toBe(true);
       expect(trigger.textContent).toContain('Syncing');
 
@@ -207,7 +210,7 @@ describe('shared industry controls', () => {
         works,
         candidates: [],
       });
-      hud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      hud.sync(snapshot, cam, openMap, openMap, true, false);
       expect(hud.enterpriseOpen).toBe(true);
       expect(trigger.textContent).toBe('Staff & Treasury · 30b');
       expect(suspendPlay).toHaveBeenCalledOnce();
@@ -217,6 +220,23 @@ describe('shared industry controls', () => {
       expect(hud.enterpriseOpen).toBe(false);
       expect(overlay.hidden).toBe(true);
       expect(menu.open).toBe(true);
+
+      // Escape closes one panel after the other, wherever the key came from, and only then leaves the key to the game.
+      trigger.onclick?.();
+      expect([hud.closeTopmost(), hud.enterpriseOpen, menu.open]).toEqual([true, false, true]);
+      expect([hud.closeTopmost(), menu.open]).toEqual([true, false]);
+      expect(hud.closeTopmost()).toBe(false);
+      const stopPropagation = vi.fn();
+      host.dispatch('keydown', { key: 'Escape', defaultPrevented: false, stopPropagation });
+      expect(stopPropagation).not.toHaveBeenCalled();
+      host.dispatch('keydown', { key: 'e', defaultPrevented: false, stopPropagation });
+      expect(stopPropagation).toHaveBeenCalledOnce();
+
+      // E knows every machine at hand, by the tile of it that is nearest; belts wait behind everything else.
+      const names = () => hud.interactions().map(({ prompt, last, x, y }) => [prompt, last, x / TILE_SIZE_FIXED, y / TILE_SIZE_FIXED]);
+      expect(names()).toEqual([['[E] Open Powered Sawmill', false, 5.5, 3.5], ['[E] Open Belt', true, 4.5, 5.5]]);
+      hud.sync(snapshot, cam, openMap, openMap, true, true);
+      expect(names()).toEqual([]);
 
       // Clear closes cleanly and hides trigger.
       hud.clear();
@@ -230,7 +250,7 @@ describe('shared industry controls', () => {
         workshopAction: network.workshopAction,
       };
       const baseHud = industryHud(baseOnlyNetwork);
-      baseHud.sync(snapshot, cam, openMap, openMap, true, null, false);
+      baseHud.sync(snapshot, cam, openMap, openMap, true, false);
       const baseTrigger = body.children[1]!.findByClass('workshop-enterprise-trigger')!;
       expect(baseTrigger.hidden).toBe(true);
       expect(baseHud.enterpriseOpen).toBe(false);

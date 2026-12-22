@@ -16,6 +16,7 @@ import {
   type Stop,
 } from '@orchard/sim/railway';
 import { drawRail, drawCar, interpolate, type DrawRider } from './rail-render.js';
+import { railRefusal, type FreightCar } from './railway-freight.js';
 import './railway.css';
 
 export interface RailSnapshot {
@@ -30,7 +31,7 @@ export interface RailSnapshot {
 }
 type Camera = { x: number; y: number };
 type Tool = 'inspect' | Fixture | Vehicle;
-type Action =
+export type RailAction =
   | {
       op: 'workshop';
       train: string;
@@ -178,8 +179,6 @@ export class RailwayClient {
   private point?: Camera;
   private selected = '';
   private index = 0;
-  private item = 'wood';
-  private count = 1;
   private dwell = 10;
   private reverse = false;
   private freight: 'none' | 'load' | 'unload' = 'none';
@@ -196,6 +195,8 @@ export class RailwayClient {
   constructor(
     host: HTMLElement,
     private send: (args: { commandJson: string }) => void | Promise<unknown>,
+    /** Opens the window of a freight car. */
+    private openCargo: (train: string, index: number) => void = () => {},
   ) {
     this.root.className = 'railway-ui';
     this.root.hidden = true;
@@ -206,9 +207,6 @@ export class RailwayClient {
       this.opened = true;
       this.refresh();
       this.panel.querySelector<HTMLElement>('select,button')?.focus();
-    };
-    this.root.onkeydown = (event) => {
-      if (event.key === 'Escape') this.closePanel();
     };
     this.panel.setAttribute('role', 'group');
     this.panel.setAttribute('aria-label', 'Railway controls');
@@ -245,6 +243,23 @@ export class RailwayClient {
   riding(actor: string) {
     return this.view.cars.some((c) => c.seats.some((s) => s.rider === actor));
   }
+  /** The player's own freight cars here. */
+  freightCars(): FreightCar[] {
+    const { snapshot } = this;
+    if (!snapshot) return [];
+    return this.view.cars.flatMap((c) => {
+      const train = c.visual === 'freight_car' && c.spaceId === snapshot.spaceId
+        ? this.rail!.trains.find((t) => t.id === c.train && t.owner === snapshot.actor) : undefined;
+      if (!train) return [];
+      const tileX = c.x - 0.5, tileY = c.y - 0.5;
+      const stands = train.status !== 'running' && train.status !== 'braking' && Number.isInteger(tileX) && Number.isInteger(tileY);
+      return [{ train: c.train, index: c.index, facing: c.facing, cargo: train.cars[c.index]?.cargo.stacks ?? [],
+        at: stands ? { spaceId: c.spaceId, tileX, tileY } : null }];
+    });
+  }
+  freightCar(train: string, index: number) {
+    return this.freightCars().find((car) => car.train === train && car.index === index) ?? null;
+  }
   private position(c: Car, now: number) {
     return interpolate(this.previous.get(carKey(c)) ?? c, c, (now - this.since) / 100);
   }
@@ -272,8 +287,9 @@ export class RailwayClient {
   reject(reason: string) {
     this.message.textContent = reason;
   }
-  private async issue(action: Action) {
-    if (!this.snapshot) return;
+  /** The answer is what went wrong, in words, or null. */
+  async issue(action: RailAction): Promise<string | null> {
+    if (!this.snapshot) return null;
     const { spaceId, revision } = this.snapshot;
     const commandJson = JSON.stringify({
       ...action,
@@ -284,8 +300,11 @@ export class RailwayClient {
     this.message.textContent = '';
     try {
       await this.send({ commandJson });
+      return null;
     } catch (e) {
-      this.reject(e instanceof Error ? e.message : 'Railway action rejected');
+      const words = e instanceof Error ? railRefusal(e.message) : 'Railway action rejected';
+      this.reject(words);
+      return words;
     }
   }
   hover(x: number, y: number, camera: Camera) {
@@ -323,6 +342,7 @@ export class RailwayClient {
         this.index = car.index;
         this.message.textContent = '';
         this.refresh();
+        if (this.freightCar(car.train, car.index)) this.openCargo(car.train, car.index);
       } else if (r && (r.links.length === 3 || r.fixture === 'signal')) void this.issue({ ...p, op: 'toggle' });
       else this.reject('Select a train, signal or switch.');
     } else if (!r || this.rail!.occupied(p)) this.reject('Choose an empty track tile.');
@@ -477,76 +497,7 @@ export class RailwayClient {
           panel.append(
             button(op === 'go' && car.kind === 'minecart' ? 'Push' : label(op), () => this.issue({ op, train })),
           );
-        if (car.kind === 'freight_car' && !riding) {
-          panel = group('Freight');
-          line('Stand beside wagon · carried goods');
-          panel.append(
-            select(
-              'Cargo',
-              [
-                'wood',
-                'plank',
-                'stone',
-                'coal',
-                'iron_ore',
-                'copper_ore',
-                'iron_bar',
-                'copper_bar',
-                'apple',
-                'must',
-                'pomace',
-              ],
-              this.item,
-              (v) => (this.item = v),
-            ),
-            numberInput('Count', this.count, (v) => (this.count = v)),
-          );
-          for (const op of ['load', 'unload'] as const)
-            panel.append(
-              button(label(op), () => {
-                if (!Number.isSafeInteger(this.count) || this.count < 1)
-                  return this.reject('Enter a positive whole quantity.');
-                return this.issue({
-                  op,
-                  train,
-                  car: index,
-                  item: this.item,
-                  count: this.count,
-                });
-              }),
-            );
-          const wagon = this.view.cars.find((c) => c.train === train && c.index === index);
-          if (wagon && Number.isInteger(wagon.x - 0.5) && Number.isInteger(wagon.y - 0.5)) {
-            const at = { spaceId, tileX: wagon.x - 0.5, tileY: wagon.y - 0.5 };
-            for (const m of this.snapshot.workshop?.machines ?? []) {
-              if (!m.enabled || !['loader', 'hopper', 'bin'].includes(m.kind)) continue;
-              const direction = toward(m, at);
-              if (
-                !direction ||
-                (m.kind === 'loader' && direction !== m.direction) ||
-                (m.kind === 'hopper' && direction !== directions[(directions.indexOf(m.direction) + 2) % 4])
-              )
-                continue;
-              const flow = m.kind === 'loader' ? 'load' : 'unload';
-              const port = { spaceId, tileX: m.tileX, tileY: m.tileY, direction };
-              panel.append(
-                button((flow === 'load' ? 'Load from ' : 'Unload to ') + label(m.kind) + ' · ' + coords(m), () => {
-                  if (!this.snapshot?.workshop || !Number.isSafeInteger(this.count) || this.count < 1)
-                    return this.reject('Select workshop stock and a positive quantity.');
-                  return this.issue({
-                    op: 'workshop',
-                    train,
-                    car: index,
-                    flow,
-                    port,
-                    stack: { kind: this.item, count: this.count },
-                    workshopRevision: this.snapshot.workshop.revision,
-                  });
-                }),
-              );
-            }
-          }
-        }
+        if (car.kind === 'freight_car' && !riding) panel.append(button('Open cargo', () => this.openCargo(train, index)));
         if (car.kind === 'locomotive') {
           line('Fuel ' + t.fuel + ' · Water ' + t.water);
           for (const op of ['coal', 'water'] as const)

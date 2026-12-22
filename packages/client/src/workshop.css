@@ -86,8 +86,7 @@
 .workshop {
   scroll-padding-top: 50px;
 }
-.workshop-tools,
-.workshop-actions {
+.workshop-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -98,13 +97,11 @@
   background: #43291e;
   padding-block: 4px;
 }
-.workshop-tools button,
-.workshop-actions button {
+.workshop-tools button {
   flex: 1 1 auto;
   padding-inline: 5px;
 }
 .workshop output,
-.workshop-detail:not(:empty),
 .railway-ui fieldset {
   display: block;
   background: #f6dfae;

@@ -1,15 +1,18 @@
 import {
+  CHEST_INTERACTION_REACH_FIXED,
   TILE_SIZE_FIXED,
   industrySkillEffects,
   tileTargetIsBlocked,
   tileTargetWithinFixedReach,
   type CollisionMap,
+  type ItemStack,
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import {
   footprint, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
 } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
+import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { accountHexOf } from './camp-session.js';
@@ -20,11 +23,13 @@ import {
   type EnterpriseNetwork,
 } from './enterprise.js';
 import { RailwayClient, type RailProjection } from './railway.js';
+import { besideCar, freightSubject } from './railway-freight.js';
 import { WorkshopLabels } from './workshop-labels.js';
 import { WorkshopSource } from './workshop-source.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
-import { MachineWindowHost } from './machine-window.js';
-import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
+import { MachineWindowHost, workshopSubject, type MachineSubject } from './machine-window.js';
+import { nearestInReach, tilesAway } from './content/station-labels.js';
+import { workshopPanel } from './workshop-panel.js';
 import {
   drawWorkshopGround,
   loadWorkshopArt,
@@ -66,6 +71,23 @@ export function workshopWire(action: Command | BeltRun, revision: number) {
   return JSON.stringify({ revision, op: action.op, id: action.id });
 }
 
+/** What E does at a machine or a freight car. */
+export interface IndustryInteraction {
+  readonly kind: 'workshop';
+  readonly stableId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly reachFixed: number;
+  /** Belts and shafts are everywhere, so they come after everything else. */
+  readonly last: boolean;
+  readonly prompt: string;
+  readonly activate: () => void;
+}
+/** The world takes a hand on a machine from this far. */
+const MACHINE_REACH_TILES = 4;
+/** For E one has to stand right at a belt or a shaft. */
+const BELT_REACH_FIXED = 1.25 * TILE_SIZE_FIXED;
+
 export function pointerInFrame(x: number, y: number, zoom: number, scale: number) {
   return { x: (x * scale) / zoom, y: (y * scale) / zoom };
 }
@@ -77,6 +99,9 @@ export type IndustryNetwork = Pick<
   'industryRows' | 'railwayAction' | 'workshopAction' | 'sessionGeneration'
 > &
   Partial<EnterpriseNetwork & Pick<OverworldConnection, 'setEnterpriseVisible'>>;
+
+const tileOf = (spaceId: number, at: { readonly x: number; readonly y: number }): Tile =>
+  ({ spaceId, tileX: Math.floor(at.x / TILE_SIZE_FIXED), tileY: Math.floor(at.y / TILE_SIZE_FIXED) });
 
 export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) {
   const host = document.createElement('div');
@@ -101,7 +126,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   host.append(menu, note);
   host.hidden = menu.hidden = true;
   document.body.append(host);
-  const rail = new RailwayClient(host, (args) => network.railwayAction(args.commandJson));
+  const rail = new RailwayClient(host, (args) => network.railwayAction(args.commandJson), openFreight);
   let scope = '',
     plotScope = '',
     art: WorkshopArt | undefined,
@@ -124,17 +149,60 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   let latestRevision = -1;
   let reopenMenuOnEnterpriseClose = false;
   const passengerPositions = new Set<string>();
-  const send = (cmd: Command | BeltRun, revision: number) => {
+  function say(words: string) {
+    feedback.textContent = words;
+    // The menu shows it, unless it is closed or a window lies over it.
+    if (menu.open && !menu.hidden && !machineWindow.isOpen) return;
+    note.textContent = words;
+    noteUntil = performance.now() + 4000;
+  }
+  const send = (cmd: Command | BeltRun, revision: number): Promise<void> => {
     feedback.textContent = note.textContent = '';
-    void network.workshopAction(workshopWire(cmd, revision)).catch((e) => {
-      feedback.textContent = e instanceof Error ? refusal(e.message) : 'Workshop request rejected.';
-      if (workshopAllows(role, 'place') && !machineWindow.isOpen) return;
-      note.textContent = feedback.textContent;
-      noteUntil = performance.now() + 4000;
-    });
+    return network.workshopAction(workshopWire(cmd, revision)).then(() => {}, (e) =>
+      say(e instanceof Error ? refusal(e.message) : 'Workshop request rejected.'));
   };
-  const control = new Workshop(() => current!, send);
-  const machineWindow: MachineWindowHost = new MachineWindowHost(host, control, (command) => send(command, control.read().works.revision));
+  const control = new Workshop(() => current!, (cmd, revision) => void send(cmd, revision));
+  const machineWindow = new MachineWindowHost(host);
+  let bag: () => readonly (ItemStack | null)[] = () => [];
+  let carArt: LoadedAsset | undefined;
+  /** The page of the machine's window that shows its worker is open. */
+  let staffWanted = false;
+  function openWindow(subject: MachineSubject) {
+    staffWanted = false;
+    if (!machineWindow.open(subject)) return false;
+    suspendPlay?.();
+    return true;
+  }
+  function openMachine() {
+    return openWindow(workshopSubject(control, {
+      send: (cmd) => send(cmd, control.read().works.revision),
+      art: () => art,
+      staff: () => (control.machine && enterprise.available
+        ? enterpriseMachineStaffSummary(enterprise.snapshot, control.machine, current?.site.machines) : null),
+      openStaff: (staffed) => {
+        const machineId = control.machine?.id;
+        machineWindow.close();
+        if (!enterprise.openModal({ tab: staffed ? 'staff' : 'hire', ...(machineId === undefined ? {} : { machineId }) }))
+          say(enterprise.lastError ?? 'Workshop staff data is still loading.');
+      },
+      tools: (open) => { staffWanted = open; machineWindow.refresh(); },
+    }));
+  }
+  function openFreight(train: string, index: number) {
+    if (!carArt) void loadGeneratedAsset('rail_freight_car').then((loaded) => { carArt = loaded; machineWindow.refresh(); }).catch(() => {});
+    openWindow(freightSubject({
+      car: () => rail.freightCar(train, index),
+      around: () => camera && catalogueNow ? {
+        machines: current?.works.machines ?? [], catalogue: catalogueNow, ports: role === 'owner' && !!current,
+        player: tileOf(camera.spaceId, standing), bag: bag(),
+        look: (animation) => carArt && { asset: carArt, animation },
+      } : null,
+      revision: () => current?.works.revision ?? 0,
+      send: (action) => { note.textContent = ''; void rail.issue(action).then((wrong) => { if (wrong) say(wrong); }); },
+      say,
+    }));
+  }
+  let catalogueNow: MachineCatalogue | undefined;
   let beltPointer: number | null = null;
   function cancel(pointerId = beltPointer) {
     if (beltPointer === null || pointerId !== beltPointer) return;
@@ -169,15 +237,6 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       }
     },
   });
-  const enterpriseHooks: WorkshopEnterpriseHooks = {
-    isAvailable: () => enterprise.available,
-    readMachineStaff: (machine) => enterpriseMachineStaffSummary(enterprise.snapshot, machine, current?.site.machines),
-    openEnterprise: (opts) => {
-      if (!enterprise.openModal(opts)) {
-        feedback.textContent = enterprise.lastError ?? 'Workshop staff data is still loading.';
-      }
-    },
-  };
   staffButton.onclick = () => {
     feedback.textContent = '';
     if (!enterprise.openModal()) {
@@ -238,22 +297,38 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       if (enterprise.open) enterprise.closeModal();
     }
   });
+  /** What Escape closes next, or null when nothing here is open. */
+  function topmost() {
+    if (host.hidden) return null;
+    if (machineWindow.isOpen) return machineWindow;
+    if (enterprise.open) return enterprise;
+    if (menu.open && !menu.hidden) return menu;
+    return rail.active ? rail : null;
+  }
+  /** Closes one panel of the workshop or the railway. False when none is open, so the game may have the key. */
+  function closeTopmost() {
+    const open = topmost();
+    if (open === machineWindow) machineWindow.back();
+    else if (open === enterprise) enterprise.closeModal();
+    else if (open === menu) closeMenu();
+    else if (open === rail) rail.closePanel();
+    return open !== null;
+  }
+  function closeMenu() {
+    menu.open = false;
+    summary.focus?.();
+  }
+  // In full screen the game has marked Escape as its own before it comes here.
+  let marked = false, before: ReturnType<typeof topmost> = null;
   host.addEventListener('keydown', (e) => {
+    marked = e.defaultPrevented;
+    before = topmost();
+  }, { capture: true });
+  host.addEventListener('keydown', (e) => {
+    // Something in the window that closed itself has used the key.
+    const used = marked ? topmost() !== before : e.defaultPrevented;
+    if (e.key === 'Escape' && !used && !closeTopmost()) return;
     e.stopPropagation();
-    if (e.key === 'Escape') {
-      // A window that closed itself has used the key.
-      if (e.defaultPrevented) return;
-      if (machineWindow.isOpen) {
-        machineWindow.close();
-        return;
-      }
-      if (enterprise.open) {
-        if (!e.defaultPrevented) enterprise.closeModal();
-        return;
-      }
-      menu.open = false;
-      rail.closePanel();
-    }
   });
   function homeOf(snapshot: OverworldView, spaceId: number) {
     return snapshot.homesteads.get(spaceId) ??
@@ -273,7 +348,6 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     ground: CollisionMap,
     water: CollisionMap,
     canBuild: boolean,
-    selected: WorkshopSnapshot['selected'],
     hidden: boolean,
     tick = Number(snapshot.clock?.authorityTick ?? 0n),
   ) {
@@ -297,6 +371,9 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     }
     camera = cam;
     standing = { x: player.x, y: player.y };
+    catalogueNow = machineCatalogue(snapshot.content.registry);
+    bag = () => snapshot.playerCells.carried().filter(({ container }) => container !== 'equipment' && container !== 'crafting')
+      .map(({ itemKind, quantity }) => (quantity > 0 ? { itemKind, quantity } : null));
     host.hidden = hidden;
     const { railway } = rows;
     const workshop = readNow(snapshot, spaceId, tick);
@@ -373,7 +450,6 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         };
         current = {
           works,
-          selected,
           site: {
             // A builder builds for the owner. Others never get as far as a plan.
             actor: workshop.role === 'builder' ? works.owner : accountHexOf(id),
@@ -386,7 +462,6 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
           },
         };
       }
-      current.selected = selected;
       current.may = (op) => workshopAllows(role, op);
       current.mayLoad = (machine, kind, store) => mayLoad(role, workshop.works, machine, kind, catalogue, store);
       current.skills = industrySkillEffects(snapshot.content.registry,
@@ -407,9 +482,10 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         for (const cell of snapshot.playerCells.carried()) if (cell.itemKind === kind) n += cell.quantity;
         return n;
       };
+      current.bag = bag;
       openArt(current.site.machines);
       if (art && !panel) {
-        panel = workshopPanel(control, art, enterpriseHooks);
+        panel = workshopPanel(control, art, closeMenu);
         menu.append(panel.element);
       }
     } else if (current) {
@@ -435,7 +511,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     // Staff, wages and orders are the owner's business.
     const owns = role === 'owner', builds = canBuild && workshopAllows(role, 'place');
     network.setEnterpriseVisible?.(!!workshop && !!current && !hidden && owns && canBuild && !rail.riding(id)
-      && home.spaceId === spaceId && (menu.open || enterprise.open));
+      && home.spaceId === spaceId && (menu.open || enterprise.open || (machineWindow.isOpen && staffWanted)));
     if (workshop && current) {
       if (owns) {
         enterprise.sync({
@@ -455,50 +531,59 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         if (enterprise.available) enterprise.clear();
         staffButton.hidden = true;
       }
-      const stamp = [
-        current.works.revision,
-        current.works.tick,
-        selected?.kind,
-        selected?.count,
-        workshop.automated,
-        player.x,
-        player.y,
-        enterprise.available,
-        enterprise.snapshot?.state.revision ?? -1,
-      ].join('/');
-      if (hidden || rail.riding(id) || (builds && !menu.open)) machineWindow.close();
-      if ((menu.open || machineWindow.isOpen) && signature !== stamp) {
-        panel?.refresh();
-        machineWindow.refresh();
-      }
-      signature = stamp;
     } else {
       enterprise.clear();
       staffButton.hidden = true;
     }
+    const stamp = [
+      current?.works.revision, current?.works.tick, workshop?.automated, railway?.revision, player.x, player.y,
+      snapshot.playerCells.revision, enterprise.available, enterprise.snapshot?.state.revision ?? -1,
+    ].join('/');
+    if (hidden || rail.riding(id)) machineWindow.close();
+    if (signature !== stamp) {
+      if (menu.open) panel?.refresh();
+      machineWindow.refresh();
+    }
+    signature = stamp;
     if (!menu.open || !workshop || !builds || rail.active || rail.riding(id) || enterprise.open) cancel();
-    // Without the right to build, the menu is only there for the machine that was touched.
-    menu.hidden = !workshop || rail.riding(id) || (!builds && !(menu.open && control.machine));
-    const label = !builds ? 'Workshop' : workshop?.automated ? 'Workshop' : 'Hand mill';
+    // The menu builds. A machine has its own window.
+    menu.hidden = !workshop || rail.riding(id) || !builds;
+    const label = workshop?.automated ? 'Workshop' : 'Hand mill';
     const text = menu.open ? 'Close ' + label + ' ×' : label;
     if (summary.textContent !== text) summary.textContent = text;
     if (note.textContent && performance.now() > noteUntil) note.textContent = '';
   }
-  /** Somebody who cannot build opens a machine by touching it, without a menu first. */
+  /** Whoever stands at a machine opens it by touching it, without a menu first. */
   function touchMachine(tile: Tile) {
-    if (!current || !panel || !control.select(tile)) return false;
-    if (machineBounds(control.machine!, current.site.machines) === null) {
-      control.choose(null);
-      return false;
+    if (!current || !tileTargetWithinFixedReach(standing.x, standing.y, tile, MACHINE_REACH_TILES * TILE_SIZE_FIXED)) return false;
+    const hit = current.works.machines.find((m) => footprint(m, current!.site.machines).some((t) => key(t) === key(tile)));
+    if (!hit || machineBounds(hit, current.site.machines) === null) return false;
+    control.select(tile);
+    return openMachine();
+  }
+  /** Everything E can open here. The world picks the nearest, also among what is not of the workshop. */
+  function interactions(): IndustryInteraction[] {
+    if (!scope || !camera || host.hidden || rail.riding(actor)) return [];
+    const from = { x: standing.x / TILE_SIZE_FIXED, y: standing.y / TILE_SIZE_FIXED }, found: IndustryInteraction[] = [];
+    const add = (stableId: string, tile: Tile, reachFixed: number, name: string, activate: () => void) => found.push({
+      kind: 'workshop', stableId, x: (tile.tileX + 0.5) * TILE_SIZE_FIXED, y: (tile.tileY + 0.5) * TILE_SIZE_FIXED, reachFixed,
+      last: reachFixed === BELT_REACH_FIXED, prompt: `[E] Open ${name}`, activate,
+    });
+    for (const m of current?.works.machines ?? []) {
+      // No machine is wider than its reach, so most of them need no closer look.
+      if (tilesAway(m, from) > 2 * MACHINE_REACH_TILES) continue;
+      const { machines: catalogue } = current!.site;
+      const reach = machineBounds(m, catalogue) === null ? BELT_REACH_FIXED : CHEST_INTERACTION_REACH_FIXED;
+      const tile = nearestInReach(footprint(m, catalogue), (t) => tilesAway(t, from));
+      if (tile) add(`machine:${m.id}`, tile, reach, catalogue.machines.get(m.kind)?.definition.displayName ?? 'machine', () => {
+        control.select(tile);
+        openMachine();
+      });
     }
-    if (machineWindow.open()) menu.open = false;
-    else {
-      menu.hidden = false;
-      menu.open = true;
-      panel.refresh();
-    }
-    suspendPlay?.();
-    return true;
+    const player = tileOf(camera.spaceId, standing);
+    for (const car of rail.freightCars())
+      if (car.at && besideCar(car, player)) add(`freight:${car.train}:${car.index}`, car.at, CHEST_INTERACTION_REACH_FIXED, 'freight car', () => openFreight(car.train, car.index));
+    return found;
   }
   function pointer(
     screenX: number,
@@ -533,15 +618,14 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       rail.hover(x / camera.scale, y / camera.scale, c);
       return click ? rail.click(x / camera.scale, y / camera.scale, c) : true;
     }
-    if (!workshopAllows(role, 'place') && !(menu.open && !menu.hidden)) return click && touchMachine(workshopTile(camera, x, y));
-    if (!menu.open || menu.hidden || !current || !panel) return false;
+    if (!menu.open || menu.hidden || !current || !panel) return click && touchMachine(workshopTile(camera, x, y));
     const p = control.part ? workshopBuildTile(camera, x, y, current.works) : workshopTile(camera, x, y);
     const changed = !control.target || key(control.target) !== key(p);
     control.hover(p);
     if (click) {
       if (control.part === 'belt_straight') beltPointer = pointerId;
       control.press(p);
-      if (!control.part && machineWindow.open()) suspendPlay?.();
+      if (!control.part) openMachine();
     }
     if (changed || click) panel.refresh();
     return true;
@@ -588,6 +672,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     draw,
     depthItems,
     pointer,
+    interactions,
+    closeTopmost,
     cancel,
     get targeting() {
       return !host.hidden && (enterprise.open || machineWindow.isOpen || rail.active || (menu.open && !menu.hidden));

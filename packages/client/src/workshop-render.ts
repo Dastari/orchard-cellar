@@ -14,6 +14,7 @@ import {
   type Tile,
   type Works,
 } from '@orchard/sim/automation';
+import type { UiMachineWorldPicture } from '@orchard/ui/game';
 import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { incomingSide, machineGrid, outputs, type WorkshopPreview } from './workshop.js';
 
@@ -121,6 +122,17 @@ export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine): string {
   const made = m !== undefined && m.state !== 'off' && m.output.length > 0;
   const pose = (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
   return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => selectAtlasFrame(asset.metadata, name)) ?? 'idle';
+}
+
+/** A machine as it stands in the world, for its window. Belts and shafts are laid in lines, so theirs is one. */
+export function machineLook(works: Works, m: Machine, machines: MachineCatalogue, art: WorkshopArt): UiMachineWorldPicture | null {
+  const spec = machines.machines.get(m.kind), asset = spec?.definition.look && art[spec.definition.look.asset];
+  if (asset) return { asset, animation: machinePose(m, asset, m) };
+  const frame = workshopFrame(m, machineGrid(works.machines, machines), machines), drawn = frame && art[frame.asset];
+  if (!frame || !drawn) return null;
+  const lies = m.kind === machines.belts.straight || (spec?.engine.type === 'shaft' && spec.at[m.direction].shaftOut.length === 1);
+  return { asset: drawn, animation: m.state === 'working' || m.state === 'low_power' ? frame.run : frame.idle,
+    ...(lies ? { run: m.direction === 'east' || m.direction === 'west' ? 'level' : 'upright' } : {}) };
 }
 
 export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt, machines: MachineCatalogue, kind: Plan['kind']) {
