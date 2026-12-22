@@ -42,6 +42,7 @@
     "./spaces": "./src/spaces.ts",
     "./cellar-excavation": "./src/cellar-excavation.ts",
     "./cave-autotile": "./src/cave-autotile.ts",
+    "./cave-systems": "./src/cave-systems.ts",
     "./content/bootstrap-registry": "./src/content/bootstrap-registry.ts",
     "./hearth-architecture-state": "./src/hearth-architecture-state.ts",
     "./hearth-interiors": "./src/hearth-interiors.ts",
