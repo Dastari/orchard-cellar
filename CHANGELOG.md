@@ -6,7 +6,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.
 - The world's nature, creatures, machines, buildings and ground are redrawn in twice the detail. Choose World scale 2x or Native to see it; 1x stays the default for now.
-- Furnaces, campfires and cooking fires burn real fuel. Wood, planks, charcoal and coal each last their own time, and the window shows how long the fire still burns. Anything cooking when the fire goes out waits for more fuel.
+- Furnaces, campfires and cooking fires burn real fuel. A plank lasts 2½ minutes, a log 5 and a piece of coal 10, and the window shows how long the fire still burns. Anything cooking when the fire goes out waits for more fuel.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
 
