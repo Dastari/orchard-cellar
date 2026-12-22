@@ -1,9 +1,9 @@
-import type { UiRect } from '../../geometry.js';
-import { measurePixelText } from '../../pixel-ui.js';
-import { UI_FRAME_SPECS } from '../skin/frame-styles.js';
-import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../skin/grounds.js';
-import { paintUiSkin } from '../components/art.js';
-import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind, type UiKitIconName } from '../components/parts.js';
+import type { UiRect } from '../../../geometry.js';
+import { measurePixelText } from '../../../pixel-ui.js';
+import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
+import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../../skin/grounds.js';
+import { paintUiSkin } from '../art.js';
+import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind, type UiKitIconName } from '../parts.js';
 import { UI_MACHINE_LINE as LINE, icon, itemPicture, paintBeltLink, paintFlame, paintLevelLink, paintWell, text, wrap, type UiMachinePaint } from './paint.js';
 import type { UiMachineAction, UiMachineCard, UiMachineCardPart, UiMachineGoods, UiMachineModel } from './model.js';
 
@@ -62,7 +62,7 @@ export function layoutUiMachine(model: UiMachineModel, arrangement: UiMachineArr
 }
 function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, room: UiMachineRoom): UiMachineLayout {
   const touch = arrangement === 'phone' || arrangement === 'wide', spec = UI_FRAME_SPECS[m.frame], pad = arrangement === 'full' || arrangement === 'belts' ? 2 : m.frame === 'workshop' ? 1 : 0;
-  const width = Math.max(168, Math.min(UI_MACHINE_WIDTHS[arrangement], room.width ?? Infinity)), high = touch ? M.thumb : M.row;
+  const width = Math.max(160, Math.min(UI_MACHINE_WIDTHS[arrangement], room.width ?? Infinity)), high = touch ? M.thumb : M.row;
   const x = spec.inset.left + pad, w = width - spec.inset.left - spec.inset.right - pad * 2, top = spec.head + spec.inset.top + M.top;
   const buttons = touch ? uiMachineTouchControls(m, room.bag !== false) : room.bag ? { left: [UI_MACHINE_BAG, ...m.controls.left], right: m.controls.right } : m.controls;
   const ops: Op[] = [], slots: { key: string; rect: UiRect }[] = [], controls: UiMachineControl[] = [];

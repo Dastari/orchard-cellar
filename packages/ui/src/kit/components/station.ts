@@ -5,7 +5,7 @@ import { uiText } from './text.js';
 import { uiMeter } from './meter.js';
 
 // The plain layout of a frame made in the Studio that has a timing pane but is none of the game's machines. Those have
-// the machine window (`kit/machine`).
+// the machine window (`kit/components/machine`).
 /** A labelled single slot column entry, such as ORE or FUEL. */
 export function uiStationSlot(label: string, slot: UiElement): UiElement {
   return uiFlex({ direction: 'column', gap: 2, align: 'center', shrink: 0 }, [uiText(label, { role: 'label', align: 'center' }), slot]);

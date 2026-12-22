@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { UiKitArt } from '../components/art.js';
-import { UI_MACHINE_SAMPLES, uiMachineSample } from '../lab/machine-samples.js';
-import { uiTestArt } from '../lab/testing/art.js';
-import { UiElement } from '../runtime/element.js';
-import { UiRoot } from '../runtime/root.js';
+import type { UiKitArt } from '../art.js';
+import { UI_MACHINE_SAMPLES, uiMachineSample } from '../../lab/machine-samples.js';
+import { uiTestArt } from '../../lab/testing/art.js';
+import { UiElement } from '../../runtime/element.js';
+import { UiRoot } from '../../runtime/root.js';
 import { layoutUiMachine, UI_MACHINE_WIDTHS, uiMachineShape, type UiMachineArrangement } from './layout.js';
 import { uiMachineWindow } from './window.js';
 

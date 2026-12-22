@@ -1,7 +1,7 @@
 import { sentenceCase } from '../../wording.js';
 import { uiHeading } from './parts.js';
 import { frameCapacities, uiFramePaneCells } from './frame-cells.js';
-import { uiIsStationFrame, uiStationFrame, type UiStationLive } from '../machine/station-frame.js';
+import { uiIsStationFrame, uiStationFrame, type UiStationLive } from './machine/station-frame.js';
 import { uiTiming, timingFuelLabel, timingLabels } from './timing.js';
 import { uiGlyphButton, uiWindow } from './window.js';
 import { uiStationLayout, uiStationSlot } from './station.js';

@@ -1,7 +1,8 @@
-import { sentenceCase } from '../../wording.js';
+import { sentenceCase } from '../../../wording.js';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
-import { fuelBurnTicks, type ItemStack, type ProcessContentDefinition, type StationFireView, type TimingProjection } from '@orchard/sim';
-import type { UiCraftingSnapshot } from '../components/crafting-frame.js';
+import type { ItemStack, ProcessContentDefinition, StationFireView, TimingProjection } from '@orchard/sim';
+import { fuelBurnTicks } from '@orchard/sim/station-fire';
+import type { UiCraftingSnapshot } from '../crafting-frame.js';
 import { uiMachineCountdown, uiMachineRate, uiMachineSpan, type UiMachineAction, type UiMachineCard, type UiMachineGoods, type UiMachineLinkState, type UiMachineModel } from './model.js';
 
 /** The machine windows of the stations worked by hand: what the game knows about one, turned into plain data. */

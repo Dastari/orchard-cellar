@@ -1,15 +1,15 @@
 import type { ItemStack } from '@orchard/sim';
-import type { LoadedAsset } from '../../assets.js';
-import { UiElement } from '../runtime/element.js';
-import { uiFixed, type UiStyle } from '../layout/box.js';
-import { uiElementGround } from '../components/art.js';
-import { uiButton, uiRoundFace } from '../components/button.js';
-import { uiSlotArt } from '../components/slot-art.js';
-import { uiSlot } from '../components/inventory.js';
-import { uiWindow, type UiWindowElement } from '../components/window.js';
-import { UI_FRAME_SPECS } from '../skin/frame-styles.js';
-import { UI_GROUNDS } from '../skin/grounds.js';
-import type { UiTone } from '../tokens.js';
+import type { LoadedAsset } from '../../../assets.js';
+import { UiElement } from '../../runtime/element.js';
+import { uiFixed, type UiStyle } from '../../layout/box.js';
+import { uiElementGround } from '../art.js';
+import { uiButton, uiRoundFace } from '../button.js';
+import { uiSlotArt } from '../slot-art.js';
+import { uiSlot } from '../inventory.js';
+import { uiWindow, type UiWindowElement } from '../window.js';
+import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
+import { UI_GROUNDS } from '../../skin/grounds.js';
+import type { UiTone } from '../../tokens.js';
 import { layoutUiMachine, uiMachineShape, type UiMachineArrangement, type UiMachineLayout, type UiMachineRoom } from './layout.js';
 import type { UiMachineAction, UiMachineModel } from './model.js';
 

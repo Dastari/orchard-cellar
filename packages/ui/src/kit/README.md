@@ -25,8 +25,8 @@ across overlapping family requests and evict failed requests for retry.
 
 A window says what it is for by its frame: `uiWindow({ frame })` takes one of the ten
 `UI_FRAME_STYLES` in `skin/frame-styles.ts`, and `skin/grounds.ts` holds the inks that
-are readable on each. Machines and stations share one window, `machine/window.ts`,
-drawn from the plain data in `machine/model.ts`; `machine/stations.ts` makes that data
+are readable on each. Machines and stations share one window, `components/machine/window.ts`,
+drawn from the plain data in `components/machine/model.ts`; `components/machine/stations.ts` makes that data
 for the stations of the game. Item slots in it are always the kit's `uiSlot`.
 Buttons are compact on every screen. `UiInput.touchReach` lets a finger miss them by
 the rest of 44 pixels, inside the same surface and scroll area.

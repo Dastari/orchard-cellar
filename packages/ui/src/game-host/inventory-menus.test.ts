@@ -9,7 +9,7 @@ import type { UiSkin } from '../skin.js';
 import type { PixelUi } from '../pixel-ui.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import type { UiElement } from '../kit/runtime/element.js';
-import type { UiMachineWindowElement } from '../kit/machine/window.js';
+import type { UiMachineWindowElement } from '../kit/components/machine/window.js';
 import type { UiRootPointer } from '../kit/runtime/input.js';
 import { uiScrollThumb } from '../kit/layout/scroll.js';
 function callbacks(): OverworldUiCallbacks {

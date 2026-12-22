@@ -1,11 +1,11 @@
-import { artSurfaceDensity, drawArt } from '../../art-density.js';
-import type { UiRect } from '../../geometry.js';
-import { drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
-import { paintUiSkin, uiSkinFrame, type UiKitArt } from '../components/art.js';
-import { paintUiItemPicture } from '../components/inventory.js';
-import type { UiSlotArt } from '../components/slot-art.js';
-import { paintUiKitIcon, type UiKitIconName } from '../components/parts.js';
-import { uiMixInk, type UiGroundInks } from '../skin/grounds.js';
+import { artSurfaceDensity, drawArt } from '../../../art-density.js';
+import type { UiRect } from '../../../geometry.js';
+import { drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../../pixel-ui.js';
+import { paintUiSkin, uiSkinFrame, type UiKitArt } from '../art.js';
+import { paintUiItemPicture } from '../inventory.js';
+import type { UiSlotArt } from '../slot-art.js';
+import { paintUiKitIcon, type UiKitIconName } from '../parts.js';
+import { uiMixInk, type UiGroundInks } from '../../skin/grounds.js';
 import type { UiMachineHero, UiMachineHeroArt, UiMachineLinkState } from './model.js';
 
 /** What every painter of a machine window needs. `step` is the picture of the moving parts, 0 when nothing may move. */
