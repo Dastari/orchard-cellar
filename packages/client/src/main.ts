@@ -50,14 +50,16 @@ const parameters = new URLSearchParams(location.search);
 async function launchClient(): Promise<void> {
   if (popupCallbackRelayed) return;
   const {
+    enableOidcFrames,
     ensureOidcSession,
     hasOidcCallback,
     localProfilesEnabled,
     oidcConfigured,
   } = await import('@orchard/auth');
 
+  enableOidcFrames();
   const loggingOut = parameters.has('logout');
-  const accountMenuRequested = parameters.has('menu');
+  const accountMenuRequested = parameters.has('menu') && localProfilesEnabled;
   const oidcCallback = hasOidcCallback();
   const localDevelopmentSession = localProfilesEnabled && parameters.has('slot');
   const authenticatedSession = await (async (): Promise<boolean> => {
@@ -85,7 +87,7 @@ async function launchClient(): Promise<void> {
   })();
 
   const signedIn = localDevelopmentSession || authenticatedSession;
-  if (signedIn && (parameters.has('camp') || !playingInThisTab())) {
+  if (signedIn && (parameters.has('camp') || parameters.has('menu') || !playingInThisTab())) {
     // A new tab, or "Change character": the camp, where the account's characters are.
     await (await import('./camp-main.js')).openCharacterCamp();
   } else if (signedIn) {
@@ -97,8 +99,7 @@ async function launchClient(): Promise<void> {
     canvas?.setAttribute('aria-label', 'Orchard and Cellar shared overworld');
     await import('./overworld-main.js');
   } else {
-    document.title = 'Orchard & Cellar — Account';
-    setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Preparing the first screen', progress: 32 });
+    document.title = 'Orchard & Cellar';
     await import('./account-main.js');
   }
 }

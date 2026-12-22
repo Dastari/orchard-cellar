@@ -40,6 +40,7 @@ import { orchardHarvestPrompt } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
 import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
+import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition } from '@orchard/sim';
@@ -165,7 +166,7 @@ import type { ChunkTerrainWindow, TileBounds } from '@orchard/engine/chunk-terra
 import { terrainIndexAt, terrainTileBounds } from '@orchard/engine/terrain-index';
 import { WorldTouchInput, type WorldTouchPoint } from './world-touch-input.js';
 import { readTouchControlPreferences, writeTouchControlPreferences } from './touch-control-preferences.js';
-import { dismissLoadingScreen, setLoadingScreenStage, setLoadingTraveller, worldLoadingStage } from '@orchard/engine/loading-screen';
+import { dismissLoadingScreen, openedCamp, setLoadingScreenStage, setLoadingTraveller, worldLoadingStage } from '@orchard/engine/loading-screen';
 import { saveGatewayHandoff } from '@orchard/engine/gateway-handoff';
 import { isStandaloneWebApp, pwaClient } from './pwa.js';
 import {
@@ -175,7 +176,7 @@ import {
 } from './fullscreen.js';
 import { AudioBus } from '@orchard/engine/audio/audio-bus';
 import { CombatMusicSignal, hostileWithin, worldMusicContext } from './music-context.js';
-import { localProfilesEnabled, readOidcSession } from '@orchard/auth';
+import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
 import {
   OverworldConnection,
@@ -328,7 +329,13 @@ if (import.meta.hot !== undefined && stopLongTaskObserver !== null) {
 }
 let latestLightCount = 0;
 const worldUpdateOverlay = new WorldUpdateOverlay();
-const worldGate = new WorldGate({ canvas, renderer, act: activateConnectionRecovery, hero: rememberedHero, version: import.meta.env.VITE_CLIENT_VERSION });
+const signInAgain = oidcConfigured && new URLSearchParams(location.search).get('slot') === null ? new SignInAgain({
+  canvas, changed: () => openedCamp()?.stage.refresh(), leave: () => { void beginOidcLogin('login'); },
+  go: () => network.signedIn(), other: () => { rememberPlaying(false); location.assign('/'); },
+}) : undefined;
+signInAgain?.know(readOidcSession());
+if (signInAgain !== undefined) onOidcSessionEnded(() => { rememberPlaying(false); location.assign('/'); });
+const worldGate = new WorldGate({ canvas, renderer, act: activateConnectionRecovery, hero: rememberedHero, version: import.meta.env.VITE_CLIENT_VERSION, signIn: () => signInAgain });
 let hasRenderedWorldFrame = false;
 /** When the current not-ready gap began, and what stands before the world meanwhile (BUG-040). */
 let worldGapStartedAt: number | null = null;
@@ -6732,6 +6739,7 @@ function renderFrame(alpha = 1): void {
     uiContext.fillRect(0, 0, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale);
     uiContext.restore();
   }
+  worldGate.fade(uiContext);
   renderer.endUi();
   settleWorldArt(standInsBeforeFrame, performance.now());
   renderMetrics.recordStage('uiDraw', performance.now() - uiDrawStartedAt);

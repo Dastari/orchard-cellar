@@ -88,6 +88,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // the sign-in card's own answer page is no copy of the game, and has to reach the page itself
+  if (url.pathname === '/signed-in.html') return;
   if (request.mode === 'navigate') {
     const pending = navigationResponse(request);
     event.respondWith(pending.response);

@@ -1,14 +1,17 @@
-import { localProfilesEnabled, readOidcSession, signOutOidc } from '@orchard/auth';
-import { openCamp, reopenLoadingScreen, setLoadingScreenStage, setLoadingTraveller, takeCamp } from '@orchard/engine/loading-screen';
+import { beginOidcLogin, endOidcSession, localProfilesEnabled, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
+import { openCamp, openedCamp, reopenLoadingScreen, setLoadingScreenStage, setLoadingTraveller, takeCamp } from '@orchard/engine/loading-screen';
 import { clearGatewayHandoff, saveGatewayHandoff } from '@orchard/engine/gateway-handoff';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import type { CampHero } from '@orchard/ui/camp';
+import { heroOf } from './camp-people.js';
 import { CampDesk } from './camp-state.js';
 import { campUrl, keepCampUntilWorld, rememberHero, rememberPlaying } from './camp-session.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { installConnectionLifecycle } from './connection-lifecycle.js';
 import { CampConnection } from './net/camp-connection.js';
 import { pwaClient } from './pwa.js';
+import { SignInAgain } from './sign-in-card.js';
+import { signInAtCamp, signInFailed } from './sign-in-start.js';
 import { titleMusic } from './title-music.js';
 
 const NO_LOOKS = { hairKinds: [], shirtKinds: [], pantsKinds: [], shoesKinds: [], hairColours: [], skins: [], eyes: [], beards: [] };
@@ -24,6 +27,12 @@ export async function openCharacterCamp(): Promise<void> {
   if (canvas === null) throw new Error('Missing game canvas');
 
   const world = new CampConnection(slot, () => { desk.worldChanged(); count(); });
+  /** The account server wants the player again: the card comes to the fire, and the camp stays. */
+  const again = new SignInAgain({
+    canvas, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`, changed: () => stage.refresh(), pressed: () => titleMusic.wake(),
+    leave: () => { void beginOidcLogin('login').catch(signInFailed); }, go: () => world.signedIn(), other: () => location.assign('/'),
+  });
+  again.know(session);
   const enterWorld = (hero: CampHero): void => {
     rememberPlaying(true); rememberHero(hero);
     stopWatching();
@@ -49,15 +58,18 @@ export async function openCharacterCamp(): Promise<void> {
     act: action => {
       if (action === 'retry') world.retry();
       else if (action === 'reload') location.reload();
-      else if (action === 'sign-in') location.assign('/?menu=1');
-      else signOut();
+      else if (action === 'sign-out') signOut();
     },
     signOut: () => signOut(),
     update: { ready: () => pwaClient.status === 'available' || pwaClient.status === 'updating', busy: () => pwaClient.status === 'updating', load: () => pwaClient.applyUpdate() },
   });
   const signOut = (): void => {
     stopWatching(); world.dispose();
-    titleMusic.leave(() => { if (slot === null) void signOutOidc(); else location.assign('/?menu=1'); });
+    if (slot !== null) { titleMusic.leave(() => location.assign('/?menu=1')); return; }
+    // the people leave the fire, the fire stays
+    const { camp } = openedCamp()!, since = performance.now();
+    stage.show(back => camp.arrivalScreen(back, { words: 'Signing out…', since }));
+    void endOidcSession().then(() => signInAtCamp()).catch(signInFailed);
   };
 
   let counting: ReturnType<typeof setInterval> | undefined;
@@ -71,12 +83,18 @@ export async function openCharacterCamp(): Promise<void> {
     suspend: () => world.pause(), resume: () => world.resume(), connectionChanged: () => { world.resume(); stage.refresh(); },
   });
   const stopUpdates = pwaClient.subscribe(() => stage.refresh());
-  function stopWatching(): void { stopLifecycle(); stopUpdates(); clearInterval(counting); counting = undefined; }
+  // signed out in another tab: this one must not go on with what is left of the account
+  const stopEnded = slot === null ? onOidcSessionEnded(() => location.assign('/')) : () => undefined;
+  function stopWatching(): void { stopLifecycle(); stopUpdates(); stopEnded(); again.close(); clearInterval(counting); counting = undefined; }
 
   world.start();
   const host = canvas.parentElement, size = [host?.clientWidth || innerWidth, host?.clientHeight || innerHeight] as const;
   await Promise.all([stage.wantSlots(), stage.prepare(...size, { hour: 'night', nobodyYet: true })]);
-  stage.show(back => desk.screen(back));
+  stage.show(back => {
+    if (world.state === 'sign-in-required' && slot === null) { const { who } = desk; return again.screen(back, { at: 'camp', ...(who && { hero: heroOf(who) }) }); }
+    again.close();
+    return desk.screen(back);
+  });
   await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
   canvas.setAttribute('aria-label', 'Orchard and Cellar characters');
   titleMusic.wake();

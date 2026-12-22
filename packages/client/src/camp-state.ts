@@ -1,5 +1,5 @@
 import {
-  CAMP_TABS, CanvasTextEditor, cardScreen, checkOf, chooseScreen, createScreen, deleteScreen, loadingScreen, looksChoices, nameTyped, renameCheck, renameScreen, turned,
+  CAMP_TABS, CanvasTextEditor, arrivalScreen, cardScreen, checkOf, chooseScreen, createScreen, deleteScreen, looksChoices, nameTyped, renameCheck, renameScreen, turned,
   type Backdrop, type CampCharacter, type CampHero, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen,
   type CampRenameModel, type CampScreen,
 } from '@orchard/ui/camp';
@@ -46,6 +46,7 @@ export class CampDesk {
   private greeted = false;
   private later = false;
   private entered = false;
+  private readonly opened = performance.now();
   constructor(private readonly host: CampDeskHost) {}
 
   get people(): readonly CampCharacter[] { return campPeople(this.host.world.rows, this.host.world.elsewhere, this.now()); }
@@ -71,7 +72,7 @@ export class CampDesk {
     if (world.state === 'sign-in-required' || world.state === 'update-required') return this.card(back, world.state);
     if (!this.greeted) {
       return world.state === 'offline' || world.state === 'reconnecting' ? this.card(back, world.state)
-        : loadingScreen(back, { step: 'Looking for your characters', value: 36, version, hour: 'night', ...(account && { account }) });
+        : arrivalScreen(back, { words: 'Looking for your characters…', since: this.opened });
     }
     if (update.ready() && !this.later && this.view === 'choose' && this.busy === undefined) {
       const { who } = this;

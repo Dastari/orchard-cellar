@@ -688,6 +688,7 @@ export class OverworldConnection {
       if (active && this.currentConnection(connection)) this.activitySinceHeartbeat = true;
     });
   }
+  signedIn(): void { this.clearHeldInput(); this.recovery.signedIn(); }
   retryConnection(): void { this.clearHeldInput(); this.recovery.retry(); }
   dispose(): void { window.clearInterval(this.connectionMonitorTimer); this.recovery.stop(); }
 

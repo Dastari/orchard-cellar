@@ -92,6 +92,15 @@ function kerningOf(face: Face, before: string, after: string): number {
   return value;
 }
 
+export interface HearthLetter { readonly character: string; readonly width: number; readonly top: number; readonly left: number; readonly advance: number; readonly rows: readonly number[] }
+/** Every letter of a face as rows of pixels, for the web font of the sign-in form (`packages/tools/src/sign-in-style.ts`).
+ * `top` counts from the top of the capitals; the first pixel of a row is the highest of `width` bits. */
+export function hearthLetters(name: HearthFace): readonly HearthLetter[] {
+  return [...faceOf(name).glyphs].map(([character, { width, top, left, advance, rows }]) => ({ character, width, top, left, advance, rows }));
+}
+/** How far two letters move towards each other. */
+export function hearthKerning(before: string, after: string, name: HearthFace): number { return kerningOf(faceOf(name), before, after); }
+
 export function hearthMetrics(name: HearthFace): { readonly cap: number; readonly above: number; readonly below: number } {
   const face = faceOf(name);
   return { cap: face.data.cap, above: -face.above, below: face.below };
