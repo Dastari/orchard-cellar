@@ -207,7 +207,7 @@ export const strokeTime = (spec: MachineSpec | undefined) =>
 export const STROKES_AT_ONCE = 5;
 /**
  * When the hands are free again after a stroke now, or null while they still turn the last one. `free` is the last
- * answer, and `early` how much sooner a stroke may come. The game and the world count with the same rule.
+ * answer, and `early` how much sooner a stroke may come. The game's own window turns one stroke after the other.
  */
 export const nextStroke = (free: number, now: number, takes: number, early = 0): number | null =>
   (free > now + early ? null : Math.max(free, now) + takes);

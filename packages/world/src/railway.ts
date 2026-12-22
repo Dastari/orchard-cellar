@@ -1,5 +1,6 @@
 /// <reference lib="es2022" />
 import {
+  FREIGHT_GOODS,
   Railway,
   key,
   valid,
@@ -92,7 +93,6 @@ export interface RailAuthority {
   give(item: string, count: number): boolean;
   land(p: Tile): void;
 }
-const bulk = ['plank', 'apple', 'must', 'pomace', 'wood', 'stone', 'coal', 'iron_ore', 'copper_ore', 'iron_bar', 'copper_bar'];
 export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand): boolean {
   const { actor, from } = a;
   if (q.spaceId !== from.spaceId) return false;
@@ -149,7 +149,7 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
   const driver = engine.seats.includes(actor);
   if (a.riding && !driver) return false;
   if (q.op === 'load' || q.op === 'unload') {
-    if (a.riding || !car || !usable(car.at) || !a.portClear(from) || !bulk.includes(q.item)) return false;
+    if (a.riding || !car || !usable(car.at) || !a.portClear(from) || !FREIGHT_GOODS.includes(q.item)) return false;
     const direction = toward(from, car.at);
     if (!direction) return false;
     const stack = { kind: q.item, count: q.count };

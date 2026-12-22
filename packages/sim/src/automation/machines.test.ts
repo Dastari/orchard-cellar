@@ -343,7 +343,7 @@ describe('what a window shows about a machine', () => {
     expect(saw.recipes.map(({ id }) => id)).toEqual(['process:test_plank', 'process:test_beam']);
     expect(saw.inputs).toEqual([{ kind: 'wood', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 1, links: [{ id: 2, kind: 'hopper', name: 'Hopper', stuck: false }] }]);
     expect(saw.outputs).toEqual([{ kind: 'plank', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 6, links: [{ id: 6, kind: 'bin', name: 'Bin', stuck: false }] }]);
-    expect(saw.power).toEqual({ need: 3, has: 2.4, gives: 4, others: 2, users: expect.arrayContaining([{ id: 4, kind: 'test_saw', name: 'Test Saw', need: 3 }, { id: 7, kind: 'mill', name: 'Mill', need: 2 }]) });
+    expect(saw.power).toEqual({ need: 3, has: 2.4, gives: 4, others: 2, sources: [{ id: 1, kind: 'waterwheel', name: 'Water Wheel', gives: 4, stuck: false }], users: expect.arrayContaining([{ id: 4, kind: 'test_saw', name: 'Test Saw', need: 3 }, { id: 7, kind: 'mill', name: 'Mill', need: 2 }]) });
     expect(view(w, 1).power).toMatchObject({ need: 0, has: 4, gives: 4, others: 5 });
     // It is done exactly when the window says.
     const { endTick } = saw.work!;
@@ -384,6 +384,18 @@ describe('what a window shows about a machine', () => {
     expect(view(w, 4)).toMatchObject({ inputs: [], outputs: [{ kind: 'wood', stock: 4, room: 32, links: [] }], freeInputs: 4 });
     expect(view(w, 5)).toMatchObject({ name: 'lost_machine', state: 'bad_site', inputs: [{ kind: 'wood', stock: 4 }] });
     expect(machineView(w, 99, machines)).toBeNull();
+  });
+  it('shows where a belt, a store and a shaft come from and lead to', () => {
+    let w = build(['waterwheel', 1, 1], ['shaft', 2, 1], ['mill', 3, 1], ['hopper', 1, 3], ['belt_straight', 2, 3], ['bin', 3, 3], ['hand_mill', 6, 6]);
+    w.machines[2]!.input = [{ kind: 'wood', count: 9 }];
+    w.machines[3]!.input = [{ kind: 'wood', count: 9 }];
+    w = steps(w, 2);
+    const names = (links: readonly { name: string }[]) => links.map(({ name }) => name);
+    const belt = view(w, 5), hopper = view(w, 4), shaft = view(w, 2);
+    expect([belt.type, names(belt.from), names(belt.to)]).toEqual(['belt', ['Hopper'], ['Bin']]);
+    expect([hopper.type, names(hopper.from), names(hopper.to), hopper.room]).toEqual(['store', [], ['Bin'], 32 - total(w.machines[3]!.input)]);
+    expect(shaft).toMatchObject({ type: 'shaft', state: 'working', power: { gives: 4, others: 2, sources: [{ name: 'Water Wheel', gives: 4, stuck: false }], users: [{ name: 'Mill', need: 2 }] } });
+    expect([view(w, 7).turns, view(w, 3).turns]).toEqual([4, null]);
   });
 });
 
