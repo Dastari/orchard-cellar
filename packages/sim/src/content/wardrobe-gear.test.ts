@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAIN_HAND_SELECTED_SLOT } from '../container-addressing.js';
 import { compileEquipmentLoadout } from '../equipment-loadout.js';
 import { magicFocusKind } from '../magic-skills.js';
 import { bootstrapContentRegistry } from './bootstrap-registry.js';
@@ -25,7 +26,7 @@ describe('wardrobe gear', () => {
     const found = new Set<string>();
     for (const loot of registry.loots.values()) for (const group of loot.groups) for (const entry of group.entries) if ('item' in entry.target) found.add(entry.target.item);
     for (const process of registry.processes.values()) for (const output of process.outputs) found.add(output.item);
-    for (const crop of registry.crops.values()) found.add(crop.produce);
+    for (const crop of registry.crops.values()) found.add(crop.harvestItem);
     for (const shop of registry.shops.values()) for (const offer of shop.offers) found.add(offer.item);
     const reachable = (id: string, above: readonly string[] = []): boolean => {
       if (found.has(id)) return true;
@@ -63,7 +64,7 @@ describe('wardrobe gear', () => {
   it('counts a quiver while the bow is drawn and a focus while it is selected', () => {
     const cell = (index: number, itemKind: string) => ({ container: 'equipment', index, itemKind, quantity: 1, durability: 100 });
     const total = (target: string, inventory: ReturnType<typeof cell>[], bowDrawn = false): number => compileEquipmentLoadout({
-      registry, inventory, selectedSlot: 255, trainedRanks: {}, bowDrawn,
+      registry, inventory, selectedSlot: MAIN_HAND_SELECTED_SLOT, trainedRanks: {}, bowDrawn,
     }).modifiers.filter(modifier => modifier.target === target).reduce((sum, { value }) => sum + value, 0);
     expect(total('rangedPower', [cell(3, 'bow_long'), cell(5, 'quiver_hunter')], true)).toBe(190);
     expect(total('armor', [cell(3, 'bow_long'), cell(5, 'hearth_common_shield')], true)).toBe(0);

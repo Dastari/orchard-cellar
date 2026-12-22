@@ -321,7 +321,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     // A stone from a sling lies like any other stone.
     const landedArrowDirection = runtimeIsRecoverableProjectileItem(
       snapshot.content.registry, item.itemKind, item.durability,
-    ) && (item.itemKind === 'arrow' || runtimeItemHasTag(snapshot.content.registry, item.itemKind, 'ammo.arrow'))
+    ) && runtimeItemHasTag(snapshot.content.registry, item.itemKind, 'ammo.arrow')
       ? recoverableArrowDirection(item.durability)
       : null;
     enqueueWorldDepth(x, y, {

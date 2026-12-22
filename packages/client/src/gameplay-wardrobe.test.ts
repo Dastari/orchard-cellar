@@ -1,5 +1,5 @@
 import { bootstrapContentRegistry } from '@orchard/sim';
-import { heldItemLook, wornItemLook } from '@orchard/ui/wardrobe';
+import { heldItemLook, quiverItemLook, wornItemLook } from '@orchard/ui/wardrobe';
 import { localWardrobe } from '@orchard/ui/wardrobe/testing';
 import { expect, it } from 'vitest';
 import { dressedAppearance } from './gameplay-wardrobe.js';
@@ -28,7 +28,7 @@ it('has a look for every item that is worn or used in the hand, with a drawing o
   // A pack, a ring and a pendant are too small or hidden to be seen.
   const unseen = new Set(['back', 'ring', 'neck']);
   for (const item of registry.items.values()) {
-    const equip = item.equip, kind = item.id.slice('item:'.length); if (!equip || unseen.has(equip.slot)) continue;
+    const equip = item.equip, kind = item.id.slice('item:'.length); if (!equip || unseen.has(equip.slot) || quiverItemLook(kind)) continue;
     const held = heldItemLook(kind), piece = wornItemLook(kind);
     if (held === undefined && (piece === undefined || wardrobe!.pieces[piece[1].piece]?.slot !== piece[0])) { blank.push(kind); continue; }
     if (held === undefined) continue;

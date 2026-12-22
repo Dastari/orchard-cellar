@@ -10,8 +10,9 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import type { Wardrobe, WardrobeColours } from '@orchard/ui/wardrobe';
-import { tintPalette, wardrobeIcons } from '@orchard/ui/wardrobe';
+import type { Wardrobe, WardrobeColours } from '@orchard/ui/wardrobe/catalogue';
+import { tintPalette } from '@orchard/ui/wardrobe/colours';
+import { wardrobeIcons } from '@orchard/ui/wardrobe/items';
 import { workspaceRoot } from './assets/load.js';
 import { decodePng, encodePng } from './assets/png.js';
 import { reduceCell, type Cell } from './wardrobe/reduce.js';

@@ -21,7 +21,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     cameraY, scale, debugEntitiesHidden, snapshot, projectileDisplay,
     projectileFlightTicks, projectileHitProgress, renderTickClock, pendingBowProjectile, projectileCollision,
   } = input;
-  const isArrow = (kind: string): boolean => kind === 'arrow' || runtimeItemHasTag(snapshot.content.registry, kind, 'ammo.arrow');
+  const isArrow = (kind: string): boolean => runtimeItemHasTag(snapshot.content.registry, kind, 'ammo.arrow');
   const enqueueProjectileVisual = (
     tie: string,
     ammunition: string,

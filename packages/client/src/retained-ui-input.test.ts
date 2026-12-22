@@ -52,9 +52,9 @@ it('resolves armed touch spells only after a completed world tap', () => {
   try {
     const magicBar = spellBar(send);
     const choose = (spell: string) => buttons.find(b => b.dataset.spell === spell)!.onclick();
-    magicBar.update('aether_primer', false);
+    magicBar.update('aether_primer', false, null);
     choose('learn');
-    magicBar.update('ash_wand', false);
+    magicBar.update('ash_wand', false, 'wand');
     choose('wisp');
     expect(send.mock.calls).toEqual([['learn'], ['wisp']]);
     send.mockClear();
@@ -84,9 +84,9 @@ it('resolves armed touch spells only after a completed world tap', () => {
     worldTouchInput.pointerUp(down(3), true);
     worldTouchInput.pointerUp({ ...down(4), x: 150 });
     const cancelled = down(5);
-    magicBar.update('ash_wand', true);
+    magicBar.update('ash_wand', true, 'wand');
     expect(buttons).toHaveLength(0);
-    magicBar.update('ash_wand', false);
+    magicBar.update('ash_wand', false, 'wand');
     choose('rain');
     worldTouchInput.pointerUp(cancelled);
     const hold = down(6);

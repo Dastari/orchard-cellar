@@ -3377,7 +3377,7 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1130
+      "baseDamageCenti": 1050
     },
     "economy": {
       "buy": null,
@@ -14779,7 +14779,7 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1460
+      "baseDamageCenti": 1340
     },
     "modifiers": [
       {
@@ -15081,7 +15081,7 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1160
+      "baseDamageCenti": 1070
     },
     "economy": {
       "buy": null,
@@ -15960,7 +15960,7 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1270
+      "baseDamageCenti": 1180
     },
     "economy": {
       "buy": null,
@@ -19909,7 +19909,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 209
+      "sell": 211
     },
     "durability": {
       "max": 380,
@@ -20408,7 +20408,7 @@
     ],
     "combat": {
       "attackKind": "melee",
-      "baseDamageCenti": 1320
+      "baseDamageCenti": 1220
     },
     "economy": {
       "buy": null,
