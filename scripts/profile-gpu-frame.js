@@ -789,17 +789,6 @@ window.setupIsland = async function ({
   };
 };
 
-/** Adds object definitions that are still drafts, so new lamps shine by the game's own rules. Call before the scene is set up. */
-window.useDraftObjects = function (objects) {
-  const built = buildContentRegistry([...bootstrapContentDefinitions(), ...objects].map((definition) => ({
-    id: definition.id, kind: definition.kind, slug: definition.id.split(':')[1], json: definition,
-  })));
-  // House rooms find their furniture by a short code of the art name; a draft with the same code only matters indoors.
-  const errors = (built.report.errors ?? built.report.issues ?? []).filter((e) => !(e.definitionId?.startsWith('space:') && e.path?.startsWith('hearthInterior')));
-  if (!built.report.valid && (errors.length > 0 || !built.registry)) throw new Error(`draft objects refused: ${JSON.stringify(errors).slice(0, 900)}`);
-  registry = built.registry;
-};
-
 /** Looks at another place of the scene that is already set up; `actors` are townsfolk to stand about. */
 window.lookAt = async function ({ x, y, actors }) {
   activeFixture = { ...activeFixture, anchorX: x * 16, anchorY: y * 16, levelCamera: true };

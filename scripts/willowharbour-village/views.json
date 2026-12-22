@@ -7,5 +7,7 @@
  {"name":"08-lighthouse-and-coast","x":184,"y":362,"w":40,"h":30,"scale":2},
  {"name":"09-forest-edge","x":72,"y":385,"w":40,"h":50,"scale":2},
  {"name":"10-farm-and-packing-court","x":98,"y":428,"w":62,"h":34,"scale":2},
- {"name":"11-south-cove-and-hidden-hill","x":156,"y":430,"w":48,"h":38,"scale":2}
+ {"name":"11-south-cove-and-hidden-hill","x":156,"y":430,"w":48,"h":38,"scale":2},
+ {"name":"12-younger-homes-north","x":130,"y":364,"w":40,"h":28,"scale":2},
+ {"name":"13-younger-homes-south","x":104,"y":400,"w":40,"h":44,"scale":2}
 ]

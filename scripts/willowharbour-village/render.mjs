@@ -21,8 +21,6 @@ const only = option('only', null)?.split(',');
 const views = JSON.parse(readFileSync(resolve(option('views', 'scripts/willowharbour-village/views.json')), 'utf8')).filter(({ name }) => !only || only.includes(name));
 // Townsfolk stand where their day takes them; every view shows those inside it.
 const people = option('people', 'scripts/willowharbour-village/residents.json'), folk = people === 'none' ? [] : JSON.parse(readFileSync(resolve(people), 'utf8'));
-// Lamps whose content is still a draft: known to the game while it draws, lit when a view is at night.
-const drafts = JSON.parse(readFileSync(new URL('./content-draft.json', import.meta.url), 'utf8')).objects.map(({ draft, roomCodeInUse, ...o }) => { void draft; void roomCodeInUse; const by = o.components.sprite.animationByState; return { ...o, components: { ...o.components, sprite: { ...o.components.sprite, animationByState: { ...by, default: by.lit ?? by.default } } } }; });
 const PART = 40; // tiles; one part is 1280 px at two pixels per pixel
 mkdirSync(out, { recursive: true });
 const started = Date.now();
@@ -46,7 +44,6 @@ async function worker(browser, queue) {
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   await openHarness(page, code, { width: PART * 32, height: PART * 32, assetsDir: resolveGeneratedAssetsDir(option('assets', undefined)),
     mapPath: resolveDefaultLiveMapPath(option('map', undefined)), onError: (message) => errors.push(message) });
-  if (views.some((v) => v.night)) await page.evaluate((list) => window.useDraftObjects(list), drafts);
   let ready = null, last = Date.now();
   const lap = (what) => { if (process.argv.includes('--time')) console.log(what, Date.now() - last, 'ms'); last = Date.now(); };
   for (let job = queue.shift(); job; job = queue.shift()) {
