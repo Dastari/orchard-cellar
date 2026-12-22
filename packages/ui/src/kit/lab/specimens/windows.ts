@@ -9,6 +9,7 @@ const FRAMES: Readonly<Record<UiFrameStyle, readonly [title: string, use: string
   window: ['Backpack', 'Bags, settings and shops'], workshop: ['Workbench', 'Machines and stations'], hearth: ['Campfire', 'Fire and food'],
   cellar: ['Fermentation Cask', 'Casks, vats and stills'], crate: ['Chest', 'Chests and stores'], book: ['Recipes', 'Recipes, character, quests and help'],
   notice: ['Orders', 'Orders, contracts and the town'], letter: ['Marlow', 'Talk, mail and story'], glass: ['Notice', 'Notices and names over the world'], arcane: ['The Cellar Delve', 'Runes, magic and portals'],
+  war: ['Skills', 'The skills of combat'], forge: ['Skills', 'The skills of industry'],
 };
 /** One window in each of the approved frame styles, at the size and with the parts the game uses. */
 export const windowFramesSpecimen: UiLabSpecimen = {

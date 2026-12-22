@@ -87,7 +87,7 @@ try {
         });
       if (/^\/generated\/[\w.-]+$/.test(path))
         return route.fulfill({ path: resolve(generated, path.slice(11)) });
-      if (/^\/ui\/lucide\/[\w.-]+$/.test(path))
+      if (/^\/ui\/(lucide|skills)\/[\w.-]+$/.test(path))
         return route.fulfill({ path: root + "packages/ui/public" + path });
     }
     errors.push(path);
@@ -115,27 +115,37 @@ try {
   async function showBook() {
     await page.evaluate(() => window.magic.showBook());
     await page.waitForFunction(
-      () => window.magic.rect("skills.learn")?.width > 0,
+      () => window.magic.rect("skill:magic_wisp_mastery")?.width > 0,
     );
+  }
+  // On a phone the chosen skill lies on a sheet over the list.
+  async function closeSheet() {
+    if (await page.evaluate(() => window.magic.has("skills.sheet.close")))
+      await tap("skills.sheet.close");
+  }
+  async function closeBook() {
+    await closeSheet();
+    await tap("game.skills.close");
+  }
+  // Points are planned first; one press then learns the whole plan.
+  async function learn(id, ranks) {
+    await tap("skill:" + id);
+    for (let rank = 0; rank < ranks; rank++) await tap("skills.add");
+    await tap("skills.learn");
   }
   async function open() {
     await page.goto(origin);
     await page.waitForFunction(() => window.magic !== undefined);
-    if (page.viewportSize().width < 480) {
-      // The phone header cycles from Explorer through Farming to Magic.
-      await tap("skills.next");
-      await tap("skills.next");
-    } else {
-      await tap("skills.track.magic");
-    }
+    await tap("skills.track.magic");
     await tap("skill:magic_wisp_mastery");
     assert.equal((await state()).selected, true);
   }
   await open();
   assert.equal((await state()).xp, 80);
-  assert.equal((await state()).status, "locked");
+  assert.equal((await state()).status, "level");
   await capture("magic-locked");
-  assert.equal((await state()).disabled, true);
+  assert.equal((await state()).addable, false);
+  assert.equal((await state()).learnable, false);
   const spell = async (name) => {
     const button = page.locator(`[data-spell="${name}"]`);
     await button.waitFor();
@@ -200,7 +210,7 @@ try {
     assert.equal(after.touches, touches + extraTouches + (targeted ? 2 : 1));
     assert.deepEqual(after.commands, [...commands, name]);
   };
-  await tap("game.skills.close");
+  await closeBook();
   await spell("learn");
   await capture("magic-spells");
   await spell("wisp");
@@ -208,36 +218,38 @@ try {
   assert.equal((await state()).duration, 200);
   await capture("magic-wisp");
   await showBook();
-  assert.equal((await state()).status, "available");
-  assert.equal((await state()).disabled, false);
+  assert.equal((await state()).status, "open");
+  assert.equal((await state()).addable, true);
+  assert.equal((await state()).learnable, false);
   console.log(
     "PASS trusted primer and Wisp Light taps take Magic from 80 to 100 XP and unlock Learn",
   );
   await capture("magic-available");
+  await tap("skills.add");
+  assert.equal((await state()).learnable, true);
   await tap("skills.learn");
   await page.waitForFunction(
     () =>
       window.magic.state().acknowledged === 1 &&
       window.magic.state().rank === 1,
   );
-  assert.equal((await state()).touches, 6);
-  assert.equal((await state()).learn, "Mastered");
+  assert.equal((await state()).touches, 7);
+  assert.equal((await state()).status, "full");
   console.log(
-    "PASS 844x390 six trusted taps including one acknowledged mastery purchase",
+    "PASS 844x390 seven trusted taps including one acknowledged mastery purchase",
   );
   await page.evaluate(() => window.magic.close());
   await page.setViewportSize({ width: 390, height: 844 });
   await open();
-  assert.equal((await state()).touches, 3);
+  assert.equal((await state()).touches, 2);
   assert.equal((await state()).xp, 100);
   assert.equal((await state()).rank, 1);
   assert.equal((await state()).spent, 1);
-  assert.equal((await state()).status, "owned");
-  assert.equal((await state()).learn, "Mastered");
-  assert.equal((await state()).disabled, true);
+  assert.equal((await state()).status, "full");
+  assert.equal((await state()).addable, false);
   await capture("magic-reconnected");
   console.log("PASS 390x844 portrait reconnect with persisted XP and mastery");
-  await tap("game.skills.close");
+  await closeBook();
   await page.waitForFunction(() => window.magic.state().ready);
   await spell("wisp");
   await page.waitForFunction(() => window.magic.state().duration === 400);
@@ -245,15 +257,9 @@ try {
   await capture("magic-wisp-trained");
   console.log("PASS portrait Wisp Light lasts 400 ticks with no duplicate XP");
   await showBook();
-  await tap("skill:magic_rain_mastery");
-  for (let count = 1; count <= 3; count++) {
-    await tap("skills.learn");
-    await page.waitForFunction(
-      (n) => window.magic.state().acknowledged === n,
-      count,
-    );
-  }
-  await tap("game.skills.close");
+  await learn("magic_rain_mastery", 3);
+  await page.waitForFunction(() => window.magic.state().acknowledged === 3);
+  await closeBook();
   await page.waitForFunction(() => window.magic.state().ready);
   await spell("rain");
   await page.waitForFunction(
@@ -264,13 +270,12 @@ try {
     "PASS portrait Summon Rain and crop taps water two tiles for 10 XP",
   );
   await showBook();
-  await tap("skill:magic_fire_mastery");
-  await tap("skills.learn");
+  await learn("magic_fire_mastery", 1);
   await page.waitForFunction(() => window.magic.state().spent === 5);
   await page.evaluate(() => window.magic.close());
   await page.goto(origin);
   await page.waitForFunction(() => window.magic !== undefined);
-  await tap("game.skills.close");
+  await closeBook();
   const initialHealth = (await state()).enemyHealth;
   await spell("fire");
   await page.waitForFunction(() => window.magic.state().xp === 120);

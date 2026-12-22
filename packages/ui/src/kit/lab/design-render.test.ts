@@ -9,6 +9,7 @@ import { beforeAll, describe, it } from 'vitest';
 import { itemDefinition, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
 import { ui, type UiKitArt } from '../components/index.js';
 import { UI_CHARACTER_PORTRAIT_ASSETS } from '../components/character-portrait.js';
+import { useSkillPictures } from '../components/skills/art.js';
 import { UiRoot } from '../runtime/root.js';
 import type { UiElement } from '../runtime/element.js';
 import { UI_LAB_SPECIMENS, uiLabVariants, type UiLabMocks } from './registry.js';
@@ -80,6 +81,7 @@ describe.skipIf(!enabled)('design renders', () => {
   });
   it('renders lab specimens and design sheets', async () => {
     useUiTestDetailArt();
+    useSkillPictures(async name => await loadImage(readFileSync(new URL(`../../../public/ui/skills/${name}.png`, import.meta.url))) as unknown as CanvasImageSource);
     for (const sheet of DESIGN_SHEETS) {
       if (filter && !filter.split(',').some(part => sheet.id.includes(part))) continue;
       for (const viewport of sheet.viewports) await render(sheet.id, viewport, () => sheet.build(ui, mocks(), viewport));

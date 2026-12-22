@@ -3,7 +3,7 @@ import { movePlayerAtSpeed, movePlayerAtSpeedPermille } from './movement.js';
 import type { CollisionMap, Direction, PlayerState } from './state.js';
 import { trainedSkillCapabilities } from './skill-effects.js';
 import { DISCOVERY_REGION_TILES } from './explorer-skills.js';
-import { survivalBiomeBlocksMovement, type SurvivalBiome } from './survival-world.js';
+import { survivalBiomeBlocksMovement, type SurvivalBiome } from './survival-biomes.js';
 import { directionUnitVector } from './tile-targeting.js';
 import type { ContentRegistry } from './content/registry.js';
 

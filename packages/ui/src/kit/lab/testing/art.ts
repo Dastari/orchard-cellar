@@ -41,16 +41,18 @@ export function uiTestAsset(name: string, category = name.startsWith('font_') ? 
 /** Gives every loaded test asset its shipped detail drawing, for pictures that should look like the game on a dense
  * screen. A drawing loads when it is first painted enlarged, so paint twice with a turn of the event loop between. */
 export function useUiTestDetailArt(): void {
-  for (const [name, asset] of assets) for (const category of ['ui', 'props', 'characters', 'tiles', 'fonts']) {
+  for (const [name, asset] of assets) for (const category of ['ui', 'props', 'characters', 'tiles', 'fonts', 'icons']) {
     const file = new URL(`../../../../../assets/detail/${category}/${name}.hd2.png`, import.meta.url);
     if (!existsSync(file)) continue;
     const page = asset.image as unknown as { readonly width: number; readonly height: number };
     const frames = Object.values(asset.metadata.animations).flat();
-    registerArtDetail(asset.image, { 2: [{ y: 0, height: page.height, load: async () => {
-      const strip = await loadImage(readFileSync(file)), canvas = createCanvas(page.width * 2, page.height * 2), context = canvas.getContext('2d');
-      for (const [index, frame] of frames.entries()) context.drawImage(strip, index * frame.width * 2, 0, frame.width * 2, frame.height * 2, frame.x * 2, frame.y * 2, frame.width * 2, frame.height * 2);
+    const bands = (density: 2 | 4, from: URL) => [{ y: 0, height: page.height, load: async () => {
+      const strip = await loadImage(readFileSync(from)), canvas = createCanvas(page.width * density, page.height * density), context = canvas.getContext('2d');
+      for (const [index, frame] of frames.entries()) context.drawImage(strip, index * frame.width * density, 0, frame.width * density, frame.height * density, frame.x * density, frame.y * density, frame.width * density, frame.height * density);
       return canvas as unknown as CanvasImageSource;
-    } }] });
+    } }];
+    const finer = new URL(file.href.replace('.hd2.png', '.hd4.png'));
+    registerArtDetail(asset.image, { 2: bands(2, file), ...(existsSync(finer) ? { 4: bands(4, finer) } : {}) });
   }
 }
 export async function uiTestArt(): Promise<UiKitArt> {

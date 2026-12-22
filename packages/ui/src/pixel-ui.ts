@@ -84,6 +84,8 @@ export function setPixelTextDensity(uiScale: number, dpr = 1): void {
   if (next.size !== density.size || next.coarse !== density.coarse) revision += 1;
   density = next; shown = [uiScale, dpr];
 }
+/** The interface scale and the device pixels of the surface that is laid out now. */
+export function pixelTextSurface(): { readonly uiScale: number; readonly dpr: number } { return { uiScale: shown[0], dpr: shown[1] }; }
 /** Runs a layout or a paint of something shown `zoom` times as large as the rest of its surface. */
 export function withPixelTextZoom<T>(zoom: number, run: () => T): T {
   if (zoom === 1) return run();

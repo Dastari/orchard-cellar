@@ -10,6 +10,7 @@ import {
 import { DbConnection, tables } from "@orchard/world-bindings";
 import { loadUiKitArt } from "@orchard/ui/game";
 import { WorldTouchInput } from "../packages/client/src/world-touch-input";
+import { setPixelTextDensity } from "../packages/ui/src/pixel-ui";
 import { SkillTreeUi, skillWindowRect } from "../packages/ui/src/skill-tree-ui";
 import { loadGameplayUiSkin } from "../packages/ui/src/skin";
 
@@ -69,10 +70,13 @@ const tree = new SkillTreeUi(
   { artwork: skin.skillIcons, onClose: showField },
 );
 tree.root.bindCanvas(canvas);
+// The game sets this for every frame, before it lays out its windows.
+setPixelTextDensity(1, window.devicePixelRatio);
 tree.setBounds(
-  skillWindowRect(canvas.clientWidth, canvas.clientHeight),
+  skillWindowRect(canvas.clientWidth, canvas.clientHeight, true),
   canvas.clientWidth,
   canvas.clientHeight,
+  true,
 );
 const update = () =>
   tree.update({
@@ -108,6 +112,13 @@ await new Promise((resolve, reject) =>
 update();
 const element = (id) =>
   tree.root.entries().find((entry) => entry.element.id === id)?.element;
+// A skill is a plate on the road of a wide window and a line of the list on a phone.
+const skill = (id) =>
+  element(`skill:${id}`) ??
+  element(`skills.now.${id}`) ??
+  element(`skills.row.${id}`);
+const target = (id) =>
+  id.startsWith("skill:") ? skill(id.slice(6)) : element(id);
 const tick = () => db.worldClock.id.find(0).authorityTick;
 // The fixture owns the transition between book and flat test field, plus
 // inventory selection. Only the production spell caster issues cast commands.
@@ -318,16 +329,32 @@ function showBook() {
   caster.disarm();
   tree.focus();
   tree.setBounds(
-    skillWindowRect(canvas.clientWidth, canvas.clientHeight),
+    skillWindowRect(canvas.clientWidth, canvas.clientHeight, true),
     canvas.clientWidth,
     canvas.clientHeight,
+    true,
   );
 }
 window.magic = {
   marker,
   showBook,
 
-  rect: (id) => element(id)?.rect,
+  has: (id) => target(id) !== undefined,
+  // Focus brings the element into view inside its scrolled page.
+  rect(id) {
+    const found = target(id);
+    if (!found) return undefined;
+    tree.root.focus.set(found, "pointer");
+    tree.root.arrange();
+    const { x, y, width, height } = found.clip,
+      { zoom } = tree.root;
+    return {
+      x: x * zoom,
+      y: y * zoom,
+      width: width * zoom,
+      height: height * zoom,
+    };
+  },
   state() {
     const progress = [...db.ownPlayerSkillTracks.iter()].find(
       (row) => row.track === "magic",
@@ -347,10 +374,10 @@ window.magic = {
       acknowledged,
       xp: Number(progress.experience),
       spent: progress.spentPoints,
-      selected: element("skill:magic_wisp_mastery")?.props.selected,
-      status: element("skill:magic_wisp_mastery")?.props.skillState,
-      learn: element("skills.learn")?.label,
-      disabled: element("skills.learn")?.disabled,
+      selected: skill("magic_wisp_mastery")?.props.selected,
+      status: skill("magic_wisp_mastery")?.props.skillState,
+      addable: element("skills.add")?.disabled === false,
+      learnable: element("skills.learn")?.disabled === false,
       rank:
         [...db.ownPlayerSkillNodes.iter()].find(
           (row) => row.nodeId === "magic_wisp_mastery",

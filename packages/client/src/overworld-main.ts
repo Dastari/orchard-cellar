@@ -1016,7 +1016,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   abandonQuest: (questId) => showResult(network.abandonQuest(questId), 'Quest dropped'),
   setAppearance: (appearance) => showPredictedInventoryResult(network.setAppearance(appearance), 'Appearance updated'),
   prioritizeEquipmentSkill:(nodeId)=>showResult(network.prioritizeEquipmentSkill(nodeId),'Equipment skill priority updated'),
-  purchaseSkillNode: (nodeId) => showResult(network.purchaseSkillNode(nodeId), 'Skill rank learned'),
+  purchaseSkillNode: (nodeId) => showReportedResult(network.purchaseSkillNode(nodeId), 'Skill rank learned'),
   resetSkillTree: (track) => showResult(network.resetSkillTree(track), `${sentenceCase(track)} tree reset`),
   dismissSkillPointNotice,
   setAudioVolume: (bus, value) => audio.setVolume(bus, value),
@@ -1285,8 +1285,8 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   chooseDialogueOption: (choiceId) => showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'),
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
   closeDialogue: () => { void network.closeNpcDialogue().catch(() => undefined); },
-  buy: (lines) => showMerchantResult(network.buyMerchantCart(lines), 'Purchase complete'),
-  sell: (lines) => showMerchantResult(network.sellMerchantCart(lines), 'Sale complete'),
+  buy: (lines) => showReportedResult(network.buyMerchantCart(lines), 'Purchase complete'),
+  sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
   const npc = latestSnapshot.npcs.get(npcId);
   if (npc === undefined) return;
@@ -6766,7 +6766,7 @@ function showPredictedInventoryResult(promise: Promise<void>, success: string | 
   });
 }
 
-function showMerchantResult(promise: Promise<void>, success: string): Promise<void> {
+function showReportedResult(promise: Promise<void>, success: string): Promise<void> {
   return promise.then(() => {
     setToast(success, 'success');
   }).catch((error: unknown) => {

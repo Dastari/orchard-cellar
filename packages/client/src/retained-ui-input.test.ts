@@ -486,17 +486,17 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     gesture(hud.hotbarVitals, 'game.hud.system');
     gesture(system, 'game-menu.skills');
     expect(ui.openWindow).toBe('skills');
-    if (width < 480) { gesture(skills, 'skills.next'); gesture(skills, 'skills.next'); }
-    else gesture(skills, 'skills.track.magic');
-    gesture(skills, 'skills.view');
+    gesture(skills, 'skills.track.magic');
     skills.arrange();
-    const row = skills.entries().find(e => e.element.id === 'skill-row:magic_wisp_mastery')!.element;
-    for (let i = 0; i < 12 && row.clip.height < row.rect.height; i++) { gesture(skills, 'skills.list', -60); skills.arrange(); }
-    gesture(skills, 'skill-row:magic_wisp_mastery');
+    const row = skills.entries().find(e => e.element.id === 'skills.row.magic_wisp_mastery')!.element;
+    for (let i = 0; i < 30 && row.clip.height < row.rect.height; i++) { gesture(skills, 'skills.list', -40); skills.arrange(); }
+    gesture(skills, 'skills.row.magic_wisp_mastery');
+    gesture(skills, 'skills.add');
     expect(purchaseSkillNode).not.toHaveBeenCalled();
     gesture(skills, 'skills.learn');
     expect(purchaseSkillNode).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
     rotate();
+    if (skills.entries().some(e => e.element.id === 'skills.sheet.close')) gesture(skills, 'skills.sheet.close');
     gesture(skills, 'game.skills.close');
     expect(ui.openWindow).toBeNull();
     gesture(hud.hotbarVitals, 'game.hud.system');

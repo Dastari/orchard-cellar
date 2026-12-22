@@ -210,7 +210,7 @@ describe('overworld retained UI layout', () => {
     expect(ui.pointerDown({ x: notice.frame.x + 4, y: notice.frame.y + 4 }, 0)).toBe(true);
     expect(ui.openWindow).toBe('skills');
     expect(ui.activeSkillTrack).toBe('farming');
-    expect(roots.skills.entries().some(({ element }) => element.id === 'skill:farming_root')).toBe(true);
+    expect(roots.skills.entries().some(({ element }) => element.id === 'skills.track.farming' && element.props['selected'] === true)).toBe(true);
     expect(handlers.dismissSkillPointNotice).toHaveBeenCalledOnce();
 
     ui.openWindow = null;
@@ -237,7 +237,7 @@ describe('overworld retained UI layout', () => {
     expect(ui.handleKeyDown('KeyK', false)).toBe(true);
     expect(ui.openWindow).toBe('skills');
     expect(ui.activeSkillTrack).toBe('combat');
-    expect(roots.skills.entries().some(({ element }) => element.id === 'skill:combat_root')).toBe(true);
+    expect(roots.skills.entries().some(({ element }) => element.id === 'skills.track.combat' && element.props['selected'] === true)).toBe(true);
     expect(handlers.dismissSkillPointNotice).toHaveBeenCalledOnce();
     ui.disposeRetainedCharacter();
   });

@@ -17,7 +17,7 @@ import { uiPlayerHotbar } from './inventory-panel.js';
 import { uiFlex } from './layout.js';
 import { uiQuestTracker } from './quest-tracker.js';
 import { uiSettings } from './settings.js';
-import { uiSkills } from './skills.js';
+import { uiSkills } from './skills/window.js';
 import { uiTrade } from './trade.js';
 import { uiWindow } from './window.js';
 import { uiFixed } from '../layout/box.js';
@@ -237,10 +237,11 @@ describe('mobile game UI visual and touch interaction pass', () => {
     }
   });
 
-  it('keeps unselected Skills copy concise without repeating the track heading', () => {
+  it('names the open track of the skill window once, with its points', () => {
     const root = new UiRoot({ art, scale: 1 });
     root.resize(320, 568);
     const skills = uiSkills({
+      track: 'explorer',
       model: {
         nodes: SKILL_NODE_DEFINITIONS,
         tracks: [{ track: 'explorer', experience: 1200n, spentPoints: 0, bonusPoints: 2, respecCount: 0 }],
@@ -252,10 +253,9 @@ describe('mobile game UI visual and touch interaction pass', () => {
     });
     root.mount(skills);
     root.arrange();
-    const texts = root.entries().map(e => String(e.element.props['text'] ?? ''));
-    expect(texts).toContain('Select a skill');
-    expect(texts).not.toContain('Explorer tree');
-    expect(texts).not.toContain('Choose a skill');
+    const labels = root.entries().map(({ element }) => element.label);
+    expect(labels.filter(label => label.startsWith('Journeyman, level'))).toHaveLength(2);
+    expect(labels.some(label => /tree|Select a skill|Choose a skill/.test(label))).toBe(false);
     root.dispose();
   });
 

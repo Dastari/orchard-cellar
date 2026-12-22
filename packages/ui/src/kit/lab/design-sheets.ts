@@ -3,7 +3,7 @@
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, SKILL_NODE_DEFINITIONS, itemDefinition } from '@orchard/sim';
 import { uiBookWindow, type UiBookChapter } from '../components/book-window.js';
 import { skillWindowRect } from '../../skill-tree-ui.js';
-import { uiGameBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow, uiSkillDetail, uiSkillPage } from '../components/character-book.js';
+import { uiGameBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow } from '../components/character-book.js';
 import type { UiFactory } from '../components/index.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
@@ -173,9 +173,6 @@ function tooltipSheet(ui: UiFactory, mocks: UiLabMocks): UiElement {
 function characterBook(ui: UiFactory, mocks: UiLabMocks, chapter: string, viewport: DesignSheetViewport): UiElement {
   const { controller, artwork, containers } = uiLabInventory(mocks);
   containers['equipment'] = { ...containers['equipment']!, slots: EQUIPMENT_SLOTS.map(slot => slot.id === 'watch' ? { itemKind: 'watch', quantity: 1 } : slot.id === 'head' ? { itemKind: 'helm', quantity: 1 } : slot.id === 'main_hand' ? { itemKind: 'axe', quantity: 1 } : null) };
-  const skillArt = Object.fromEntries(SKILL_NODE_DEFINITIONS.flatMap(node => { const asset = mocks.assets?.get(node.iconAsset); return asset ? [[node.id, asset]] : []; }));
-  const farming = SKILL_NODE_DEFINITIONS.filter(node => node.track === 'farming'), ranks = { farming_root: 1, green_thumb: 3, farmcraft: 2, tender_hand: 1 };
-  const selectedNode = farming.find(node => node.id === 'green_thumb')!;
   const portrait = uiViewport({ label: 'Character preview', render: (context, bounds) => paintUiCharacterPortrait(context, APPEARANCE, 'down', bounds, name => mocks.assets?.get(name)) });
   const chapters: UiBookChapter[] = [
     { id: 'character', label: 'Character', icon: 'chapter.character', hotkey: 'P',
@@ -189,11 +186,6 @@ function characterBook(ui: UiFactory, mocks: UiLabMocks, chapter: string, viewpo
         uiPageLabel('VITALS'), uiBookBar('Health', 82, 100, 'red'), uiBookBar('Mana', 55, 100, 'blue'), uiBookBar('Vigour', 90, 100, 'green'),
         uiPageLabel('PROFESSIONS'), uiBookBar('Farming', 1200, 1800, 'gold', 'Lv 12'), uiBookBar('Explorer', 300, 900, 'gold', 'Lv 4'), uiBookBar('Combat', 40, 400, 'gold', 'Lv 2'),
       ]) },
-    { id: 'skills', label: 'Skills', icon: 'chapter.skills', hotkey: 'K',
-      left: () => ui.flex({ direction: 'column', gap: 4, alignSelf: 'stretch' }, [uiPageHeading('Farming', 'Lv 12, 3 points'),
-        uiPageRow({ label: 'Farming', note: 'Lv 12', glyph: 'chapter.skills', selected: true, onPress: () => {} }), uiPageRow({ label: 'Explorer', note: 'Lv 4', glyph: 'chapter.skills', onPress: () => {} }), uiPageRow({ label: 'Combat', note: 'Lv 2', glyph: 'chapter.skills', onPress: () => {} }),
-        uiPageLabel('SELECTED'), uiSkillDetail({ node: selectedNode, rank: 3, asset: skillArt[selectedNode.id], canLearn: true, onLearn: () => {} })]),
-      right: () => uiSkillPage({ nodes: farming, ranks, selected: selectedNode.id, artwork: skillArt, onSelect: () => {} }) },
     { id: 'quests', label: 'Quests', icon: 'chapter.quests', hotkey: 'L',
       left: () => ui.flex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [uiPageHeading('Quests'), uiPageLabel('ACTIVE'),
         uiPageRow({ label: 'From Orchard to Cellar', note: '0/3', glyph: 'chapter.quests', selected: true, onPress: () => {} }), uiPageRow({ label: 'A Home of Your Own', note: '1/4', glyph: 'chapter.quests', onPress: () => {} }), uiPageRow({ label: 'The Lost Lantern', note: '0/1', glyph: 'chapter.quests', onPress: () => {} }),
@@ -374,7 +366,7 @@ function helpBook(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewpor
 
 function skillWindow(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
   const { width, height } = DESIGN_VIEWPORTS[viewport];
-  const bounds = skillWindowRect(width, height);
+  const bounds = skillWindowRect(width, height, viewport !== 'desktop');
   const artwork = Object.fromEntries(SKILL_NODE_DEFINITIONS.flatMap(node => {
     const asset = mocks.assets?.get(node.iconAsset);
     return asset ? [[node.id, asset]] : [];
