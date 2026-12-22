@@ -8,6 +8,12 @@ import { AUTHORITY_HZ } from './net-timing.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { statelessRoll, type SkillCheckSeedPart } from './checks.js';
 
+/** What one rank adds to each roll, in basis points. The skill window shows the same numbers. */
+export const GREEN_THUMB_YIELD_BPS = 300;
+export const BOUNTIFUL_HARVEST_CHANCE_BPS = 1_000;
+export const SEED_SAVER_CHANCE_BPS = 1_000;
+export const MASTER_FORESTER_DOUBLE_WOOD_BPS = 1_500;
+
 /** Independent deterministic rolls remain stable across retries and reconnects. */
 function harvestRoll(seed: number, salt: number): number {
   let value = (seed ^ salt) >>> 0;
@@ -19,12 +25,12 @@ function harvestRoll(seed: number, salt: number): number {
 export function farmingHarvestReward(
   baseQuantity: number, skills: FarmingSkillEffects, seed: number, firstHarvest: boolean,
 ): { quantity: number; seeds: number } {
-  const bonus = baseQuantity * Math.min(5, skills.greenThumb) * 300;
+  const bonus = baseQuantity * Math.min(5, skills.greenThumb) * GREEN_THUMB_YIELD_BPS;
   let quantity = baseQuantity + Math.floor(bonus / 10_000)
     + Number(harvestRoll(seed, 1) < bonus % 10_000);
-  if (harvestRoll(seed, 2) < Math.min(3, skills.bountifulHarvest) * 1_000) quantity += baseQuantity;
+  if (harvestRoll(seed, 2) < Math.min(3, skills.bountifulHarvest) * BOUNTIFUL_HARVEST_CHANCE_BPS) quantity += baseQuantity;
   if (firstHarvest && skills.harvestFestival) quantity *= 2;
-  return { quantity, seeds: Number(harvestRoll(seed, 3) < Math.min(3, skills.seedSaver) * 1_000) };
+  return { quantity, seeds: Number(harvestRoll(seed, 3) < Math.min(3, skills.seedSaver) * SEED_SAVER_CHANCE_BPS) };
 }
 
 export function firstHarvestOfDay(authorityTick: bigint, previousHarvestTick: bigint | undefined): boolean {
@@ -58,7 +64,7 @@ export function anglerCatchModifiers(rank: number): readonly Modifier[] {
 
 /** Master Forester: 15% per rank that a felled tree gives double wood. */
 export function foresterDoublesWood(rank: number, seedParts: readonly SkillCheckSeedPart[]): boolean {
-  const chance = Math.min(3, Math.max(0, Math.floor(rank))) * 1_500;
+  const chance = Math.min(3, Math.max(0, Math.floor(rank))) * MASTER_FORESTER_DOUBLE_WOOD_BPS;
   return chance > 0 && statelessRoll(['skill.master_forester', ...seedParts], 10_000) < chance;
 }
 

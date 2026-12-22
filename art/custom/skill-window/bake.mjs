@@ -2,7 +2,9 @@
  * Bakes the pictures of the skill window from the approved drawings: one landscape for each road, one scene for each
  * kind of work (desktop and phone width), the pictures of the trades that come later, and the two recoloured frames.
  * The ichor road is left out: its look is being drawn again. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 
@@ -24,7 +26,13 @@ function indexed({ width, height, data }) {
     ...(keep[0] === -1 ? [chunk('tRNS', Buffer.from([0]))] : []), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 const save = (folder, name, c) => { const file = indexed(c); writeFileSync(new URL(name, folder), file); console.log(name, `${c.width}x${c.height}`, Math.round(file.length / 1024), 'KiB'); };
-if (!process.argv.includes('--frames')) { for (const [name, road] of Object.entries(ROADS)) { if (name === 'ichor') continue; const c = K.canvas(1196, 410); road.world(c, 0, 0, 1196, 410, road.part); save(pictures, `road-${name}.png`, c); }
+/** The land of magic as it was before the first ichor drawing grew into its far end: the same painter without its last step. */
+async function magicLand() {
+  const source = readFileSync(`${shop}/families/uinext/skills/worlds.mjs`, 'utf8'), last = 'corrupt(c, x, y, w, h, 968);'; if (!source.includes(last)) throw new Error('the magic land is painted differently now');
+  const folder = mkdtempSync(join(tmpdir(), 'skill-lands-')), file = join(folder, 'worlds.mjs');
+  try { writeFileSync(file, source.replace(last, '').replace(/from '(\.[^']+)'/g, (_, path) => `from '${new URL(path, pathToFileURL(`${shop}/families/uinext/skills/`))}'`)); return (await import(pathToFileURL(file))).sanctumRoad; } finally { rmSync(folder, { recursive: true }); }
+}
+if (!process.argv.includes('--frames')) { ROADS.magic.world = await magicLand(); for (const [name, road] of Object.entries(ROADS)) { if (name === 'ichor') continue; const c = K.canvas(1196, 410); road.world(c, 0, 0, 1196, 410, road.part); save(pictures, `road-${name}.png`, c); }
 for (const [name, scene] of Object.entries(SCENES)) { if (name === 'bones') continue; for (const [size, w, h] of [['', 242, 136], ['-wide', 348, 110]]) { const c = K.canvas(w, h); scene(c, 0, 0, w, h); save(pictures, `scene-${name}${size}.png`, c); } }
 const trades = ['icon_cf_hammer', 'item_cf_leather', 'icon_craft_linen_cloth', 'item_cf_plank', 'item_cf_ruby_gem'], sheet = K.canvas(trades.length * 32, 32);
 trades.forEach((name, i) => K.blit(sheet, readPng(`${shop}/out/icons/${name}.hd2.png`), i * 32, 0)); save(pictures, 'trades.png', sheet); }

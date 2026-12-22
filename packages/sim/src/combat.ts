@@ -32,6 +32,9 @@ function safeNonNegativeInteger(label: string, value: number): number {
   return value;
 }
 
+/** Chance of a critical hit before any skill, item or effect, in basis points. */
+export const BASE_CRITICAL_CHANCE_BASIS_POINTS = 1_000;
+
 /** wiki: Systems/Combat (deterministic damage): one deterministic integer damage path for every present and
  * future actor. Callers supply authority-owned stats and stable seed parts. */
 export function resolveCombatDamage(input: CombatDamageInput): CombatDamageResult {
@@ -53,7 +56,7 @@ export function resolveCombatDamageWithProfile(
     attackerModifiers, profile,
   );
   const variancePermille = 900 + statelessRoll([...input.seedParts, 'variance'], 201);
-  const criticalChanceBasisPoints = resolveModifierTarget('criticalChance', 1_000, attackerModifiers, profile);
+  const criticalChanceBasisPoints = resolveModifierTarget('criticalChance', BASE_CRITICAL_CHANCE_BASIS_POINTS, attackerModifiers, profile);
   const critical = statelessRoll([...input.seedParts, 'critical'], 10_000) < criticalChanceBasisPoints;
   const variedPower = Math.floor(attackPowerCenti * variancePermille / 1_000);
   const criticalPower = critical ? Math.floor(variedPower * 3 / 2) : variedPower;
