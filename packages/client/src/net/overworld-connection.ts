@@ -1214,16 +1214,15 @@ export class OverworldConnection {
     if (this.enterpriseSnapshotJson === null) return Promise.reject(new Error('enterprise_unavailable'));
     return this.reducer(connection => connection.reducers.enterpriseCommand({ commandJson }));
   }
-  industryRows(spaceId: number): (Omit<WorkshopRows, 'own'> & { readonly workshop: WorkshopRows['own']; readonly railway: import('@orchard/world-bindings/types').RailSnapshot | undefined }) | null {
+  industryRows(spaceId: number): (WorkshopRows & { readonly railway: import('@orchard/world-bindings/types').RailSnapshot | undefined }) | null {
     if (!this.connection || !this.gameplayReady) return null;
     const railway = this.connection.db.activeRailway.iter().next().value;
-    const workshop = this.connection.db.ownWorkshop.iter().next().value;
-    const visited = this.connection.db.visitedWorkshop.iter().next().value;
-    if (railway?.spaceId !== spaceId && workshop?.spaceId !== spaceId && visited?.spaceId !== spaceId) return null;
+    // The owner's too: `own_workshop` would send all of it on every beat.
+    const workshop = this.connection.db.visitedWorkshop.iter().next().value;
+    if (railway?.spaceId !== spaceId && workshop?.spaceId !== spaceId) return null;
     return {
       railway: railway?.spaceId === spaceId ? railway : undefined,
       workshop: workshop?.spaceId === spaceId ? workshop : undefined,
-      visited: visited?.spaceId === spaceId ? visited : undefined,
       machines: this.connection.db.visitedMachine.iter(),
     };
   }
@@ -1706,7 +1705,7 @@ export class OverworldConnection {
       tables.ownAnimalFriends,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
-      tables.activeRailway,tables.ownWorkshop,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
+      tables.activeRailway,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownOpenStationFire,

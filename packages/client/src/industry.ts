@@ -261,8 +261,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   }
   function readNow(snapshot: OverworldView, spaceId: number, tick: number) {
     const rows = network.industryRows(spaceId), home = homeOf(snapshot, spaceId);
-    return rows && home ? source.read({ own: rows.workshop, visited: rows.visited, machines: rows.machines ?? [] },
-      home.owner?.toHexString() ?? '', machineCatalogue(snapshot.content.registry), tick) : null;
+    return rows && home ? source.read(rows, home.owner?.toHexString() ?? '', machineCatalogue(snapshot.content.registry), tick) : null;
   }
   /** What the machines here block. `sync` wants the ground without them. */
   function machinesOnGround(snapshot: OverworldView, spaceId: number) {
@@ -430,7 +429,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         revision: railway.revision,
         workshop: current?.works,
         // Riding and building are for the people of the homestead.
-        watching: !rows.workshop && rows.visited?.role === 'visitor',
+        watching: rows.workshop?.role === 'visitor',
       });
     }
     // Staff, wages and orders are the owner's business.

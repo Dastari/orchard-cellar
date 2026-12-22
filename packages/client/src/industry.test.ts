@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapMachineCatalogue, createWorks } from '@orchard/sim/automation';
+import { bootstrapMachineCatalogue, createWorks, shareLayout } from '@orchard/sim/automation';
 import { TILE_SIZE_FIXED, bootstrapContentRegistry, characterIdentity, type CollisionMap } from '@orchard/sim';
 import { createEnterprise } from '../../sim/src/living/enterprise.js';
 import { industryHud, pointerInFrame, workshopWire, type IndustryNetwork } from './industry.js';
@@ -135,7 +135,7 @@ describe('shared industry controls', () => {
         industryRows: (s) =>
           s === spaceId
             ? {
-                workshop: { spaceId, stateJson: JSON.stringify(works), automated: true } as never,
+                workshop: { spaceId, revision: works.revision, automated: true, role: 'owner', layoutJson: shareLayout(works) },
                 railway: undefined,
               }
             : null,
@@ -145,14 +145,15 @@ describe('shared industry controls', () => {
 
       const suspendPlay = vi.fn();
       const hud = industryHud(network, suspendPlay);
+      const home = { spaceId, residenceSpaceId: spaceId, x: 0, y: 0, width: 16, height: 16, owner: { toHexString: () => owner } };
       const snapshot = {
         identityHex: played,
         players: new Map([[played, { spaceId, x: 5 * TILE_SIZE_FIXED, y: 5 * TILE_SIZE_FIXED }]]),
         homesteads: Object.assign(
-          new Map([[spaceId, { spaceId, residenceSpaceId: spaceId, x: 0, y: 0, width: 16, height: 16 }]]),
+          new Map([[spaceId, home]]),
           {
             [Symbol.iterator]: function* () {
-              yield { spaceId, residenceSpaceId: spaceId, x: 0, y: 0, width: 16, height: 16 };
+              yield home;
             },
           },
         ),

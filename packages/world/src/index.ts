@@ -28465,6 +28465,8 @@ function workshopCells(ctx: WorldReducerContext, spaceId: number) {
   return new Set(rememberWorkshop(spaceId, row.stateJson, machines).works.machines.flatMap(m => footprint(m, machines)).map(railKey));
 }
 
+/** The whole workshop of the owner on every beat it runs. The game reads `visited_workshop` and `visited_machine`, which
+ * cost a tenth of it; this stays for games from before that and for checks that want every number. */
 export const ownWorkshop = spacetimedb.view(
   { name: 'own_workshop', public: true },
   t.array(t.object('WorkshopSnapshot', { spaceId: t.u16(), stateJson: t.string(), automated: t.bool() })),
@@ -28536,16 +28538,16 @@ export const activeRailway = spacetimedb.view(
   },
 );
 
-/** The workshop where the viewer is, when it belongs to somebody else. Its owner has `own_workshop`. */
+/** The workshop where the viewer is, their own or somebody else's. */
 function workshopVisit(ctx: WorldReducerContext) {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (!position || !railMember(ctx.db.membership.identity.find(accountOf(ctx.sender)))) return null;
   const { spaceId } = position, home = homesteadForSpace(ctx, spaceId);
-  if (home === null || sameAccount(home.owner, ctx.sender) ||
+  if (home === null ||
       (spaceId !== home.spaceId && (home.residenceSpaceId === undefined || spaceId !== home.residenceSpaceId + 1))) return null;
   return { position, home, row: ctx.db.workshop.spaceId.find(spaceId), machines: machineCatalogue(contentRegistry(ctx)) };
 }
-/** What stands in somebody else's workshop, and what the viewer may do there. */
+/** What stands in the workshop where the viewer is, and what they may do there. The owner gets it in the same way. */
 export const visitedWorkshop = spacetimedb.view(
   { name: 'visited_workshop', public: true },
   t.array(t.object('VisitedWorkshopSnapshot', {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bootstrapMachineCatalogue, createWorks, emptyMachine, machineObstacles, shareLayout, shareStates, writeWorks, type Works,
+  bootstrapMachineCatalogue, createWorks, emptyMachine, machineObstacles, shareLayout, shareStates, type Works,
 } from '@orchard/sim/automation';
 import { WorkshopSource, type WorkshopRows } from './workshop-source.js';
 
@@ -13,7 +13,7 @@ function workshop(): Works {
   return works;
 }
 const visited = (works: Works, role = 'visitor'): WorkshopRows => ({
-  visited: { spaceId, revision: works.revision, automated: true, role, layoutJson: shareLayout(works) },
+  workshop: { spaceId, revision: works.revision, automated: true, role, layoutJson: shareLayout(works) },
   machines: [...shareStates(works, machines)].map(([id, stateJson]) => ({ spaceId, id, stateJson })),
 });
 
@@ -21,7 +21,7 @@ describe('the workshop where the player is', () => {
   it('is the same place for its owner and for a visitor: what stands there and what blocks the way', () => {
     const works = workshop();
     const own = new WorkshopSource(), visit = new WorkshopSource();
-    const mine = own.read({ own: { spaceId, stateJson: writeWorks(works), automated: true } }, 'owner', machines, 100)!;
+    const mine = own.read(visited(works, 'owner'), 'owner', machines, 100)!;
     const theirs = visit.read(visited(works), 'owner', machines, 100)!;
     expect([mine.role, theirs.role]).toEqual(['owner', 'visitor']);
     const seen = ({ works: { machines: all } }: typeof mine) => all.map(({ id, kind, tileX, tileY, direction, input }) => ({ id, kind, tileX, tileY, direction, input }));
@@ -43,7 +43,7 @@ describe('the workshop where the player is', () => {
   });
   it('trusts no role it does not know, and nothing about another place', () => {
     const works = workshop(), source = new WorkshopSource();
-    for (const [role, read] of [['worker', 'worker'], ['builder', 'builder'], ['owner', 'visitor'], ['king', 'visitor']] as const)
+    for (const [role, read] of [['worker', 'worker'], ['builder', 'builder'], ['owner', 'owner'], ['king', 'visitor']] as const)
       expect(source.read(visited(works, role), 'owner', machines, 100)!.role).toBe(read);
     const rows = visited(works);
     expect(source.read({ ...rows, machines: [...rows.machines!].map((row) => ({ ...row, spaceId: 1 })) }, 'owner', machines, 100)!.works.machines[1]!.input).toEqual([]);
