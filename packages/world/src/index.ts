@@ -9,6 +9,7 @@ import {
   creditBuiltMachines, creditMade, engineerBoostReady, industrySkills, machineCharacter, placeableIsMachine, refreshWorkshopSkills,
   spendEngineerBoost, stationFireRates, withSkills, workshopMachineCounts, type IndustryDependencies,
 } from './industry-experience.js';
+import { creditCrafted, makePieces, type TradeDependencies } from './trade-crafting.js';
 import { withWorkshopCollision } from './enterprise.js';
 import {
   activeEnterpriseSpaces,
@@ -278,6 +279,7 @@ import {
   type MerchantCartLine,
   type MerchantContentResolver,
   type ContentRegistry,
+  type RecipeDefinition,
   spendHunger,
   restoreHunger,
   barrelMutationIsValid,
@@ -6755,6 +6757,7 @@ function loadPlaceableBuild(
   }));
 }
 
+const tradeDependencies: TradeDependencies = { grantSkillExperience };
 const industryDependencies: IndustryDependencies = { contentRegistry, ranks: playerSkillRanks, grantSkillExperience };
 
 function sailingSkills(ctx: WorldReducerContext, identity: WorldReducerContext['sender']) {
@@ -8479,6 +8482,13 @@ export const ownKnownRecipes = spacetimedb.view(
   { name: 'own_known_recipes', public: true },
   t.array(player_known_recipe.rowType),
   (ctx) => [...ctx.db.player_known_recipe.by_identity.filter(ctx.sender)],
+);
+
+/** The machines and pieces the sender's character has made before, for the bonus on a first piece. */
+export const ownPlayerIndustry = spacetimedb.view(
+  { name: 'own_player_industry', public: true },
+  t.array(player_industry.rowType),
+  (ctx) => { const row = ctx.db.player_industry.identity.find(ctx.sender); return row === null ? [] : [row]; },
 );
 
 export const ownAnimalFriends = spacetimedb.view(
@@ -20277,6 +20287,64 @@ export const distributeInventoryItem = spacetimedb.reducer(
   },
 );
 
+/** What a recipe asks besides its goods: knowledge, a skill, and the station it is made at within reach. */
+function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition): void {
+  if (recipe.requiresKnowledge === true
+    && ctx.db.player_known_recipe.id.find(`${ctx.sender.toHexString()}:${recipe.id}`) === null) {
+    throw new SenderError('recipe_knowledge_required');
+  }
+  if (!runtimeRecipeSkillSatisfied(registry, recipe.id, playerSkillRanks(ctx, ctx.sender))) {
+    throw new SenderError('recipe_skill_required');
+  }
+  if (recipe.station === undefined) return;
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null) throw new SenderError('player_not_ready');
+  const playerTileX = Math.floor(position.x / TILE_SIZE_FIXED);
+  const playerTileY = Math.floor(position.y / TILE_SIZE_FIXED);
+  const stationInReach = [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => {
+    if (row.carriedBy !== undefined
+      || runtimePlaceableDefinition(registry, row)?.station !== recipe.station) return false;
+    return recipe.station === 'campfire'
+      ? campfireWithinReach(position.x, position.y, row)
+      : craftingStationWithinReach(
+        { spaceId: position.spaceId, tileX: playerTileX, tileY: playerTileY },
+        row,
+        activeWorldPolicyBalance(ctx).craftingStationReachTiles,
+      );
+  });
+  if (!stationInReach) throw new SenderError('station_required');
+}
+
+/** What follows from making a recipe `pieces` times, at the grid or at a bench: the statistics and the experience. */
+function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, pieces: number, quantity: number): void {
+  const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, { itemKind } = recipe.output;
+  recordPlayerStatistic(ctx, ctx.sender, 'crafting_actions', BigInt(pieces), authorityTick);
+  recordPlayerStatistic(ctx, ctx.sender, 'items_crafted', BigInt(quantity), authorityTick, itemKind);
+  recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(quantity), authorityTick, itemKind);
+  recordPlayerStatistic(ctx, ctx.sender, 'largest_craft_batch', BigInt(quantity), authorityTick, itemKind);
+  creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
+}
+
+/** A trade bench makes a recipe straight from what the player carries; there is no grid to fill. */
+export const makeAtStation = spacetimedb.reducer(
+  { recipeId: t.string(), count: t.u16() },
+  (ctx, { recipeId, count }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    const registry = contentRegistry(ctx), recipe = runtimeRecipeDefinition(registry, recipeId);
+    if (recipe === null) throw new SenderError('recipe_not_found');
+    if (recipe.station === undefined) throw new SenderError('station_required');
+    requireRecipeAllowed(ctx, registry, recipe);
+    const inventory = loadPlayerInventory(ctx, ctx.sender);
+    const { hotbar, backpack } = inventory.containers;
+    const made = makePieces(registry, { hotbar, backpack }, recipe, count);
+    writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...made.containers });
+    updateEquippedForIdentity(ctx, ctx.sender);
+    recordCrafted(ctx, recipe, made.pieces, made.pieces * recipe.output.quantity);
+    refreshSenderQuestsFromInventory(ctx);
+  },
+);
+
 export const craftInventoryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), craftAll: t.bool() },
   (ctx, { recipeId, craftAll }) => {
@@ -20292,31 +20360,7 @@ export const craftInventoryRecipe = spacetimedb.reducer(
     if (!runtimeRecipeMatchesGrid(registry, original.crafting, recipeId)) throw new SenderError('recipe_inputs_missing');
     const requestedRecipe = runtimeRecipeDefinition(registry, recipeId);
     if (requestedRecipe === null) throw new SenderError('recipe_inputs_missing');
-    if (requestedRecipe.requiresKnowledge === true
-      && ctx.db.player_known_recipe.id.find(`${ctx.sender.toHexString()}:${requestedRecipe.id}`) === null) {
-      throw new SenderError('recipe_knowledge_required');
-    }
-    if (!runtimeRecipeSkillSatisfied(registry, recipeId, playerSkillRanks(ctx, ctx.sender))) {
-      throw new SenderError('recipe_skill_required');
-    }
-    if (requestedRecipe.station !== undefined) {
-      const position = ctx.db.player_position.identity.find(ctx.sender);
-      if (position === null) throw new SenderError('player_not_ready');
-      const playerTileX = Math.floor(position.x / TILE_SIZE_FIXED);
-      const playerTileY = Math.floor(position.y / TILE_SIZE_FIXED);
-      const stationInReach = [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => {
-        if (row.carriedBy !== undefined
-          || runtimePlaceableDefinition(registry, row)?.station !== requestedRecipe.station) return false;
-        return requestedRecipe.station === 'campfire'
-          ? campfireWithinReach(position.x, position.y, row)
-          : craftingStationWithinReach(
-            { spaceId: position.spaceId, tileX: playerTileX, tileY: playerTileY },
-            row,
-            activeWorldPolicyBalance(ctx).craftingStationReachTiles,
-          );
-      });
-      if (!stationInReach) throw new SenderError('station_required');
-    }
+    requireRecipeAllowed(ctx, registry, requestedRecipe);
     let results = original;
     const originalCursor = playerInventoryCursor(ctx, ctx.sender);
     let cursor = originalCursor;
@@ -20362,11 +20406,7 @@ export const craftInventoryRecipe = spacetimedb.reducer(
     writePlayerInventory(ctx, inventory, original, results);
     updateEquippedForIdentity(ctx, ctx.sender);
     if (craftedItemKind !== null) {
-      const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-      recordPlayerStatistic(ctx, ctx.sender, 'crafting_actions', BigInt(craftingActions), authorityTick);
-      recordPlayerStatistic(ctx, ctx.sender, 'items_crafted', BigInt(craftedQuantity), authorityTick, craftedItemKind);
-      recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(craftedQuantity), authorityTick, craftedItemKind);
-      recordPlayerStatistic(ctx, ctx.sender, 'largest_craft_batch', BigInt(craftedQuantity), authorityTick, craftedItemKind);
+      recordCrafted(ctx, requestedRecipe, craftingActions, craftedQuantity);
     }
   },
 );

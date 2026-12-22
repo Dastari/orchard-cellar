@@ -152,6 +152,7 @@ import JoinChatChannelReducer from "./join_chat_channel_reducer";
 import JumpHorseReducer from "./jump_horse_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
+import MakeAtStationReducer from "./make_at_station_reducer";
 import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
 import MoveInventoryItemReducer from "./move_inventory_item_reducer";
@@ -326,6 +327,7 @@ import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_containe
 import OwnPlacedPlaceableDamageRow from "./own_placed_placeable_damage_table";
 import OwnPlacedPlaceableSlotsRow from "./own_placed_placeable_slots_table";
 import OwnPlayerContainerCellsRow from "./own_player_container_cells_table";
+import OwnPlayerIndustryRow from "./own_player_industry_table";
 import OwnPlayerPredictionRow from "./own_player_prediction_table";
 import OwnPlayerQuestBaselinesRow from "./own_player_quest_baselines_table";
 import OwnPlayerQuestsRow from "./own_player_quests_table";
@@ -1378,6 +1380,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerContainerCellsRow),
+  ownPlayerIndustry: __table({
+    name: 'own_player_industry',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPlayerIndustryRow),
   ownPlayerPrediction: __table({
     name: 'own_player_prediction',
     indexes: [
@@ -1710,6 +1719,7 @@ const reducersSchema = __reducers(
   __reducerSchema("jump_horse", JumpHorseReducer),
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
+  __reducerSchema("make_at_station", MakeAtStationReducer),
   __reducerSchema("move_chest_item", MoveChestItemReducer),
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
   __reducerSchema("move_inventory_item", MoveInventoryItemReducer),

@@ -1008,6 +1008,9 @@ export type OwnPlacedPlaceableSlots = __Infer<typeof OwnPlacedPlaceableSlots>;
 export const OwnPlayerContainerCells = __t.object("OwnPlayerContainerCells", {});
 export type OwnPlayerContainerCells = __Infer<typeof OwnPlayerContainerCells>;
 
+export const OwnPlayerIndustry = __t.object("OwnPlayerIndustry", {});
+export type OwnPlayerIndustry = __Infer<typeof OwnPlayerIndustry>;
+
 export const OwnPlayerPrediction = __t.object("OwnPlayerPrediction", {});
 export type OwnPlayerPrediction = __Infer<typeof OwnPlayerPrediction>;
 
