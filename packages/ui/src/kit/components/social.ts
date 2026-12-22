@@ -8,6 +8,7 @@ import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiSkin, uiElementGround, uiSkinFrame } from './art.js';
 import { UI_TAB_HEIGHT, paintUiKitIcon, paintUiTab, uiTabWidth, type UiKitIconName } from './parts.js';
+import { uiButton } from './button.js';
 import { uiFlex } from './layout.js';
 import { UI_TEXT_METRICS } from '../tokens.js';
 import { uiRichText, uiText, uiTextLines } from './text.js';
@@ -228,16 +229,10 @@ export function uiOfferCard(options: { readonly rarity: 'common' | 'uncommon' | 
       if (!art) return; const r = element.rect;
       wrapPixelText(text, r.width).forEach((row, index) => drawPixelText(context, art.pixel, row, r.x, r.y + index * 10, { color: ink }));
     } });
-  const hooks = pressHooks(options.onBuy, () => options.affordable && !buy.disabled);
-  const buy: UiElement = new UiElement({ id: options.buyId, kind: 'button', label: options.buyLabel ? `${options.buyLabel} ${options.name}` : `Buy ${options.name} for ${options.price}`, focusable: true, disabled: !options.affordable || options.disabled, pointerMode: 'capture', props: { tone: options.affordable ? 'success' : 'muted', buttonSurface: true },
-    style: { height: uiFixed(18), alignSelf: 'stretch' }, ...hooks,
-    paint(element, { context, art, hovered, focused }) {
-      if (!art) return; const r = element.rect, tone = options.affordable ? 'success' : 'muted', state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle';
-      paintUiSkin(context, art.skin.button, `${tone}.md.chamfered.${state}`, r);
-      const text = options.affordable ? options.buyLabel ?? options.price : `Needs ${options.price}`, w = measurePixelText(text, 1, art.pixel.font);
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - w) / 2), r.y + Math.floor((r.height - 7) / 2), { color: '#fff6e0' });
-      if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
-    } });
+  const buy = uiButton({ id: options.buyId, tone: 'primary', disabled: !options.affordable || options.disabled,
+    label: options.affordable ? options.buyLabel ?? options.price : `Needs ${options.price}`,
+    ariaLabel: options.buyLabel ? `${options.buyLabel} ${options.name}` : `Buy ${options.name} for ${options.price}`,
+    layout: { height: uiFixed(18), alignSelf: 'stretch' }, onPress: () => options.onBuy?.() });
   const card = new UiElement({ id: options.id, kind: 'offer-card', label: `${options.rarity} ${options.name}`, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(116), height: uiFixed(104), shrink: 0, ...options.layout },
     // A growing spacer keeps every card's price button on the same baseline.
     children: [line(`${options.hotkey ? `${options.hotkey}  ` : ''}${sentenceCase(options.rarity)}`, inks[options.rarity]), line(options.name, '#f4f1e8'), line(options.effect, '#a9a3b8'), uiFlex({ grow: 1 }, []), buy],

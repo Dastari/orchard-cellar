@@ -21,6 +21,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - The chat box is new, and buttons are smaller and warmer in colour.
 - 120 new things to make and wear: 56 pieces of clothing and armour, 61 weapons, tools, staffs, wands and lights, and three quivers. Each has a recipe from materials you can get today, and an item level in its tooltip.
 - The skill window is new. Skills lie along roads through a landscape for each track. Plan points, see what each rank gives now and next, and undo before you learn. Put a learned spell on the hotbar from here.
+- The Cellar Delve no longer freezes at the first reward, and every sanctuary and shop room has a way out. Its boon buttons are smaller, and its status plate no longer covers the map.
+- On a phone, chat opens again after its lines have faded.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
 
@@ -29,7 +31,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Windows, buttons, frames and bars are redrawn in twice the detail.
 - The whole interface uses the game's own letters, called Hearth. Small screens get larger letters.
 - Chat history is readable again, and the shop's search field sits inside its frame.
-- Caves are generated in three sizes, with chambers and passages instead of straight tunnels. Players can wade their streams. Deep rivers have crossings.
+- Caves are generated in three sizes, with chambers and passages instead of straight tunnels. (These notes first said that players can wade their streams. No cave in the world has a stream yet.)
 - Dig sand on beaches and in deserts, and clay at the edge of rivers and ponds, with a shovel.
 - Hide, feathers, bone, fat, coal and tin each have a source in the world.
 - One account can hold up to six characters that share one farm. This is the server's part; the screen for choosing a character comes in a later version.

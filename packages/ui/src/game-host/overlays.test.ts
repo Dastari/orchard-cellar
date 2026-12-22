@@ -160,6 +160,14 @@ describe('confirmation and update lifecycle', () => {
   });
 });
 
+it.each([[320, 180], [390, 763], [640, 360], [960, 540]] as const)('keeps the run plate clear of the place name and the map at %ix%i', (width, height) => {
+  const { ui, model } = reward({ width, height }); ui.update({ ...model, run: { ...model.run, phase: 'combat' } });
+  const plate = node(ui.hudRoot, 'delve.hud').rect;
+  expect(plate.x + plate.width).toBeLessThanOrEqual(width - 132);
+  if (plate.y < 40) expect(plate.x).toBeGreaterThanOrEqual(214); else expect(plate.x).toBeGreaterThanOrEqual(0);
+  expect(plate.y + plate.height).toBeLessThanOrEqual(height);
+});
+
 it('renders real letters and fully reachable actions at compact/wide scales 1–3 and fractional DPR', () => {
   const directory = process.env['ORCHARD_OVERLAYS_EVIDENCE']; if (directory) mkdirSync(directory, { recursive: true });
   for (const [width, height] of [[320, 180], [640, 400]] as const) for (const scale of [1, 2, 3]) for (const dpr of [1, 1.25]) {
@@ -167,6 +175,8 @@ it('renders real letters and fully reachable actions at compact/wide scales 1–
     const update = new UpdateReadyUi(art, { refresh: vi.fn() }); hosts.push(update); update.update({ status: 'available', width, height });
     const { ui: rewards, model } = reward({ width, height }); rewards.update({ ...model, run: { ...model.run, roomKind: 'shop' } });
     for (const [name, root, ids] of [['confirmation', confirmation.root, ['delve-confirmation.begin', 'delve-confirmation.cancel']], ['update', update.root, ['update-ready.refresh', 'update-ready.later']], ['rewards', rewards.rewardsRoot, ['delve.choose.0', 'delve.choose.1', 'delve.leave']], ['hud', rewards.hudRoot, []]] as const) {
+      // The run's plate shows while the room is played; during a reward the window itself carries the run.
+      if (name === 'hud') { expect(rewards.hudRoot.entries().some(({ element }) => element.id === 'delve.hud')).toBe(false); rewards.update({ ...model, run: { ...model.run, phase: 'combat' } }); }
       const image = canvas(Math.ceil(width * scale * dpr), Math.ceil(height * scale * dpr)), context = image.getContext('2d') as unknown as CanvasRenderingContext2D;
       context.scale(scale * dpr, scale * dpr); glyphs = []; drawPixelText(context, art.pixel, 'Calibrate', 0, 0, { font: 'header' }); expect(glyphs).toContain('title'); context.clearRect(0, 0, width, height); glyphs = [];
       root.drawInContext(context); if (name === 'rewards') rewards.drawHud(context); expect(glyphs).toContain('text');

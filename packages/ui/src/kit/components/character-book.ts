@@ -29,7 +29,10 @@ export function uiPageHeading(title: string, caption?: string, options: { readon
 export function uiPageLabel(text: string, icon?: UiKitIconName, right?: string): UiElement { return uiHeading(text, { icon, right }); }
 
 /** Label on the left, value on the right, joined by a dotted leader; optional delta in gain/loss ink. */
-export function uiLedgerRow(label: string, value: string, options: { readonly delta?: number; readonly muted?: boolean; readonly tooltip?: string } = {}): UiElement {
+export function uiLedgerRow(label: string, value: string, options: { readonly delta?: number; readonly muted?: boolean; readonly tooltip?: string;
+  /** Light inks, for a row that lies on a dark frame. */
+  readonly onDark?: boolean } = {}): UiElement {
+  const ink = options.onDark ? '#f4f1e8' : INK, muted = options.onDark ? '#a9a3b8' : MUTED, dots = options.onDark ? '#6f689a' : '#c08a5c';
   return new UiElement({ kind: 'ledger-row', label: options.tooltip ?? `${label} ${value}`, focusable: Boolean(options.tooltip), style: { height: uiFixed(11), shrink: 0, alignSelf: 'stretch' },
     paint(element, { context, art, focused, hovered }) {
       if (!art) return; const r = element.rect, font = art.pixel.font;
@@ -37,10 +40,10 @@ export function uiLedgerRow(label: string, value: string, options: { readonly de
       const delta = options.delta ? `${options.delta > 0 ? '+' : ''}${options.delta}` : '';
       const valueWidth = measurePixelText(value, 1, font), deltaWidth = delta ? measurePixelText(delta, 1, font) + 4 : 0;
       const text = fitPixelText(label, r.width - valueWidth - deltaWidth - 8, 1, font), textWidth = measurePixelText(text, 1, font);
-      drawPixelText(context, art.pixel, text, r.x, r.y + 1, { color: options.muted ? MUTED : INK });
-      context.fillStyle = '#c08a5c'; for (let x = r.x + textWidth + 3; x < r.x + r.width - valueWidth - deltaWidth - 3; x += 3) context.fillRect(x, r.y + 7, 1, 1);
+      drawPixelText(context, art.pixel, text, r.x, r.y + 1, { color: options.muted ? muted : ink });
+      context.fillStyle = dots; for (let x = r.x + textWidth + 3; x < r.x + r.width - valueWidth - deltaWidth - 3; x += 3) context.fillRect(x, r.y + 7, 1, 1);
       if (delta) drawPixelText(context, art.pixel, delta, r.x + r.width - valueWidth - deltaWidth + 0, r.y + 1, { color: options.delta! > 0 ? GOOD : BAD });
-      drawPixelText(context, art.pixel, value, r.x + r.width - valueWidth, r.y + 1, { color: INK });
+      drawPixelText(context, art.pixel, value, r.x + r.width - valueWidth, r.y + 1, { color: ink });
     } });
 }
 
