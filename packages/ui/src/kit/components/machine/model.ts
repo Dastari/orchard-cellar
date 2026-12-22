@@ -32,11 +32,12 @@ export interface UiMachineBagItem { readonly itemKind: string; readonly count: n
 export interface UiMachineHero {
   readonly art: UiMachineHeroArt; readonly state: string;
   readonly room?: 'shop' | 'fire' | 'vault' | 'moon'; readonly lit?: boolean;
+  /** One picture of the state in place of its own pace: a blow falls when the smith strikes. */ readonly frame?: number;
   /** What hangs over the fire. */ readonly food?: string;
   /** What a bench is making: its dark shape fills from below, 0 to 1. */
   readonly over?: { readonly itemKind: string; readonly part: number };
 }
-export type UiMachineHeroArt = 'furnace' | 'crucible' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench' | 'sawmill' | 'steam_engine';
+export type UiMachineHeroArt = 'furnace' | 'crucible' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench' | 'sawmill' | 'steam_engine' | 'forging';
 export type UiMachineCardPart =
   | { readonly kind: 'fuel'; readonly slot?: string; readonly itemKind: string; readonly count: number; readonly head: string; readonly line: string;
       /** Share of the burning piece that is left. */ readonly left: number; readonly state: 'burn' | 'rest' | 'out' | 'new'; readonly enough: boolean }
