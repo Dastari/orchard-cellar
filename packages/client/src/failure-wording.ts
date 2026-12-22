@@ -8,6 +8,11 @@ export const RECIPE_PLACE_FAILURES: FailureWording = [['container_full', 'No roo
 // At the anvil a wrong tool means an undamaged one, so it keeps its specific wording.
 export const ANVIL_FAILURES: FailureWording = [['wrong_tool', 'Select a damaged tool']];
 
+/** A trade bench takes the goods from the bag itself, so there is no grid to speak of. */
+export const BENCH_FAILURES: FailureWording = [
+  ['recipe_inputs_missing', 'You do not have everything it needs'], ['recipe_output_blocked', 'Make room in your bag first'],
+];
+
 /** A bow runs out of arrows, a sling out of pebbles. */
 export const ammunitionFailures = (ammunition: string): FailureWording => [['out_of_arrows', `No ${ammunition.toLowerCase()}s left`]];
 
