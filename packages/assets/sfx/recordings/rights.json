@@ -598,5 +598,785 @@
     "member": "",
     "checked": "2026-12-23",
     "changes": "Cut from 0s for up to 5s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "door_1.mp3",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/door-open-door-close-set",
+    "source": "https://opengameart.org/sites/default/files/qubodup-DoorSet.7z",
+    "member": "qubodup-DoorSet/flac/qubodup-DoorOpen01.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "door_2.mp3",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/door-open-door-close-set",
+    "source": "https://opengameart.org/sites/default/files/qubodup-DoorSet.7z",
+    "member": "qubodup-DoorSet/flac/qubodup-DoorOpen02.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "door_3.mp3",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/door-open-door-close-set",
+    "source": "https://opengameart.org/sites/default/files/qubodup-DoorSet.7z",
+    "member": "qubodup-DoorSet/flac/qubodup-DoorOpen03.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "shut_1.mp3",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/door-open-door-close-set",
+    "source": "https://opengameart.org/sites/default/files/qubodup-DoorSet.7z",
+    "member": "qubodup-DoorSet/flac/qubodup-DoorClose01.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "shut_2.mp3",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/door-open-door-close-set",
+    "source": "https://opengameart.org/sites/default/files/qubodup-DoorSet.7z",
+    "member": "qubodup-DoorSet/flac/qubodup-DoorClose02.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "shut_3.mp3",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/door-open-door-close-set",
+    "source": "https://opengameart.org/sites/default/files/qubodup-DoorSet.7z",
+    "member": "qubodup-DoorSet/flac/qubodup-DoorClose03.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "click_1.mp3",
+    "author": "Independent.nu",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/16-button-clicks",
+    "source": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-buttons_and_clicks.7z",
+    "member": "buttons_and_clicks/button01.mp3.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "click_2.mp3",
+    "author": "Independent.nu",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/16-button-clicks",
+    "source": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-buttons_and_clicks.7z",
+    "member": "buttons_and_clicks/button02.mp3.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "click_3.mp3",
+    "author": "Independent.nu",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/16-button-clicks",
+    "source": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-buttons_and_clicks.7z",
+    "member": "buttons_and_clicks/button03.mp3.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "page_1.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/10-book-page-flips",
+    "source": "https://opengameart.org/sites/default/files/book_flips_-_starninjas.zip",
+    "member": "book_flip.3.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "page_2.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/10-book-page-flips",
+    "source": "https://opengameart.org/sites/default/files/book_flips_-_starninjas.zip",
+    "member": "book_flip.4.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "page_3.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/10-book-page-flips",
+    "source": "https://opengameart.org/sites/default/files/book_flips_-_starninjas.zip",
+    "member": "book_flip.5.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "page_4.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/10-book-page-flips",
+    "source": "https://opengameart.org/sites/default/files/book_flips_-_starninjas.zip",
+    "member": "book_flip.6.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "blade_1.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",
+    "member": "sword - StarNinjas/sword.4.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "blade_2.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",
+    "member": "sword - StarNinjas/sword.5.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "blade_3.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",
+    "member": "sword - StarNinjas/sword.6.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "blade_4.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",
+    "member": "sword - StarNinjas/sword.1.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "clash_1.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+    "member": "sword_clash.10.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "clash_2.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+    "member": "sword_clash.1.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "clash_3.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+    "member": "sword_clash.2.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "clash_4.mp3",
+    "author": "StarNinjas",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "source": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+    "member": "sword_clash.3.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "snow_1.mp3",
+    "author": "Corsica_S",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "source": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+    "member": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_01.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "snow_2.mp3",
+    "author": "Corsica_S",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "source": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+    "member": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_02.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "snow_3.mp3",
+    "author": "Corsica_S",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "source": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+    "member": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_03.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "snow_4.mp3",
+    "author": "Corsica_S",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "source": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+    "member": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_04.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "sand_1.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-SandL1.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "sand_2.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-SandL2.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "sand_3.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-SandL3.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "sand_4.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-SandR1.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "sand_5.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-SandR2.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "sand_6.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-SandR3.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "stone_1.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-StoneL1.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "stone_2.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-StoneL2.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "stone_3.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-StoneL3.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "stone_4.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-StoneR1.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "stone_5.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-StoneR2.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "stone_6.mp3",
+    "author": "Fantozzi",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "member": "Fantozzi-footsteps/flac/Fantozzi-StoneR3.flac",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "cloth_1.mp3",
+    "author": "HaelDB",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+    "source": "https://opengameart.org/sites/default/files/footsteps.zip",
+    "member": "footsteps/step_cloth1.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "cloth_2.mp3",
+    "author": "HaelDB",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+    "source": "https://opengameart.org/sites/default/files/footsteps.zip",
+    "member": "footsteps/step_cloth2.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "cloth_3.mp3",
+    "author": "HaelDB",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+    "source": "https://opengameart.org/sites/default/files/footsteps.zip",
+    "member": "footsteps/step_cloth3.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "hurt_1.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "hurt_01.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "hurt_2.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "hurt_02.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "hurt_3.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "hurt_03.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "roar_1.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "roar_01.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "roar_2.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "roar_02.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "roar_3.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "roar_03.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "small_1.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "cute_01.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "small_2.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "cute_02.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "small_3.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "cute_03.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "small_4.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "cute_04.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "grunt_1.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "grunt_01.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "grunt_2.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "grunt_02.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "grunt_3.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "grunt_03.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "insect_1.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "bug_01.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "insect_2.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "bug_02.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "insect_3.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "bug_03.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "howl_1.mp3",
+    "author": "rubberduck",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/80-cc0-creature-sfx",
+    "source": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "member": "howl.ogg",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2.8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "chime_1.mp3",
+    "author": "syncopika",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/coin-sounds",
+    "source": "https://opengameart.org/sites/default/files/coinsounds011015.wav",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0.1s for up to 1s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "chime_2.mp3",
+    "author": "syncopika",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/coin-sounds",
+    "source": "https://opengameart.org/sites/default/files/coinsounds011015.wav",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 2.5s for up to 1s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "chime_3.mp3",
+    "author": "syncopika",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/coin-sounds",
+    "source": "https://opengameart.org/sites/default/files/coinsounds011015.wav",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 6s for up to 1s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "rain_1.mp3",
+    "author": "WuxiaScrub",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/rain-long-thunder",
+    "source": "https://opengameart.org/sites/default/files/rain-thunder.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0.1s for up to 8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "rain_2.mp3",
+    "author": "WuxiaScrub",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/rain-long-thunder",
+    "source": "https://opengameart.org/sites/default/files/rain-thunder.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 8s for up to 8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "rain_3.mp3",
+    "author": "WuxiaScrub",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/rain-long-thunder",
+    "source": "https://opengameart.org/sites/default/files/rain-thunder.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 35s for up to 8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "thunder_1.mp3",
+    "author": "WuxiaScrub",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/rain-long-thunder",
+    "source": "https://opengameart.org/sites/default/files/rain-thunder.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 19s for up to 12s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "crickets_1.mp3",
+    "author": "Wolfgang_",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+    "source": "https://opengameart.org/sites/default/files/crickets_1.mp3",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 4.9s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "crickets_2.mp3",
+    "author": "Wolfgang_",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+    "source": "https://opengameart.org/sites/default/files/crickets_1.mp3",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 5s for up to 4.9s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "sheep_1.mp3",
+    "author": "mikewest / AntumDeluge",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/sheep-baa",
+    "source": "https://opengameart.org/sites/default/files/sheep_baa_0.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "cat_1.mp3",
+    "author": "Kerzoven",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/cat-purr-meow",
+    "source": "https://opengameart.org/sites/default/files/cat_mewfood.wav",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "dog_1.mp3",
+    "author": "Brandon Morris",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/dog-barking-mono",
+    "source": "https://opengameart.org/sites/default/files/dog_barking_mono.wav",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 2s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "birds_1.mp3",
+    "author": "isaiah658",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/ambient-bird-sounds",
+    "source": "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 7s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "birds_2.mp3",
+    "author": "isaiah658",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/ambient-bird-sounds",
+    "source": "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 9s for up to 7s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "birds_3.mp3",
+    "author": "isaiah658",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/ambient-bird-sounds",
+    "source": "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 18s for up to 7s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "drip_1.mp3",
+    "author": "Independent.nu",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/dripping-water-loop",
+    "source": "https://opengameart.org/sites/default/files/atmosbasement.mp3_.flac",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 0s for up to 5s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "drip_2.mp3",
+    "author": "Independent.nu",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/dripping-water-loop",
+    "source": "https://opengameart.org/sites/default/files/atmosbasement.mp3_.flac",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 6s for up to 5s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "drip_3.mp3",
+    "author": "Independent.nu",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/dripping-water-loop",
+    "source": "https://opengameart.org/sites/default/files/atmosbasement.mp3_.flac",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 12s for up to 5s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "river_1.mp3",
+    "author": "RandomMind",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/sea-and-river-wave-sounds",
+    "source": "https://opengameart.org/sites/default/files/VistulaShort_0.mp3",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 5s for up to 8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "river_2.mp3",
+    "author": "RandomMind",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/sea-and-river-wave-sounds",
+    "source": "https://opengameart.org/sites/default/files/VistulaShort_0.mp3",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 23s for up to 8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "river_3.mp3",
+    "author": "RandomMind",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://opengameart.org/content/sea-and-river-wave-sounds",
+    "source": "https://opengameart.org/sites/default/files/VistulaShort_0.mp3",
+    "member": "",
+    "checked": "2026-12-23",
+    "changes": "Cut from 45s for up to 8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
   }
 ]

@@ -8,6 +8,7 @@ import {
 } from './music-director.js';
 import { MusicMixer, type MusicDeck } from './music-synth.js';
 import { arrangeForDevice, compileSong, Sequencer, type CompiledSong } from './sequencer.js';
+import { RecordedSounds, type WorldSound } from './recorded.js';
 import { playSynthSfx } from './sfx.js';
 import type { AmbienceTime, SfxSource, SongSource } from './types.js';
 
@@ -155,13 +156,15 @@ export interface GameAudio {
   setBackgroundPlayback(bus: AudioBackgroundBus, enabled: boolean): void;
 }
 
-export type AudioVolumeBus = 'master' | 'music' | 'sfx';
+export type AudioVolumeBus = 'master' | 'music' | 'sfx' | 'ambience' | 'interface';
 export type AudioBackgroundBus = 'music' | 'sounds';
 
 export interface AudioSettings {
   readonly master: number;
   readonly music: number;
   readonly sfx: number;
+  readonly ambience: number;
+  readonly interface: number;
   readonly musicInBackground: boolean;
   readonly soundsInBackground: boolean;
 }
@@ -170,6 +173,8 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   master: 0.8,
   music: 0.7,
   sfx: 0.35,
+  ambience: 0.2,
+  interface: 0.28,
   musicInBackground: false,
   soundsInBackground: false,
 };
@@ -181,6 +186,8 @@ function loadSettings(): AudioSettings {
       master: typeof parsed.master === 'number' ? parsed.master : DEFAULT_AUDIO_SETTINGS.master,
       music: typeof parsed.music === 'number' ? parsed.music : DEFAULT_AUDIO_SETTINGS.music,
       sfx: typeof parsed.sfx === 'number' ? parsed.sfx : DEFAULT_AUDIO_SETTINGS.sfx,
+      ambience: typeof parsed.ambience === 'number' ? parsed.ambience : DEFAULT_AUDIO_SETTINGS.ambience,
+      interface: typeof parsed.interface === 'number' ? parsed.interface : DEFAULT_AUDIO_SETTINGS.interface,
       musicInBackground: typeof parsed.musicInBackground === 'boolean'
         ? parsed.musicInBackground : DEFAULT_AUDIO_SETTINGS.musicInBackground,
       soundsInBackground: typeof parsed.soundsInBackground === 'boolean'
@@ -237,6 +244,8 @@ export class AudioBus implements GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private music: GainNode | null = null;
+  private recorded: RecordedSounds | null = null;
+  private ui: GainNode | null = null;
   private sfx: GainNode | null = null;
   private ambience: GainNode | null = null;
   private reverb: ConvolverNode | null = null;
@@ -317,6 +326,11 @@ export class AudioBus implements GameAudio {
     await this.transitionToSong(name, 0, this.activePlayback === null ? MUSIC_FIRST_FADE_SECONDS : 2, compiled.source.loop !== false, null);
   }
 
+  emit(event: WorldSound): void {
+    if (!this.recorded || (document.hidden && !this.settings.soundsInBackground)) return;
+    void this.recorded.play(event).catch(() => undefined);
+  }
+
   async playSfx(name: string): Promise<void> {
     if (document.hidden && !this.settings.soundsInBackground) return;
     if (!this.context || !this.sfx || !this.reverb || this.context.state !== 'running') return;
@@ -327,7 +341,7 @@ export class AudioBus implements GameAudio {
   }
 
   async playFootstep(surface: 'grass' | 'path' | 'cellar'): Promise<void> {
-    await this.playSfx(`footstep_${surface}`);
+    this.emit({ action: 'step', kind: surface });
   }
 
   async fadeOutForNavigation(): Promise<void> {
@@ -339,6 +353,7 @@ export class AudioBus implements GameAudio {
   }
 
   stop(): void {
+    this.recorded?.stop();
     this.musicTransitionGeneration += 1;
     this.persistedPlayback = null;
     this.pausedMusic = null;
@@ -378,10 +393,7 @@ export class AudioBus implements GameAudio {
     try { localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* Storage can be disabled. */ }
     if (bus === 'master' && this.master) this.master.gain.value = next;
     if (bus === 'music' && this.music) this.music.gain.value = next;
-    if (bus === 'sfx') {
-      if (this.sfx) this.sfx.gain.value = next;
-      if (this.ambience) this.ambience.gain.value = next * 0.42;
-    }
+    if (bus !== 'master' && bus !== 'music') this.setSoundBusGains(!document.hidden || this.settings.soundsInBackground);
   }
 
   setBackgroundPlayback(bus: AudioBackgroundBus, enabled: boolean): void {
@@ -397,6 +409,8 @@ export class AudioBus implements GameAudio {
     const master = context.createGain();
     const music = context.createGain();
     const sfx = context.createGain();
+    const ui = context.createGain();
+    const duck = context.createGain();
     const ambience = context.createGain();
     const reverb = context.createConvolver();
     const reverbGain = context.createGain();
@@ -405,7 +419,8 @@ export class AudioBus implements GameAudio {
     master.gain.value = this.settings.master;
     music.gain.value = this.settings.music;
     sfx.gain.value = this.settings.sfx;
-    ambience.gain.value = this.settings.sfx * 0.42;
+    ambience.gain.value = this.settings.ambience;
+    ui.gain.value = this.settings.interface;
     reverb.buffer = createImpulse(context);
     reverbGain.gain.value = 0.28;
     limiter.threshold.value = -6;
@@ -413,7 +428,8 @@ export class AudioBus implements GameAudio {
     limiter.ratio.value = 10;
     limiter.attack.value = 0.004;
     limiter.release.value = 0.18;
-    music.connect(master);
+    music.connect(duck).connect(master);
+    ui.connect(master);
     sfx.connect(master);
     ambience.connect(master);
     reverb.connect(reverbGain).connect(master);
@@ -422,6 +438,8 @@ export class AudioBus implements GameAudio {
     this.master = master;
     this.music = music;
     this.sfx = sfx;
+    this.ui = ui;
+    this.recorded = new RecordedSounds(context, { sfx, ambience, interface: ui }, duck);
     this.ambience = ambience;
     this.reverb = reverb;
     this.analyser = analyser;
@@ -618,7 +636,7 @@ export class AudioBus implements GameAudio {
   private applyBackgroundPlaybackPolicy(): void {
     if (!this.context) return;
     if (!this.settings.musicInBackground) this.pauseMusicForBackground();
-    if (!this.settings.soundsInBackground) this.setSoundBusGains(0);
+    if (!this.settings.soundsInBackground) this.setSoundBusGains(false);
     if (!this.settings.musicInBackground && !this.settings.soundsInBackground
       && this.context.state === 'running') {
       this.contextSuspendedForBackground = true;
@@ -649,7 +667,7 @@ export class AudioBus implements GameAudio {
     this.backgroundSuspendPromise = null;
     if (this.contextSuspendedForBackground && this.context.state !== 'running') await this.context.resume();
     this.contextSuspendedForBackground = false;
-    this.setSoundBusGains(this.settings.sfx);
+    this.setSoundBusGains(true);
     if (shouldFadeMaster && this.master) {
       const now = this.context.currentTime;
       this.master.gain.cancelScheduledValues(now);
@@ -668,9 +686,10 @@ export class AudioBus implements GameAudio {
     this.runDirector();
   }
 
-  private setSoundBusGains(sfxGain: number): void {
-    if (this.sfx) this.sfx.gain.value = sfxGain;
-    if (this.ambience) this.ambience.gain.value = sfxGain * 0.42;
+  private setSoundBusGains(enabled: boolean): void {
+    if (this.sfx) this.sfx.gain.value = enabled ? this.settings.sfx : 0;
+    if (this.ambience) this.ambience.gain.value = enabled ? this.settings.ambience : 0;
+    if (this.ui) this.ui.gain.value = enabled ? this.settings.interface : 0;
   }
 
   private readonly onPageHide = (): void => { this.saveMusicPlayback(); };

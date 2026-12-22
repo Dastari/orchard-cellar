@@ -173,6 +173,7 @@ import {
   type FullscreenControl,
 } from './fullscreen.js';
 import { AudioBus } from '@orchard/engine/audio/audio-bus';
+import { GameAudioEvents } from './game-audio.js';
 import { CombatMusicSignal, hostileWithin, worldMusicContext } from './music-context.js';
 import { localProfilesEnabled, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
@@ -334,6 +335,7 @@ let worldGapStartedAt: number | null = null;
 /** What the last frame showed (debug seam for connection-gap acceptance, BUG-062). */
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
 const audio = new AudioBus(false);
+const worldSounds = new GameAudioEvents(event => audio.emit(event));
 void audio.unlock().catch(() => undefined);
 
 const keys = new Set<string>();
@@ -1819,7 +1821,7 @@ let musicBiomeTile = '';
 let musicBiome: string | null = null;
 
 /** Feed the music director: zone, biome underfoot, rain and combat (wiki: Systems/Audio & Music, Music director). */
-function updateMusicContext(snapshot: OverworldView, raining: boolean): void {
+function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean {
   const player = predicted?.position ?? null;
   let biome: string | null = null;
   if (player !== null && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
@@ -1845,6 +1847,7 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): void {
   });
   musicStruckEnemy = false;
   audio.setMusicContext(worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat }));
+  return combat;
 }
 
 /** Topside's map source, resolved once per frame section (static world S4e). Reset
@@ -2581,7 +2584,20 @@ function update(): void {
     renderer.cssHeight,
     worldZoom,
   );
-  updateMusicContext(snapshot, weather.raining);
+  const inCombat = updateMusicContext(snapshot, weather.raining);
+  if (predicted) {
+    const ride = localMount(snapshot);
+    worldSounds.observe(performance.now(), predicted.position, {
+      space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
+      biome: activeSpaceDefinition.rogueRoom?.theme ?? (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? musicBiome ?? 'grass' : 'grass'),
+      cave: activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined,
+      indoor: activeSpaceDefinition.environment === 'indoor', raining: activeWeather.raining,
+      mount: !ride ? null : runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'boat' ? 'boat' : 'horse',
+      window: overworldUi.openWindow, balance: snapshot.wallet?.balanceBronze, chest: snapshot.activeChest?.id,
+      health: snapshot.stats?.healthCenti, combat: inCombat,
+      npcs: snapshot.npcs, machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
+    });
+  }
   if (observedResourceRevision !== network.resourceRevision) {
     observedResourceRevision = network.resourceRevision;
     const visibleResourceIds = new Set<bigint>();
@@ -2598,6 +2614,11 @@ function update(): void {
         // Mining work between payouts is a landed strike too.
         || (previousYield !== undefined && miningWorkAdvanced(previousYield, resource))) {
         treeShakeRemaining.set(resource.id, 16);
+        worldSounds.at({ action: 'strike', kind: resource.kind },
+          { x: (resource.tileX + 0.5) * TILE_SIZE_FIXED, y: (resource.tileY + 1) * TILE_SIZE_FIXED }, resource.spaceId);
+      } else if (previousHealth !== undefined && previousHealth > 0 && resource.health <= 0 && resource.depleted) {
+        worldSounds.at({ action: 'fall', kind: resource.kind },
+          { x: (resource.tileX + 0.5) * TILE_SIZE_FIXED, y: (resource.tileY + 1) * TILE_SIZE_FIXED }, resource.spaceId);
       }
       resourceHealth.set(resource.id, resource.health);
       resourceYieldProgress.set(resource.id, resource.yieldProgress);
@@ -2634,7 +2655,7 @@ function update(): void {
   if (perfectGuardWatch.observe(snapshot.combatState?.perfectGuardTick)) {
     perfectGuardUntilMs = performance.now() + 350;
     setToast('Perfect guard', 'success', 40);
-    void audio.unlock().then(async () => await audio.playSfx('tool_clink')).catch(() => undefined);
+    audio.emit({ action: 'block' });
   }
   const foundRegion = runtimeActivityExperience(snapshot.content.registry, 'discover_region');
   const discoveries = [foundRegion, foundRegion + runtimeActivityExperience(snapshot.content.registry, 'discover_coast')]
@@ -2751,6 +2772,7 @@ function update(): void {
         : BOW_MAX_PROJECTILE_FLIGHT_TICKS);
     projectileFlightTicks.set(row.id, flightTicks);
     if (row.state === 'hit' && !projectileHitProgress.has(row.id)) {
+      worldSounds.at({ action: 'strike', material: row.hitKind, gain: 0.62 }, row, row.spaceId);
       projectileHitProgress.set(row.id, Math.max(
         0,
         Math.min(1, Number(authorityTick - row.spawnedTick) / flightTicks),
@@ -2776,7 +2798,14 @@ function update(): void {
   const combatTextNow = performance.now();
   network.drainCombatTextCommits((commit) => {
     floatingCombatTexts.push({ ...commit, startedAtMs: combatTextNow });
-    if (commit.targetKind === 'npc') npcHitFeedback.set(commit.targetId, combatTextNow);
+    if (commit.targetKind === 'npc') {
+      npcHitFeedback.set(commit.targetId, combatTextNow);
+      const target = snapshot.npcs.get(commit.targetId);
+      if (target) {
+        worldSounds.at({ action: 'strike', material: 'body' }, target, target.spaceId);
+        worldSounds.at({ action: 'hurt', kind: target.kind, gain: 0.72, delay: 0.055 }, target, target.spaceId);
+      }
+    }
     if (commit.targetKind === 'npc' && (snapshot.rogueEnemyProfiles.get(commit.targetId) ?? snapshot.outdoorEnemyProfiles?.get(commit.targetId)) !== undefined) musicStruckEnemy = true;
     if (floatingCombatTexts.length > 32) floatingCombatTexts.shift();
   });
@@ -3090,7 +3119,7 @@ function glanceSwing(snapshot: OverworldView, itemKind: string): void {
     worldCollision);
   if (glancing.length === 0) return;
   for (const resource of glancing) resourceGlanceRemaining.set(resource.id, MINING_GLANCE_TICKS);
-  void audio.unlock().then(async () => await audio.playSfx('tool_clink')).catch(() => undefined);
+  audio.emit({ action: 'strike', material: 'metal' });
 }
 
 function performToolAction(
@@ -3138,7 +3167,7 @@ function performToolAction(
   if (stats !== null) optimisticVigourCenti = Math.max(0, available - cost);
   const actionKind = runtimeItemAvatarAction(latestSnapshot.content.registry, itemKind) ?? undefined;
   const presentationToken = actionKind === undefined ? null : startPredictedAction(actionKind, presentationElapsedMs);
-  void audio.unlock().then(async () => await audio.playSfx('tool_swing')).catch(() => undefined);
+  audio.emit({ action: 'swing', kind: itemKind });
   showResult(call().catch((error: unknown) => {
     if (presentationToken !== null) localActionPresentation.reject(presentationToken);
     throw error;
@@ -6891,7 +6920,7 @@ function releaseBowShot(): void {
   }
   optimisticVigourCenti = Math.max(0, startingVigour - resolvedBowChargeCostCenti(chargeMs));
   const actionPresentationToken = startPredictedAction('ranged_weapon', 450);
-  void audio.unlock().then(async () => await audio.playSfx('tool_swing')).catch(() => undefined);
+  audio.emit({ action: 'swing', kind: 'bow' });
   showResult(
     startPromise.then(async () => await network.useSelected('aimed_use', {
       phase: 'fire', aimX, aimY, chargeMs,
@@ -7786,6 +7815,7 @@ function cancelIndustryPointer(event: PointerEvent) {
 canvas.addEventListener('pointercancel', cancelIndustryPointer);
 canvas.addEventListener('lostpointercapture', cancelIndustryPointer);
 canvas.addEventListener('pointerdown', (event) => {
+  if (overworldUi.openWindow !== null && event.button === 0) audio.emit({ action: 'button' });
   // Scoped pointer misses can synchronously blur native editing. Preserve the
   // gesture's original dismissal ownership before any dispatch or text sync.
   const wasChatOpen = chatOverlay.isOpen;
