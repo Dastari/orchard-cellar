@@ -173,7 +173,7 @@ it('commits through the production reducer and resumes the saved train on the ne
     requireAuthorizedSender: () => {},
     mountedNpcFor: () => null,
     handsOccupiedFor: () => false,
-    homesteadForSpace: () => ({}),
+    homesteadForSpace: () => ({ owner: ctx.sender }),
     homesteadRoleFor: () => role,
     homesteadRoleAtLeast: () => role === 'builder',
     requirePersistentInventoryAvailable: () => {},

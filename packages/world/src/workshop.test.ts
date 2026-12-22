@@ -294,7 +294,7 @@ it('projects empty and saved workshops only to the member owning the current plo
     t: new Proxy({}, { get: () => () => null }),
     spacetimedb: { view: (_name: unknown, _type: unknown, callback: unknown) => callback },
     membershipRejection, productionAuthEnabled: () => production, createWorks,
-    homesteadForSpace: () => ({ spaceId: 7, residenceSpaceId: 8, owner: { isEqual: (id: unknown) => id === sender } }),
+    homesteadForSpace: () => ({ spaceId: 7, residenceSpaceId: 8, owner: sender }),
   };
   const read = new Function(...Object.keys(deps), js + '\nreturn ownWorkshop')(...Object.values(deps));
   const saved = { stateJson: JSON.stringify({ ...createWorks('owner'), revision: 9 }), automated: true, receipt: 'private' };

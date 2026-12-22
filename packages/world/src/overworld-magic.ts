@@ -10,6 +10,7 @@ import {
   TOPSIDE_SPACE_ID,
 } from '@orchard/sim';
 import { distance, spells, WIDE_RAIN, type Spell, type Point } from '@orchard/sim/pixel-magic';
+import { sameAccount } from './account-characters.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 
 // One high-water mark per caster and target, independent of cast lifetime or reconnects.
@@ -135,7 +136,7 @@ function rain(
       !crop ||
       !soil ||
       !s.mutableFarmTileAuthorized(ctx, p, tileX, tileY) ||
-      (p.spaceId === TOPSIDE_SPACE_ID && !crop.owner.isEqual(p.identity)) ||
+      (p.spaceId === TOPSIDE_SPACE_ID && !sameAccount(crop.owner, p.identity)) ||
       s.cropAutomaticallyWatered(ctx, p.spaceId, tileX, tileY) ||
       combatSegmentObstructed(origin, { x: tileX * T + T / 2, y: tileY * T + T / 2 }, collision)
     )

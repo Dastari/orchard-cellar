@@ -52,7 +52,7 @@ describe('fishing authority schema', () => {
   });
 
   it('cancels casts on disconnect, equipment changes, movement, and damage', () => {
-    expect(sourceBetween('export const onDisconnect', 'export const setDisplayName'))
+    expect(sourceBetween('function settleLeavingCharacter', 'export const onDisconnect'))
       .toContain('cancelFishingCastFor(ctx, ctx.sender)');
     expect(sourceBetween('export const selectHotbar', 'export const inventoryCursorClick'))
       .toContain('cancelFishingCastFor(ctx, ctx.sender)');

@@ -171,7 +171,8 @@ it('retains a contested seat until the last live connection closes, then stops t
   const disconnect = callback(
     section('function leaveRailSeat(', 'export const workshopAction') +
       'function disconnect(ctx) {' +
-      section('const disconnectedId = ctx.connectionId;', 'const disconnectedTrade') +
+      'const connectionId = ctx.connectionId;' +
+      section('const disconnectedId = connectionId;', 'const disconnectedTrade') +
       '} return disconnect;',
     { resetHearthSeatMovement: reset },
   );

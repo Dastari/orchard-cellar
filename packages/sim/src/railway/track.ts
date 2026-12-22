@@ -16,6 +16,8 @@ export interface RailWorld {
   clear(t: Tile): boolean;
   loaded(t: Tile): boolean;
   travel(actor: string, t: Tile): boolean;
+  /** Whose trains an actor runs, when several characters share one farm. Without it everybody has their own. */
+  keeper?(actor: string): string;
   canBoard(actor: string, owner: string, t: Tile): boolean;
   canStand(actor: string, t: Tile): boolean;
   waterSource(t: Tile): boolean;

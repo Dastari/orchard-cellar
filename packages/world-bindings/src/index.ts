@@ -117,15 +117,18 @@ import CloseNpcDialogueReducer from "./close_npc_dialogue_reducer";
 import ClosePlaceableReducer from "./close_placeable_reducer";
 import CombatDefenseReducer from "./combat_defense_reducer";
 import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
+import CreateCharacterReducer from "./create_character_reducer";
 import CreateChatChannelReducer from "./create_chat_channel_reducer";
 import CreatePartyReducer from "./create_party_reducer";
 import DeclineTradeReducer from "./decline_trade_reducer";
+import DeleteCharacterReducer from "./delete_character_reducer";
 import DistributeChestItemReducer from "./distribute_chest_item_reducer";
 import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer";
 import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
+import EnterAsCharacterReducer from "./enter_as_character_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
@@ -178,6 +181,7 @@ import RemoveTradeOfferItemReducer from "./remove_trade_offer_item_reducer";
 import ReportClientErrorReducer from "./report_client_error_reducer";
 import RequestTradeReducer from "./request_trade_reducer";
 import ResetSkillTreeReducer from "./reset_skill_tree_reducer";
+import RestoreCharacterReducer from "./restore_character_reducer";
 import RestoreContentRevisionReducer from "./restore_content_revision_reducer";
 import RestoreLiveMapRevisionReducer from "./restore_live_map_revision_reducer";
 import RetireLiveMapAuditDocumentsReducer from "./retire_live_map_audit_documents_reducer";
@@ -280,7 +284,10 @@ import OwnActiveHearthStashRow from "./own_active_hearth_stash_table";
 import OwnActivePlaceableRow from "./own_active_placeable_table";
 import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
+import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
+import OwnCharacterSkillTracksRow from "./own_character_skill_tracks_table";
+import OwnCharactersRow from "./own_characters_table";
 import OwnChatChannelsRow from "./own_chat_channels_table";
 import OwnCombatStateRow from "./own_combat_state_table";
 import OwnConnectionNoticesRow from "./own_connection_notices_table";
@@ -1102,6 +1109,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAdminWorldValidationReportsRow),
+  ownCharacterAppearances: __table({
+    name: 'own_character_appearances',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCharacterAppearancesRow),
   ownCharacterProfile: __table({
     name: 'own_character_profile',
     indexes: [
@@ -1109,6 +1123,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnCharacterProfileRow),
+  ownCharacterSkillTracks: __table({
+    name: 'own_character_skill_tracks',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCharacterSkillTracksRow),
+  ownCharacters: __table({
+    name: 'own_characters',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCharactersRow),
   ownChatChannels: __table({
     name: 'own_chat_channels',
     indexes: [
@@ -1602,15 +1630,18 @@ const reducersSchema = __reducers(
   __reducerSchema("close_placeable", ClosePlaceableReducer),
   __reducerSchema("combat_defense", CombatDefenseReducer),
   __reducerSchema("craft_inventory_recipe", CraftInventoryRecipeReducer),
+  __reducerSchema("create_character", CreateCharacterReducer),
   __reducerSchema("create_chat_channel", CreateChatChannelReducer),
   __reducerSchema("create_party", CreatePartyReducer),
   __reducerSchema("decline_trade", DeclineTradeReducer),
+  __reducerSchema("delete_character", DeleteCharacterReducer),
   __reducerSchema("distribute_chest_item", DistributeChestItemReducer),
   __reducerSchema("distribute_inventory_item", DistributeInventoryItemReducer),
   __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
+  __reducerSchema("enter_as_character", EnterAsCharacterReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
@@ -1663,6 +1694,7 @@ const reducersSchema = __reducers(
   __reducerSchema("report_client_error", ReportClientErrorReducer),
   __reducerSchema("request_trade", RequestTradeReducer),
   __reducerSchema("reset_skill_tree", ResetSkillTreeReducer),
+  __reducerSchema("restore_character", RestoreCharacterReducer),
   __reducerSchema("restore_content_revision", RestoreContentRevisionReducer),
   __reducerSchema("restore_live_map_revision", RestoreLiveMapRevisionReducer),
   __reducerSchema("retire_live_map_audit_documents", RetireLiveMapAuditDocumentsReducer),

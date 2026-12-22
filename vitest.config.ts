@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [residentSheets()],
   test: {
     include: ['packages/**/*.test.ts', 'scripts/*.test.ts'],
+    setupFiles: ['packages/world/src/account-characters.setup.ts'],
     // Terrain/world-generation fixtures are CPU-heavy. Serialize test files on
     // constrained CI and coverage runs so worker contention cannot trip the
     // dedicated per-test performance budgets.

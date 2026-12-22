@@ -41,6 +41,7 @@ const atHour = (hour: number, minute = 0) =>
 
 interface MockIdentity {
   readonly hex: string;
+  readonly __identity__: bigint;
   toHexString(): string;
   isEqual(other: MockIdentity): boolean;
 }
@@ -48,6 +49,8 @@ interface MockIdentity {
 function makeIdentity(hex: string): MockIdentity {
   return {
     hex,
+    // An account: a character's number starts with its own marker.
+    __identity__: 1n,
     toHexString: () => hex,
     isEqual: (other) => other.hex === hex,
   };
