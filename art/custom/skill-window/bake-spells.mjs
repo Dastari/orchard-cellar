@@ -1,6 +1,6 @@
 /** node art/custom/skill-window/bake-spells.mjs <art/hd folder of the art workshop> [spell or skill ids]
- * Bakes what the roads of magic need: the emblem of each skill (64 and 32 px, and a 16 px sprite made from the small one)
- * and the picture of each spell at work, for the desktop and the phone. */
+ * Bakes what the roads of magic need: the emblem of each skill (64 and 32 px, and a 16 px sprite made from the small one),
+ * the sheet of all those sprites (`art/custom/magic-road-skills.png`, always whole; new emblems go at the end) and the picture of each spell at work, for the desktop and the phone. */
 import console from 'node:console';
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,13 +22,16 @@ const hex = (data, at) => `#${[0, 1, 2].map(k => data[at + k].toString(16).padSt
 const far = (a, b) => [1, 3, 5].reduce((sum, at) => sum + (parseInt(a.slice(at, at + 2), 16) - parseInt(b.slice(at, at + 2), 16)) ** 2, 0);
 const LETTERS = '0123456789abcdef', bright = colour => [1, 3, 5].reduce((sum, at, k) => sum + parseInt(colour.slice(at, at + 2), 16) * [3, 6, 1][k], 0);
 /** Every pixel takes the colour most of its four have, the brightest of equals; the rarest colours join their nearest. */
+const SHEET = 'magic-road-skills.png', COLUMNS = 8, names = Object.keys(ICONS);
 function sprite(name, small) {
+  const place = names.indexOf(name);
   const pixels = Array.from({ length: 256 }, (_, index) => { const x = index % 16 * 2, y = Math.floor(index / 16) * 2, four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => hex(small.data, ((y + b) * 32 + x + a) * 4));
     return four.sort((a, b) => four.filter(c => c === b).length - four.filter(c => c === a).length || bright(b) - bright(a))[0]; });
   const count = new Map(); for (const colour of pixels) count.set(colour, (count.get(colour) ?? 0) + 1);
   const keep = [...count].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([colour]) => colour), near = colour => keep.reduce((best, other) => far(colour, other) < far(colour, best) ? other : best);
   return { name, category: 'ui', size: [16, 16], anchor: [8, 15], frames: { base: [Array.from({ length: 16 }, (_, y) => pixels.slice(y * 16, y * 16 + 16).map(colour => LETTERS[keep.indexOf(near(colour))]).join(''))] }, frameKinds: { base: 'state' },
     sourcePalette: Object.fromEntries(keep.map((colour, index) => [LETTERS[index], colour])), sourcePaletteMode: 'exact', approved: true,
+    importedFrom: SHEET, sourcePath: `art/custom/${SHEET}`, sourceRegion: [place % COLUMNS * 16, Math.floor(place / COLUMNS) * 16, 16, 16],
     tags: ['ui.icon', 'ui.skill', `skill.${name.slice('icon_skill_'.length)}`, 'source.orchard_original'], placement: { layer: 'ui', builderAvailable: false } };
 }
 for (const [name, paint] of Object.entries(ICONS)) if (picked(name.slice('icon_skill_'.length))) {
@@ -36,6 +39,12 @@ for (const [name, paint] of Object.entries(ICONS)) if (picked(name.slice('icon_s
   save(new URL(`detail/icons/${name}.hd4.png`, assets), 64, 64, big.data); save(new URL(`detail/icons/${name}.hd2.png`, assets), 32, 32, small.data);
   writeFileSync(new URL(`ui/${name}.sprite.json`, assets), `${JSON.stringify(sprite(name, small), null, 2)}\n`);
 }
+const sheet = { width: COLUMNS * 16, height: Math.ceil(names.length / COLUMNS) * 16 }, painted = new Uint8ClampedArray(sheet.width * sheet.height * 4);
+for (const name of names) {
+  const { frames, sourcePalette, sourceRegion: [left, top] } = sprite(name, draw(ICONS[name], 32));
+  frames.base[0].forEach((row, y) => [...row].forEach((letter, x) => painted.set([...[1, 3, 5].map(at => parseInt(sourcePalette[letter].slice(at, at + 2), 16)), 255], ((top + y) * sheet.width + left + x) * 4)));
+}
+save(new URL(`../${SHEET}`, import.meta.url), sheet.width, sheet.height, painted);
 /** What the picture shows first when it is cut: the middle of the spell in the still. */
 const FOCUS = { fire: [96, 56], kindle: [112, 60], flame_burst: [126, 62], flame_wall: [92, 58], spark: [110, 52], charge: [98, 62], thunderclap: [94, 58], thunderhead: [122, 46], rain: [100, 56], quicken_growth: [122, 60], frost_shard: [112, 54], root_snare: [106, 56],
   ice_path: [112, 58], harvest_moon: [62, 44], wisp: [98, 52], mend: [104, 56], ward: [92, 56], storm_ward: [94, 50], daybreak: [90, 52],
