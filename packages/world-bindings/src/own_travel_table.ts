@@ -13,7 +13,6 @@ import {
 export default __t.row({
   stones: __t.array(__t.string()),
   journeyReady: __t.u64().name("journey_ready"),
-  hearthReady: __t.u64().name("hearth_ready"),
   fightReady: __t.u64().name("fight_ready"),
   word: __t.string(),
   wordTick: __t.u64().name("word_tick"),

@@ -34,10 +34,10 @@ export const player_lodestone = table(
   { name: 'player_lodestone', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
   { id: t.string().primaryKey(), identity: t.identity(), stone: t.string(), wokenTick: t.u64() },
 );
-/** When this character last travelled, went home and fought, and the last word about a journey that did not happen. */
+/** When this character last travelled and fought, and the last word about a journey that did not happen. */
 export const player_travel = table(
   { name: 'player_travel' },
-  { identity: t.identity().primaryKey(), journeyTick: t.u64(), hearthTick: t.u64(), fightTick: t.u64(), word: t.string(), wordTick: t.u64() },
+  { identity: t.identity().primaryKey(), journeyTick: t.u64(), fightTick: t.u64(), word: t.string(), wordTick: t.u64() },
 );
 /** Somebody holds a hand on a stone, or is about to go. Everyone near sees it. */
 export const travel_cast = table(
@@ -64,8 +64,8 @@ export const travel_passage = table(
  * the way out. */
 export const delve_essence = table({ name: 'delve_essence' }, { identity: t.identity().primaryKey(), quantity: t.u16() });
 export const ownTravelRow = t.object('TravelRecord', {
-  stones: t.array(t.string()), /** Ticks from which the next journey, the next Hearth Recall and any journey after a fight are allowed. */
-  journeyReady: t.u64(), hearthReady: t.u64(), fightReady: t.u64(), word: t.string(), wordTick: t.u64(),
+  stones: t.array(t.string()), /** Ticks from which the next journey, and any journey after a fight, are allowed. */
+  journeyReady: t.u64(), fightReady: t.u64(), word: t.string(), wordTick: t.u64(),
 });
 
 type Identity = Context['sender'];
@@ -75,7 +75,7 @@ type State = NonNullable<ReturnType<Context['db']['player_travel']['identity']['
 type TravelDb = Pick<Context['db'], 'player_travel'>;
 const PASSAGE_TICKS = 80n;
 
-const stateOf = (db: TravelDb, identity: Identity): State => db.player_travel.identity.find(identity) ?? { identity, journeyTick: 0n, hearthTick: 0n, fightTick: 0n, word: '', wordTick: 0n };
+const stateOf = (db: TravelDb, identity: Identity): State => db.player_travel.identity.find(identity) ?? { identity, journeyTick: 0n, fightTick: 0n, word: '', wordTick: 0n };
 function save(db: TravelDb, row: State): void { if (db.player_travel.identity.find(row.identity) === null) db.player_travel.insert(row); else db.player_travel.identity.update(row); }
 const after = (tick: bigint, rest: number): bigint => tick === 0n ? 0n : tick + BigInt(rest);
 
@@ -101,7 +101,7 @@ type OwnDb = {
 export function ownTravelSnapshot(db: OwnDb, identity: Identity) {
   const row = db.player_travel.identity.find(identity);
   return { stones: [...db.player_lodestone.by_identity.filter(identity)].map(({ stone }) => stone).sort(),
-    journeyReady: after(row?.journeyTick ?? 0n, TRAVEL.journeyRest), hearthReady: after(row?.hearthTick ?? 0n, TRAVEL.hearth.rest), fightReady: after(row?.fightTick ?? 0n, TRAVEL.fightRest),
+    journeyReady: after(row?.journeyTick ?? 0n, TRAVEL.journeyRest), fightReady: after(row?.fightTick ?? 0n, TRAVEL.fightRest),
     word: row?.word ?? '', wordTick: row?.wordTick ?? 0n };
 }
 

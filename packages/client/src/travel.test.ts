@@ -13,7 +13,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 const registry = bootstrapContentRegistry(), network = lodestoneNetwork(registry)!, middle = network.byId.get('middle')!, moss = network.byId.get('moss')!, ash = network.byId.get('ash')!;
 const who = (name: string) => ({ toHexString: () => name, isEqual: (other: { toHexString(): string }) => other.toHexString() === name }) as unknown as TravelCast['owner'];
-const record = (more: Partial<TravelRecord> = {}): TravelRecord => ({ stones: ['middle', 'moss'], journeyReady: 0n, hearthReady: 0n, fightReady: 0n, word: '', wordTick: 0n, ...more }) as TravelRecord;
+const record = (more: Partial<TravelRecord> = {}): TravelRecord => ({ stones: ['middle', 'moss'], journeyReady: 0n, fightReady: 0n, word: '', wordTick: 0n, ...more }) as TravelRecord;
 const content = { hasTag: (kind: string, tag: string) => kind === 'oak_barrel' ? tag === 'container.barrel' : kind === 'stone' && tag === 'material.stone', maxStackFor: () => 99 };
 const view = (tick: number, carried: { itemKind: string; quantity: number }[] = [{ itemKind: 'arcane_essence', quantity: 2 }]): TravelView =>
   ({ registry, spaceId: network.spaceId, own: 'me', tick, carried: () => carried, content: () => content, itemName: kind => kind });
