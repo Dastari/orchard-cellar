@@ -1,0 +1,53 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { balanceShards, slowestFirst } from './test-schedule.js';
+import { reportFiles, timingsOf } from './update-test-timings.js';
+
+const timings = { 'a.test.ts': 90, 'b.test.ts': 60, 'c.test.ts': 40, 'd.test.ts': 30 };
+const paths = ['new.test.ts', 'd.test.ts', 'c.test.ts', 'b.test.ts', 'a.test.ts', 'other.test.ts'];
+
+describe('test shards', () => {
+  it('runs every file exactly once, whatever order the files come in and whether they have a timing', () => {
+    for (const count of [1, 2, 3, 5, 9]) {
+      const shards = balanceShards(paths, count, timings);
+      expect(shards).toHaveLength(count);
+      expect(shards.flat().sort()).toEqual([...paths].sort());
+      expect(balanceShards([...paths].reverse(), count, timings)).toEqual(shards);
+    }
+  });
+
+  it('spreads the measured time and starts with the longest file', () => {
+    expect(slowestFirst(paths, timings).slice(0, 4)).toEqual(['a.test.ts', 'b.test.ts', 'c.test.ts', 'd.test.ts']);
+    expect(balanceShards(paths, 2, timings)).toEqual([
+      ['a.test.ts', 'd.test.ts'], ['b.test.ts', 'c.test.ts', 'new.test.ts', 'other.test.ts']]);
+  });
+
+  it('reads the times of a vitest report', () => {
+    // [[files]] where one file object holds strings and a nested result, in flatted form.
+    const blob = JSON.stringify([['1'], ['2'], { filepath: '3', name: '4', collectDuration: 500, result: '5' }, '/x/a.test.ts', 'a.test.ts', { duration: 1250 }]);
+    expect(timingsOf(reportFiles(blob))).toEqual({ 'a.test.ts': 1.8 });
+    expect(timingsOf([{ name: 'quick.test.ts', collectDuration: 100, result: { duration: 200 } }])).toEqual({});
+  });
+});
+
+describe('asset cache in CI', () => {
+  it('has every source file of the asset build in its key', () => {
+    const action = readFileSync(new URL('../.github/actions/setup/action.yml', import.meta.url), 'utf8');
+    const listed = /hashFiles\(([^)]*)\)/.exec(action)![1]!.split(',').map((part) => part.trim().replace(/^'|'$/g, ''));
+    const covered = (path: string): boolean => listed.some((glob) => glob.endsWith('/**') ? path.startsWith(glob.slice(0, -2)) : glob === path);
+    const visited = new Set<string>();
+    const visit = (path: string): void => {
+      if (visited.has(path)) return;
+      visited.add(path);
+      const url = new URL(`../${path}`, import.meta.url);
+      for (const [, specifier] of readFileSync(url, 'utf8').matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g)) {
+        expect(specifier!.startsWith('.') || specifier!.startsWith('node:'), `${path} imports ${specifier}`).toBe(true);
+        if (specifier!.startsWith('.')) visit(new URL(specifier!.replace(/\.js$/, '.ts'), url).pathname.slice(new URL('..', import.meta.url).pathname.length));
+      }
+    };
+    visit('packages/tools/src/build-atlas.ts');
+    visit('packages/tools/src/copy-ui-public.ts');
+    expect(visited.size).toBeGreaterThan(10);
+    expect([...visited].filter((path) => !covered(path))).toEqual([]);
+  });
+});
