@@ -1894,7 +1894,12 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
       "slot": "hand",
@@ -8644,7 +8649,12 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
       "slot": "hand",
@@ -12657,7 +12667,12 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
       "slot": "hand",
@@ -15705,7 +15720,12 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
       "slot": "hand",
@@ -16053,7 +16073,12 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
       "slot": "hand",
@@ -16460,7 +16485,12 @@
       "specialization": "mining",
       "tier": 0,
       "reachTiles": 1,
-      "swingTicks": 7
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
     },
     "equip": {
       "slot": "hand",
