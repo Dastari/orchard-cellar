@@ -1,11 +1,13 @@
 import type { CarriedContainers, ContentRegistry } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
+import { BLOW_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
 import { BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
 import { equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiFlex } from '../kit/components/layout.js';
+import { UI_BLOWS, uiForge, type UiForgeElement, type UiForgeModel } from '../kit/components/forge.js';
 import { uiTradeBench, type UiTradeBenchElement, type UiTradeBenchModel, type UiTradeBenchPiece } from '../kit/components/trade-bench.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
@@ -20,6 +22,9 @@ export interface TradeBenchFacts {
   readonly carried: CarriedContainers;
   /** The kinds of piece this character has made before. */ readonly made: ReadonlySet<string>;
   readonly known: ReadonlySet<string>; readonly ranks: Readonly<Record<string, number>>;
+  /** Smithing: whether a Forge Hearth and a Quench Trough stand near enough. */ readonly hearth?: boolean; readonly trough?: boolean;
+  /** The piece this character has on the anvil, and the heats left in the fuel on the hearth. */
+  readonly hot?: { readonly piece: HotPiece; readonly fuelHeats: number } | null;
 }
 /** The tab of a piece, from what kind of thing it is. */
 function groupOf(tags: readonly string[], slot: string | undefined): string {
@@ -31,7 +36,7 @@ function groupOf(tags: readonly string[], slot: string | undefined): string {
 const GROUPS = ['Weapons', 'Worn', 'Tools', 'Parts'];
 
 /** Everything that can be made at a station, worked out with the rules the server uses. */
-export function tradeBenchPieces({ registry, station, carried, made, known, ranks }: TradeBenchFacts): readonly UiTradeBenchPiece[] {
+export function tradeBenchPieces({ registry, station, carried, made, known, ranks, hearth }: TradeBenchFacts): readonly UiTradeBenchPiece[] {
   return benchRecipes(registry, station).map((recipe): UiTradeBenchPiece => {
     const item = registry.items.get(`item:${recipe.output.itemKind}`), needs = benchNeeds(recipe, carried), result = pieceResult(recipe, 1, made);
     const name = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? sentenceCase(kind.replaceAll('_', ' ')), level = item?.equip?.itemLevel;
@@ -49,6 +54,7 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
       quality: result.quality === 'common' ? 'Plain' : sentenceCase(result.quality),
       needs: needs.map((need) => ({ ...need, name: name(need.itemKind) })), pieces: Math.min(BENCH_BATCH_MAXIMUM, benchPieces(needs)),
       experience: result.experience, firstBonus: result.firstBonus, ...(locked === undefined ? {} : { locked }),
+      ...(recipe.blows === undefined ? {} : { forge: { near: hearth === true, experience: pieceResult({ ...recipe, experience: hotWorkExperience(recipe.experience ?? 0, 1) }, 1, made).experience } }),
     };
   }).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 }
@@ -56,50 +62,83 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
 export interface TradeBenchCommands {
   readonly make: (recipeId: string, pieces: number) => void; readonly close: () => void;
   readonly key: (code: string) => boolean;
+  readonly forge?: (recipeId: string) => void; readonly pump?: () => void; readonly strike?: (blow: Blow) => void;
+  readonly quench?: () => void; readonly putDown?: () => void;
 }
-export interface TradeBenchScreen { readonly width: number; readonly height: number; readonly touch: boolean }
+/** `tick` is the newest tick of the world the client knows. */
+export interface TradeBenchScreen { readonly width: number; readonly height: number; readonly touch: boolean; readonly tick?: bigint }
 
-/** The window of every trade bench in the game. The client registers its root once and gives it the open bench. */
+const TICK_MS = 50, BLOW_MS = Number(BLOW_TICKS) * TICK_MS;
+/** The world's tick between two messages. It never runs far ahead, so a silent server stops the clock. */
+class WorldTick {
+  private tick = 0n; private since = 0;
+  sync(tick: bigint, now: number): void { if (tick === this.tick) return; this.tick = tick; this.since = now; }
+  at(now: number): bigint { return this.tick + BigInt(Math.max(0, Math.min(20, Math.floor((now - this.since) / TICK_MS)))); }
+}
+const LETTERS = ['i', 'c', 'p', 'k', 'o', 'l'];
+
+/** The window of every trade bench in the game. The client registers its root once and gives it the open bench. While a
+ * piece is forged hot, the anvil itself takes the place of the list. */
 export class TradeBenchWindow {
   readonly root: UiRoot;
-  private view: UiTradeBenchElement | null = null;
+  private bench: UiTradeBenchElement | null = null;
+  private forge: UiForgeElement | null = null;
+  private forgeKey = '';
   private facts: TradeBenchFacts | null = null;
   private pieces: readonly UiTradeBenchPiece[] = [];
+  private readonly clock = new WorldTick();
+  /** When the last blow began, and the blow that follows it. A press during a blow is kept, never lost. */
+  private struck: number | null = null;
+  private next: Blow | null = null;
   /** What was looked at last at each kind of bench. */
   private readonly selected = new Map<string, string>();
   constructor(art: UiKitArt, private readonly commands: TradeBenchCommands,
-    private readonly artwork?: Readonly<Record<string, LoadedAsset>>) { this.root = new UiRoot({ art, scale: 1, label: 'Trade bench' }); }
-  get active(): boolean { return this.view !== null; }
+    private readonly artwork?: Readonly<Record<string, LoadedAsset>>, private readonly now: () => number = () => performance.now()) { this.root = new UiRoot({ art, scale: 1, label: 'Trade bench' }); }
+  get active(): boolean { return this.bench !== null || this.forge !== null; }
   update(facts: TradeBenchFacts | null, screen: TradeBenchScreen): void {
-    const changed = facts?.station !== this.facts?.station || facts?.title !== this.facts?.title || (facts === null) !== (this.view === null);
-    if (changed) {
-      this.root.input.cancelPointers(); this.root.focus.set(null);
-      for (const child of [...this.root.tree.children]) child.dispose();
-      this.view = null;
-    }
-    const before = this.facts; this.facts = facts;
+    if (screen.tick !== undefined) this.clock.sync(screen.tick, this.now());
+    const before = this.facts, parts = facts === null ? [] : Object.keys(facts) as (keyof TradeBenchFacts)[];
+    // The caller keeps each part of the facts until it changes, so an open bench costs nothing while nobody works.
+    if (facts !== null && (before === null || parts.some((key) => key !== 'hot' && facts[key] !== before[key]))) this.pieces = tradeBenchPieces(facts);
+    this.facts = facts;
+    const forging = this.forgeModel();
+    if (facts === null || facts.station !== before?.station || (forging !== null) !== (this.forge !== null)) this.clear();
     const zoom = inventoryMenuZoom(screen.touch, screen.width, screen.height, true);
     this.root.setZoom(zoom); this.root.resize(screen.width, screen.height);
     if (facts === null) return;
-    // The caller keeps each part of the facts until it changes, so an open bench costs nothing while nobody works.
-    if (changed || before === null || (Object.keys(facts) as (keyof TradeBenchFacts)[]).some((key) => facts[key] !== before[key])) this.pieces = tradeBenchPieces(facts);
-    const model = this.model(facts);
-    if (this.view === null) {
-      this.view = uiTradeBench({ model, artwork: this.artwork, iconAnimation: ({ itemKind }) => itemDefinition(itemKind)?.iconAnimation ?? 'idle',
-        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: this.commands.make, onClose: this.commands.close });
-      this.root.mount(new UiElement({ id: 'game.trade-bench-host', style: { display: 'stack', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { singlePointer: true, touchScroll: true },
-        pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [this.view])],
-        onKeyCapture: (event) => {
-          if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
-          const key = event.key.toLowerCase();
-          if (['i', 'c', 'p', 'k', 'o', 'l'].includes(key)) { if (!event.repeat) this.commands.key(`Key${key.toUpperCase()}`); return true; }
-          return false;
-        },
-        onKey: (event) => { if (event.key !== 'Escape') return false; if (!event.repeat) this.commands.close(); return true; } }));
-    } else if (this.view !== null) this.view.updateBench(model);
+    const iconAnimation = ({ itemKind }: { readonly itemKind: string }) => itemDefinition(itemKind)?.iconAnimation ?? 'idle';
+    if (forging !== null) {
+      if (this.forge === null) {
+        this.forge = uiForge({ model: forging, artwork: this.artwork, iconAnimation, motion: () => this.motion(), onStrike: (blow) => this.strike(blow),
+          onPump: () => this.commands.pump?.(), onQuench: () => this.commands.quench?.(), onPutDown: () => this.commands.putDown?.(), onClose: this.commands.close });
+        this.mount(this.forge);
+      }
+      this.step();
+    } else if (this.bench === null) {
+      this.bench = uiTradeBench({ model: this.model(facts), artwork: this.artwork, iconAnimation,
+        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: this.commands.make, onForge: (id) => this.commands.forge?.(id), onClose: this.commands.close });
+      this.mount(this.bench);
+    } else this.bench.updateBench(this.model(facts));
     const { width, height } = this.root.viewport;
-    this.view.arrangeBench(width, height, screen.touch);
+    this.bench?.arrangeBench(width, height, screen.touch); this.forge?.arrangeForge(width, height, screen.touch);
     this.root.arrange();
+  }
+  private clear(): void {
+    if (!this.active) return;
+    this.root.input.cancelPointers(); this.root.focus.set(null);
+    for (const child of [...this.root.tree.children]) child.dispose();
+    this.bench = null; this.forge = null; this.forgeKey = ''; this.struck = null; this.next = null;
+  }
+  private mount(view: UiElement): void {
+    this.root.mount(new UiElement({ id: 'game.trade-bench-host', style: { display: 'stack', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { singlePointer: true, touchScroll: true },
+      pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [view])],
+      onKeyCapture: (event) => {
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
+        const key = event.key.toLowerCase();
+        if (LETTERS.includes(key)) { if (!event.repeat) this.commands.key(`Key${key.toUpperCase()}`); return true; }
+        return this.forge !== null && this.forgeKeys(event.key, event.repeat === true);
+      },
+      onKey: (event) => { if (event.key !== 'Escape') return false; if (!event.repeat) this.commands.close(); return true; } }));
   }
   private model(facts: TradeBenchFacts): UiTradeBenchModel {
     const last = this.selected.get(facts.station);
@@ -107,6 +146,47 @@ export class TradeBenchWindow {
     if (selected !== undefined && last === undefined) this.selected.set(facts.station, selected.id);
     return { id: 'trade-bench', title: facts.title, pieces: this.pieces, selected: selected?.id ?? null };
   }
-  draw(context: CanvasRenderingContext2D): void { if (this.active) this.root.drawInContext(context); }
-  dispose(): void { this.root.dispose(); this.view = null; }
+
+  /** The piece on the anvil as it is now, or null when none lies on this one. */
+  private forgeModel(): UiForgeModel | null {
+    const facts = this.facts, hot = facts?.hot; if (!facts || !hot) return null;
+    const recipe = facts.registry.compiled.recipes[hot.piece.recipeId], piece = this.pieces.find(({ id }) => id === hot.piece.recipeId);
+    if (recipe?.blows === undefined || recipe.station !== facts.station || piece === undefined) return null;
+    const burns = (['backpack', 'hotbar'] as const).some((id) => facts.carried[id].slots.some((stack) => HEARTH_FUEL.some(({ itemKind }) => itemKind === stack?.itemKind)));
+    return { id: 'trade-bench', title: facts.title, name: piece.name, line: piece.line, output: piece.output,
+      heat: metalHeat(hot.piece, this.clock.at(this.now())).heat, pumps: hot.piece.pumps, heats: hot.piece.heats, needed: recipe.blows, done: hot.piece.done,
+      noFuel: hot.fuelHeats === 0 && !burns, hearth: facts.hearth === true, trough: facts.trough === true, experience: piece.experience, cleanExperience: piece.forge?.experience ?? piece.experience };
+  }
+  private motion(): { readonly leftTicks: number; readonly swingMs: number | null } {
+    const now = this.now(), piece = this.facts?.hot?.piece, state = piece ? metalHeat(piece, this.clock.at(now)) : null;
+    // The bar runs on from bright into red, so it asks for the time until the metal is dark.
+    return { leftTicks: state === null ? 0 : Number(state.leftTicks + (state.heat === 'bright' ? RED_TICKS : 0n)), swingMs: this.struck === null ? null : now - this.struck };
+  }
+  /** The hammer goes up at once; the server counts the blow while it falls. */
+  private strike(blow: Blow): void {
+    const now = this.now();
+    if (this.struck !== null && now - this.struck < BLOW_MS) { this.next = blow; return; }
+    const model = this.forgeModel(); if (model === null || model.heat === 'dark' || blowsLeft(model.needed, model.done)[blow] === 0) return;
+    this.struck = now; this.next = null; this.commands.strike?.(blow);
+  }
+  /** Shows what changed since the last picture, and lets a kept blow fall when the hammer is free. */
+  private step(): void {
+    if (this.forge === null) return;
+    if (this.next !== null && (this.struck === null || this.now() - this.struck >= BLOW_MS)) { const blow = this.next; this.next = null; this.strike(blow); }
+    const model = this.forgeModel(); if (model === null) return;
+    const key = JSON.stringify([model.title, model.name, model.heat, model.pumps, model.heats, model.needed, model.done, model.noFuel, model.hearth, model.trough, model.experience]);
+    if (key !== this.forgeKey) { this.forgeKey = key; this.forge.updateForge(model); }
+  }
+  /** 1 to 4 for the blows, and the space bar for the bellows and the trough. */
+  private forgeKeys(key: string, repeat: boolean): boolean {
+    const model = this.forgeModel(), blow = (Object.keys(UI_BLOWS) as Blow[])[Number(key) - 1];
+    if (model === null || blow === undefined && key !== ' ') return false;
+    if (repeat) return true;
+    if (blow !== undefined) this.strike(blow);
+    else if (Object.values(blowsLeft(model.needed, model.done)).some((left) => left > 0)) { if (model.heat !== 'bright' && model.hearth && !model.noFuel) this.commands.pump?.(); }
+    else if (model.heat === 'dark' || model.trough) this.commands.quench?.();
+    return true;
+  }
+  draw(context: CanvasRenderingContext2D): void { if (!this.active) return; this.step(); this.root.drawInContext(context); }
+  dispose(): void { this.root.dispose(); this.bench = null; this.forge = null; }
 }

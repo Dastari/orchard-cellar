@@ -29,6 +29,8 @@ export interface UiTradeBenchPiece {
   /** How often the carried goods are enough. */ readonly pieces: number;
   /** Journeyman experience for one piece, and the part of it that comes from it being the first of its kind. */
   readonly experience: number; readonly firstBonus: number;
+  /** For a piece that can be forged hot: whether a hearth stands near enough, and the experience for clean work. */
+  readonly forge?: { readonly near: boolean; readonly experience: number };
   /** Why it cannot be made here, whatever is carried. */ readonly locked?: string;
 }
 export interface UiTradeBenchModel {
@@ -39,7 +41,8 @@ export interface UiTradeBenchModel {
 export interface UiTradeBenchOptions {
   readonly model: UiTradeBenchModel;
   readonly artwork?: Readonly<Record<string, LoadedAsset>>; readonly iconAnimation?: (item: ItemStack) => string;
-  readonly onSelect: (id: string) => void; readonly onMake: (id: string, pieces: number) => void; readonly onClose?: () => void;
+  readonly onSelect: (id: string) => void; readonly onMake: (id: string, pieces: number) => void;
+  /** Lays the piece on the anvil to forge it hot. */ readonly onForge?: (id: string) => void; readonly onClose?: () => void;
 }
 export interface UiTradeBenchElement extends UiWindowElement {
   updateBench(model: UiTradeBenchModel): void;
@@ -130,7 +133,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const compact: UiStyle = { padding: 0, minWidth: uiFixed(0), shrink: 0 };
   const makeAll = uiButton({ id: `${model.id}.make-all`, label: 'Make all', size: 'sm', tone: 'primary', layout: compact, onPress: () => { const piece = chosen(); make(piece, piece?.pieces ?? 0); } });
   const makeOne = uiButton({ id: `${model.id}.make`, label: 'Make', icon: 'tools', size: 'sm', tone: 'primary', layout: compact, onPress: () => make(chosen(), 1) });
-  const controls = uiFlex({ direction: 'row', gap: 4, justify: 'end', align: 'center', alignSelf: 'stretch', shrink: 0 }, [makeAll, makeOne]);
+  const forge = uiButton({ id: `${model.id}.forge`, label: 'Forge', icon: 'flame', size: 'sm', tone: 'success', layout: compact, onPress: () => { const piece = chosen(); if (piece?.forge?.near && !piece.locked && !model.pending && piece.pieces > 0) options.onForge?.(piece.id); } });
+  const controls = uiFlex({ direction: 'row', gap: 4, justify: 'end', align: 'center', alignSelf: 'stretch', shrink: 0 }, [makeAll, makeOne, forge]);
   const aboutHost = uiScrollFade({ area: () => about, face: UI_GROUNDS.smoked.face }, [about]);
   const right = uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [aboutHost, status, controls]);
   const columns = uiFlex({ direction: 'row', gap: GAP, shrink: 0 }, [listSide, right]);
@@ -148,6 +152,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
       uiFact({ name: 'Quality', value: piece.quality }),
       ...(piece.output.quantity > 1 ? [uiFact({ name: 'At once', value: String(piece.output.quantity) })] : []),
       ...(piece.experience > 0 ? [uiFact({ name: 'Journeyman experience', value: `+${piece.experience}`, tone: 'good' })] : []),
+      ...(piece.forge ? [uiFact({ name: 'Forged hot', value: `+${piece.forge.experience}`, tone: 'good' }), ...(piece.forge.near ? [] : [quiet('Needs a Forge Hearth near the anvil.')])] : []),
       ...(piece.firstBonus > 0 ? [quiet('Your first one counts five times.', 'accent')] : []),
       ...(piece.gives.length > 0 ? [quiet(piece.gives.join('\n'))] : []),
     ];
@@ -161,7 +166,10 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
       status.label = piece ? stateOf(piece).text : '';
     }
     const able = !!piece && !piece.locked && !model.pending && piece.pieces > 0;
-    status.setStyle({ visible: !!piece }); makeOne.setDisabled(!able).setProps({ tone: able ? 'success' : 'primary' });
+    // Beside a hearth the hot work is what the smith came for; making it cold stays one press away.
+    const hot = piece?.forge?.near === true;
+    forge.setStyle({ visible: hot, display: hot ? 'stack' : 'none' }).setDisabled(!able);
+    status.setStyle({ visible: !!piece }); makeOne.setDisabled(!able).setProps({ tone: able && !hot ? 'success' : 'primary', icon: hot ? undefined : 'tools' });
     makeAll.setStyle({ visible: (piece?.pieces ?? 0) > 1 }).setDisabled(!able); makeAll.setProps({ label: `Make all ${piece?.pieces ?? 0}` });
   };
   const refreshList = (fresh: boolean) => {
@@ -179,7 +187,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const place = () => {
     wide = room.width >= LIST + PIECE + GAP + FRAME_WIDTH;
     const height = Math.max(96, Math.min(BODY, room.height - FRAME_HEIGHT)), width = Math.min(LIST + PIECE + GAP, Math.max(120, room.width - FRAME_WIDTH));
-    const button = uiFixed(room.touch ? 22 : 16); makeOne.setStyle({ height: button }); makeAll.setStyle({ height: button });
+    const button = uiFixed(room.touch ? 22 : 16); makeOne.setStyle({ height: button }); makeAll.setStyle({ height: button }); forge.setStyle({ height: button });
     // Held upright: the list keeps a third, the piece has the rest.
     const tall = wide ? height : Math.max(180, Math.min(330, room.height - FRAME_HEIGHT)), page = tall - UI_TAB_HEIGHT - 4, upper = wide ? page : Math.round(page * .34);
     body.setStyle({ width: uiFixed(width), height: uiFixed(tall), gap: 4 });

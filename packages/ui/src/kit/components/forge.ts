@@ -117,6 +117,8 @@ export function uiForge(options: UiForgeOptions): UiForgeElement {
     if (count > 0) drawPixelText(context, art.pixel, `${count} more`, x + 18, middle + 2, { color: disabled ? ground.muted : ground.accent });
     else if (none) drawPixelText(context, art.pixel, 'not needed', x + 18, middle + 2, { color: ground.muted });
     else { paintUiKitIcon(context, art, 'check', x + 17, middle, ground.good); drawPixelText(context, art.pixel, 'done', x + 29, middle + 2, { color: ground.muted }); }
+    // The key of the blow, for a keyboard.
+    if (!room.touch) drawPixelText(context, art.pixel, String(BLOWS.indexOf(blow) + 1), r.x + r.width - 10, r.y + 5, { color: ground.muted });
   };
   const blows = BLOWS.map((blow) => uiButton({ id: `${model.id}.${blow}`, label: UI_BLOWS[blow], face: blowFace(blow), activateOn: 'down', layout: { width: 'grow', grow: 1, padding: 0, minWidth: uiFixed(0), shrink: 1 }, onPress: () => options.onStrike(blow) }));
   const rows = [0, 2].map((at) => uiFlex({ direction: 'row', gap: 4, alignSelf: 'stretch', shrink: 0 }, blows.slice(at, at + 2)));
@@ -153,7 +155,7 @@ export function uiForge(options: UiForgeOptions): UiForgeElement {
     const over = shaped(), dark = model.heat === 'dark', count = left();
     name.setProps({ text: model.name }); line.setProps({ text: model.line });
     BLOWS.forEach((blow, at) => { blows[at]!.label = `${UI_BLOWS[blow]}, ${count[blow]} more`; blows[at]!.setDisabled(dark || count[blow] === 0); });
-    pump.setStyle({ visible: !over, display: over ? 'none' : 'stack' }).setDisabled(model.heat === 'bright' || !model.hearth || model.noFuel && dark).setProps({ label: dark ? `Pump ${model.pumps + 1} of ${BELLOWS_PUMPS}` : 'Pump', tone: dark ? 'success' : 'primary' });
+    pump.setStyle({ visible: !over, display: over ? 'none' : 'stack' }).setDisabled(model.heat === 'bright' || !model.hearth || model.noFuel).setProps({ label: dark ? `Pump ${model.pumps + 1} of ${BELLOWS_PUMPS}` : 'Pump', tone: dark ? 'success' : 'primary' });
     quench.setStyle({ visible: over, display: over ? 'stack' : 'none' }).setDisabled(!dark && !model.trough).setProps({ label: dark ? 'Take it off' : model.trough ? 'Quench' : 'It is hot', icon: dark ? 'collect' : 'drop' });
     status.label = forgeAdvice(model).text;
   };

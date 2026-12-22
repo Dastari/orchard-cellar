@@ -20346,7 +20346,6 @@ function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, piece
   creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
 }
 
-/** A trade bench makes a recipe straight from what the player carries; there is no grid to fill. */
 /** Makes pieces from what the sender carries, with all that follows from it. */
 function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, count: number): void {
   const inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack } = inventory.containers;
@@ -20357,6 +20356,7 @@ function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe
   refreshSenderQuestsFromInventory(ctx);
 }
 
+/** A trade bench makes a recipe straight from what the player carries; there is no grid to fill. */
 export const makeAtStation = spacetimedb.reducer(
   { recipeId: t.string(), count: t.u16() },
   (ctx, { recipeId, count }) => {

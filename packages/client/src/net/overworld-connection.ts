@@ -24,7 +24,7 @@ import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSessio
 import type {
   ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
-  WorldSurface,
+  WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
 import type { WeatherMode, WindDirectionMode } from '@orchard/sim';
 import { ActivePlaceableSession } from './active-placeable-session.js';
@@ -1307,6 +1307,16 @@ export class OverworldConnection {
   makeAtStation(recipeId: string, count: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.makeAtStation({ recipeId, count }));
   }
+  startForging(recipeId: string): Promise<void> { return this.reducer((connection) => connection.reducers.startForging({ recipeId })); }
+  pumpForge(): Promise<void> { return this.reducer((connection) => connection.reducers.pumpForge({})); }
+  strikeForging(blow: string): Promise<void> { return this.reducer((connection) => connection.reducers.strikeForging({ blow })); }
+  quenchForging(): Promise<void> { return this.reducer((connection) => connection.reducers.quenchForging({})); }
+  putDownForging(): Promise<void> { return this.reducer((connection) => connection.reducers.putDownForging({})); }
+  /** The piece this character forges hot, or null. The row stays the same object until it changes. */
+  get hotWork(): HotWork | null {
+    const row = this.connection?.db.ownHotWork.iter().next().value;
+    return row === undefined || row.recipeId === '' ? null : row;
+  }
   /** The first machines and first pieces this character has made. The array stays the same until the row changes. */
   get madeRecord(): readonly string[] {
     return this.connection?.db.ownPlayerIndustry.iter().next().value?.machineKinds ?? NOTHING_MADE;
@@ -1709,6 +1719,7 @@ export class OverworldConnection {
       tables.ownKnownRecipes,
       tables.ownAnimalFriends,
       tables.ownPlayerIndustry,
+      tables.ownHotWork,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
       tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,

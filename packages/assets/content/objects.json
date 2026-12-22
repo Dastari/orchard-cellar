@@ -1518,7 +1518,8 @@
       "sprite": {
         "asset": "automation_forge_hearth",
         "animationByState": {
-          "default": "idle"
+          "default": "idle",
+          "lit": "run"
         }
       },
       "collision": {
@@ -1544,6 +1545,12 @@
             15
           ]
         ]
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
       },
       "interactions": [
         {
