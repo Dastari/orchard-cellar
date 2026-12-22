@@ -10,6 +10,22 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
+export const AccountActiveCharacter = __t.object("AccountActiveCharacter", {
+  account: __t.identity(),
+  identity: __t.identity(),
+});
+export type AccountActiveCharacter = __Infer<typeof AccountActiveCharacter>;
+
+export const AccountCharacter = __t.object("AccountCharacter", {
+  identity: __t.identity(),
+  account: __t.identity(),
+  number: __t.u8(),
+  createdAt: __t.timestamp(),
+  lastEnteredAt: __t.option(__t.timestamp()),
+  deletedAt: __t.option(__t.timestamp()),
+});
+export type AccountCharacter = __Infer<typeof AccountCharacter>;
+
 export const ActiveChest = __t.object("ActiveChest", {
   identity: __t.identity(),
   chestId: __t.u64(),
@@ -811,8 +827,29 @@ export type OwnAdminMutationPreviews = __Infer<typeof OwnAdminMutationPreviews>;
 export const OwnAdminWorldValidationReports = __t.object("OwnAdminWorldValidationReports", {});
 export type OwnAdminWorldValidationReports = __Infer<typeof OwnAdminWorldValidationReports>;
 
+export const OwnCharacter = __t.object("OwnCharacter", {
+  identity: __t.identity(),
+  number: __t.u8(),
+  displayName: __t.string(),
+  nameChosen: __t.bool(),
+  played: __t.bool(),
+  createdAt: __t.timestamp(),
+  lastEnteredAt: __t.option(__t.timestamp()),
+  deletedAt: __t.option(__t.timestamp()),
+});
+export type OwnCharacter = __Infer<typeof OwnCharacter>;
+
+export const OwnCharacterAppearances = __t.object("OwnCharacterAppearances", {});
+export type OwnCharacterAppearances = __Infer<typeof OwnCharacterAppearances>;
+
 export const OwnCharacterProfile = __t.object("OwnCharacterProfile", {});
 export type OwnCharacterProfile = __Infer<typeof OwnCharacterProfile>;
+
+export const OwnCharacterSkillTracks = __t.object("OwnCharacterSkillTracks", {});
+export type OwnCharacterSkillTracks = __Infer<typeof OwnCharacterSkillTracks>;
+
+export const OwnCharacters = __t.object("OwnCharacters", {});
+export type OwnCharacters = __Infer<typeof OwnCharacters>;
 
 export const OwnChatChannels = __t.object("OwnChatChannels", {});
 export type OwnChatChannels = __Infer<typeof OwnChatChannels>;
