@@ -52,6 +52,14 @@
   },
   "sourcePaletteMode": "exact",
   "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    64,
+    0,
+    16,
+    16
+  ],
   "tags": [
     "ui.icon",
     "ui.skill",

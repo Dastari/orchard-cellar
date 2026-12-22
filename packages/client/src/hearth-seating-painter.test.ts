@@ -29,7 +29,7 @@ describe('seating in actual gameplay painter producers',()=>{
     enqueueGameplayPlayers(input as unknown as Parameters<typeof enqueueGameplayPlayers>[0]);
     expect(queue).toHaveLength(1);expect(queue[0]).toMatchObject({tie:'placeable:1',footY:128});
     expect(projection).toHaveBeenCalledWith(128,128);
-    expect(labels[0]).toMatchObject({x:128,y:136});expect(anchors.get('abc')).toEqual({x:128,y:136});
+    expect(labels[0]).toMatchObject({x:128,y:136});expect(anchors.get('abc')).toEqual({x:128,y:136,lift:4});
     vi.mocked(drawHearthSeatedGroup).mockClear();queue[0]!.draw();expect(drawHearthSeatedGroup).toHaveBeenCalledTimes(1);
   });
 });

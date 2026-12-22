@@ -488,13 +488,13 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     expect(ui.openWindow).toBe('skills');
     gesture(skills, 'skills.track.magic');
     skills.arrange();
-    const row = skills.entries().find(e => e.element.id === 'skills.row.magic_wisp_mastery')!.element;
+    const row = skills.entries().find(e => e.element.id === 'skills.row.magic_storm_spark')!.element;
     for (let i = 0; i < 30 && row.clip.height < row.rect.height; i++) { gesture(skills, 'skills.list', -40); skills.arrange(); }
-    gesture(skills, 'skills.row.magic_wisp_mastery');
+    gesture(skills, 'skills.row.magic_storm_spark');
     gesture(skills, 'skills.add');
     expect(purchaseSkillNode).not.toHaveBeenCalled();
     gesture(skills, 'skills.learn');
-    expect(purchaseSkillNode).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+    expect(purchaseSkillNode).toHaveBeenCalledExactlyOnceWith('magic_storm_spark');
     rotate();
     if (skills.entries().some(e => e.element.id === 'skills.sheet.close')) gesture(skills, 'skills.sheet.close');
     gesture(skills, 'game.skills.close');
