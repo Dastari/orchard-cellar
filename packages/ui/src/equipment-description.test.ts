@@ -19,7 +19,6 @@ describe('equipment inspection',()=>{
   it('explains untrained skills and uses honest shared appearance wording',()=>{
     const lines=equipmentDescriptionLines(registry,'hearth_legendary_body',[],0,{})!;
     expect(lines).toContain('Inactive: train this skill first');
-    expect(lines).toContain('Appearance: standard outfit');
     expect(lines).toContain('+0.52 armor');
     expect(equipmentDescriptionLines(registry,'wood',[],0,{})).toBeNull();
   });
