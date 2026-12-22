@@ -64,11 +64,14 @@ function whereabouts(c: CampUi, x: number, y: number, w: number, { where, seen }
   if (where) { icon(c, x - 3, y, 'pin', '#ff9a76'); say(c, x + 20, y + 5, fitText(where, w - t - 52)); }
   return 24;
 }
+/** A long name takes small letters rather than run into its number. */
+export const skillFace = (name: string, level: number, width: number): 'text' | 'small' =>
+  36 + measureText(name) + 6 + measureText(String(level), 'bold') + 7 > width ? 'small' : 'text';
 function skills(c: CampUi, x: number, y: number, w: number, list: CampSheet['skills']): number {
   const a = Math.floor((w - 8) / 2);
   list.forEach(({ name, level, picture }, k) => {
     const X = x + k % 2 * (a + 8), Y = y + Math.floor(k / 2) * 37;
-    sunk(c, X, Y, a, 34); sprite(c, X + 2, Y + 1, picture); say(c, X + 36, Y + 12, name); say(c, X + a - 7, Y + 12, String(level), { face: 'bold', colour: LOOK.gold, align: 'right' });
+    sunk(c, X, Y, a, 34); sprite(c, X + 2, Y + 1, picture); say(c, X + 36, Y + 12, name, { face: skillFace(name, level, a) }); say(c, X + a - 7, Y + 12, String(level), { face: 'bold', colour: LOOK.gold, align: 'right' });
   });
   return Math.ceil(list.length / 2) * 37 - 3;
 }

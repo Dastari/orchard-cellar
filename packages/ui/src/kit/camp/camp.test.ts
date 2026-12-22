@@ -6,6 +6,9 @@ import {
   accountScreen, CAMP_TABS, campSize, CanvasTextEditor, cardScreen, chooseScreen, createScreen, deleteScreen, loadingScreen, looksChoices, nameCheck, nameTyped, noteScreen,
   renameScreen, turned, type Backdrop, type CampCharacter, type CampChooseModel, type CampHost, type CampLooksModel, type CampScreen,
 } from './index.js';
+import { skillFace } from './choose.js';
+import { dressed } from './figure.js';
+import { heldItemLook } from '../../wardrobe/index.js';
 
 const looks = (hairKind: string, shirtKind: string) => ({ hairKind, shirtKind, pantsKind: 'farmer_blue', shoesKind: 'brown' });
 const stack = (itemKind: string, quantity = 1): ItemStack => ({ itemKind, quantity });
@@ -198,5 +201,12 @@ describe('the camp', () => {
     expect(campSize(1280, 720, 1)).toEqual({ width: 1280, height: 720, density: 1 });
     expect(campSize(390, 844, 3)).toEqual({ width: 390, height: 844, density: 3 });
     expect(campSize(844, 390, 2)).toEqual({ width: 844, height: 390, density: 2 });
+  });
+
+  it('keeps the number of a skill clear of its name, and a face clear of an apple', () => {
+    expect(skillFace('Farming', 14, 129)).toBe('text'); expect(skillFace('Journeyman', 22, 129)).toBe('small');
+    const wears = { ...looks('mop', 'farmer_red'), worn: [], held: ['apple', 'hoe'] };
+    expect(dressed(wears).held?.design).toBe(heldItemLook('hoe')?.design);
+    expect(dressed({ ...wears, held: ['apple'] }).held).toBeUndefined();
   });
 });
