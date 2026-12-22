@@ -38,6 +38,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - On a phone, chat opens again after its lines have faded.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
+- Workshop Eye also tells how long a furnace, fire, press or barrel near you still needs, without pointing at it.
+- The sign-in and loading pages show the release number, such as 0.98.0, instead of the game package's own number.
 
 ## Root 0.97.0 / Game 0.69.0 / World 0.45.0 / Sim 0.47.0 — Natural caves and new letters
 
