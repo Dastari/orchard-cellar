@@ -2,6 +2,14 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
+
+- Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.
+- The world's nature, creatures, machines, buildings and ground are redrawn in twice the detail. Choose World scale 2x or Native to see it; 1x stays the default for now.
+- Furnaces, campfires and cooking fires burn real fuel. Wood, planks, charcoal and coal each last their own time, and the window shows how long the fire still burns. Anything cooking when the fire goes out waits for more fuel.
+- The interface is written in normal case instead of capitals.
+- The game's letters now include the middle dot and accented names.
+
 ## Root 0.97.0 / Game 0.69.0 / World 0.45.0 / Sim 0.47.0 — Natural caves and new letters
 
 - Windows, buttons, frames and bars are redrawn in twice the detail.
