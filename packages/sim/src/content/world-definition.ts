@@ -12,9 +12,9 @@ type WildlifeLocomotion = 'walk' | 'swim' | 'hop' | 'flutter';
 type WildlifeSpecies = 'horse' | 'cow' | 'sheep' | 'pig' | 'chicken' | 'rooster'
   | 'duck' | 'goose' | 'swan' | 'frog' | 'mouse' | 'butterfly' | 'bee'
   | 'capybara' | 'camel' | 'scarab' | 'vulture' | 'snail';
-type SkillTrack = 'combat' | 'explorer' | 'farming' | 'magic';
+type SkillTrack = 'combat' | 'explorer' | 'farming' | 'magic' | 'industry';
 type SkillSpecialization = 'farming' | 'mining' | 'fishing' | 'woodcutting'
-  | 'animal_husbandry' | 'exploration';
+  | 'animal_husbandry' | 'exploration' | 'sailing' | 'works' | 'rail' | 'power' | 'fire' | 'liquids';
 
 export interface SkillNodePassives {
   readonly buriedOreDetectionRadiusTiles?: number;
@@ -41,6 +41,26 @@ export const SKILL_NODE_CAPABILITIES = [
   'farming_barreling',
   'farming_harvest_festival',
   'farming_soil_whisperer',
+  'farming_grafting',
+  'farming_master_angler',
+  'farming_master_forester',
+  'farming_animal_friend',
+  'farming_herd_keeper',
+  'farming_beekeeping',
+  'farming_hive_keeper',
+  'combat_power_swing',
+  'combat_shield_discipline',
+  'combat_guard_recovery',
+  'combat_piercing_shot',
+  'combat_multishot',
+  'combat_perfect_volley',
+  'combat_blade_rhythm',
+  'explorer_keen_senses',
+  'explorer_pathfinder',
+  'explorer_night_eyes',
+  'explorer_cave_whisperer',
+  'explorer_field_notes',
+  'explorer_deep_pockets',
   'magic_fire_mastery',
   'magic_fire_refund',
   'magic_fire_tempo',
@@ -53,6 +73,24 @@ export const SKILL_NODE_CAPABILITIES = [
   'magic_wisp_refund',
   'magic_wisp_tempo',
   'magic_wisp_recovery',
+  'industry_belt',
+  'industry_crank',
+  'industry_wind',
+  'industry_stoker',
+  'industry_eye',
+  'industry_bellows',
+  'industry_cooper',
+  'industry_flow',
+  'industry_steam',
+  'industry_pour',
+  'industry_gears',
+  'industry_timetable',
+  'industry_engineer',
+  'sailing_legs',
+  'sailing_trim',
+  'sailing_pilot',
+  'sailing_stowage',
+  'sailing_lantern',
 ] as const;
 export type SkillNodeCapability = (typeof SKILL_NODE_CAPABILITIES)[number];
 
@@ -196,6 +234,15 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
     readonly snackTicks: number;
     readonly decisionOneIn: number;
   };
+  /** Present on animals a farmer can look after. */
+  readonly husbandry?: CreatureHusbandry;
+}
+
+export interface CreatureHusbandry {
+  /** Gathered from the living animal once per game day. */
+  readonly produce?: `item:${string}`;
+  /** The animal walks after a player it has befriended. */
+  readonly follows: boolean;
 }
 
 export interface CreaturePresentationDefinition {
@@ -720,6 +767,14 @@ function legacyCreatureAuthority(species:string){
   ...(huntable?{loot:`loot:wildlife_${species}` as `loot:${string}`}:{})};
 }
 
+function parseCreatureHusbandry(value: unknown, path: string): CreatureHusbandry {
+  const source = object(value, path);
+  return Object.freeze({
+    ...(source.produce === undefined ? {} : { produce: reference(source.produce, 'item', `${path}.produce`) }),
+    follows: boolean(source.follows, `${path}.follows`),
+  });
+}
+
 export function parseCreatureDefinition(value: string | unknown): CreatureContentDefinition {
   const source = sourceFor(value, 'creature');
   const species = string(source.species, '$.species');
@@ -749,6 +804,7 @@ export function parseCreatureDefinition(value: string | unknown): CreatureConten
     combat: legacy?.combat??parseCreatureCombat(source.combat, '$.combat'),
     panic: legacy?.panic??parseCreaturePanic(source.panic, '$.panic'),
     ...(hayFeeding === undefined ? {} : { hayFeeding }),
+    ...(source.husbandry === undefined ? {} : { husbandry: parseCreatureHusbandry(source.husbandry, '$.husbandry') }),
   });
 }
 
@@ -1251,7 +1307,8 @@ export function compiledCreatureProjection(definition: CreatureContentDefinition
     ignoresObstacles: definition.ignoresObstacles, combat: definition.combat,
     panic: definition.panic,
     ...(definition.behavior === undefined ? {} : { behavior: definition.behavior }),
-    ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }) };
+    ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }),
+    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }) };
 }
 
 export function compiledSpawnProjection(definition: SpawnContentDefinition) {

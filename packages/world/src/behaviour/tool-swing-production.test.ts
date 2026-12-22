@@ -171,6 +171,49 @@ describe('production server swing discovery', () => {
   });
 });
 
+describe('sword skills in the production swing', () => {
+  const swordSwing = (ranks: Record<string, number>, lastSwingTick: bigint, hurts = true) => {
+    const f = fixture('sword');
+    const ctx = { ...f.ctx, db: { ...f.ctx.db, world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
+      player_stats: { identity: { find: () => ({ lastSwingTick }) } } } };
+    const contacts: unknown[] = [], effects = vi.fn();
+    production('applyToolSwingLifecycle', { ...f.dependencies, playerSkillRanks: () => ranks, applyOrRefreshPlayerEffect: effects,
+      applySwordMeleeLifecycle: (_ctx: unknown, _target: unknown, write: boolean, contact: unknown) => {
+        if (write) contacts.push(contact);
+        return write && hurts;
+      } })(ctx);
+    return { contacts, effects };
+  };
+  it('marks a rested sword swing as a Power Swing only when the skill is learned', () => {
+    expect(swordSwing({}, 0n).contacts[0]).toEqual({ prepaid: true });
+    expect(swordSwing({ power_swing: 1 }, 70n).contacts[0]).toEqual({ prepaid: true, power: true });
+    expect(swordSwing({ power_swing: 1 }, 71n).contacts[0]).toEqual({ prepaid: true });
+  });
+  it('adds one Blade Rhythm stack for each swing that hurts a creature', () => {
+    expect(swordSwing({}, 90n).effects).not.toHaveBeenCalled();
+    expect(swordSwing({ blade_dancer: 1 }, 90n, false).effects).not.toHaveBeenCalled();
+    const learned = swordSwing({ blade_dancer: 1 }, 90n);
+    expect(learned.contacts.length).toBeGreaterThan(1);
+    expect(learned.effects).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.anything(), 'blade_rhythm', 100n);
+  });
+  it('spends a readied attack without letting it land, but never a boss attack or one already moving', () => {
+    const interrupt = (startedTick: bigint, engine: string | null) => {
+      const attack = { npcId: 1n, ...sim.commitEnemyAttack('charge', 1n, startedTick, { x: 0, y: 0 }, { x: 100, y: 0 }, 500) };
+      const update = vi.fn();
+      production('interruptEnemyAttack', { ...sim, contentRegistry: () => registry, attackCommitmentFromRow: (row: unknown) => row,
+        runtimeHearthEnemyDefinition: () => ({ behavior: { engine } }) })({ db: {
+        enemy_attack: { npcId: { find: () => attack, update } },
+        outdoor_enemy_profile: { npcId: { find: () => engine === null ? null : { enemyKind: 'x' } } },
+      } }, 1n, 105n);
+      return update.mock.calls[0]?.[0] as sim.EnemyAttackCommitment | undefined;
+    };
+    expect(sim.enemyAttackPhaseAt(interrupt(100n, null)!, 106n)).toBe('recovery');
+    expect(interrupt(100n, 'melee')).toBeDefined();
+    expect(interrupt(100n, 'warden')).toBeUndefined();
+    expect(interrupt(90n, null)).toBeUndefined();
+  });
+});
+
 it('hits the right half of a two-tile workbench once per swing', () => {
   const f = fixture();
   Object.assign(f.position(), { x: 10.5 * sim.TILE_SIZE_FIXED, y: 8.5 * sim.TILE_SIZE_FIXED, facing: 'left' });

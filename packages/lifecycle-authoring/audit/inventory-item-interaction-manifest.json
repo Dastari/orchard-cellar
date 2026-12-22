@@ -148,7 +148,7 @@
       "custody": "none/selected-tool",
       "classification": "target-owned-non-item-lifecycle",
       "clientFile": "packages/client/src/overworld-main.ts",
-      "clientAnchor": "campfire.lit ? 'CAMPFIRE EXTINGUISHED'",
+      "clientAnchor": "campfire.lit ? 'Campfire extinguished'",
       "serverFile": "packages/assets/content/objects.json",
       "serverAnchor": "\"id\": \"object:campfire\"",
       "rationale": "Lighting is a campfire state interaction. Axe dismantling is separately item-owned useWith."

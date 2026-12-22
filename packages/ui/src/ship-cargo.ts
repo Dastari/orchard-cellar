@@ -7,7 +7,7 @@ export function shipInventoryFrame() {
     if (previous?.source === source && previous.id === hold.id && previous.capacity === hold.capacity) return previous.frame;
     const frame: FrameContentDefinition = {
       ...source,
-      title: 'SHIP INVENTORY',
+      title: 'Ship inventory',
       panes: [...source.panes, {
         id: 'cargo', kind: 'slots', label: 'Cargo hold', columns: 4, rows: Math.min(4, Math.ceil(hold.capacity / 4)),
         bind: { entitySlots: Array.from({ length: hold.capacity }, (_, i) => i) },

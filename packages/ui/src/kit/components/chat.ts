@@ -11,6 +11,8 @@ import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText, uiTextLines } from './text.js';
 import { uiInput } from './input.js';
 import { uiButton } from './button.js';
+import { uiMenuRowFace } from './overlays.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
 import { uiTooltip } from './tooltip.js';
 import { uiList } from './collections.js';
 import type { ChatCommandSuggestion } from '../../chat-command.js';
@@ -89,12 +91,13 @@ export function uiChat(options: UiChatOptions): UiChatElement {
       }).setProps({tone:line.tone ?? 'neutral'});
     },
   });
-  const panel = new UiElement({ kind: 'chat-history-panel', pointerMode: 'capture', props: { tone: 'primary', touchScroll: true, singlePointer: true },
+  const panel = new UiElement({ kind: 'chat-history-panel', pointerMode: 'capture', props: { ground: 'glass', touchScroll: true, singlePointer: true },
     style: { width: 'grow', height: 'grow', minHeight: uiFixed(0), padding: 8 }, children: [history],
     onPointer(event) { if (event.type === 'down' && event.button === 0) { event.capture(); return true; } if (event.type === 'up' && event.button === 0) { activateHistory(); event.release(); } return true; },
     paint(element, { context, art, now }) {
       paintedAt = now;
-      if (art && (uiChatHistoryExpanded(model.touch, model.open, model.hovered))) { context.save(); context.globalAlpha *= .88; paintUiDarkFrame(element, context, art); context.restore(); }
+      // While chat is open its one frame is drawn around everything by the shell.
+      if (art && !model.open && uiChatHistoryExpanded(model.touch, model.open, model.hovered)) { context.save(); context.globalAlpha *= .88; paintUiDarkFrame(element, context, art); context.restore(); }
     },
   });
   // BUG-038: the history takes clicks only while chat is open or a recent line is still showing. Once every
@@ -110,7 +113,7 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     if (event.type === 'down') historyNavigation = false;
     return baseInput.hooks.onPointer?.(event, element) ?? false;
   } });
-  const suggestions = uiScrollArea({ id: 'chat.suggestions', width: 'grow', gap: 2, height: 'fit', maxHeight: uiFixed(70), padding: { right: 4 }, overflow: 'scroll-y', shrink: 0,
+  const suggestions = uiScrollArea({ id: 'chat.suggestions', width: 'grow', gap: 2, height: 'fit', maxHeight: uiFixed(70), padding: { left: 4, right: 4 }, overflow: 'scroll-y', shrink: 0,
     onArrange(element) {
       if (!revealSuggestion) return;
       revealSuggestion = false;
@@ -120,9 +123,16 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     },
   });
   suggestions.setProps({ singlePointer: true }); suggestions.pointerMode = 'capture';
-  const inputPanel = new UiElement({ kind: 'chat-editor-panel', props: { tone: 'primary', singlePointer: true },
-    style: { display: 'stack', width: 'grow', height: uiFixed(24), shrink: 0 }, children: [input],
-    paint(element, { context, art }) { if (art) { context.save(); context.globalAlpha *= .88; paintUiDarkFrame(element, context, art); context.restore(); } },
+  // A dark field with light words, and the send control at its end: part of the same glass, not a box below it.
+  input.setProps({ darkField: true }, false); input.setStyle({ padding: { left: 6, right: 4, top: 4, bottom: 4 }, height: uiFixed(16), shrink: 1 });
+  const send = uiButton({ id: 'chat.send', label: '', ariaLabel: 'Send', icon: 'right', size: 'sm', layout: { width: uiFixed(18), height: uiFixed(16), padding: 0, shrink: 0 },
+    onPress: () => { if (!editor.snapshot().composing) options.onSubmit(editor.snapshot().value); } });
+  const inputPanel = new UiElement({ kind: 'chat-editor-panel', props: { ground: 'glass', singlePointer: true },
+    style: { display: 'flex', direction: 'row', gap: 4, align: 'center', padding: { left: 6, right: 6 }, width: 'grow', height: uiFixed(24), shrink: 0 }, children: [input, send],
+    paint(element, { context, art }) {
+      if (!art || panel.visible) return;
+      context.save(); context.globalAlpha *= .92; paintUiDarkFrame(element, context, art); context.restore();
+    },
   });
   // A ghost icon (owner request 2026-09-28): the speech glyph alone, with no plaque or frame, over a 28x24 hit area that
   // keeps the compact keyboard-inset layout. Hover and keyboard focus brighten the glyph, a press darkens it and nudges it
@@ -149,9 +159,18 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     },
   });
   // Beside the icon, not below it, so the hint never covers the first line of an open chat log (owner request 2026-09-28).
-  const toggleTip = uiTooltip(() => model.touch ? '' : 'CHAT', toggle, undefined, { side: 'right' });
+  const toggleTip = uiTooltip(() => model.touch ? '' : 'Chat', toggle, undefined, { side: 'right' });
+  // Log, command list and typing line are one sheet of glass while chat is open.
+  const sheet = new UiElement({ kind: 'chat-sheet', props: { ground: 'glass' }, style: { display: 'flex', direction: 'column', gap: 0, width: 'grow', height: 'grow', minHeight: uiFixed(0) }, children: [panel, suggestions, inputPanel],
+    paint(element, { context, art }) {
+      if (!art || !model.open || model.collapsed || !panel.visible) return;
+      context.save(); context.globalAlpha *= .92; paintUiDarkFrame(element, context, art); context.restore();
+      const line = (suggestions.visible ? suggestions : inputPanel).rect;
+      context.fillStyle = UI_GROUNDS.glass.line; context.fillRect(element.rect.x + 6, line.y, Math.max(0, element.rect.width - 12), 1);
+    },
+  });
   const baseShell = uiFlex({ id: 'game.chat', width: 'grow', height: 'grow', gap: 4, ...options.layout }, [
-    uiFlex({ direction: 'row', width: 'grow', shrink: 0 }, [toggleTip]), panel, suggestions, inputPanel,
+    uiFlex({ direction: 'row', width: 'grow', shrink: 0 }, [toggleTip]), sheet,
   ]);
   let hoverPoint: UiPoint | null = null;
   const hoveredControl = () => hoverPoint !== null && (containsPoint(toggle.rect, hoverPoint) || !model.collapsed && (panel.visible && containsPoint(panel.rect, hoverPoint) || model.open && (containsPoint(input.rect, hoverPoint) || model.suggestions.length > 0 && containsPoint(suggestions.rect, hoverPoint))));
@@ -171,7 +190,7 @@ export function uiChat(options: UiChatOptions): UiChatElement {
       const historyVisible = !model.collapsed && (!model.open || !compact);
       if (panel.visible !== historyVisible) panel.setStyle({ visible: historyVisible });
       const inputHeight = compact ? 22 : 24;
-      if (JSON.stringify(input.style.height) !== JSON.stringify(uiFixed(inputHeight))) { input.setStyle({ height: uiFixed(inputHeight) }); inputPanel.setStyle({ height: uiFixed(inputHeight) }); }
+      if (JSON.stringify(inputPanel.style.height) !== JSON.stringify(uiFixed(inputHeight))) inputPanel.setStyle({ height: uiFixed(inputHeight) });
       const budget = Math.max(16, Math.min(70, element.rect.height - (compact ? 54 : 90)));
       const limit = Math.max(16, Math.floor((budget + 2) / 18) * 18 - 2);
       if (JSON.stringify(suggestions.style.maxHeight) !== JSON.stringify(uiFixed(limit))) { revealSuggestion = true; suggestions.setStyle({ maxHeight: uiFixed(limit) }); }
@@ -214,9 +233,9 @@ export function uiChat(options: UiChatOptions): UiChatElement {
       suggestionsKey = keySuggestions; revealSuggestion = true;
       for (const child of [...suggestions.children]) child.dispose();
       suggestions.replaceChildren(model.suggestions.map((suggestion, index) => uiButton({ id: `chat.suggestion.${index}`, label: suggestion.label,
-        size: 'sm', layout: { width: 'grow', shrink: 0 }, onPress: () => options.onComplete(index) })));
+        size: 'sm', face: uiMenuRowFace, layout: { width: 'grow', shrink: 0 }, onPress: () => options.onComplete(index) })));
     }
-    for (const [index, button] of suggestions.children.entries()) button.setProps({tone:index === model.suggestionIndex ? 'primary' : 'neutral'});
+    for (const [index, button] of suggestions.children.entries()) button.setProps({ selected: index === model.suggestionIndex }, false);
   };
   const scrollHistory = (key: string): boolean => {
     const next = key === 'Home' ? 0 : key === 'End' ? history.scroll.maxY : history.scroll.y

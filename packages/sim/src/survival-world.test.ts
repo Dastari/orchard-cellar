@@ -97,7 +97,7 @@ describe('deterministic survival island', () => {
         expect(dx * dx + dy * dy).toBeGreaterThanOrEqual(FISH_POOL_MIN_SPACING_TILES ** 2);
       }
     }
-  }, 20_000);
+  });
 
   it('authors Farmer Bob\'s protected farm with a walkable gate and no generated resources', () => {
     const farmLandmarks = survivalLandmarksForRole(islandLandmarks, 'wildlife_feed');
@@ -163,7 +163,7 @@ describe('deterministic survival island', () => {
       right: (hayStack.tileX + 2) * TILE_SIZE_FIXED - 1,
       bottom: (hayStack.tileY + 1) * TILE_SIZE_FIXED - 1,
     });
-  }, 20_000);
+  });
 
   it('authors Marlow\'s camp as a clear, collidable permanent landmark', () => {
     const campLandmarks = survivalLandmarksForRole(islandLandmarks, 'automated_campfire');
@@ -233,7 +233,7 @@ describe('deterministic survival island', () => {
     const fireDy = campfire.y - tending.position.y;
     expect(fireDx * fireDx + fireDy * fireDy).toBeLessThanOrEqual(NPC_INTERACTION_REACH_FIXED ** 2);
     expect(positionCollides(tending.position, collision)).toBe(false);
-  }, 20_000);
+  });
 
   it('authors Fin\'s lake camp with a walkable three-tile dock and protected teaching water', () => {
     const fishingLandmark = islandLandmarks.find((landmark) => landmark.decorations.some((rule) => (
@@ -306,12 +306,12 @@ describe('deterministic survival island', () => {
         expect(positionCollides(positionAtTile(tileX, tileY), collision)).toBe(true);
       }
     }
-  }, 20_000);
+  });
 
   it('is byte-identical for one seed and differs for another', () => {
     expect(survivalTerrainBytes(SURVIVAL_WORLD_SEED)).toEqual(survivalTerrainBytes(SURVIVAL_WORLD_SEED));
     expect(survivalTerrainBytes(SURVIVAL_WORLD_SEED + 1)).not.toEqual(survivalTerrainBytes(SURVIVAL_WORLD_SEED));
-  }, 20_000);
+  });
 
   it('surrounds the world with water and includes every biome at useful scale', () => {
     expect(SURVIVAL_WORLD_SIZE).toBeGreaterThan(SURVIVAL_ISLAND_SIZE);
@@ -578,7 +578,7 @@ describe('deterministic survival island', () => {
     for (const role of ['ramp_top_left', 'ramp_top_right', 'ramp_bottom_left', 'ramp_bottom_right']) {
       expect(roleCounts.get(role) ?? 0, role).toBe(crossingCount);
     }
-  }, 30_000);
+  });
 
   it('World/Map & Terrain: reaches every live-seed contour component from the spawn ground plane', () => {
     const elevations = survivalElevationBytes(SURVIVAL_WORLD_SEED);
@@ -643,7 +643,7 @@ describe('deterministic survival island', () => {
         expect(reachable, `unreachable L${contourLevel} component containing tile ${start}`).toBe(true);
       }
     }
-  }, 30_000);
+  });
 
   it('World/Map & Terrain: climbs one slope and a three-level stair while unconnected contours stay solid', () => {
     const ramp = survivalPlateauRamps(SURVIVAL_WORLD_SEED)

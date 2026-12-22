@@ -7,7 +7,7 @@ import {
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
-import { footprint, type Works } from '@orchard/sim/automation';
+import { footprint, type Made, type MachineCatalogue, type Works } from '@orchard/sim/automation';
 import {
   ENTERPRISE_LIMITS,
   applyEnterpriseCommand,
@@ -32,6 +32,7 @@ import { rentalFerry } from './resident-housing.js';
 import { route, same, site, type Site } from './resident-route.js';
 import { residentRoster } from './residents.js';
 import {
+  caughtUp,
   loadWorkshop,
   workshopRow,
   workshopSite,
@@ -82,7 +83,7 @@ export interface EnterpriseStore extends WorkshopScope {
   commitEnterprise(
     row: EnterpriseRow,
     state: EnterpriseState,
-    workshopUpdate?: { readonly row: WorkshopRow; readonly works: Works },
+    workshopUpdate?: { readonly row: WorkshopRow; readonly works: Works; readonly made: readonly Made[] },
   ): void;
 }
 
@@ -230,10 +231,10 @@ export function estimateEnterpriseCommuteTicks(
 }
 
 /** Overlay solid workshop machine footprints onto a space collision map so residents walk around machines. */
-export function withWorkshopCollision(map: CollisionMap, works: Works): CollisionMap {
+export function withWorkshopCollision(map: CollisionMap, works: Works, machines: MachineCatalogue): CollisionMap {
   if (!works.machines.length) return map;
   const extra = works.machines.flatMap((machine) =>
-    footprint(machine).map((tile) => ({
+    footprint(machine, machines).map((tile) => ({
       left: tile.tileX * TILE_SIZE_FIXED,
       top: tile.tileY * TILE_SIZE_FIXED,
       right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
@@ -248,6 +249,7 @@ export function withWorkshopCollision(map: CollisionMap, works: Works): Collisio
  * Verifies round-trip reachability from `entryLanding` and back to `exitThreshold` when provided. */
 export function resolveEnterpriseWorkpoint(
   works: Works,
+  machines: MachineCatalogue,
   machineId: number,
   collision: CollisionMap,
   entryLanding: Site,
@@ -256,11 +258,11 @@ export function resolveEnterpriseWorkpoint(
 ): EnterpriseWorkpoint | null {
   const machine = works.machines.find((m) => m.id === machineId);
   if (!machine) return null;
-  const map = withWorkshopCollision(collision, works);
+  const map = withWorkshopCollision(collision, works, machines);
   if (positionCollides(entryLanding, map)) return null;
   if (exitThreshold && positionCollides(exitThreshold, map)) return null;
 
-  const occupied = new Set(works.machines.flatMap(footprint).map((t) => `${t.tileX}:${t.tileY}`));
+  const occupied = new Set(works.machines.flatMap((m) => footprint(m, machines)).map((t) => `${t.tileX}:${t.tileY}`));
   const machineCenterX = (machine.tileX + 0.5) * TILE_SIZE_FIXED;
   const machineCenterY = (machine.tileY + 0.5) * TILE_SIZE_FIXED;
 
@@ -589,6 +591,7 @@ export function applyEnterpriseWorldCommand(
     tick: tickNum,
     walletBronze: walletCap,
     works,
+    machines: store.workshop.machines,
     candidates,
   });
 
@@ -662,7 +665,7 @@ export function stepEnterpriseWorld(
   }
 
   const state = loadEnterprise(store);
-  const works = loadWorkshop(store.workshop);
+  const { works, made } = caughtUp(store.workshop);
   const tickNum = safeNumberFromBigInt(tick, 'tick');
   const calNum = safeNumberFromBigInt(calendarTick, 'calendarTick');
 
@@ -692,8 +695,9 @@ export function stepEnterpriseWorld(
 
   const workshopUpdate = result.workshopChanged
     ? {
-        row: workshopRow(result.works, tick, store.workshop.row?.receipt ?? '', false),
+        row: workshopRow(result.works, store.workshop.row?.receipt ?? ''),
         works: result.works,
+        made: [...made, ...result.made],
       }
     : undefined;
 

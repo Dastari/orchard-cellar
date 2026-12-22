@@ -108,7 +108,7 @@ it("retains all projected lips and replaces the authored coast in place", () => 
   expect([inland, sea]).toEqual([7, 2]);
   expect(waves).toBeGreaterThan(100);
   expect(applyCinderwakeFlow(result, lookup)).toBe(result);
-}, 30000);
+});
 
 // Pack just the selected sources into memory. Only atlas I/O is substituted.
 // Both production draw paths use real canvas pixels and native span selection.
@@ -340,4 +340,4 @@ it("plays each clip through engine and Studio live-map draws across two wraps", 
       process.env.CINDERWAKE_FLOW_PROOF,
       proof.toBuffer("image/png"),
     );
-}, 30000);
+});

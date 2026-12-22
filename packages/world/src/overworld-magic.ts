@@ -9,8 +9,9 @@ import {
   TILE_SIZE_FIXED as T,
   TOPSIDE_SPACE_ID,
 } from '@orchard/sim';
-import { distance, spells, WIDE_RAIN, type Spell, type Point } from '@orchard/sim/pixel-magic';
+import { bestFocus, distance, isSpell, primers, scrolls, spells, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import { sameAccount } from './account-characters.js';
+import { ensureLearnedSpells, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 
 // One high-water mark per caster and target, independent of cast lifetime or reconnects.
@@ -29,6 +30,7 @@ function firstPracticeToday(ctx: Context, p: Player, tick: bigint, target: strin
   return true;
 }
 
+/** `fire`, `rain` and `wisp` are no longer read: cooldowns are on `character_spell`, one row per spell. */
 export const spell_book = table(
   { name: 'spell_book' },
   {
@@ -78,11 +80,19 @@ export const magic_cast = table(
 type Cast = NonNullable<ReturnType<Context['db']['magic_cast']['id']['find']>>;
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
 const center = (v: number) => Math.floor(v / T) * T + T / 2;
-const isSpell = (s: string): s is Spell => s === 'fire' || s === 'rain' || s === 'wisp';
 const aimOf = (c: Cast) => ({ x: c.aimX, y: c.aimY });
 function held(ctx: Context, s: MagicServices, p: Player) {
   const survival = ctx.db.player_survival.identity.find(p.identity);
   return survival && s.selectedInventorySlot(ctx, p.identity, survival.selectedSlot);
+}
+/** The staff or wand the caster draws, wherever they carry it: `bestFocus` states the rule. `kind` keeps to the one a
+ * charge started with. */
+function carriedFocus(ctx: Context, s: MagicServices, p: Player, kind?: string) {
+  const cells = [s.equipmentInventorySlot(ctx, p.identity, 3), ...s.hotbarAndBackpackCells(ctx, p.identity)];
+  return bestFocus(
+    kind === undefined ? cells : cells.filter(cell => cell.itemKind === kind),
+    !s.equipmentInventorySlot(ctx, p.identity, 5).quantity,
+  );
 }
 function consume(ctx: Context, s: MagicServices, row: NonNullable<ReturnType<typeof held>>) {
   s.writeInventorySlot(ctx, {
@@ -106,9 +116,14 @@ function available(ctx: Context, s: MagicServices, p: Player, tick: bigint) {
     !ctx.db.fishing_cast.identity.find(id) &&
     state?.kind !== 'block' &&
     (state?.readyTick ?? 0n) <= tick &&
-    (p.spaceId === TOPSIDE_SPACE_ID || s.homesteadForSpace(ctx, p.spaceId)?.spaceId === p.spaceId)
+    outdoors(ctx, s, p)
   );
 }
+/** Magic works on the island and on farm land, not in houses, cellars or delves. */
+function outdoors(ctx: Context, s: MagicServices, p: Player) {
+  return p.spaceId === TOPSIDE_SPACE_ID || s.homesteadForSpace(ctx, p.spaceId)?.spaceId === p.spaceId;
+}
+export const NO_FOCUS = 'You need a staff or wand. A staff also needs an empty off hand';
 // The bit order is shared with the painter. Recompute eligibility at impact so
 // harvest, watering or permission changes during flight cannot be overwritten.
 function rain(
@@ -192,7 +207,7 @@ export function requestMagic(
   ctx: Context,
   s: MagicServices,
   {
-    spell,
+    spell: request,
     x,
     y,
     observed,
@@ -205,15 +220,15 @@ export function requestMagic(
   if (!p || tick === undefined) throw new SenderError('player_not_ready');
   const active = [...ctx.db.magic_cast.by_owner.filter(owner)].find((c) => !c.release);
   const previous = ctx.db.spell_book.identity.find(owner);
-  if (spell === 'cancel') {
+  if (request === 'cancel') {
     if (active && previous && observed >= previous.lastRequest && observed <= tick) interruptMagic(ctx);
     return;
   }
   if (observed > tick || tick - observed > 20n || observed <= (previous?.lastRequest ?? -1n))
     throw new SenderError('stale_cast');
+  if (!outdoors(ctx, s, p)) throw new SenderError('Magic only works outdoors');
   if (active || !available(ctx, s, p, tick)) throw new SenderError('Stand still with hands free');
   const slot = held(ctx, s, p);
-  if (!slot || !slot.quantity) throw new SenderError('Select a focus, primer or scroll');
   const book = {
     ...(previous ?? {
       identity: owner,
@@ -225,29 +240,30 @@ export function requestMagic(
     }),
     lastRequest: observed,
   };
-  if (spell === 'learn') {
-    if (slot.itemKind !== 'aether_primer' || book.learned)
-      throw new SenderError('Primer required or already learned');
+  if (request === 'learn') {
+    const taught = slot?.quantity ? primers[slot.itemKind] : undefined;
+    if (!slot || !taught) throw new SenderError('Hold a primer to read it');
+    ensureLearnedSpells(ctx.db, owner);
+    if (taught.every(spell => spellRow(ctx.db, owner, spell)?.learned)) throw new SenderError('You already know these spells');
+    // The primer goes first, so the cell it held can take a spell.
     consume(ctx, s, slot);
+    learnSpells(ctx.db, owner, taught);
     book.learned = true;
   } else {
-    if (!isSpell(spell)) throw new SenderError('invalid_spell');
-    const focus = slot.itemKind;
-    if (!(spell === 'wisp' && focus === 'wisp_scroll')) {
-      if (!book.learned) throw new SenderError('Read a Spark of Aether primer first');
-      if (
-        !slot.durability ||
-        slot.container !== 'equipment' ||
-        slot.index !== 3 ||
-        !['ash_staff', 'ash_wand'].includes(focus)
-      )
-        throw new SenderError('Equip and select a wand or staff');
-      if (focus === 'ash_staff' && s.equipmentInventorySlot(ctx, owner, 5).quantity)
-        throw new SenderError('Staff needs both hands');
-    }
-    if (tick < book[spell]) throw new SenderError('Spell cooling down');
+    // 'scroll' reads the selected scroll. A spell id casts a learned spell with a carried staff or wand.
+    const scroll = request === 'scroll';
+    const spell = scroll ? scrolls[slot?.quantity ? slot.itemKind : ''] : request;
+    if (scroll && !spell) throw new SenderError('Hold a scroll to read it');
+    if (!spell || !isSpell(spell)) throw new SenderError('invalid_spell');
+    if (!scroll) ensureLearnedSpells(ctx.db, owner);
+    const known = spellRow(ctx.db, owner, spell);
+    if (!scroll && !known?.learned) throw new SenderError('You have not learned this spell');
+    const source = scroll ? slot : carriedFocus(ctx, s, p);
+    if (!source) throw new SenderError(NO_FOCUS);
+    const focus = source.itemKind;
+    if (tick < (known?.readyTick ?? 0n)) throw new SenderError('Spell cooling down');
     const stats = s.advancePlayerStats(ctx, owner, tick);
-    if (!stats.healthCenti || stats.manaCenti < spells[spell].cost) throw new SenderError('Low mana');
+    if (!stats.healthCenti || stats.manaCenti < spells[spell].cost) throw new SenderError('Not enough Mana');
     const npc = spell === 'fire' ? ctx.db.world_npc.id.find(target) : null;
     if (spell === 'fire' && (!npc || distance(npc, { x, y }) > 24 * U))
       throw new SenderError('Aim at an enemy');
@@ -276,7 +292,7 @@ export function requestMagic(
     const wide = spell === 'rain' &&
       magicSkillEffects(s.contentRegistry(ctx), s.playerSkillRanks(ctx, owner), spell).wideRain;
     if (!targetAllowed(ctx, s, cast, p, tick, wide))
-      throw new SenderError('Blocked, too far or no eligible target');
+      throw new SenderError(spell === 'rain' ? 'Rain needs dry crops of yours in reach' : 'Blocked, too far or no eligible target');
     ctx.db.magic_cast.insert(cast);
   }
   if (previous) ctx.db.spell_book.identity.update(book);
@@ -294,19 +310,17 @@ export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
     }
     const spell = c.spell;
     if (!c.release) {
-      const slot = held(ctx, s, p),
+      const scroll = Object.hasOwn(scrolls, c.focus);
+      const selected = scroll ? held(ctx, s, p) : null;
+      const slot = scroll ? (selected?.quantity && selected.itemKind === c.focus ? selected : null)
+          : carriedFocus(ctx, s, p, c.focus),
         stats = ctx.db.player_stats.identity.find(c.owner),
         book = ctx.db.spell_book.identity.find(c.owner);
       if (
         !book ||
         !slot ||
-        slot.itemKind !== c.focus ||
-        !slot.quantity ||
         !stats ||
         stats.healthCenti < book.chargeHealth ||
-        (c.focus !== 'wisp_scroll' &&
-          (!slot.durability || slot.container !== 'equipment' || slot.index !== 3)) ||
-        (c.focus === 'ash_staff' && s.equipmentInventorySlot(ctx, c.owner, 5).quantity) ||
         p.x !== c.x ||
         p.y !== c.y ||
         p.actionStartedTick > c.start ||
@@ -319,7 +333,7 @@ export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
       const rule = spells[spell],
         vitals = s.advancePlayerStats(ctx, c.owner, tick);
       const effects = magicSkillEffects(s.contentRegistry(ctx),
-        c.focus === 'wisp_scroll' ? {} : s.playerSkillRanks(ctx, c.owner), spell);
+        scroll ? {} : s.playerSkillRanks(ctx, c.owner), spell);
       if (vitals.manaCenti < rule.cost || !targetAllowed(ctx, s, c, p, tick, effects.wideRain)) {
         casts.id.delete(c.id);
         continue;
@@ -328,18 +342,15 @@ export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
         ...vitals,
         manaCenti: vitals.manaCenti - rule.cost + effects.refundCenti,
       });
-      if (c.focus === 'wisp_scroll') consume(ctx, s, slot);
+      if (scroll) consume(ctx, s, slot);
       else s.wearInventoryTool(ctx, slot);
-      ctx.db.spell_book.identity.update({
-        ...book,
-        [spell]: tick + BigInt(effects.cooldown),
-      });
+      startCooldown(ctx.db, c.owner, spell, tick, effects.cooldown);
       s.combatRecovery(ctx, c.owner, tick, tick + BigInt(effects.recoveryTicks));
       const impact =
         tick +
         (spell === 'wisp' ? 0n : BigInt(Math.max(1, Math.ceil(distance(c, aimOf(c)) / (effects.speed * U)))));
       if (spell === 'wisp') {
-        if (c.focus !== 'wisp_scroll' && firstPracticeToday(ctx, p, tick, 'wisp'))
+        if (!scroll && firstPracticeToday(ctx, p, tick, 'wisp'))
           s.grantSkillExperience(ctx, c.owner, 'magic', 20n);
         for (const old of [...casts.by_owner.filter(c.owner)])
           if (old.spell === spell && old.id !== c.id) casts.id.delete(old.id);

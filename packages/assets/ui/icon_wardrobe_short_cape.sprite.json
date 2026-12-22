@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_short_cape",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....01....10....",
+        "...0234444350...",
+        "...1223333551...",
+        "..1632789753a1..",
+        "..1bb339c33dd1..",
+        "..1bebbffeeed1..",
+        "..1bebbggeeed1..",
+        ".16bebfggfeeda1.",
+        ".16bebfggfeeda1.",
+        ".16bebfggfeeda1.",
+        ".16ebbfggfedea1.",
+        ".16ebbfggfedea1.",
+        ".12222244555551.",
+        "..11111..11111..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3e200f",
+    "1": "#2c081c",
+    "2": "#fffbd2",
+    "3": "#420c26",
+    "4": "#090814",
+    "5": "#f8c84a",
+    "6": "#ffa184",
+    "7": "#5e3412",
+    "8": "#fff0a0",
+    "9": "#ffcb3a",
+    "a": "#f56c55",
+    "b": "#dc4a42",
+    "c": "#d9690c",
+    "d": "#b52a36",
+    "e": "#7c1830",
+    "f": "#0f0e1e",
+    "g": "#1e1e34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_short_cape.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_short_cape.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

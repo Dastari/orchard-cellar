@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_short_sword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............0.",
+        "...........00010",
+        "..........02210.",
+        ".........023140.",
+        "........0211450.",
+        ".......0211440..",
+        ".....60211440...",
+        "....67871440....",
+        "....6978750.....",
+        "....6ab7c0......",
+        "..d6efag76......",
+        ".d887b666.......",
+        "d88cc6..........",
+        "dcchhd..........",
+        ".dhhd...........",
+        "..dd............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#fbe08c",
+    "2": "#e6a745",
+    "3": "#c57a2b",
+    "4": "#965022",
+    "5": "#63301f",
+    "6": "#160916",
+    "7": "#43241c",
+    "8": "#fffbcc",
+    "9": "#bd7d58",
+    "a": "#1e0d1c",
+    "b": "#763f38",
+    "c": "#d4ac40",
+    "d": "#2c1a18",
+    "e": "#995a44",
+    "f": "#381a28",
+    "g": "#552a30",
+    "h": "#a87a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_short_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_short_sword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

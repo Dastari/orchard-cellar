@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { command as workshopCommand, createWorks, type Site, type Works } from '../automation/index.js';
+import { bootstrapMachineCatalogue, command as workshopCommand, createWorks, type Site, type Works } from '../automation/index.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '../time.js';
 import { initialWellbeing } from './needs.js';
@@ -18,6 +18,7 @@ import {
   type EnterpriseState,
 } from './enterprise.js';
 
+const machines = bootstrapMachineCatalogue();
 const atHour = (hour: number, minute = 0) => Math.round(dayProgressAtClockTime(hour, minute) * AUTHORITY_TICKS_PER_DAY);
 
 function makeSite(owner = 'player-a', spaceId = 10000): Site {
@@ -25,6 +26,7 @@ function makeSite(owner = 'player-a', spaceId = 10000): Site {
   return {
     actor: owner,
     automated: true,
+    machines,
     loaded: (id) => id === spaceId,
     claim: (t) => (t.spaceId === spaceId ? claim : null),
     terrain: () => 'floor',
@@ -127,7 +129,7 @@ describe('player workshop enterprise simulation', () => {
     };
 
     // Unfunded offer rejected before reservation.
-    expect(evaluateEnterpriseOffer(state, works, rowan, eveningTerms, 100)).toMatchObject({
+    expect(evaluateEnterpriseOffer(state, works, rowan, eveningTerms, 100, machines)).toMatchObject({
       accepted: false,
       reason: 'unfunded_offer',
     });
@@ -136,7 +138,7 @@ describe('player workshop enterprise simulation', () => {
     const funded = applyEnterpriseCommand(
       state,
       { requestId: 'req-fund', revision: state.revision, op: 'fund', amountBronze: 40 },
-      { actor: 'player-a', tick: 100, walletBronze: 100, works },
+      { actor: 'player-a', tick: 100, walletBronze: 100, machines, works },
     );
     state = funded.state;
     expect(funded.walletDeltaBronze).toBe(-40);
@@ -150,6 +152,7 @@ describe('player workshop enterprise simulation', () => {
         rowan,
         { ...eveningTerms, shiftStartTick: atHour(10), shiftEndTick: atHour(12) },
         100,
+        machines,
       ),
     ).toMatchObject({ accepted: false, reason: 'village_duty_overlap' });
 
@@ -161,6 +164,7 @@ describe('player workshop enterprise simulation', () => {
         rowan,
         { ...eveningTerms, shiftStartTick: atHour(18), shiftEndTick: atHour(20) },
         100,
+        machines,
       ),
     ).toMatchObject({ accepted: false, reason: 'village_duty_overlap' });
 
@@ -172,12 +176,13 @@ describe('player workshop enterprise simulation', () => {
         rowan,
         { ...eveningTerms, shiftStartTick: atHour(21), shiftEndTick: atHour(23) },
         100,
+        machines,
       ),
     ).toMatchObject({ accepted: false, reason: 'sleep_window_overlap' });
 
     // Below wage floor is refused with clear minimum.
     expect(
-      evaluateEnterpriseOffer(state, works, rowan, { ...eveningTerms, wageBronze: 6 }, 100),
+      evaluateEnterpriseOffer(state, works, rowan, { ...eveningTerms, wageBronze: 6 }, 100, machines),
     ).toMatchObject({ accepted: false, reason: 'wage_below_floor', minimumWageBronze: 10 });
 
     // Urgent unmet need is refused.
@@ -188,21 +193,22 @@ describe('player workshop enterprise simulation', () => {
         makeCandidate({ wellbeing: { ...initialWellbeing(), urgent: ['satiety'] } }),
         eveningTerms,
         100,
+        machines,
       ),
     ).toMatchObject({ accepted: false, reason: 'urgent_need' });
 
     // Unreachable route is refused.
     expect(
-      evaluateEnterpriseOffer(state, works, makeCandidate({ routeReachable: false }), eveningTerms, 100),
+      evaluateEnterpriseOffer(state, works, makeCandidate({ routeReachable: false }), eveningTerms, 100, machines),
     ).toMatchObject({ accepted: false, reason: 'route_unreachable' });
 
     // Already employed elsewhere is refused.
     expect(
-      evaluateEnterpriseOffer(state, works, makeCandidate({ alreadyEmployedElsewhere: true }), eveningTerms, 100),
+      evaluateEnterpriseOffer(state, works, makeCandidate({ alreadyEmployedElsewhere: true }), eveningTerms, 100, machines),
     ).toMatchObject({ accepted: false, reason: 'already_employed' });
 
     // Non-overlapping evening funded offer is accepted.
-    expect(evaluateEnterpriseOffer(state, works, rowan, eveningTerms, 100)).toMatchObject({
+    expect(evaluateEnterpriseOffer(state, works, rowan, eveningTerms, 100, machines)).toMatchObject({
       accepted: true,
       reason: 'accepted',
     });
@@ -220,7 +226,7 @@ describe('player workshop enterprise simulation', () => {
     const fund = applyEnterpriseCommand(
       state,
       { requestId: 'fund-1', revision: state.revision, op: 'fund', amountBronze: 30 },
-      { actor: 'player-a', tick: 10, walletBronze: playerWallet, works },
+      { actor: 'player-a', tick: 10, walletBronze: playerWallet, machines, works },
     );
     state = fund.state;
     playerWallet += fund.walletDeltaBronze;
@@ -239,7 +245,7 @@ describe('player workshop enterprise simulation', () => {
         targetWorkUnits: 8, // 8 cranks = 2 wood -> 8 planks
         workCadenceTicks: 1,
       },
-      { actor: 'player-a', tick: 11, walletBronze: playerWallet, works, candidates: [rowan] },
+      { actor: 'player-a', tick: 11, walletBronze: playerWallet, machines, works, candidates: [rowan] },
     );
     expect(hire.decision?.accepted).toBe(true);
     state = hire.state;
@@ -251,7 +257,7 @@ describe('player workshop enterprise simulation', () => {
       applyEnterpriseCommand(
         state,
         { requestId: 'wd-bad', revision: state.revision, op: 'withdraw_funds', amountBronze: 19 },
-        { actor: 'player-a', tick: 12, walletBronze: playerWallet, works },
+        { actor: 'player-a', tick: 12, walletBronze: playerWallet, machines, works },
       ),
     ).toThrow('Insufficient unencumbered');
 
@@ -332,7 +338,7 @@ describe('player workshop enterprise simulation', () => {
     state = applyEnterpriseCommand(
       state,
       { requestId: 'f', revision: state.revision, op: 'fund', amountBronze: 20 },
-      { actor: 'player-a', tick: 1, walletBronze: 50, works },
+      { actor: 'player-a', tick: 1, walletBronze: 50, machines, works },
     ).state;
     state = applyEnterpriseCommand(
       state,
@@ -348,7 +354,7 @@ describe('player workshop enterprise simulation', () => {
         targetWorkUnits: 8,
         workCadenceTicks: 1,
       },
-      { actor: 'player-a', tick: 2, walletBronze: 30, works, candidates: [rowan] },
+      { actor: 'player-a', tick: 2, walletBronze: 30, machines, works, candidates: [rowan] },
     ).state;
 
     const blocked = stepEnterprise(state, works, site, {
@@ -384,7 +390,7 @@ describe('player workshop enterprise simulation', () => {
     const fund = applyEnterpriseCommand(
       state,
       { requestId: 'f1', revision: state.revision, op: 'fund', amountBronze: 40 },
-      { actor: 'player-a', tick: 1, walletBronze: playerWallet, works },
+      { actor: 'player-a', tick: 1, walletBronze: playerWallet, machines, works },
     );
     state = fund.state;
     playerWallet += fund.walletDeltaBronze;
@@ -403,7 +409,7 @@ describe('player workshop enterprise simulation', () => {
         targetWorkUnits: 8,
         workCadenceTicks: 1,
       },
-      { actor: 'player-a', tick: 2, walletBronze: playerWallet, works, candidates: [rowan] },
+      { actor: 'player-a', tick: 2, walletBronze: playerWallet, machines, works, candidates: [rowan] },
     );
     state = hire.state;
     const contractId = state.contracts[0]!.id;
@@ -426,7 +432,7 @@ describe('player workshop enterprise simulation', () => {
     const paused = applyEnterpriseCommand(
       state,
       { requestId: 'pause-1', revision: state.revision, op: 'pause_contract', contractId },
-      { actor: 'player-a', tick: 20, walletBronze: playerWallet, works },
+      { actor: 'player-a', tick: 20, walletBronze: playerWallet, machines, works },
     );
     expect(paused.settlements).toHaveLength(1);
     expect(paused.settlements[0]!.paidBronze).toBe(6);
@@ -442,7 +448,7 @@ describe('player workshop enterprise simulation', () => {
     const pauseReplay = applyEnterpriseCommand(
       state,
       { requestId: 'pause-1', revision: state.revision - 1, op: 'pause_contract', contractId },
-      { actor: 'player-a', tick: 21, walletBronze: playerWallet, works },
+      { actor: 'player-a', tick: 21, walletBronze: playerWallet, machines, works },
     );
     expect(pauseReplay.duplicate).toBe(true);
     expect(pauseReplay.state).toBe(state);
@@ -452,7 +458,7 @@ describe('player workshop enterprise simulation', () => {
     const dismissed = applyEnterpriseCommand(
       state,
       { requestId: 'dismiss-1', revision: state.revision, op: 'dismiss_worker', contractId },
-      { actor: 'player-a', tick: 22, walletBronze: playerWallet, works },
+      { actor: 'player-a', tick: 22, walletBronze: playerWallet, machines, works },
     );
     expect(dismissed.settlements).toEqual([]);
     state = dismissed.state;
@@ -466,7 +472,7 @@ describe('player workshop enterprise simulation', () => {
       applyEnterpriseCommand(
         state,
         { requestId: 'dismiss-2', revision: state.revision, op: 'dismiss_worker', contractId },
-        { actor: 'player-a', tick: 23, walletBronze: playerWallet, works },
+        { actor: 'player-a', tick: 23, walletBronze: playerWallet, machines, works },
       ),
     ).toThrow('already dismissed');
 
@@ -474,7 +480,7 @@ describe('player workshop enterprise simulation', () => {
     const withdraw = applyEnterpriseCommand(
       state,
       { requestId: 'wd-all', revision: state.revision, op: 'withdraw_funds', amountBronze: 34 },
-      { actor: 'player-a', tick: 24, walletBronze: playerWallet, works },
+      { actor: 'player-a', tick: 24, walletBronze: playerWallet, machines, works },
     );
     state = withdraw.state;
     playerWallet += withdraw.walletDeltaBronze;
@@ -495,14 +501,14 @@ describe('player workshop enterprise simulation', () => {
       applyEnterpriseCommand(
         state,
         { requestId: 'intruder', revision: 0, op: 'fund', amountBronze: 10 },
-        { actor: 'owner-2', tick: 1, walletBronze: 100, works },
+        { actor: 'owner-2', tick: 1, walletBronze: 100, machines, works },
       ),
     ).toThrow('Enterprise access denied');
 
     state = applyEnterpriseCommand(
       state,
       { requestId: 'f', revision: state.revision, op: 'fund', amountBronze: 25 },
-      { actor: 'owner-1', tick: 1, walletBronze: 100, works },
+      { actor: 'owner-1', tick: 1, walletBronze: 100, machines, works },
     ).state;
 
     // Reusing requestId with altered payload fails.
@@ -510,7 +516,7 @@ describe('player workshop enterprise simulation', () => {
       applyEnterpriseCommand(
         state,
         { requestId: 'f', revision: 0, op: 'fund', amountBronze: 99 },
-        { actor: 'owner-1', tick: 2, walletBronze: 100, works },
+        { actor: 'owner-1', tick: 2, walletBronze: 100, machines, works },
       ),
     ).toThrow('Request ID reused with altered payload');
 
@@ -528,7 +534,7 @@ describe('player workshop enterprise simulation', () => {
         targetWorkUnits: 8,
         workCadenceTicks: 1,
       },
-      { actor: 'owner-1', tick: 3, walletBronze: 75, works, candidates: [rowan] },
+      { actor: 'owner-1', tick: 3, walletBronze: 75, machines, works, candidates: [rowan] },
     ).state;
 
     // Complete 3 units: earned = floor(3 * 11 / 8) = 4b.
@@ -560,7 +566,7 @@ describe('player workshop enterprise simulation', () => {
     const dismissed = applyEnterpriseCommand(
       state,
       { requestId: 'd', revision: state.revision, op: 'dismiss_worker', contractId: state.contracts[0]!.id },
-      { actor: 'owner-1', tick: 20, walletBronze: 75, works },
+      { actor: 'owner-1', tick: 20, walletBronze: 75, machines, works },
     );
     expect(dismissed.settlements).toHaveLength(1);
     expect(dismissed.settlements[0]!.paidBronze).toBe(4);
@@ -593,7 +599,7 @@ describe('player workshop enterprise simulation', () => {
     state = applyEnterpriseCommand(
       state,
       { requestId: 'f', revision: state.revision, op: 'fund', amountBronze: 20 },
-      { actor: 'player-a', tick: 1, walletBronze: 50, works },
+      { actor: 'player-a', tick: 1, walletBronze: 50, machines, works },
     ).state;
     state = applyEnterpriseCommand(
       state,
@@ -609,7 +615,7 @@ describe('player workshop enterprise simulation', () => {
         targetWorkUnits: 8,
         workCadenceTicks: 1,
       },
-      { actor: 'player-a', tick: 2, walletBronze: 30, works, candidates: [rowan] },
+      { actor: 'player-a', tick: 2, walletBronze: 30, machines, works, candidates: [rowan] },
     ).state;
 
     // Complete 2 units before mandate expires -> accrued 3b.
@@ -650,7 +656,7 @@ describe('player workshop enterprise simulation', () => {
       state = applyEnterpriseCommand(
         state,
         { requestId: 'f', revision: state.revision, op: 'fund', amountBronze: 40 },
-        { actor: 'player-a', tick: 1, walletBronze: 100, works },
+        { actor: 'player-a', tick: 1, walletBronze: 100, machines, works },
       ).state;
       state = applyEnterpriseCommand(
         state,
@@ -666,7 +672,7 @@ describe('player workshop enterprise simulation', () => {
           targetWorkUnits: 8,
           workCadenceTicks: 1,
         },
-        { actor: 'player-a', tick: 2, walletBronze: 60, works, candidates: [rowan] },
+        { actor: 'player-a', tick: 2, walletBronze: 60, machines, works, candidates: [rowan] },
       ).state;
 
       const start = atHour(18, 30) - 2;

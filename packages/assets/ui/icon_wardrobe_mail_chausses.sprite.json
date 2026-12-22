@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_mail_chausses",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...1111221111...",
+        "...1334254661...",
+        "...7888888887...",
+        "..799abb9cccc7..",
+        "..7999bbbcccc7..",
+        "..799abb9cccc7..",
+        "..798988b8c8c7..",
+        "..78b887788c87..",
+        "..798887798887..",
+        "..182281182281..",
+        "..142541142541..",
+        "..188888188881..",
+        "..79bc8779bc87..",
+        "..79bc877abc87..",
+        "...7777..7777..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c1a18",
+    "1": "#1e0b16",
+    "2": "#fffbcc",
+    "3": "#c97345",
+    "4": "#2a0f1a",
+    "5": "#d4ac40",
+    "6": "#73302a",
+    "7": "#120f1f",
+    "8": "#1b1a2e",
+    "9": "#8b91a1",
+    "a": "#bfc4cb",
+    "b": "#5c6179",
+    "c": "#34364f"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_mail_chausses.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_mail_chausses.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

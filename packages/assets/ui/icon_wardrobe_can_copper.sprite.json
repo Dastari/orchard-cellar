@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_can_copper",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "..0000......111.",
+        ".020030.....1441",
+        "0300100.....561.",
+        "07056661111585..",
+        "20.599aa15b85...",
+        "00.599a55b85....",
+        ".00b999a585.....",
+        ".00b999a65......",
+        "..5aaaaa5.......",
+        "...55555........",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#2c1a18",
+    "2": "#995a44",
+    "3": "#763f38",
+    "4": "#d4ac40",
+    "5": "#2a0d1c",
+    "6": "#3d1426",
+    "7": "#552a30",
+    "8": "#b04a30",
+    "9": "#dd7a42",
+    "a": "#75292c",
+    "b": "#f7ab6a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_can_copper.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_can_copper.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

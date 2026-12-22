@@ -4,7 +4,7 @@ import {
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
-import type { Machine, Works } from '@orchard/sim/automation';
+import { machineCatalogue, staffable, type Works } from '@orchard/sim/automation';
 import {
   parseEnterpriseCommand,
   type EnterpriseState,
@@ -38,7 +38,6 @@ import { accountOf, sameAccount } from './account-characters.js';
 
 const INN_TOWN = 'willowharbour';
 const MAX_WALLET_BRONZE = 0xffff_ffff_ffff_ffffn;
-const STAFFABLE_KINDS = new Set<Machine['kind']>(['hand_mill', 'mill', 'press', 'boiler']);
 
 type HomesteadLookup = NonNullable<ReturnType<WorldReducerContext['db']['homestead']['spaceId']['find']>>;
 type MembershipLookup = ReturnType<WorldReducerContext['db']['membership']['identity']['find']>;
@@ -150,6 +149,7 @@ function buildEnterpriseWorldReader(
     readonly targetMachineId?: number;
   },
 ): EnterpriseRosterReader {
+  const machines = machineCatalogue(registry);
   const portals = homesteadPortalPair(spaceId, (id) => ctx.db.space_portal.id.find(id));
   const safety = portals
     ? homesteadSiteSafeForResident(registry, portals)
@@ -176,19 +176,21 @@ function buildEnterpriseWorldReader(
         siteReachable =
           resolveEnterpriseWorkpoint(
             options.works,
+            machines,
             options.targetMachineId,
             options.homesteadCollision,
             enterLanding,
             exitThreshold,
           ) !== null;
       } else {
-        const staffable = options.works.machines.filter((m) => STAFFABLE_KINDS.has(m.kind));
+        const workplaces = options.works.machines.filter((m) => staffable(machines.machines.get(m.kind)));
         siteReachable =
-          staffable.length === 0 ||
-          staffable.some(
+          workplaces.length === 0 ||
+          workplaces.some(
             (m) =>
               resolveEnterpriseWorkpoint(
                 options.works,
+                machines,
                 m.id,
                 options.homesteadCollision!,
                 enterLanding,
@@ -248,6 +250,7 @@ function buildEnterpriseStore(
     spaceId,
     claim: workshop.claim,
     site: workshop.site,
+    machines: workshop.machines,
     tick,
     calendarTick,
     row,
@@ -261,7 +264,7 @@ function buildEnterpriseStore(
       if (existing) ctx.db.workshop_enterprise.spaceId.update(nextRow);
       else ctx.db.workshop_enterprise.insert(nextRow);
       if (workshopUpdate) {
-        workshop.commit(workshopUpdate.row, workshopUpdate.works);
+        workshop.commit(workshopUpdate.row, workshopUpdate.works, undefined, { made: workshopUpdate.made });
       }
     },
   };
@@ -284,13 +287,15 @@ export function buildOwnEnterpriseViewSnapshot(
   const owner = home.owner.toHexString();
   const claim = { owner, type: 'plot' as const, id: String(spaceId) };
   const workshopRow = ctx.db.workshop.spaceId.find(spaceId);
-  const workshopScope: Pick<WorkshopStore, 'claim' | 'spaceId' | 'row'> = {
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  const workshopScope: Pick<WorkshopStore, 'claim' | 'spaceId' | 'row' | 'machines' | 'tick'> = {
     claim,
     spaceId,
     row: workshopRow,
+    machines: machineCatalogue(registry),
+    tick,
   };
   const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
-  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   const calendarTick = deps.calendarTick();
   const works = loadWorkshop(workshopScope);
   const reader = buildEnterpriseWorldReader(ctx, registry, spaceId, {
@@ -391,6 +396,7 @@ export function resolveEnterpriseResidentTargets(
   const spaces = activeEnterpriseSpaces(ctx);
   const targetsByNpc = new Map<bigint, EnterpriseResidentTarget>();
   if (!spaces.size) return (npcId) => targetsByNpc.get(npcId);
+  const machines = machineCatalogue(registry);
 
   for (const spaceId of spaces) {
     const home = ctx.db.homestead.spaceId.find(spaceId);
@@ -409,7 +415,7 @@ export function resolveEnterpriseResidentTargets(
       continue;
     }
     const workshopRow = ctx.db.workshop.spaceId.find(spaceId);
-    const works = loadWorkshop({ claim, spaceId, row: workshopRow });
+    const works = loadWorkshop({ claim, spaceId, row: workshopRow, machines, tick: authorityTick });
     const targets = activeEnterpriseTargets(state, works, calendarTick, authorityTick);
     if (!targets.length) continue;
 
@@ -424,6 +430,7 @@ export function resolveEnterpriseResidentTargets(
       if (!assignment || assignment.spaceId !== spaceId || assignment.status !== 'active') continue;
       const wp = resolveEnterpriseWorkpoint(
         works,
+        machines,
         target.machineId,
         collision,
         enterLanding,

@@ -1,0 +1,81 @@
+{
+  "name": "item_sawmill",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....1..21......",
+        "....12112211....",
+        "....12027667....",
+        "..122200766611..",
+        "..1222777666671.",
+        ".1222700006001..",
+        ".122770qe0d0d1..",
+        "..12060en0ddd61.",
+        ".fo0000jj000001.",
+        "fmccmcc8bbbbbbbh",
+        "fcggcgg83333333h",
+        "f88888883333333h",
+        "5aaa4444444kaaa5",
+        "5eea4444444kall5",
+        "5pi5999999995ii5",
+        ".55..........55."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1d2140",
+    "1": "#15152b",
+    "2": "#ffffff",
+    "3": "#4d2a2a",
+    "4": "#b06436",
+    "5": "#120f1f",
+    "6": "#b1c6de",
+    "7": "#dfecf5",
+    "8": "#30162a",
+    "9": "#260f1c",
+    "a": "#331522",
+    "b": "#f0d093",
+    "c": "#55272f",
+    "d": "#7f98c0",
+    "e": "#190e1c",
+    "f": "#241022",
+    "g": "#7d3e34",
+    "h": "#34191f",
+    "i": "#44475f",
+    "j": "#3d1426",
+    "k": "#86412b",
+    "l": "#ffcb3a",
+    "m": "#a65c3e",
+    "n": "#b04a30",
+    "o": "#eab077",
+    "p": "#8b91a1",
+    "q": "#fff6e2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_sawmill.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_sawmill.hd2.png"
+}

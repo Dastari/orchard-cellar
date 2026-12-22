@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_wrap_coat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "...0112222210...",
+        "..012332333210..",
+        ".02234455442230.",
+        "..622145541236..",
+        "..622224412336..",
+        ".67443221234486.",
+        ".67444342344486.",
+        ".67499abbacc486.",
+        ".674ddaeeadd486.",
+        "6444444ee4444446",
+        "022f5gg722455220",
+        "00fh5gg742455f00",
+        "..6h5gg7424856..",
+        "..655555544556..",
+        "...6666666666..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ffffff",
+    "2": "#f3eee0",
+    "3": "#bbb1ae",
+    "4": "#30141c",
+    "5": "#562726",
+    "6": "#200c16",
+    "7": "#aa6640",
+    "8": "#804330",
+    "9": "#7a4a3c",
+    "a": "#1f0e1c",
+    "b": "#43241c",
+    "c": "#593030",
+    "d": "#3b1b28",
+    "e": "#d4ac40",
+    "f": "#574e60",
+    "g": "#cf8f5a",
+    "h": "#e6b27c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wrap_coat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wrap_coat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

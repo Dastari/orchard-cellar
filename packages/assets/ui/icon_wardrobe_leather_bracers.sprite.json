@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_leather_bracers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..011111111110..",
+        ".02234444443550.",
+        ".02226333375550.",
+        "..022666777550..",
+        "..028886788850..",
+        "..022788875550..",
+        "..028888998850..",
+        "..08a888888b80..",
+        "...0888889880...",
+        "...028c888550...",
+        "...0277888850...",
+        "...1888778881...",
+        "...1ccd88eee1...",
+        "....1cdddee1....",
+        ".....111111....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#160916",
+    "2": "#e59f68",
+    "3": "#1f0e1c",
+    "4": "#3b1b28",
+    "5": "#73302a",
+    "6": "#c97345",
+    "7": "#a04c36",
+    "8": "#2a0f1a",
+    "9": "#7a4a3c",
+    "a": "#ffffff",
+    "b": "#94b2d2",
+    "c": "#d0a37c",
+    "d": "#a26c50",
+    "e": "#593030"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leather_bracers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leather_bracers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

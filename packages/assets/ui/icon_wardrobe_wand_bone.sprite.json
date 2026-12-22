@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_wand_bone",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........00...",
+        "..........01100.",
+        ".........012130.",
+        ".........0223440",
+        ".........0132240",
+        "........5634240.",
+        "........576400..",
+        ".......08855....",
+        "......0309a5....",
+        ".....0309b9.....",
+        "....030.9b9.....",
+        ".00030..9c9.....",
+        "03230...99......",
+        ".0220...........",
+        "..040...........",
+        "...0............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1626",
+    "1": "#fff3d6",
+    "2": "#3b2230",
+    "3": "#e6cda4",
+    "4": "#977059",
+    "5": "#160916",
+    "6": "#6a4440",
+    "7": "#3b1b28",
+    "8": "#593030",
+    "9": "#2c081c",
+    "a": "#1f0e1c",
+    "b": "#f56c55",
+    "c": "#b52a36"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wand_bone.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wand_bone.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

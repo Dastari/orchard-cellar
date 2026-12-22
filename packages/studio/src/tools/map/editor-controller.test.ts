@@ -32,6 +32,9 @@ import {
 import { MapEditorModel } from './model.js';
 import { mapEditorAuthoredObjectFootprint } from './selection-footprint.js';
 
+/** Main-thread processor time: a busy machine cannot spend this budget for us, as it can with a wall clock. */
+const cpuMs = (): number => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1_000; };
+
 function harness() {
   const selection = new StudioSelectionBus();
   const model = new MapEditorModel('live-island', {
@@ -1186,16 +1189,16 @@ describe('MapEditorController', () => {
       tileX: Math.floor(world.x / 16),
       tileY: Math.floor(world.y / 16),
     };
-    const started = performance.now();
+    const started = cpuMs();
     expect(controller.pointerDown(point, 0)).toBe(true);
-    const elapsed = performance.now() - started;
+    const elapsed = cpuMs() - started;
     expect(selection.current()).toMatchObject({ kind: 'tile', ...expected });
     expect(elapsed).toBeLessThan(50);
 
-    const cachedStarted = performance.now();
+    const cachedStarted = cpuMs();
     controller.pointerUp();
     expect(controller.pointerDown(point, 0)).toBe(true);
-    expect(performance.now() - cachedStarted).toBeLessThan(50);
+    expect(cpuMs() - cachedStarted).toBeLessThan(50);
     expect(model.document().width * model.document().height).toBe(832 * 832);
   });
 

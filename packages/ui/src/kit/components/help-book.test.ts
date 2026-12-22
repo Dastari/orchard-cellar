@@ -5,11 +5,11 @@ import {UiRoot} from '../runtime/root.js';
 import {uiTestArt} from '../lab/testing/art.js';
 // Authored links are exercised with a real help-topic source rather than adding fake production links.
 vi.mock('../../help-topics.js',async original=>{const actual=await original<typeof import('../../help-topics.js')>();return{HELP_TOPICS:[
- {title:'MOVEMENT',entries:['Read the [Website](https://example.com/) or turn to [crafting](#crafting).','- / + changes zoom.']},
- ...actual.HELP_TOPICS.filter(topic=>topic.title!=='MOVEMENT')]};});
+ {title:'Movement',entries:['Read the [Website](https://example.com/) or turn to [crafting](#crafting).','- / + changes zoom.']},
+ ...actual.HELP_TOPICS.filter(topic=>topic.title!=='Movement')]};});
 it('includes all help topics and turns, clamps and resets topics through the retained book',async()=>{
  const art=await uiTestArt(),root=new UiRoot({art,scale:1});root.resize(640,400);const frame=uiHelpBook({art});root.mount(frame);root.arrange();
- for(const topic of HELP_TOPICS)expect(UI_HELP_BOOK_SOURCE.toUpperCase()).toContain(topic.title);
+ for(const topic of HELP_TOPICS)expect(UI_HELP_BOOK_SOURCE).toContain(topic.title);
  const all=UI_HELP_CHAPTERS.flatMap(chapter=>chapter.topics);expect(all).toHaveLength(HELP_TOPICS.length);
  expect(frame.handleHelpKey('KeyE')).toBe(true);expect(frame.topic).toBe(all[1]!.id);frame.handleHelpKey('KeyQ');expect(frame.topic).toBe(all[0]!.id);
  frame.handleHelpKey('End');expect(frame.topic).toBe(all.at(-1)!.id);frame.handleHelpKey('Home');expect(frame.topic).toBe(all[0]!.id);

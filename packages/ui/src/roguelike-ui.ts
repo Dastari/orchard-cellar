@@ -1,3 +1,4 @@
+import { sentenceCase } from './wording.js';
 import type { RogueBoonRegistry, RogueRarity } from '@orchard/sim';
 import { rogueUpgradeDefinition } from '@orchard/sim/roguelike';
 import { drawPixelPanel, drawPixelText, measurePixelText, type PixelUi } from './pixel-ui.js';
@@ -94,7 +95,7 @@ export function rogueRewardHit(
 function wrapText(text: string, maximumWidth: number, ui: PixelUi, maximumLines: number): readonly string[] {
   const lines: string[] = [];
   let current = '';
-  for (const word of text.toUpperCase().split(/\s+/u)) {
+  for (const word of text.split(/\s+/u)) {
     const next = current.length === 0 ? word : `${current} ${word}`;
     if (measurePixelText(next, 1, ui.font) <= maximumWidth) {
       current = next;
@@ -116,8 +117,8 @@ function wrapText(text: string, maximumWidth: number, ui: PixelUi, maximumLines:
 function magnitudeLabel(registry:RogueBoonRegistry,offer: RogueUiOffer): string {
   const definition = rogueUpgradeDefinition(registry,offer.upgradeId);
   if (definition === null) return `+${Math.round(offer.magnitudePermille / 10)}%`;
-  if (definition.modifierKind === 'healing') return `HEAL ${Math.round(offer.magnitudePermille / 10)}%`;
-  return `+${Math.round(offer.magnitudePermille / 10)}% ${definition.modifierKind.replaceAll('_', ' ').toUpperCase()}`;
+  if (definition.modifierKind === 'healing') return `Heal ${Math.round(offer.magnitudePermille / 10)}%`;
+  return `+${Math.round(offer.magnitudePermille / 10)}% ${definition.modifierKind.replaceAll('_', ' ')}`;
 }
 
 export function drawRogueRunHud(
@@ -126,11 +127,11 @@ export function drawRogueRunHud(
   run: RogueUiRun,
   viewportWidth: number,
 ): void {
-  const title = `DELVE ${run.roomNumber + 1}/12  ${run.theme.toUpperCase()} ${run.roomKind.toUpperCase()}`;
+  const title = `Delve ${run.roomNumber + 1}/12  ${sentenceCase(run.theme)} ${run.roomKind}`;
   const status = run.phase === 'combat'
-    ? `WAVE ${Math.min(run.maximumWaves, run.wave + 1)}/${run.maximumWaves}   EMBERS ${run.currency}`
-    : run.phase === 'doors' ? `CHOOSE A DOOR   EMBERS ${run.currency}`
-      : `CHOOSE ONE BOON   EMBERS ${run.currency}`;
+    ? `Wave ${Math.min(run.maximumWaves, run.wave + 1)}/${run.maximumWaves}   Embers ${run.currency}`
+    : run.phase === 'doors' ? `Choose a door   Embers ${run.currency}`
+      : `Choose one boon   Embers ${run.currency}`;
   const width = Math.max(190, measurePixelText(title, 1, ui.font) + 20);
   const x = Math.round((viewportWidth - width) / 2);
   drawPixelPanel(context, ui, x, 4, width, 30);
@@ -154,7 +155,7 @@ export function drawRogueRewardOverlay(
   context.fillStyle = '#090815b8';
   context.fillRect(0, 0, viewportWidth, viewportHeight);
   drawPixelPanel(context, ui, layout.frame.x, layout.frame.y, layout.frame.width, layout.frame.height);
-  const heading = run.roomKind === 'shop' ? 'THE CELLAR TRADER' : 'CHOOSE A BOON';
+  const heading = run.roomKind === 'shop' ? 'The Cellar Trader' : 'Choose a boon';
   drawPixelText(context, ui, heading, layout.frame.x + layout.frame.width / 2, layout.frame.y + 9, {
     align: 'center', font: 'header', color: '#5b3825',
   });
@@ -170,10 +171,10 @@ export function drawRogueRewardOverlay(
     context.strokeStyle = RARITY_COLOR[rarity];
     context.lineWidth = hovered ? 3 : 2;
     context.strokeRect(rect.x + 1.5, rect.y + 1.5, rect.width - 3, rect.height - 3);
-    drawPixelText(context, ui, `[${index + 1}] ${rarity.toUpperCase()}`, rect.x + 7, rect.y + 7, {
+    drawPixelText(context, ui, `[${index + 1}] ${sentenceCase(rarity)}`, rect.x + 7, rect.y + 7, {
       color: unavailable ? '#d8b3a5' : RARITY_COLOR[rarity],
     });
-    drawPixelText(context, ui, (definition?.name ?? offer.upgradeId).toUpperCase(), rect.x + 7, rect.y + 20, {
+    drawPixelText(context, ui, definition?.name ?? sentenceCase(offer.upgradeId), rect.x + 7, rect.y + 20, {
       color: unavailable ? '#c2a29a' : '#5b3825',
     });
     drawPixelText(context, ui, magnitudeLabel(registry,offer), rect.x + 7, rect.y + 32, {
@@ -186,7 +187,7 @@ export function drawRogueRewardOverlay(
       { color: unavailable ? '#b58f89' : '#71532e' },
     ));
     if (offer.cost > 0) drawPixelText(
-      context, ui, unavailable ? `NEEDS ${offer.cost} EMBERS` : `${offer.cost} EMBERS`,
+      context, ui, unavailable ? `Needs ${offer.cost} embers` : `${offer.cost} embers`,
       rect.x + rect.width / 2,
       rect.y + rect.height - 14,
       { align: 'center', color: unavailable ? '#a33b35' : '#315c35' },
@@ -198,7 +199,7 @@ export function drawRogueRewardOverlay(
     context.fillRect(layout.skip.x, layout.skip.y, layout.skip.width, layout.skip.height);
     context.strokeStyle = '#70442d';
     context.strokeRect(layout.skip.x + 0.5, layout.skip.y + 0.5, layout.skip.width - 1, layout.skip.height - 1);
-    drawPixelText(context, ui, 'LEAVE SHOP', layout.skip.x + layout.skip.width / 2, layout.skip.y + 5, {
+    drawPixelText(context, ui, 'Leave shop', layout.skip.x + layout.skip.width / 2, layout.skip.y + 5, {
       align: 'center', color: '#fff0cf',
     });
   }

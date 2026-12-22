@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_mail_mittens",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0000.......",
+        "...00111200.....",
+        "...031112240....",
+        "..0331112240....",
+        "..0331112244000.",
+        "..03311122440320",
+        "..03311122445220",
+        "..0331111224420.",
+        "..033111224420..",
+        "..055555555550..",
+        "..677789a8bb6...",
+        "..07778aa8bb0...",
+        ".0355555555540..",
+        ".0330110120440..",
+        "..00.00000.40...",
+        "...0..0.0..0...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#bfc4cb",
+    "2": "#8b91a1",
+    "3": "#eef0ee",
+    "4": "#5c6179",
+    "5": "#1b1a2e",
+    "6": "#1e0b16",
+    "7": "#c97345",
+    "8": "#2a0f1a",
+    "9": "#fffbcc",
+    "a": "#d4ac40",
+    "b": "#73302a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_mail_mittens.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_mail_mittens.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

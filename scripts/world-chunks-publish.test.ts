@@ -664,7 +664,7 @@ describe('failure evidence', () => {
     expect(JSON.parse(text)).toMatchObject({ ok: false, command: 'check', step: 'connect', error: { exitCode: EXIT.failed } });
     expect(text).not.toContain(token);
     expect((await stat(report)).mode & 0o777).toBe(0o600);
-  }, 40_000);
+  });
 });
 
 describe('chunk directory permissions', () => {

@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_gauntlets",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        "....012340......",
+        "..0001234200....",
+        "..05555555550...",
+        "..0431234342000.",
+        "..0333333333060.",
+        "..0111131666320.",
+        "..0664373222320.",
+        "..066437322230..",
+        "..03333333330...",
+        "..03144442230...",
+        "..01144442200...",
+        "..03144444230...",
+        ".899a33333bcc8..",
+        "8999aaabbbbcc8..",
+        ".888888888888..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#5f7fae",
+    "3": "#1d2140",
+    "4": "#94b2d2",
+    "5": "#3a4a78",
+    "6": "#c9def0",
+    "7": "#f99c1c",
+    "8": "#2c1a18",
+    "9": "#fffbcc",
+    "a": "#f2da74",
+    "b": "#d4ac40",
+    "c": "#a87a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_gauntlets.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_gauntlets.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

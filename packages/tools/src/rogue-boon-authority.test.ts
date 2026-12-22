@@ -19,7 +19,7 @@ describe('authored Delve boon source authority',()=>{
     expect(world).toContain('rogueUpgradeDefinition(registry,upgrade.upgradeId)');
     expect(client).toContain('rogueUpgradeDefinition(snapshot.content.registry,upgrade.upgradeId)');
     const update=client.slice(client.indexOf('delveRewards.update('),client.indexOf('canvas.classList.toggle',client.indexOf('delveRewards.update(')));
-    expect(update).toContain('offers: [...snapshot.rogueRewardOffers], registry: snapshot.content.registry');
+    expect(update).toContain('offers: delveOffers(snapshot.rogueRewardOffers), registry: snapshot.content.registry');
     expect(retained).toContain('rogueUpgradeDefinition(model.registry, offer.upgradeId)');
     expect(client).not.toContain('drawRogueRewardOverlay(');
     expect(ui).toContain('rogueUpgradeDefinition(registry,offer.upgradeId)');

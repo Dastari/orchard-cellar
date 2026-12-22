@@ -1,3 +1,4 @@
+import { primers, scrolls } from '@orchard/sim/pixel-magic';
 import { readFileSync } from 'node:fs';
 import {
   AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS,
@@ -115,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(22);
-    expect(items).toHaveLength(545);
-    expect(callbackIds).toHaveLength(160);
-    expect(inertIds).toHaveLength(143);
+    expect(lifecycleSource.revision).toBe(24);
+    expect(items).toHaveLength(671);
+    expect(callbackIds).toHaveLength(223);
+    expect(inertIds).toHaveLength(206);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 545,
+      bootstrapItemCount: 671,
       dataGraphItemCount: 138,
       transactionItemCount: 104,
-      lifecycleRevision: 22,
+      lifecycleRevision: 24,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 160,
-      inertItemCount: 143,
+      authoredCallbackCount: 223,
+      inertItemCount: 206,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -216,10 +217,9 @@ it('proves the additional action owners against the actual registry and resolved
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell']);
   expect(world).toContain('export const castSpell = spacetimedb.reducer');
-  const casting = readFileSync(new URL('../overworld-magic.ts', import.meta.url), 'utf8');
   expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:wisp_scroll']);
+  expect([...Object.keys(primers), ...Object.keys(scrolls)].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
   for (const id of actionOwners.spellTransactions.itemIds) {
-    expect(casting).toContain(`'${id.slice(5)}'`);
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);
   }

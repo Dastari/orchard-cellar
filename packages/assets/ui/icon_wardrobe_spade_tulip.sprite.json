@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_spade_tulip",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........0000.",
+        ".........0011120",
+        "........01111130",
+        ".......011114330",
+        ".......045553330",
+        "........0675330.",
+        "........8965330.",
+        ".......a980b30..",
+        "......aca..00...",
+        ".....dea........",
+        "....dfd.........",
+        "..8afd..........",
+        ".844a...........",
+        "84ab8...........",
+        ".8b8............",
+        "..8............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#c9def0",
+    "2": "#ffffff",
+    "3": "#5f7fae",
+    "4": "#fff0a0",
+    "5": "#1d2140",
+    "6": "#5a1a1c",
+    "7": "#2cc06a",
+    "8": "#3a1018",
+    "9": "#ffcb3a",
+    "a": "#160916",
+    "b": "#f99c1c",
+    "c": "#552a30",
+    "d": "#08202e",
+    "e": "#1e0d1c",
+    "f": "#0e5550"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_spade_tulip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_spade_tulip.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

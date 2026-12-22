@@ -46,8 +46,17 @@ function declaration(name: string): string {
   }
   throw new Error(`Production trade harness declaration missing: ${name}`);
 }
-const program = ts.transpileModule([...constants, ...helpers, ...reducers, ...views].map(declaration).join('\n')
-  + `\nreturn { ${[...reducers, ...views].join(',')} };`, {
+/** The once-a-second loop inside the tick that ends expired and abandoned trades, as a function of its own. */
+function maintenanceSweep(): string {
+  const tick = source.statements.find((node): node is ts.FunctionDeclaration =>
+    ts.isFunctionDeclaration(node) && node.name?.text === 'runOneHertzTickMaintenance');
+  const loops = tick?.body?.statements.filter(node => ts.isForOfStatement(node)
+    && node.expression.getText(source) === 'ctx.db.player_trade_session.iter()') ?? [];
+  if (loops.length !== 1) throw new Error('Production trade maintenance loop missing');
+  return `const sweepTrades = (ctx, maintenanceAuthorityTick) => { ${loops[0]!.getText(source)} };`;
+}
+const program = ts.transpileModule([...[...constants, ...helpers, ...reducers, ...views].map(declaration), maintenanceSweep()].join('\n')
+  + `\nreturn { ${[...reducers, ...views, 'sweepTrades'].join(',')} };`, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
 }).outputText;
 
@@ -76,6 +85,7 @@ export interface TradeContext {
 interface Api extends Record<Reducer, (context: TradeContext, input: Record<string, unknown>) => void> {
   ownTradeSession(context: TradeContext): TradeRow | undefined;
   ownTradeOffers(context: TradeContext): OfferRow[];
+  sweepTrades(context: TradeContext, tick: bigint): void;
 }
 
 export function tradeHarness() {
@@ -141,7 +151,8 @@ export function tradeHarness() {
   const dependencies = { ...sim, ...auth, ...cells, SenderError: Error, contentRegistry: () => registry,
     updateEquippedForIdentity: noop, refreshPlayerQuests: noop, recordPlayerStatistic: noop,
     deleteSessionChatNoticesForConnection: noop, interruptMagic: noop, leaveRailSeat: noop,
-    clearBowCharge: noop, cancelFishingCastFor: noop,
+    clearBowCharge: noop, cancelFishingCastFor: noop, deepPocketsRank: () => 0, updateCounters: {}, recordTickRowScan: noop,
+    spellSlotRestrictions: () => undefined, settleSpellSlots: noop, ensureLearnedSpells: noop,
   };
   const api = new Function(...Object.keys(dependencies), program)(...Object.values(dependencies)) as Api;
   const alice = Identity.fromString('a'.repeat(64)), bob = Identity.fromString('b'.repeat(64)), outsider = Identity.fromString('c'.repeat(64));

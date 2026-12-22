@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_ragged_mantle",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0011111100...",
+        "...0233333340...",
+        "..052236734450..",
+        ".02252655544880.",
+        ".0299aa59458880.",
+        ".0bb55b555bbbb0.",
+        ".0b555555bb8880.",
+        ".0594448844b580.",
+        ".05954555855c50.",
+        ".059545555dcc50.",
+        ".059505555ccc50.",
+        ".0095.550055eb0.",
+        "...b..40..0..b0.",
+        ".......b.....bb.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#200c16",
+    "1": "#090814",
+    "2": "#e6b27c",
+    "3": "#0f0e1e",
+    "4": "#aa6640",
+    "5": "#30141c",
+    "6": "#eef0ee",
+    "7": "#8b91a1",
+    "8": "#804330",
+    "9": "#cf8f5a",
+    "a": "#bfc4cb",
+    "b": "#562726",
+    "c": "#f8c84a",
+    "d": "#fff08c",
+    "e": "#3e200f"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ragged_mantle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ragged_mantle.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

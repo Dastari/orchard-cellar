@@ -12,14 +12,14 @@ export function furniturePlacementPlace(where: {
 
 /** The standing hint while furniture is held. */
 export function furniturePlacementPrompt(place: FurniturePlacementPlace, label: string, touch: boolean): string {
-  if (place === 'ready') return `[F] PLACE ${label}  ${touch ? 'HAMMER' : '[B]'} FURNISH`;
-  return place === 'no_access' ? 'ONLY A BUILDER CAN PLACE FURNITURE HERE' : `${label} GOES INSIDE YOUR HOME`;
+  if (place === 'ready') return `[F] Place ${label}  ${touch ? 'Hammer' : '[B]'} Furnish`;
+  return place === 'no_access' ? 'Only a builder can place furniture here' : `${label} goes inside your home`;
 }
 
 /** The answer to pressing F somewhere furniture cannot go. The world only sends
  * nearby homesteads, so a missing one does not prove the player has none. */
 export function furniturePlacementRefusal(place: Exclude<FurniturePlacementPlace, 'ready'>, ownHomeKnown: boolean): string {
-  if (place === 'no_access') return 'ASK THE OWNER FOR THE BUILDER ROLE TO PLACE FURNITURE HERE';
-  return ownHomeKnown ? 'FURNITURE GOES INSIDE YOUR HOME. GO IN, HOLD IT AND PRESS F.'
-    : 'FURNITURE GOES INSIDE YOUR HOME. NO HOME YET? MARLOW SELLS HOMESTEAD DEEDS.';
+  if (place === 'no_access') return 'Ask the owner for the builder role to place furniture here';
+  return ownHomeKnown ? 'Furniture goes inside your home. Go in, hold it and press F.'
+    : 'Furniture goes inside your home. No home yet? Marlow sells homestead deeds.';
 }

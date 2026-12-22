@@ -42,10 +42,10 @@ describe('Systems/Crafting: fence joins', () => {
     expect(mask(['10,9', '11,10', '10,11', '9,10'])).toBe(15);
   });
 
-  it('keeps gates in the fence connection family and standing torches passable', () => {
+  it('keeps gates in the fence connection family and stands torches on a solid post', () => {
     const registry = bootstrapContentRegistry();
     expect(runtimePlaceableDefinition(registry, 'fence_gate')?.connectsFence).toBe(true);
-    expect(runtimePlaceableDefinition(registry, 'standing_torch')?.blocksMovement).toBe(false);
+    expect(runtimePlaceableDefinition(registry, 'standing_torch')?.blocksMovement).toBe(true);
   });
 
   it('registers the one-tile blocking anvil and its copper repair cost', () => {
@@ -80,8 +80,8 @@ describe('Systems/Crafting: fence joins', () => {
     expect(placeableHasInterface('fermentation_cask', 'fermentation')).toBe(true);
     expect(placeableInterface('campfire')).toBeNull();
     const registry = bootstrapContentRegistry();
-    expect(runtimePlaceableSlotCapacity(registry, 'cooking_fire')).toBe(2);
-    expect(runtimePlaceableSlotCapacity(registry, 'camp_cooking_fire')).toBe(2);
+    expect(runtimePlaceableSlotCapacity(registry, 'cooking_fire')).toBe(3);
+    expect(runtimePlaceableSlotCapacity(registry, 'camp_cooking_fire')).toBe(3);
     expect(runtimePlaceableSlotCapacity(registry, 'furnace')).toBe(3);
     expect(runtimePlaceableSlotCapacity(registry, 'barrel')).toBe(8);
     expect(runtimePlaceableSlotCapacity(registry, 'fruit_press')).toBe(3);

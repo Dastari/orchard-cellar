@@ -1,14 +1,10 @@
 import type { ItemStack } from '@orchard/sim';
 import { UiElement } from '../runtime/element.js';
-import { uiContentFrame, type UiContentFrameElement, type UiContentFrameOptions } from './content-frame.js';
-import { uiButton } from './button.js';
-import { uiFlex } from './layout.js';
-import { uiText } from './text.js';
-import { uiSlot, uiInventoryGrid } from './inventory.js';
+import { type UiContentFrameElement, type UiContentFrameOptions } from './content-frame.js';
+import { uiStationFrame } from './machine/station-frame.js';
+import { uiSlot } from './inventory.js';
 import { uiRecipeBook, type UiRecipeBookElement, type UiRecipeBookEntry, type UiRecipeStatus } from './recipe-book.js';
-import { uiGlyph, uiGlyphButton } from './window.js';
 import { uiTooltip } from './tooltip.js';
-import { uiFixed } from '../layout/box.js';
 import { measureUiElement } from '../layout/measure.js';
 
 export interface UiCraftingRecipe {
@@ -36,46 +32,21 @@ export interface UiCraftingFrameElement extends UiContentFrameElement {
   /** Open or close the recipe book beside the bench. */
   setRecipeBook(open: boolean): void;
   /** Tell the bench how much room it has; the open book replaces the bench when both cannot fit. */
-  setCraftingViewport(width: number, height: number): void;
+  setCraftingViewport(width: number, height: number, touch?: boolean): void;
 }
 
 const RESULT_HINT = 'Take the result. Shift-click to craft as many as you can.';
 
-/** Approved crafting: the bench window holds only the 3×3 pattern, the result and the carried inventory.
- * Recipes live in a separate two-page recipe book opened from the bench's book button; placing a recipe
+/** Approved crafting: the bench is a machine window with the 3×3 pattern, what it makes and the backpack beside it.
+ * Recipes live in a separate two-page recipe book opened from the bench's Recipes button; placing a recipe
  * ghost-fills the pattern. The book and bench share one host root and one input scope. */
 export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFrameElement {
   let snapshot = options.crafting, query = options.recipeFilter ?? '', open = options.bookOpen ?? false, selected = snapshot.selected ?? snapshot.recipes[0]?.id ?? null;
-  const grids: UiElement[] = [], results: UiElement[] = [], reasons: UiElement[] = [];
-  const toggle = uiGlyphButton({ id: 'crafting.recipe-book', glyph: 'glyph.recipe_book', label: 'Recipe book', onPress: () => setRecipeBook(!open) });
-  const frame = uiContentFrame({ ...options, renderPane: pane => {
-    const custom = options.renderPane?.(pane); if (custom) return custom;
-    // The recipe list is not shown on the bench; the recipe book replaces it.
-    if (pane.kind === 'recipe_list') return uiFlex({ id: `pane:${pane.id}`, display: 'none' }, []);
-    if ('self' in pane.bind && pane.bind.self === 'crafting') {
-      const grid = uiInventoryGrid({ container: options.aliases.crafting ?? 'crafting', count: (pane.columns ?? 3) * (pane.rows ?? 3), columns: pane.columns ?? 3,
-        fixedColumns: true, controller: options.controller, artwork: options.artwork, iconAnimation: options.iconAnimation, contentRegistry: options.contentRegistry, layout: { width: 'fit' },
-        ghost: index => { const itemKind = snapshot.pattern[index]; return itemKind ? { itemKind, quantity: 1 } : null; },
-      }); grids.push(grid);
-      const result = uiSlot({ label: 'Craft result', activateOn: 'up', artwork: options.artwork, iconAnimation: options.iconAnimation, contentRegistry: options.contentRegistry, stack: () => snapshot.output,
-        onPress: event => { if (snapshot.output && !snapshot.requirement) options.onCraft(event.shiftKey === true); },
-      }); results.push(result);
-      const craftAll = options.slotActions ? uiButton({ id: 'crafting.all', label: 'Craft all', size: 'md',
-        onPress: () => { if (snapshot.output && !snapshot.requirement) options.onCraft(true); } }) : null;
-      if (craftAll) results.push(craftAll);
-      const patternRow = uiFlex({ direction: 'row', align: 'center', gap: 6 }, [grid, uiGlyph('glyph.play'), uiTooltip(() => snapshot.requirement ?? RESULT_HINT, result)]);
-      // A locked result says why in words under the grid (touch has no hover); the tooltip keeps the full hint.
-      const reason = uiText('', { wrap: true, layout: { alignSelf: 'stretch', visible: false, maxWidth: uiFixed(measureUiElement(patternRow, { width: Infinity, height: Infinity }).preferred.width) } }).setProps({ ink: '#9e2835' }); reasons.push(reason);
-      // The window's ribbon already names the bench, so its header only labels the recipe book button.
-      return uiFlex({ id: `pane:${pane.id}`, direction: 'column', gap: 4, shrink: 0 }, [
-        uiFlex({ direction: 'row', align: 'center', justify: 'end', gap: 4, alignSelf: 'stretch' }, [uiText('Recipe book', { role: 'caption' }), toggle]),
-        patternRow,
-        ...(craftAll ? [craftAll] : []),
-        reason,
-      ]);
-    }
-    return undefined;
-  } });
+  // The bench is a machine window: its nine places, what they make, and the backpack beside it.
+  const result = uiSlot({ label: 'Craft result', activateOn: 'up', artwork: options.artwork, iconAnimation: options.iconAnimation, contentRegistry: options.contentRegistry, stack: () => snapshot.output,
+    onPress: event => { if (snapshot.output && !snapshot.requirement) options.onCraft(event.shiftKey === true); } });
+  const hinted = uiTooltip(() => snapshot.requirement ?? RESULT_HINT, result);
+  const frame = uiStationFrame({ ...options, bench: { crafting: () => snapshot, result: hinted, craft: all => { if (snapshot.output && !snapshot.requirement) options.onCraft(all); }, recipes: () => setRecipeBook(!open) } });
   const entries = (): UiRecipeBookEntry[] => snapshot.recipes.map(recipe => ({ id: recipe.id, name: recipe.label,
     output: recipe.output ?? { itemKind: recipe.id, quantity: 1 }, status: recipe.status ?? 'ready',
     ...(recipe.status === 'station' && recipe.detail ? { station: recipe.detail } : {}), ...(recipe.reason ? { reason: recipe.reason } : {}), ingredients: recipe.ingredients ?? [] }));
@@ -93,24 +64,26 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
   let crowded = false, viewport = { width: Infinity, height: Infinity };
   const host = new UiElement({ id: 'crafting.host', kind: 'crafting-bench', label: 'Crafting', style: { display: 'flex', direction: 'row', wrap: true, gap: 8, align: 'center', justify: 'center', alignSelf: 'center' }, children: [frame] });
   const applyCrowding = () => {
-    let next = false;
+    let next = false; if (!book) frame.setBeside(false);
     if (book && Number.isFinite(viewport.width + viewport.height)) {
-      frame.setStyle({ display: 'flex' });
-      const b = measureUiElement(book, viewport).preferred, f = measureUiElement(frame, viewport).preferred;
+      frame.setBeside(false); frame.setStyle({ visible: true });
+      const b = measureUiElement(book, viewport).preferred; let f = measureUiElement(frame, viewport).preferred;
+      // The open book lies where the backpack is, unless the screen has room for all three.
+      if (b.width + 8 + f.width > viewport.width) { frame.setBeside(true); f = measureUiElement(frame, viewport).preferred; }
       next = b.width + 8 + f.width > viewport.width && b.height + 8 + f.height > viewport.height;
     }
-    crowded = next; frame.setStyle({ display: crowded ? 'none' : 'flex' });
+    crowded = next; frame.setStyle({ visible: !crowded });
   };
   const rebuild = () => {
     const current = book;
     book = open ? createBook() : null;
     host.replaceChildren(book ? [book, frame] : [frame]);
     current?.dispose();
-    toggle.label = open ? 'Close recipe book' : 'Open recipe book';
     applyCrowding();
   };
   /** The host's viewport, so the open book can take the bench's place when neither fits beside or above it. */
-  const setCraftingViewport = (width: number, height: number) => {
+  const setCraftingViewport = (width: number, height: number, touch = false) => {
+    frame.setStationViewport(width, height, touch);
     if (viewport.width === width && viewport.height === height) return;
     const reflow = compactHeight(viewport.width, viewport.height) !== compactHeight(width, height);
     viewport = { width, height };
@@ -124,12 +97,9 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
         || row.reason !== other.reason || row.detail !== other.detail || row.output?.quantity !== other.output?.quantity
         || row.output?.itemKind !== other.output?.itemKind || JSON.stringify(row.ingredients) !== JSON.stringify(other.ingredients); });
     snapshot = next; if (next.selected) selected = next.selected;
-    for (const grid of grids) grid.invalidate();
-    for (const result of results) { result.setDisabled(!next.output || Boolean(next.requirement)); result.invalidate(); }
-    const reasonText = next.requirement ? next.requirement.charAt(0) + next.requirement.slice(1).toLowerCase() : '';
-    for (const reason of reasons) { if (reason.props['text'] !== reasonText) reason.setProps({ text: reasonText }); reason.setStyle({ visible: Boolean(reasonText) }); }
+    result.setDisabled(!next.output || Boolean(next.requirement)); result.invalidate(); frame.refreshStation();
     if (changed) book?.updateRecipeBook(entries());
   };
   rebuild(); updateCrafting(snapshot);
-  return Object.assign(host, { updateCrafting, setRecipeBook, setCraftingViewport, updateState: frame.updateState, updateTiming: frame.updateTiming });
+  return Object.assign(host, { updateCrafting, setRecipeBook, setCraftingViewport, setStationViewport: frame.setStationViewport, updateState: frame.updateState, updateTiming: frame.updateTiming });
 }

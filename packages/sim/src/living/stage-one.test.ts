@@ -8,11 +8,11 @@ const registry = bootstrapContentRegistry();
 describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
-    expect(graph.items).toHaveLength(545);
-    expect(graph.methods).toHaveLength(321);
+    expect(graph.items).toHaveLength(671);
+    expect(graph.methods).toHaveLength(453);
     expect(graph.residents).toHaveLength(16);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
-    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(12);
+    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(15);
     expect(graph.items.filter(i => i.disposition === 'dormant')).toHaveLength(7);
     expect(graph.items.find(i => i.id === 'item:homestead_deed')?.disposition).toBe('restricted');
     expect(materialGaps(graph, true)).not.toContain('item:field_map');
@@ -22,9 +22,14 @@ describe('Living World supply evidence', () => {
 
   it('shows alternate ways to obtain supper and upstream farm deliveries', () => {
     const fish = traceSupply(graph, 'item:cooked_fish');
-    expect(fish.methods).toMatchObject([{ id: 'process:cook_fish', ticks: 800 }]);
+    expect(fish.methods).toMatchObject([
+      { id: 'process:cook_fish', ticks: 800, fuelOptions: ['item:coal', 'item:wood', 'item:plank'] },
+      { id: 'recipe:planks' },
+      { id: 'process:mill_planks' },
+      { id: 'process:saw_planks' },
+    ]);
     expect(fish.items[0]?.sources).toContainEqual({ kind: 'shop', id: 'shop:willow_cook' });
-    expect(fish.items[1]?.sources).toContainEqual({ kind: 'loot', id: 'loot:fishing_pool' });
+    expect(fish.items.find(item => item.id === 'item:raw_fish')?.sources).toContainEqual({ kind: 'loot', id: 'loot:fishing_pool' });
     const carrots = traceSupply(graph, 'item:preserved_carrot');
     expect(carrots.methods.map(m => m.id)).toEqual(['process:preserve_carrot', 'crop:carrot']);
     expect(carrots.items[2]?.sources).toContainEqual({ kind: 'shop', id: 'shop:farmer_supplies' });

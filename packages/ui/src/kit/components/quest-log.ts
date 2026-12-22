@@ -9,6 +9,7 @@ import { uiText, uiTextLines } from './text.js';
 import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiWindow } from './window.js';
 import { uiButton } from './button.js';
+import { paintUiCheck, paintUiHeadingRule, uiCard, uiKitIcon } from './parts.js';
 import type { UiBookWindowElement } from './book-window.js';
 import { uiGameBook, uiGameBookPage, uiPageHeading, uiPageLabel, uiPageRow, type UiGameBookChapter } from './character-book.js';
 
@@ -38,8 +39,8 @@ export function uiSelectablePageRow(options: Omit<Parameters<typeof uiPageRow>[0
 }
 
 /** Book inks, matching the character book's page helpers. */
-const INK = '#3f2832', MUTED = '#9e5f45', GOOD = '#265c42', RULE = '#e4a672';
-const HEADING_LINE = 14, NARROWEST = 6;
+const INK = '#3f2832', MUTED = '#7a4632', GOOD = '#22593e';
+const HEADING_LINE = 14, NARROWEST = 6, CHECK = 15, CHECK_INDENT = 16;
 
 /** `uiPageHeading` for authored titles of any length: a title wider than the leaf wraps onto further
  * centred lines in the reading font instead of being clipped at the page edges. */
@@ -52,7 +53,7 @@ export function uiWrappedPageHeading(title: string, caption?: string): UiElement
       if (!art) return; const r = element.rect, rows = lines(r.width);
       rows.forEach((line, index) => { const width = measurePixelText(line, 1, art.pixel.headerFont); drawPixelText(context, art.pixel, line, r.x + Math.floor((r.width - width) / 2), r.y + index * HEADING_LINE, { font: 'header', color: INK }); });
       if (caption) { const w = measurePixelText(caption, 1, art.pixel.font); drawPixelText(context, art.pixel, caption, r.x + Math.floor((r.width - w) / 2), r.y + (rows.length - 1) * HEADING_LINE + 17, { color: MUTED }); }
-      context.fillStyle = RULE; context.fillRect(r.x + 8, r.y + r.height - 2, r.width - 16, 1);
+      paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16);
     } });
 }
 
@@ -60,17 +61,16 @@ export function uiWrappedPageHeading(title: string, caption?: string): UiElement
 export function uiWrappedObjective(label: string, progress: string, complete: boolean): UiElement {
   const layout = (width: number) => {
     const progressWidth = progress ? measurePixelText(progress) + 4 : 0;
-    const first = uiTextLines(label, Math.max(NARROWEST, width - 12 - progressWidth), 'body')[0] ?? '';
+    const first = uiTextLines(label, Math.max(NARROWEST, width - CHECK - progressWidth), 'body')[0] ?? '';
     const rest = label.slice(first.length).trimStart();
-    return [first, ...(rest ? uiTextLines(rest, Math.max(NARROWEST, width - 12), 'body') : [])];
+    return [first, ...(rest ? uiTextLines(rest, Math.max(NARROWEST, width - CHECK), 'body') : [])];
   };
   return new UiElement({ kind: 'objective', label: `${label} ${progress}`.trim(), style: { shrink: 0, alignSelf: 'stretch' },
     measure: (_element, available) => ({ min: { width: 0, height: 12 }, preferred: { width: available.width, height: 12 + (layout(available.width).length - 1) * 10 } }),
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
-      context.fillStyle = INK; context.fillRect(r.x, r.y + 1, 8, 8); context.fillStyle = '#f6ca9f'; context.fillRect(r.x + 1, r.y + 2, 6, 6);
-      if (complete) { context.fillStyle = GOOD; for (const [x, y] of [[1, 4], [2, 5], [3, 6], [4, 5], [5, 4], [6, 3], [7, 2]] as const) context.fillRect(r.x + x, r.y + y, 1, 2); }
-      layout(r.width).forEach((line, index) => drawPixelText(context, art.pixel, line, r.x + 12, r.y + 2 + index * 10, { color: complete ? MUTED : INK }));
+      paintUiCheck(context, art, r.x, r.y - 1, complete);
+      layout(r.width).forEach((line, index) => drawPixelText(context, art.pixel, line, r.x + CHECK, r.y + 2 + index * 10, { color: complete ? MUTED : INK }));
       if (progress) drawPixelText(context, art.pixel, progress, r.x + r.width - measurePixelText(progress, 1, art.pixel.font), r.y + 2, { color: complete ? GOOD : MUTED });
     } });
 }
@@ -99,7 +99,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
   const ordered = () => [...entries.filter(entry => entry.state !== 'complete'), ...entries.filter(entry => entry.state === 'complete')];
   const current = () => entries.find(entry => entry.id === selected);
   const rows = new Map<string, { readonly key: string; readonly element: UiElement }>();
-  const activeLabel = uiPageLabel('ACTIVE'), completedLabel = uiPageLabel('COMPLETED');
+  const activeLabel = uiPageLabel('Active', 'list'), completedLabel = uiPageLabel('Completed', 'check');
   const empty = uiText('No active quests', { wrap: true, layout: { alignSelf: 'stretch' } });
 
   const move = (step: number | 'first' | 'last') => {
@@ -117,7 +117,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
   const detailColumn = uiFlex({ direction: 'column', gap: 4, alignSelf: 'stretch' });
   const details = uiPageScroll({ id: 'quests.details', label: 'Quest details' }, detailColumn);
   const headingHost = uiFlex({ direction: 'column', alignSelf: 'stretch', shrink: 0 });
-  const actions = uiFlex({ direction: 'row', gap: 8, alignSelf: 'stretch', shrink: 0 });
+  const actions = uiFlex({ direction: 'row', gap: 8, justify: 'center', alignSelf: 'stretch', shrink: 0 });
   const actionHeight = (height: number) => uiFixed(height < 160 ? 24 : 36);
   let height = actionHeight((options.page ?? uiGameBookPage(640, 400)).height);
   // A drag that returns to the button is still a drag, not a release to activate.
@@ -158,8 +158,8 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     if (actionId !== selected || !pin || !drop) {
       actionId = selected;
       for (const child of [...actions.children]) child.dispose();
-      pin = uiButton({ id: 'quests.pin', label: 'Pin', tone: 'primary', drag, layout: { height, grow: 1 }, onPress: () => { const quest = current(); if (quest) options.setPinned(quest.id, !quest.pinned); } });
-      drop = uiButton({ id: 'quests.drop', label: 'Abandon', tone: 'danger', drag, layout: { height, grow: 1 }, onPress: askToAbandon });
+      pin = uiButton({ id: 'quests.pin', label: 'Pin', icon: 'up', tone: 'primary', drag, layout: { height }, onPress: () => { const quest = current(); if (quest) options.setPinned(quest.id, !quest.pinned); } });
+      drop = uiButton({ id: 'quests.drop', label: 'Abandon', icon: 'cross', tone: 'danger', drag, layout: { height }, onPress: askToAbandon });
       actions.append(pin).append(drop);
     }
     pin.setDisabled(!quest); drop.setDisabled(!quest); pin.setProps({ label: quest?.pinned ? 'Unpin' : 'Pin' });
@@ -169,18 +169,18 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     if (!quest) { detailColumn.append(uiText('Quests you accept are written here.', { wrap: true, layout: { alignSelf: 'stretch' } })); return; }
     headingHost.append(uiWrappedPageHeading(quest.title, quest.giver ? `From ${quest.giver}` : undefined));
     detailColumn.append(uiText(quest.summary, { wrap: true, layout: { alignSelf: 'stretch' } }));
-    if (quest.state === 'complete') detailColumn.append(uiPageLabel('READY TO TURN IN'));
-    if (quest.objectives.length) detailColumn.append(uiPageLabel('OBJECTIVES'));
+    if (quest.state === 'complete') detailColumn.append(uiPageLabel('Ready to turn in', 'check'));
+    if (quest.objectives.length) detailColumn.append(uiPageLabel('Objectives', 'list'));
     for (const objective of quest.objectives) {
       const progress = objective.progress ?? '';
       // Multi-item progress ("1/3 Apple, 0/2 Pear") gets its own wrapped line instead of crushing the label.
       if (progress.length <= 7) { detailColumn.append(uiWrappedObjective(objective.label, progress, objective.complete)); continue; }
       detailColumn.append(uiWrappedObjective(objective.label, '', objective.complete))
-        .append(uiText(progress, { role: 'caption', wrap: true, layout: { alignSelf: 'stretch', padding: { left: 12 } } }));
+        .append(uiText(progress, { role: 'caption', wrap: true, layout: { alignSelf: 'stretch', padding: { left: CHECK_INDENT } } }));
     }
     if (quest.rewards.length) {
-      detailColumn.append(uiPageLabel('REWARDS'));
-      for (const reward of quest.rewards) detailColumn.append(uiText(reward, { wrap: true, layout: { alignSelf: 'stretch' } }));
+      detailColumn.append(uiCard({ title: 'Rewards', icon: 'box', layout: { alignSelf: 'stretch' }, children: quest.rewards.map(reward =>
+        uiFlex({ direction: 'row', gap: 4, alignSelf: 'stretch' }, [uiKitIcon('plus', { ink: '#22593e' }), uiText(reward, { wrap: true, layout: { grow: 1, basis: uiFixed(0) } })])) }));
     }
   };
 
@@ -211,11 +211,11 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     book.setStyle({ visible: true });
   };
   const cancel = uiButton({ id: 'quests.cancel', label: 'Cancel', tone: 'primary', drag,
-    layout: { height: uiFixed(36), grow: 1 },
+    layout: { width: uiFixed(76), height: uiFixed(36) },
     onPress: () => { dismissConfirmation(); drop?.requestFocus(); } });
   // Keep confirmation on the left, away from the original right-hand Abandon target.
-  const confirm = uiButton({ id: 'quests.confirm', label: 'Abandon', tone: 'danger', drag,
-    layout: { height: uiFixed(36), grow: 1 },
+  const confirm = uiButton({ id: 'quests.confirm', label: 'Abandon', icon: 'cross', tone: 'danger', drag,
+    layout: { width: uiFixed(76), height: uiFixed(36) },
     onPress: () => {
       const quest = pending;
       if (!quest || current()?.id !== quest.id) return;
@@ -223,11 +223,11 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
       rows.get(quest.id)?.element.requestFocus();
       options.drop(quest.id);
     } });
-  const prompt = uiWindow({ id: 'quests.confirmation', title: 'Abandon quest?',
+  const prompt = uiWindow({ id: 'quests.confirmation', title: 'Abandon quest?', frame: 'book',
     layout: { width: uiFixed(216), gap: 8 }, children: [
       question,
       uiText('You will lose progress and may lose quest items.', { wrap: true, layout: { width: 'grow' } }),
-      uiFlex({ direction: 'row', gap: 12, alignSelf: 'stretch' }, [confirm, cancel]),
+      uiFlex({ direction: 'row', gap: 12, justify: 'center', alignSelf: 'stretch' }, [confirm, cancel]),
     ] });
   prompt.setStyle({ visible: false });
   function askToAbandon() {

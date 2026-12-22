@@ -70,7 +70,7 @@ describe('Phase 6 legacy runtime retirement', () => {
     for (const name of ['grantDebugSkillPoints', 'adjustDebugBackpackSlots', 'resetMyQuestProgress']) {
       expect(uiSource, name).not.toContain(name);
     }
-    expect(uiSource).toContain('ADMINISTRATION HAS MOVED TO ORCHARD STUDIO.');
+    expect(uiSource).toContain('administration has moved to Orchard Studio.');
   });
 
   it('retains legacy chest tables for the separately gated additive migration', () => {
@@ -80,7 +80,7 @@ describe('Phase 6 legacy runtime retirement', () => {
   });
 
   it('uses the committed pack loader as the sole runtime bootstrap seed', () => {
-    expect(bootstrapLoaderSource.match(/\.json' with \{ type: 'json' \}/gu)).toHaveLength(28);
+    expect(bootstrapLoaderSource.match(/\.json' with \{ type: 'json' \}/gu)).toHaveLength(29);
     expect(bootstrapRegistrySource).toContain('deepFreeze([...loadBootstrapPackDefinitions()])');
     for (const literal of [
       'ITEM_DEFINITIONS', 'ITEM_ECONOMY', 'MERCHANT_OFFERS', 'RECIPES',

@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_dungarees",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0000000000...",
+        "..012133331210..",
+        "...0113333110...",
+        "..041111111150..",
+        "..043366136650..",
+        "..043366136610..",
+        "..033366111110..",
+        "..033366718890..",
+        "..041160018890..",
+        "..018860018890..",
+        "..018810011110..",
+        "..011110011110..",
+        ".abbbbbaabbbbba.",
+        ".acdddeaacddeea.",
+        ".acdddeaacddeea.",
+        "..aaaaaaaaaaaa.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#10163a",
+    "1": "#16204e",
+    "2": "#fffbcc",
+    "3": "#4a9fe2",
+    "4": "#d6f3ff",
+    "5": "#214488",
+    "6": "#2b70bf",
+    "7": "#8fd2fa",
+    "8": "#dc4a42",
+    "9": "#b52a36",
+    "a": "#332c3e",
+    "b": "#ffffff",
+    "c": "#f3eee0",
+    "d": "#ddd6c9",
+    "e": "#bbb1ae"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_dungarees.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_dungarees.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

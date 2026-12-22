@@ -71,7 +71,7 @@ describe('authored fishing adversarial authority', () => {
     expect(terminalCompletion).toBeLessThan(reel.indexOf('clock.authorityTick - cast.startedTick'));
     expect(terminalCompletion).toBeLessThan(reel.indexOf('if (!mutate) return;'));
     expect(terminalCompletion).toBeLessThan(reel.indexOf('ctx.db.fishing_cast.identity.delete(ctx.sender)'));
-    expect(reel).toContain('clock.authorityTick - cast.startedTick < FISHING_CAST_TICKS');
+    expect(reel).toContain('clock.authorityTick - cast.startedTick < fishingCastTicks(masterAngler)');
     expect(reel).toContain('const pool = ctx.db.world_resource.id.find(cast.poolId)');
     expect(reel).toContain('pool.spaceId !== position.spaceId');
     expect(reel).toContain('pool.tileX !== cast.targetTileX || pool.tileY !== cast.targetTileY');

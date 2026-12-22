@@ -53,14 +53,14 @@ export function uiLayerInspector(options: UiLayerInspectorOptions) {
     for (const layer of model.layers) {
       const entry = controls.get(layer.id)!;
       entry.select.label = layer.label;
-      entry.visibility.label = layer.visible ? 'VISIBLE' : 'HIDDEN';
-      entry.select.setProps({ label: layer.label, tone: layer.id === model.selectedId ? 'primary' : 'neutral' });
-      entry.visibility.setProps({ label: layer.visible ? 'VISIBLE' : 'HIDDEN', tone: layer.visible ? 'success' : 'muted' });
+      entry.visibility.label = layer.visible ? 'Visible' : 'Hidden';
+      entry.select.setProps({ label: layer.label, tone: layer.id === model.selectedId ? 'warning' : 'muted' });
+      entry.visibility.setProps({ label: layer.visible ? 'Visible' : 'Hidden', tone: layer.visible ? 'success' : 'muted' });
     }
   };
   rebuild(); refresh();
   const frame = uiFrame({ id, style: 'thin', tone: 'neutral', blockInput: true,
-    header: { title: 'TERRAIN LAYERS', closable: Boolean(options.onClose), onClose: () => model.onClose?.() }, layout: { width: 'grow', height: 'grow', ...options.layout }, children: [scrollArea] });
+    header: { title: 'Terrain layers', closable: Boolean(options.onClose), onClose: () => model.onClose?.() }, layout: { width: 'grow', height: 'grow', ...options.layout }, children: [scrollArea] });
   return Object.assign(frame, { scrollArea, updateInspector(next: UiLayerInspectorOptions) {
     const structureChanged = model.layers.length !== next.layers.length || model.layers.some((layer, index) => layer.id !== next.layers[index]?.id);
     model = next;

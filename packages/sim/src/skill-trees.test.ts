@@ -15,6 +15,16 @@ import {
   specializationRankTotal,
 } from './skill-trees.js';
 
+/** The shipped trees with some Explorer skills still planned: the state of any future skill before its effect exists. */
+const PLANNED = new Set(['trailblazer', 'keen_senses', 'pathfinder', 'second_wind', 'night_eyes', 'cave_whisperer',
+  'field_notes', 'horizon_chaser', 'deep_pockets']);
+const WITH_PLANNED_NODES = SKILL_NODE_DEFINITIONS.map((node) => {
+  if (!PLANNED.has(node.id)) return node;
+  const planned: { -readonly [Key in keyof typeof node]: (typeof node)[Key] } = { ...node };
+  delete planned.implemented;
+  return planned;
+});
+
 describe('Systems/Progression & Skills: skill track progression', () => {
   it('pins the XP curve and level derivation', () => {
     expect(skillExperienceForLevel(0)).toBe(0n);
@@ -80,10 +90,22 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
 
   it('never takes a point for a planned skill, even with everything else met', () => {
     const everything = Object.fromEntries(SKILL_NODE_DEFINITIONS.map(({ id }) => [id, 1]));
-    const planned = SKILL_NODE_DEFINITIONS.filter((node) => node.root !== true && !skillNodeIsImplemented(node));
-    expect(planned.length).toBeGreaterThan(0);
-    for (const { id } of planned) {
+    // Skills whose subject the game does not have yet. Take one out of this list when its machine or weather arrives.
+    const later = {
+      ind_oil: 'machine oil', ind_night: 'machine oil', ind_joints: 'pumps and pipes', ind_pattern: 'the assembler',
+      ind_foundry: 'alloys', ind_still: 'the still', sail_caulker: 'hull damage', sail_headwind: 'wind that slows boats',
+      sail_storm: 'storms that push boats', sail_paddle: 'the steamboat', sail_deep: 'deep water that slows the sloop',
+      sail_captain: 'the expedition ship',
+    };
+    expect(SKILL_NODE_DEFINITIONS.filter((node) => node.root !== true && !skillNodeIsImplemented(node)).map(({ id }) => id).sort())
+      .toEqual(Object.keys(later).sort());
+    for (const id of Object.keys(later)) {
       expect(skillPurchaseRejection(id, {
+        experience: skillExperienceForLevel(50), spentPoints: 0, bonusPoints: 99, ranks: everything,
+      }), id).toBe('skill_not_available');
+    }
+    for (const id of PLANNED) {
+      expect(skillPurchaseRejectionForNodes(WITH_PLANNED_NODES, id, {
         experience: skillExperienceForLevel(50), spentPoints: 0, bonusPoints: 99, ranks: everything,
       }), id).toBe('skill_not_available');
     }
@@ -105,7 +127,7 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
 
   it('links a built skill past planned ones and keeps planned skills a player already holds', () => {
     const links = (nodes: readonly { id: string; connects: readonly string[] }[], id: string) => nodes.find((node) => node.id === id)?.connects;
-    const fresh = playableSkillNodes(SKILL_NODE_DEFINITIONS, {});
+    const fresh = playableSkillNodes(WITH_PLANNED_NODES, {});
     expect(links(fresh, 'trailblazer')).toBeUndefined();
     expect(links(fresh, 'surefooted')).toEqual(['steeplechase', 'cliff_climber', 'explorer_root']);
     expect(links(fresh, 'cartographer')).toEqual(['explorer_root']);
@@ -113,13 +135,13 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
     for (const node of fresh) for (const id of node.connects) expect(links(fresh, id), `${node.id} - ${id}`).toContain(node.id);
     expect(playableSkillNodes(fresh, {})).toBe(fresh);
 
-    const spent = playableSkillNodes(SKILL_NODE_DEFINITIONS, { trailblazer: 1 });
+    const spent = playableSkillNodes(WITH_PLANNED_NODES, { trailblazer: 1 });
     expect(links(spent, 'trailblazer')).toEqual(['explorer_root', 'surefooted']);
     expect(links(spent, 'surefooted')).toEqual(['trailblazer', 'steeplechase', 'cliff_climber']);
     // Owning a planned skill must not move another skill's link.
     expect(links(spent, 'cartographer')).toEqual(['explorer_root']);
     // A planned skill the player owns keeps opening what it opened before.
-    expect(skillPurchaseRejectionForNodes(SKILL_NODE_DEFINITIONS, 'surefooted', {
+    expect(skillPurchaseRejectionForNodes(WITH_PLANNED_NODES, 'surefooted', {
       experience: skillExperienceForLevel(4), spentPoints: 1, bonusPoints: 1, ranks: { trailblazer: 1 },
     })).toBeNull();
   });
@@ -138,9 +160,7 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
       'barreling', 'master_grower', 'harvest_festival', 'sprinkler_engineering', 'greenhouse_charter']) {
       expect(skillNodeIsImplemented(skillNodeDefinition(id)!)).toBe(true);
     }
-    for (const id of ['trailblazer', 'steady_draw', 'master_angler', 'beekeeping']) {
-      expect(skillNodeIsImplemented(skillNodeDefinition(id)!)).toBe(false);
-    }
+    expect(skillNodeIsImplemented(WITH_PLANNED_NODES.find(({ id }) => id === 'trailblazer')!)).toBe(false);
     expect(SKILL_NODE_DEFINITIONS.some((node) => node.description.startsWith('Planned:'))).toBe(false);
   });
 });

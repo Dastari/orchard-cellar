@@ -17,7 +17,7 @@ import { uiPlayerHotbar } from './inventory-panel.js';
 import { uiFlex } from './layout.js';
 import { uiQuestTracker } from './quest-tracker.js';
 import { uiSettings } from './settings.js';
-import { uiSkills } from './skills.js';
+import { uiSkills } from './skills/window.js';
 import { uiTrade } from './trade.js';
 import { uiWindow } from './window.js';
 import { uiFixed } from '../layout/box.js';
@@ -73,14 +73,14 @@ describe('mobile game UI visual and touch interaction pass', () => {
     try {
       const root = new UiRoot({ art, scale: 1 });
       root.resize(320, 568);
-      const header = uiZoneHeader({ title: 'WILLOWHARBOUR', onlineCount: 4, layout: { width: uiFixed(180) } });
+      const header = uiZoneHeader({ title: 'Willowharbour', onlineCount: 4, layout: { width: uiFixed(180) } });
       root.mount(header);
       root.arrange();
       const canvas = createCanvas(320, 60);
       root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D);
-      const match = fit.mock.calls.findIndex(([text]) => text === 'WILLOWHARBOUR');
+      const match = fit.mock.calls.findIndex(([text]) => text === 'Willowharbour');
       expect(match).toBeGreaterThanOrEqual(0);
-      expect(fit.mock.results[match]?.value).toBe('WILLOWHARBOUR');
+      expect(fit.mock.results[match]?.value).toBe('Willowharbour');
       root.dispose();
     } finally {
       fit.mockRestore();
@@ -90,7 +90,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
   it('wraps a 10-slot window hotbar into a balanced 5x2 grid on narrow 320px phones and 10x1 on wider viewports', () => {
     const root = new UiRoot({ art, scale: 1 });
     const hotbar = uiPlayerHotbar({ container: 'hotbar', selected: () => 0 });
-    const win = uiWindow({ title: 'INVENTORY', footer: hotbar, children: [uiFlex({ width: uiFixed(120), height: uiFixed(20) })] });
+    const win = uiWindow({ title: 'Inventory', footer: hotbar, children: [uiFlex({ width: uiFixed(120), height: uiFixed(20) })] });
     root.mount(win);
 
     root.resize(320, 568);
@@ -135,7 +135,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
     root.dispose();
   });
 
-  it('sizes Craft all and Offer stack buttons for touch taps', () => {
+  it('sizes the buttons of the bench and Offer stack for touch taps', () => {
     const registry = bootstrapContentRegistry();
     const craftingDef = registry.frames.get('frame:crafting')!;
     const root = new UiRoot({ art, scale: 1 });
@@ -150,10 +150,10 @@ describe('mobile game UI visual and touch interaction pass', () => {
       onRecipeFilter: vi.fn(),
       onCraft: vi.fn(),
     });
-    root.mount(crafting);
-    root.arrange();
-    const craftAll = root.entries().find(e => e.element.id === 'crafting.all')!.element;
-    expect(craftAll.rect.height).toBeGreaterThanOrEqual(24);
+    // The game draws a machine window at twice the size on a phone, and a finger's reach adds the rest of 44.
+    root.mount(crafting); root.setZoom(2); crafting.setCraftingViewport(160, 284, true);
+    root.arrange(); root.arrange();
+    for (const label of ['Make', 'Clear the bench']) expect(root.entries().find(e => e.element.kind === 'button' && e.element.label === label)!.element.rect.height * root.zoom, label).toBeGreaterThanOrEqual(28);
     root.dispose();
 
     const tradeRoot = new UiRoot({ art, scale: 1 });
@@ -183,7 +183,9 @@ describe('mobile game UI visual and touch interaction pass', () => {
     tradeRoot.mount(trade);
     tradeRoot.arrange();
     const offerStack = tradeRoot.entries().find(e => e.element.id === 'trade.quantity')!.element;
-    expect(offerStack.rect.height).toBeGreaterThanOrEqual(24);
+    // The button stays compact; the room a finger may miss it by makes up the rest of 44.
+    expect(offerStack.rect.height).toBeGreaterThanOrEqual(18);
+    expect(tradeRoot.input.touchReach).toBeGreaterThanOrEqual(44);
     tradeRoot.dispose();
   });
 
@@ -203,7 +205,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
     const back = root.entries().find(e => e.element.id === 'settings.back')!.element;
     expect(back.clip).toEqual(back.rect);
     expect(back.rect.height).toBe(36);
-    expect(root.entries().some(e => String(e.element.props['text'] ?? '').includes('PRESSING N'))).toBe(false);
+    expect(root.entries().some(e => String(e.element.props['text'] ?? '').includes('Pressing N'))).toBe(false);
 
     // Tap Back with touch to confirm it triggers immediately without scrolling.
     const pt = { x: back.rect.x + back.rect.width / 2, y: back.rect.y + back.rect.height / 2 };
@@ -227,7 +229,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
       const canvas = createCanvas(200, 60);
       root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D);
       const texts = drawText.mock.calls.map(call => call[2]);
-      expect(texts).toContain('QUESTS');
+      expect(texts).toContain('Quests');
       expect(texts.some(t => t.startsWith('- '))).toBe(false);
       root.dispose();
     } finally {
@@ -235,10 +237,11 @@ describe('mobile game UI visual and touch interaction pass', () => {
     }
   });
 
-  it('keeps unselected Skills copy concise without repeating the track heading', () => {
+  it('names the open track of the skill window once, with its points', () => {
     const root = new UiRoot({ art, scale: 1 });
     root.resize(320, 568);
     const skills = uiSkills({
+      track: 'explorer',
       model: {
         nodes: SKILL_NODE_DEFINITIONS,
         tracks: [{ track: 'explorer', experience: 1200n, spentPoints: 0, bonusPoints: 2, respecCount: 0 }],
@@ -250,10 +253,9 @@ describe('mobile game UI visual and touch interaction pass', () => {
     });
     root.mount(skills);
     root.arrange();
-    const texts = root.entries().map(e => String(e.element.props['text'] ?? ''));
-    expect(texts).toContain('Select a skill');
-    expect(texts).not.toContain('Explorer tree');
-    expect(texts).not.toContain('Choose a skill');
+    const labels = root.entries().map(({ element }) => element.label);
+    expect(labels.filter(label => label.startsWith('Journeyman, level'))).toHaveLength(2);
+    expect(labels.some(label => /tree|Select a skill|Choose a skill/.test(label))).toBe(false);
     root.dispose();
   });
 
@@ -268,10 +270,10 @@ describe('mobile game UI visual and touch interaction pass', () => {
       interactionSessionKey: 'touch-nav',
       width: 320, height: 568, connected: true, touchControls: true,
       touchControlPreferences: DEFAULT_TOUCH_CONTROL_PREFERENCES,
-      playerCount: 2, trackedQuestCount: 1, zoneName: 'WILLOWHARBOUR',
+      playerCount: 2, trackedQuestCount: 1, zoneName: 'Willowharbour',
       selectedSlot: 0, balanceBronze: 1000n, inventory: [], hasBackpack: true,
       contentRegistry: registry, audioVolumes: { master: 0.8, music: 0.7, sfx: 0.5 },
-      canAdministerWorld: false, dateLabel: 'SPRING 4', timeLabel: '14:20', timeFraction: 0.5,
+      canAdministerWorld: false, dateLabel: 'Spring 4', timeLabel: '14:20', timeFraction: 0.5,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     };
 

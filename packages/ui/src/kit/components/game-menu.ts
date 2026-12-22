@@ -1,3 +1,4 @@
+import type { UiKitIconName } from './parts.js';
 import { pwaUpdateLabel, type PwaUpdateStatus } from '../../pwa-update.js';
 import type { UiStyle } from '../layout/box.js';
 import type { UiElement } from '../runtime/element.js';
@@ -11,7 +12,7 @@ function menuUpdateLabel(status: PwaUpdateStatus): string {
 }
 
 export type UiGameMenuAction = 'resume' | 'skills' | 'quests' | 'character' | 'settings' | 'help' | 'developer' | 'fullscreen'
-  | 'check-update' | 'apply-update' | 'exit-delve' | 'sign-out' | 'quit' | 'outdoor-rewards';
+  | 'check-update' | 'apply-update' | 'exit-delve' | 'change-character' | 'sign-out' | 'quit' | 'outdoor-rewards';
 export interface UiGameMenuModel {
   readonly touchControls?: boolean;
   readonly outdoorRewardCount?: number;
@@ -33,28 +34,29 @@ export interface UiGameMenuElement extends UiElement { updateGameMenu(model: UiG
 export function uiGameMenu(options: UiGameMenuOptions): UiGameMenuElement {
   let model = options.model;
   const status = () => model.pwaUpdateStatus ?? 'unsupported';
-  const definitions: readonly { id: string; label: () => string; tone: () => UiMenuTone;
+  const definitions: readonly { id: string; icon?: UiKitIconName; label: () => string; tone: () => UiMenuTone;
     action: () => UiGameMenuAction; visible?: () => boolean; disabled?: () => boolean }[] = [
-    { id: 'resume', label: () => 'Resume', tone: () => 'success', action: () => 'resume' },
-    { id: 'skills', label: () => 'Skills', tone: () => 'primary', action: () => 'skills', visible: () => model.touchControls === true },
-    { id: 'quests', label: () => 'Quests', tone: () => 'primary', action: () => 'quests', visible: () => model.touchControls === true },
-    { id: 'settings', label: () => 'Settings', tone: () => 'primary', action: () => 'settings' },
-    { id: 'help', label: () => 'Help', tone: () => 'primary', action: () => 'help' },
-    { id: 'developer', label: () => 'Developer', tone: () => 'primary', action: () => 'developer', visible: () => model.canAdministerWorld === true },
-    { id: 'fullscreen', label: () => model.fullscreen && model.fullscreenAvailable !== false ? 'Windowed' : 'Fullscreen', tone: () => 'primary', action: () => 'fullscreen', disabled: () => model.fullscreenAvailable === false },
-    { id: 'update', label: () => menuUpdateLabel(status()), tone: () => status() === 'available' ? 'success' : 'primary', action: () => status() === 'available' ? 'apply-update' : 'check-update', visible: () => status() !== 'unsupported', disabled: () => status() === 'checking' || status() === 'updating' },
-    { id: 'exit-delve', label: () => 'Exit delve', tone: () => 'danger', action: () => 'exit-delve', visible: () => model.delveActive === true },
-    { id: 'sign-out', label: () => 'Sign out', tone: () => 'danger', action: () => 'sign-out' },
-    { id: 'quit', label: () => 'Quit to title', tone: () => 'danger', action: () => 'quit' },
+    { id: 'resume', icon: 'play', label: () => 'Resume', tone: () => 'success', action: () => 'resume' },
+    { id: 'skills', icon: 'tools', label: () => 'Skills', tone: () => 'primary', action: () => 'skills', visible: () => model.touchControls === true },
+    { id: 'quests', icon: 'list', label: () => 'Quests', tone: () => 'primary', action: () => 'quests', visible: () => model.touchControls === true },
+    { id: 'settings', icon: 'gear', label: () => 'Settings', tone: () => 'primary', action: () => 'settings' },
+    { id: 'help', icon: 'info', label: () => 'Help', tone: () => 'primary', action: () => 'help' },
+    { id: 'developer', icon: 'wrench', label: () => 'Developer', tone: () => 'primary', action: () => 'developer', visible: () => model.canAdministerWorld === true },
+    { id: 'fullscreen', icon: 'box', label: () => model.fullscreen && model.fullscreenAvailable !== false ? 'Windowed' : 'Fullscreen', tone: () => 'primary', action: () => 'fullscreen', disabled: () => model.fullscreenAvailable === false },
+    { id: 'update', icon: 'load', label: () => menuUpdateLabel(status()), tone: () => status() === 'available' ? 'success' : 'primary', action: () => status() === 'available' ? 'apply-update' : 'check-update', visible: () => status() !== 'unsupported', disabled: () => status() === 'checking' || status() === 'updating' },
+    { id: 'exit-delve', icon: 'left', label: () => 'Exit delve', tone: () => 'danger', action: () => 'exit-delve', visible: () => model.delveActive === true },
+    { id: 'change-character', icon: 'swap', label: () => 'Change character', tone: () => 'primary', action: () => 'change-character' },
+    { id: 'sign-out', icon: 'lock', label: () => 'Sign out', tone: () => 'danger', action: () => 'sign-out' },
+    { id: 'quit', icon: 'cross', label: () => 'Quit to title', tone: () => 'danger', action: () => 'quit' },
   ];
   const buttons = definitions.map(definition => uiChoiceButton({ id: `game-menu.${definition.id}`,
-    label: definition.label(), tone: definition.tone(), layout: { width: 'grow' },
+    label: definition.label(), icon: definition.icon, tone: definition.tone(), layout: { width: 'grow' },
     onPress: () => {
       if (definition.visible?.() === false || definition.disabled?.()) return;
       options.onAction(definition.action());
     },
   }));
-  const frame = uiWindow({ id: 'game.menu', title: 'MENU', closeLabel: 'Resume', onClose: () => options.onAction('resume'),
+  const frame = uiWindow({ id: 'game.menu', title: 'Menu', closeLabel: 'Resume', onClose: () => options.onAction('resume'),
     layout: { direction: 'column', gap: 4, width: uiFixed(150) }, children: buttons });
   if (options.layout) frame.setStyle(options.layout);
   const updateGameMenu = (next: UiGameMenuModel) => {

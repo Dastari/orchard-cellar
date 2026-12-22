@@ -19,6 +19,14 @@
       }
     ],
     "ticksPerUnit": 1000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 7
@@ -45,11 +53,121 @@
       }
     ],
     "ticksPerUnit": 800,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 5
     },
     "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:crush_amethyst",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:amethyst_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:amethyst_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_emerald",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:emerald_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:emerald_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_ruby",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:ruby_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:ruby_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_sapphire",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:sapphire_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:sapphire_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_stone",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:stone",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:sand",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 100
+  },
+  {
+    "id": "process:crush_topaz",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:topaz_ore",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:topaz_dust",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
   },
   {
     "id": "process:ferment_must",
@@ -72,6 +190,24 @@
       "amount": 25
     },
     "adapter": "fermentation"
+  },
+  {
+    "id": "process:mill_planks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.plank_mill",
+    "input": {
+      "item": "item:wood",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 16,
+    "machineExperience": 1
   },
   {
     "id": "process:preserve_beetroot",
@@ -493,6 +629,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_apple"
@@ -522,6 +659,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_cherry"
@@ -551,9 +689,36 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_grape"
+    }
+  },
+  {
+    "id": "process:press_honeycomb",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:honeycomb",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:beeswax",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_peach"
     }
   },
   {
@@ -580,6 +745,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_peach"
@@ -609,6 +775,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_pear"
@@ -634,6 +801,14 @@
       }
     ],
     "ticksPerUnit": 900,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 5
@@ -660,6 +835,14 @@
       }
     ],
     "ticksPerUnit": 900,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 6
@@ -686,11 +869,70 @@
       }
     ],
     "ticksPerUnit": 900,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
     "experience": {
       "skill": "farming",
       "amount": 6
     },
     "adapter": "campfire_cooking"
+  },
+  {
+    "id": "process:saw_beam",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.saw",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:beam",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:saw_cut_stone",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.saw",
+    "input": {
+      "item": "item:stone",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:cut_stone",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:saw_planks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.saw",
+    "input": {
+      "item": "item:wood",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:plank",
+        "count": 6
+      }
+    ],
+    "ticksPerUnit": 120
   },
   {
     "id": "process:smelt_clay",
@@ -716,6 +958,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 12,
     "adapter": "smelting"
   },
   {
@@ -742,6 +985,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -768,6 +1012,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -794,6 +1039,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -820,6 +1066,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 12,
     "adapter": "smelting"
   },
   {
@@ -846,6 +1093,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -872,6 +1120,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {

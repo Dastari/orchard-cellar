@@ -4,7 +4,7 @@ import { activeEquipmentSlotAccepts, EQUIPMENT_SLOT_COUNT } from './inventory-la
 import { resolveEquipmentSkillRanks, type EquipmentSkillContribution } from './equipment-skills.js';
 import { cappedEquipmentModifiers } from './equipment-budget.js';
 import type { Modifier } from './modifiers.js';
-import type { SkillRankEffect } from './skill-gear-metadata.js';
+import { skillEffectApplies, type SkillRankEffect } from './skill-gear-metadata.js';
 import { isMainHandSelectedSlot, MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, selectedSlotCell } from './container-addressing.js';
 
 export { MAIN_HAND_EQUIPMENT_INDEX } from './container-addressing.js';
@@ -24,13 +24,13 @@ export function carriedCellKey(cell: { readonly container: string; readonly inde
 export function skillEffectContextForItem(registry: ContentRegistry, itemKind: string | undefined): SkillRankEffect['context'] {
   const candidate = itemKind === undefined ? undefined : registry.items.get(`item:${itemKind}`);
   const item = candidate?.retired === true ? undefined : candidate;
-  if (item?.combat !== undefined) return 'weapon';
+  if (item?.combat !== undefined) return item.combat.attackKind;
   return item?.tool?.specialization ?? 'global';
 }
 
 /** One compilation per action context. Training remains a separate projection;
  * only the delta attributable to gear enters the equipment-only stat budget.
- * Main Hand contributes only while selected; drawing a bow suppresses Off Hand.
+ * Main Hand contributes only while selected; drawing a bow suppresses Off Hand, except a quiver on the back.
  */
 export function compileEquipmentLoadout(input: {
   readonly registry: ContentRegistry;
@@ -60,9 +60,8 @@ export function compileEquipmentLoadout(input: {
       || !activeEquipmentSlotAccepts(index,row.itemKind,content)) continue;
     const item = input.registry.items.get(`item:${row.itemKind}`)!;
     if (item.retired === true || row.quantity > item.maxStack) continue;
-    if (index === MAIN_HAND_EQUIPMENT_INDEX && (!isMainHandSelectedSlot(input.selectedSlot)
-      || item.combat === undefined || (item.durability !== undefined && (row.durability ?? 0) <= 0))) continue;
-    if (index === 5 && input.bowDrawn === true) continue;
+    if (index === MAIN_HAND_EQUIPMENT_INDEX && (!isMainHandSelectedSlot(input.selectedSlot) || (item.durability !== undefined && (row.durability ?? 0) <= 0))) continue;
+    if (index === 5 && input.bowDrawn === true && !item.tags.includes('item.quiver')) continue;
     for (const modifier of item.modifiers ?? []) equipped.push({...modifier,id:`equipment.${index}.${modifier.id}`,source:'equipment'});
     if (item.equip?.skillNode !== undefined && (item.quality === 'rare' || item.quality === 'epic' || item.quality === 'legendary')) {
       contributions.push({sourceId:`equipment.${index}`,nodeId:item.equip.skillNode,quality:item.quality});
@@ -74,7 +73,7 @@ export function compileEquipmentLoadout(input: {
   for (const node of nodes) {
     if (node.implemented !== true) continue;
     for (const [index,effect] of (node.effectsPerRank ?? []).entries()) {
-      if (effect.context !== 'global' && effect.context !== context) continue;
+      if (!skillEffectApplies(effect.context, context)) continue;
       const rank = skills.trained[node.id] ?? 0;
       const bonus = skills.bonuses[node.id] ?? 0;
       if (rank > 0) trained.push({id:`skill.${node.id}.${index}`,target:effect.target,layer:'pctAdd',value:rank*effect.value,source:'skill'});

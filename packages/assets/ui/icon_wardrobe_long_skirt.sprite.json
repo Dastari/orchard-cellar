@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_long_skirt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....000000000...",
+        "....011223330...",
+        "....0112234320..",
+        "....5666666500..",
+        "...5788996265...",
+        "...5786996265...",
+        "...5786996aa5...",
+        "..57686996a6a5..",
+        "..57686996a6a5..",
+        "..57686996a6a5..",
+        "..5b686996a6c5..",
+        ".5bb11122222cc5.",
+        ".57b116222aa6a5.",
+        ".de68e9999ea6ed.",
+        ".dfefdgeegdheid.",
+        "..ddd.dddd.ddd.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#d0a0ec",
+    "2": "#a068cc",
+    "3": "#2a1448",
+    "4": "#abbcd6",
+    "5": "#441038",
+    "6": "#6a1a50",
+    "7": "#ffeef3",
+    "8": "#ffc8dc",
+    "9": "#f58cbc",
+    "a": "#d8569a",
+    "b": "#f2dcfd",
+    "c": "#7341a4",
+    "d": "#332c3e",
+    "e": "#574e60",
+    "f": "#ffffff",
+    "g": "#f3eee0",
+    "h": "#ddd6c9",
+    "i": "#bbb1ae"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_skirt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_skirt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

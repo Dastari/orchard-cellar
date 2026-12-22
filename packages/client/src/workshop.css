@@ -235,7 +235,7 @@
     background: #3a705b;
   }
 }
-.enterprise-overlay {
+:is(.enterprise-overlay, .machine-overlay) {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -244,7 +244,7 @@
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
-.enterprise-overlay[hidden] {
+:is(.enterprise-overlay, .machine-overlay)[hidden] {
   display: none;
 }
 .enterprise-canvas {

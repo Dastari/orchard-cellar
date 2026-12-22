@@ -1,10 +1,10 @@
 import { contentAddressedFilename, semanticAtlasPack } from './assets/semantic-packs.js';
+import { publishWardrobe } from './wardrobe/publish.js';
 import { clearDeclaredPagePixels, pageShadowSelections, type DeclaredPageAsset } from './assets/omit-atlas-page.js';
 import { buildBackdropPages } from './build-backdrop-pages.js';
 import { compileEmissiveFrames } from './assets/emissive.js';
 import {atlasSourceRevision,ATLAS_CATEGORY_SCHEMA_VERSION} from './assets/source-revision.js';
 export {ATLAS_CATEGORY_SCHEMA_VERSION} from './assets/source-revision.js';
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { compileBakedShadow } from './assets/baked-shadow.js';
@@ -15,7 +15,8 @@ export { expandBlob47 } from './assets/pixels.js';
 import { stableAssetId } from './assets/asset-id.js';
 import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { loadAssets, loadPalette, readJson, workspaceRoot } from './assets/load.js';
-import { encodePng, setPixel } from './assets/png.js';
+import { setPixel } from './assets/png.js';
+import { PngWriter } from './assets/png-writer.js';
 import { composeDetailBand, detailBandPeers, detailBands, loadDetailArt, type DetailArt, type DetailPlacement, type DetailTreatment } from './assets/detail-art.js';
 import type { AssetSource, BuiltFrame, BuiltPageAsset, BuiltPageDescriptor, PixelGrid } from './assets/types.js';
 
@@ -119,7 +120,7 @@ async function copyJsonAssets(folder: 'maps' | 'music' | 'sfx'): Promise<void> {
 
 /** Detail bands of each 1x page file, by density: `[first native row, native rows, file, peers]`. */
 type DetailPages = Record<string, Record<string, [number, number, string, number[]?][]>>;
-async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, detailPages: DetailPages, detailFiles: Map<string, string>): Promise<void> {
+async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, detailPages: DetailPages, writer: PngWriter): Promise<void> {
   const [assets, palette, seasonSource] = await Promise.all([
     loadAssets(),
     loadPalette(),
@@ -311,15 +312,10 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
           for (const [index, band] of bands.entries()) {
             const detail = composeDetailBand({ width: page.width, rgba }, band, detailPlacements, detailArt, density, treatment);
             if (detail === null) continue;
-            const digest = createHash('sha256').update(`${density}:${band.height}:`).update(detail).digest('hex');
-            let detailFilename = detailFiles.get(digest);
-            if (detailFilename === undefined) {
-              const detailPng = encodePng(page.width * density, band.height * density, detail);
-              detailFilename = contentAddressedFilename('atlas', detailPng);
-              await writeFile(new URL(detailFilename, outputRoot), detailPng);
-              detailFiles.set(digest, detailFilename);
-            }
-            made.push({ index, entry: [band.y, band.height, detailFilename] });
+            const entry: [number, number, string, number[]?] = [band.y, band.height, ''];
+            // The name follows when the thread pool has compressed the band; PngWriter.settle() waits for it.
+            await writer.queue(page.width * density, band.height * density, detail, filename => { entry[2] = filename; });
+            made.push({ index, entry });
           }
           if (made.length === 0) continue;
           const redrawn = new Set([...detailArt[density].keys()].filter(name => treatment.native?.(name) !== true));
@@ -332,11 +328,16 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
         if (Object.keys(steps).length > 0) detailPages[filename] = steps;
       };
       const summer = paint('summer');
-      for (const season of seasons) {
+      const painted = seasons.map((season) => {
         const rgba = season === 'summer' ? summer.slice() : paint(season);
-        const png = encodePng(page.width, page.height, rgba);
-        const filename = contentAddressedFilename('atlas', png);
-        await writeFile(new URL(filename, outputRoot), png);
+        const file = writer.write(page.width, page.height, rgba);
+        if (shadowSelections.length === 0) return { season, rgba, file };
+        const omitRgba = rgba.slice();
+        clearDeclaredPagePixels(omitRgba, page.width, page.height, shadowSelections);
+        return { season, rgba, file, omit: { rgba: omitRgba, file: writer.write(page.width, page.height, omitRgba) } };
+      });
+      for (const { season, rgba, file, omit } of painted) {
+        const filename = await file;
         atlasRecords[`${page.pageId}:${season}`] = filename;
         const recoloured = new Set(detailPlacements.filter(({ x, y, width, height }) => {
           for (let row = y; row < y + height; row += 1) {
@@ -347,13 +348,10 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
         }).map(({ name }) => name));
         const native = (name: string): boolean => recoloured.has(name);
         await writeDetail(filename, rgba, { native });
-        if (shadowSelections.length > 0) {
-          clearDeclaredPagePixels(rgba, page.width, page.height, shadowSelections);
-          const omitPng = encodePng(page.width, page.height, rgba);
-          const omitFilename = contentAddressedFilename('atlas', omitPng);
-          await writeFile(new URL(omitFilename, outputRoot), omitPng);
+        if (omit) {
+          const omitFilename = await omit.file;
           omitAtlasRecords[`${page.pageId}:${season}`] = omitFilename;
-          await writeDetail(omitFilename, rgba, { native,
+          await writeDetail(omitFilename, omit.rgba, { native,
             clearShadow: name => (assetRecords[name] as DeclaredPageAsset).bakedShadow !== undefined });
         }
       }
@@ -423,12 +421,14 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
 
 export async function buildAtlases(): Promise<void> {
   const detailArt = await loadDetailArt(await loadAssets());
-  const detailPages: DetailPages = {}, detailFiles = new Map<string, string>();
-  await buildAtlasMode('legacy', detailArt, detailPages, detailFiles);
-  await buildAtlasMode('packs', detailArt, detailPages, detailFiles);
+  const detailPages: DetailPages = {}, writer = new PngWriter(outputRoot);
+  await buildAtlasMode('legacy', detailArt, detailPages, writer);
+  await buildAtlasMode('packs', detailArt, detailPages, writer);
+  await writer.settle();
   // Its own file: atlas.packs.json is the world's asset revision, and detail art must not change it.
   await writeFile(new URL('atlas.detail.json', outputRoot), JSON.stringify({ schemaVersion: 1, pages: detailPages }));
   console.log(`Built detail art for ${Object.keys(detailPages).length} pages.`);
+  console.log(`Published ${await publishWardrobe(outputRoot)} wardrobe sheets.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await buildAtlases();

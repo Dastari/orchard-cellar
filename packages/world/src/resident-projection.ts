@@ -1,4 +1,4 @@
-import { EQUIPMENT_SLOTS, type ContainerSnapshot } from '@orchard/sim';
+import { activeEquipmentSlotAccepts, EQUIPMENT_SLOTS, type ActiveEquipmentSlotId, type ContainerSnapshot, type ItemContainerContentResolver } from '@orchard/sim';
 import type { ResidentDialogueCue } from '../../sim/src/living/social.js';
 import type { residentCue } from './residents.js';
 
@@ -27,17 +27,13 @@ export function publicPlayerDialogueCue(cue: ResidentDialogueCue) {
   };
 }
 
-// The kind already identifies both slot and palette. No instance data or
-// unrendered items belong in player_appearance.
-export function visibleGear(equipment?: Pick<ContainerSnapshot, 'slots'>): string {
-  const kinds: string[] = [];
-  for (const { id, index } of EQUIPMENT_SLOTS) {
+/** What others see a player wear. The Pack, the pendant and the watch stay private, and so does a light in the off hand; a shield and a quiver are seen. */
+const VISIBLE_SLOTS = new Set<ActiveEquipmentSlotId>(['head', 'body', 'legs', 'feet', 'hands', 'cloak', 'off_hand']);
+/** The visible worn kinds, comma separated. No instance data or unseen items belong in player_appearance. */
+export function visibleGear(equipment: Pick<ContainerSnapshot, 'slots'> | undefined, content: ItemContainerContentResolver): string {
+  return EQUIPMENT_SLOTS.flatMap(({ id, index }) => {
     const item = equipment?.slots[index];
-    if (!item || item.quantity <= 0) continue;
-    const match = /^hearth_(common|uncommon|rare|epic|legendary)_(head|body|legs|feet|hands)$/.exec(
-      item.itemKind,
-    );
-    if (match?.[2] === id) kinds.push(item.itemKind);
-  }
-  return kinds.join(',');
+    return item && item.quantity > 0 && VISIBLE_SLOTS.has(id) && activeEquipmentSlotAccepts(index, item.itemKind, content)
+      && (id !== 'off_hand' || content.hasTag(item.itemKind, 'item.shield') || content.hasTag(item.itemKind, 'item.quiver')) ? [item.itemKind] : [];
+  }).join(',');
 }

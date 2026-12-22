@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_shovel_round",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "............00..",
+        "..........00110.",
+        ".........0121130",
+        "........01222330",
+        ".......04123330.",
+        "........0433330.",
+        "........052330..",
+        ".......010020...",
+        "......670..0....",
+        ".....676........",
+        "....676.........",
+        ".88676..........",
+        "89996...........",
+        "896a8...........",
+        ".8aa8...........",
+        "..88............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#bfc4cb",
+    "2": "#5c6179",
+    "3": "#8b91a1",
+    "4": "#eef0ee",
+    "5": "#75481f",
+    "6": "#240e1c",
+    "7": "#d17f49",
+    "8": "#2c081c",
+    "9": "#f56c55",
+    "a": "#dc4a42"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_shovel_round.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_shovel_round.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

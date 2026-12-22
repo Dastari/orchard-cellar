@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_hooded_cloak",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "...0112222340...",
+        "..035222222540..",
+        "..015555555540..",
+        "..066555555440..",
+        "..066667734440..",
+        "..077678973770..",
+        "..0a63b9cba4a0..",
+        "..0a63deefa4a0..",
+        ".01a63d55fa4a60.",
+        ".06a63e25ea4a40.",
+        ".06a63e25ea4a40.",
+        ".06a6d5252f4a40.",
+        ".06a6de25ef4a40.",
+        ".04a4dggggf4a40.",
+        "..0000....0000.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#cbf28e",
+    "2": "#1e1e34",
+    "3": "#3cb64a",
+    "4": "#1f8f48",
+    "5": "#33344e",
+    "6": "#86dc58",
+    "7": "#0c3b40",
+    "8": "#fffbcc",
+    "9": "#f2da74",
+    "a": "#13624b",
+    "b": "#574e60",
+    "c": "#a87a2a",
+    "d": "#ffffff",
+    "e": "#0f0e1e",
+    "f": "#ddd6c9",
+    "g": "#090814"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_hooded_cloak.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_hooded_cloak.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,11 +1,13 @@
 import type { ContentRegistry, ObjectContentReference, ItemStack } from '@orchard/sim';
-import { processTopologyForObject, processDurationTicks } from '@orchard/sim/behaviour/handlers/processors';
+import { processTopologyForObject, processDurationTicks, stationFireRules } from '@orchard/sim/behaviour/handlers/processors';
 import { runtimeObjectProcessor } from '@orchard/sim/content/processor-authority';
 import { runtimeItemEconomy, runtimeItemDefinition } from '@orchard/sim/content/runtime';
 import { farmingBarrelTicks } from '@orchard/sim/farming-skills';
+import { cooperedBatch, pressTicks } from '@orchard/sim/industry-skills';
 import { barrelCellarCureTicks, barrelCellarBatchCapacity, estateVintageTier } from '@orchard/sim/homestead-upgrades';
 import { projectTiming } from '@orchard/sim/timing';
-import type { WorldPlaceable } from '@orchard/world-bindings/types';
+import { stationFireView, type StationFireState, type StationFireView } from '@orchard/sim/station-fire';
+import type { StationFire, WorldPlaceable } from '@orchard/world-bindings/types';
 
 const cache = new WeakMap<ContentRegistry, Map<string, ReturnType<typeof runtimeObjectProcessor>>>();
 /** Registry instances are immutable per content revision and discarded on reconnect. */
@@ -23,6 +25,37 @@ export interface ProcessorTimingContext {
   readonly barrelRank: number;
   readonly vintageRank: number;
   readonly barrelingRank: number;
+  /** Cooper and Crank Arm of the character this estate works for. */
+  readonly cooperRank?: number;
+  readonly crankRank?: number;
+  /** Fuel state of the open furnace or campfire. */
+  readonly fire?: StationFire | null;
+}
+
+function fireState(row: StationFire | null | undefined): StationFireState | null {
+  return row == null ? null : { burningKind: row.burningKind ?? null, burnTicksLeft: row.burnTicksLeft,
+    workKind: row.workKind ?? null, workTicks: row.workTicks, working: row.working, anchorTick: row.anchorTick,
+    speedPermille: row.speedPermille, fuelPermille: row.fuelPermille };
+}
+
+/** The open furnace or campfire as its window shows it at `tick`; null for any other station. Calculated here from the
+ * last server row, so bars can move every frame without asking the server. */
+export function projectStationFire(placeable: WorldPlaceable, tick: bigint, context: ProcessorTimingContext): StationFireView | null {
+  const runtime = cachedProcessorRuntime(context.registry, placeable);
+  const topology = runtime === null ? null : processTopologyForObject(runtime.object);
+  if (runtime === null || topology === null || context.slots === undefined) return null;
+  const rules = stationFireRules(runtime.definitions, runtime.adapter, {
+    topology, catchUpCap: runtime.processor.catchUpCap,
+    maxStackForItem: kind => runtimeItemDefinition(context.registry, kind)?.maxStack ?? null,
+  });
+  if (rules === null) return null;
+  const slots = Array.from({ length: topology.slotCount }, (_, index) => {
+    const row = context.slots!.get(index);
+    return row === undefined || row.itemKind === 'empty' || row.quantity <= 0 ? null : row;
+  });
+  return stationFireView(rules, placeable.id, { slots, fire: fireState(context.fire),
+    startTick: rules.kind === 'furnace' ? placeable.smeltStartTick : placeable.cookStartTick,
+    lit: rules.kind === 'furnace' || placeable.lit }, tick);
 }
 
 function computeProcessorTiming(placeable: WorldPlaceable, authorityTick: bigint, context: ProcessorTimingContext) {
@@ -48,15 +81,17 @@ function computeProcessorTiming(placeable: WorldPlaceable, authorityTick: bigint
     durationTicks = estateVintageTier(context.vintageRank, durationTicks, price).agingTicks;
   }
   if (adapter === 'barrel' || adapter === 'fermentation') durationTicks = farmingBarrelTicks(durationTicks, context.barrelingRank);
+  if (adapter === 'press') durationTicks = pressTicks(durationTicks, context.crankRank ?? 0);
   const startTick = adapter === 'smelting' ? placeable.smeltStartTick
     : adapter === 'campfire_cooking' ? placeable.cookStartTick
       : adapter === 'barrel' ? placeable.barrelSealedTick : placeable.processStartTick;
   const timing = projectTiming({ kind: 'process', definitions, adapter, durationTicks, startTick, lit: placeable.lit,
-    ...(slots === undefined ? {} : { state: { slots, startTick, lit: placeable.lit } }),
+    ...(slots === undefined ? {} : { state: { slots, startTick, lit: placeable.lit, fire: fireState(context.fire) } }),
     options: { topology, ticksPerUnit: durationTicks, catchUpCap: processor.catchUpCap,
       maxStackForItem: kind => runtimeItemDefinition(context.registry, kind)?.maxStack ?? null,
       ...(adapter === 'barrel' ? { minimumBatch: processor.minimumBatch,
-        maximumBatch: barrelCellarBatchCapacity(processor.maximumBatch ?? processor.catchUpCap, context.barrelRank) } : {}),
+        maximumBatch: cooperedBatch(barrelCellarBatchCapacity(processor.maximumBatch ?? processor.catchUpCap, context.barrelRank),
+          context.cooperRank ?? 0) } : {}),
     },
   }, authorityTick);
   return { ...runtime, inputKind, durationTicks, timing, progress: timing.progress, remaining: timing.remainingActiveTicks };
@@ -79,7 +114,8 @@ export function projectProcessorTiming(placeable: WorldPlaceable, authorityTick:
   const previous = projections.get(placeable);
   if (previous && previous.tick === authorityTick && previous.context.registry === context.registry
     && previous.context.barrelRank === context.barrelRank && previous.context.vintageRank === context.vintageRank
-    && previous.context.barrelingRank === context.barrelingRank
+    && previous.context.barrelingRank === context.barrelingRank && previous.context.cooperRank === context.cooperRank
+    && previous.context.crankRank === context.crankRank && previous.context.fire === context.fire
     && (slots === undefined ? previous.slots === undefined
       : previous.slots?.length === slots.length && slots.every((row, i) => row === previous.slots![i]))) return previous.result;
   const result = computeProcessorTiming(placeable, authorityTick, context);

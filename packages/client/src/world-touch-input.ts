@@ -15,6 +15,8 @@ interface WorldTouchCallbacks {
 }
 
 export const WORLD_TOUCH_HOLD_MS = 250;
+/** An armed target starts nothing while the finger rests, so a slow tap may take this long and still count. */
+export const WORLD_TOUCH_ARMED_HOLD_MS = 700;
 const TAP_TRAVEL_PIXELS = 8;
 
 /** Receives only touches which the retained UI and thumb controls declined.
@@ -51,7 +53,7 @@ export class WorldTouchInput {
         if (this.tapOverride || !this.callbacks.canAct()) { this.phase = 'consumed'; return; }
         this.phase = 'held';
         this.callbacks.hold(current);
-      }, WORLD_TOUCH_HOLD_MS);
+      }, tapOverride ? WORLD_TOUCH_ARMED_HOLD_MS : WORLD_TOUCH_HOLD_MS);
     } else if (this.phase === 'pending') {
       this.clearTimer();
       this.tapAllowed = false;

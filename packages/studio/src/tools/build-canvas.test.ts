@@ -15,6 +15,9 @@ import { buildObjectCanvasTool } from './object/canvas.js';
 import { buildTilesCanvasTool } from './tiles/canvas.js';
 import { buildUiLabCanvasTool } from './ui-lab/canvas.js';
 
+/** Main-thread processor time: a busy machine cannot spend this budget for us, as it can with a wall clock. */
+const cpuMs = (): number => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1_000; };
+
 const CONTROLS = Object.freeze({ x: 10, y: 20, width: 206, height: 620 });
 const WORKSPACE = Object.freeze({ x: 300, y: 20, width: 820, height: 620 });
 const INSPECTOR = Object.freeze({ x: 1140, y: 20, width: 260, height: 620 });
@@ -89,9 +92,9 @@ describe('canvas-native Build and asset tools', () => {
     const toolContext = context('/build/map');
     buildMapCanvasTool(toolContext);
     const samples = Array.from({ length: 8 }, () => {
-      const started = performance.now();
+      const started = cpuMs();
       buildMapCanvasTool(toolContext);
-      return performance.now() - started;
+      return cpuMs() - started;
     });
     expect(Math.max(...samples)).toBeLessThan(16.7);
   });

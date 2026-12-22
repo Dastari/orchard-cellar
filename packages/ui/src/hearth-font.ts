@@ -33,6 +33,11 @@ function readFace(data: HearthFaceData): Face {
     if (count === 0) continue;
     above = Math.min(above, first); below = Math.max(below, first + count); widest = Math.max(widest, width);
   }
+  // The middle dot between two facts ("Level 3 · 2 points") is the full stop, raised to the middle of the capitals.
+  const stop = glyphs.get('.');
+  if (stop !== undefined && !glyphs.has('·')) {
+    glyphs.set('·', { ...stop, top: Math.floor((data.cap - stop.rows.length) / 2) });
+  }
   return { data, glyphs, kerning: new Map(), above, below, widest };
 }
 
@@ -43,8 +48,20 @@ function faceOf(name: HearthFace): Face {
   return face;
 }
 
-function glyphOf(face: Face, character: string): Glyph {
-  return face.glyphs.get(ALIKE[character] ?? character) ?? face.glyphs.get('?')!;
+/** Which of the face's letters stands for a character. One with an accent that Hearth does not have, as in a player's
+ * name, is written without the accent. */
+function letterOf(glyphs: { has(character: string): boolean }, character: string): string {
+  const alike = ALIKE[character] ?? character;
+  if (glyphs.has(alike)) return alike;
+  const plain = character.normalize('NFD').charAt(0);
+  return glyphs.has(plain) ? plain : '?';
+}
+
+function glyphOf(face: Face, character: string): Glyph { return face.glyphs.get(letterOf(face.glyphs, character))!; }
+
+/** True when the letter is drawn as itself, or as the same letter without its accent, and not as a question mark. */
+export function hearthKnows(character: string, name: HearthFace): boolean {
+  return character === '?' || letterOf(faceOf(name).glyphs, character) !== '?';
 }
 
 /** Empty pixels between the last ink of a row and the letter's end, or between its start and the first ink. */
@@ -145,7 +162,7 @@ const places = new Map<HearthFace, ReadonlyMap<string, number>>();
 function placeOf(name: HearthFace, character: string): number {
   let known = places.get(name);
   if (known === undefined) places.set(name, known = new Map([...faceOf(name).glyphs.keys()].map((glyph, index) => [glyph, index])));
-  return known.get(ALIKE[character] ?? character) ?? known.get('?')!;
+  return known.get(letterOf(known, character))!;
 }
 
 /** Draws one line. `x` is the pen's start, `y` the top of the capitals, `size` the length of a letter pixel, all in the

@@ -1,0 +1,73 @@
+{
+  "name": "icon_wardrobe_iron_cuirass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..0001....1000..",
+        ".02334111145530.",
+        "0233647788495530",
+        "0335667788996550",
+        "099999aaaa999990",
+        "035566b26c996650",
+        "0bccca3266a88870",
+        "0aaaa335666aaaa0",
+        ".0777aaaaaaccc0.",
+        ".000dedffdgd000.",
+        "...0aadhhdaa0...",
+        "...0aaaijaaa0...",
+        "..0223aija6590..",
+        "..0bb3aija6790..",
+        "..00cccii88800..",
+        "....000kk000...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#241016",
+    "2": "#eef0ee",
+    "3": "#bfc4cb",
+    "4": "#33171c",
+    "5": "#8b91a1",
+    "6": "#5c6179",
+    "7": "#e6a745",
+    "8": "#965022",
+    "9": "#34364f",
+    "a": "#1b1a2e",
+    "b": "#fbe08c",
+    "c": "#c57a2b",
+    "d": "#1f0e1c",
+    "e": "#7a4a3c",
+    "f": "#3b1b28",
+    "g": "#593030",
+    "h": "#420c26",
+    "i": "#dc4a42",
+    "j": "#b52a36",
+    "k": "#2c081c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_iron_cuirass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_iron_cuirass.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

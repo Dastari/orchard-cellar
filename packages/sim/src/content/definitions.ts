@@ -1,4 +1,5 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
+import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
 import { parseRuleCatalogue, type RuleCatalogue } from '../rule-catalogue.js';
 import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js';
@@ -92,6 +93,8 @@ import {
 } from './outdoor-encounter-definition.js';
 
 import { CONTENT_SCHEMA_VERSION, ContentParseError, MAX_CONTAINER_CAPACITY, type ContentParseErrorCode } from './parse-contract.js';
+/** Gear-D1. */
+export const MAX_ITEM_LEVEL = 60;
 export { CONTENT_SCHEMA_VERSION, ContentParseError, MAX_CONTAINER_CAPACITY, type ContentParseErrorCode } from './parse-contract.js';
 
 export const SUPPORTED_CONTENT_KINDS = [
@@ -99,7 +102,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -136,7 +139,8 @@ export type ContentDefinitionId =
   | EnemyDefinitionId
   | EncounterDefinitionId
   | WorldRulesDefinitionId
-  | GearDefinitionId;
+  | GearDefinitionId
+  | MachineDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -225,6 +229,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
   };
   readonly equip?: {
     readonly slot: string;
+    /** How good a fixed piece is, 1 to 60 (Gear-D1). Sets its base strength; shown in the description. */
+    readonly itemLevel?: number;
     /** One fixed +1 node rank; rarity supplies bounded over-cap permission. */
     readonly skillNode?: string;
     readonly avatarAction?: string;
@@ -279,6 +285,8 @@ export interface ProcessContentDefinition extends DefinitionBase<'process', Proc
   readonly legacyJob?: { readonly recipeId: string; readonly farmingExperiencePerItem: number };
   readonly stationTag: string;
   readonly input: ItemQuantity;
+  /** What it needs besides `input`. Only machines run a process with several inputs; a hand station has one input slot. */
+  readonly moreInputs?: readonly ItemQuantity[];
   readonly outputs: readonly ItemQuantity[];
   readonly ticksPerUnit: number;
   readonly fuelPolicy?: {
@@ -289,6 +297,8 @@ export interface ProcessContentDefinition extends DefinitionBase<'process', Proc
     readonly skill: string;
     readonly amount: number;
   };
+  /** Industry experience for one unit, on top of `experience`, for the character whose machine it is. */
+  readonly machineExperience?: number;
   readonly qualityHook?: string;
   readonly presentation?: {
     /** Optional transparent contents layer drawn over the processor body. */
@@ -412,7 +422,8 @@ export type SupportedContentDefinition =
   | EnemyContentDefinition
   | EncounterContentDefinition
   | WorldRulesContentDefinition
-  | GearContentDefinition;
+  | GearContentDefinition
+  | MachineContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -704,6 +715,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
     } }),
     ...(equip === undefined ? {} : { equip: {
       slot: stringValue(equip.slot, '$.equip.slot'),
+      ...(equip.itemLevel === undefined ? {} : { itemLevel: integer(equip.itemLevel, '$.equip.itemLevel', 1, MAX_ITEM_LEVEL) }),
       ...(equip.skillNode === undefined ? {} : { skillNode: stringValue(equip.skillNode, '$.equip.skillNode') }),
       ...(equip.avatarAction === undefined ? {} : { avatarAction: stringValue(equip.avatarAction, '$.equip.avatarAction') }),
       ...(equip.avatarActionAsset === undefined ? {} : { avatarActionAsset: stringValue(equip.avatarActionAsset, '$.equip.avatarActionAsset') }),
@@ -782,6 +794,13 @@ export function parseProcessDefinition(json: string | unknown): ProcessContentDe
   const outputs = array(source.outputs, '$.outputs')
     .map((entry, index) => itemQuantity(entry, `$.outputs[${index}]`));
   if (outputs.length === 0) fail('invalid_type', '$.outputs', 'process needs at least one output');
+  const input = itemQuantity(source.input, '$.input');
+  const moreInputs = source.moreInputs === undefined ? undefined : array(source.moreInputs, '$.moreInputs')
+    .map((entry, index) => itemQuantity(entry, `$.moreInputs[${index}]`));
+  if (moreInputs !== undefined && (moreInputs.length === 0
+    || new Set([input, ...moreInputs].map(({ item }) => item)).size !== moreInputs.length + 1)) {
+    fail('invalid_type', '$.moreInputs', 'expected at least one item, each item once');
+  }
   return Object.freeze({
     ...base(source, 'process'),
     ...(legacyJob === undefined ? {} : { legacyJob: {
@@ -789,7 +808,8 @@ export function parseProcessDefinition(json: string | unknown): ProcessContentDe
       farmingExperiencePerItem: integer(legacyJob.farmingExperiencePerItem, '$.legacyJob.farmingExperiencePerItem'),
     } }),
     stationTag: stringValue(source.stationTag, '$.stationTag'),
-    input: itemQuantity(source.input, '$.input'),
+    input,
+    ...(moreInputs === undefined ? {} : { moreInputs }),
     outputs,
     ticksPerUnit: integer(source.ticksPerUnit, '$.ticksPerUnit', 1),
     ...(fuel === undefined ? {} : { fuelPolicy: {
@@ -801,6 +821,9 @@ export function parseProcessDefinition(json: string | unknown): ProcessContentDe
       skill: stringValue(experience.skill, '$.experience.skill'),
       amount: integer(experience.amount, '$.experience.amount', 1, 1_000_000),
     } }),
+    ...(source.machineExperience === undefined ? {} : {
+      machineExperience: integer(source.machineExperience, '$.machineExperience', 1, 1_000_000),
+    }),
     ...(source.qualityHook === undefined ? {} : { qualityHook: stringValue(source.qualityHook, '$.qualityHook') }),
     ...(adapter === undefined ? {} : {
       adapter: adapter as Exclude<ProcessContentDefinition['adapter'], undefined>,
@@ -812,6 +835,16 @@ export function parseProcessDefinition(json: string | unknown): ProcessContentDe
       ),
     } }),
   });
+}
+
+/** Everything a process uses up for one go. */
+export function processInputs(process: Pick<ProcessContentDefinition, 'input' | 'moreInputs'>): readonly ItemQuantity[] {
+  return process.moreInputs === undefined ? [process.input] : [process.input, ...process.moreInputs];
+}
+
+export function parseMachineDefinition(json: string | unknown): MachineContentDefinition {
+  const source = definitionRecord(json, 'machine');
+  return Object.freeze({ ...base(source, 'machine'), ...parseMachineFields(source) }) as MachineContentDefinition;
 }
 
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
@@ -1192,6 +1225,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'encounter': return parseEncounterDefinition(json);
     case 'world_rules': return parseWorldRulesDefinition(json);
     case 'gear': return parseGearDefinition(json);
+    case 'machine': return parseMachineDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }

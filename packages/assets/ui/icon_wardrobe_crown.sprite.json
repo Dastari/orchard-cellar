@@ -1,0 +1,73 @@
+{
+  "name": "icon_wardrobe_crown",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......00.......",
+        ".0....0120....0.",
+        "010..332433..020",
+        "020.35677683.020",
+        ".00355624888300.",
+        ".013567247893a0.",
+        ".011667bb799aa0.",
+        ".011b72cd47baa0.",
+        ".01bdbbefbbdba0.",
+        "..0be22ef44fb0..",
+        "..0bb444aaabb0..",
+        ".ghhhhbbbbijjjg.",
+        ".ghhhkhhiikjjjg.",
+        "..ggghhhiiiggg..",
+        ".....gggggg....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#ffcb3a",
+    "3": "#2c081c",
+    "4": "#f99c1c",
+    "5": "#ffa184",
+    "6": "#f56c55",
+    "7": "#420c26",
+    "8": "#dc4a42",
+    "9": "#b52a36",
+    "a": "#d9690c",
+    "b": "#5a1a1c",
+    "c": "#d6f3ff",
+    "d": "#8fd2fa",
+    "e": "#4a9fe2",
+    "f": "#2b70bf",
+    "g": "#332c3e",
+    "h": "#ffffff",
+    "i": "#f3eee0",
+    "j": "#ddd6c9",
+    "k": "#574e60"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_crown.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_crown.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

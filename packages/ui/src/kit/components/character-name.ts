@@ -3,7 +3,6 @@ import type { UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { CanvasTextEditor } from '../runtime/text-editor.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { UI_TONE_FACES } from '../skin/contrast.js';
 import { uiFlex, uiStack } from './layout.js';
 import { uiInput } from './input.js';
 import { uiText } from './text.js';
@@ -43,7 +42,7 @@ export function uiCharacterName(options: UiCharacterNameOptions): UiCharacterNam
     uiFlex({ direction: 'row', justify: 'center', position: 'absolute', inset: { left: 0, right: 0, top: 16 } }, [uiLiveNameplate({ name: () => editor.snapshot().value.trim().replace(/\s+/gu, ' ') })]),
   ]) : null;
   const row = uiFlex({ direction: 'row', gap: PORTRAIT.gap, align: 'center', justify: 'center', width: 'grow', shrink: 0 }, [...(preview ? [preview] : []), column]);
-  const frame = uiTitleFrame({ id: 'game.character-name.frame', title: 'NAME YOUR CHARACTER', reserveFooter: false, cask: options.cask, body: [row] });
+  const frame = uiTitleFrame({ id: 'game.character-name.frame', title: 'Name your character', reserveFooter: false, cask: options.cask, body: [row] });
   const clearName = () => { if (!model.busy) { editor.setValue(''); options.onChange?.(); input.requestFocus(); } };
   let fitted = '';
   const gate = new UiElement({ id: 'game.character-name', kind: 'character-name', label: 'Name your character',
@@ -58,7 +57,7 @@ export function uiCharacterName(options: UiCharacterNameOptions): UiCharacterNam
       const key = `${width}:${showPreview}`; if (key === fitted) return; fitted = key;
       preview?.setStyle({ visible: showPreview }); column.setStyle({ width: uiFixed(width) }); confirm.setStyle({ width: uiFixed(width) });
     },
-    paint(element, { context }) { context.globalAlpha = .35; context.fillStyle = UI_TONE_FACES.muted.button_disabled.face;
+    paint(element, { context }) { context.globalAlpha = .35; context.fillStyle = '#150b12';
       const r = element.rect; context.fillRect(r.x, r.y, r.width, r.height); },
   });
   const updateCharacterName = (next: UiCharacterNameModel): void => {

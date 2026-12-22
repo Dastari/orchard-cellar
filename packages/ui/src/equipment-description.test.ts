@@ -10,43 +10,47 @@ describe('equipment inspection',()=>{
     const ranks={blade_training:5};
     const before=JSON.stringify({inventory,ranks});
     const lines=equipmentDescriptionLines(registry,'hearth_legendary_sword',inventory,0,ranks,['blade_training'])!;
-    expect(lines).toContain('BASE DAMAGE 24 (CURRENT 20.5)');
-    expect(lines).toContain('+10% MELEE POWER');
-    expect(lines).toContain('5 TRAINED + 2 GEAR = 7 EFFECTIVE (MAX 7)');
-    expect(lines).toContain('BONUSES APPLY WHEN EQUIPPED AND SELECTED');
+    expect(lines).toContain('Base damage 24 (current 20.5)');
+    expect(lines).toContain('+10% melee power');
+    expect(lines).toContain('5 trained + 2 gear = 7 effective (max 7)');
+    expect(lines).toContain('Bonuses apply when equipped and selected');
     expect(JSON.stringify({inventory,ranks})).toBe(before);
+  });
+  it('says what a bow and a sling shoot',()=>{
+    expect(equipmentDescriptionLines(registry,'bow',[],0,{})).toContain('Shoots arrows from your bags');
+    expect(equipmentDescriptionLines(registry,'sling',[],0,{})).toContain('Shoots pebbles from your bags');
   });
   it('explains untrained skills and uses honest shared appearance wording',()=>{
     const lines=equipmentDescriptionLines(registry,'hearth_legendary_body',[],0,{})!;
-    expect(lines).toContain('INACTIVE: TRAIN THIS SKILL FIRST');
-    expect(lines).toContain('APPEARANCE: STANDARD OUTFIT');
-    expect(lines).toContain('+0.52 ARMOR');
+    expect(lines).toContain('Inactive: train this skill first');
+    expect(lines).toContain('+0.52 armor');
     expect(equipmentDescriptionLines(registry,'wood',[],0,{})).toBeNull();
   });
   it('renders each Gear-D3 stat in its own unit and keeps existing lines unchanged',()=>{
     const line=(target:Modifier['target'],value:number,layer:Modifier['layer']='flat')=>
       equipmentModifierLabel({id:'test',target,value,layer,source:'equipment'});
-    expect(line('int',3)).toBe('+3 INTELLIGENCE');
-    expect(line('str',8)).toBe('+8 STRENGTH');
-    expect(line('cha',1)).toBe('+1 CHARISMA');
-    expect(line('manaRegen',120)).toBe('+1.2 MANA / SEC');
-    expect(line('healthRegen',150)).toBe('+1.5 HEALTH / SEC');
-    expect(line('vigourRegen',5)).toBe('+0.05 VIGOUR / SEC');
-    expect(line('maxHealth',12000)).toBe('+120 HEALTH');
-    expect(line('maxMana',1200,'pctAdd')).toBe('+12% MAX MANA');
-    expect(line('maxHealth',1500,'pctAdd')).toBe('+15% MAX HEALTH');
-    expect(line('attackPower',1000,'pctAdd')).toBe('+10% MELEE POWER');
-    expect(line('swingSpeed',-1500,'pctAdd')).toBe('-15% ATTACK INTERVAL');
-    expect(line('criticalChance',300)).toBe('+3 POINTS CRITICAL CHANCE');
-    expect(line('armor',52)).toBe('+0.52 ARMOR');
-    expect(line('armorPct',400)).toBe('+4% DAMAGE REDUCTION');
+    expect(line('int',3)).toBe('+3 intelligence');
+    expect(line('str',8)).toBe('+8 strength');
+    expect(line('cha',1)).toBe('+1 charisma');
+    expect(line('manaRegen',120)).toBe('+1.2 mana / sec');
+    expect(line('healthRegen',150)).toBe('+1.5 health / sec');
+    expect(line('vigourRegen',5)).toBe('+0.05 vigour / sec');
+    expect(line('maxHealth',12000)).toBe('+120 health');
+    expect(line('maxMana',1200,'pctAdd')).toBe('+12% max mana');
+    expect(line('maxHealth',1500,'pctAdd')).toBe('+15% max health');
+    expect(line('attackPower',1000,'pctAdd')).toBe('+10% melee power');
+    expect(line('swingSpeed',-1500,'pctAdd')).toBe('-15% attack interval');
+    expect(line('criticalChance',300)).toBe('+3 points critical chance');
+    expect(line('armor',52)).toBe('+0.52 armor');
+    expect(line('armorPct',400)).toBe('+4% damage reduction');
   });
   it('renders every authored equipment modifier exactly as the previous centi formatter did',()=>{
     const legacy=(mod:Modifier)=>{
-      const unit=mod.target==='criticalChance' ? ' POINTS' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
+      const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
       return `${mod.value>=0?'+':''}${Number((mod.value/100).toFixed(2))}${unit} ${mod.target}`;
     };
-    const mods=[...registry.items.values()].flatMap(item=>item.modifiers??[]);
+    // Attributes are whole points, which the old formatter did not know.
+    const mods=[...registry.items.values()].flatMap(item=>item.modifiers??[]).filter(({target})=>!['str','dex','con','int','wis','cha'].includes(target));
     expect(mods.length).toBeGreaterThan(0);
     for (const mod of mods) {
       expect(equipmentModifierLabel(mod).split(' ')[0]).toBe(legacy(mod).split(' ')[0]);

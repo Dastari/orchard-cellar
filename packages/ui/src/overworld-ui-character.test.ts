@@ -35,7 +35,7 @@ function callbacks(): OverworldUiCallbacks {
   };
 }
 
-const appearance = { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' } as const;
+const appearance = { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' } as const;
 const catalog = runtimePlayerAppearanceCatalog(bootstrapContentRegistry())!;
 function character(): CharacterScreenModel {
   return { playerId: 'self', displayName: 'Mara', appearance, appearanceCatalog: catalog,

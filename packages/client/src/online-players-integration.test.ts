@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
 import { nextHomesteadMemberRole } from '../../ui/src/overworld-ui.js';
+import { sentenceCase } from '../../ui/src/wording.js';
+import { accountHexOf } from './camp-session.js';
 import type { OnlinePlayerManagementRequest } from '../../ui/src/game-host/online-players.js';
 const source=ts.createSourceFile('overworld-main.ts',readFileSync(new URL('./overworld-main.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 const functions=['onlinePlayersScope','canManageOnlinePlayers','setOnlinePlayersVisible','releaseOnlinePlayersTab','manageOnlinePlayer'];
@@ -12,7 +14,7 @@ function fixture(role:string|null='guest'){
  const latestSnapshot={connected:true,identityHex:'owner',homesteads:new Map([[1,{owner:{toHexString:()=> 'owner'}}]]),profiles:new Map([['peer',{identity,online:true}]]),homesteadMembers:role===null?[]:[{guest:identity,role}]};
  const deps={latestSnapshot,activeSpaceDefinition:{spaceId:1},network:{sessionGeneration:1,removeHomesteadMember:vi.fn(()=>Promise.resolve()),setHomesteadMemberRole:vi.fn(()=>Promise.resolve())},retainedUiAvailable:vi.fn(()=>true),
   characterNamePrompt:{isActive:false},npcInteractionUi:{active:false},tradeUi:{active:false},
-  nextHomesteadMemberRole,isHomesteadMemberRole:(value:string)=>['guest','worker','builder'].includes(value),showResult:vi.fn(),updateOnlinePlayers:vi.fn(),retainedUi:{reconcile:vi.fn()},syncRetainedText:vi.fn()};
+  nextHomesteadMemberRole,sentenceCase,accountHexOf,isHomesteadMemberRole:(value:string)=>['guest','worker','builder'].includes(value),showResult:vi.fn(),updateOnlinePlayers:vi.fn(),retainedUi:{reconcile:vi.fn()},syncRetainedText:vi.fn()};
  const api=new Function(...Object.keys(deps),code)(...Object.values(deps)) as {manageOnlinePlayer(r:OnlinePlayerManagementRequest):void;setOnlinePlayersVisible(v:boolean,h?:boolean):void;releaseOnlinePlayersTab():boolean;state():{onlinePlayersVisible:boolean;rosterOpenedByHeldTab:boolean}};
  const request:OnlinePlayerManagementRequest={scopeKey:'owner:1:1',expectedIdentityHex:'peer',expectedRole:role as OnlinePlayerManagementRequest['expectedRole'],intent:'cycle'};
  return {...deps,...api,request,identity};

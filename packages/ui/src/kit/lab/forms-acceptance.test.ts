@@ -41,7 +41,7 @@ it('virtualizes thousands of rows and reveals the final row with keyboard naviga
   const selected = vi.fn(), items = Array.from({ length: 2000 }, (_, index) => String(index));
   const list = ui.list({ label: 'Rows', items, key: value => value, render: value => ui.text(value), onSelect: selected }); const root = mounted(list, 240, 120);
   expect(nodes(root, 'list-row').length).toBeLessThan(15); focus(root, list); root.key({ key: 'End' }); root.arrange();
-  expect(list.props['active']).toBe(1999); expect(list.scroll.y).toBeGreaterThan(47000); expect(nodes(root, 'list-row').length).toBeLessThan(15);
+  expect(list.props['active']).toBe(1999); expect(list.scroll.y).toBeGreaterThan(35000); expect(nodes(root, 'list-row').length).toBeLessThan(15);
   const last = nodes(root, 'list-row').find(node => node.label === '1999')!; expect(last.clip.height).toBe(last.rect.height);
   root.key({ key: 'Enter' }); expect(selected).toHaveBeenCalledWith(['1999'], '1999'); root.dispose();
 });

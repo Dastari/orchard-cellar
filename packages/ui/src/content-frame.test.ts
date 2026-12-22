@@ -45,7 +45,7 @@ function frame(id: string) {
 describe('content frame runtime', () => {
   it('renders a private job state bar independently from processor progress and displays the stored batch label', () => {
     const definition: FrameContentDefinition = {
-      id: 'frame:private_batch', kind: 'frame', schemaVersion: 1, title: 'BATCH', style: 'wood',
+      id: 'frame:private_batch', kind: 'frame', schemaVersion: 1, title: 'Batch', style: 'wood',
       panes: [
         { id: 'job', kind: 'bar', bind: { state: 'jobProgress' } },
         { id: 'label', kind: 'text', bind: { state: 'jobLabel' } },
@@ -146,7 +146,7 @@ describe('content frame runtime', () => {
     const renamed = {
       ...source,
       id: 'frame:moon_engine',
-      title: 'MOON ENGINE',
+      title: 'Moon engine',
       presentation: { surface: 'entity', entityContainer: 'placeable' },
       panes: source.panes.map((pane, index) => index === 0
         ? { ...pane, visibleWhen: { state: 'charged', equals: true } } : pane),

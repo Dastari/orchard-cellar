@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { ASSET_REGISTRY_SCHEMA_VERSION, buildAtlases, compactRegistryAsset } from '../build-atlas.js';
 
 vi.mock('../build-backdrop-pages.js', () => ({ buildBackdropPages: vi.fn(async () => undefined) }));
+vi.mock('../wardrobe/publish.js', () => ({ publishWardrobe: vi.fn(async () => 0) }));
 vi.mock('node:fs/promises', async (original) => ({
   ...await original<typeof import('node:fs/promises')>(),
   mkdir: vi.fn(async () => undefined),

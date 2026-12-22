@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
-import { applyWorkshopCommand, loadWorkshop, type WorkshopPlayer } from '../../world/src/workshop.js';
+import { bootstrapMachineCatalogue } from '@orchard/sim/automation';
+import { applyWorkshopCommand, loadWorkshop, workshopSite, type WorkshopPlayer } from '../../world/src/workshop.js';
 import { Workshop } from './workshop.js';
 import { workshopWire } from './industry.js';
 
@@ -24,6 +25,7 @@ function fixture(wood = 6, blocked = false) {
     spaceId: start.spaceId,
     tick: 1n,
     row: null,
+    machines: bootstrapMachineCatalogue(),
     site: {
       actor: claim.owner,
       automated: true,
@@ -42,7 +44,7 @@ function fixture(wood = 6, blocked = false) {
   const c = new Workshop(
     () => ({
       works: works(),
-      site: store.site,
+      site: workshopSite(store),
       selected: null,
       available: () => bag.slots[0]?.quantity ?? 0,
     }),

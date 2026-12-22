@@ -1,0 +1,60 @@
+{
+  "name": "icon_wardrobe_sallet",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......000......",
+        ".....001110.....",
+        "....02111130....",
+        "....0213321100..",
+        "...021133111120.",
+        "...011134333110.",
+        "...0111353333330",
+        "...0116333667770",
+        "..01166366667770",
+        "..0116663000000.",
+        ".01666670.......",
+        "11666650........",
+        "0444000.........",
+        ".000............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#c9def0",
+    "2": "#ffffff",
+    "3": "#1d2140",
+    "4": "#fffbcc",
+    "5": "#d4ac40",
+    "6": "#94b2d2",
+    "7": "#5f7fae"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sallet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sallet.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

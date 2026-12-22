@@ -40,7 +40,7 @@ describe('authored static surface projection', () => {
     expect(world).not.toContain("surface.kind === 'wooden_table'");
     const collision = world.slice(world.indexOf('function collisionForSpace('), world.indexOf('function waterCollisionForSpace('));
     expect(collision).toContain('const registry = contentRegistry(ctx)');
-    expect(collision).toContain('runtimeSpaceSurfaceObstacle(registry, surface)');
+    expect(collision).toContain('spaceSurfaceObstacles(registry, surface)');
     expect(world).toContain('runtimeSpaceSurfaceDefinition(contentRegistry(ctx), surface)');
   });
 });

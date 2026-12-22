@@ -3,6 +3,7 @@ import { scrollUiElement } from '../layout/scroll.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UiElement } from '../runtime/element.js';
 import { uiButton } from './button.js';
+import { paintUiRowWash } from './parts.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiTooltip } from './tooltip.js';
@@ -24,7 +25,7 @@ export interface UiOnlinePlayersOptions {
   /** Tallest the player list may grow before it scrolls; the window fits the rest. */
   readonly listMaxHeight?: number;
 }
-const INK = '#3f2832', MUTED = '#8a5a44';
+const INK = '#3f2832', MUTED = '#7a4632';
 /** One line of caption ink that measures its own text (so a fitted row never inflates). */
 function caption(text: () => string, options: { readonly grow?: boolean } = {}): UiElement {
   return new UiElement({ kind: 'text', label: '', style: { height: uiFixed(10), shrink: options.grow ? 1 : 0, grow: options.grow ? 1 : 0, minWidth: uiFixed(0) },
@@ -45,7 +46,7 @@ export function uiOnlinePlayers(options: UiOnlinePlayersOptions): UiWindowElemen
     maxHeight: uiFixed(options.listMaxHeight ?? 220) });
   const empty = uiText('No players online.', { wrap: true, layout: { width: 'grow' } });
   const body = uiFlex({ direction: 'column', gap: 4, width: uiFixed(240), maxWidth: { mode: 'percent', fraction: 1 } }, [list]);
-  const frame = uiWindow({ id: options.id, title: 'ONLINE', onClose: options.onClose, layout: { direction: 'column' }, children: [body] });
+  const frame = uiWindow({ id: options.id, title: 'Online', onClose: options.onClose, layout: { direction: 'column' }, children: [body] });
   Object.assign(frame.hooks, { onDismiss: () => options.onClose() });
   // The window takes focus when it opens (without a ring), so no row tooltip covers the roster until you move.
   frame.focusable = true;
@@ -53,7 +54,7 @@ export function uiOnlinePlayers(options: UiOnlinePlayersOptions): UiWindowElemen
   if (options.layout) frame.setStyle(options.layout);
   const sync = (element: UiElement): void => {
     const players = element.props['players'] as readonly UiOnlinePlayer[];
-    frame.setWindowTitle(`ONLINE  ${players.length}`);
+    frame.setWindowTitle(`Online  ${players.length}`);
     const ids = new Set(players.map(player => player.id));
     for (const [id, entry] of rows) if (!ids.has(id)) { entry.row.dispose(); rows.delete(id); }
     const children: UiElement[] = [];
@@ -78,8 +79,7 @@ export function uiOnlinePlayers(options: UiOnlinePlayersOptions): UiWindowElemen
           // A quiet row: hover and focus lift the line instead of drawing button chrome.
           face: (node, { context, hovered, focused, pressed }) => {
             if (!(hovered || focused || pressed)) return;
-            const r = node.rect; context.fillStyle = pressed ? 'rgba(184, 111, 80, 0.45)' : 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x - 2, r.y, r.width + 4, r.height);
-            if (focused) { context.fillStyle = '#fff6e0'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1); }
+            const r = node.rect; paintUiRowWash(context, { x: r.x - 2, y: r.y, width: r.width + 4, height: r.height }, { selected: pressed, hovered, focused });
           } });
         button.focusGroup = `${element.id}:rows`;
         const pointer = button.hooks.onPointer!;

@@ -1,9 +1,9 @@
+import { sentenceCase } from '../../wording.js';
 import type { RogueBoonRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { rogueUpgradeDefinition } from '@orchard/sim/roguelike';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { UI_TONE_FACES } from '../skin/contrast.js';
 import { uiFrame } from './frame.js';
 import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
@@ -36,10 +36,10 @@ export function uiDelveHud(run: UiDelveRun, layout?: UiStyle) {
   const frame = uiFrame({ id: 'delve.hud', style: 'thin', layout: { width: 'grow', gap: 4, ...layout }, children: [title, detail] });
   const updateDelveHud = (next: UiDelveRun): void => {
     const status = next.phase === 'combat'
-      ? `WAVE ${Math.min(next.maximumWaves, next.wave + 1)}/${next.maximumWaves}`
-      : next.phase === 'doors' ? 'CHOOSE A DOOR' : 'CHOOSE ONE BOON';
-    title.setProps({ text: `DELVE ${next.roomNumber + 1}/12  ${next.theme.toUpperCase()} ${next.roomKind.toUpperCase()}` });
-    detail.setProps({ text: `${status}   EMBERS ${next.currency}` });
+      ? `Wave ${Math.min(next.maximumWaves, next.wave + 1)}/${next.maximumWaves}`
+      : next.phase === 'doors' ? 'Choose a door' : 'Choose one boon';
+    title.setProps({ text: `Delve ${next.roomNumber + 1}/12  ${sentenceCase(next.theme)} ${next.roomKind}` });
+    detail.setProps({ text: `${status}   Embers ${next.currency}` });
   };
   updateDelveHud(run);
   return Object.assign(frame, { updateDelveHud });
@@ -64,7 +64,7 @@ export function uiDelveRewards(options: UiDelveRewardsOptions) {
   const leave = (): void => { if (!model.pending && model.run.phase === 'reward' && model.run.roomKind === 'shop') options.onLeaveShop(); };
   const skip = uiButton({ id: 'delve.leave', label: 'Leave shop', tone: 'primary', onPress: leave });
   const close = uiWindowClose({ id: 'delve.close', label: 'Leave shop', onPress: leave });
-  const frame = uiWindow({ id: 'delve.rewards.frame', title: 'THE CELLAR TRADER', closeControl: close,
+  const frame = uiWindow({ id: 'delve.rewards.frame', title: 'The Cellar Trader', frame: 'arcane', closeControl: close,
     layout: { direction: 'column', gap: 6, align: 'center' }, children: [
       uiFlex({ direction: 'row', gap: 12, alignSelf: 'stretch' }, [progress, currency]), notice, cards, skip,
     ] });
@@ -107,14 +107,14 @@ export function uiDelveRewards(options: UiDelveRewardsOptions) {
       return { min: { width: 0, height: 0 }, preferred: available };
     },
     paint(element, { context }) {
-      context.globalAlpha = .65; context.fillStyle = UI_TONE_FACES.muted.button_disabled.face;
+      context.globalAlpha = .65; context.fillStyle = '#150b12';
       const rect = element.rect; context.fillRect(rect.x, rect.y, rect.width, rect.height);
     },
   });
   const updateDelveRewards = (next: UiDelveRewardsModel): void => {
     model = next; gate.invalidate();
     const shop = model.run.roomKind === 'shop';
-    frame.setWindowTitle(shop ? 'THE CELLAR TRADER' : 'CHOOSE A BOON');
+    frame.setWindowTitle(shop ? 'The Cellar Trader' : 'Choose a boon');
     progress.setProps({ text: `Delve ${model.run.roomNumber + 1} of 12` });
     currency.setProps({ text: `${model.run.currency} ${model.run.currency === 1 ? 'ember' : 'embers'}` });
     notice.setProps({ text: model.pending ? 'Waiting for the Delve...' : model.notice ?? '', tone: model.pending ? 'info' : 'danger' })

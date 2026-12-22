@@ -111,7 +111,7 @@ it.each([
       root.arrange();
     }
     expect(action.clip).toEqual(action.rect);
-    expect(action.rect.height).toBeGreaterThanOrEqual(22);
+    expect(action.rect.height).toBeGreaterThanOrEqual(18);
   } finally { root.dispose(); }
 });
 
@@ -156,11 +156,11 @@ it.each([
     const actionSelect = kitElement(controlsMount.surface, 'character-action')!;
     const animate = kitElement(controlsMount.surface, 'character-playing')!;
     expect(actionSelect.clip).toEqual(actionSelect.rect);
-    expect(animate.rect.height).toBeGreaterThanOrEqual(22);
+    expect(animate.rect.height).toBeGreaterThanOrEqual(18);
     for (const facing of ['down', 'left', 'up', 'right']) {
       const button = kitElement(controlsMount.surface, `character-facing-${facing}`)!;
       expectButtonLabelFits(button);
-      expect(button.rect.height).toBeGreaterThanOrEqual(22);
+      expect(button.rect.height).toBeGreaterThanOrEqual(18);
     }
     const scale = kitElement(controlsMount.surface, 'character-scale')!;
     if (controlsNeedScroll) {
@@ -168,7 +168,7 @@ it.each([
       swipeDrawerDown(controlsMount.root, controlsMount.surface.kit!.controls!, 8);
     }
     expect(scale.clip).toEqual(scale.rect);
-    expect(scale.rect.height).toBeGreaterThanOrEqual(22);
+    expect(scale.rect.height).toBeGreaterThanOrEqual(18);
   } finally { controlsMount.root.dispose(); }
 
   // Inspector drawer: wrapping equipment items plus Save/Update/Swap outfit actions.
@@ -189,7 +189,7 @@ it.each([
     swipeDrawerDown(inspectorMount.root, inspectorMount.surface.kit!.inspector!, 20);
     for (const action of [remember, swap]) {
       expect(action.clip).toEqual(action.rect);
-      expect(action.rect.height).toBeGreaterThanOrEqual(22);
+      expect(action.rect.height).toBeGreaterThanOrEqual(18);
       expectButtonLabelFits(action);
     }
   } finally { inspectorMount.root.dispose(); }

@@ -1,4 +1,5 @@
-import type { Attributes, ContentRegistry, Direction, PlayerAppearanceCatalogDefinition, PlayerAppearanceSelection, ProgressionContentDefinition, SkillTrack } from '@orchard/sim';
+import type { Attributes, ContentRegistry, Direction, PlayerAppearanceChoices, PlayerAppearanceSelection, ProgressionContentDefinition, SkillTrack } from '@orchard/sim';
+import { APPEARANCE_CHOICES } from '@orchard/sim/appearance';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiCharacter, type UiCharacterElement } from './kit/components/character.js';
@@ -24,7 +25,7 @@ export interface CharacterScreenModel {
   readonly playerId: string;
   readonly displayName: string;
   readonly appearance: PlayerAppearanceSelection;
-  readonly appearanceCatalog: PlayerAppearanceCatalogDefinition;
+  readonly appearanceCatalog: PlayerAppearanceChoices;
   readonly baseAttributes: Attributes;
   readonly resolvedAttributes: Attributes;
   readonly health: number;
@@ -42,12 +43,6 @@ export interface CharacterScreenCallbacks {
   readonly setAppearance: (appearance: PlayerAppearanceSelection) => void | Promise<void>;
 }
 
-const APPEARANCE_CATALOG_KEY = {
-  hairKind: 'hairKinds',
-  shirtKind: 'shirtKinds',
-  pantsKind: 'pantsKinds',
-  shoesKind: 'shoesKinds',
-} as const satisfies Readonly<Record<keyof PlayerAppearanceSelection, keyof PlayerAppearanceCatalogDefinition>>;
 export function progressionWindowRect(width: number, height: number): UiRect {
   const windowWidth = Math.min(680, Math.max(0, width - 12));
   const windowHeight = Math.min(390, Math.max(0, height - 12));
@@ -56,14 +51,14 @@ export function progressionWindowRect(width: number, height: number): UiRect {
 
 export function cycleAppearanceValue(
   appearance: PlayerAppearanceSelection,
-  catalog: PlayerAppearanceCatalogDefinition,
+  catalog: PlayerAppearanceChoices,
   kind: keyof PlayerAppearanceSelection,
   direction: -1 | 1,
 ): PlayerAppearanceSelection {
-  const values = catalog[APPEARANCE_CATALOG_KEY[kind]];
+  const values = catalog[APPEARANCE_CHOICES[kind]];
   const current = values.indexOf(appearance[kind]);
   const index = (Math.max(0, current) + direction + values.length) % values.length;
-  return { ...appearance, [kind]: values[index]! } as PlayerAppearanceSelection;
+  return { ...appearance, [kind]: values[index]! };
 }
 
 export interface CharacterScreenNavigation {

@@ -65,7 +65,7 @@ describe('actual feedback authority projections',()=>{
 
 it.each(['running','paused'] as const)('passes authoritative processor %s timing to the shared hint without inventing a deadline',status=>{
  const timing={status,reason:status==='paused'?'no-fuel':null,confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:null};
- const processor={tileX:3,tileY:4};const processorTiming=vi.fn(()=>({object:{displayName:'FURNACE'},timing}));
+ const processor={tileX:3,tileY:4};const processorTiming=vi.fn(()=>({object:{displayName:'Furnace'},timing}));
  const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
  const deps={interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
  snapshot:{content:{registry:{}},placeables:{revision:2},liveMapDocument:{revision:4}},network:{resourceRevision:2},
@@ -76,13 +76,13 @@ it.each(['running','paused'] as const)('passes authoritative processor %s timing
  expect(processorTiming).not.toHaveBeenCalled();
  const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number;x:number;y:number};
  expect(processorTiming).toHaveBeenCalledExactlyOnceWith(expect.anything(),processor,900n);
- expect(result.progress).toBe(.42);expect(result.lines).toEqual(status==='running'?['IN PROGRESS','0:06 LEFT']:['NEEDS FUEL']);
+ expect(result.progress).toBe(.42);expect(result.lines).toEqual(status==='running'?['In progress','0:06 left']:['Needs fuel']);
  expect([result.x,result.y]).toEqual([56,56]);
 });
 
 it.each([false,true])('preserves crop projection and reveals soil-water detail only with soilWhisperer=%s',soilWhisperer=>{
  const row={id:1n,spaceId:'home',tileX:3,tileY:4,cropKind:'turnip',growthTicks:20n,growthUpdatedAtTick:700n};
- const soil={watered:true,wateredAtTick:700n},definition={displayName:'TURNIP'};
+ const soil={watered:true,wateredAtTick:700n},definition={displayName:'Turnip'};
  const timing={status:'paused',reason:'dry',confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:2};
  const projectTiming=vi.fn(()=>timing),cropGrowthAt=vi.fn(()=>({watered:true,wateredUntilTick:960n}));
  const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
@@ -97,7 +97,7 @@ it.each([false,true])('preserves crop projection and reveals soil-water detail o
  expect(projectTiming).not.toHaveBeenCalled();
  const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number};
  expect(projectTiming).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'crop',storedGrowthTicks:20n,growthUpdatedAtTick:700n,wateredAtTick:700n,calendarOffsetTicks:50n,greenhouseProtected:true}),900n);
- expect(result.progress).toBe(.42);expect(result.lines).toEqual(['PAUSED: NEEDS WATER',soilWhisperer?'42% 0:03 WATER':'STAGE 3']);
+ expect(result.progress).toBe(.42);expect(result.lines).toEqual(['Paused: needs water',soilWhisperer?'42% 0:03 water':'Stage 3']);
  expect(cropGrowthAt).toHaveBeenCalledTimes(soilWhisperer?1:0);
 });
 
@@ -105,7 +105,7 @@ it.each([false,true])('preserves crop projection and reveals soil-water detail o
 it('gives compact skill notices space without dropping rejection messages or ordinary wide prompts',()=>{
  const ast=ts.createSourceFile('main.ts',source,ts.ScriptTarget.Latest,true);
  const fn=ast.statements.find((n):n is ts.FunctionDeclaration=>ts.isFunctionDeclaration(n)&&n.name?.text==='feedbackHudProjection')!;
- const prompt={text:'[E] USE'},toast={text:'FULL INVENTORY'};
+ const prompt={text:'[E] Use'},toast={text:'Full inventory'};
  const run=(height:number,notice:object|null,available:boolean)=>execute(fn.getText(ast)+'return feedbackHudProjection(10,height);',{
   height,skillPointNotice:notice,feedbackNoticeAvailable:()=>available,overworldUi:{feedbackHud:()=>({prompt,toast,tooltip:null})},
  }) as {prompt:unknown;toast:unknown};
@@ -116,6 +116,6 @@ it('gives compact skill notices space without dropping rejection messages or ord
 it.each([90n,150n,250n])('keeps fishing cast authority at tick%s through camera and UI scaling',tick=>{
  const body='let feedbackFishing=null;'+between('  if (!interfaceHidden && snapshot.fishingCast !== null','  if (!interfaceHidden) for (const marker')+'return feedbackFishing;';
  const result=execute(body,{interfaceHidden:false,snapshot:{fishingCast:{startedTick:100n},identityHex:'me'},renderedPlayerAnchors:new Map([['me',{x:100,y:100}]]),
- renderAuthorityTick:tick,FISHING_CAST_TICKS:100n,cameraX:20,cameraY:10,worldZoom:2,uiScale:2});
+ renderAuthorityTick:tick,fishingBiteTicks:()=>100n,cameraX:20,cameraY:10,worldZoom:2,uiScale:2});
  expect(result).toEqual({id:'me',progress:tick===90n?0:tick===150n?.5:1,x:80,y:56});
 });

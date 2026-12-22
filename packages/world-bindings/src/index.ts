@@ -132,6 +132,7 @@ import EnterAsCharacterReducer from "./enter_as_character_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
+import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
@@ -178,6 +179,7 @@ import RemoveHomesteadBuildableReducer from "./remove_homestead_buildable_reduce
 import RemoveHomesteadMemberReducer from "./remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "./remove_party_member_reducer";
 import RemoveTradeOfferItemReducer from "./remove_trade_offer_item_reducer";
+import RenameCharacterReducer from "./rename_character_reducer";
 import ReportClientErrorReducer from "./report_client_error_reducer";
 import RequestTradeReducer from "./request_trade_reducer";
 import ResetSkillTreeReducer from "./reset_skill_tree_reducer";
@@ -196,12 +198,14 @@ import SendChatMessageReducer from "./send_chat_message_reducer";
 import SendWhisperReducer from "./send_whisper_reducer";
 import SendWorldSpeechReducer from "./send_world_speech_reducer";
 import SetAppearanceReducer from "./set_appearance_reducer";
+import SetCharacterAppearanceReducer from "./set_character_appearance_reducer";
 import SetChunkAuthorityReducer from "./set_chunk_authority_reducer";
 import SetDisplayNameReducer from "./set_display_name_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
 import SetMessageOfDayReducer from "./set_message_of_day_reducer";
 import SetQuestPinnedReducer from "./set_quest_pinned_reducer";
+import SetSpellSlotReducer from "./set_spell_slot_reducer";
 import SetStudioScopeReducer from "./set_studio_scope_reducer";
 import SetTownActivationReducer from "./set_town_activation_reducer";
 import SetTradeAcceptedReducer from "./set_trade_accepted_reducer";
@@ -219,6 +223,7 @@ import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TendAnimalReducer from "./tend_animal_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
 import ThrowMenuItemReducer from "./throw_menu_item_reducer";
 import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
@@ -284,8 +289,11 @@ import OwnActiveHearthStashRow from "./own_active_hearth_stash_table";
 import OwnActivePlaceableRow from "./own_active_placeable_table";
 import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
+import OwnAnimalFriendsRow from "./own_animal_friends_table";
+import OwnAnimalProduceRow from "./own_animal_produce_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
+import OwnCharacterSheetsRow from "./own_character_sheets_table";
 import OwnCharacterSkillTracksRow from "./own_character_skill_tracks_table";
 import OwnCharactersRow from "./own_characters_table";
 import OwnChatChannelsRow from "./own_chat_channels_table";
@@ -312,6 +320,7 @@ import OwnMembershipRow from "./own_membership_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
 import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_cells_table";
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
+import OwnOpenStationFireRow from "./own_open_station_fire_table";
 import OwnOutdoorRewardsRow from "./own_outdoor_rewards_table";
 import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_container_cells_table";
 import OwnPlacedPlaceableDamageRow from "./own_placed_placeable_damage_table";
@@ -334,6 +343,7 @@ import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
+import OwnSpellsRow from "./own_spells_table";
 import OwnStatsRow from "./own_stats_table";
 import OwnStudioScopeGrantsRow from "./own_studio_scope_grants_table";
 import OwnSupportGrantRow from "./own_support_grant_table";
@@ -1109,6 +1119,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAdminWorldValidationReportsRow),
+  ownAnimalFriends: __table({
+    name: 'own_animal_friends',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnAnimalFriendsRow),
+  ownAnimalProduce: __table({
+    name: 'own_animal_produce',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnAnimalProduceRow),
   ownCharacterAppearances: __table({
     name: 'own_character_appearances',
     indexes: [
@@ -1123,6 +1147,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnCharacterProfileRow),
+  ownCharacterSheets: __table({
+    name: 'own_character_sheets',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnCharacterSheetsRow),
   ownCharacterSkillTracks: __table({
     name: 'own_character_skill_tracks',
     indexes: [
@@ -1305,6 +1336,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnOpenPlaceableSlotsRow),
+  ownOpenStationFire: __table({
+    name: 'own_open_station_fire',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnOpenStationFireRow),
   ownOutdoorRewards: __table({
     name: 'own_outdoor_rewards',
     indexes: [
@@ -1459,6 +1497,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipmentRow),
+  ownSpells: __table({
+    name: 'own_spells',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnSpellsRow),
   ownStats: __table({
     name: 'own_stats',
     indexes: [
@@ -1645,6 +1690,7 @@ const reducersSchema = __reducers(
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
+  __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
@@ -1691,6 +1737,7 @@ const reducersSchema = __reducers(
   __reducerSchema("remove_homestead_member", RemoveHomesteadMemberReducer),
   __reducerSchema("remove_party_member", RemovePartyMemberReducer),
   __reducerSchema("remove_trade_offer_item", RemoveTradeOfferItemReducer),
+  __reducerSchema("rename_character", RenameCharacterReducer),
   __reducerSchema("report_client_error", ReportClientErrorReducer),
   __reducerSchema("request_trade", RequestTradeReducer),
   __reducerSchema("reset_skill_tree", ResetSkillTreeReducer),
@@ -1709,12 +1756,14 @@ const reducersSchema = __reducers(
   __reducerSchema("send_whisper", SendWhisperReducer),
   __reducerSchema("send_world_speech", SendWorldSpeechReducer),
   __reducerSchema("set_appearance", SetAppearanceReducer),
+  __reducerSchema("set_character_appearance", SetCharacterAppearanceReducer),
   __reducerSchema("set_chunk_authority", SetChunkAuthorityReducer),
   __reducerSchema("set_display_name", SetDisplayNameReducer),
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),
   __reducerSchema("set_input", SetInputReducer),
   __reducerSchema("set_message_of_day", SetMessageOfDayReducer),
   __reducerSchema("set_quest_pinned", SetQuestPinnedReducer),
+  __reducerSchema("set_spell_slot", SetSpellSlotReducer),
   __reducerSchema("set_studio_scope", SetStudioScopeReducer),
   __reducerSchema("set_town_activation", SetTownActivationReducer),
   __reducerSchema("set_trade_accepted", SetTradeAcceptedReducer),
@@ -1732,6 +1781,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("tend_animal", TendAnimalReducer),
   __reducerSchema("tend_tree", TendTreeReducer),
   __reducerSchema("throw_menu_item", ThrowMenuItemReducer),
   __reducerSchema("toggle_homestead_gate", ToggleHomesteadGateReducer),

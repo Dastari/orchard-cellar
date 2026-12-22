@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_chef_jacket",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0000110000...",
+        "..112333444211..",
+        "..156337744681..",
+        ".196a6623665651.",
+        ".196aa623695651.",
+        ".196aa666695651.",
+        "1a96aaba89b56591",
+        "1a96aaaa89956591",
+        "123a5ccaa8b55461",
+        "12375ada98957431",
+        ".11a5aaa9895511.",
+        "...1aada98b51...",
+        "...1aaaa98951...",
+        "...1111111111...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#332c3e",
+    "2": "#ffa184",
+    "3": "#dc4a42",
+    "4": "#b52a36",
+    "5": "#ddd6c9",
+    "6": "#574e60",
+    "7": "#420c26",
+    "8": "#bbb1ae",
+    "9": "#f3eee0",
+    "a": "#ffffff",
+    "b": "#d4ac40",
+    "c": "#fffbcc",
+    "d": "#a87a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_chef_jacket.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_chef_jacket.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

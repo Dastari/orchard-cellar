@@ -51,6 +51,7 @@ function fixture(initialRanks: Readonly<Record<string, number>> = {}) {
     bonusPoints: 10, respecCount: 0 };
   let wallet = { identity: sender, balanceBronze: 1234n };
   const writes: string[] = [];
+  const trackChanges: string[] = [];
   const playerRanks = () => Object.fromEntries([...rankRows.values()]
     .filter((row) => row.identity === sender).map((row) => [row.nodeId, row.rank]));
   const tables = {
@@ -85,9 +86,10 @@ function fixture(initialRanks: Readonly<Record<string, number>> = {}) {
     contentRegistry: () => custom.registry,
     runtimeSkillNodeDefinition, runtimeSkillPurchaseRejection,
     ensurePlayerSkillTrack: () => progress,
-    playerSkillRanks: playerRanks,
+    playerSkillRanks: playerRanks, deepPocketsRank: () => 0,
     playerSkillNodeId: (identity: string, nodeId: string) => `${identity}:${nodeId}`,
     recordPlayerStatistic: () => { writes.push('statistic'); },
+    applyTrackChange: (_ctx: unknown, track: string) => { trackChanges.push(track); },
     isSkillTrack, skillRespecCostBronze, runtimeProgression,
   };
   function run(name: string, request: object): void {
@@ -98,6 +100,7 @@ function fixture(initialRanks: Readonly<Record<string, number>> = {}) {
     buy: (nodeId: string) => run('purchaseSkillNode', { nodeId }),
     reset: () => run('resetSkillTree', { track: 'farming' }),
     perception: () => runtimeResourcePerception(custom.registry, playerRanks()),
+    trackChanges,
     snapshot: () => ({ ranks: [...rankRows.values()], progress, wallet, writes: [...writes] }),
   };
 }
@@ -109,6 +112,7 @@ describe('authoritative passive discovery purchases', () => {
     const before = test.snapshot();
     expect(() => test.buy('survey_ore_identification')).toThrow('skill_not_connected');
     expect(() => test.buy('survey_deep_ore_sense')).toThrow('skill_not_connected');
+    expect(test.trackChanges).toEqual([]);
     expect(test.snapshot()).toEqual(before);
     expect(test.perception()).toMatchObject({ buriedOreRadiusTiles: 0, identifyBuriedOre: false, minimapOre: false });
   });
@@ -146,7 +150,11 @@ describe('authoritative passive discovery purchases', () => {
     for (const node of discoveryIds) test.buy(rename(node));
     expect(test.perception()).toMatchObject({ minimapFishing: true, minimapOre: true });
     const before = test.snapshot();
+    expect(test.trackChanges).toHaveLength(discoveryIds.length);
     test.reset();
+    // What the track changes in the world (workshop, ship hold) follows a respec too.
+    expect(test.trackChanges).toHaveLength(discoveryIds.length + 1);
+    expect(test.trackChanges.at(-1)).toBe('farming');
     expect(test.perception()).toMatchObject({ buriedOreRadiusTiles: 0, identifyBuriedOre: false, minimapOre: false, minimapFishing: false });
     expect(test.snapshot().progress).toMatchObject({ experience: before.progress.experience, bonusPoints: 10, spentPoints: 0, respecCount: 1 });
     expect(test.snapshot().wallet).toEqual(before.wallet);

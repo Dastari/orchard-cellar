@@ -7,14 +7,13 @@ import { uiDelveHud, uiDelveRewards, type UiDelveRun, type UiDelveOffer } from '
 import { uiUpdateReady } from '../kit/components/update-ready.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
-import { uiFixed } from '../kit/layout/box.js';
-import { UI_TONE_FACES } from '../kit/skin/contrast.js';
+import { uiFixed, type UiStyle } from '../kit/layout/box.js';
 
 interface Viewport { readonly width: number; readonly height: number }
 /** Blocking dialogs centre at their fitted size over a light veil. */
 const CENTRED_MODAL = { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' } as const;
 function dimBackdrop(element: UiElement, { context }: { readonly context: CanvasRenderingContext2D }): void {
-  const r = element.rect; context.save(); context.globalAlpha = .35; context.fillStyle = UI_TONE_FACES.muted.button_disabled.face;
+  const r = element.rect; context.save(); context.globalAlpha = .35; context.fillStyle = '#150b12';
   context.fillRect(r.x, r.y, r.width, r.height); context.restore();
 }
 /** The fitted window never exceeds the viewport; its body scrolls inside the chrome instead. */
@@ -127,6 +126,12 @@ export interface DelveRewardsCommands {
   readonly leaveShop: () => Promise<void>;
 }
 /** Reward submission acknowledgment never advances the run or its frozen timers. */
+/** The run's plate sits between the place-name ribbon and the map, or under the ribbon where that gap is too narrow. */
+function delveHudPlace(viewport: number): Pick<UiStyle, 'inset' | 'width'> {
+  const width = 200, ribbon = 214, map = 136, centred = Math.floor((viewport - width) / 2);
+  if (centred >= ribbon) return { inset: { top: uiFixed(4), left: uiFixed(centred) }, width: uiFixed(width) };
+  return { inset: { top: uiFixed(42), left: uiFixed(4) }, width: uiFixed(Math.max(0, Math.min(width, viewport - map - 4))) };
+}
 export class DelveRewardsUi {
   readonly rewardsRoot: UiRoot;
   readonly hudRoot: UiRoot;
@@ -169,10 +174,8 @@ export class DelveRewardsUi {
     const model = this.model; if (!model) return;
     if (!this.hud) { this.hud = uiDelveHud(model.run); this.hudRoot.mount(this.hud); }
     this.hud.updateDelveHud(model.run);
-    const hudWidth = Math.max(0, Math.min(500, model.width - 16));
-    this.hud.setStyle({ position: 'absolute', inset: { top: uiFixed(4), left: uiFixed((model.width - hudWidth) / 2) }, width: uiFixed(hudWidth), height: 'fit', visible: this.hudActive });
-    this.hudRoot.arrange();
-    const presentation = { topInset: this.hud.rect.y + this.hud.rect.height, run: model.run, offers: model.offers, registry: model.registry, pending: this.pending, notice: this.notice };
+    this.hud.setStyle({ position: 'absolute', ...delveHudPlace(model.width), height: 'fit', visible: this.hudActive && !this.active });
+    const presentation = { run: model.run, offers: model.offers, registry: model.registry, pending: this.pending, notice: this.notice };
     const focusId = this.rewardsRoot.focus.current?.id;
     if (!this.view) {
       this.view = uiDelveRewards({ model: presentation, onChoose: slot => this.submit(slot), onLeaveShop: () => this.submit(null) });

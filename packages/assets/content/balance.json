@@ -110,6 +110,15 @@
     }
   },
   {
+    "id": "balance:workshop_away_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "workshop",
+    "value": 24,
+    "unit": "count",
+    "description": "Most hours a workshop works on while nobody is there. Time beyond it is not made up."
+  },
+  {
     "id": "balance:world_policy",
     "kind": "balance",
     "schemaVersion": 1,

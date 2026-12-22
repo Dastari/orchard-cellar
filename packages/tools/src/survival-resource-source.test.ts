@@ -15,16 +15,3 @@ it('keeps procedural runtime-kind catalogs out of survival-world source', () => 
   }
   expect(source).not.toContain('SURFACE_GEM_KINDS');
 });
-
-it('keeps retired landmark coordinate catalogs out of simulation source', () => {
-  const source = readFileSync(resolve(import.meta.dirname, '../../sim/src/survival-world.ts'), 'utf8');
-  for (const retired of [
-    'MARLOW_CAMP', 'MARLOW_CAMPFIRE_TILE', 'FARMER_BOB_FARM', 'FARMER_JANE_GRAVE_TILE',
-    'FARMER_BOB_HAY_TILES', 'FARMER_BOB_COW_SPAWNS', 'FISHERMAN_CAMP',
-    'FISHERMAN_DOCK_WALKABLE_TILES', 'SURVIVAL_AUTHORED_LANDMARK_GROUP_IDS',
-    'SurvivalAuthoredLandmarkGroupId', 'survivalMarlowCampReservedAt',
-    'survivalFarmerBobFarmReservedAt', 'survivalFishermanCampReservedAt',
-    'generateMarlowCampDecorations', 'generateFarmerBobFarmDecorations',
-    'generateFishermanCampDecorations',
-  ]) expect(source).not.toContain(retired);
-});

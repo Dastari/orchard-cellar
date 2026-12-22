@@ -319,7 +319,7 @@ export function objectInteractionMetadata(
     prompt ??= interaction.prompt.default;
   }
   return Object.freeze({
-    prompt: prompt ?? `USE ${definition.displayName.toUpperCase()}`,
+    prompt: prompt ?? `Use ${definition.displayName}`,
     ...(interaction.feedback === undefined ? {} : { feedback: interaction.feedback }),
     ...(interaction.reachTiles === undefined ? {} : { reachTiles: interaction.reachTiles }),
   });

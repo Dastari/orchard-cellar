@@ -68,7 +68,7 @@ describe('chat overlay helpers', () => {
   });
 
   it('labels the chat control on pointer devices without faking hover on touch', () => {
-    expect(chatToggleTooltipText(true, false)).toBe('CHAT');
+    expect(chatToggleTooltipText(true, false)).toBe('Chat');
     expect(chatToggleTooltipText(false, false)).toBeNull();
     expect(chatToggleTooltipText(true, true)).toBeNull();
   });
@@ -312,6 +312,15 @@ describe('production retained chat adapter', () => {
     expect(chatMessagePresentation({ ...chatModel().messages[0]!, kind: 'motd' }).color).toBe('#ffe17a');
     expect(chatMessagePresentation({ ...chatModel().messages[0]!, kind: 'system' }).color).toBe('#a9ef9d');
   });
+  it('opens chat from its icon on a phone, even after every line has faded, and puts it away again', () => {
+    const f = retainedFixture(undefined, { ...chatModel(), touchControls: true });
+    const tap = (id: string, pointerId: number) => { const p = f.point(f.node(id)); for (const type of ['down', 'up'] as const) f.overlay.root.pointer({ type, point: p, pointerId, button: 0, pointerType: 'touch', isPrimary: true }); };
+    f.overlay.draw(createCanvas(480, 270).getContext('2d') as unknown as CanvasRenderingContext2D, 60_000);
+    tap('chat.history', 1); expect(f.overlay.isOpen).toBe(false);
+    tap('chat.toggle', 2); expect(f.overlay.isOpen).toBe(true); expect(f.overlay.root.focus.current).toBe(f.node('chat.input'));
+    tap('chat.toggle', 3); expect(f.overlay.isOpen).toBe(false); expect(f.overlay.isCollapsed).toBe(true);
+    tap('chat.toggle', 4); expect(f.overlay.isOpen).toBe(true); expect(f.overlay.isCollapsed).toBe(false);
+  });
   it('persists drag/collapse preferences, cancels blocked gestures and leaves outside world input usable', () => {
     const f = retainedFixture(), root = f.overlay.root, runtime = new GameUiRuntime(); runtime.register({ id: 'chat', root, priority: 100, active: () => f.overlay.active, blocking: () => false });
     expect(runtime.pointer({ type: 'down', point: { x: 450, y: 20 }, pointerId: 5, button: 0 })).toBe(false);
@@ -349,7 +358,7 @@ describe('production retained chat adapter', () => {
     for (const keyboardInset of [101, 80, 0]) {
       f.overlay.update({ ...initial, keyboardInset }, 1000);
       expect(f.node('chat.input')).toBe(input); expect(editor.snapshot()).toEqual(composition);
-      expect(input.clip).toEqual(input.rect); expect(input.rect.height).toBe(22);
+      expect(input.clip).toEqual(input.rect); expect(input.rect.height).toBe(16); expect(input.parent!.rect.height).toBe(22);
       expect(input.rect.y + input.rect.height).toBeLessThanOrEqual(initial.height - keyboardInset);
       f.overlay.root.key({ key: 'Enter' }); expect(f.send).not.toHaveBeenCalled();
     }

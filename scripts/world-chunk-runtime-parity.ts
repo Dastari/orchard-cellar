@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, generateSurvivalResources, SURVIVAL_WORLD_SEED,
+import { CHEST_ASSET, placedObjectObstacles, standingObjectObstacles, type PlacedObjectRow,
+  TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, generateSurvivalResources, SURVIVAL_WORLD_SEED,
   type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry } from '@orchard/sim';
 import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { authorityObstacleKey } from '@orchard/sim/chunk-runtime';
@@ -34,10 +35,6 @@ export function chunkRuntimeParityFixture(row: LiveMapDocumentRow, registry: Con
 /** Deterministic canonical form of a whole CollisionMap (typed arrays, booleans and record order included). */
 export function collisionJson(collision: CollisionMap): string { return canonicalChunkJson(collision); }
 
-function tileBox(tileX: number, tileY: number): CollisionObstacle {
-  return { left: tileX * TILE_SIZE_FIXED, top: tileY * TILE_SIZE_FIXED, right: (tileX + 1) * TILE_SIZE_FIXED - 1, bottom: (tileY + 1) * TILE_SIZE_FIXED - 1 };
-}
-
 export interface LiveRowsFixture {
   readonly rows: ServerLiveCollisionRows;
   /** Live boxes that equal a suppressed decoration key: the server drops them (finding B). */
@@ -48,8 +45,8 @@ export interface LiveRowsFixture {
 
 /** Live resource, chest and placeable rows that exercise every branch of the base composition:
  * blocking/depleted resources (including any runtime-suppressed generated id), a carried chest,
- * a non-blocking placeable, and chest/placeable boxes that coincide with suppressed decoration
- * keys, which `liveMapCollisionForSpace` drops together with the static decorations. */
+ * a non-blocking placeable, and a placeable box that coincides with a suppressed decoration
+ * key, which `liveMapCollisionForSpace` drops together with the static decorations. */
 export function liveRowsFixture(server: ServerLiveIslandReference, registry: ContentRegistry): LiveRowsFixture {
   const suppressedTiles = [...server.suppressedDecorationObstacleKeys.ground].map(key => key.split(':').map(Number) as [number, number, number, number])
     .filter(([left, top, right, bottom]) => left % TILE_SIZE_FIXED === 0 && top % TILE_SIZE_FIXED === 0
@@ -67,14 +64,22 @@ export function liveRowsFixture(server: ServerLiveIslandReference, registry: Con
     return { id: BigInt(id), kind: resource.kind, tileX: tile.tileX, tileY: tile.tileY, depleted: index === 1 };
   });
   const open = { tileX: 420, tileY: 420 }, openPlaceable = { tileX: 421, tileY: 422 };
+  // Content that is no longer available blocks its whole tile, the only live box that can still equal a decoration's.
+  const placed: PlacedObjectRow[] = [
+    { kind: 'unavailable', definitionId: 'object:unavailable', ...placeableTile, open: false },
+    { kind: 'anvil', ...openPlaceable, open: false },
+    { kind: 'fence_gate', tileX: 431, tileY: 431, open: true, stateJson: JSON.stringify({ open: true }) },
+  ];
+  const obstacles = placedObjectObstacles(registry, placed);
+  if (obstacles[2]!.length > 0) throw new Error('Fixture needs a placeable that does not block');
   return {
     rows: {
       resources,
       chests: [{ ...chestTile }, { ...open }, { tileX: 430, tileY: 430, carriedBy: 'player' }],
-      placeables: [{ ...placeableTile, blocksMovement: true }, { ...openPlaceable, blocksMovement: true }, { tileX: 431, tileY: 431, blocksMovement: false }],
+      placeables: placed.map((row, index) => ({ ...row, obstacles: obstacles[index]! })),
     },
-    suppressedLiveBoxes: [tileBox(chestTile.tileX, chestTile.tileY), tileBox(placeableTile.tileX, placeableTile.tileY)],
-    keptLiveBoxes: [tileBox(open.tileX, open.tileY), tileBox(openPlaceable.tileX, openPlaceable.tileY)],
+    suppressedLiveBoxes: [...obstacles[0]!],
+    keptLiveBoxes: [chestTile, open].flatMap(tile => standingObjectObstacles(CHEST_ASSET, tile.tileX, tile.tileY)).concat(obstacles[1]!),
   };
 }
 

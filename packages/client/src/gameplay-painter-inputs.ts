@@ -17,6 +17,8 @@ import type { TopsideMapRecords } from '@orchard/engine/chunk-map-records';
 
 export interface PendingBowProjectile extends LocalProjectilePrediction {
   readonly token: number;
+  /** What flies: an arrow, or the stone of a sling. */
+  readonly ammunitionItemKind: string;
   readonly mounted: boolean;
   readonly ownerProjectileIdsAtRelease: ReadonlySet<bigint>;
   readonly releasedAtAuthorityTick: bigint;

@@ -80,6 +80,30 @@
       "seal_barrel": {
         "base": 5,
         "perUnit": 0
+      },
+      "discover_region": {
+        "base": 10,
+        "perUnit": 0
+      },
+      "gather_honeycomb": {
+        "base": 5,
+        "perUnit": 2
+      },
+      "animal_produce": {
+        "base": 4,
+        "perUnit": 2
+      },
+      "build_machine": {
+        "base": 100,
+        "perUnit": 0
+      },
+      "discover_coast": {
+        "base": 10,
+        "perUnit": 0
+      },
+      "deliver_cargo": {
+        "base": 40,
+        "perUnit": 10
       }
     }
   }

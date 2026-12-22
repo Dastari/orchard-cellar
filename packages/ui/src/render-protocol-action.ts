@@ -1,5 +1,5 @@
 /** Client-installed action used by the existing gameplay Render panel. */
 export const renderProtocolAction = {
-  label: 'RUN PROTOCOL + COPY JSON',
+  label: 'Run protocol + copy JSON',
   run: (): void => {},
 };

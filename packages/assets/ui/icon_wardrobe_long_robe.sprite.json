@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_long_robe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00111100....",
+        "...0234564720...",
+        "..0323844972a0..",
+        "..0323b44872a0..",
+        "..0323344772a0..",
+        ".03322c44c22aa0.",
+        ".032dd4ef4dd2a0.",
+        ".032gg4fh4662a0.",
+        "0i3222c44c222a30",
+        "0i32734564772a30",
+        "008j734564773900",
+        "..0j7345647730..",
+        "..0jbb45648830..",
+        "..000011110000..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#090814",
+    "2": "#2a1448",
+    "3": "#a068cc",
+    "4": "#0f0e1e",
+    "5": "#1e1e34",
+    "6": "#33344e",
+    "7": "#4a2678",
+    "8": "#f8c84a",
+    "9": "#d6962a",
+    "a": "#7341a4",
+    "b": "#fffbd2",
+    "c": "#5e3412",
+    "d": "#7b8094",
+    "e": "#fff0a0",
+    "f": "#f99c1c",
+    "g": "#50536c",
+    "h": "#d9690c",
+    "i": "#f2dcfd",
+    "j": "#d0a0ec"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_robe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_robe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

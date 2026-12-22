@@ -136,16 +136,19 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       continue;
     }
     if (rogueEnemyProfile !== undefined) {
-      const animationFrame = horseAnimationFrame + Number(npc.id % 19n);
-      const activity = npc.health === 0 ? 'defeated' : npc.wanderDirection;
-      targetableEntities.push(projectTargetable(targetableFromVisualBounds(
+      const defeated = npc.health === 0, activity = defeated ? 'defeated' : npc.wanderDirection;
+      // The fall is drawn from the tick of the last blow, at the eight frames a second of the other animations.
+      const animationFrame = defeated
+        ? Math.floor(Math.max(0, Number((snapshot.clock?.authorityTick ?? npc.authorityTick) - npc.authorityTick)) * 8 / AUTHORITY_HZ)
+        : horseAnimationFrame + Number(npc.id % 19n);
+      if (!defeated) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },
         rogueEnemyWorldBounds(
           art, npc.kind, activity, x, y, facing, npc.moving, animationFrame,
         ),
         x, y, { halfWidth: 10, height: 24 },
       ), x, y));
-      if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (!defeated && npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,

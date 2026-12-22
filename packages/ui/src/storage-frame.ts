@@ -259,7 +259,7 @@ export function layoutStorageFrame(
     panes: paneLayouts,
     divider,
     hotbar: {
-      label: spec.hotbar.label ?? 'HOT BAR',
+      label: spec.hotbar.label ?? 'Hot bar',
       region: { x: hotbarX, y: hotbarY, ...hotbarGridSize },
       labelPosition: { x: hotbarX, y: divider.y + DIVIDER_HEIGHT + HOTBAR_LABEL_GAP },
       slots: hotbarSlots,

@@ -1,14 +1,23 @@
 import {
   barrelCellarBatchCapacity,
+  cleanPourPercent,
+  cooperedBatch,
+  COOPER_RANKS,
+  pressTicks,
+  statelessRoll,
   farmingBarrelTicks,
   barrelCellarCureTicks,
   estateVintageTier,
   processTopologyForObject,
   runtimeProcessorCompletionRewards,
   settleProcess,
+  stationFireRules,
+  stationFireView,
   runtimeItemEconomy,
   runtimeObjectProcessor,
+  type FireRates,
   type HomesteadUpgradeMechanic,
+  type IndustrySkillEffects,
   type CellarProcessorInterface,
   type ItemStack,
   type ProcessAdapter,
@@ -18,6 +27,8 @@ import {
   type PlayerStatisticKind,
   type SkillTrack,
   type ContentRegistry,
+  type StationFireState,
+  type StationFireStatus,
 } from '@orchard/sim';
 
 import type { WorldPlaceableRow, WorldReducerContext } from '../index.js';
@@ -74,6 +85,14 @@ export interface ProcessorBehaviourDependencies {
     context?: string,
   ) => void;
   readonly barrelingRank?: (ctx: WorldReducerContext, spaceId: number) => number;
+  /** Industry skills on an estate, like `barrelingRank`: those of the character the owner plays. */
+  readonly farmIndustry?: (ctx: WorldReducerContext, spaceId: number) => Pick<IndustrySkillEffects, 'crank'>;
+  readonly industrySkills?: (ctx: WorldReducerContext, identity: WorldIdentity) => Pick<IndustrySkillEffects, 'pour'>;
+  /** Who gets the experience of a machine somebody built or started. */
+  readonly machineCharacter?: (ctx: WorldReducerContext, builder: WorldIdentity) => WorldIdentity;
+  readonly stationFireRates?: (
+    ctx: WorldReducerContext, kind: 'furnace' | 'campfire', owner: WorldIdentity | undefined,
+  ) => FireRates | undefined;
   readonly homesteadUpgradeRank: (
     ctx: WorldReducerContext,
     spaceId: number,
@@ -123,6 +142,21 @@ export function cellarInterfaceForPlaceableBehaviour(
   return adapter === 'fermentation' ? 'fermentation' : null;
 }
 
+type StationFireRow = NonNullable<ReturnType<WorldReducerContext['db']['station_fire']['placeableId']['find']>>;
+
+export function stationFireState(row: StationFireRow | null): StationFireState | null {
+  return row === null ? null : {
+    burningKind: row.burningKind ?? null, burnTicksLeft: row.burnTicksLeft,
+    workKind: row.workKind ?? null, workTicks: row.workTicks, working: row.working, anchorTick: row.anchorTick,
+    speedPermille: row.speedPermille, fuelPermille: row.fuelPermille,
+  };
+}
+
+export function stationFireRow(placeableId: bigint, status: StationFireStatus, fire: StationFireState): StationFireRow {
+  return { ...fire, placeableId, status, burningKind: fire.burningKind ?? undefined, workKind: fire.workKind ?? undefined,
+    speedPermille: fire.speedPermille ?? 1000, fuelPermille: fire.fuelPermille ?? 1000 };
+}
+
 function processDefinitionForInput(
   definitions: readonly ProcessContentDefinition[],
   adapter: ProcessAdapter,
@@ -162,7 +196,7 @@ function processorOptions(
       ticksPerUnit: farmingBarrelTicks(barrelCellarCureTicks(BigInt(authoredTicks), rank),
         dependencies.barrelingRank?.(ctx, placeable.spaceId) ?? 0),
       ...(component.minimumBatch === undefined ? {} : { minimumBatch: component.minimumBatch }),
-      maximumBatch: barrelCellarBatchCapacity(component.maximumBatch ?? component.catchUpCap, rank),
+      maximumBatch: cooperedBatch(barrelCellarBatchCapacity(component.maximumBatch ?? component.catchUpCap, rank), COOPER_RANKS),
     };
   }
   if (adapter === 'fermentation') {
@@ -181,7 +215,59 @@ function processorOptions(
       ).agingTicks, dependencies.barrelingRank?.(ctx, placeable.spaceId) ?? 0),
     };
   }
+  if (adapter === 'press') {
+    const rank = dependencies.farmIndustry?.(ctx, placeable.spaceId).crank ?? 0;
+    return rank === 0 ? shared : { ...shared, ticksPerUnit: pressTicks(BigInt(authoredTicks), rank) };
+  }
+  if (adapter === 'smelting' || adapter === 'campfire_cooking') {
+    const owner = fireOwner(placeable, adapter);
+    const rates = dependencies.stationFireRates?.(ctx, adapter === 'smelting' ? 'furnace' : 'campfire', owner);
+    const pour = adapter === 'smelting' && owner !== undefined ? dependencies.industrySkills?.(ctx, owner).pour ?? 0 : 0;
+    return {
+      ...shared,
+      ...(rates === undefined ? {} : { rates }),
+      ...(pour === 0 ? {} : { freeUnits: (definition: ProcessContentDefinition, completed: number) =>
+        cleanBars(dependencies.contentRegistry(ctx), placeable.id, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, definition, completed, pour) }),
+    };
+  }
   return shared;
+}
+
+/** Whose skills a fire burns with: the owner's for a furnace, the cook's for a campfire. */
+function fireOwner(placeable: WorldPlaceableRow, adapter: ProcessAdapter): WorldIdentity | undefined {
+  return adapter === 'campfire_cooking' ? placeable.cookStartedBy ?? placeable.placedBy : placeable.processStartedBy ?? placeable.placedBy;
+}
+
+/** Clean Pour: every finished bar has its own small chance to cost no ore. */
+function cleanBars(
+  registry: ContentRegistry, placeableId: bigint, tick: bigint, definition: ProcessContentDefinition, completed: number, rank: number,
+): number {
+  const bar = definition.outputs[0]?.item;
+  if (bar === undefined || registry.items.get(bar)?.tags.includes('material.bar') !== true) return 0;
+  let free = 0;
+  for (let unit = 0; unit < completed; unit += 1) {
+    if (statelessRoll([placeableId.toString(), tick.toString(), unit, 'clean_pour'], 100) < cleanPourPercent(rank)) free += 1;
+  }
+  return free;
+}
+
+/** The tick at which a settled furnace or campfire stops: its work, fuel or room runs out. Null when it does not work. */
+export function stationFireStopTickBehaviour(
+  ctx: WorldReducerContext, placeable: WorldPlaceableRow, now: bigint, dependencies: ProcessorBehaviourDependencies,
+): bigint | null {
+  const runtime = processorRuntimeForPlaceableBehaviour(dependencies.contentRegistry(ctx), placeable);
+  const fire = stationFireState(ctx.db.station_fire.placeableId.find(placeable.id));
+  if (runtime === null || fire?.working !== true) return null;
+  const { adapter, topology, definitions } = runtime;
+  const slots: (ItemStack | null)[] = Array.from({ length: topology.slotCount }, () => null);
+  for (const row of dependencies.loadPlaceableCells(ctx, placeable)) {
+    if (row.index < slots.length) slots[row.index] = dependencies.storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+  }
+  const options = processorOptions(ctx, placeable, adapter, slots[topology.inputSlots[0]!]?.itemKind, topology,
+    runtime.object.components.processor!, definitions, dependencies);
+  const rules = stationFireRules(definitions, adapter, options);
+  return rules === null ? null : stationFireView(rules, placeable.id,
+    { slots, fire, startTick: startTickFor(placeable, adapter), lit: placeable.lit }, now).work.stopTick;
 }
 
 function writeSettledSlots(
@@ -229,8 +315,11 @@ export function settleProcessorPlaceableBehaviour(
   const inputKind = (adapter === 'barrel'
     ? topology.inputSlots.map(slot => before[slot]).find(stack => stack != null)
     : before[topology.inputSlots[0]!])?.itemKind;
+  const fireRow = topology.fuelSlots.length === 0 ? null : ctx.db.station_fire.placeableId.find(placeable.id);
+  const fireBefore = stationFireState(fireRow);
   const settled = settleProcess(definitions, adapter, {
     slots: before,
+    fire: fireBefore,
     startTick: startTickFor(placeable, adapter),
     lit: placeable.lit,
   }, authorityTick, processorOptions(
@@ -242,12 +331,14 @@ export function settleProcessorPlaceableBehaviour(
   // adapter. It must not partially write slots or clear ownership metadata.
   if (adapter === 'barrel' && settled.completedInputKind === null) return placeable;
   let completionRewards: ReturnType<typeof runtimeProcessorCompletionRewards> | undefined;
+  let machineExperience = 0;
   if (settled.completed > 0) {
     const completedDefinition = settled.completedInputKind === null
       ? undefined : processDefinitionForInput(definitions, adapter, settled.completedInputKind);
     if (completedDefinition === undefined) {
       throw new Error(`settled processor input has no active definition: ${settled.completedInputKind ?? 'unknown'}`);
     }
+    machineExperience = (completedDefinition.machineExperience ?? 0) * settled.completed;
     completionRewards = runtimeProcessorCompletionRewards(
       registry, runtime, completedDefinition, settled.completed,
     );
@@ -256,12 +347,20 @@ export function settleProcessorPlaceableBehaviour(
     }
   }
   writeSettledSlots(ctx, placeable.id, before, settled.slots, dependencies);
+  if (settled.fire !== undefined && settled.status !== undefined) {
+    const next = stationFireRow(placeable.id, settled.status, settled.fire);
+    if (fireRow === null) ctx.db.station_fire.insert(next);
+    else if (settled.fire !== fireBefore || settled.status !== fireRow.status) ctx.db.station_fire.placeableId.update(next);
+  }
 
   const producer = adapter === 'campfire_cooking'
     ? placeable.cookStartedBy
     : adapter === 'barrel'
       ? placeable.barrelSealedBy ?? placeable.placedBy
       : placeable.processStartedBy ?? placeable.placedBy;
+  if (producer !== undefined && machineExperience > 0) {
+    dependencies.grantSkillExperience(ctx, dependencies.machineCharacter?.(ctx, producer) ?? producer, 'industry', BigInt(machineExperience));
+  }
   if (producer !== undefined && completionRewards !== null && completionRewards !== undefined) {
     if (completionRewards.experience !== undefined) dependencies.grantSkillExperience(
       ctx, producer, completionRewards.experience.skill,
@@ -277,7 +376,8 @@ export function settleProcessorPlaceableBehaviour(
       ctx.db.world_placeable.id.update({ ...placeable, smeltStartTick: settled.startTick });
     }
   } else if (adapter === 'campfire_cooking') {
-    const cookStartedBy = settled.startTick === undefined ? undefined : placeable.cookStartedBy;
+    // Food waiting for fuel or for a light still belongs to whoever put it on.
+    const cookStartedBy = settled.slots[topology.inputSlots[0]!] == null ? undefined : placeable.cookStartedBy;
     const cookInputKind = settled.startTick === undefined
       ? undefined : before[topology.inputSlots[0]!]?.itemKind;
     if (settled.startTick !== placeable.cookStartTick

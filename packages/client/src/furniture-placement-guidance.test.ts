@@ -12,18 +12,18 @@ describe('held furniture guidance (BUG-015)', () => {
   });
 
   it('offers F and furnish mode at home, on keyboard and touch', () => {
-    expect(furniturePlacementPrompt('ready', 'RUSTIC BED', false)).toBe('[F] PLACE RUSTIC BED  [B] FURNISH');
-    expect(furniturePlacementPrompt('ready', 'RUSTIC BED', true)).toBe('[F] PLACE RUSTIC BED  HAMMER FURNISH');
+    expect(furniturePlacementPrompt('ready', 'Rustic Bed', false)).toBe('[F] Place Rustic Bed  [B] Furnish');
+    expect(furniturePlacementPrompt('ready', 'Rustic Bed', true)).toBe('[F] Place Rustic Bed  Hammer Furnish');
   });
 
   it('never offers F where it cannot work, and says what to do instead', () => {
     for (const place of ['no_access', 'outside'] as const) {
-      expect(furniturePlacementPrompt(place, 'RUSTIC BED', false)).not.toContain('[F]');
+      expect(furniturePlacementPrompt(place, 'Rustic Bed', false)).not.toContain('[F]');
     }
-    expect(furniturePlacementPrompt('outside', 'RUSTIC BED', false)).toBe('RUSTIC BED GOES INSIDE YOUR HOME');
-    expect(furniturePlacementRefusal('outside', true)).toContain('GO IN');
-    expect(furniturePlacementRefusal('outside', false)).toContain('MARLOW');
-    expect(furniturePlacementRefusal('no_access', true)).toContain('BUILDER');
+    expect(furniturePlacementPrompt('outside', 'Rustic Bed', false)).toBe('Rustic Bed goes inside your home');
+    expect(furniturePlacementRefusal('outside', true)).toContain('Go in');
+    expect(furniturePlacementRefusal('outside', false)).toContain('Marlow');
+    expect(furniturePlacementRefusal('no_access', true)).toContain('builder');
   });
 
   it('places from the F key through the furnish-mode check, and explains itself only after every other action', () => {
@@ -33,7 +33,7 @@ describe('held furniture guidance (BUG-015)', () => {
     const refuse = handler.indexOf('furniturePlacementRefusal(');
     expect(place).toBeGreaterThan(0);
     expect(place).toBeLessThan(handler.indexOf('toggleHomesteadGate()'));
-    expect(refuse).toBeGreaterThan(handler.indexOf("'CHEST PICKED UP'"));
+    expect(refuse).toBeGreaterThan(handler.indexOf("'Chest picked up'"));
     expect(source.match(/network\.placeHearthFurniture\(/g)).toHaveLength(1);
   });
 });

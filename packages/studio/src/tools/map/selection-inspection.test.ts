@@ -6,9 +6,11 @@ import {
   migrateMapDocumentV2,
 } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
-import { performance } from 'node:perf_hooks';
 import { buildMapEditorTerrain } from './editor-terrain-build.js';
 import { inspectMapSelection, type MapGeneratedSelectionDescriptor } from './selection-inspection.js';
+
+/** Main-thread processor time: a busy machine cannot spend this budget for us, as it can with a wall clock. */
+const cpuMs = (): number => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1_000; };
 
 describe('map selection inspection projection', () => {
   it('reports generated production terrain with semantic WHY and exact visual roles', () => {
@@ -23,14 +25,14 @@ describe('map selection inspection projection', () => {
       activeLayer: 'terrain',
       terrain,
     });
-    const started = performance.now();
+    const started = cpuMs();
     const inspection = inspectMapSelection({
       document,
       selection: { kind: 'tile', spaceId: 0, tileX: 400, tileY: 400 },
       activeLayer: 'terrain',
       terrain,
     });
-    expect(performance.now() - started).toBeLessThan(50);
+    expect(cpuMs() - started).toBeLessThan(50);
     expect(inspection).not.toBeNull();
     expect(inspection?.provenance).toMatchObject({ kind: 'generated', authored: false, generated: true });
     expect(inspection?.layer).toMatchObject({ id: 'terrain', active: true, visible: true, editable: true });
@@ -85,14 +87,14 @@ describe('map selection inspection projection', () => {
       } },
     }).document;
     const terrain = buildMapEditorTerrain(document);
-    const started = performance.now();
+    const started = cpuMs();
     const inspection = inspectMapSelection({
       document,
       selection: { kind: 'tile', spaceId: 0, tileX: 400, tileY: 400 },
       activeLayer: 'terrain',
       terrain,
     });
-    expect(performance.now() - started).toBeLessThan(50);
+    expect(cpuMs() - started).toBeLessThan(50);
     expect(inspection?.terrain).toMatchObject({
       blocked: false,
       cell: { surface: 'stone', elevation: 1, collision: 'inherit', collisionReason: null },

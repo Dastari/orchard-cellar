@@ -220,7 +220,8 @@ describe('From Orchard to Cellar guidance', () => {
   const line = (id: string) => bob.nodes.find((node) => node.id === id)!.body.toLowerCase();
 
   it('names every fruit the press takes, so a new content fruit cannot leave Bob out of date', () => {
-    const pressable = [...registry.processes.values()].filter(({ adapter }) => adapter === 'press')
+    // Honeycomb is pressed for its wax, not its juice.
+    const pressable = [...registry.processes.values()].filter(({ adapter, outputs }) => adapter === 'press' && outputs.some(({ item }) => item === 'item:must'))
       .map(({ input }) => registry.items.get(input.item)!.displayName.toLowerCase());
     expect(pressable.length).toBeGreaterThan(0);
     for (const id of ['bottle_request', 'bottle_reminder']) {

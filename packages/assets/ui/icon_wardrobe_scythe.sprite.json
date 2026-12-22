@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_scythe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        "...011222300....",
+        "..00000001130...",
+        ".........0440...",
+        ".........556....",
+        ".........55.....",
+        ".........75.....",
+        "........55......",
+        ".....55575......",
+        "......585.......",
+        "......595.......",
+        "......55........",
+        ".....575........",
+        "....5a5.........",
+        "...555..........",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#bfc4cb",
+    "3": "#5c6179",
+    "4": "#1b1a2e",
+    "5": "#34191f",
+    "6": "#15152b",
+    "7": "#b3804f",
+    "8": "#d9ac6d",
+    "9": "#4d2a2a",
+    "a": "#f0d093"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scythe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scythe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

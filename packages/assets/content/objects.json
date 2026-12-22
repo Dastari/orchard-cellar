@@ -321,6 +321,56 @@
     }
   },
   {
+    "id": "object:beehive",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Beehive",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "build.beehive"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_bee_hive",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:beehive",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "farming": {
+        "beehive": {
+          "produce": "item:honeycomb",
+          "ticksPerComb": 4500,
+          "capacity": 4
+        }
+      }
+    }
+  },
+  {
     "id": "object:camp_cooking_fire",
     "kind": "object",
     "schemaVersion": 1,
@@ -385,7 +435,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -402,6 +452,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1
@@ -550,7 +603,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -567,6 +620,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1
@@ -799,7 +855,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -816,6 +872,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1
@@ -1019,7 +1078,7 @@
       },
       "furniture": [
         5,
-        7
+        8
       ]
     }
   },
@@ -1766,7 +1825,7 @@
       },
       "furniture": [
         5,
-        6,
+        8,
         12
       ]
     }
@@ -1811,7 +1870,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -1855,7 +1914,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -1899,7 +1958,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -2060,7 +2119,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -2134,7 +2193,7 @@
         "offsetY": -6
       },
       "container": {
-        "slotCount": 2,
+        "slotCount": 3,
         "access": "private",
         "sortAllowed": false,
         "restrictions": [
@@ -2151,6 +2210,9 @@
         "slotRoles": {
           "input": [
             0
+          ],
+          "fuel": [
+            2
           ],
           "output": [
             1
@@ -2358,7 +2420,7 @@
       },
       "furniture": [
         22,
-        14,
+        22,
         [
           0,
           0,
@@ -2409,7 +2471,7 @@
       },
       "furniture": [
         7,
-        7
+        8
       ]
     }
   },
@@ -2453,7 +2515,7 @@
       },
       "furniture": [
         5,
-        5
+        8
       ]
     }
   },
@@ -2497,7 +2559,7 @@
       },
       "furniture": [
         5,
-        5
+        8
       ]
     }
   },
@@ -3261,7 +3323,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -3305,7 +3367,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -3349,7 +3411,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -3393,7 +3455,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -3437,7 +3499,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -3617,7 +3679,7 @@
       },
       "furniture": [
         4,
-        5
+        8
       ],
       "light": {
         "when": {
@@ -3688,7 +3750,7 @@
       },
       "furniture": [
         5,
-        6,
+        8,
         12
       ]
     }
@@ -4251,7 +4313,7 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        15,
+        13,
         27
       ]
     }
@@ -4510,7 +4572,7 @@
       },
       "furniture": [
         5,
-        6,
+        8,
         12
       ]
     }
@@ -4569,7 +4631,7 @@
       },
       "furniture": [
         22,
-        14,
+        22,
         [
           0,
           0,
@@ -4627,7 +4689,7 @@
       },
       "furniture": [
         4,
-        5
+        8
       ],
       "light": {
         "when": {
@@ -4698,7 +4760,7 @@
       },
       "furniture": [
         5,
-        7
+        8
       ]
     }
   },
@@ -4884,7 +4946,7 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        15,
+        13,
         27
       ]
     }
@@ -5090,7 +5152,7 @@
       },
       "furniture": [
         5,
-        6,
+        8,
         12
       ]
     }
@@ -5144,8 +5206,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        14,
-        14,
+        15,
+        22,
         [
           0,
           0,
@@ -5331,7 +5393,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -5485,7 +5547,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -5529,7 +5591,7 @@
       },
       "furniture": [
         5,
-        6
+        8
       ]
     }
   },
@@ -5764,7 +5826,7 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        15,
+        13,
         27
       ]
     }
@@ -6030,8 +6092,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        14,
-        14,
+        15,
+        22,
         [
           0,
           0,
@@ -6141,8 +6203,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        14,
-        14,
+        15,
+        22,
         [
           0,
           0,
@@ -6193,7 +6255,7 @@
       },
       "furniture": [
         6,
-        5
+        8
       ]
     }
   },
@@ -6902,7 +6964,7 @@
             15
           ]
         ],
-        "blocksMovement": false,
+        "blocksMovement": true,
         "occludesLight": false
       },
       "states": {
@@ -7269,7 +7331,7 @@
             15
           ]
         ],
-        "blocksMovement": false,
+        "blocksMovement": true,
         "occludesLight": false
       },
       "placement": {

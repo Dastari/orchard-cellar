@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { bootstrapMachineCatalogue, createWorks, emptyMachine, type Site } from '@orchard/sim/automation';
+import { uiPoweredCommand } from '@orchard/ui/game';
+import { workshopWire } from './industry.js';
+import { selectedMachineFacts } from './machine-window.js';
+import { Workshop } from './workshop.js';
+
+const machines = bootstrapMachineCatalogue();
+const site: Site = { actor: 'a', automated: true, machines, loaded: () => true, reachable: () => true, claim: () => ({ owner: 'a', type: 'plot', id: 'lot' }), terrain: () => 'floor' };
+
+describe('machine window of a selected workshop machine', () => {
+  const works = createWorks('a');
+  works.revision = 2;
+  works.machines = [['sawmill', 2], ['belt_straight', 8]].map(([kind, tileX], at) => emptyMachine({ id: at + 1, kind: String(kind), spaceId: 1, tileX: Number(tileX), tileY: 3, direction: 'east' }));
+  const workshop = new Workshop(() => ({ works, site, selected: null, available: (kind) => kind === 'wood' ? 5 : 0 }), () => {});
+
+  it('reads the simulation view of a machine that has a window, from any of its tiles', () => {
+    expect(selectedMachineFacts(workshop)).toBeNull();
+    workshop.press({ spaceId: 1, tileX: 3, tileY: 2 });
+    const facts = selectedMachineFacts(workshop)!;
+    expect(facts.view).toMatchObject({ kind: 'sawmill', name: 'Powered Sawmill', state: 'idle', power: { need: 2 } });
+    expect(facts.name('plank')).toBe('Wooden Planks');
+    workshop.press({ spaceId: 1, tileX: 8, tileY: 3 });
+    expect(selectedMachineFacts(workshop)).toBeNull();
+  });
+  it('sends what its buttons ask for over the workshop wire', () => {
+    workshop.press({ spaceId: 1, tileX: 2, tileY: 3 });
+    const command = uiPoweredCommand('load', selectedMachineFacts(workshop)!)!;
+    expect(JSON.parse(workshopWire(command, 2))).toEqual({ revision: 2, op: 'deposit', id: 1, kind: 'wood', count: 5, store: 'input' });
+    expect(JSON.parse(workshopWire(uiPoweredCommand('change', selectedMachineFacts(workshop)!)!, 2))).toMatchObject({ op: 'choose', id: 1 });
+  });
+});

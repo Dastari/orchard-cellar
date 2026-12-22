@@ -1,4 +1,5 @@
-import { UI_TONE_FACES, resolveUiTextContrast } from '../skin/contrast.js';
+import { UI_TONE_FACES, resolveUiTextContrast, uiContrastRatio, type UiTextContrast } from '../skin/contrast.js';
+import { UI_GROUNDS, type UiGround, type UiGroundInks } from '../skin/grounds.js';
 import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import { loadPixelUi, type PixelUi } from '../../pixel-ui.js';
 import { selectAtlasFrame } from '../../sprite.js';
@@ -12,13 +13,13 @@ import type { UiTone } from '../tokens.js';
 export interface UiKitArt {
   readonly missingArt?: boolean;
   readonly pixel: PixelUi;
-  readonly skin: UiLoadedSkin<'frame' | 'button' | 'book' | 'icon' | 'slot' | 'meter' | 'cursor' | 'feedback' | 'slider' | 'toggle' | 'selector' | 'equipment'>;
+  readonly skin: UiLoadedSkin<'frame' | 'button' | 'book' | 'icon' | 'slot' | 'meter' | 'cursor' | 'feedback' | 'slider' | 'toggle' | 'selector' | 'equipment' | 'kit'>;
   readonly icons: UiIconSet;
 }
 export async function loadUiKitArt(options: { readonly families?: readonly (keyof UiKitArt['skin'])[]; readonly icons?: readonly (typeof UI_ICON_NAMES)[number][] } = {}): Promise<UiKitArt> {
   const [pixel, skin, icons] = await Promise.all([loadPixelUi(),
-    loadKitSkin(options.families ?? ['frame', 'button', 'book', 'icon', 'slot', 'meter', 'cursor', 'feedback', 'slider', 'toggle', 'selector', 'equipment']), loadUiIconSet(options.icons ?? UI_ICON_NAMES)]);
-  const unloaded: UiKitArt['skin'] = { frame:{}, button:{}, book:{}, icon:{}, slot:{}, meter:{}, cursor:{}, feedback:{}, slider:{}, toggle:{}, selector:{}, equipment:{} };
+    loadKitSkin(options.families ?? ['frame', 'button', 'book', 'icon', 'slot', 'meter', 'cursor', 'feedback', 'slider', 'toggle', 'selector', 'equipment', 'kit']), loadUiIconSet(options.icons ?? UI_ICON_NAMES)]);
+  const unloaded: UiKitArt['skin'] = { frame:{}, button:{}, book:{}, icon:{}, slot:{}, meter:{}, cursor:{}, feedback:{}, slider:{}, toggle:{}, selector:{}, equipment:{}, kit:{} };
   return { pixel, skin: { ...unloaded, ...skin }, icons };
 }
 /** Surface inheritance is also used by text nested in layout-only containers. */
@@ -28,10 +29,25 @@ export function uiElementTone(element: UiElement): UiTone {
   }
   return 'neutral';
 }
+/** The ground an element stands on: its nearest window's, unless a painted surface of its own comes first. */
+export function uiElementGround(element: UiElement): UiGroundInks | null {
+  for (let node: UiElement | null = element; node; node = node.parent) {
+    if (typeof node.props['ground'] === 'string') return UI_GROUNDS[node.props['ground'] as UiGround];
+    if (node.props['buttonSurface'] || typeof node.props['tone'] === 'string') return null;
+  }
+  return null;
+}
+const groundContrasts = new Map<UiGroundInks, UiTextContrast>();
+function groundContrast(ground: UiGroundInks): UiTextContrast {
+  let contrast = groundContrasts.get(ground);
+  if (!contrast) groundContrasts.set(ground, contrast = Object.freeze({ mode: ground.dark ? 'light' : 'dark', color: ground.text, ratio: uiContrastRatio(ground.face, ground.text) }));
+  return contrast;
+}
 /** Text and symbols share the contrast of their nearest painted surface. */
-export function uiElementTextContrast(element: UiElement) {
+export function uiElementTextContrast(element: UiElement): UiTextContrast {
   for (let node: UiElement | null = element; node; node = node.parent) {
     if (node.props['buttonSurface']) return resolveUiTextContrast(node.disabled ? 'muted' : uiElementTone(node), 'label', node.disabled ? 'button_disabled' : node.props['pressed'] ? 'button_pressed' : 'button_idle');
+    if (typeof node.props['ground'] === 'string') return groundContrast(UI_GROUNDS[node.props['ground'] as UiGround]);
     if (typeof node.props['tone'] === 'string') return resolveUiTextContrast(uiElementTone(node));
   }
   return resolveUiTextContrast('neutral');
@@ -52,6 +68,18 @@ export function uiSkinFrame(entry: UiLoadedSkinFamily[string]) {
   return { ...source, x: source.x + x, y: source.y + y, width, height };
 }
 
+interface SliceRun { readonly source: number; readonly from: number; readonly to: number; readonly length: number }
+/** One axis of a frame whose motifs stay whole: as many as fit stand in the middle, and the plain first column of the
+ * repeat fills what is left on both sides. */
+function wholeRuns(start: number, size: number, before: number, after: number, length: number): SliceRun[] {
+  const head = Math.min(before, Math.ceil(length / 2)), tail = Math.min(after, length - head), room = length - head - tail, motif = size - before - after;
+  const count = Math.floor(room / motif), spare = room - count * motif, left = Math.floor(spare / 2), runs: SliceRun[] = [{ source: start, from: head, to: 0, length: head }];
+  if (left > 0) runs.push({ source: start + before, from: 1, to: head, length: left });
+  for (let index = 0; index < count; index++) runs.push({ source: start + before, from: motif, to: head + left + index * motif, length: motif });
+  if (spare > left) runs.push({ source: start + before, from: 1, to: head + left + count * motif, length: spare - left });
+  runs.push({ source: start + size - tail, from: tail, to: length - tail, length: tail });
+  return runs.filter(run => run.length > 0);
+}
 /** Existing nine-slice geometry, with no second device-space rounding. */
 export function paintUiSkin(context: CanvasRenderingContext2D, skin: UiLoadedSkinFamily, key: string, rect: UiRect, fill = true): void {
   if (rect.width <= 0 || rect.height <= 0) return;
@@ -62,6 +90,12 @@ export function paintUiSkin(context: CanvasRenderingContext2D, skin: UiLoadedSki
   const slice = entry.entry.slice ?? (entry.entry.sizing === 'segmented' ? [Math.max(1, Math.floor(source.height / 3)), 0, Math.max(1, Math.floor(source.height / 3)), 0] as const : undefined);
   if (slice) {
     const draw = (target: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, bounds: UiRect) => {
+      if (entry.entry.whole) {
+        const across = wholeRuns(source.x, source.width, slice[0], slice[2], bounds.width);
+        for (const y of wholeRuns(source.y, source.height, slice[1], slice[3], bounds.height)) for (const x of across)
+          drawArt(target, entry.asset.image, x.source, y.source, x.from, y.from, bounds.x + x.to, bounds.y + y.to, x.length, y.length);
+        return;
+      }
       for (const patch of nineSlicePatches(source, bounds, slice)) {
         const s = patch.source, d = patch.destination;
         if (!fill && s.x >= source.x + slice[0] && s.x < source.x + source.width - slice[2]

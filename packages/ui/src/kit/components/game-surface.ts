@@ -1,3 +1,4 @@
+import { sentenceCase } from '../../wording.js';
 import { uiBuildPalette, type UiBuildPaletteOptions } from './build-palette.js';
 import { uiDelveConfirmation } from './delve-confirmation.js';
 import { uiDelveRewards, type UiDelveRewardsModel } from './delve.js';
@@ -15,7 +16,7 @@ import { uiDialogue, type UiDialogueOptions } from './dialogue.js';
 import { uiMerchant, type UiMerchantModel, type UiMerchantRow } from './merchant.js';
 import { uiHelpBook } from './help-book.js';
 import { uiQuestLog, type UiQuestLogOptions } from './quest-log.js';
-import { uiSkills, type UiSkillsOptions } from './skills.js';
+import { uiSkills, type UiSkillsOptions } from './skills/window.js';
 import { uiCharacter, type UiCharacterOptions } from './character.js';
 import { uiStatistics } from './statistics.js';
 import type { StatisticsScreenModel } from '../../statistics-screen.js';
@@ -102,13 +103,13 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       children = [uiText('Container data is unavailable.'), action('Retry')]; break;
     case 'gateway': {
       if (options.gatewayLoading) return uiLoadingGateway({model:options.gatewayLoading,version:'0.2.3',layout:options.layout}).setProps({migrationSurface:options.id});
-      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'SIGN IN TO ENTER THE ORCHARD',busy:false};
+      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'Sign in to enter the orchard',busy:false};
       const gateway=uiGateway({model,layout:options.layout,
         onSelectProfile:index=>{model={...model,selected:index};gateway.updateGateway(model);invoke('select-profile',index);},
         onAction:(action,name)=>{
           if(action==='toggle-preview')model={...model,localPreview:!model.localPreview};
           else if(action==='sign-out')model={...model,signedIn:false};
-          else model={...model,message:`${action.toUpperCase()}${name?` · ${name}`:''}`};
+          else model={...model,message:`${sentenceCase(action.replaceAll('-',' '))}${name?` · ${name}`:''}`};
           gateway.updateGateway(model);invoke(action,name);
         },
       });
@@ -165,7 +166,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       rebuild(); children = [tracker]; break;
     }
     case 'online-players': return uiOnlinePlayers({ players: rows.map((row, index) => ({ id: row.id, label: `${row.label}${row.detail ? ` · ${row.detail}` : ''}`, manageable: index > 0 })), onClose: () => invoke('close'), onCycleRole: id => invoke('cycle-role', id), onRemove: id => invoke('remove-player', id), layout: options.layout }).setProps({ migrationSurface: options.id });
-    case 'feedback-overlays': children = [uiWorldFeedback({ entries: options.feedback ?? [], layout: { height: uiFixed(50), shrink: 0 } }), uiWorldHint({ hint: { x: 160, y: 160, title: 'APPLE TREE', lines: ['WATERED - 2 MIN LEFT'], tone: 'success', progress: .6 }, layout: { height: uiFixed(170), shrink: 0 } }), uiActionNotice({ id: 'gallery.skill-notice', message: 'NEW FARMING SKILL POINT · OPEN', tone: 'success', onOpen: () => invoke('skills'), onDismiss: () => invoke('dismiss-skill-notice') }), uiNameplates({ labels: [{ id: 'speaker', x: 120, y: 40, text: options.title ?? 'Mara' }, { id: 'offline', x: 120, y: 90, text: 'Cellar keeper', offline: true }], layout: { width: 'grow', height: uiFixed(100), shrink: 0 } }), uiWorldSpeech({ messages: [{ id: 'say', x: 100, y: 70, text: 'Meet me at the orchard.', kind: 'say' }, { id: 'tell', x: 270, y: 130, text: 'A private message.', kind: 'tell' }], layout: { height: uiFixed(140), shrink: 0 } }), ...rows.map(row => uiBadge({ label: row.label, tone: 'success' })), action('Dismiss feedback', 'dismiss')]; break;
+    case 'feedback-overlays': children = [uiWorldFeedback({ entries: options.feedback ?? [], layout: { height: uiFixed(50), shrink: 0 } }), uiWorldHint({ hint: { x: 160, y: 160, title: 'Apple Tree', lines: ['Watered - 2 min left'], tone: 'success', progress: .6 }, layout: { height: uiFixed(170), shrink: 0 } }), uiActionNotice({ id: 'gallery.skill-notice', message: 'New Farming skill point · Open', tone: 'success', onOpen: () => invoke('skills'), onDismiss: () => invoke('dismiss-skill-notice') }), uiNameplates({ labels: [{ id: 'speaker', x: 120, y: 40, text: options.title ?? 'Mara' }, { id: 'offline', x: 120, y: 90, text: 'Cellar keeper', offline: true }], layout: { width: 'grow', height: uiFixed(100), shrink: 0 } }), uiWorldSpeech({ messages: [{ id: 'say', x: 100, y: 70, text: 'Meet me at the orchard.', kind: 'say' }, { id: 'tell', x: 270, y: 130, text: 'A private message.', kind: 'tell' }], layout: { height: uiFixed(140), shrink: 0 } }), ...rows.map(row => uiBadge({ label: row.label, tone: 'success' })), action('Dismiss feedback', 'dismiss')]; break;
     case 'touch-controls': children = [uiTouchControls({ placement: 'hud', layout: { height: uiFixed(180), shrink: 0 }, onDirection: direction => invoke('move',direction), onAction: value => invoke(value) }), action('Menu', 'menu')]; break;
     case 'character': {
       if (!options.character) { children = [uiText('Waiting for character data.')]; break; }
@@ -175,7 +176,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
         onNavigate: page => invoke('navigate', page), onClose: () => invoke('close'), layout: options.layout,
       }); return character.setProps({ migrationSurface: options.id });
     }
-    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onNavigate:page=>invoke('navigate',page),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
+    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'quest-log': return uiQuestLog({entries:options.questLogEntries??[],setPinned:(id,pinned)=>invoke('track',{id,pinned}),drop:id=>invoke('drop',id),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'help-book': return uiHelpBook({art:options.art,onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'npc-dialogue': return uiDialogue({model:options.dialogue??{id:'greeting',speaker:options.title??'Mara',body:options.text??'',choices:rows.map(row=>({id:row.id,label:row.label}))},portrait:options.dialoguePortrait,choose:id=>invoke('choice',id),onClose:()=>invoke('close'),onLink:target=>invoke('link',target),layout:options.layout}).setProps({migrationSurface:options.id});
@@ -202,7 +203,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       return settings.setProps({migrationSurface:options.id});
     }
     case 'developer': {
-      let model=options.developer??{canAdministerWorld:true,timeFraction:.25,dateLabel:'SPRING 1',timeLabel:'06:00',weatherMode:'auto',raining:false,windDirectionMode:'auto',windDirectionLabel:'SE'};
+      let model=options.developer??{canAdministerWorld:true,timeFraction:.25,dateLabel:'Spring 1',timeLabel:'06:00',weatherMode:'auto',raining:false,windDirectionMode:'auto',windDirectionLabel:'SE'};
       const refresh=()=>developer.updateDeveloper(model);
       const developer=uiDeveloper({model,tab:options.developerTab,layout:options.layout,onBack:()=>invoke('back'),onTab:tab=>invoke('tab',tab),onTime:value=>{model={...model,timeFraction:value};refresh();invoke('time',value);},onAction:action=>{
         if(action==='lighting-effects')model={...model,lightingEffectsDisabled:!model.lightingEffectsDisabled};

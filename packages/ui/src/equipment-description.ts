@@ -1,3 +1,4 @@
+import { sentenceCase } from './wording.js';
 import type { ContentRegistry, Modifier } from '@orchard/sim';
 import { MAIN_HAND_SELECTED_SLOT } from '@orchard/sim/container-addressing';
 import { compileEquipmentLoadout } from '@orchard/sim/equipment-loadout';
@@ -6,17 +7,17 @@ import { itemContainerContentResolver } from '@orchard/sim/item-containers';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
-  attackPower:'MELEE POWER',rangedPower:'RANGED POWER',maxHealth:'MAX HEALTH',maxVigour:'MAX VIGOUR',maxMana:'MAX MANA',
-  criticalChance:'CRITICAL CHANCE',armor:'ARMOR',armorPct:'DAMAGE REDUCTION',
-  toolVigourCost:'ACTION VIGOUR COST',sprintVigourCost:'SPRINT VIGOUR COST',swingSpeed:'ATTACK INTERVAL',
+  attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
+  criticalChance:'critical chance',armor:'armor',armorPct:'damage reduction',
+  toolVigourCost:'action vigour cost',sprintVigourCost:'sprint vigour cost',swingSpeed:'attack interval',
 };
 /** Attribute modifiers are whole points, not centi-units (Gear-D3). */
 const attributeLabels: Partial<Record<Modifier['target'],string>> = {
-  str:'STRENGTH',dex:'DEXTERITY',con:'CONSTITUTION',int:'INTELLIGENCE',wis:'WISDOM',cha:'CHARISMA',
+  str:'strength',dex:'dexterity',con:'constitution',int:'intelligence',wis:'wisdom',cha:'charisma',
 };
 /** Flat regeneration is centi-units per second. */
 const regenLabels: Partial<Record<Modifier['target'],string>> = {
-  healthRegen:'HEALTH / SEC',manaRegen:'MANA / SEC',vigourRegen:'VIGOUR / SEC',
+  healthRegen:'health / sec',manaRegen:'mana / sec',vigourRegen:'vigour / sec',
 };
 const centi=(value:number)=>Number((value/100).toFixed(2));
 /** One tooltip line per authored modifier, in the unit its target is stored in. */
@@ -26,9 +27,9 @@ export function equipmentModifierLabel(mod:Modifier):string {
   if (attribute!==undefined && mod.layer==='flat') return `${sign}${mod.value} ${attribute}`;
   const regen=regenLabels[mod.target];
   if (regen!==undefined && mod.layer==='flat') return `${sign}${centi(mod.value)} ${regen}`;
-  if (mod.target==='maxHealth' && mod.layer==='flat') return `${sign}${centi(mod.value)} HEALTH`;
-  const unit=mod.target==='criticalChance' ? ' POINTS' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
-  return `${sign}${centi(mod.value)}${unit} ${labels[mod.target]??mod.target.toUpperCase()}`;
+  if (mod.target==='maxHealth' && mod.layer==='flat') return `${sign}${centi(mod.value)} health`;
+  const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
+  return `${sign}${centi(mod.value)}${unit} ${labels[mod.target]??mod.target}`;
 }
 /** The same preview serves inventory and purchase/crafting cards. It never
  * changes the player's trained ranks, selected item or inventory custody. */
@@ -38,7 +39,7 @@ export function equipmentDescriptionLines(
 ): readonly string[] | null {
   const item=registry.items.get(`item:${itemKind}`);
   if (item===undefined || item.retired===true || (item.combat===undefined && item.tool?.swing===undefined && !item.tags.includes('item.armor')
-    && !item.tags.includes('item.shield') && item.equip?.slot!=='neck')) return null;
+    && !item.tags.includes('item.shield') && item.equip?.slot!=='neck' && item.equip?.itemLevel===undefined)) return null;
   const content=itemContainerContentResolver(registry);
   const slot=EQUIPMENT_SLOTS.find(slot=>activeEquipmentSlotAccepts(slot.index,itemKind,content));
   if (slot===undefined) return null;
@@ -51,34 +52,35 @@ export function equipmentDescriptionLines(
   const previewSelected=slot.id==='main_hand'?MAIN_HAND_SELECTED_SLOT:selectedSlot;
   const before=compileEquipmentLoadout({registry,inventory,selectedSlot:previewSelected,trainedRanks,skillPriority});
   const after=compileEquipmentLoadout({registry,inventory:previewInventory,selectedSlot:previewSelected,trainedRanks,skillPriority});
-  const lines=[item.displayName.toUpperCase(),`${item.quality.toUpperCase()} / ${slot.label}`];
+  const lines=[item.displayName,`${sentenceCase(item.quality)} / ${slot.label}`];
+  if (item.equip?.itemLevel!==undefined) lines.push(`Item level ${item.equip.itemLevel}`);
   if (item.combat!==undefined) {
     const old=previousItem?.combat;
-    const change=old?.attackKind===item.combat.attackKind?` (CURRENT ${old.baseDamageCenti/100})`:'';
-    lines.push(`BASE DAMAGE ${item.combat.baseDamageCenti/100}${change}`);
-    lines.push('BONUSES APPLY WHEN EQUIPPED AND SELECTED');
+    const change=old?.attackKind===item.combat.attackKind?` (current ${old.baseDamageCenti/100})`:'';
+    lines.push(`Base damage ${item.combat.baseDamageCenti/100}${change}`);
+    lines.push('Bonuses apply when equipped and selected');
+    if (item.ranged !== undefined) lines.push(`Shoots ${(registry.items.get(item.ranged.ammunition)?.displayName ?? 'Arrow').toLowerCase()}s from your bags`);
   }
   lines.push(...(item.modifiers??[]).map(equipmentModifierLabel));
   if (item.tool?.swing !== undefined) {
-    if (item.combat === undefined && item.tool.swing.baseDamageCenti !== undefined) lines.push(`BASE DAMAGE ${item.tool.swing.baseDamageCenti / 100}`);
-    lines.push('F: SWING IN FACING DIRECTION');
-    if (item.tool.specialization === 'mining') lines.push('LEFT CLICK: DIG CELLAR WALL');
-    if (item.tool.specialization === 'farming') lines.push('LEFT CLICK: TILL / RIGHT CLICK: RESTORE');
-    lines.push(`SWING ${item.tool.swing.arcDegrees} DEG / ${item.tool.swing.rangeFixed / TILE_SIZE_FIXED} TILES`);
+    if (item.combat === undefined && item.tool.swing.baseDamageCenti !== undefined) lines.push(`Base damage ${item.tool.swing.baseDamageCenti / 100}`);
+    lines.push('F: swing in facing direction');
+    if (item.tool.specialization === 'mining') lines.push('Left click: dig cellar wall');
+    if (item.tool.specialization === 'farming') lines.push('Left click: till / Right click: restore');
+    lines.push(`Swing ${item.tool.swing.arcDegrees} deg / ${item.tool.swing.rangeFixed / TILE_SIZE_FIXED} tiles`);
   }
-  if (item.durability !== undefined) lines.push(`MAX DURABILITY ${item.durability.max}`);
+  if (item.durability !== undefined) lines.push(`Max durability ${item.durability.max}`);
   if (item.equip?.skillNode!==undefined) {
     const id=item.equip.skillNode;
     const node=[...registry.skillTrees.values()].flatMap(tree=>tree.nodes).find(node=>node.id===id);
-    lines.push(`+1 ${node?.name.toUpperCase()??id.toUpperCase()}`);
+    lines.push(`+1 ${node?.name??sentenceCase(id)}`);
     const trained=after.skills.trained[id]??0;
-    if (trained===0) lines.push('INACTIVE: TRAIN THIS SKILL FIRST');
+    if (trained===0) lines.push('Inactive: train this skill first');
     else {
-      lines.push(`${trained} TRAINED + ${after.skills.bonuses[id]??0} GEAR = ${after.skills.effective[id]} EFFECTIVE (MAX ${after.skills.maximums[id]})`);
-      lines.push(`ON EQUIP: ${before.skills.effective[id]} → ${after.skills.effective[id]} EFFECTIVE`);
+      lines.push(`${trained} trained + ${after.skills.bonuses[id]??0} gear = ${after.skills.effective[id]} effective (max ${after.skills.maximums[id]})`);
+      lines.push(`On equip: ${before.skills.effective[id]} → ${after.skills.effective[id]} effective`);
     }
   }
-  if (previousItem!==undefined && previousItem.id!==item.id) lines.push(`REPLACES ${previousItem.displayName.toUpperCase()}`);
-  if (item.tags.includes('item.armor')) lines.push('APPEARANCE: STANDARD OUTFIT');
+  if (previousItem!==undefined && previousItem.id!==item.id) lines.push(`Replaces ${previousItem.displayName}`);
   return lines;
 }
