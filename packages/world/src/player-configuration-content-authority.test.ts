@@ -20,7 +20,14 @@ describe('authored player configuration authority', () => {
 
   it('keeps modular appearance catalogs out of simulation literals', () => {
     expect(appearance).not.toMatch(/PLAYER_(?:HAIR|SHIRT|PANTS|SHOES)_KINDS/u);
-    expect(appearance).not.toContain("'hair_1_brown'");
+    // The old hair kinds appear once, in the table that turns stored ones into a style and a colour. No offered name may.
+    const offered = JSON.parse(loadouts)[0].appearance as Record<string, string[]>;
+    const plain = new Set(['brown', 'light', 'natural', 'none']);
+    const converted = /OLD_HAIR_KINDS[^;]*;/u;
+    expect(appearance).toMatch(converted);
+    for (const name of Object.values(offered).flat()) if (!plain.has(name)) {
+      expect(appearance.replace(converted, '').replace(/DYED_HAIR[^;]*;/u, ''), name).not.toContain(`'${name}'`);
+    }
     expect(appearance).not.toContain("'farmer_green'");
     expect(loadouts).toContain('"appearance"');
     expect(world).toContain('runtimePlayerAppearanceCatalog(');
