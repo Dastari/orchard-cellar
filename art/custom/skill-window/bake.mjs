@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 const shop = process.argv[2]; if (!shop) throw new Error('Name the art/hd folder');
 const skills = file => import(pathToFileURL(`${shop}/families/uinext/skills/${file}`));
-const [{ K, FRAMES, GROUND }, { ROADS }, { SCENES }, { readPng }] = await Promise.all([skills('parts.mjs'), skills('window.mjs'), skills('scenes.mjs'), import(pathToFileURL(`${shop}/engine/png.mjs`))]);
+const [{ K, FRAMES, GROUND }, { ROADS }, { readPng }] = await Promise.all([skills('parts.mjs'), skills('window.mjs'), import(pathToFileURL(`${shop}/engine/png.mjs`))]);
 const pictures = new URL('../../../packages/ui/public/ui/skills/', import.meta.url), detail = new URL('../../../packages/assets/detail/ui/', import.meta.url), assets = new URL('../../../packages/assets/ui/', import.meta.url);
 
 const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]), n = Buffer.alloc(4), sum = Buffer.alloc(4); n.writeUInt32BE(data.length); sum.writeUInt32BE(crc32(body)); return Buffer.concat([n, body, sum]); };
@@ -26,13 +26,17 @@ function indexed({ width, height, data }) {
     ...(keep[0] === -1 ? [chunk('tRNS', Buffer.from([0]))] : []), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 const save = (folder, name, c) => { const file = indexed(c); writeFileSync(new URL(name, folder), file); console.log(name, `${c.width}x${c.height}`, Math.round(file.length / 1024), 'KiB'); };
-/** The land of magic as it was before the first ichor drawing grew into its far end: the same painter without its last step. */
-async function magicLand() {
-  const source = readFileSync(`${shop}/families/uinext/skills/worlds.mjs`, 'utf8'), last = 'corrupt(c, x, y, w, h, 968);'; if (!source.includes(last)) throw new Error('the magic land is painted differently now');
-  const folder = mkdtempSync(join(tmpdir(), 'skill-lands-')), file = join(folder, 'worlds.mjs');
-  try { writeFileSync(file, source.replace(last, '').replace(/from '(\.[^']+)'/g, (_, path) => `from '${new URL(path, pathToFileURL(`${shop}/families/uinext/skills/`))}'`)); return (await import(pathToFileURL(file))).sanctumRoad; } finally { rmSync(folder, { recursive: true }); }
+/** A painter of the workshop with one of its steps left out. */
+async function without(name, step, other) {
+  const source = readFileSync(`${shop}/families/uinext/skills/${name}`, 'utf8'); if (!source.includes(step)) throw new Error(`${name} paints differently now`);
+  const folder = mkdtempSync(join(tmpdir(), 'skill-art-')), file = join(folder, name);
+  try { writeFileSync(file, source.replace(step, other).replace(/from '(\.[^']+)'/g, (_, path) => `from '${new URL(path, pathToFileURL(`${shop}/families/uinext/skills/`))}'`)); return await import(pathToFileURL(file)); } finally { rmSync(folder, { recursive: true }); }
 }
-if (!process.argv.includes('--frames')) { ROADS.magic.world = await magicLand(); for (const [name, road] of Object.entries(ROADS)) { if (name === 'ichor') continue; const c = K.canvas(1196, 410); road.world(c, 0, 0, 1196, 410, road.part); save(pictures, `road-${name}.png`, c); }
+// The land of magic as it was before the first ichor drawing grew into its far end, and the scenes without their words:
+// what a skill gives is written beside them, from the skill data.
+ROADS.magic.world = (await without('worlds.mjs', 'corrupt(c, x, y, w, h, 968);', '')).sanctumRoad;
+const { SCENES } = await without('scenes.mjs', "K.text(c, x, y, t, { face, colour, outline: '#180a10', align: 'center' })", '0');
+if (!process.argv.includes('--frames')) { for (const [name, road] of Object.entries(ROADS)) { if (name === 'ichor') continue; const c = K.canvas(1196, 410); road.world(c, 0, 0, 1196, 410, road.part); save(pictures, `road-${name}.png`, c); }
 for (const [name, scene] of Object.entries(SCENES)) { if (name === 'bones') continue; for (const [size, w, h] of [['', 242, 136], ['-wide', 348, 110]]) { const c = K.canvas(w, h); scene(c, 0, 0, w, h); save(pictures, `scene-${name}${size}.png`, c); } }
 const trades = ['icon_cf_hammer', 'item_cf_leather', 'icon_craft_linen_cloth', 'item_cf_plank', 'item_cf_ruby_gem'], sheet = K.canvas(trades.length * 32, 32);
 trades.forEach((name, i) => K.blit(sheet, readPng(`${shop}/out/icons/${name}.hd2.png`), i * 32, 0)); save(pictures, 'trades.png', sheet); }

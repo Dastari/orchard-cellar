@@ -1,5 +1,4 @@
 import { drawArt } from '../../art-density.js';
-import type { SkillNodeDefinition } from '@orchard/sim';
 import { containsPoint } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import type { LoadedAsset } from '../../assets.js';
@@ -10,9 +9,6 @@ import { paintUiSkin } from './art.js';
 import { uiFlex } from './layout.js';
 import { uiText, uiTextLines } from './text.js';
 import { UI_BAR_HEIGHT, paintUiBar, paintUiCheck, paintUiHeadingRule, paintUiRowWash, uiHeading, type UiBarKind, type UiKitIconName } from './parts.js';
-import { uiButton } from './button.js';
-import { uiSlot, type UiSlotOptions } from './inventory.js';
-import { uiSkillGraph } from './skill-graph.js';
 import { uiBookWindow, type UiBookWindowElement } from './book-window.js';
 
 /** Book inks: dark plum body, muted brown, and success/danger for gains and shortfalls. */
@@ -118,35 +114,6 @@ export function uiObjective(label: string, progress: string, complete: boolean):
       drawPixelText(context, art.pixel, fitPixelText(label, r.width - progressWidth - 20, 1, font), r.x + 15, r.y + 2, { color: complete ? MUTED : INK });
       drawPixelText(context, art.pixel, progress, r.x + r.width - progressWidth, r.y + 2, { color: complete ? GOOD : MUTED });
     } });
-}
-
-/** Skills chapter, right leaf: the authored graph for one track inside the page. */
-export function uiSkillPage(options: { readonly nodes: readonly SkillNodeDefinition[]; readonly ranks: Readonly<Record<string, number>>; readonly selected: string | null;
-  readonly artwork?: Readonly<Record<string, LoadedAsset>>; readonly onSelect: (id: string) => void }): UiElement {
-  return uiSkillGraph({ nodes: options.nodes, ranks: options.ranks, selected: options.selected, artwork: options.artwork, onSelect: options.onSelect, layout: { width: 'grow', height: 'grow' } });
-}
-
-/** Skill detail block for the left leaf: icon slot, name, rank pips, description and Learn. */
-export function uiSkillDetail(options: { readonly node: SkillNodeDefinition; readonly rank: number; readonly icon?: UiSlotOptions['icon']; readonly asset?: LoadedAsset; readonly canLearn: boolean; readonly onLearn: () => void }): UiElement {
-  const pips = new UiElement({ kind: 'rank-pips', label: `Rank ${options.rank} of ${options.node.maxRank}`, style: { height: uiFixed(6), width: uiFixed(Math.max(1, options.node.maxRank) * 6), shrink: 0 },
-    paint(element, { context }) {
-      for (let index = 0; index < options.node.maxRank; index++) {
-        const x = element.rect.x + index * 6; context.fillStyle = INK; context.fillRect(x, element.rect.y, 5, 5);
-        context.fillStyle = index < options.rank ? '#feae34' : '#f6ca9f'; context.fillRect(x + 1, element.rect.y + 1, 3, 3);
-      }
-    } });
-  const artwork = options.asset ? { [options.node.id]: options.asset } : undefined;
-  return uiFlex({ direction: 'column', gap: 4, alignSelf: 'stretch' }, [
-    uiFlex({ direction: 'row', gap: 6, align: 'center' }, [
-      uiSlot({ label: options.node.name, stack: options.asset ? { itemKind: options.node.id, quantity: 1 } : null, artwork }),
-      uiFlex({ direction: 'column', gap: 2 }, [uiText(options.node.name, { wrap: true, maxLines: 2, layout: { width: uiFixed(150) } }), pips]),
-    ]),
-    uiText(options.node.description, { wrap: true, maxLines: 5, layout: { alignSelf: 'stretch' } }),
-    uiFlex({ direction: 'row', align: 'center', gap: 6, alignSelf: 'stretch' }, [
-      uiText(`Cost ${options.node.pointCost} point${options.node.pointCost === 1 ? '' : 's'}`, { layout: { grow: 1 } }),
-      uiButton({ id: 'skills.learn', label: options.rank >= options.node.maxRank ? 'Mastered' : 'Learn', tone: 'success', disabled: !options.canLearn, onPress: options.onLearn }),
-    ]),
-  ]);
 }
 
 /** The player's book: one set of chapter tabs shared by the character, skills, quests and records hosts. */

@@ -102,6 +102,13 @@ await new Promise((resolve, reject) =>
 update();
 const element = (id) =>
   tree.root.entries().find((entry) => entry.element.id === id)?.element;
+// A skill is a plate on the road of a wide window and a line of the list on a phone.
+const skill = (id) =>
+  element(`skill:${id}`) ??
+  element(`skills.now.${id}`) ??
+  element(`skills.row.${id}`);
+const target = (id) =>
+  id.startsWith("skill:") ? skill(id.slice(6)) : element(id);
 const tick = () => db.worldClock.id.find(0).authorityTick;
 // The fixture owns the transition between book and flat test field, plus
 // inventory selection. Only the production spell bar issues cast commands.
@@ -279,7 +286,15 @@ window.magic = {
   marker,
   showBook,
 
-  rect: (id) => element(id)?.rect,
+  has: (id) => target(id) !== undefined,
+  // Focus brings the element into view inside its scrolled page.
+  rect(id) {
+    const found = target(id);
+    if (!found) return undefined;
+    tree.root.focus.set(found, "pointer");
+    tree.root.arrange();
+    return found.clip;
+  },
   state() {
     const progress = [...db.ownPlayerSkillTracks.iter()].find(
       (row) => row.track === "magic",
@@ -299,10 +314,10 @@ window.magic = {
       acknowledged,
       xp: Number(progress.experience),
       spent: progress.spentPoints,
-      selected: element("skill:magic_wisp_mastery")?.props.selected,
-      status: element("skill:magic_wisp_mastery")?.props.skillState,
-      learn: element("skills.learn")?.label,
-      disabled: element("skills.learn")?.disabled,
+      selected: skill("magic_wisp_mastery")?.props.selected,
+      status: skill("magic_wisp_mastery")?.props.skillState,
+      addable: element("skills.add")?.disabled === false,
+      learnable: element("skills.learn")?.disabled === false,
       rank:
         [...db.ownPlayerSkillNodes.iter()].find(
           (row) => row.nodeId === "magic_wisp_mastery",

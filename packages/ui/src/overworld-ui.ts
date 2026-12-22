@@ -396,7 +396,8 @@ export interface OverworldUiCallbacks {
   readonly abandonQuest: (questId: string) => void;
   readonly setAppearance?: (appearance: PlayerAppearanceSelection) => void | Promise<void>;
   readonly prioritizeEquipmentSkill?: (nodeId:string)=>void;
-  readonly purchaseSkillNode?: (nodeId: string) => void;
+  /** One rank from the server. The promise rejects when it is refused, so that the window can keep the plan. */
+  readonly purchaseSkillNode?: (nodeId: string) => void | Promise<void>;
   readonly resetSkillTree?: (track: SkillTrack) => void;
   readonly dismissSkillPointNotice?: () => void;
   readonly setAudioVolume: (bus: 'master' | 'music' | 'sfx', value: number) => void;
@@ -1439,7 +1440,7 @@ export class OverworldUi {
       ...(this.model.statistics ?? { statistics: [] }), contentRegistry: this.model.contentRegistry,
     } : null);
     this.skillTree?.update(this.openWindowValue === 'skills' && this.model.connected ? this.model.skills ?? null : null);
-    for (const view of [this.characterScreen, this.statisticsScreen, this.skillTree]) view?.setBounds(this.layout.progressionWindow, this.model.width, this.model.height);
+    for (const view of [this.characterScreen, this.statisticsScreen, this.skillTree]) view?.setBounds(this.layout.progressionWindow, this.model.width, this.model.height, this.model.touchControls === true);
   }
   disposeRetainedCharacter(): void { this.skillTree?.dispose(); this.skillTree = null; this.characterScreen?.dispose(); this.statisticsScreen?.dispose(); this.characterScreen = null; this.statisticsScreen = null; }
   private retainedMenus: InventoryMenus | null = null;
@@ -3350,7 +3351,7 @@ export class OverworldUi {
     if (this.openWindowValue === 'system') return this.layout.systemWindow;
     if (this.openWindowValue === 'settings') return this.layout.settingsWindow;
     if (this.openWindowValue === 'developer') return this.layout.developerWindow;
-    if (this.openWindowValue === 'skills') return skillWindowRect(this.model.width, this.model.height);
+    if (this.openWindowValue === 'skills') return skillWindowRect(this.model.width, this.model.height, this.model.touchControls === true);
     if (this.openWindowValue === 'character'
       || this.openWindowValue === 'statistics' || this.openWindowValue === 'quests'||this.openWindowValue==='outdoor-rewards'||this.openWindowValue==='ferry') return this.layout.progressionWindow;
     return this.layout.window;

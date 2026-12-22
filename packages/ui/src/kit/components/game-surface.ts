@@ -16,7 +16,7 @@ import { uiDialogue, type UiDialogueOptions } from './dialogue.js';
 import { uiMerchant, type UiMerchantModel, type UiMerchantRow } from './merchant.js';
 import { uiHelpBook } from './help-book.js';
 import { uiQuestLog, type UiQuestLogOptions } from './quest-log.js';
-import { uiSkills, type UiSkillsOptions } from './skills.js';
+import { uiSkills, type UiSkillsOptions } from '../skills/window.js';
 import { uiCharacter, type UiCharacterOptions } from './character.js';
 import { uiStatistics } from './statistics.js';
 import type { StatisticsScreenModel } from '../../statistics-screen.js';
@@ -176,7 +176,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
         onNavigate: page => invoke('navigate', page), onClose: () => invoke('close'), layout: options.layout,
       }); return character.setProps({ migrationSurface: options.id });
     }
-    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onNavigate:page=>invoke('navigate',page),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
+    case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'quest-log': return uiQuestLog({entries:options.questLogEntries??[],setPinned:(id,pinned)=>invoke('track',{id,pinned}),drop:id=>invoke('drop',id),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'help-book': return uiHelpBook({art:options.art,onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'npc-dialogue': return uiDialogue({model:options.dialogue??{id:'greeting',speaker:options.title??'Mara',body:options.text??'',choices:rows.map(row=>({id:row.id,label:row.label}))},portrait:options.dialoguePortrait,choose:id=>invoke('choice',id),onClose:()=>invoke('close'),onLink:target=>invoke('link',target),layout:options.layout}).setProps({migrationSurface:options.id});

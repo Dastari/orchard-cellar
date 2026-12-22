@@ -63,13 +63,13 @@ export function keptArt(key: string, make: () => HTMLCanvasElement): HTMLCanvasE
 /** Letters at the size of the drawings: one letter pixel is one art px, whatever letters the rest of the window uses, because the
  * places on the road leave exactly this much room. The context is in art px. `y` is the top of the capitals. */
 export function drawArtText(context: CanvasRenderingContext2D, text: string, x: number, y: number, options: { readonly face?: HearthFace; readonly colour: string; readonly rim?: string; readonly align?: 'left' | 'center' | 'right' }): number {
-  const face = options.face ?? 'tiny', width = hearthWidth(text, face), transform = typeof context.getTransform === 'function' ? context.getTransform() : null;
+  const face = options.face ?? 'small', width = hearthWidth(text, face), transform = typeof context.getTransform === 'function' ? context.getTransform() : null;
   const left = Math.round(options.align === 'center' ? x - width / 2 : options.align === 'right' ? x - width : x), screen = transform ? Math.hypot(transform.a, transform.b) || 1 : 1;
   if (options.rim) drawHearthLine(context, text, left, Math.round(y), 1, face, options.rim, screen, true);
   drawHearthLine(context, text, left, Math.round(y), 1, face, options.colour, screen); return width;
 }
-export const artTextWidth = (text: string, face: HearthFace = 'tiny'): number => hearthWidth(text, face);
-export const artCapHeight = (face: HearthFace = 'tiny'): number => hearthMetrics(face).cap;
+export const artTextWidth = (text: string, face: HearthFace = 'small'): number => hearthWidth(text, face);
+export const artCapHeight = (face: HearthFace = 'small'): number => hearthMetrics(face).cap;
 /** Runs a paint in art px at a logical point. */
 export function inArtPixels(context: CanvasRenderingContext2D, x: number, y: number, paint: () => void): void {
   context.save(); context.translate(x, y); context.scale(.5, .5); try { paint(); } finally { context.restore(); }

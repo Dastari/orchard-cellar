@@ -83,7 +83,7 @@ export function skillPlateBox(kind: SkillKind, small: boolean, x: number, y: num
   const size = skillPlateSize(kind, small), out = (size.d ?? size.r) + 2, below = Math.max(out, size.r + (size.d ? 16 : 11));
   return { x: x - out, y: y - out, w: out * 2, h: out + below };
 }
-export const skillNameFace = (small: boolean): HearthFace => small ? 'tiny' : 'bold';
+export const skillNameFace = (small: boolean): HearthFace => small ? 'small' : 'bold';
 export const skillNameLine = (small: boolean): number => small ? 12 : 15;
 function wrapArt(text: string, width: number, face: HearthFace): readonly string[] {
   const lines: string[] = []; let line = '';
