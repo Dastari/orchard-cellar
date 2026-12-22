@@ -16,7 +16,7 @@ import { stableAssetId } from './assets/asset-id.js';
 import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { loadAssets, loadPalette, readJson, workspaceRoot } from './assets/load.js';
 import { encodePng, setPixel } from './assets/png.js';
-import { composeDetailBand, detailBands, loadDetailArt, type DetailArt, type DetailPlacement } from './assets/detail-art.js';
+import { composeDetailBand, detailBandPeers, detailBands, loadDetailArt, type DetailArt, type DetailPlacement, type DetailTreatment } from './assets/detail-art.js';
 import type { AssetSource, BuiltFrame, BuiltPageAsset, BuiltPageDescriptor, PixelGrid } from './assets/types.js';
 
 interface SeasonSource {
@@ -117,8 +117,8 @@ async function copyJsonAssets(folder: 'maps' | 'music' | 'sfx'): Promise<void> {
   }
 }
 
-/** Detail bands of each 1x page file, by density: `[first native row, native rows, file]`. */
-type DetailPages = Record<string, Record<string, [number, number, string][]>>;
+/** Detail bands of each 1x page file, by density: `[first native row, native rows, file, peers]`. */
+type DetailPages = Record<string, Record<string, [number, number, string, number[]?][]>>;
 async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, detailPages: DetailPages, detailFiles: Map<string, string>): Promise<void> {
   const [assets, palette, seasonSource] = await Promise.all([
     loadAssets(),
@@ -281,9 +281,10 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
       const shadowSelections = pageShadowSelections(Object.fromEntries(page.assets.map((asset) => [
         asset.name, assetRecords[asset.name] as DeclaredPageAsset,
       ])));
-      for (const season of seasons) {
+      const pagePlacements = placements.get(page.pageId) ?? [];
+      const paint = (season: Season): Uint8Array => {
         const rgba = new Uint8Array(page.width * page.height * 4);
-        for (const placement of placements.get(page.pageId) ?? []) {
+        for (const placement of pagePlacements) {
           for (let pixelY = 0; pixelY < placement.asset.size[1]; pixelY += 1) {
             for (let pixelX = 0; pixelX < placement.asset.size[0]; pixelX += 1) {
               const character = placement.grid[pixelY]?.[pixelX] ?? '.';
@@ -298,16 +299,17 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
             }
           }
         }
-        const png = encodePng(page.width, page.height, rgba);
-        const filename = contentAddressedFilename('atlas', png);
-        await writeFile(new URL(filename, outputRoot), png);
-        atlasRecords[`${page.pageId}:${season}`] = filename;
-        const detailPlacements: DetailPlacement[] = (placements.get(page.pageId) ?? []).map(({ asset, frame, sourceIndex }) => ({
-          name: asset.name, sourceIndex, x: frame.x, y: frame.y, width: frame.width, height: frame.height }));
-        if (detailPages[filename] === undefined) {
-          const steps: Record<string, [number, number, string][]> = {};
-          for (const band of detailBands(page.height, detailPlacements)) for (const density of [2, 4] as const) {
-            const detail = composeDetailBand({ width: page.width, rgba }, band, detailPlacements, detailArt, density);
+        return rgba;
+      };
+      const detailPlacements: DetailPlacement[] = pagePlacements.map(({ asset, frame, sourceIndex }) => ({
+        name: asset.name, sourceIndex, x: frame.x, y: frame.y, width: frame.width, height: frame.height }));
+      const writeDetail = async (filename: string, rgba: Uint8Array, treatment: DetailTreatment): Promise<void> => {
+        if (detailPages[filename] !== undefined) return;
+        const bands = detailBands(page.height, detailPlacements), steps: Record<string, [number, number, string, number[]?][]> = {};
+        for (const density of [2, 4] as const) {
+          const made: { index: number; entry: [number, number, string, number[]?] }[] = [];
+          for (const [index, band] of bands.entries()) {
+            const detail = composeDetailBand({ width: page.width, rgba }, band, detailPlacements, detailArt, density, treatment);
             if (detail === null) continue;
             const digest = createHash('sha256').update(`${density}:${band.height}:`).update(detail).digest('hex');
             let detailFilename = detailFiles.get(digest);
@@ -317,16 +319,42 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
               await writeFile(new URL(detailFilename, outputRoot), detailPng);
               detailFiles.set(digest, detailFilename);
             }
-            (steps[density] ??= []).push([band.y, band.height, detailFilename]);
+            made.push({ index, entry: [band.y, band.height, detailFilename] });
           }
-          if (Object.keys(steps).length > 0) detailPages[filename] = steps;
+          if (made.length === 0) continue;
+          const redrawn = new Set([...detailArt[density].keys()].filter(name => treatment.native?.(name) !== true));
+          for (const { index, entry } of made) {
+            const peers = detailBandPeers(bands, index, detailPlacements, redrawn).map(peer => made.findIndex(candidate => candidate.index === peer));
+            if (peers.length > 0) entry.push(peers);
+          }
+          steps[density] = made.map(({ entry }) => entry);
         }
+        if (Object.keys(steps).length > 0) detailPages[filename] = steps;
+      };
+      const summer = paint('summer');
+      for (const season of seasons) {
+        const rgba = season === 'summer' ? summer.slice() : paint(season);
+        const png = encodePng(page.width, page.height, rgba);
+        const filename = contentAddressedFilename('atlas', png);
+        await writeFile(new URL(filename, outputRoot), png);
+        atlasRecords[`${page.pageId}:${season}`] = filename;
+        const recoloured = new Set(detailPlacements.filter(({ x, y, width, height }) => {
+          for (let row = y; row < y + height; row += 1) {
+            const from = (row * page.width + x) * 4, to = from + width * 4;
+            if (Buffer.compare(rgba.subarray(from, to), summer.subarray(from, to)) !== 0) return true;
+          }
+          return false;
+        }).map(({ name }) => name));
+        const native = (name: string): boolean => recoloured.has(name);
+        await writeDetail(filename, rgba, { native });
         if (shadowSelections.length > 0) {
           clearDeclaredPagePixels(rgba, page.width, page.height, shadowSelections);
           const omitPng = encodePng(page.width, page.height, rgba);
           const omitFilename = contentAddressedFilename('atlas', omitPng);
           await writeFile(new URL(omitFilename, outputRoot), omitPng);
           omitAtlasRecords[`${page.pageId}:${season}`] = omitFilename;
+          await writeDetail(omitFilename, rgba, { native,
+            clearShadow: name => (assetRecords[name] as DeclaredPageAsset).bakedShadow !== undefined });
         }
       }
     }
