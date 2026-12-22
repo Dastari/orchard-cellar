@@ -73,6 +73,7 @@ import {runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
+import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
 import { type EnemyAttackPattern } from '@orchard/sim';
 import { prepareGameplayPainter } from './gameplay-painter-setup.js';
@@ -116,7 +117,7 @@ import { resetSpriteLightMasks } from '@orchard/engine/light-occlusion';
 import { ClosingEntityWindows, entityWindowKey, escapeClosesSurface } from './escape-precedence.js';
 import { GamepadPaging } from './gamepad-paging.js';
 import { clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
-import { cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, ROGUE_RUN_ROOM_COUNT, hearthLobbyFurnitureObstacles, interiorFurnitureBlockingTiles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, FISHING_CAST_TICKS, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questDefinitionFromContent, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeed, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, type Modifier, rogueUpgradeDefinition, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration } from '@orchard/sim';
+import { cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, ROGUE_RUN_ROOM_COUNT, hearthLobbyFurnitureObstacles, interiorFurnitureBlockingTiles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, FISHING_CAST_TICKS, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questDefinitionFromContent, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeed, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, type Modifier, rogueUpgradeDefinition, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -759,6 +760,8 @@ interface FloatingCombatText {
   readonly startedAtMs: number;
 }
 const floatingCombatTexts: FloatingCombatText[] = [];
+const perfectGuardWatch = new PerfectGuardWatch();
+let perfectGuardUntilMs = 0;
 const npcHitFeedback = new Map<bigint, number>();
 const reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const NPC_HIT_FLASH_MS = 140;
@@ -781,6 +784,8 @@ let latestPositionAuthorityTick = 0n;
 let lightPreviewKind: 'lantern' | 'torch' | null = null;
 let worldPointer: { readonly x: number; readonly y: number } | null = null;
 let bowChargeStartedAtMs: number | null = null;
+/** Steady Draw, frozen when the draw starts, as the server does. */
+let bowDrawTime = BOW_MAX_CHARGE_MS;
 let bowChargeStartingVigourCenti: number | null = null;
 let bowChargeAuthorityPromise: Promise<void> | null = null;
 let bowChargePointerId: number | null = null;
@@ -2593,6 +2598,11 @@ function update(): void {
   if (!worldTouchActionAvailable()) worldTouchInput.reset();
   updateDefenseHold();
   const defending = snapshot.combatState?.kind === 'dodge' || snapshot.combatState?.kind === 'block';
+  if (perfectGuardWatch.observe(snapshot.combatState?.perfectGuardTick)) {
+    perfectGuardUntilMs = performance.now() + 350;
+    setToast('Perfect guard', 'success', 40);
+    void audio.unlock().then(async () => await audio.playSfx('tool_clink')).catch(() => undefined);
+  }
   const direction = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' ? 'idle' : directionFromKeys();
   const mount = localMount(snapshot);
   const mounted = mount !== null;
@@ -2918,6 +2928,10 @@ function equippedLightRow(snapshot: OverworldView) {
     : null;
 }
 
+function trainedSkillRanks(snapshot: OverworldView): Readonly<Record<string, number>> {
+  return Object.fromEntries([...snapshot.skillNodes].map(({ nodeId, rank }) => [nodeId, rank]));
+}
+
 function snapshotEffectModifiers(snapshot: OverworldView) {
   const authorityTick = snapshot.clock?.authorityTick ?? 0n;
   return modifiersForEffects([...snapshot.effects], authorityTick, (effectKind) => (
@@ -3144,7 +3158,7 @@ function currentBowChargeMs(nowMs = performance.now()): number {
   return Math.min(
     BOW_MAX_CHARGE_MS,
     affordableBowChargeMs(available),
-    Math.max(0, Math.round(nowMs - bowChargeStartedAtMs)),
+    bowDrawProgressMs(nowMs - bowChargeStartedAtMs, bowDrawTime),
   );
 }
 
@@ -5508,6 +5522,17 @@ function renderFrame(alpha = 1): void {
       scale,
       projectionAt,
     )) renderItems += 1;
+  if (!interfaceHidden && !debugEntitiesHidden) {
+    const guarded = performance.now() < perfectGuardUntilMs;
+    const glint = guarded ? 5 : liveItemDefinition(snapshot, selectedItem(snapshot))?.tags.includes('item.melee_weapon') !== true ? null
+      : powerSwingGlintSize(combatSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot)).powerSwing,
+        snapshot.stats?.lastSwingTick ?? 0n, presentationAuthorityTick(snapshot.clock?.authorityTick, latestPositionAuthorityTick));
+    if (glint !== null) {
+      drawSkillGlint(context, (localX + 7 - cameraX) * scale,
+        (localTerrainContactY - 17 - projectionAt(localX, localTerrainContactY) - cameraY) * scale, scale, glint, guarded ? '#9fdcff' : '#ffd34e');
+      renderItems += 1;
+    }
+  }
   if (!interfaceHidden && debugCollision) {
     const activeElevation = terrainElevationAtWorldFoot(terrain, localX, localTerrainContactY);
     drawCollisionOverlay(
@@ -6735,6 +6760,7 @@ function releaseBowShot(): void {
     setToast('BOW DRAW WAS NOT READY', 'failure', 90);
     return;
   }
+  const fullCost = resolvedBowChargeCostCenti(chargeMs);
   optimisticVigourCenti = Math.max(0, startingVigour - resolvedBowChargeCostCenti(chargeMs));
   const actionPresentationToken = startPredictedAction('ranged_weapon', 450);
   void audio.unlock().then(async () => await audio.playSfx('tool_swing')).catch(() => undefined);
@@ -7925,6 +7951,7 @@ function performWorldPointerAction(
       event.preventDefault();
       return;
     }
+    bowDrawTime = bowDrawTimeMs(snapshotPlayerModifiers(latestSnapshot));
     bowChargeStartedAtMs = performance.now();
     bowChargeStartingVigourCenti = availableVigour;
     bowChargePointerId = event.pointerId;

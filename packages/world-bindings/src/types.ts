@@ -160,6 +160,7 @@ export const BowCharge = __t.object("BowCharge", {
   itemKind: __t.string(),
   fullChargeCostCenti: __t.u32(),
   minimumSwingTicks: __t.u32(),
+  drawTimeMs: __t.u32(),
 });
 export type BowCharge = __Infer<typeof BowCharge>;
 
@@ -1064,6 +1065,10 @@ export const PlayerCombatState = __t.object("PlayerCombatState", {
   facingX: __t.i32(),
   facingY: __t.i32(),
   elevation: __t.i16(),
+  guardRaisedTick: __t.u64(),
+  perfectUntilTick: __t.u64(),
+  perfectGuardTick: __t.u64(),
+  guardDrainCenti: __t.u32(),
 });
 export type PlayerCombatState = __Infer<typeof PlayerCombatState>;
 
@@ -1440,6 +1445,8 @@ export const ProjectileCharge = __t.object("ProjectileCharge", {
   chargeMs: __t.u16(),
   damageCenti: __t.u32(),
   critical: __t.bool(),
+  piercing: __t.bool(),
+  piercedNpcId: __t.u64(),
 });
 export type ProjectileCharge = __Infer<typeof ProjectileCharge>;
 

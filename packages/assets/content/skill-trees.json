@@ -118,7 +118,7 @@
         "iconAsset": "icon_skill_steady_draw",
         "track": "combat",
         "name": "Steady Draw",
-        "description": "Reach full bow charge sooner without losing range.",
+        "description": "Draw the bow fully 10% sooner per rank.",
         "position": [
           -154,
           -126
@@ -129,14 +129,22 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true,
+        "effectsPerRank": [
+          {
+            "target": "bowDrawTime",
+            "value": -1000,
+            "context": "ranged"
+          }
+        ]
       },
       {
         "id": "critical_eye",
         "iconAsset": "icon_skill_critical_eye",
         "track": "combat",
         "name": "Critical Eye",
-        "description": "Improve ranged critical-strike chance per rank.",
+        "description": "Arrows have a 2% higher chance to strike critically per rank.",
         "position": [
           -166,
           26
@@ -147,14 +155,22 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 4
+        "requiresLevel": 4,
+        "implemented": true,
+        "effectsPerRank": [
+          {
+            "target": "criticalChance",
+            "value": 2000,
+            "context": "ranged"
+          }
+        ]
       },
       {
         "id": "quick_recovery",
         "iconAsset": "icon_skill_quick_recovery",
         "track": "combat",
         "name": "Quick Recovery",
-        "description": "Shorten the recovery after a sword swing.",
+        "description": "Swing a sword again 10% sooner per rank.",
         "position": [
           154,
           -126
@@ -165,14 +181,22 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true,
+        "effectsPerRank": [
+          {
+            "target": "swingSpeed",
+            "value": -1000,
+            "context": "melee"
+          }
+        ]
       },
       {
         "id": "power_swing",
         "iconAsset": "icon_skill_power_swing",
         "track": "combat",
         "name": "Power Swing",
-        "description": "Charge a heavy melee attack that breaks guard.",
+        "description": "After 1.5 seconds without attacking, your next sword swing deals 75% more damage and stops an enemy that is about to attack. Bosses cannot be stopped.",
         "position": [
           166,
           26
@@ -183,14 +207,18 @@
         ],
         "maxRank": 1,
         "pointCost": 2,
-        "requiresLevel": 5
+        "requiresLevel": 5,
+        "implemented": true,
+        "capabilities": [
+          "combat_power_swing"
+        ]
       },
       {
         "id": "shield_discipline",
         "iconAsset": "icon_skill_shield_discipline",
         "track": "combat",
         "name": "Shield Discipline",
-        "description": "Equip and actively guard with an off-hand shield.",
+        "description": "Holding a guard uses 25% less Vigour. Raise your shield just before a hit to block all of it for free.",
         "position": [
           -92,
           150
@@ -201,14 +229,18 @@
         ],
         "maxRank": 1,
         "pointCost": 2,
-        "requiresLevel": 5
+        "requiresLevel": 5,
+        "implemented": true,
+        "capabilities": [
+          "combat_shield_discipline"
+        ]
       },
       {
         "id": "battle_hardened",
         "iconAsset": "icon_skill_battle_hardened",
         "track": "combat",
         "name": "Battle Hardened",
-        "description": "Gain Health and resist interruption per rank.",
+        "description": "Gain 5% more Health and recover from a broken guard 0.1 seconds sooner per rank.",
         "position": [
           92,
           150
@@ -220,14 +252,25 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 6
+        "requiresLevel": 6,
+        "implemented": true,
+        "effectsPerRank": [
+          {
+            "target": "maxHealth",
+            "value": 500,
+            "context": "global"
+          }
+        ],
+        "capabilities": [
+          "combat_guard_recovery"
+        ]
       },
       {
         "id": "piercing_shot",
         "iconAsset": "icon_skill_piercing_shot",
         "track": "combat",
         "name": "Piercing Shot",
-        "description": "Arrows retain damage through armoured targets.",
+        "description": "An arrow that hits an enemy or animal flies on for 3 tiles and can hit another for the same damage.",
         "position": [
           -86,
           -210
@@ -238,14 +281,18 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 9
+        "requiresLevel": 9,
+        "implemented": true,
+        "capabilities": [
+          "combat_piercing_shot"
+        ]
       },
       {
         "id": "multishot",
         "iconAsset": "icon_skill_multishot",
         "track": "combat",
         "name": "Multishot",
-        "description": "Loose a fan of arrows at additional ammo and Vigour cost.",
+        "description": "A full draw looses 3 arrows in a fan. The side arrows deal half damage. It uses 3 arrows and 50% more Vigour.",
         "position": [
           -214,
           92
@@ -256,14 +303,18 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 10
+        "requiresLevel": 10,
+        "implemented": true,
+        "capabilities": [
+          "combat_multishot"
+        ]
       },
       {
         "id": "blade_dancer",
         "iconAsset": "icon_skill_blade_dancer",
         "track": "combat",
         "name": "Blade Dancer",
-        "description": "Consecutive sword hits build a short damage rhythm.",
+        "description": "Each sword swing that hurts an enemy or animal adds 6% sword damage for 4 seconds, up to 30%.",
         "position": [
           194,
           112
@@ -275,14 +326,18 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 10
+        "requiresLevel": 10,
+        "implemented": true,
+        "capabilities": [
+          "combat_blade_rhythm"
+        ]
       },
       {
         "id": "perfect_volley",
         "iconAsset": "icon_skill_perfect_volley",
         "track": "combat",
         "name": "Perfect Volley",
-        "description": "Fully charged shots can trigger a devastating volley.",
+        "description": "A full draw has a 20% chance to loose 5 arrows for the cost of 1. The side arrows deal half damage.",
         "position": [
           -174,
           -194
@@ -293,7 +348,11 @@
         ],
         "maxRank": 1,
         "pointCost": 4,
-        "requiresLevel": 15
+        "requiresLevel": 15,
+        "implemented": true,
+        "capabilities": [
+          "combat_perfect_volley"
+        ]
       }
     ]
   },

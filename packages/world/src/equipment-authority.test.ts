@@ -38,7 +38,7 @@ type FixtureIdentity={toHexString:()=>string;isEqual:(other:unknown)=>boolean};
 type FixtureInventory={slot:number;itemKind:string;quantity:number;id:string;identity:FixtureIdentity;durability:number;lit:boolean};
 type FixtureAttack=sim.EnemyAttackCommitment & {npcId:bigint;targetIdentity:FixtureIdentity;lastProcessedTick:bigint;
   elevation:number;damageCenti:number;hitIdentities:FixtureIdentity[];spaceId:number;chunkX:number;chunkY:number};
-function fixture() {
+function fixture(ranks:Record<string,number>={}) {
   const sender:FixtureIdentity={toHexString:()=> 'gear-player',isEqual:(other:unknown)=>other===sender};
   const clock={authorityTick:100n};
   const input=table({direction:'idle',sprinting:false,settleDirection:'idle',updatedAtMicros:0n,sequence:0n,runStartClientTick:0n,
@@ -54,29 +54,30 @@ function fixture() {
   const stats=table({...sim.BASE_ATTRIBUTES,...sim.createFullVitalState(sim.resolveStats(sim.BASE_ATTRIBUTES),100n),lastSwingTick:0n});
   const position=table({identity:sender,x:sim.TILE_SIZE_FIXED*3,y:sim.TILE_SIZE_FIXED*3,facing:'down',spaceId:0,equippedKind:'hearth_rare_shield',equippedLit:true,actionKind:'none',actionStartedTick:0n});
   const protocol=table({identity:sender,version:CURRENT_PROTOCOL});
-  const state={run:false,mounted:false,stale:false,projectiles:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
+  const state={run:false,mounted:false,stale:false,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
   const defenseInputs=new Map<string,{connectionId:{toHexString:()=>string};sequence:bigint}>();
   const defenseInputIndex={find:(id:{toHexString:()=>string})=>defenseInputs.get(id.toHexString())??null,
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
+  const charges=table();
   const ctx={sender,connectionId:{toHexString:()=> 'connection'},senderAuth:{jwt:{}},timestamp:{microsSinceUnixEpoch:0n},db:{
     membership:table({}),player_seat:table(),player_defense_input:{connectionId:defenseInputIndex,insert:defenseInputIndex.update},player_combat_state:table(),player_jump_state:table(),inventory_protocol:protocol,player_survival:survival,player_position:position,
     player_appearance:table({identity:sender,visibleGear:''}),
     player_stats:stats,player_input:input,bow_charge:bow,world_clock:table(clock),world_seed:table({seed:123}),
     player_container_cell:legacySlotCellTable(inventory,sender),inventory_migration:currentContainerLayout(sender),
-    world_projectile:{insert:(row:Record<string,unknown>)=>{const next={...row,id:1n};state.projectiles.push(next);return next;}},
-    projectile_charge:table(),enemy_attack:table<FixtureAttack>(),
+    world_projectile:{insert:(row:Record<string,unknown>)=>{const next={...row,id:BigInt(state.projectiles.length+1)};state.projectiles.push(next);return next;}},
+    projectile_charge:{...charges,insert:(row:Record<string,unknown>)=>{state.charges.push(row);return charges.insert(row);}},enemy_attack:table<FixtureAttack>(),
     rogue_run_member:{by_run:{filter:()=>[{identity:sender}]}},
   }};
   // The loadout reads the player's carried cells, container addressed, as the world's activePlayerModifiers does.
   const modifiers=()=>sim.compileEquipmentLoadout({registry:sim.bootstrapContentRegistry(),inventory:[...ctx.db.player_container_cell.by_identity.filter(sender)],
-    selectedSlot:survival.identity.find()!.selectedSlot,trainedRanks:{},bowDrawn:bow.identity.find()!==null}).modifiers;
+    selectedSlot:survival.identity.find()!.selectedSlot,trainedRanks:ranks,bowDrawn:bow.identity.find()!==null}).modifiers;
   const containers=()=>({equipment:{slots:Array.from({length:10},(_,index)=>inventory.get(30+index)??null)},
     hotbar:{slots:Array.from({length:10},(_,index)=>inventory.get(index)??null)}});
   const names=['activitySuppressesVigourRegen','advancePlayerStats','previewPlayerStats','resolvedStatsForRow','vitalStateFromRow',
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit',
+    'setInput','brokenGuardTicks','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','carriedInventoryFor',
@@ -84,7 +85,7 @@ function fixture() {
   const api=authority(names,{
     ...sim,...playerCellDependencies,visibleGear,settleMovementRun,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
-    activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>({}),
+    activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0)}),
     inputIsStale:()=>state.stale,mountedNpcFor:()=>state.mounted?{}:null,cancelFishingCastFor:()=>{},
     loadPlayerInventory:()=>({containers:containers()}),storedLit:(_kind:string,lit:boolean)=>lit,
@@ -383,5 +384,84 @@ describe('bow ammunition sources (BUG-068)',()=>{
     arrowsAt(f,10+3,2);
     f.api.applyBowFireLifecycle(f.ctx,64,0,500);
     expect(f.inventory.get(10+3)!.quantity).toBe(1);expect(f.inventory.get(40)!.quantity).toBe(10);
+  });
+});
+
+describe('combat skills through production authority',()=>{
+  const collision={width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]};
+  const shoot=(ranks:Record<string,number>,options:{heldTicks?:bigint;tick?:bigint;vigour?:number;arrows?:number}={})=>{
+    const f=fixture(ranks);
+    f.clock.authorityTick=options.tick??100n;
+    f.inventory.set(1,{...f.inventory.get(1)!,quantity:options.arrows??30});
+    f.api.applyBowBeginLifecycle(f.ctx);
+    if(options.vigour!==undefined)f.stats.identity.update({...f.stats.identity.find()!,vigourCenti:options.vigour});
+    const before=f.stats.identity.find()!.vigourCenti;
+    f.clock.authorityTick+=options.heldTicks??20n;
+    f.api.applyBowFireLifecycle(f.ctx,1000,0,1000);
+    return {f,spent:before-f.stats.identity.find()!.vigourCenti,used:(options.arrows??30)-(f.inventory.get(1)!.itemKind==='arrow'?f.inventory.get(1)!.quantity:0),
+      projectiles:f.state.projectiles,charges:f.state.charges as {chargeMs:number;damageCenti:number;critical:boolean;piercing:boolean}[]};
+  };
+  it('Steady Draw reaches a full draw 10% sooner per rank and leaves the draw a player already began alone',()=>{
+    expect([0,1,3].map(rank=>shoot(rank===0?{}:{archery_basics:1,steady_draw:rank},{heldTicks:14n}).charges[0]!.chargeMs)).toEqual([700,777,1000]);
+    const f=fixture({archery_basics:1,steady_draw:3});f.api.applyBowBeginLifecycle(f.ctx);
+    expect(f.bow.identity.find()).toMatchObject({drawTimeMs:700});
+    f.bow.identity.update({...f.bow.identity.find()!,drawTimeMs:1000});f.clock.authorityTick+=14n;
+    f.api.applyBowFireLifecycle(f.ctx,1000,0,1000);
+    expect(f.state.charges[0]).toMatchObject({chargeMs:700});
+  });
+  it('Multishot looses three arrows on a full draw for three arrows and half as much Vigour again',()=>{
+    const ranks={archery_basics:1,critical_eye:1,multishot:1},one=shoot({archery_basics:1,critical_eye:1}),three=shoot(ranks);
+    expect([one.projectiles.length,one.used]).toEqual([1,1]);
+    expect([three.projectiles.length,three.used]).toEqual([3,3]);
+    expect(three.spent).toBeCloseTo(one.spent*1.5,-1);
+    expect(new Set(three.projectiles.map(row=>row.velocityY)).size).toBe(3);
+    const side=three.charges[1]!,middle=three.charges[0]!;
+    if(side.critical===middle.critical)expect(side.damageCenti/middle.damageCenti).toBeCloseTo(.5,1);
+    expect(shoot(ranks,{heldTicks:10n}).projectiles).toHaveLength(1);
+    expect(shoot(ranks,{arrows:2}).used).toBe(1);
+    expect(shoot(ranks,{vigour:one.spent}).projectiles).toHaveLength(1);
+  });
+  it('Perfect Volley sometimes looses five arrows for one, and the extra four can never become ammunition',()=>{
+    const ranks={archery_basics:1,critical_eye:1,multishot:1,perfect_volley:1};
+    const shots=Array.from({length:200},(_,index)=>shoot(ranks,{tick:100n+BigInt(index)}));
+    const perfect=shots.filter(shot=>shot.projectiles.length===5);
+    expect(perfect.length).toBeGreaterThan(20);expect(perfect.length).toBeLessThan(60);
+    for(const shot of perfect){
+      expect(shot.used).toBe(1);
+      expect(shot.projectiles.map(row=>row.ammunitionItemKind)).toEqual(['arrow','','','','']);
+    }
+    expect(shots.every(shot=>[3,5].includes(shot.projectiles.length))).toBe(true);
+  });
+  it('Piercing Shot is frozen on the arrow when it leaves the bow',()=>{
+    expect(shoot({}).charges[0]!.piercing).toBe(false);
+    expect(shoot({archery_basics:1,steady_draw:1,piercing_shot:1}).charges[0]!.piercing).toBe(true);
+  });
+  const guard=(ranks:Record<string,number>)=>{
+    const f=fixture(ranks);
+    f.api.combatDefense(f.ctx,{action:'block',sequence:1n,aimX:1,aimY:0});
+    const player=f.position.identity.find()!;
+    const hit=(tick:bigint)=>{f.clock.authorityTick=tick;return f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,tick,{x:player.x+100,y:player.y},1000);};
+    const hold=(tick:bigint)=>{f.clock.authorityTick=tick;const before=f.stats.identity.find()!.vigourCenti;
+      f.api.stepPlayerDefense(f.ctx,player,tick,collision);return before-f.stats.identity.find()!.vigourCenti;};
+    return {...f,hit,hold};
+  };
+  it('Shield Discipline drains less and blocks a hit outright in the first moments of a fresh guard',()=>{
+    const trained={battle_conditioning:1,shield_discipline:1};
+    expect([guard({}).hold(101n),guard(trained).hold(101n)]).toEqual([30,22]);
+    expect(guard({}).hit(103n).damageCenti).toBeGreaterThan(0);
+    const f=guard(trained),before=f.stats.identity.find()!.vigourCenti;
+    expect(f.hit(108n)).toEqual({damageCenti:0,vigourCenti:before});
+    expect(f.ctx.db.player_combat_state.identity.find()).toMatchObject({kind:'block',perfectGuardTick:108n});
+    expect(f.hit(109n).damageCenti).toBeGreaterThan(0);
+    // Dropping and raising the guard at once does not bring the moment back.
+    f.api.combatDefense(f.ctx,{action:'release',sequence:2n,aimX:1,aimY:0});
+    f.api.combatDefense(f.ctx,{action:'block',sequence:3n,aimX:1,aimY:0});
+    expect(f.hit(111n).damageCenti).toBeGreaterThan(0);
+  });
+  it('Battle Hardened recovers from a broken guard sooner per rank',()=>{
+    const open=(rank:number)=>{const f=guard(rank===0?{}:{battle_conditioning:1,battle_hardened:rank});
+      f.stats.identity.update({...f.stats.identity.find()!,vigourCenti:100,regenTick:101n});f.hit(101n);
+      return (f.ctx.db.player_combat_state.identity.find() as {readyTick:bigint}).readyTick-101n;};
+    expect([0,1,3].map(open)).toEqual([12n,10n,6n]);
   });
 });

@@ -195,16 +195,16 @@ describe('32 training-target combat foundation', () => {
     const cancel = source.slice(cancelStart, fireStart);
     expect(cancel).toContain('clearBowCharge(ctx, ctx.sender)');
     const clear = source.slice(source.indexOf('function clearBowCharge('),source.indexOf('function advancePlayerStats('));
-    expect(clear).toContain('authorityBowChargeMs(charge.startedTick, tick, BOW_MAX_CHARGE_MS)');
+    expect(clear).toContain('authorityBowChargeMs(charge.startedTick, tick, BOW_MAX_CHARGE_MS, charge.drawTimeMs)');
     expect(clear).toContain('combatRecovery(ctx, identity');
     const fire = source.slice(fireStart, fireEnd);
     expect(fire).toContain('bow_charge.identity.find(ctx.sender)');
-    expect(fire).toContain('authorityBowChargeMs(charge.startedTick, clock.authorityTick, chargeMs)');
+    expect(fire).toContain('authorityBowChargeMs(charge.startedTick, clock.authorityTick, chargeMs, charge.drawTimeMs)');
     expect(fire).toContain('bowChargedRangePixels(');
     expect(fire).toContain('bowChargeVigourCostCenti(authoritativeChargeMs, vigour.costCenti)');
     expect(fire).toContain('projectile_charge.insert({');
     expect(fire).toContain('chargeMs: authoritativeChargeMs');
-    expect(fire).toMatch(/bowChargeVigourCostCenti\(authoritativeChargeMs, vigour\.costCenti\),\s+true,/);
+    expect(fire).toMatch(/volleyCostCenti,\s+true,/);
     expect(fire).toContain('clearBowCharge(ctx, ctx.sender, true)');
     const timer = source.slice(
       source.indexOf('function authorityBowChargeMs'),
