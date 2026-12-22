@@ -139,7 +139,8 @@ import {
   RESIDENCE_TRAPDOOR_TILE,
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
-  interiorFurnitureBlockingTiles,
+  boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles,
+  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, standingRoomRescue,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
   homesteadBlocksPortal,
@@ -222,7 +223,6 @@ import {
   isHotbarSlot,
   itemStacksCompatible,
   runtimePlaceableDefinition,
-  runtimePlaceableBlocksMovement,
   placeableObjectDefinition,
   recipeIngredientStacks,
   runtimeHomesteadBuildDefinition,
@@ -462,7 +462,7 @@ import {
   type ReadOnlySnapshot,
   type AdminJsonObject,
 } from '@orchard/sim';
-import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition, runtimeSpaceSurfaceObstacle } from '@orchard/sim';
+import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -4025,6 +4025,14 @@ function installMarlowTent(ctx: WorldReducerContext): void {
   }
 }
 
+/** Objects may take more ground after a release; nobody should wake up closed in between two of them. */
+function rescueBoxedInPlayer(ctx: WorldReducerContext): void {
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null || ctx.db.player_seat.identity.find(ctx.sender) !== null || mountedNpcFor(ctx, ctx.sender) !== null) return;
+  const next = standingRoomRescue(position, collisionForSpace(ctx, position.spaceId));
+  if (next !== null) teleportPlayer(ctx, position, position.spaceId, next.x, next.y);
+}
+
 function teleportPlayer(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
@@ -4280,20 +4288,11 @@ function collisionForSpace(
     .filter((row) => row.carriedBy === undefined
       && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
-  const placeables = placeableRows
-    .filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null)
-    .flatMap((row) => {
-      const collision = placeableObjectDefinition(registry, row)?.components.collision;
-      const footprint = collision?.footprint ?? [[15]];
-      const height = footprint.length;
-      const width = footprint[0]?.length ?? 1;
-      const tiles = homesteadBuildFootprintTiles({ footprint: { width, height } }, row.tileX, row.tileY);
-      return tiles.flatMap((tile, index) => (footprint[Math.floor(index / width)]?.[index % width] ?? 0) === 0
-        ? [] : [{
-          ...tile,
-          blocksMovement: runtimePlaceableBlocksMovement(registry, row),
-        }]);
-    });
+  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null);
+  const standingObstacles = placedObjectObstacles(registry, standingRows);
+  const placeables = standingRows.map((row, index) => ({
+    tileX: row.tileX, tileY: row.tileY, obstacles: standingObstacles[index]!,
+  }));
   const persistedInstance = instanceForSpace(ctx, spaceId);
   const instance = excludeArchitecture && persistedInstance != null
     ? {...persistedInstance, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON} : persistedInstance;
@@ -4330,49 +4329,28 @@ function collisionForSpace(
   for (const target of combatTargets) {
     if (target.carriedBy !== undefined || activeCombatTargetHealth(ctx, target) === null) continue;
     const tile = combatTargetTile(target);
-    obstacles.push({
-      left: tile.tileX * TILE_SIZE_FIXED,
-      top: tile.tileY * TILE_SIZE_FIXED,
-      right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    const asset = runtimeObjectDefinition(registry, combatTargetObjectReference(target))?.components.sprite?.asset;
+    obstacles.push(...standingObjectObstacles(asset, tile.tileX, tile.tileY));
+  }
+  for (const hive of ctx.db.world_hive.by_chunk.filter(spaceId)) {
+    obstacles.push(...hiveObstacles(hive));
   }
   for (const surface of ctx.db.world_surface.by_chunk.filter(spaceId)) {
-    const obstacle = runtimeSpaceSurfaceObstacle(registry, surface);
-    if (obstacle !== null) obstacles.push(obstacle);
+    obstacles.push(...spaceSurfaceObstacles(registry, surface));
   }
   const spaceDefinition = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
-  for (const tile of interiorFurnitureBlockingTiles(spaceDefinition?.generator ?? 'debug_flat')) {
-    obstacles.push({
-      left: tile.tileX * TILE_SIZE_FIXED,
-      top: tile.tileY * TILE_SIZE_FIXED,
-      right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
-  }
+  obstacles.push(...interiorFixtureObstacles(spaceDefinition?.generator ?? 'debug_flat'));
   for (const home of homes) {
     const interior = spaceId !== TOPSIDE_SPACE_ID;
-    const footprint = homesteadTentFootprint(
+    obstacles.push(...homesteadTentObstacles(
       interior ? HOMESTEAD_TENT_TILE.tileX : home.overworldTileX,
       interior ? HOMESTEAD_TENT_TILE.tileY : home.overworldTileY,
       interior,
-    );
-    obstacles.push({
-      left: footprint.minX * TILE_SIZE_FIXED, top: footprint.minY * TILE_SIZE_FIXED,
-      right: (footprint.maxX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (footprint.maxY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    ));
   }
   if (spaceId !== TOPSIDE_SPACE_ID && homes.length > 0) {
     const definition = activeSpaceDefinition(ctx, spaceId, homes[0]);
-    for (const tile of homesteadBoundaryTiles(definition?.sizeTiles)) {
-      if (tile.kind === 'gate' && homes[0]?.gateOpen) continue;
-      obstacles.push({
-        left: tile.tileX * TILE_SIZE_FIXED, top: tile.tileY * TILE_SIZE_FIXED,
-        right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-        bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-      });
-    }
+    obstacles.push(...boundaryObstacles(homesteadBoundaryTiles(definition?.sizeTiles), homes[0]?.gateOpen === true));
   }
   const scoped = collisionWithinChunkScope({ ...collision, obstacles }, prefetchedRows?.chunkScope);
   return runtimeActorCollision(registry, scoped, { kind: 'placement', medium: 'ground' }, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
@@ -14541,6 +14519,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         );
       }
     }
+    rescueBoxedInPlayer(ctx);
     if (ctx.db.player_input.identity.find(ctx.sender) === null) {
       ctx.db.player_input.insert({
         identity: ctx.sender,

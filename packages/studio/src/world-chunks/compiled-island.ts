@@ -10,7 +10,7 @@ import {
   generateSurvivalProceduralDecorations, generateSurvivalResources,
   mapDocumentUsesSurvivalIslandBase, mapTraversalChannels, parseMapDocumentV3,
   resolvedMapBiomeAt, runtimeTilesetResolver, runtimeTraversalPolicy, survivalBiomeAllowsHorseJump, survivalDecorationObstacle,
-  SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_SIZE, SURVIVAL_WORLD_VERSION, terrainDocumentForMapV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
+  SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_SIZE, SURVIVAL_WORLD_VERSION, terrainDocumentForMapV3, TOPSIDE_SPACE_ID,
   type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry, type GeneratedSurvivalResource, type MapDocumentV3,
 } from '@orchard/sim';
 import { documentStaticView, type LiveIslandStaticView } from '../../../world/src/content/chunk-authority-runtime.js';

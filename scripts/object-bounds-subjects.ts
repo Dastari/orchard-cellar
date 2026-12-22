@@ -2,13 +2,13 @@
 import { readFileSync } from 'node:fs';
 import {
   bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectResolvedFrame, hearthInteriorNativePlacements, hearthLobbyFurnitureObstacles,
-  homesteadTentFootprint, activeHearthInteriors, activeHearthLobbyDefinition, hearthFurnitureShapeForPlaceable,
+  activeHearthInteriors, activeHearthLobbyDefinition, hearthFurnitureShapeForPlaceable,
   survivalDecorationObstacle, FIXED_UNITS_PER_PIXEL as U, type CollisionObstacle, type MapDocumentV3, type MapObjectInstance, type MapPrefabDocumentV2,
+  type MapLandmarkInstance, fixtureObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles, mapLandmarkFeetObstacles, mapObjectCollisionObstacles,
 } from '@orchard/sim';
 import { NATURAL_OBJECT_ASSET_ALIASES, isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
 import { mapObjectConnectionMasks } from '@orchard/sim/connected-objects';
 import { clientLiveRowObstacles } from '../packages/engine/src/collision.js';
-import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { LEGACY_LANDMARK_ASSET_NAMES } from '../packages/engine/src/legacy-landmark-assets.js';
 import { overworldPoiDecorationDepthY } from '../packages/engine/src/overworld-art.js';
 import type { FrameRef } from '../packages/tools/src/bounds/pixels.js';
@@ -45,8 +45,6 @@ const picture = (asset: string, animation = 'base', frame = 0, scale = 1, y = 0)
 
 const registry = bootstrapContentRegistry();
 const catalogue = connectedObjectCatalogue();
-const objectAt = (prefab: MapPrefabDocumentV2, layer: MapObjectInstance['layer']): MapObjectInstance => ({ id: 'one', prefabId: prefab.id, prefabRevision: prefab.revision,
-  tileX: T, tileY: T, elevation: 0, layer, quarterTurns: 0, flipX: false, enabled: true });
 
 function mapSubjects(document: MapDocumentV3): Subject[] {
   const masks = mapObjectConnectionMasks(document), prefabs = new Map(document.prefabs.map(prefab => [prefab.id, prefab]));
@@ -63,9 +61,7 @@ function mapSubjects(document: MapDocumentV3): Subject[] {
   return [...seen.values()].map(({ object, prefab, mask, count }) => {
     const name = prefab.placements.at(-1)!.assetName;
     // The object keeps its neighbours, so a fence piece shows the shape it has in its row.
-    const near = document.objects.filter(o => o.enabled && Math.abs(o.tileX - object.tileX) <= 1 && Math.abs(o.tileY - object.tileY) <= 1 && o !== object);
-    const alone = liveMapObjectCollisionObstacles({ ...document, objects: mask === undefined ? [object] : [object, ...near], landmarks: [] })
-      .filter(o => mask === undefined || inTile(o, object.tileX, object.tileY));
+    const alone = mapObjectCollisionObstacles(document, object);
     const shift = (o: CollisionObstacle): Box => [o.left / U - object.tileX * 16 - 8, o.top / U - (object.tileY + 1) * 16, (o.right + 1) / U - object.tileX * 16 - 8, (o.bottom + 1) / U - (object.tileY + 1) * 16];
     const frame = mask === undefined ? null : connectedObjectResolvedFrame(prefab.placements[0]!.assetName === '' ? '' : masks.get(object.id)!.family, mask, catalogue, 0, 'summer');
     const pictures: Picture[] = frame ? [picture(frame.assetId, 'base', frame.frame)] : prefab.placements.map(p => ({ asset: p.assetName, animation: p.visual.name, frame: p.visual.frameIndex ?? 0, scale: 1,
@@ -126,9 +122,12 @@ function resourceSubjects(): Subject[] {
 
 function landmarkSubjects(): Subject[] {
   return Object.entries({ ...LEGACY_LANDMARK_ASSET_NAMES, farm_fence: 'prop_cf_willow_boundary_wood_large_connected', farm_tree_oak: 'tree_cf_oak_mature' }).map(([kind, asset]) => {
+    const at = (tileX: number, tileY: number) => ({ id: `${tileX}:${tileY}`, kind, tileX, tileY, quarterTurns: 0, flipX: false, enabled: true }) as MapLandmarkInstance;
+    // A fence is shown inside its row, joined on both sides.
+    const row = [at(T, T), ...kind === 'farm_fence' ? [at(T - 1, T), at(T + 1, T)] : []];
     const obstacle = survivalDecorationObstacle({ kind, tileX: T, tileY: T }, 'ground', registry);
-    const tent = kind.startsWith('homestead_tent') ? homesteadTentFootprint(T, T, kind.endsWith('large')) : null;
-    const boxes = tent ? [[tent.minX * 16 - X, tent.minY * 16 - Y, (tent.maxX + 1) * 16 - X, (tent.maxY + 1) * 16 - Y] as const] : obstacle ? [box(obstacle)] : [];
+    const boxes = (kind.startsWith('homestead_tent') ? homesteadTentObstacles(T, T, kind.endsWith('large'))
+      : mapLandmarkFeetObstacles(row, row[0]!) ?? (obstacle ? [obstacle] : [])).map(box);
     return { id: `landmark:${kind}`, group: 'landmarks', label: kind, pictures: [picture(asset, kind === 'camp_campfire' ? 'burn' : 'base', kind === 'farm_fence' ? 10 : 0)], boxes, depth: overworldPoiDecorationDepthY(kind, Y) - Y };
   });
 }
@@ -154,15 +153,20 @@ function fixtureSubjects(): Subject[] {
       if (asset === undefined || seen.has(key)) continue;
       seen.add(key);
       subjects.push({ id: `fixture:${interior.kind}:${item.kind}`, group: 'fixtures', label: `${interior.kind} ${item.kind}`, pictures: [picture(asset, sprite?.animationByState?.default ?? 'base')], depth: 0,
-        boxes: [[-item.halfWidth, -item.depth, item.halfWidth, 0]] });
+        boxes: fixtureObstacles(item.kind, T, T + 1)?.map(box) ?? [[-item.halfWidth, -item.depth, item.halfWidth, 0]] });
     }
   }
   // Fixed pieces of the first homestead house and Marlow's tent; their sprites stand on the top edge of their tile.
-  subjects.push({ id: 'fixture:residence_bed', group: 'fixtures', label: 'residence bed', pictures: [picture('prop_cf_interior_bed')], boxes: [[-24, -16, 24, 0]], depth: 0 },
-    { id: 'fixture:residence_bookshelf', group: 'fixtures', label: 'residence bookshelf', pictures: [picture('prop_cf_interior_bookshelf')], boxes: [[-24, -16, 24, 0]], depth: 0 },
-    { id: 'fixture:marlow_table', group: 'fixtures', label: 'marlow table', pictures: [picture('prop_cf_interior_table')], boxes: [[-24, -16, 24, 0]], depth: 0 },
-    { id: 'fixture:bee_nest', group: 'fixtures', label: 'bee nest', pictures: [picture('prop_cf_bee_nest')], boxes: [], depth: 0 },
-    { id: 'fixture:bee_hive', group: 'fixtures', label: 'bee hive', pictures: [picture('prop_cf_bee_hive')], boxes: [], depth: 0 });
+  const residence = interiorFixtureObstacles('residence');
+  const centred = (o: CollisionObstacle): Box => {
+    const half = (o.right + 1 - o.left) / U / 2, line = Math.ceil((o.bottom + 1) / U / 16) * 16;
+    return [-half, o.top / U - line, half, (o.bottom + 1) / U - line];
+  };
+  for (const [id, asset, boxes] of [
+    ['residence_bed', 'prop_cf_interior_bed', residence.slice(0, 1).map(centred)], ['residence_bookshelf', 'prop_cf_interior_bookshelf', residence.slice(1).map(centred)],
+    ['marlow_table', 'prop_cf_interior_table', fixtureObstacles('marlow_tent_table', T, T + 1)?.map(box) ?? []],
+    ['bee_nest', 'prop_cf_bee_nest', hiveObstacles({ kind: 'nest', tileX: T, tileY: T }).map(box)], ['bee_hive', 'prop_cf_bee_hive', hiveObstacles({ kind: 'hive', tileX: T, tileY: T }).map(box)],
+  ] as const) subjects.push({ id: `fixture:${id}`, group: 'fixtures', label: id.replace('_', ' '), pictures: [picture(asset)], boxes, depth: 0 });
   return subjects;
 }
 

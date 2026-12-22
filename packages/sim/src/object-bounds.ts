@@ -8,7 +8,7 @@
  *
  * An object without an entry keeps its former collision: the prefab's
  * quarter-tile cells, or whole tiles for a placed object. `npm run
- * bounds:check` fails when a solid object has no entry. */
+ * content:validate` fails when a solid object has no entry. */
 import boundsJson from '../../assets/content/object-bounds.json' with { type: 'json' };
 import type { ContentRegistry } from './content/registry.js';
 import { runtimeObjectFootprintTiles } from './content/object-capabilities.js';
@@ -37,6 +37,8 @@ export interface ObjectBounds {
   readonly flat?: boolean;
   /** Stops actors even where the map prefab carries no collision cells. */
   readonly solid?: boolean;
+  /** Why the area differs from the lowest rows of the drawing, when it was reviewed and is meant to. */
+  readonly differs?: string;
   /** Spans a player must be able to stand against. */
   readonly use?: readonly UseSpan[];
 }
@@ -197,6 +199,11 @@ export function standingObjectObstacles(assetName: string | undefined, tileX: nu
   return bounds === null ? [tileObstacle(tileX, tileY)] : footObstacles(bounds.feet, tileX, tileY);
 }
 export const CHEST_ASSET = 'prop_cf_chest';
+
+/** A wild hive on its stump, or a nest on the ground. */
+export function hiveObstacles(hive: { readonly kind: string; readonly tileX: number; readonly tileY: number }): readonly CollisionObstacle[] {
+  return standingObjectObstacles(hive.kind === 'nest' ? 'prop_cf_bee_nest' : 'prop_cf_bee_hive', hive.tileX, hive.tileY);
+}
 
 /** Fence pieces all join: the homestead's boundary, whose gate is its southern exit. */
 export function boundaryObstacles(

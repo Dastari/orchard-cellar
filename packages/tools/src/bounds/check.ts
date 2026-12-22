@@ -1,0 +1,89 @@
+/** Compares `packages/assets/content/object-bounds.json` with the drawings and with the objects that need it. */
+import {
+  JOIN_BOUNDS, OBJECT_BOUNDS, OBJECT_BOUNDS_KINDS, bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectDefinitionFamily,
+  hearthFurnitureShapeForPlaceable, objectBounds, objectBoundsForKind,
+  type ContentRegistry, type FootBox, type ObjectBounds,
+} from '@orchard/sim';
+import { isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
+import { SpritePixels, drawnFoot, type DrawnFoot } from './pixels.js';
+
+/** A player's box, from their own foot line: 8 wide, 12 to 6 above it. */
+const HALF = 4, HEAD = 12, SOLE = 6;
+/** How far a foot area may differ from the drawing before it reads as an invisible wall or as a hole. */
+export const FIT_PIXELS = 4;
+
+/** Rules a foot area must meet whatever the drawing looks like. */
+export function boundsRuleProblems(name: string, bounds: ObjectBounds): readonly string[] {
+  const problems: string[] = [];
+  if (!Number.isInteger(bounds.line)) problems.push(`${name}: states no depth line`);
+  if (bounds.feet.length === 0) problems.push(`${name}: has no foot area; leave it out if nothing stands on the ground`);
+  for (const [left, top, right, bottom] of bounds.feet) {
+    const box = `[${left}, ${top}, ${right}, ${bottom}]`;
+    if (left >= right || top >= bottom) { problems.push(`${name}: ${box} is empty`); continue; }
+    if (bounds.flat === true) continue;
+    // North of the box a player's foot line is at most top + SOLE; south of it at least bottom + HEAD.
+    if (top + SOLE >= bounds.line) problems.push(`${name}: a player north of ${box} is drawn in front of it; its top must be at most ${bounds.line - SOLE - 1}`);
+    if (bottom + HEAD < bounds.line) problems.push(`${name}: a player south of ${box} is drawn behind it; its bottom must be at least ${bounds.line - HEAD}`);
+  }
+  for (const [side, from, to] of bounds.use ?? []) {
+    const reach = useReach(bounds.feet, side, from, to);
+    if (reach > FIT_PIXELS) problems.push(`${name}: its ${side} side (${from} to ${to}) is blocked; a player stops ${reach} px short of it`);
+  }
+  return problems;
+}
+/** The farthest a player is kept from the side they use, compared with the nearest box they could stand against. */
+function useReach(feet: readonly FootBox[], side: 'north' | 'east' | 'south' | 'west', from: number, to: number): number {
+  const vertical = side === 'north' || side === 'south', sign = side === 'south' || side === 'east' ? 1 : -1, stops: number[] = [];
+  const half = vertical ? HALF : (HEAD - SOLE) / 2;
+  for (let at = from; at <= to; at += 1) {
+    const met = feet.filter(([left, top, right, bottom]) => (vertical ? at + half > left && at - half < right : at + half > top && at - half < bottom));
+    if (met.length === 0) continue;
+    stops.push(Math.max(...met.map(([left, top, right, bottom]) => sign * (side === 'south' ? bottom : side === 'north' ? top : side === 'east' ? right : left))));
+  }
+  return stops.length === 0 ? Infinity : Math.max(...stops) - Math.min(...stops);
+}
+/** Where a foot area and the lowest rows of its drawing disagree. */
+export function boundsFitProblems(name: string, bounds: ObjectBounds, foot: DrawnFoot): readonly string[] {
+  if (bounds.flat === true || bounds.differs !== undefined) return [];
+  const left = Math.min(...bounds.feet.map(box => box[0])), top = Math.min(...bounds.feet.map(box => box[1]));
+  const right = Math.max(...bounds.feet.map(box => box[2])), bottom = Math.max(...bounds.feet.map(box => box[3]));
+  const problems: string[] = [];
+  if (left < foot.body.left - FIT_PIXELS || right > foot.body.right + FIT_PIXELS) problems.push(`${name}: the foot area ${left}..${right} is wider than the drawing ${foot.body.left}..${foot.body.right}`);
+  if (left > foot.left + FIT_PIXELS || right < foot.right - FIT_PIXELS) problems.push(`${name}: the foot area ${left}..${right} leaves part of the drawn foot ${foot.left}..${foot.right} open`);
+  if (Math.abs(bottom - foot.bottom) > FIT_PIXELS) problems.push(`${name}: the foot area ends at ${bottom}, the drawing stands at ${foot.bottom}`);
+  if (top < foot.body.top) problems.push(`${name}: the foot area starts at ${top}, above the drawing at ${foot.body.top}`);
+  return problems;
+}
+/** Solid objects of the content registry that state no foot area. */
+export function objectsWithoutBounds(registry: ContentRegistry): readonly string[] {
+  const catalogue = connectedObjectCatalogue(registry.tilesets), problems: string[] = [];
+  for (const definition of registry.objects.values()) {
+    const asset = definition.components.sprite?.asset;
+    if (definition.retired || asset === undefined || definition.components.collision?.blocksMovement !== true || isNaturalObjectProjection(definition)) continue;
+    const kind = definition.id.slice('object:'.length);
+    if (hearthFurnitureShapeForPlaceable(registry, { kind, definitionId: definition.id }) !== null) continue;
+    const family = connectedObjectDefinitionFamily(definition, catalogue);
+    if (family !== null && JOIN_BOUNDS[family] !== undefined) continue;
+    if (objectBounds(asset) === null) problems.push(`${definition.id}: blocks movement, but ${asset} has no entry in object-bounds.json`);
+  }
+  const landmarks = new Set([...registry.spaces.values()].flatMap(space => (space.decorationCollision ?? []).flatMap(([medium, , , , , ...kinds]) => ((medium & 1) === 0 ? [] : kinds))));
+  // A landmark fence takes the shape of the wooden fence family.
+  for (const kind of landmarks) if (kind !== 'farm_fence' && objectBoundsForKind(kind) === null) problems.push(`${kind}: a solid landmark without an entry in object-bounds.json`);
+  return problems;
+}
+export function objectBoundsProblems(registry = bootstrapContentRegistry(), pictures = new SpritePixels()): readonly string[] {
+  const problems: string[] = [...objectsWithoutBounds(registry)];
+  for (const [name, bounds] of Object.entries(OBJECT_BOUNDS)) {
+    problems.push(...boundsRuleProblems(name, bounds));
+    const frame = pictures.frame({ asset: name, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame);
+    if (foot === null) problems.push(`${name}: there is no such drawing`);
+    else problems.push(...boundsFitProblems(name, bounds, foot));
+  }
+  for (const [kind, asset] of Object.entries(OBJECT_BOUNDS_KINDS)) if (objectBounds(asset) === null) problems.push(`${kind}: names ${asset}, which has no entry`);
+  for (const [family, { rail: [top, bottom], post: [left, right] }] of Object.entries(JOIN_BOUNDS)) {
+    problems.push(...boundsRuleProblems(`${family} rail`, { line: 0, feet: [[left, top, right, bottom]] }));
+    // Two joined pieces meet at the tile edge, and a piece to the north leaves less than a player's depth.
+    if (bottom !== 0 || 16 + top >= HEAD - SOLE) problems.push(`${family}: a player fits between two rows of it`);
+  }
+  return problems;
+}
