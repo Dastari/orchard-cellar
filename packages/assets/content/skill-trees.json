@@ -2425,7 +2425,8 @@
           -420
         ],
         "connects": [
-          "magic_fire_tempo"
+          "magic_fire_tempo",
+          "magic_fire_flame_burst"
         ],
         "maxRank": 3,
         "pointCost": 1,
@@ -2690,7 +2691,8 @@
           -210
         ],
         "connects": [
-          "magic_storm_spark"
+          "magic_storm_spark",
+          "magic_storm_thunderclap"
         ],
         "maxRank": 3,
         "pointCost": 1,
@@ -2739,7 +2741,8 @@
           -315
         ],
         "connects": [
-          "magic_rain_quicken"
+          "magic_rain_quicken",
+          "magic_rain_root_snare"
         ],
         "maxRank": 3,
         "pointCost": 1,
@@ -2819,7 +2822,8 @@
           -315
         ],
         "connects": [
-          "magic_wisp_mend"
+          "magic_wisp_mend",
+          "magic_wisp_ward"
         ],
         "maxRank": 3,
         "pointCost": 1,
@@ -2827,6 +2831,227 @@
         "implemented": true,
         "prerequisites": [
           "magic_wisp_mend"
+        ]
+      },
+      {
+        "id": "magic_fire_flame_burst",
+        "iconAsset": "icon_skill_magic_fire_flame_burst",
+        "track": "magic",
+        "name": "Flame Burst",
+        "description": "16 damage in a ring of 2 tiles, on up to 4 enemies. Lights every torch and fire in it. 3 more damage at rank 2.",
+        "position": [
+          -130,
+          -525
+        ],
+        "connects": [
+          "magic_fire_recovery",
+          "magic_fire_flame_wall",
+          "magic_fire_ember_storm"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 18,
+        "implemented": true,
+        "prerequisites": [
+          "magic_fire_recovery"
+        ],
+        "capabilities": [
+          "magic_fire_flame_burst"
+        ]
+      },
+      {
+        "id": "magic_fire_flame_wall",
+        "iconAsset": "icon_skill_magic_fire_flame_wall",
+        "track": "magic",
+        "name": "Flame Wall",
+        "description": "Your Flame Wall stands 2 seconds longer. The Warden of the Cinderwake caldera keeps the book that teaches it.",
+        "position": [
+          -130,
+          -630
+        ],
+        "connects": [
+          "magic_fire_flame_burst"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 24,
+        "implemented": true,
+        "prerequisites": [
+          "magic_fire_flame_burst"
+        ],
+        "capabilities": [
+          "magic_fire_flame_wall"
+        ]
+      },
+      {
+        "id": "magic_fire_ember_storm",
+        "iconAsset": "icon_skill_magic_fire_ember_storm",
+        "track": "magic",
+        "name": "Ember Storm",
+        "description": "8 burning stones fall on 5 by 5 tiles, 14 damage each, at most 3 on one enemy. 2 more stones at rank 2.",
+        "position": [
+          -230,
+          -525
+        ],
+        "connects": [
+          "magic_fire_flame_burst"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 28,
+        "implemented": true,
+        "prerequisites": [
+          "magic_fire_flame_burst"
+        ],
+        "capabilities": [
+          "magic_fire_ember_storm"
+        ]
+      },
+      {
+        "id": "magic_storm_thunderclap",
+        "iconAsset": "icon_skill_magic_storm_thunderclap",
+        "track": "magic",
+        "name": "Thunderclap",
+        "description": "Throws up to 4 enemies round you back 2 tiles, for 6 damage, and shakes ripe fruit down. 1 tile more at rank 2.",
+        "position": [
+          -65,
+          -315
+        ],
+        "connects": [
+          "magic_storm_focused_mind",
+          "magic_storm_chain_lightning"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 18,
+        "implemented": true,
+        "prerequisites": [
+          "magic_storm_focused_mind"
+        ],
+        "capabilities": [
+          "magic_storm_thunderclap"
+        ]
+      },
+      {
+        "id": "magic_storm_chain_lightning",
+        "iconAsset": "icon_skill_magic_storm_chain_lightning",
+        "track": "magic",
+        "name": "Chain Lightning",
+        "description": "16 damage to an enemy and to 3 more, each within 4 tiles of the last. One more jump at rank 2.",
+        "position": [
+          -65,
+          -420
+        ],
+        "connects": [
+          "magic_storm_thunderclap",
+          "magic_storm_thunderhead"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 22,
+        "implemented": true,
+        "prerequisites": [
+          "magic_storm_thunderclap"
+        ],
+        "capabilities": [
+          "magic_storm_chain_lightning"
+        ]
+      },
+      {
+        "id": "magic_storm_thunderhead",
+        "iconAsset": "icon_skill_magic_storm_thunderhead",
+        "track": "magic",
+        "name": "Thunderhead",
+        "description": "Your Thunderhead strikes once more. Its book lies in the skull roost, high on Cinderwake.",
+        "position": [
+          -65,
+          -525
+        ],
+        "connects": [
+          "magic_storm_chain_lightning"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 26,
+        "implemented": true,
+        "prerequisites": [
+          "magic_storm_chain_lightning"
+        ],
+        "capabilities": [
+          "magic_storm_thunderhead"
+        ]
+      },
+      {
+        "id": "magic_rain_root_snare",
+        "iconAsset": "icon_skill_magic_rain_root_snare",
+        "track": "magic",
+        "name": "Root Snare",
+        "description": "Roots hold up to 3 enemies in a ring for 2 seconds. 1 second longer at rank 2.",
+        "position": [
+          65,
+          -420
+        ],
+        "connects": [
+          "magic_rain_frost_shard"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 12,
+        "implemented": true,
+        "prerequisites": [
+          "magic_rain_frost_shard"
+        ],
+        "capabilities": [
+          "magic_rain_root_snare"
+        ]
+      },
+      {
+        "id": "magic_wisp_ward",
+        "iconAsset": "icon_skill_magic_wisp_ward",
+        "track": "magic",
+        "name": "Ward",
+        "description": "You or a friend: takes the next 20 damage, for 12 seconds. 4 more damage per rank.",
+        "position": [
+          230,
+          -420
+        ],
+        "connects": [
+          "magic_wisp_deep_well",
+          "magic_wisp_daybreak"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "implemented": true,
+        "prerequisites": [
+          "magic_wisp_deep_well"
+        ],
+        "capabilities": [
+          "magic_wisp_ward"
+        ]
+      },
+      {
+        "id": "magic_wisp_daybreak",
+        "iconAsset": "icon_skill_magic_wisp_daybreak",
+        "track": "magic",
+        "name": "Daybreak",
+        "description": "Your Daybreak does 3 more damage to the undead. Those who defeat the Delve find the book.",
+        "position": [
+          230,
+          -525
+        ],
+        "connects": [
+          "magic_wisp_ward"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 20,
+        "implemented": true,
+        "prerequisites": [
+          "magic_wisp_ward"
+        ],
+        "capabilities": [
+          "magic_wisp_daybreak"
         ]
       }
     ]

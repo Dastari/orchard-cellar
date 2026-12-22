@@ -259,6 +259,9 @@
   "spellTransactions": {
     "itemIds": [
       "item:aether_primer",
+      "item:flame_wall_book",
+      "item:thunderhead_book",
+      "item:daybreak_book",
       "item:wisp_scroll"
     ],
     "reducers": [

@@ -117,11 +117,11 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(24);
-    expect(items).toHaveLength(671);
+    expect(items).toHaveLength(674);
     expect(callbackIds).toHaveLength(223);
     expect(inertIds).toHaveLength(206);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 671,
+      bootstrapItemCount: 674,
       dataGraphItemCount: 138,
       transactionItemCount: 104,
       lifecycleRevision: 24,
@@ -217,7 +217,7 @@ it('proves the additional action owners against the actual registry and resolved
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
-  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:wisp_scroll']);
+  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:thunderhead_book', 'item:daybreak_book', 'item:wisp_scroll']);
   const { primers, scrolls } = spellBook(built.registry);
   expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
   for (const id of actionOwners.spellTransactions.itemIds) {
