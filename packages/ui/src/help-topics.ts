@@ -276,7 +276,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ] },
   { title: 'Magic', entries: [
     'Select Spark of Aether · Primer on the hotbar and press F to read it. You learn three spells, and each takes a free hotbar slot.',
-    'Press the number of a spell, or click its slot. For Firebolt, click an enemy; for Summon Rain, click dry crops. Wisp Light is cast at once.',
+    'Press the number of a spell, or click its slot. For Firebolt, click an enemy; for Summon Rain, click dry crops. Wisp Light is cast at once. Magic only works outdoors.',
     'Press the slot again to cancel a spell. The item you have selected stays selected.',
     'Casting needs an Ash Wand or Ash Staff in your main hand, hotbar or bag. You draw it by yourself; a staff also needs an empty off hand.',
     'In the inventory, drag spells between hotbar slots like items. Drag one outside the window to take it off; it stays under Spells. Hover a spell and press 1-0 to place it, or Q to take it off.',
@@ -287,7 +287,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
     'Tap Firebolt, then an enemy. Tap Summon Rain, then dry crops. Wisp Light is cast at once. Tap the slot again to cancel.',
     'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
-    'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand.',
+    'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand. Magic only works outdoors.',
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
   ] },
   { title: 'Delves', entries: [

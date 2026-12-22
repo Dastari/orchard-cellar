@@ -116,6 +116,7 @@ function fixture(ranks: Record<string, number> = {}) {
     wearInventoryTool: (_ctx: unknown, row: typeof slot) => row.durability--,
     tradeForPlayer: () => null,
     handsOccupiedFor: () => false,
+    homesteadForSpace: (_ctx: unknown, spaceId: number) => spaceId >= 10_000 ? { spaceId: 10_000 } : null,
     mountedNpcFor: () => null,
     advancePlayerStats: () => stats,
     combatRecovery: vi.fn(),
@@ -178,6 +179,13 @@ it('requires a learned spell and a carried staff or wand', () => {
   Object.assign(f.slot, { quantity: 1, itemKind: 'aether_primer' });
   expect(() => f.send('learn')).toThrow('You already know these spells');
   expect(f.slot.quantity).toBe(1);
+});
+it('says that magic only works outdoors in a cellar, and works on farm land', () => {
+  const f = fixture();
+  f.p.spaceId = 30_001;
+  expect(() => f.send('fire')).toThrow('Magic only works outdoors');
+  f.p.spaceId = 10_000;
+  expect(() => f.send('fire')).not.toThrow('Magic only works outdoors');
 });
 it('casts with a wand in the hotbar or bag while something else is held, and wears that wand', () => {
   const f = fixture();

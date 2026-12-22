@@ -116,8 +116,12 @@ function available(ctx: Context, s: MagicServices, p: Player, tick: bigint) {
     !ctx.db.fishing_cast.identity.find(id) &&
     state?.kind !== 'block' &&
     (state?.readyTick ?? 0n) <= tick &&
-    (p.spaceId === TOPSIDE_SPACE_ID || s.homesteadForSpace(ctx, p.spaceId)?.spaceId === p.spaceId)
+    outdoors(ctx, s, p)
   );
+}
+/** Magic works on the island and on farm land, not in houses, cellars or delves. */
+function outdoors(ctx: Context, s: MagicServices, p: Player) {
+  return p.spaceId === TOPSIDE_SPACE_ID || s.homesteadForSpace(ctx, p.spaceId)?.spaceId === p.spaceId;
 }
 export const NO_FOCUS = 'You need a staff or wand. A staff also needs an empty off hand';
 // The bit order is shared with the painter. Recompute eligibility at impact so
@@ -222,6 +226,7 @@ export function requestMagic(
   }
   if (observed > tick || tick - observed > 20n || observed <= (previous?.lastRequest ?? -1n))
     throw new SenderError('stale_cast');
+  if (!outdoors(ctx, s, p)) throw new SenderError('Magic only works outdoors');
   if (active || !available(ctx, s, p, tick)) throw new SenderError('Stand still with hands free');
   const slot = held(ctx, s, p);
   const book = {
