@@ -29,7 +29,7 @@ export class CampStage {
   private binding: ReturnType<typeof bindCampCanvas> | null = null;
   private readonly art = new Map<string, LoadedAsset | null>();
   private kit: UiKitArt | undefined;
-  private kitAsked = false;
+  private kitAsked: Promise<void> | null = null;
   private waiting = false;
   constructor(private readonly options: CampStageOptions = {}) {
     const pictures = options.pictures ?? new CampPictures(() => this.soon()), art = (name: string) => this.asset(name);
@@ -56,10 +56,8 @@ export class CampStage {
     await Promise.all([this.back.pictures.prepare(wanted), names === 'signin' ? undefined : (this.options.wardrobe ?? warmWardrobe)()]);
   }
   /** Item slots need the kit's own frames; no other camp screen does. */
-  wantSlots(): void {
-    if (this.kitAsked) return;
-    this.kitAsked = true;
-    void (this.options.loadKit ?? loadUiKitArt)().then(kit => { this.kit = kit; this.soon(); }, () => { this.kitAsked = false; });
+  wantSlots(): Promise<void> {
+    return this.kitAsked ??= (this.options.loadKit ?? loadUiKitArt)().then(kit => { this.kit = kit; this.soon(); }, () => { this.kitAsked = null; });
   }
   dispose(): void { this.unbind(); this.host.dispose(); this.make = null; }
 

@@ -821,8 +821,10 @@ const itemArt = new Proxy({} as OverworldUiItemArt, {
 
 /** First-arrival art settle (see settleWorldArt). */
 const WORLD_ART_SETTLE_TIMEOUT_MS = 8_000;
+const WORLD_WHOLE_MS = 300;
 let worldArtSettled = false;
 let worldArtWaitStartedAt: number | null = null;
+let worldWholeSince: number | null = null;
 let warmedLocalArtKey = '';
 let toolArtWarmed = false;
 /**
@@ -4958,6 +4960,7 @@ function renderFrame(alpha = 1): void {
   setLoadingScreenStage(loadingStage);
   if (loadingStage.ready !== true || !network.gameplayReady) {
     industry.clear();
+    worldWholeSince = null;
     // S4f: while movement waits for terrain (a topside arrival in chunk mode `on`), the chunk
     // pin follows the player, not the last camera, so the spawn ring can load.
     const readinessNow = spawnReadiness.status(renderStarted);
@@ -4980,15 +4983,16 @@ function renderFrame(alpha = 1): void {
     canvas.classList.add('update-prompt-active');
     dismissLoadingScreen();
     if (overworldUi.blockingUpdatePromptVisible) {
-      if (hasRenderedWorldFrame) worldGate.close();
+      if (worldArtSettled) worldGate.close();
       else worldGate.loading(loadingStage);
-      worldUpdateOverlay.draw(renderer, overworldUi, { scale: uiScale, left: safeAreaInsets.left, top: safeAreaInsets.top }, hasRenderedWorldFrame);
+      worldUpdateOverlay.draw(renderer, overworldUi, { scale: uiScale, left: safeAreaInsets.left, top: safeAreaInsets.top }, worldArtSettled);
     } else {
       worldUpdateOverlay.reset();
       const now = performance.now();
       worldGapStartedAt ??= now;
       const gap = worldGapPresentation(
-        connectionRecoveryState(), hasRenderedWorldFrame, loadingStage.error === true, worldGapStartedAt, now,
+        // Until the first whole picture nobody has seen the world, so the camp stays up.
+        connectionRecoveryState(), worldArtSettled, loadingStage.error === true, worldGapStartedAt, now,
         WORLD_GAP_GRACE_MS, terrainWait,
       );
       lastFramePresentation = gap.kind;
@@ -6585,11 +6589,13 @@ function renderFrame(alpha = 1): void {
 /** Static world S6 (art by need): the first world frames can draw lazy art that is still loading
  * (terrain, trees, the player's outfit), which reads as an unpainted island. The loading screen
  * stays over the world until one frame draws no stand-in, for at most WORLD_ART_SETTLE_TIMEOUT_MS,
- * and input waits with it (worldClientReady). Only the first arrival waits: later pop-in is brief. */
+ * and input waits with it (worldClientReady). The first frame also asks for the land of the whole view,
+ * which can send the world back to waiting, so the picture must stay whole for WORLD_WHOLE_MS. Only the first arrival waits: later pop-in is brief. */
 function settleWorldArt(standInsBeforeFrame: number, now: number): void {
   if (worldArtSettled) return;
   worldArtWaitStartedAt ??= now;
-  if (lazyArtStandInReads() === standInsBeforeFrame || now - worldArtWaitStartedAt >= WORLD_ART_SETTLE_TIMEOUT_MS) {
+  worldWholeSince = lazyArtStandInReads() === standInsBeforeFrame ? worldWholeSince ?? now : null;
+  if (worldWholeSince !== null && now - worldWholeSince >= WORLD_WHOLE_MS || now - worldArtWaitStartedAt >= WORLD_ART_SETTLE_TIMEOUT_MS) {
     worldArtSettled = true;
     return;
   }

@@ -25,11 +25,11 @@ const transpile = (code: string) => ts.transpileModule(code, { compilerOptions: 
 const code = transpile(`${declaration('connectionRecoveryState').getText(source)}\n${branch.getText(source)}`);
 function fixture() {
   const deps = {
-    industry: { clear: vi.fn() },
+    industry: { clear: vi.fn() }, worldWholeSince: 1 as number | null,
     loadingStage: { title: 'Growing your island', detail: '', progress: 78, ready: false, error: false },
     latestSnapshot: { error: null as string | null },
     network: { gameplayReady: false, recoveryState: 'connecting', recoveryWait: null, retryChunkRuntimeEvery: vi.fn() },
-    hasRenderedWorldFrame: false,
+    hasRenderedWorldFrame: false, worldArtSettled: false,
     hudViewportCss: () => ({ width: 800, height: 600 }), fittedUiScale: () => 2, desiredUiScale: 2,
     overworldUi: { setPwaUpdateStatus: vi.fn(), blockingUpdatePromptVisible: false }, pwaClient: { status: {} },
     canvas: { classList: { add: vi.fn() } }, dismissLoadingScreen: vi.fn(),
@@ -51,7 +51,7 @@ describe('loading, a lost connection, or the last picture of the world', () => {
     expect(deps.worldGate.loading).toHaveBeenCalledWith(deps.loadingStage); expect(deps.worldGate.recovery).not.toHaveBeenCalled();
   });
   it('shows a lost connection once a quick reconnect had its grace (BUG-062)', () => {
-    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = true; deps.network.recoveryState = 'reconnecting';
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'reconnecting';
     render(); expect(deps.renderer.compositeWorld).toHaveBeenCalledOnce(); expect(deps.worldGate.recovery).not.toHaveBeenCalled();
     deps.worldGapStartedAt = performance.now() - RECONNECT_GRACE_MS; render();
     expect(deps.worldGate.recovery).toHaveBeenCalledWith('reconnecting', null); expect(deps.worldGate.loading).not.toHaveBeenCalled();
@@ -62,24 +62,29 @@ describe('loading, a lost connection, or the last picture of the world', () => {
     render(); expect(deps.worldGate.recovery).toHaveBeenCalledWith(state, null);
     deps.network.recoveryState = 'connecting'; deps.latestSnapshot.error = null; render(); expect(deps.worldGate.loading).toHaveBeenCalledOnce();
   });
+  it('keeps the camp up until the first whole picture of the world, also when the land has to be waited for again', () => {
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = true; deps.network.recoveryState = 'ready'; deps.spawnReadiness = { status: () => ({ ready: false }) };
+    deps.worldGapStartedAt = deps.renderStarted - 60_000; render();
+    expect(deps.worldGate.loading).toHaveBeenCalledWith(deps.loadingStage); expect(deps.worldGate.note).not.toHaveBeenCalled(); expect(deps.worldGate.close).not.toHaveBeenCalled();
+  });
   it('keeps the last picture while a returning tab catches up, then says so without a button (BUG-040)', () => {
-    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = true; deps.network.recoveryState = 'ready';
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready';
     render(); expect(deps.renderer.compositeWorld).toHaveBeenCalledOnce(); expect(deps.worldGate.note).not.toHaveBeenCalled();
     deps.worldGapStartedAt = performance.now() - WORLD_GAP_GRACE_MS - 1; render(); expect(deps.worldGate.note).toHaveBeenCalledExactlyOnceWith(undefined);
     expect(deps.worldGate.loading).not.toHaveBeenCalled(); expect(deps.worldGate.recovery).not.toHaveBeenCalled();
   });
   it('shows what went wrong in the middle of a session on the loading screen, which has its own words and button', () => {
-    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = true; deps.network.recoveryState = 'ready'; deps.loadingStage = { ...deps.loadingStage, error: true };
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready'; deps.loadingStage = { ...deps.loadingStage, error: true };
     render(); expect(deps.worldGate.loading).toHaveBeenCalledWith(deps.loadingStage); expect(deps.worldGate.recovery).not.toHaveBeenCalled();
   });
   it('puts the question about a new version before everything else', () => {
     const { deps, render } = fixture(); deps.overworldUi.blockingUpdatePromptVisible = true; render();
     // the camp behind the question, as long as there is no world to show
     expect(deps.worldGate.loading).toHaveBeenCalledOnce(); expect(deps.worldUpdateOverlay.draw).toHaveBeenCalledOnce(); expect(deps.worldGate.recovery).not.toHaveBeenCalled();
-    deps.hasRenderedWorldFrame = true; render(); expect(deps.worldGate.loading).toHaveBeenCalledOnce(); expect(deps.worldGate.close).toHaveBeenCalledOnce();
+    deps.hasRenderedWorldFrame = deps.worldArtSettled = true; render(); expect(deps.worldGate.loading).toHaveBeenCalledOnce(); expect(deps.worldGate.close).toHaveBeenCalledOnce();
   });
   it('keeps an arrival that waits for terrain behind a light note and pins the chunks around the player (static world S4f)', () => {
-    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = true; deps.network.recoveryState = 'ready';
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready';
     deps.spawnReadiness = { status: () => ({ ready: false }) }; deps.localAuthority = { spaceId: 0, x: 300 * 256 + 5, y: 410 * 256 };
     render(); expect(deps.worldSource.setView).toHaveBeenCalledWith({ minX: 300, minY: 410, maxX: 300, maxY: 410 });
     // The served window keeps catching up with arrived chunks while nothing is drawn.
@@ -123,6 +128,11 @@ describe('the gate before the world', () => {
     expect(show).toHaveBeenCalledOnce(); at.world.recovery('reconnecting', wait, 10, 2_000); expect(show).toHaveBeenCalledTimes(2);
     expect(at.renderer.compositeWorld).not.toHaveBeenCalled(); expect(at.renderer.beginUi).toHaveBeenCalledTimes(at.renderer.endUi.mock.calls.length);
     at.stage.dispose();
+  });
+  it('never lets the bar go back while the last steps take turns, and starts anew after the world was there', async () => {
+    const at = await gate(), shown = () => (at.world as unknown as { shown: string }).shown;
+    at.world.loading({ title: 'Unpacking', detail: '', progress: 96 }); at.world.loading({ title: 'Mapping', detail: '', progress: 92 }); expect(shown()).toBe('loading:Mapping:96:false');
+    at.world.close(); at.world.loading({ title: 'Mapping', detail: '', progress: 92 }); expect(shown()).toBe('loading:Mapping:92:false'); at.stage.dispose();
   });
   it('draws a note over the world\'s last picture, each time anew', async () => {
     const at = await gate(); at.world.note('terrain'); at.world.note('terrain'); expect(at.events).toEqual(['world', 'begin', 'end', 'world', 'begin', 'end']); at.stage.dispose();

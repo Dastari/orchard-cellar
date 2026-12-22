@@ -75,8 +75,7 @@ export async function openCharacterCamp(): Promise<void> {
 
   world.start();
   const host = canvas.parentElement, size = [host?.clientWidth || innerWidth, host?.clientHeight || innerHeight] as const;
-  stage.wantSlots();
-  await stage.prepare(...size, { hour: 'night', nobodyYet: true });
+  await Promise.all([stage.wantSlots(), stage.prepare(...size, { hour: 'night', nobodyYet: true })]);
   stage.show(back => desk.screen(back));
   await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
   canvas.setAttribute('aria-label', 'Orchard and Cellar characters');

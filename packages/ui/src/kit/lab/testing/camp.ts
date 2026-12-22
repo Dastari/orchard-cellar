@@ -28,7 +28,7 @@ export async function campTestStage({ width, height, dpr = 1, touch = width < 10
   });
   const stage = new CampStage({ loadAsset: async name => campTestAsset(name), loadKit: async () => kit, pictures, touch: () => touch, reducedMotion: true });
   stages.push(stage);
-  stage.host.resize(width, height, dpr); stage.wantSlots();
+  stage.host.resize(width, height, dpr); void stage.wantSlots();
   const canvas = createCanvas(Math.round(width * dpr), Math.round(height * dpr)), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
   return { stage, canvas, async draw() { for (let turn = 0; turn < 3; turn += 1) { stage.host.draw(context); await campSettled(); } stage.host.draw(context); } };
 }
