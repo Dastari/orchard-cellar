@@ -1,6 +1,7 @@
 import type { ItemStack } from './item-containers.js';
 import { placeableObjectDefinition, type PlaceableContentReference, type PlaceableKind } from './crafting.js';
 import { recipeIngredientStacks } from './recipes.js';
+import { CAMPFIRE_RESERVE_KIND } from './station-fire.js';
 import type { ContentRegistry } from './content/registry.js';
 
 export type HomesteadBuildLayer = 'prop' | 'station' | 'prefab';
@@ -120,4 +121,23 @@ export function homesteadBuildRemovalRefund(
     remainingBudget -= quantity;
   }
   return refund;
+}
+
+/** What a campfire gives back once the wood inside has burnt: one piece of wood less. A fire built around a campfire
+ * returns that campfire as its sticks and remaining wood, so rebuilding a fire never makes new fuel. */
+export function burntCampfireRefund<Stack extends ItemStack>(
+  registry: ContentRegistry, stacks: readonly Stack[],
+): readonly (Stack | ItemStack)[] {
+  const wood = stacks.findIndex((stack) => stack.itemKind === CAMPFIRE_RESERVE_KIND);
+  if (wood >= 0) {
+    return stacks.flatMap((stack, index) => index !== wood ? [stack]
+      : stack.quantity > 1 ? [{ ...stack, quantity: stack.quantity - 1 }] : []);
+  }
+  for (const [index, stack] of stacks.entries()) {
+    if (registry.items.get(`item:${stack.itemKind}`)?.tags.includes('station.campfire') !== true) continue;
+    const recipe = Object.values(registry.compiled.recipes).find(({ output }) => output.itemKind === stack.itemKind);
+    if (recipe === undefined || stack.quantity !== 1) continue;
+    return [...stacks.slice(0, index), ...burntCampfireRefund(registry, recipeIngredientStacks(recipe)), ...stacks.slice(index + 1)];
+  }
+  return stacks;
 }

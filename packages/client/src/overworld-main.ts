@@ -25,7 +25,7 @@ import { lazyArtSlot, lazyArtStandInReads, warmLazyArt } from '@orchard/engine/l
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
 import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
-import { cachedProcessorRuntime, projectProcessorTiming } from './content/processor-timing.js';
+import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
 import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
 import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
@@ -2870,18 +2870,23 @@ function processorInterfaceForAdapter(adapter: ProcessAdapter) {
   return adapter === 'fermentation' ? 'fermentation' as const : 'barrel' as const;
 }
 
+function processorTimingContext(snapshot: OverworldView, placeable: WorldPlaceable): ProcessorTimingContext {
+  return {
+    registry: snapshot.content.registry,
+    slots: snapshot.activePlaceable?.id === placeable.id ? snapshot.openPlaceableSlots : undefined,
+    fire: snapshot.activePlaceable?.id === placeable.id ? snapshot.openStationFire ?? null : null,
+    barrelRank: homesteadUpgradeRank(snapshot, 'barrel'),
+    vintageRank: homesteadUpgradeRank(snapshot, 'vintage'),
+    barrelingRank: estateFarmingSkills(snapshot).barreling,
+  };
+}
+
 function processorTiming(
   snapshot: OverworldView,
   placeable: WorldPlaceable,
   authorityTick: bigint,
 ) {
-  return projectProcessorTiming(placeable, authorityTick, {
-    registry: snapshot.content.registry,
-    slots: snapshot.activePlaceable?.id === placeable.id ? snapshot.openPlaceableSlots : undefined,
-    barrelRank: homesteadUpgradeRank(snapshot, 'barrel'),
-    vintageRank: homesteadUpgradeRank(snapshot, 'vintage'),
-    barrelingRank: estateFarmingSkills(snapshot).barreling,
-  });
+  return projectProcessorTiming(placeable, authorityTick, processorTimingContext(snapshot, placeable));
 }
 
 function selectedAimedUseAction(snapshot: OverworldView) {
@@ -5856,6 +5861,8 @@ function renderFrame(alpha = 1): void {
       activeFrameId,
       activeFrameProgress,
       activeFrameTiming: activeProcessorTiming?.timing,
+      activeStationFire: snapshot.activePlaceable === null ? null
+        : projectStationFire(snapshot.activePlaceable, authorityTick, processorTimingContext(snapshot, snapshot.activePlaceable)),
       activeFrameState: {
         ...activeObjectFrameState(activeFramePlaceable),
         ...processJobFrameState(snapshot.content.registry, frameJob, authorityTick),

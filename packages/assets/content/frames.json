@@ -137,6 +137,24 @@
         }
       },
       {
+        "id": "fuel",
+        "kind": "slots",
+        "label": "FUEL",
+        "columns": 1,
+        "rows": 1,
+        "bind": {
+          "entitySlots": [
+            2
+          ]
+        },
+        "restriction": {
+          "acceptedFrom": {
+            "stationTag": "station.campfire",
+            "role": "fuel"
+          }
+        }
+      },
+      {
         "id": "output",
         "kind": "slots",
         "label": "COOKED FOOD",

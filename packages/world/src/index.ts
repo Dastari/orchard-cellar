@@ -228,6 +228,9 @@ import {
   runtimeHomesteadBuildDefinition,
   homesteadBuildFootprintTiles,
   homesteadBuildRemovalRefund,
+  burntCampfireRefund,
+  campfireReserveUntouched,
+  newStationFire,
   barrelCellarBatchCapacity,
   richSoilGrowthTicks,
   selectiveSeedHarvestQuantity,
@@ -760,6 +763,8 @@ import {
   processorAdapterForPlaceableBehaviour,
   processorRuntimeForPlaceableBehaviour,
   settleProcessorPlaceableBehaviour,
+  stationFireRow,
+  stationFireState,
   type ProcessorBehaviourDependencies,
 } from './behaviour/processors.js';
 import {
@@ -2756,6 +2761,23 @@ const world_placeable = table(
   },
 );
 
+/** Fuel and unfinished work of one furnace or campfire. A station without a row is from before fuel times; it gets one
+ * the first time it is settled. Written only when a piece is lit or burnt up, a unit is done or the work stops. */
+const station_fire = table(
+  { name: 'station_fire' },
+  {
+    placeableId: t.u64().primaryKey(),
+    /** `StationFireStatus` as of the last settlement. */
+    status: t.string(),
+    burningKind: t.option(t.string()),
+    burnTicksLeft: t.u32(),
+    workKind: t.option(t.string()),
+    workTicks: t.u32(),
+    working: t.bool(),
+    anchorTick: t.u64(),
+  },
+);
+
 const world_placeable_slot = table(
   {
     name: 'world_placeable_slot',
@@ -3397,6 +3419,7 @@ const spacetimedb = schema({
   world_placeable_damage,
   world_placeable,
   world_placeable_slot,
+  station_fire,
   placeable_container_cell,
   placeable_container_copy,
   container_cell_migration,
@@ -6704,6 +6727,12 @@ function settleProcessorPlaceable(ctx: WorldReducerContext, placeable: WorldPlac
   return settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies);
 }
 
+/** True when the piece of wood a campfire was built with has started to burn. */
+function campfireWoodHasBurnt(ctx: WorldReducerContext, placeable: WorldPlaceableRow): boolean {
+  return processorAdapterForPlaceableBehaviour(contentRegistry(ctx), placeable) === 'campfire_cooking'
+    && !campfireReserveUntouched(stationFireState(ctx.db.station_fire.placeableId.find(placeable.id)));
+}
+
 function cellarInterfaceForPlaceable(
   ctx: Pick<WorldReducerContext, 'db'>,
   placeable: WorldPlaceableRow,
@@ -7014,6 +7043,12 @@ function writeOpenMenuInventory(
         cookStartedBy: nextCookingInput === null ? undefined : ctx.sender,
         cookInputKind: undefined,
       });
+    } else if (processorRuntime?.adapter === 'campfire_cooking' && nextCookingInput !== null) {
+      // Food that waited without a cook, such as on a fire that was out, counts for whoever tends it next.
+      const current = ctx.db.world_placeable.id.find(menu.placeable.placeable.id);
+      if (current !== null && current.cookStartedBy === undefined) {
+        ctx.db.world_placeable.id.update({ ...current, cookStartedBy: ctx.sender });
+      }
     }
     if (cellarCapability !== null) {
       const current = ctx.db.world_placeable.id.find(menu.placeable.placeable.id);
@@ -8366,6 +8401,16 @@ export const ownActivePlaceable = spacetimedb.view(
   (ctx) => {
     const active = ctx.db.active_placeable.identity.find(ctx.sender);
     return active === null ? undefined : ctx.db.world_placeable.id.find(active.placeableId) ?? undefined;
+  },
+);
+
+/** The fire of the furnace or campfire the sender has open. */
+export const ownOpenStationFire = spacetimedb.view(
+  { name: 'own_open_station_fire', public: true },
+  t.option(station_fire.rowType),
+  (ctx) => {
+    const active = ctx.db.active_placeable.identity.find(ctx.sender);
+    return active === null ? undefined : ctx.db.station_fire.placeableId.find(active.placeableId) ?? undefined;
   },
 );
 
@@ -16770,6 +16815,7 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
       if (genericChest(ctx, ctx.db.world_placeable.id.find(id)!)) deleteGenericChestLegacyMirror(ctx, id);
       ensurePlaceableContainerCells(ctx, id);
       deletePlaceableCells(ctx.db, id);
+      ctx.db.station_fire.placeableId.delete(id);
       if (ctx.db.world_placeable_damage.placeableId.find(id) !== null) ctx.db.world_placeable_damage.placeableId.delete(id);
       if (ctx.db.world_placeable_build.placeableId.find(id) !== null) ctx.db.world_placeable_build.placeableId.delete(id);
       { ctx.db.object_lifecycle_state.placeableId.delete(id); ctx.db.world_placeable.id.delete(id); }
@@ -16829,12 +16875,14 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
       barrelSealedBy: undefined, cookStartTick: undefined, cookStartedBy: undefined, cookInputKind: undefined,
       processStartTick: undefined, processStartedBy: undefined, processInputKind: undefined };
     ctx.db.world_placeable.id.update(repaired);
+    ctx.db.station_fire.placeableId.delete(id);
     if (genericChest(ctx, repaired)) syncGenericChestLegacyMirror(ctx, repaired);
   } else if (mutation.operation === 'replace_entity') {
     const replacement = { ...row, kind: after.definitionId.replace(/^object:/u, ''),
       definitionId: after.definitionId, stateJson: JSON.stringify(after.state), open: after.state['open'] === true,
       lit: after.state['lit'] !== false, facing: typeof after.state['facing'] === 'string' ? after.state['facing'] : row.facing };
     ctx.db.world_placeable.id.update(replacement);
+    if (replacement.definitionId !== row.definitionId) ctx.db.station_fire.placeableId.delete(id);
     if (genericChest(ctx, replacement)) syncGenericChestLegacyMirror(ctx, replacement);
     else if (genericChest(ctx, row)) deleteGenericChestLegacyMirror(ctx, row.id);
   }
@@ -20198,6 +20246,13 @@ function insertWorldPlaceable(
     stateJson: JSON.stringify(initialState),
   });
   // Container cells are sparse: a new placeable's storage simply starts empty.
+  // A new campfire starts with a piece of its own wood (its first settlement stores it). Furniture can be picked up
+  // whole and placed again, so a cooking range starts cold.
+  if (definition.components.furniture !== undefined
+    && processorAdapterForPlaceableBehaviour(contentRegistry(ctx), placed) === 'campfire_cooking') {
+    ctx.db.station_fire.insert(stationFireRow(placed.id, 'needs_input',
+      newStationFire('campfire', ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, false)));
+  }
   const isChest = genericChest(ctx, placed);
   if (!isChest) {
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -20773,6 +20828,7 @@ export const pickupHearthFurniture = spacetimedb.reducer({ placeableId: t.u64() 
   }
   if (!insertPlayerCarriedItem(ctx, itemKind, 1, { lit: row.lit })) throw new SenderError('inventory_full');
   deletePlaceableCells(ctx.db, row.id);
+  ctx.db.station_fire.placeableId.delete(row.id);
   if (ctx.db.world_placeable_build.placeableId.find(row.id) !== null) ctx.db.world_placeable_build.placeableId.delete(row.id);
   if (ctx.db.world_placeable_damage.placeableId.find(row.id) !== null) ctx.db.world_placeable_damage.placeableId.delete(row.id);
   { ctx.db.object_lifecycle_state.placeableId.delete(row.id); ctx.db.world_placeable.id.delete(row.id); }
@@ -20939,17 +20995,22 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
     }
     const record = ctx.db.world_placeable_build.placeableId.find(placeable.id);
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-    const refund = homesteadBuildRemovalRefund(
-      runtimeHomesteadBuildDefinition(contentRegistry(ctx), placeable)!.itemKind,
+    const builtItem = runtimeHomesteadBuildDefinition(contentRegistry(ctx), placeable)!.itemKind;
+    const intactRefund = homesteadBuildRemovalRefund(
+      builtItem,
       record?.placedAtTick ?? 0n,
       authorityTick,
       contentRegistry(ctx),
     );
+    // A campfire whose own wood has burnt does not come back whole.
+    const refund = intactRefund.some((stack) => stack.itemKind === builtItem) && campfireWoodHasBurnt(ctx, placeable)
+      ? burntCampfireRefund(contentRegistry(ctx), intactRefund) : intactRefund;
     raiseEntityDespawnEvent(ctx, behaviourObjectSnapshot(ctx, placeable));
     for (const active of ctx.db.active_placeable.by_placeable.filter(placeable.id)) {
       ctx.db.active_placeable.identity.delete(active.identity);
     }
     deletePlaceableCells(ctx.db, placeable.id);
+    ctx.db.station_fire.placeableId.delete(placeable.id);
     if (record !== null) ctx.db.world_placeable_build.placeableId.delete(placeable.id);
     if (ctx.db.world_placeable_damage.placeableId.find(placeable.id) !== null) {
       ctx.db.world_placeable_damage.placeableId.delete(placeable.id);
@@ -22441,7 +22502,9 @@ function applyHarvestPlaceableLifecycle(
         durability: slot.durability,
         lit: slot.lit,
       }));
-    if (salvageRecipe !== null) stacks.unshift(...recipeIngredientStacks(salvageRecipe)
+    if (salvageRecipe !== null) stacks.unshift(...(campfireWoodHasBurnt(ctx, fire)
+      ? burntCampfireRefund(contentRegistry(ctx), recipeIngredientStacks(salvageRecipe))
+      : recipeIngredientStacks(salvageRecipe))
       .map((stack) => ({ ...stack, durability: 0, lit: true })));
     const centerX = fire.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
     const centerY = fire.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
@@ -22463,6 +22526,7 @@ function applyHarvestPlaceableLifecycle(
       ctx.db.active_placeable.identity.delete(active.identity);
     }
     deletePlaceableCells(ctx.db, fire.id);
+    ctx.db.station_fire.placeableId.delete(fire.id);
     if (ctx.db.world_placeable_build.placeableId.find(fire.id) !== null) {
       ctx.db.world_placeable_build.placeableId.delete(fire.id);
     }
