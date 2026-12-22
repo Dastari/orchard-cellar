@@ -1,6 +1,6 @@
 import {WILLOW_BRIDGES} from './hearth-archipelago-authoring.js';
 import {readFileSync} from 'node:fs';
-import {describe,it,expect} from 'vitest';
+import {beforeAll,describe,it,expect} from 'vitest';
 import {bootstrapContentRegistry,runtimeSpacePortalPlans,
   createLiveIslandMapDocument,terrainDocumentForMapV3,compileMapDocument,collisionMapForCompiledMapDocument,
   mapObjectCollisionCells,positionCollides,movementPositionAllowed,TILE_SIZE_FIXED,PLAYER_HITBOX_FOOT_OFFSET,
@@ -53,8 +53,11 @@ function reachable(map:CollisionMap,target:{tileX:number;tileY:number},centerPhy
   return false;
 }
 describe('decorated Willowharbour public NPC access',()=>{
+  // Composing the village takes seconds and every test only reads it, so build it once.
+  let map:ReturnType<typeof village>;
+  beforeAll(()=>{map=village();},60000);
   it('reaches every public threshold through the decorated frontage',()=>{
-    const map=village(),portals=runtimeSpacePortalPlans(bootstrapContentRegistry());
+    const portals=runtimeSpacePortalPlans(bootstrapContentRegistry());
     for(const plot of WILLOWHARBOUR_PLOTS.filter(p=>p.enterable)) {
       expect(reachable(map,plot.door,true),plot.id).toBe(true);
       const entry=portals.find(portal=>portal.fromSpaceId===0&&portal.fromTileX===plot.door.tileX&&portal.fromTileY===plot.door.tileY);
@@ -64,7 +67,6 @@ describe('decorated Willowharbour public NPC access',()=>{
     }
   });
   it('reaches farm beds, pen and both agricultural doors without passing through fences',()=>{
-    const map=village();
     for(const [tileX,tileY] of [[142,440],[138,436],[146,436],[126,447],[117,454],[142,454]]) {
       expect(reachable(map,{tileX:tileX!,tileY:tileY!},true),`farm approach ${tileX},${tileY}`).toBe(true);
     }
@@ -73,7 +75,6 @@ describe('decorated Willowharbour public NPC access',()=>{
     }
   },30000);
   it('crosses both bridge deck lanes bank to bank while blocking the rails',()=>{
-    const map=village();
     for(const [left,right,north] of WILLOW_BRIDGES) {
     for(const y of [north+1,north+2]) for(const direction of [1,-1]) {
       const bank=center(direction===1?left-1:right+1,y);
@@ -91,7 +92,6 @@ describe('decorated Willowharbour public NPC access',()=>{
     }
   });
   it('walks to the quay tip and back without permitting entry into the surrounding sea',()=>{
-    const map=village();
     const physicalCenter=(x:number,y:number)=>{const point=center(x,y);return {...point,y:point.y+PLAYER_HITBOX_FOOT_OFFSET+PLAYER_HITBOX_TOP/2};};
     for(const y of [400,401]) for(const direction of [1,-1]) {
       let previous=physicalCenter(direction===1?210:219,y);
@@ -106,7 +106,6 @@ describe('decorated Willowharbour public NPC access',()=>{
       expect(positionCollides(physicalCenter(x,y),map),`quay rail ${x},${y}`).toBe(true);
   });
   it('keeps the guide and all four residents clear and reachable from the ferry with a full body',()=>{
-    const map=village();
     // Cargo and guide frontage must preserve the complete arrival/return corridor.
     for(let y=398;y<=403;y++) for(let x=202;x<=211;x++) {
       expect(positionCollides(center(x,y),map),`ferry corridor ${x},${y}`).toBe(false);
