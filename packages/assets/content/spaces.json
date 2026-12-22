@@ -1266,6 +1266,85 @@
     ]
   },
   {
+    "id": "space:willow_farmhouse",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65519,
+    "name": "Orchard Grange Farmhouse",
+    "sizeTiles": 32,
+    "generator": "village_interior",
+    "environment": "indoor",
+    "ambient": {
+      "r": 194,
+      "g": 158,
+      "b": 122
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "hearthInterior": [
+      "a",
+      "bkmr;9ceg;chdj;hclf;igjj",
+      "enbk;r3ek;jsek-2;g6fk;z3gk;4igl;r3hk;8bhk-7;1yek;qflk;fhdp;nlco-b;5ndo-b;uveo-b;o8cn;o8en;3ubp;h3cq;h3eq;ehbr;vtkr;ktkq;nlkp-m;8mlp-m;ksko;exiq;iamq;5rmm;wk9d;87ac;5nac-u;g0bc;7zec;2sdc;87ee;nlee-z;8dbf;os9c;eh9g;tceg;pohc;poic;2ikc;enhe;k9hf;12lf78!barrel;12lg78!barrel",
+      "gmgo"
+    ],
+    "hearthInteriorFloors": [
+      {
+        "bounds": [
+          11,
+          20,
+          17,
+          21
+        ],
+        "style": "checker"
+      },
+      {
+        "bounds": [
+          17,
+          12,
+          21,
+          15
+        ],
+        "style": "stone"
+      }
+    ],
+    "hearthInteriorWindows": [
+      [
+        15,
+        20
+      ],
+      [
+        13,
+        12
+      ],
+      [
+        20,
+        12
+      ]
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966824",
+        "portalKind": "willow_farmhouse_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 120,
+        "fromTileY": 439,
+        "toSpace": "space:willow_farmhouse",
+        "toTileX": 16,
+        "toTileY": 26
+      },
+      {
+        "runtimeId": "4294966825",
+        "portalKind": "willow_farmhouse_exit",
+        "fromSpace": "space:willow_farmhouse",
+        "fromTileX": 16,
+        "fromTileY": 27,
+        "toSpace": "space:island",
+        "toTileX": 120,
+        "toTileY": 440
+      }
+    ]
+  },
+  {
     "id": "space:willow_furnisher",
     "kind": "space",
     "schemaVersion": 1,
@@ -1867,6 +1946,138 @@
         "toSpace": "space:island",
         "toTileX": 112,
         "toTileY": 428
+      }
+    ]
+  },
+  {
+    "id": "space:willow_river_cottage",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65531,
+    "name": "Reedbank Cottage",
+    "sizeTiles": 32,
+    "generator": "village_interior",
+    "environment": "indoor",
+    "ambient": {
+      "r": 194,
+      "g": 158,
+      "b": 122
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "hearthInterior": [
+      "r",
+      "bklr;hcmg;ihjj",
+      "enbk;k9ck;txek;uvek-3;g6fk;z3gk;4igl;keek;qfkk;4gcq;8bcp-a;nldp-a;o8co;o8do;3ubq;1geq;ehbn;yijr;ktjq;6tjp-j;1dkp-j;0hjo;f6hq;zrlq;s6lm;6fmd;87lc;5nlc-r;g0jc;53hc;nlhc-u;h3hd;0ajf;osmc;ehmg;tchg",
+      "gmgo"
+    ],
+    "hearthInteriorFloors": [
+      {
+        "bounds": [
+          11,
+          20,
+          17,
+          21
+        ],
+        "style": "checker"
+      }
+    ],
+    "hearthInteriorWindows": [
+      [
+        15,
+        20
+      ],
+      [
+        18,
+        12
+      ]
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966822",
+        "portalKind": "willow_river_cottage_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 123,
+        "fromTileY": 412,
+        "toSpace": "space:willow_river_cottage",
+        "toTileX": 16,
+        "toTileY": 26
+      },
+      {
+        "runtimeId": "4294966823",
+        "portalKind": "willow_river_cottage_exit",
+        "fromSpace": "space:willow_river_cottage",
+        "fromTileX": 16,
+        "fromTileY": 27,
+        "toSpace": "space:island",
+        "toTileX": 123,
+        "toTileY": 413
+      }
+    ]
+  },
+  {
+    "id": "space:willow_river_hut",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65530,
+    "name": "Fisherman's Hut",
+    "sizeTiles": 32,
+    "generator": "village_interior",
+    "environment": "indoor",
+    "ambient": {
+      "r": 194,
+      "g": 158,
+      "b": 122
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "hearthInterior": [
+      "n",
+      "bkjr;9ceg;chdj",
+      "xtbk;r3ek;ocek-2;g6fk;z3gk;4igl;keek;qfik;fhdp;nlco-9;5ndo-9;8beo-9;o8cn;o8en;3ubp;dndq;12bn78!barrel;qubr;wyiq;ktip;6tio-k;zrjn;2shn;s6bn;wk9d;87ac;5nac-q;g0bc;7zec;2sdc;87ee;nlee-v;vobf;os9c;qu9g;99eg",
+      "gmgo"
+    ],
+    "hearthInteriorFloors": [
+      {
+        "bounds": [
+          11,
+          20,
+          17,
+          21
+        ],
+        "style": "checker"
+      }
+    ],
+    "hearthInteriorWindows": [
+      [
+        15,
+        20
+      ],
+      [
+        13,
+        12
+      ]
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966820",
+        "portalKind": "willow_river_hut_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 151,
+        "fromTileY": 377,
+        "toSpace": "space:willow_river_hut",
+        "toTileX": 16,
+        "toTileY": 26
+      },
+      {
+        "runtimeId": "4294966821",
+        "portalKind": "willow_river_hut_exit",
+        "fromSpace": "space:willow_river_hut",
+        "fromTileX": 16,
+        "fromTileY": 27,
+        "toSpace": "space:island",
+        "toTileX": 151,
+        "toTileY": 378
       }
     ]
   },
