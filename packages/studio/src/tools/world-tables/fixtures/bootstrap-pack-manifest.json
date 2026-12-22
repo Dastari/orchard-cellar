@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "32584a54",
-  "definitionCount": 1341,
+  "contentHash": "4973d605",
+  "definitionCount": 1356,
   "kindCounts": {
-    "item": 547,
+    "item": 551,
     "recipe": 258,
-    "process": 43,
+    "process": 52,
     "shop": 10,
     "tileset": 14,
     "object": 130,
@@ -31,6 +31,6 @@
     "enemy": 6,
     "encounter": 5,
     "world_rules": 1,
-    "machine": 15
+    "machine": 17
   }
 }

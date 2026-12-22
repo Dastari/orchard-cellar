@@ -5,7 +5,7 @@ import {
   type CollisionMap,
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
-import { footprint, machineCatalogue, readWorks, type Command, type Tile } from '@orchard/sim/automation';
+import { footprint, machineCatalogue, readWorks, type Command, type MachineCatalogue, type Tile } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
@@ -193,10 +193,10 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   function clear() {
     resetWorkshopSession(true);
   }
-  function openArt() {
+  function openArt(catalogue: MachineCatalogue) {
     if (art || loading) return;
     loading = true;
-    void loadWorkshopArt()
+    void loadWorkshopArt(catalogue)
       .then((a) => {
         art = a;
       })
@@ -357,7 +357,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         for (const cell of snapshot.playerCells.carried()) if (cell.itemKind === kind) n += cell.quantity;
         return n;
       };
-      openArt();
+      openArt(current.site.machines);
       if (art && !panel) {
         panel = workshopPanel(control, art, enterpriseHooks);
         menu.append(panel.element);

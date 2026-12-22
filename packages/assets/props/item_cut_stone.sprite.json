@@ -1,0 +1,62 @@
+{
+  "name": "item_cut_stone",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........0.......",
+        "......00000.....",
+        "....005333500...",
+        "...0573333550...",
+        "...03373552220..",
+        "...0223522114700",
+        "..04112261114220",
+        ".073422221442120",
+        "0335334444411110",
+        "033335522641610.",
+        "03232321164100..",
+        "002223111100....",
+        "..00131100......",
+        "....0000........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#15152a",
+    "1": "#525a74",
+    "2": "#757f94",
+    "3": "#9ea8b4",
+    "4": "#1f2138",
+    "5": "#ecefe6",
+    "6": "#353a55",
+    "7": "#cbd1d2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_cut_stone.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_cut_stone.hd2.png"
+}
