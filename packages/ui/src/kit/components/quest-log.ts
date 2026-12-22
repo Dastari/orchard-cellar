@@ -6,7 +6,6 @@ import { measureUiElement } from '../layout/measure.js';
 import { scrollUiElement } from '../layout/scroll.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText, uiTextLines } from './text.js';
-import { UI_TEXT_METRICS } from '../tokens.js';
 import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiWindow } from './window.js';
 import { uiButton } from './button.js';

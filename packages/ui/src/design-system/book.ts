@@ -2,7 +2,6 @@ import {
   drawPixelText,
   drawPixelTextInRect,
   fontMetrics,
-  measurePixelText,
   pixelTextAdvance,
   type PixelTextFont,
   type PixelUi,
