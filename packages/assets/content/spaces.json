@@ -1180,7 +1180,7 @@
         "portalKind": "willow_barn_exit",
         "fromSpace": "space:willow_barn",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 117,
         "toTileY": 455
@@ -1244,7 +1244,7 @@
         "portalKind": "willow_carpenter_exit",
         "fromSpace": "space:willow_carpenter",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 149,
         "toTileY": 406
@@ -1326,7 +1326,7 @@
         "portalKind": "willow_furnisher_exit",
         "fromSpace": "space:willow_furnisher",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 164,
         "toTileY": 423
@@ -1418,7 +1418,7 @@
         "portalKind": "willow_garden_cottage_exit",
         "fromSpace": "space:willow_garden_cottage",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 123,
         "toTileY": 380
@@ -1481,7 +1481,7 @@
         "portalKind": "willow_general_store_exit",
         "fromSpace": "space:willow_general_store",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 191,
         "toTileY": 403
@@ -1560,7 +1560,7 @@
         "portalKind": "willow_greenhouse_exit",
         "fromSpace": "space:willow_greenhouse",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 142,
         "toTileY": 455
@@ -1623,7 +1623,7 @@
         "portalKind": "willow_guild_exit",
         "fromSpace": "space:willow_guild",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 179,
         "toTileY": 383
@@ -1650,7 +1650,7 @@
       16,
       24,
       16,
-      25,
+      27,
       13,
       9,
       13,
@@ -1706,7 +1706,7 @@
         "portalKind": "willow_inn_exit",
         "fromSpace": "space:willow_inn",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 165,
         "toTileY": 391
@@ -1780,7 +1780,7 @@
         "portalKind": "willow_orchard_cottage_exit",
         "fromSpace": "space:willow_orchard_cottage",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 112,
         "toTileY": 428
@@ -1846,7 +1846,7 @@
         "portalKind": "willow_smith_exit",
         "fromSpace": "space:willow_smith",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 187,
         "toTileY": 426

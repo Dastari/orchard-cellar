@@ -33,7 +33,7 @@ export function enqueueHearthInteriorFurniture(context:CanvasRenderingContext2D,
       }}},contact.y,root.shape.layer==='floor'?'flat':'south');
   }
   const objects=[...interior.furniture,{id:'outside-door',kind:'residence_door',
-    tileX:interior.exit.tileX,tileY:28}];
+    tileX:interior.exit.tileX,tileY:interior.exit.tileY+1}];
   for(const item of objects){
     if(placements.some(placement=>placement.id===item.id))continue;
     const objectTag='objectTag' in item?item.objectTag:undefined;
