@@ -5,14 +5,12 @@ import {
 } from '../packages/sim/src/index.js';
 import type { EnterpriseCandidate, EnterpriseState, WageSettlementReceipt } from '../packages/sim/src/living/enterprise.js';
 import { initialWellbeing } from '../packages/sim/src/living/needs.js';
-import type { Works } from '../packages/sim/src/automation/index.js';
 
 export interface ParsedOwnEnterpriseSnapshot {
   readonly spaceId: number;
   readonly owner: string;
   readonly state: EnterpriseState;
   readonly availableBronze: number;
-  readonly works: Works;
   readonly walletBronze: string;
   readonly tick: string;
   readonly calendarTick: string;

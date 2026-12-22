@@ -121,13 +121,14 @@ export interface OwnEnterpriseSnapshot {
 
 /** Wire payload serialized into `own_enterprise` view's `{ snapshotJson: string }`.
  * `tick`, `calendarTick`, and `walletBronze` are decimal strings for lossless u64 transport.
- * `candidates` never include private resident need scores or urgent need details. */
+ * `candidates` never include private resident need scores or urgent need details.
+ * The machines are not in it: the owner has them from `visited_workshop` and `visited_machine`, and this row would
+ * send them all again with every beat of the workshop. */
 export interface OwnEnterpriseWireSnapshot {
   readonly spaceId: number;
   readonly owner: string;
   readonly state: EnterpriseState;
   readonly availableBronze: number;
-  readonly works: Works;
   readonly walletBronze: string;
   readonly tick: string;
   readonly calendarTick: string;
@@ -737,7 +738,11 @@ export function ownEnterpriseWireSnapshot(
   const base = ownEnterpriseSnapshot(viewer, store, candidates);
   if (!base) return null;
   return {
-    ...base,
+    spaceId: base.spaceId,
+    owner: base.owner,
+    state: base.state,
+    availableBronze: base.availableBronze,
+    candidates: base.candidates,
     walletBronze: store.walletBronze.toString(10),
     tick: store.tick.toString(10),
     calendarTick: store.calendarTick.toString(10),
