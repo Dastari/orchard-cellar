@@ -49,6 +49,7 @@ export * from './cave-autotile.js';
 export * from './cave-floor-autotile.js';
 export * from './cellar-excavation.js';
 export * from './digging.js';
+export * from './cave-systems.js';
 export * from './wildlife.js';
 export * from './modifiers.js';
 export * from './stats.js';
