@@ -37,6 +37,7 @@ export interface TravelSceneInput {
   readonly tick: number; readonly doors: Iterable<TravelDoor>;
   readonly viewerX: number; readonly viewerY: number; readonly centreX: number; readonly centreY: number;
   readonly calm: boolean; readonly ambient: RgbColor;
+  /** The setting of that name: light and doors glow and do not beat, but motes may still fly. */ readonly reducedFlashes?: boolean;
   readonly project: (x: number, y: number) => number; readonly elevationAt?: (x: number, y: number) => number;
   readonly visible?: (x: number, y: number) => boolean;
 }
@@ -102,7 +103,7 @@ export class TravelStage {
     }
     for (const door of this.doors) {
       if (!door.used) continue;
-      const { art, air } = door; art.tick = air.tick = input.tick; art.calm = input.calm;
+      const { art, air } = door; art.tick = air.tick = input.tick; art.calm = input.calm || input.reducedFlashes === true;
       if (door.seen !== this.frame) {
         // The cast was broken off, or the door has run its time: what is left goes out by itself.
         if (door.cast) { if (air.cancelled < 0) air.cancelled = input.tick; if (input.tick - air.cancelled > 14) door.used = false; }
@@ -113,7 +114,7 @@ export class TravelStage {
       const least = door.glows ? .92 : .6, far = (value: number): number => least + (1 - least) * value / 255, ramp = art.far; ramp[0] = far(input.ambient.r); ramp[1] = far(input.ambient.g); ramp[2] = far(input.ambient.b);
       const reach = (value: number): number => Math.max(-1, Math.min(1, value / 60)); art.lookX = reach(input.viewerX - door.x); art.lookY = reach(input.viewerY - SOLES - door.y - 14);
       if (art.ripples.length > 0 && input.tick - art.ripples[0]! > 30) art.ripples.shift();
-      this.lights.add(air, { calm: input.calm, centreX: input.centreX, centreY: input.centreY, elevation: door.level, own: false });
+      this.lights.add(air, { calm: input.calm || input.reducedFlashes === true, centreX: input.centreX, centreY: input.centreY, elevation: door.level, own: false });
       this.hear(door, before, input);
     }
     for (const { what } of this.shifts.values()) if (what.door !== undefined && crossed(before, input.tick, what.start + (what.coming ? 0 : TOUCH))) {
@@ -139,7 +140,7 @@ export class TravelStage {
     if (view.release < 0 && air.seen !== this.frame && view.cancelled < 0) view.cancelled = input.tick;
     if (view.cancelled >= 0 ? input.tick - view.cancelled > BROKEN_TICKS : view.impact >= 0 && input.tick - view.impact > view.effect.after) { air.used = false; return; }
     if (air.hidden) return;
-    this.lights.add(view, { calm: input.calm, centreX: input.centreX, centreY: input.centreY, elevation: air.level, own: air.own });
+    this.lights.add(view, { calm: input.calm || input.reducedFlashes === true, centreX: input.centreX, centreY: input.centreY, elevation: air.level, own: air.own });
     if (this.sound === undefined || before <= 0) return; const { sounds } = view.effect as TravelEffect;
     if (sounds?.charge !== undefined && view.release < 0 && crossed(before, input.tick, view.start)) this.sound(sounds.charge, view.places.caster.x, view.places.caster.y);
     if (sounds?.impact !== undefined && view.impact >= 0 && crossed(before, input.tick, view.impact)) this.sound(sounds.impact, view.places.caster.x, view.places.caster.y);

@@ -409,6 +409,7 @@ function castSpellAtPointer(spell: Spell): void {
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
   const row = liveSpellBook().spells.get(spell);
   if (!row) return;
+  if (row.target.kind === 'chosen') return travel.choosePortal(travelView(latestSnapshot, renderTickClock.renderTick), subject => sendMagic(spell, { x: 0, y: 0, target: 0n, subject }));
   const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
   const tileX = Math.floor(x / 16), tileY = Math.floor((y + depth) / 16);
@@ -5479,7 +5480,7 @@ function renderFrame(alpha = 1): void {
   spellStage.pushLights(pointLights);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   const journeys = travelView(snapshot, renderTickClock.renderTick);
-  travel.update(journeys, { tick: renderTickClock.renderTick, project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
+  travel.update(journeys, { tick: renderTickClock.renderTick, reducedFlashes: readReducedFlashes(), project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
     viewerX: localX, viewerY: localY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient });
   for (const stone of travel.stones(journeys)) {
     if (!inSight(stone.x, stone.y)) continue;

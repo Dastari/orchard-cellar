@@ -122,7 +122,7 @@ export class TravelClient {
     const { network: doors } = this.host;
     if (this.ownCast(view.own) === undefined) for (const door of doors.travelPortals()) if (door.entrance && door.spaceId === view.spaceId && door.guests > 0 && view.tick < Number(door.closes) && withinTiles(player, door, TRAVEL.doorTiles)) {
       const stone = network.byId.get(door.stone); if (stone === undefined) continue;
-      return [{ kind: 'travel_portal', stableId: `travel_portal:${door.id}`, x: door.x, y: door.y, reachFixed: TRAVEL.doorTiles * TILE_SIZE_FIXED, prompt: `[E] Step through to ${stone.name}`, activate: () => { doors.enterPortal(door.id).catch(error => this.host.fail(error)); } }];
+      return [{ kind: 'travel_portal', stableId: `travel_portal:${door.id}`, x: door.x, y: door.y, reachFixed: TRAVEL.doorTiles * TILE_SIZE_FIXED, prompt: `[E] Step through to the ${stone.name}`, activate: () => { doors.enterPortal(door.id).catch(error => this.host.fail(error)); } }];
     }
     if (network.spaceId !== view.spaceId) return [];
     const record = this.host.network.ownTravel(); if (record === undefined) return [];
