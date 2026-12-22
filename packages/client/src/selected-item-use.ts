@@ -1,3 +1,4 @@
+import { sentenceCase } from '@orchard/ui';
 import type { InteractionDefinition, ItemContentDefinition, ItemOnUseEventType, MoveItemRequest, PlayerContainerCellRef } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
@@ -203,10 +204,10 @@ export function selectedItemLifecyclePrompt(
   const action = selectedItemLifecycleAction(definition, trigger);
   if (action === null) return null;
   const repairLabel = trigger === 'useWith' && definition.durability !== undefined
-    ? `REPAIR ${definition.displayName} (${definition.durability.repairCost} COPPER)`
+    ? `Repair ${definition.displayName} (${definition.durability.repairCost} copper)`
     : null;
-  const label = repairLabel ?? actionLabel(action) ?? `USE ${definition.displayName}`;
-  return `[${key.toUpperCase()}] ${label.toUpperCase()}`;
+  const label = repairLabel ?? actionLabel(action) ?? `Use ${definition.displayName}`;
+  return `[${key.toUpperCase()}] ${sentenceCase(label, [definition.displayName])}`;
 }
 
 /** A key is presentation only; changing it never changes item capability. */

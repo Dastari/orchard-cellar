@@ -13,6 +13,6 @@ describe('first-arrival world art settle', () => {
     expect(frame.lastIndexOf('settleWorldArt(standInsBeforeFrame, performance.now());')).toBeGreaterThan(frame.lastIndexOf('renderer.endUi();'));
     const settle = source.slice(source.indexOf('function settleWorldArt('), source.indexOf('function settleWorldArt(') + 900);
     expect(settle).toContain('lazyArtStandInReads() === standInsBeforeFrame || now - worldArtWaitStartedAt >= WORLD_ART_SETTLE_TIMEOUT_MS');
-    expect(settle).toContain('drawInitialWorldLoading(');
+    expect(settle).toContain('worldGate.loading(');
   });
 });

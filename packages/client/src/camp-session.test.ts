@@ -18,7 +18,9 @@ describe('what a tab remembers between the camp and the world', () => {
     storage.setItem('orchard:camp:connections', '{'); expect(isOwnConnection('c9', storage)).toBe(false);
   });
   it('remembers who is played, and nobody rather than something broken', () => {
-    const storage = memory(); expect(rememberedHero(storage)).toBeUndefined(); rememberHero(hero, storage); expect(rememberedHero(storage)).toEqual(hero);
+    const storage = memory(); expect(rememberedHero(storage)).toBeUndefined(); rememberHero(hero, storage); expect(rememberedHero(storage)).toEqual({ ...hero, looks: { ...hero.looks, worn: [], held: [] } });
+    const geared = { ...hero, looks: { ...hero.looks, worn: ['hearth_rare_head'], held: ['iron_hoe'] } };
+    rememberHero(geared, storage); expect(rememberedHero(storage)).toEqual(geared);
     storage.setItem('orchard:camp:hero', '{"name":"Wren"}'); expect(rememberedHero(storage)).toBeUndefined(); expect(rememberedHero(closed)).toBeUndefined();
   });
   it('leaves the camp once, when the world has its own connection', () => {

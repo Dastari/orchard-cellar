@@ -4,7 +4,7 @@ export { deleteScreen, nameTyped, renameCheck, renameScreen, type CampBoxDeeds, 
 export { cardScreen, noteScreen, type CampCardModel, type CampChoice, type CampHero } from './cards.js';
 export { chooseScreen, type Backdrop } from './choose.js';
 export { checkOf, createScreen } from './create.js';
-export type { CampArt } from './figure.js';
+export type { CampArt, CampLooks } from './figure.js';
 export { bindCampCanvas, CampHost, campSize, type CampHostOptions, type CampScreen } from './host.js';
 export { loadingScreen, type CampLoadingModel } from './loading.js';
 export { levelLine, looksChoices, nameCheck, turned, type CampCharacter, type CampChooseDeeds, type CampChooseModel, type CampGarment, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen, type CampSheet } from './model.js';

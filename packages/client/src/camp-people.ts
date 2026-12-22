@@ -1,5 +1,5 @@
 import { characterRestoreMicrosLeft, HOTBAR_SLOT_COUNT, skillLevelForExperience, type ItemStack, type SkillTrack } from '@orchard/sim';
-import type { CampCharacter, CampHero, CampSheet } from '@orchard/ui/camp';
+import type { CampCharacter, CampHero, CampLooks as CampPersonLooks, CampSheet } from '@orchard/ui/camp';
 import type { CampLooks, CampRows } from './net/camp-connection.js';
 
 /** The account's rows in the words of the choosing screen. */
@@ -27,6 +27,9 @@ export function seenWords(at: number, now: number): string {
   if (days < 60) return `${days} days ago`;
   return `${Math.floor(days / 30)} months ago`;
 }
+/** What a character is seen with at the fire: what it wears, and the first thing at hand. */
+const gearOf = ({ worn, held }: CampRows['sheets'][number]): Pick<CampPersonLooks, 'worn' | 'held'> =>
+  ({ worn: worn.map(({ itemKind }) => itemKind), held: [...held].sort((a, b) => a.slot - b.slot).map(({ itemKind }) => itemKind) });
 const placeWords = (place: string): string => place === 'farm' ? 'On the farm' : place;
 
 /** Everybody who can be played, then everybody who can still be brought back. A character without a name was never made. */
@@ -49,7 +52,7 @@ export function campPeople(rows: CampRows, elsewhere: boolean, now: number): rea
       worn: WORN.map(({ slot, label, index }) => ({ slot, label, stack: stack(sheet.worn.find(item => item.slot === index)) })),
     };
     const person: CampCharacter = {
-      number: row.number, name: row.displayName, level: best.level, title: best.title, looks: { hairKind, shirtKind, pantsKind, shoesKind },
+      number: row.number, name: row.displayName, level: best.level, title: best.title, looks: { hairKind, shirtKind, pantsKind, shoesKind, ...(sheet && gearOf(sheet)) },
       where: placeWords(sheet?.place ?? ''),
       seen: row.lastEnteredAt ? seenWords(Number(row.lastEnteredAt.microsSinceUnixEpoch / 1000n), now) : page ? 'A while ago' : 'Never played',
       ...(deletedAtMicros !== undefined && { daysLeft: Math.max(1, Math.ceil(Number(left / 1000n) / DAY)) }),

@@ -1,3 +1,4 @@
+import { sentenceCase } from '../wording.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot } from '@orchard/sim/container-addressing';
 import { containsPoint, type UiRect } from '../geometry.js';
@@ -101,7 +102,7 @@ function scoped(node: UiElement): UiElement { node.setProps({ singlePointer: tru
 function vitalLabel(kind: UiVitalKind, value: UiVitalValues | undefined, centi: boolean): string {
   const current = value?.[kind], maximum = value?.[({ health: 'maxHealth', mana: 'maxMana', vigour: 'maxVigour' } as const)[kind]];
   const number = (n: number | undefined) => n === undefined ? '—' : centi ? (n / 100).toFixed(1) : String(Math.round(n));
-  return `${kind.toUpperCase()} ${number(current)} / ${number(maximum)}`;
+  return `${sentenceCase(kind)} ${number(current)} / ${number(maximum)}`;
 }
 /** Three production compositions, sharing the host's snapshot and command transport.
  * No subscriptions, inventory controller, prediction, timers, DOM listeners or RAF. */
@@ -184,7 +185,7 @@ export class GameHud {
     };
     const hotbarTip = uiTooltip(() => {
       const index = tipSlot(), stack = index === null ? null : this.stack(index);
-      return stack === null ? '' : this.painters.itemLabel(stack).toUpperCase();
+      return stack === null ? '' : this.painters.itemLabel(stack);
     }, this.hotbar, { width: 'grow', height: 'grow' }, { side: 'above', anchor: () => {
       const index = tipSlot(); return index === null ? null : this.hotbar.children[index]?.rect ?? null;
     } });
@@ -211,7 +212,7 @@ export class GameHud {
       onKey: event => { if (!['Enter', ' '].includes(event.key)) return false; if (!event.repeat) this.callbacks.openCharacter?.(); return true; },
     })); mount('hotbarVitals', this.player);
     const hungerFraction = () => uiVitalFraction(this.model?.player?.hunger?.current, this.model?.player?.hunger?.maximum);
-    this.hunger = uiTooltip(() => { const hunger = this.model?.player?.hunger; return hunger ? `HUNGER ${(hunger.current / 100).toFixed(1)} / ${(hunger.maximum / 100).toFixed(1)}` : ''; },
+    this.hunger = uiTooltip(() => { const hunger = this.model?.player?.hunger; return hunger ? `Hunger ${(hunger.current / 100).toFixed(1)} / ${(hunger.maximum / 100).toFixed(1)}` : ''; },
       new UiElement({ id: 'game.hud.hunger', kind: 'meter', label: 'Hunger', focusable: true, style: { width: 'grow', height: 'grow' },
         paint: (element, { context, art, focused }) => {
           // The classic hunger strip over the frame: a dark 7px bar filling amber (rust when starving) with
@@ -220,21 +221,21 @@ export class GameHud {
           context.fillStyle = UI_HUD_INK.outline; context.fillRect(bar.x, bar.y, bar.width, bar.height);
           context.fillStyle = value <= .25 ? '#d56a55' : '#e1ad52'; context.fillRect(bar.x + 1, bar.y + 1, Math.round((bar.width - 2) * value), 5);
           const current = this.model?.player?.hunger?.current ?? 0;
-          drawOutlinedPixelText(context, art.pixel, `HUNGER ${Math.ceil(current / 100)}`, r.x + r.width, r.y, { align: 'right', color: focused ? UI_HUD_INK.gold : '#fff1cf', outlineColor: UI_HUD_INK.outline });
+          drawOutlinedPixelText(context, art.pixel, `Hunger ${Math.ceil(current / 100)}`, r.x + r.width, r.y, { align: 'right', color: focused ? UI_HUD_INK.gold : '#fff1cf', outlineColor: UI_HUD_INK.outline });
         } }), { width: 'grow', height: 'grow' }); mount('hotbarVitals', this.hunger);
     this.purse = scoped(uiPurse({ id: 'game.hud.purse', balance: 0n, get activateOn() { return activation(); }, onOpen: () => this.callbacks.toggleInventory() })); mount('hotbarVitals', this.purse);
     // Shortcuts are small round buttons in the thumb-control style: a symbol and no key letter (the hotkeys
     // stay in their tooltips). The main hand shows its equipped item, lit while it is selected.
     const roundShortcut = (id: string, tooltip: string | (() => string), press: () => void, icon: string | undefined,
       content?: { readonly shown: () => boolean; readonly draw: (context: CanvasRenderingContext2D, bounds: UiRect) => void }, lit?: () => boolean) => scoped(uiTooltip(tooltip,
-      uiButton({ id, label: '', ariaLabel: typeof tooltip === 'string' ? tooltip : 'Main hand', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
+      uiButton({ id, label: '', ariaLabel: typeof tooltip === 'string' ? tooltip : 'Main Hand', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
         face: (element, { context, art, hovered, focused, pressed }) => {
           const r = element.rect, centre = uiTouchDiscCentre(r, pressed), bounds = { x: centre.x - 8, y: centre.y - 8, width: 16, height: 16 };
           const shown = content?.shown() ?? false;
           paintUiTouchDisc(context, art, r, { tone: lit?.() ? 'success' : 'primary', icon: shown ? undefined : icon, pressed, lit: hovered || focused });
           if (shown) content!.draw(context, bounds);
         } })));
-    this.weapon = roundShortcut('game.hud.weapon', () => { const item = this.model?.inventory.mainHand; return item ? `MAIN HAND · ${this.painters.itemLabel(item)} · V` : 'MAIN HAND · V'; },
+    this.weapon = roundShortcut('game.hud.weapon', () => { const item = this.model?.inventory.mainHand; return item ? `Main Hand · ${this.painters.itemLabel(item)} · V` : 'Main Hand · V'; },
       () => { if (this.model) this.callbacks.selectHotbar(MAIN_HAND_SELECTED_SLOT); }, 'touch.tool',
       { shown: () => Boolean(this.model?.inventory.mainHand),
         draw: (context, bounds) => { const item = this.model?.inventory.mainHand; if (item) this.painters.drawItem(context, bounds, item); } },
@@ -250,12 +251,12 @@ export class GameHud {
         const target = this.model?.target; if (target) this.painters.drawTargetPortrait(context, target.id, bounds);
       } }),
     })); mount('targetEffects', this.target);
-    // The target's name sits just above its frame, right-aligned, as outlined cream caps (18 characters at most);
+    // The target's name sits just above its frame, right-aligned, in outlined cream (18 characters at most);
     // the full name is in the tooltip.
     const targetLabel = new UiElement({ id: 'game.hud.target-name', kind: 'badge', label: ' ', focusable: true, style: { width: 'grow', height: 'grow' },
       paint: (element, { context, art, focused }) => {
         const name = this.model?.target?.name; if (!art || !name) return; const r = element.rect;
-        const text = name.length > 18 ? `${name.slice(0, 15).toUpperCase()}...` : name.toUpperCase();
+        const text = name.length > 18 ? `${name.slice(0, 15)}...` : name;
         drawOutlinedPixelText(context, art.pixel, fitPixelText(text, r.width - 2, 1, art.pixel.font), r.x + r.width - 1, r.y + 1, { align: 'right', color: focused ? UI_HUD_INK.gold : '#fff1cf', outlineColor: UI_HUD_INK.outline });
       } });
     this.targetName = uiTooltip(() => this.model?.target?.name ?? '', targetLabel); mount('targetEffects', this.targetName);
@@ -281,7 +282,7 @@ export class GameHud {
     this.compactBodies = Object.fromEntries((['you', 'status', 'zone', 'map'] as const).map(page => [page,
       new UiElement({ id: `game.hud.compact.${page}.body`, style: { display: 'stack', width: 'grow', height: uiFixed(112), shrink: 0 } }),
     ])) as Record<'you' | 'status' | 'zone' | 'map', UiElement>;
-    this.compactEmptyStatus = uiText('NO TARGET\nOR EFFECTS', { id: 'game.hud.compact.status.empty', align: 'center' });
+    this.compactEmptyStatus = uiText('No target\nor effects', { id: 'game.hud.compact.status.empty', align: 'center' });
     this.compactEmptyStatus.focusable = true;
     this.compactBodies.status.append(this.compactEmptyStatus);
     this.compactViews = Object.fromEntries((['you', 'status', 'zone', 'map'] as const).map(page => {
@@ -292,11 +293,11 @@ export class GameHud {
       return [page, view];
     })) as Record<'you' | 'status' | 'zone' | 'map', UiElement>;
     this.compactTabs = (['you', 'status'] as const).map(page => {
-      const tab = scoped(uiButton({ id: `game.hud.compact.tab.${page}`, label: page.toUpperCase(), size: 'sm', onPress: () => this.showCompactPage(page), face: compactTab }));
+      const tab = scoped(uiButton({ id: `game.hud.compact.tab.${page}`, label: sentenceCase(page), size: 'sm', onPress: () => this.showCompactPage(page), face: compactTab }));
       mount('zoneMinimap', tab); return tab;
     });
-    this.compactZone = scoped(uiButton({ id: 'game.hud.compact.toggle-zone', label: 'ZONE', size: 'sm', face: compactTab, onPress: () => this.showCompactPage(this.compactPage === 'zone' ? 'you' : 'zone') }));
-    this.compactMap = scoped(uiButton({ id: 'game.hud.compact.toggle-map', label: 'MAP', size: 'sm', face: compactTab, onPress: () => this.showCompactPage(this.compactPage === 'map' ? 'you' : 'map') }));
+    this.compactZone = scoped(uiButton({ id: 'game.hud.compact.toggle-zone', label: 'Zone', size: 'sm', face: compactTab, onPress: () => this.showCompactPage(this.compactPage === 'zone' ? 'you' : 'zone') }));
+    this.compactMap = scoped(uiButton({ id: 'game.hud.compact.toggle-map', label: 'Map', size: 'sm', face: compactTab, onPress: () => this.showCompactPage(this.compactPage === 'map' ? 'you' : 'map') }));
     mount('zoneMinimap', this.compactZone); mount('zoneMinimap', this.compactMap);
     this.sync();
   }

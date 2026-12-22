@@ -1,9 +1,8 @@
-import type { PlayerAppearanceSelection } from '@orchard/sim';
 import { artDetailVersion, drawArt } from '../../art-density.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import type { CanvasTextEditor } from '../runtime/text-editor.js';
 import { capHeight, fitText, measureText, textPens, wrapText, type CampFace, type CampTextOptions } from './brush.js';
-import { campFigure } from './figure.js';
+import { campFigure, type CampLooks } from './figure.js';
 import { campIconMask, type CampIcon } from './icons.js';
 import { cut, disc, grain, mix, plate, round, type Colour, type Corner } from './shapes.js';
 import { BRASS, DARKWOOD, LOOK, SAYS, SMOKED, TONES, VITALS, type CampSays, type CampTone, type CampVital } from './tones.js';
@@ -337,7 +336,7 @@ export function meter(c: CampUi, x: number, y: number, w: number, kind: CampVita
 const SKY = { on: ['#3d2f4e', '#7a4030', '#b86a35'], off: ['#26335c', '#202a50', '#1b2244'], dim: ['#2b2935', '#26242f', '#22202a'] } as const;
 export interface PortraitOptions { readonly round?: boolean; readonly on?: boolean; readonly dim?: boolean; readonly h?: number; readonly scale?: number; readonly top?: number }
 /** The real head of a figure. `top` is the row of the figure at the upper edge, in its own pixels. */
-export function portrait(c: CampUi, x: number, y: number, s: number, looks: PlayerAppearanceSelection, { round: ball = false, on = false, dim = false, h = s, scale = 2, top = 12.5 }: PortraitOptions = {}): void {
+export function portrait(c: CampUi, x: number, y: number, s: number, looks: CampLooks, { round: ball = false, on = false, dim = false, h = s, scale = 2, top = 12.5 }: PortraitOptions = {}): void {
   const corner = ball ? round(s / 2) : cut(4), rim = on ? 3 : 2, kind = dim ? 'dim' : on ? 'on' : 'off', sky = SKY[kind];
   c.pixels(`sky:${kind}:${ball}`, x, y, s, h, (() => { const P = plate(s, h, corner); return (i: number, j: number) => P(i, j) ? sky[j > h * .8 ? 2 : j > h * .58 ? 1 : 0] : null; })());
   const figure = campFigure(looks, 'down', scale, c.art, dim ? 'moonlight' : undefined);

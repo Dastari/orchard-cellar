@@ -55,7 +55,7 @@ export function uiGameMenu(options: UiGameMenuOptions): UiGameMenuElement {
       options.onAction(definition.action());
     },
   }));
-  const frame = uiWindow({ id: 'game.menu', title: 'MENU', closeLabel: 'Resume', onClose: () => options.onAction('resume'),
+  const frame = uiWindow({ id: 'game.menu', title: 'Menu', closeLabel: 'Resume', onClose: () => options.onAction('resume'),
     layout: { direction: 'column', gap: 4, width: uiFixed(150) }, children: buttons });
   if (options.layout) frame.setStyle(options.layout);
   const updateGameMenu = (next: UiGameMenuModel) => {

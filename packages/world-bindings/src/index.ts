@@ -315,6 +315,7 @@ import OwnMembershipRow from "./own_membership_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
 import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_cells_table";
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
+import OwnOpenStationFireRow from "./own_open_station_fire_table";
 import OwnOutdoorRewardsRow from "./own_outdoor_rewards_table";
 import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_container_cells_table";
 import OwnPlacedPlaceableDamageRow from "./own_placed_placeable_damage_table";
@@ -1315,6 +1316,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnOpenPlaceableSlotsRow),
+  ownOpenStationFire: __table({
+    name: 'own_open_station_fire',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnOpenStationFireRow),
   ownOutdoorRewards: __table({
     name: 'own_outdoor_rewards',
     indexes: [

@@ -2,6 +2,7 @@ import { loadGeneratedAsset, type LoadedAsset } from '../../assets.js';
 import { loadUiKitArt, type UiKitArt } from '../components/art.js';
 import { uiSlotArtByNeed } from '../components/slot-art.js';
 import type { Backdrop } from './choose.js';
+import { warmWardrobe } from '../../wardrobe/index.js';
 import { bindCampCanvas, CampHost, type CampScreen } from './host.js';
 import { campShape } from './model.js';
 import { CampPictures, type CampPictureName } from './pictures.js';
@@ -11,6 +12,7 @@ export interface CampStageOptions {
   readonly loadAsset?: (name: string) => Promise<LoadedAsset>;
   readonly loadKit?: () => Promise<UiKitArt>;
   readonly pictures?: CampPictures;
+  readonly wardrobe?: () => Promise<void>;
   readonly touch?: () => boolean; readonly reducedMotion?: boolean;
 }
 export type MakeCampScreen = (back: Backdrop) => CampScreen;
@@ -46,11 +48,12 @@ export class CampStage {
   }
   unbind(): void { this.binding?.stop(); this.binding = null; }
   /** The pictures a window of this size needs, so that the first camp anybody sees is a whole one. */
-  prepare(width: number, height: number, names: 'signin' | { readonly hour: 'night' | 'dawn'; readonly low?: boolean; readonly nobodyYet?: boolean }): Promise<void> {
+  async prepare(width: number, height: number, names: 'signin' | { readonly hour: 'night' | 'dawn'; readonly low?: boolean; readonly nobodyYet?: boolean }): Promise<void> {
     const shape = campShape(width, height);
     const signIn = { desk: 'signin-wide', upright: 'signin-tall', flat: 'signin-low' } as const;
     const wanted: readonly CampPictureName[] = names === 'signin' ? [signIn[shape], 'wordmark'] : [...campPicturesFor(shape, names.hour, names), 'wordmark'];
-    return this.back.pictures.prepare(wanted);
+    // The people of the sign-in picture are painted into it; everybody else is dressed from the wardrobe.
+    await Promise.all([this.back.pictures.prepare(wanted), names === 'signin' ? undefined : (this.options.wardrobe ?? warmWardrobe)()]);
   }
   /** Item slots need the kit's own frames; no other camp screen does. */
   wantSlots(): void {

@@ -301,11 +301,15 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // artDetailVersion to the HUD cache key. art-density and overworld-ui tests cover it; the other four seams are unchanged.
 // Hearth letters (wiki Decisions/UI-D2): overworld-ui.ts measures its ribbon and purse text instead of counting
 // letters. pixel-ui and overworld-ui tests cover it; the other four seams are unchanged.
+// Normal-case wording (wiki Decisions/UI-D2): overworld-ui.ts writes its titles, tooltips and labels in sentence case
+// through the shared sentenceCase helper. overworld-ui tests cover the wording; the other four seams are unchanged.
 // Redrawn world art (wiki Decisions/ART-D1): ui/index.ts exports art-density.ts, which the engine's world pass asks for
 // the denser copy of a page. world-art and world-detail tests cover it; the other four seams are unchanged.
 // The character camp (wiki Decisions/UI-D2): overworld-ui.ts forwards the game menu's change-character action to
 // the client. world-gate and camp tests cover it; the other four seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '774f8c3a26f17eddf745725e023cdddf63d0ad35a5d6fdce3b4fcafbdc7cb0f1';
+// Station fuel (wiki Roadmap/Interface and Character Camp): the overworld-ui.ts model gains the optional
+// activeStationFire view for the machine windows. No drawing changes; the other four seams are unchanged.
+const STRUCTURAL_SEAM_DIGEST = '2c4c0008d165a8ad9ce00c194db8a597b2b95c3367d03cea639234bd5143bdda';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 

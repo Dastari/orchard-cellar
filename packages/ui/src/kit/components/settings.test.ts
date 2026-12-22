@@ -14,7 +14,7 @@ it('retains settings controls and routes volume, mute, background and lighting f
   const slider=find('settings.volume.master');root.focus.set(slider,'keyboard');root.key({key:'ArrowRight'});expect(onVolume).toHaveBeenCalledWith('master',.81);
   root.focus.set(find('settings.mute.master'),'keyboard');root.key({key:'Enter'});expect(onMute).toHaveBeenCalledWith('master');
   root.focus.set(find('settings.background.sounds'),'keyboard');root.key({key:'Enter'});expect(onBackground).toHaveBeenCalledWith('sounds',true);
-  settings.updateSettings({...model,audioVolumes:{...model.audioVolumes,master:0}});root.arrange();expect(find('settings.volume.master')).toBe(slider);expect(slider.props['value']).toBe(0);expect(find('settings.mute.master').props['label']).toBe('UNMUTE');
+  settings.updateSettings({...model,audioVolumes:{...model.audioVolumes,master:0}});root.arrange();expect(find('settings.volume.master')).toBe(slider);expect(slider.props['value']).toBe(0);expect(find('settings.mute.master').props['label']).toBe('Unmute');
   settings.selectSettingsTab('video');root.arrange();const select=find('settings.lighting');root.focus.set(select,'keyboard');root.key({key:'Enter'});root.arrange();
   const popup=root.entries().find(e=>e.element.kind==='popover')!;expect(popup.layer).toBe('toast');expect(uiTopModal(root.entries())).toBe(settings);
   root.focus.set(select,'keyboard');root.key({key:'ArrowDown'});root.key({key:'Enter'});expect(onLighting).toHaveBeenCalledWith('unified');

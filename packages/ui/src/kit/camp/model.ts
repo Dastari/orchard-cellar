@@ -1,7 +1,8 @@
-import type { Direction, ItemStack, PlayerAppearanceSelection } from '@orchard/sim';
+import type { Direction, ItemStack } from '@orchard/sim';
 import { CHARACTER_NAME_MIN_LENGTH, normalizeCharacterName } from '@orchard/sim/character-name';
 import type { UiSlotPlaceholder } from '../components/inventory.js';
 import type { CanvasTextEditor } from '../runtime/text-editor.js';
+import type { CampLooks } from './figure.js';
 import type { CampNote } from './parts.js';
 import type { CampShape } from './scene.js';
 import type { CampUi } from './ui.js';
@@ -19,7 +20,7 @@ export interface CampCharacter {
   readonly number: number; readonly name: string; readonly level: number;
   /** What this one does best, in a word. */
   readonly title: string;
-  readonly looks: PlayerAppearanceSelection;
+  readonly looks: CampLooks;
   readonly where: string; readonly seen: string;
   /** Deleted, and leaves for good after this many days. */
   readonly daysLeft?: number;
@@ -88,7 +89,7 @@ export type CampLooksTab = 'hair' | 'clothes';
 export interface CampLooksModel extends CampNameState {
   /** The one whose looks are changed; without it somebody new is made. */
   readonly change?: CampCharacter;
-  readonly looks: PlayerAppearanceSelection; readonly facing: Direction;
+  readonly looks: CampLooks; readonly facing: Direction;
   readonly tab: CampLooksTab;
   /** On a phone one kind of clothes is shown at a time. */
   readonly garment: CampGarment;

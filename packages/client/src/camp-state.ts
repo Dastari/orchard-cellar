@@ -23,6 +23,8 @@ export interface CampDeskHost {
   readonly account?: string; readonly version: string;
   readonly now?: () => number; readonly random?: () => number;
 }
+/** What the mirror shows and the world is told: the clothes, without the gear worn over them. */
+const ownClothes = ({ hairKind, shirtKind, pantsKind, shoesKind }: CampLooks): CampLooks => ({ hairKind, shirtKind, pantsKind, shoesKind });
 type View = 'choose' | 'create' | 'looks' | 'rename' | 'delete';
 const editor = (value = ''): CanvasTextEditor => new CanvasTextEditor({ value, maxLength: CHARACTER_NAME_MAX_LENGTH });
 
@@ -81,7 +83,7 @@ export class CampDesk {
     if (this.view === 'create' || this.view === 'looks') return createScreen(back, this.looksModel(), {
       tab: tab => this.set(() => { this.tab = tab; }), garment: garment => this.set(() => { this.garment = garment; }),
       pick: (part, kind) => this.set(() => { this.looks = { ...this.looks, [part]: kind }; }), turn: steps => this.set(() => { this.facing = turned(this.facing, steps); }),
-      random: this.does(() => { this.looks = this.anyLooks(); }), undo: this.does(() => { if (this.who) this.looks = this.who.looks; }),
+      random: this.does(() => { this.looks = this.anyLooks(); }), undo: this.does(() => { if (this.who) this.looks = ownClothes(this.who.looks); }),
       save: () => { void this.save(); }, back: this.does(() => { this.leave(); }), settings: () => undefined,
     });
     const under = chooseScreen(back, {
@@ -91,7 +93,7 @@ export class CampDesk {
     }, {
       select: index => this.select(index), turn: steps => this.set(() => { this.facing = turned(this.facing, steps); }),
       enter: () => { void this.enter(); }, make: this.does(() => this.make()), restore: () => { void this.restore(); },
-      looks: this.does(() => { if (this.who) { this.go('looks'); this.looks = this.who.looks; } }),
+      looks: this.does(() => { if (this.who) { this.go('looks'); this.looks = ownClothes(this.who.looks); } }),
       rename: this.does(() => { if (this.who) { this.go('rename'); this.written = editor(this.who.name); this.written.setSelection(0, this.who.name.length); } }),
       remove: this.does(() => { if (this.who) { this.go('delete'); this.written = editor(); } }),
       settings: () => undefined, signOut: this.host.signOut, open: what => this.set(() => { this.open = what; }),

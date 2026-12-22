@@ -46,7 +46,8 @@ export function rememberedHero(storage = tabStorage()): CampHero | undefined {
   try {
     const { name, line, looks } = JSON.parse(storage?.getItem(HERO_KEY) ?? 'null') as CampHero;
     if (![name, line, looks.hairKind, looks.shirtKind, looks.pantsKind, looks.shoesKind].every(value => typeof value === 'string')) return undefined;
-    return { name, line, looks };
+    const { hairKind, shirtKind, pantsKind, shoesKind, worn, held } = looks, kinds = (list: unknown): readonly string[] => Array.isArray(list) ? list.filter(kind => typeof kind === 'string') : [];
+    return { name, line, looks: { hairKind, shirtKind, pantsKind, shoesKind, worn: kinds(worn), held: kinds(held) } };
   } catch { return undefined; }
 }
 

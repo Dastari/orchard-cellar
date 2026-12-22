@@ -24,14 +24,14 @@ export function drawHearthSealPanel(ctx: CanvasRenderingContext2D, skin: UiSkin,
     drawUiSkinAsset(ctx, enabled ? confirm ? skin.buttonConfirm : skin.button : skin.buttonDeny, rect, 'idle');
     drawPixelText(ctx, fonts, label, rect.x + rect.width / 2, rect.y + 7, { align: 'center', color: enabled && !confirm ? '#51351f' : '#fff1d2' });
   };
-  text('LEGENDARY RECIPE EXCHANGE', 20, 18);
+  text('Legendary recipe exchange', 20, 18);
   if (flow.review) {
     text(flow.review.title, 20, 40);
-    text(`UNLOCK RECIPE: ${flow.review.expectedSeals} GUARDIAN SEALS`, 20, 59);
+    text(`Unlock recipe: ${flow.review.expectedSeals} guardian seals`, 20, 59);
     text('Seals must be in your hotbar or backpack.', 20, 76);
     text('Close the shop; press O to claim rewards.', 20, 90);
     text('Learn once; craft copies at a workbench.', 20, 104);
-    button(l.unlock, flow.pending ? 'PENDING' : 'UNLOCK', !flow.pending, true);
+    button(l.unlock, flow.pending ? 'Pending' : 'Unlock', !flow.pending, true);
   } else {
     const pages = Math.max(1, Math.ceil(flow.offers.length / 6));
     flow.offers.slice(page * 6, page * 6 + 6).forEach((offer, i) => {
@@ -43,7 +43,7 @@ export function drawHearthSealPanel(ctx: CanvasRenderingContext2D, skin: UiSkin,
     if (pages > 1) { button(l.previous, '<', page > 0); button(l.next, '>', page + 1 < pages); }
   }
   text(flow.notice, 20, l.noticeY);
-  button(l.back, flow.review && !flow.pending ? 'BACK' : 'CLOSE');
+  button(l.back, flow.review && !flow.pending ? 'Back' : 'Close');
 }
 
 /** Keeps a separate exchange button between Back and Purchase, including the

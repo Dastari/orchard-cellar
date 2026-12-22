@@ -1,7 +1,8 @@
-import type { Direction, PlayerAppearanceSelection } from '@orchard/sim';
+import type { Direction } from '@orchard/sim';
+import { artDetailVersion } from '../../art-density.js';
 import sheetData from './camp-sheets.json' with { type: 'json' };
 import { campCanvas, type CampBrush, type CampCanvas } from './brush.js';
-import { CAMP_BELT, CAMP_SOLES, campFigure, campShade, type CampArt } from './figure.js';
+import { CAMP_BELT, CAMP_SOLES, campFigure, campShade, type CampArt, type CampLooks } from './figure.js';
 import type { CampHour, CampLight } from './light.js';
 import type { CampPictureName, CampPictures } from './pictures.js';
 
@@ -27,7 +28,7 @@ export const CAMP_FRAMES_A_SECOND = 8;
 const TAU = Math.PI * 2, BREATH = [0, 0, 0, 1, 1, 1, 1, 0], WAITING = .62;
 
 export interface CampPerson {
-  readonly looks: PlayerAppearanceSelection;
+  readonly looks: CampLooks;
   /** Shown as moonlight: this one has left and can come back. */
   readonly leaving?: boolean;
 }
@@ -94,7 +95,7 @@ export class CampScene {
     const wide = Math.min(sheet.width, Math.ceil(view.width / zoom)), high = Math.ceil(view.height / zoom), home = sheet.places[0]!;
     const left = Math.max(0, Math.min(sheet.width - wide, Math.round(home.x - sole.x / zoom)));
     const top = Math.max(0, Math.min(state.shape === 'upright' ? sheet.height : Math.max(0, sheet.height - high), Math.round(home.y - sole.y / zoom)));
-    const key = JSON.stringify([state, wide, high, left, top, frame, version]);
+    const key = JSON.stringify([state, wide, high, left, top, frame, version, artDetailVersion()]);
     if (this.still === null || this.still.canvas.width !== wide || this.still.canvas.height !== high) { this.still = campCanvas(wide, high); this.drawn = ''; }
     if (this.drawn !== key) {
       const { context } = this.still;

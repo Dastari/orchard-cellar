@@ -14,7 +14,7 @@ it('routes the actual E/touch activation handler to the private cache reducer an
   activate({ kind: 'hearth_supply_cache' }, {});
   expect(openHearthSupplyCache).toHaveBeenCalledExactlyOnceWith();
   expect(openHearthStash).not.toHaveBeenCalled();
-  expect(showResult.mock.calls[0]?.[1]).toBe('PERSONAL STASH: SHARED WITH DELVE LOBBY');
+  expect(showResult.mock.calls[0]?.[1]).toBe('Personal stash: shared with delve lobby');
   activate({ kind: 'hearth_stash' }, {});
   expect(openHearthStash).toHaveBeenCalledExactlyOnceWith();
 });

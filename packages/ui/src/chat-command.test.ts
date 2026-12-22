@@ -4,13 +4,13 @@ import { chatCommandSuggestions, parseChatSubmission } from './chat-command.js';
 describe('chat commands', () => {
   it('keeps normal chat separate from owner-only slash commands', () => {
     expect(parseChatSubmission('hello', false)).toEqual({ kind: 'chat', body: 'hello' });
-    expect(parseChatSubmission('/tp 10 20', false)).toEqual({ kind: 'error', message: 'UNKNOWN COMMAND' });
-    expect(parseChatSubmission('/unknown', true)).toEqual({ kind: 'error', message: 'UNKNOWN COMMAND' });
+    expect(parseChatSubmission('/tp 10 20', false)).toEqual({ kind: 'error', message: 'Unknown command' });
+    expect(parseChatSubmission('/unknown', true)).toEqual({ kind: 'error', message: 'Unknown command' });
   });
 
   it('rejects game-client administration commands retired in favour of Studio', () => {
     for (const command of ['/tp 10 20', '/debug-space', '/last', '/baltop']) {
-      expect(parseChatSubmission(command, true)).toEqual({ kind: 'error', message: 'UNKNOWN COMMAND' });
+      expect(parseChatSubmission(command, true)).toEqual({ kind: 'error', message: 'Unknown command' });
     }
   });
 
@@ -35,6 +35,6 @@ describe('chat commands', () => {
     expect(chatCommandSuggestions('/', ['Nathan'], false).some((suggestion) => suggestion.completion === '/tp ')).toBe(false);
     expect(chatCommandSuggestions('/', ['Nathan'], true).map((suggestion) => suggestion.completion)).not.toContain('/tp ');
     expect(chatCommandSuggestions('/w Na', ['Nathan'], false)[0]?.completion).toBe('/w Nathan ');
-    expect(chatCommandSuggestions('/r ', ['Nathan'], false, 'Nathan')[0]?.label).toContain('TO Nathan');
+    expect(chatCommandSuggestions('/r ', ['Nathan'], false, 'Nathan')[0]?.label).toContain('To Nathan');
   });
 });

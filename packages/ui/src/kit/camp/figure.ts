@@ -2,11 +2,23 @@ import type { Direction, PlayerAppearanceSelection } from '@orchard/sim';
 import { artDetailVersion } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';
+import { drawFigurePreview, heldItemLook, personLook, wardrobeFigures, wornItemLook, type WardrobeLook } from '../../wardrobe/index.js';
 import { campCanvas, type CampCanvas } from './brush.js';
 import { lightCampFigure, solidBounds, type CampLight } from './light.js';
 
-/** Every person of the camp's screens is drawn by `campFigure`, and nothing else here knows how a person is made. It
- * asks the kit's portrait painter, so a better person there (the layered wardrobe) is a better person here. */
+/** Every person of the camp's screens is drawn by `campFigure`, and nothing else here knows how a person is made: the
+ * wardrobe dresses them, and until its sheets are here the kit's portrait painter draws the older person. */
+export interface CampLooks extends PlayerAppearanceSelection {
+  /** Kinds of the things this character wears over the clothes. */
+  readonly worn?: readonly string[];
+  /** Kinds this character has at hand, the first ones first. One that the wardrobe can draw is held. */
+  readonly held?: readonly string[];
+}
+function dressed(looks: CampLooks): WardrobeLook {
+  const worn = Object.fromEntries((looks.worn ?? []).flatMap(kind => { const piece = wornItemLook(kind); return piece ? [piece] : []; }));
+  const held = looks.held?.map(heldItemLook).find(thing => thing !== undefined);
+  return { ...personLook(looks), worn, ...(held && { held }) };
+}
 export type CampArt = (name: string) => LoadedAsset | undefined;
 export interface CampFigure {
   readonly canvas: CampCanvas; readonly size: number;
@@ -27,13 +39,15 @@ const figures = new Map<string, CampFigure>();
 const KEPT_PIXELS = 9_000_000;
 let kept = 0;
 /** A person `scale` picture pixels to one of the cell's, in the light of its place or as it is. Null until the art is there. */
-export function campFigure(looks: PlayerAppearanceSelection, facing: Direction, scale: number, art: CampArt, light?: CampLight | 'moonlight'): CampFigure | null {
+export function campFigure(looks: CampLooks, facing: Direction, scale: number, art: CampArt, light?: CampLight | 'moonlight'): CampFigure | null {
   const key = JSON.stringify([looks, facing, scale, light, artDetailVersion()]), known = figures.get(key);
   if (known !== undefined) { figures.delete(key); figures.set(key, known); return known; }
   const size = CELL * scale, { canvas, context } = campCanvas(size, size);
   // art arrives piece by piece: what is drawn before all of it is there is shown, but not kept
   let missing = false;
-  paintUiCharacterPortrait(context, looks, facing, { x: 16 * scale, y: 8 * scale, width: 32 * scale, height: 40 * scale }, name => { const asset = art(name); missing ||= asset === undefined; return asset; });
+  const box = { x: 16 * scale, y: 8 * scale, width: 32 * scale, height: 40 * scale };
+  if (!drawFigurePreview(context, wardrobeFigures, dressed(looks), facing, box))
+    paintUiCharacterPortrait(context, looks, facing, box, name => { const asset = art(name); missing ||= asset === undefined; return asset; });
   const image = context.getImageData(0, 0, size, size), [, top, , bottom] = solidBounds(image);
   if (bottom <= top) return null;
   if (light !== undefined) {
@@ -62,7 +76,7 @@ function moonlit(data: Uint8ClampedArray, size: number): Uint8ClampedArray {
 }
 const outlines = new Map<string, CampCanvas>();
 /** Nobody yet: the outline of somebody at the free place. */
-export function campShade(scale: number, art: CampArt, looks: PlayerAppearanceSelection): CampCanvas | null {
+export function campShade(scale: number, art: CampArt, looks: CampLooks): CampCanvas | null {
   const figure = campFigure(looks, 'down', scale, art);
   if (figure === null) return null;
   const key = `${scale}:${artDetailVersion()}`, known = outlines.get(key);

@@ -1,4 +1,4 @@
-import type { PlayerAppearanceSelection } from '@orchard/sim';
+import type { CampLooks } from './figure.js';
 import { camp, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
 import type { CampIcon } from './icons.js';
@@ -14,7 +14,7 @@ const even = (value: number): number => Math.round(value / 2) * 2;
 const down = (value: number): number => Math.floor(value / 2) * 2;
 
 /** Whoever is played, so the way into the world shows the same person as the camp. */
-export interface CampHero { readonly looks: PlayerAppearanceSelection; readonly name: string; /** Under the name: a place or a level. */ readonly line: string }
+export interface CampHero { readonly looks: CampLooks; readonly name: string; /** Under the name: a place or a level. */ readonly line: string }
 export interface CampRow { readonly h: number; readonly draw: (x: number, y: number, w: number) => void }
 export const rowsHeight = (rows: readonly CampRow[]): number => rows.reduce((sum, { h }) => sum + h, 0);
 export interface CampBehind {

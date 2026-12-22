@@ -169,11 +169,11 @@ describe('authenticated OverworldConnection recovery', () => {
     const network = create(); await flush();
     playing(connections[0]!, second);
     await connections[0]!.connected(connections[0]!, identity, 'test-token'); await flush();
-    expect(network.identity?.isEqual(second)).toBe(true);
+    expect(network.view().identityHex).toBe(second.toHexString());
     connections[0]!.disconnected(connections[0]!, undefined); await vi.advanceTimersByTimeAsync(2000);
     playing(connections[1]!, third);
     await connections[1]!.connected(connections[1]!, identity, 'test-token'); await flush();
-    expect(network.identity?.isEqual(third)).toBe(true);
+    expect(network.view().identityHex).toBe(third.toHexString());
     expect(network.recoveryState).not.toBe('sign-in-required');
   });
 
@@ -560,7 +560,7 @@ describe('container cells (Uncapped Storage step 4c)', () => {
   it('keeps a live session on its last good content when a publish brings rows this client cannot parse, until content it can', async () => {
     // Uncapped Storage step 5 (review of #272): a client older than the content (one that cannot parse `entitySlots:
     // "all"`, before 0.52) must report content_registry_invalid, which the game shows as CONTENT UPDATE REQUIRED with a
-    // RELOAD (initial-world-loading.test.ts), and never adopt a half-understood registry.
+    // RELOAD (world-gap.test.ts), and never adopt a half-understood registry.
     const { network, connection } = await ready();
     const good = network.view().content;
     expect(good.status).toBe('ready');

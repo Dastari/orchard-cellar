@@ -7,9 +7,9 @@ import {
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import { footprint, type Command, type Works, type Tile } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
-import { drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
+import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
+import { dressedAppearance } from './gameplay-wardrobe.js';
 import { accountHexOf } from './camp-session.js';
-import { playerLook, drawWorldResident } from './gameplay-residents.js';
 import type { OverworldConnection, OverworldView } from './net/overworld-connection.js';
 import {
   EnterpriseOverlayHost,
@@ -475,8 +475,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     ctx.scale(camera.scale, camera.scale);
     rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, (context, id, x, y, direction) => {
       const facing = ({ north: 'up', east: 'right', south: 'down', west: 'left' } as const)[direction];
-      if (!drawWorldResident(context, playerLook(snapshot, id), x, y, facing, false, 0, 0, 0, 1))
-        drawOverworldAvatar(context, sprites, x, y, facing, false, 0, 0, 0, 1, null);
+      const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE);
+      drawOverworldAvatar(context, sprites, x, y, facing, false, 0, 0, 0, 1, null, null, appearance);
     });
     ctx.restore();
   }
