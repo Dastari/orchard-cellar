@@ -34,6 +34,7 @@ import { site } from './resident-route.js';
 import { residentRoster } from './residents.js';
 import { readResidentWellbeing } from './town-authority.js';
 import { loadWorkshop, type WorkshopStore } from './workshop.js';
+import { accountOf, sameAccount } from './account-characters.js';
 
 const INN_TOWN = 'willowharbour';
 const MAX_WALLET_BRONZE = 0xffff_ffff_ffff_ffffn;
@@ -274,11 +275,11 @@ export function buildOwnEnterpriseViewSnapshot(
   deps: EnterpriseViewDeps,
 ): OwnEnterpriseWireSnapshot | null {
   const position = ctx.db.player_position.identity.find(ctx.sender);
-  if (!position || !deps.memberAllowed(ctx.db.membership.identity.find(ctx.sender))) return null;
+  if (!position || !deps.memberAllowed(ctx.db.membership.identity.find(accountOf(ctx.sender)))) return null;
   const { spaceId } = position;
   if (spaceId < FIRST_HOMESTEAD_SPACE_ID) return null;
   const home = deps.homesteadForSpace(ctx, spaceId);
-  if (!home || !home.owner.isEqual(ctx.sender) || spaceId !== home.spaceId) return null;
+  if (!home || !sameAccount(home.owner, ctx.sender) || spaceId !== home.spaceId) return null;
 
   const owner = home.owner.toHexString();
   const claim = { owner, type: 'plot' as const, id: String(spaceId) };
@@ -326,7 +327,7 @@ export function runEnterpriseCommand(
   if (!position) throw new Error('enterprise_unavailable');
   const { spaceId } = position;
   const home = deps.homesteadForSpace(ctx, spaceId);
-  if (!home || !home.owner.isEqual(ctx.sender) || spaceId !== home.spaceId) {
+  if (!home || !sameAccount(home.owner, ctx.sender) || spaceId !== home.spaceId) {
     throw new Error('enterprise_unavailable');
   }
   deps.requirePlayerReady(position);

@@ -22,7 +22,7 @@ describe('authoritative character progression', () => {
   });
 
   it('validates appearance kinds before updating the public modular selection', () => {
-    const reducer = sourceBetween('export const setAppearance =', 'export const purchaseSkillNode =');
+    const reducer = sourceBetween('function changeAppearance(', 'export const purchaseSkillNode =');
     expect(reducer).toContain('requireAuthorizedSender(');
     expect(reducer).toContain('isPlayerAppearanceSelection(appearanceCatalog, appearance)');
     expect(reducer.indexOf('isPlayerAppearanceSelection(appearanceCatalog, appearance)'))

@@ -65,13 +65,15 @@ describe('live content authority schema and reducers', () => {
 
   it('isolates recovery connections from player initialization and disconnect cleanup', () => {
     const connect = slice('export const onConnect =', 'export const onDisconnect =');
-    expect(connect.indexOf('contentRecoveryConnection({')).toBeLessThan(connect.indexOf('prepareConnection(ctx)'));
+    expect(connect.indexOf('contentRecoveryConnection({')).toBeLessThan(connect.indexOf('enterWorld(ctx, prepareConnection(ctx))'));
     expect(connect).toContain('requireEditor: () => requireContentEditor(ctx)');
     expect(connect).toContain('verifyIntegrity: () => ensureContentPublicationBase(ctx)');
     expect(connect).toContain("kind: 'content_recovery'");
     const disconnect = slice('export const onDisconnect =', 'export const createChatChannel =');
-    expect(disconnect.indexOf("if (notice?.kind === 'content_recovery'")).toBeLessThan(disconnect.indexOf('clearBowCharge('));
-    expect(disconnect.indexOf("if (notice?.kind === 'content_recovery'")).toBeLessThan(disconnect.indexOf('active_hearth_stash'));
+    expect(disconnect.indexOf("if (notice?.kind === 'content_recovery'")).toBeLessThan(disconnect.indexOf('settleLeavingCharacter(ctx, ctx.connectionId)'));
+    const leaving = slice('function settleLeavingCharacter', 'export const onDisconnect =');
+    expect(leaving).toContain('clearBowCharge(');
+    expect(leaving).toContain('active_hearth_stash');
     const publish = slice('export const publishContentChangeSet', 'export const restoreContentRevision');
     expect(publish.indexOf('requireContentEditor(ctx)')).toBeLessThan(publish.indexOf('ensureContentPublicationBase(ctx)'));
     expect(publish).not.toContain('ensureContentRegistrySeed(ctx)');
@@ -80,8 +82,8 @@ describe('live content authority schema and reducers', () => {
   it('executes recovery disconnect cleanup without touching player state and retains expired-session cleanup', () => {
     const block = slice('export const onDisconnect =', 'export const createChatChannel =');
     const body = block.slice(block.indexOf('((ctx) => {') + '((ctx) => {'.length, block.lastIndexOf('});'));
-    const disconnect = new Function('ctx', 'deleteSessionChatNoticesForConnection', body) as
-      (ctx: unknown, clearChat: (...args: unknown[]) => void) => unknown;
+    const disconnect = new Function('ctx', 'deleteSessionChatNoticesForConnection', 'settleLeavingCharacter', body) as
+      (ctx: unknown, clearChat: (...args: unknown[]) => void, settle: (ctx: unknown, connectionId: unknown) => void) => unknown;
     const sender = {};
     const connectionId = {};
     const remove = vi.fn();
@@ -97,8 +99,10 @@ describe('live content authority schema and reducers', () => {
       if (key !== 'connection_notice') throw new Error('unexpected_player_state_access');
       return target.connection_notice;
     } });
+    const settle = vi.fn(() => { throw new Error('normal_cleanup'); });
     const recoveryContext = { sender, connectionId, db: recoveryDb };
-    disconnect(recoveryContext, clearChat);
+    disconnect(recoveryContext, clearChat, settle);
+    expect(settle).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalledExactlyOnceWith(connectionId);
     expect(clearProtocol).toHaveBeenCalledExactlyOnceWith(connectionId);
     expect(clearDefense).toHaveBeenCalledExactlyOnceWith(connectionId);
@@ -107,7 +111,7 @@ describe('live content authority schema and reducers', () => {
       if (key === 'connection_notice') return { connectionId: { find: () => null } };
       throw new Error('normal_cleanup');
     } });
-    expect(() => disconnect({ sender, connectionId, db: expiredDb }, clearChat)).toThrow('normal_cleanup');
+    expect(() => disconnect({ sender, connectionId, db: expiredDb }, clearChat, settle)).toThrow('normal_cleanup');
     const heartbeat = slice('export const heartbeat =', '/** Block has its own input lease');
     expect(heartbeat.indexOf("throw new SenderError('content_reconnect_required')"))
       .toBeLessThan(heartbeat.indexOf('connection_presence_v2.insert'));

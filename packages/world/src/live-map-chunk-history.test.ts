@@ -172,7 +172,7 @@ describe('retiring old topside restore audit copies', () => {
 it('the actual retirement reducer preserves every old payload on a preview mismatch, then updates audit metadata and deletes only verified obsolete topside receipts',()=>{
   const source=readFileSync(new URL('./index.ts',import.meta.url),'utf8');
   const from=source.indexOf('export const retireLiveMapAuditDocuments');
-  const body=source.slice(source.indexOf('ctx => {',from)+8,source.indexOf('\n});',from));
+  const body=source.slice(source.indexOf('ctx => {',from)+8,source.indexOf('\n}));',from));
   const publication=chunkHistoryFixture();
   const oldPayload=JSON.stringify({inverse:{operation:'restore_map',args:{revisionId:'42',documentJson:publication.head.documentJson}},changes:[]});
   const audit={id:12n,actor:'original-owner',occurredAtMicros:123n,payload:oldPayload};

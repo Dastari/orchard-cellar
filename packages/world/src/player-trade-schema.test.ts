@@ -69,7 +69,7 @@ describe('secure direct player trading', () => {
     const cancel = between('function cancelPlayerTrade', 'function requireActiveTrade');
     expect(cancel).toContain('insertEscrowStacksIntoInventory');
     expect(cancel).toContain('true');
-    expect(between('export const onDisconnect =', 'export const createChatChannel ='))
+    expect(between('function settleLeavingCharacter(', 'export const onDisconnect ='))
       .toContain('cancelPlayerTrade(ctx, disconnectedTrade)');
     const step = source.slice(source.indexOf('function runOneHertzTickMaintenance('));
     expect(step).toContain('PLAYER_TRADE_REQUEST_TTL_TICKS');

@@ -40,7 +40,7 @@ describe('Architecture/World-SpacetimeDB T5 chunk-bounded action scans', () => {
     expect(overlaps).not.toContain('toHexString()');
 
     const gate = sourceBetween('export const toggleHomesteadGate =', 'export const setHomesteadMemberRole =');
-    expect(gate).toContain('home.owner.isEqual(ctx.sender)');
+    expect(gate).toContain('sameAccount(home.owner, ctx.sender)');
     expect(gate).not.toContain('toHexString()');
   });
 

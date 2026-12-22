@@ -144,7 +144,7 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
     return (
       !a.riding && !!car && a.reach(car.at) && rail.world.clear(car.at) && rail.board(actor, from, t.id, q.car)
     );
-  if (t.owner !== actor) return false;
+  if (t.owner !== rail.keeper(actor)) return false;
   const engine = t.cars[0]!;
   const driver = engine.seats.includes(actor);
   if (a.riding && !driver) return false;
@@ -202,7 +202,8 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
       return false;
   }
 }
-export function railSnapshot(state: RailwayState, viewer: string) {
+/** `keeper` is whose trains the viewer runs: their account, when they play one of its other characters. */
+export function railSnapshot(state: RailwayState, viewer: string, keeper = viewer) {
   const { rails, cars } = new Railway(
     {
       land: () => null,
@@ -224,14 +225,14 @@ export function railSnapshot(state: RailwayState, viewer: string) {
     trains: state.trains.map(
       ({ id, owner, status, running, backwards, fuel, water, push, schedule, cursor, wait, cars }) => ({
         id,
-        mine: owner === viewer,
+        mine: owner === keeper,
         status,
         running,
         backwards,
         fuel,
         water,
         push,
-        ...(owner === viewer ? { schedule, cursor, wait, cargo: cars.map((c) => c.cargo.stacks) } : {}),
+        ...(owner === keeper ? { schedule, cursor, wait, cargo: cars.map((c) => c.cargo.stacks) } : {}),
       }),
     ),
   };

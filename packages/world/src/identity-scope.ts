@@ -2,7 +2,7 @@
  *
  * One account (the signed-in SpacetimeDB identity) has up to six characters, and all of them share one farm.
  * - `account`: the person. Membership, moderation, Studio rights, audit trails, connections, and everything that
- *   belongs to the shared farm: land, crops, chests, placed things and ships.
+ *   belongs to the shared farm: land and crops.
  * - `character`: the one being played. Position, body, bag, purse, skills, quests, chat and anything held or done.
  *
  * The first character of an account keeps the account's identity, so rows written before characters existed are
@@ -41,22 +41,21 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   admin_player_undo: { actor: 'account', targetIdentity: 'character' },
   // A connection is made by a person before a character is chosen.
   connection_notice: { identity: 'account' },
-  connection_audit: { identity: 'account' },
 
   // The shared farm.
   homestead: { owner: 'account' },
-  homestead_upgrade: { purchasedBy: 'account' },
-  homestead_guest: { guest: 'account', invitedBy: 'account' },
+  homestead_upgrade: { purchasedBy: 'character' },
+  homestead_guest: { guest: 'account', invitedBy: 'character' },
   homestead_deed_claim: { identity: 'account' },
   farm_parcel: { owner: 'account' },
   crop_patch: { owner: 'account' },
   world_crop: { owner: 'account' },
   world_tree: { owner: 'account' },
-  ship_hold: { owner: 'account' },
-  world_placeable_build: { placedBy: 'account' },
-  world_chest: { owner: 'account', carriedBy: 'character' },
+  // Who set something down. It gives no rights: those come from the farm it stands on.
+  world_placeable_build: { placedBy: 'character' },
+  world_chest: { owner: 'character', carriedBy: 'character' },
   world_placeable: {
-    placedBy: 'account', carriedBy: 'character',
+    placedBy: 'character', carriedBy: 'character',
     // Whoever started the work gets the experience.
     barrelSealedBy: 'character', cookStartedBy: 'character', processStartedBy: 'character',
   },
@@ -109,6 +108,9 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   bow_charge: { identity: 'character' },
   fishing_cast: { identity: 'character' },
   rail_rider: { identity: 'character' },
+  ship_hold: { owner: 'character' },
+  account_character: { identity: 'character', account: 'account' },
+  account_active_character: { account: 'account', identity: 'character' },
   world_npc: { rider: 'character', panicSource: 'character' },
   enemy_attack: { targetIdentity: 'character', hitIdentities: 'character' },
   world_projectile: { owner: 'character' },
@@ -125,6 +127,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   rogue_run_member: { identity: 'character' },
   // Others talk to and see the character. Its connection rows say who is standing in the world.
   connection_presence_v2: { identity: 'character' },
+  connection_audit: { identity: 'character' },
   session_chat_notice: { recipientIdentity: 'character' },
   chat_channel: { owner: 'character' },
   chat_channel_member: { identity: 'character' },

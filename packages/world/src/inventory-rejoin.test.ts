@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { HOTBAR_SLOT_COUNT, INVENTORY_SLOT_COUNT, bootstrapContentRegistry, inventoryContainerSlotCount, planNewPlayerLoadout, MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, migrateEquipmentLayout, CURRENT_EQUIPMENT_LAYOUT_VERSION, CURRENT_CONTAINER_LAYOUT_VERSION, cellToLegacyGlobalSlot, isPlayerContainerId, legacyGlobalSlotToCell, playerContainerCellsFingerprint, type PlayerContainerMigrationPlan } from '@orchard/sim';
 import * as containerCells from './container-cells.js';
 import { playerCellDependencies, playerCellTable } from './player-cells.fixture.js';
-import { contentRecoveryConnection } from './content/recovery.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const printer = ts.createPrinter();
@@ -27,7 +26,7 @@ function table(initial: readonly Row[] = [], key = 'identity') {
   };
 }
 
-/** Execute the actual connection callback through its inventory initialization
+/** Execute the step every connection takes into the world (`enterWorld`) through its inventory initialization
  * phase, before unrelated stats/presence writes. No duplicate grant algorithm. */
 interface AuthoredLoadoutFixture {
   readonly knownRecipeIds?: readonly string[];
@@ -89,23 +88,16 @@ function runInventoryConnection(
     player_known_recipe: table([], 'id'),
     inventory_overflow: { insert: (row: Row) => { overflow.push(row); writes.push(`overflow:${String(row['itemKind'])}`); return row; } },
     inventory_overflow_retry: table(),
+    account_character: table(),
     world_resource: table(), world_chest: table(), world_npc: table(), world_clock: table([], 'id'),
   } };
-  let callback: ts.ArrowFunction | undefined;
-  for (const statement of source.statements) {
-    if (!ts.isVariableStatement(statement)) continue;
-    for (const declaration of statement.declarationList.declarations) {
-      if (declaration.name.getText(source) !== 'onConnect' || declaration.initializer === undefined
-        || !ts.isCallExpression(declaration.initializer)) continue;
-      const candidate = declaration.initializer.arguments[0];
-      if (candidate !== undefined && ts.isArrowFunction(candidate)) callback = candidate;
-    }
-  }
-  if (callback === undefined || !ts.isBlock(callback.body)) throw new Error('connection callback missing');
-  const end = callback.body.statements.findIndex((statement) => ts.isExpressionStatement(statement)
+  const enterWorld = source.statements.find((statement): statement is ts.FunctionDeclaration => ts.isFunctionDeclaration(statement)
+    && statement.name?.text === 'enterWorld');
+  if (enterWorld?.body === undefined) throw new Error('enterWorld missing');
+  const end = enterWorld.body.statements.findIndex((statement) => ts.isExpressionStatement(statement)
     && ts.isCallExpression(statement.expression) && statement.expression.expression.getText(source) === 'ensurePlayerStats');
   if (end < 0) throw new Error('inventory phase boundary missing');
-  const body = callback.body.statements.slice(0, end).map((statement) => printer.printNode(ts.EmitHint.Unspecified, statement, source)).join('\n');
+  const body = enterWorld.body.statements.slice(0, end).map((statement) => printer.printNode(ts.EmitHint.Unspecified, statement, source)).join('\n');
   // The dry run the release-lane batch and status make from the untouched legacy rows, before any connect step.
   const migrationBefore = ctx.db.inventory_migration.identity.find(sender);
   const dryRun = migrationBefore === null ? null : containerCells.planLegacyPlayerContainerMove(ctx.db as never, sender as never, migrationBefore as never);
@@ -118,9 +110,6 @@ function runInventoryConnection(
       return plan;
     },
     runtimeNormalizeDurability: () => { throw new Error('unexpected_durability_normalization'); },
-    contentRecoveryConnection,
-    requireContentEditor: () => { throw new Error('unexpected_recovery_authorization'); },
-    ensureContentPublicationBase: () => { throw new Error('unexpected_recovery_integrity_check'); },
     prepareConnection: () => ({ connectionId: ctx.connectionId, firstLiveConnection: false, firstStatisticSession: false }),
     HOTBAR_SLOT_COUNT, INVENTORY_SLOT_COUNT, inventoryContainerCapacity: inventoryContainerSlotCount, migrateEquipmentLayout, CURRENT_EQUIPMENT_LAYOUT_VERSION, CURRENT_HOTBAR_LAYOUT_VERSION: 1,
     hotbarSlotCountForLayoutVersion: (version:number)=>version===0?9:HOTBAR_SLOT_COUNT,
@@ -132,11 +121,11 @@ function runInventoryConnection(
     storedLit: () => true, contentRegistry: () => ({}), runtimeDurabilityDefinition: () => null, runtimeMaxStack: () => 99,
     activeWorldPolicyBalance: () => ({ survivalSpawnSearchRadiusTiles: 60 }),
   };
-  // The connect callback and the helpers it calls, all from the module source: the legacy layout steps and the move
+  // The step into the world and the helpers it calls, all from the module source: the legacy layout steps and the move
   // live in migrateLegacyPlayerStorage, which the release-lane batch runs too.
   const helpers = ['withSenderErrors', 'migrateLegacyPlayerStorage', 'stashOverflow', 'grantNewPlayerRecipeKnowledge'].map(name => source.statements.find(statement => ts.isFunctionDeclaration(statement)
     && statement.name?.text === name)!.getText(source)).join('\n');
-  const javascript = ts.transpileModule(`const connect = (ctx) => { ${helpers}\n${body} };`, {
+  const javascript = ts.transpileModule(`const connect = (ctx) => { const { connectionId, firstLiveConnection, firstStatisticSession } = prepareConnection(ctx);\n${helpers}\n${body} };`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   }).outputText;
   const connect = new Function(...Object.keys(dependencies), `${javascript}\nreturn connect;`)(...Object.values(dependencies)) as (context: typeof ctx) => void;
