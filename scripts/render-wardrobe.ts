@@ -1,0 +1,88 @@
+/**
+ * Proof pictures of the wardrobe, made with the painter the game itself uses:
+ *
+ *   npm run render:wardrobe
+ *
+ * Writes PNG files to `output/wardrobe/` (git-ignored). The outfits are drawn by lot from a fixed seed, so two runs give the same people.
+ */
+import { createCanvas, ImageData } from '@napi-rs/canvas';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { boatRiderLayerMaximumRows, drawOverworldAvatar, horseFrameForDirection, drawPlayerHeadPortrait, drawPlayerPaperDoll, type ActionVisual, type OverworldArt } from '@orchard/engine/overworld-art';
+import { FIGURE_SIZE, lookSheets, wardrobeArt, wardrobeFigures, type Wardrobe, type WardrobeLook, type WornChoice, type WornSlot } from '@orchard/ui/wardrobe';
+import { drawArt, repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
+import type { Direction } from '@orchard/sim';
+
+// The page's own wardrobe, but with files from the repository and without the pace of its download queue.
+Object.assign(wardrobeArt, { source: await repositoryWardrobe() });
+Object.assign(globalThis, { ImageData, document: { createElement: () => createCanvas(1, 1) } });
+const wardrobe: Wardrobe = await wardrobeArt.load(), output = new URL('../output/wardrobe/', import.meta.url);
+await mkdir(output, { recursive: true });
+
+let seed = 20261222;
+const random = (): number => { seed = Math.imul(seed ^ seed >>> 15, 1 | seed) + 0x6d2b79f5 | 0; return ((seed ^ seed >>> 14) >>> 0) / 4294967296; };
+const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
+const { colours } = wardrobe;
+/** The same materials, other colours. */
+const recolour = (way: string | undefined): string | undefined => way?.split('/').map(entry => { const kind = entry.split('.')[0]!; return entry === '-' ? entry : `${kind}.${pick(Object.keys(colours.ramps[kind]!))}`; }).join('/');
+const choose = (slot: WornSlot, chance: number): Partial<Record<WornSlot, WornChoice>> => {
+  if (random() > chance) return {};
+  const [piece, design] = pick(Object.entries(wardrobe.pieces).filter(([, entry]) => entry.slot === slot)), way = random() < .6 ? recolour(design.way) : undefined;
+  return { [slot]: { piece, ...(way ? { way } : {}) } };
+};
+const tones = Object.keys(colours.skin.tones), held = (group: string): string[] => Object.entries(wardrobe.held).filter(([, design]) => wardrobe.sheets.get(design.sheet)!.groups.has(group)).map(([id]) => id);
+function person(index: number): WardrobeLook {
+  const colour = pick(Object.keys(colours.hair));
+  return { skin: tones[index % tones.length]!, ...(random() < .4 ? { eyes: pick(Object.keys(colours.eyes.colours)) } : {}), hair: random() < .05 ? null : { style: pick(wardrobe.hair), colour, tie: `cloth.${pick(Object.keys(colours.ramps['cloth']!))}` },
+    beard: random() < .35 ? { style: pick(wardrobe.beards), colour } : null, shirt: pick(wardrobe.starters.shirt), pants: pick(wardrobe.starters.pants), shoes: pick(wardrobe.starters.shoes),
+    worn: { ...choose('head', .75), ...choose('body', .85), ...choose('cloak', .45), ...choose('legs', .8), ...choose('feet', .8), ...choose('hands', .5), ...choose('shield', .35) } };
+}
+const people = Array.from({ length: 30 }, (_, index) => person(index));
+const appearance = (wardrobeLook: WardrobeLook): { hairKind: string; shirtKind: string; pantsKind: string; shoesKind: string; wardrobe: WardrobeLook } => ({ hairKind: '', shirtKind: '', pantsKind: '', shoesKind: '', wardrobe: wardrobeLook });
+const ready = async (look: WardrobeLook): Promise<void> => { await Promise.all(lookSheets(look, wardrobe).flatMap(sheet => [wardrobeArt.request(sheet), wardrobeArt.request(sheet, 2)])); };
+
+interface Shot { readonly look: WardrobeLook; readonly facing: Direction; readonly moving?: boolean; readonly frame?: number; readonly action?: string }
+type Paint = (context: CanvasRenderingContext2D, x: number, y: number, zoom: number) => Promise<void> | void;
+const CELL = 56;
+/** One picture; `density` 1 is the world as it is drawn now, 2 its detail copy. */
+async function board(name: string, columns: number, cells: readonly Paint[], zoom = 3, cell = CELL): Promise<void> {
+  const canvas = createCanvas(columns * cell * zoom, Math.ceil(cells.length / columns) * cell * zoom), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+  for (let y = 0; y < canvas.height / zoom / 8; y += 1) for (let x = 0; x < canvas.width / zoom / 8; x += 1) { context.fillStyle = (x + y) % 2 ? '#76a352' : '#7bab56'; context.fillRect(x * 8 * zoom, y * 8 * zoom, 8 * zoom, 8 * zoom); }
+  context.imageSmoothingEnabled = false;
+  for (const [index, paint] of cells.entries()) await paint(context, index % columns * cell + cell / 2, Math.floor(index / columns) * cell + cell - 1, zoom);
+  await writeFile(new URL(name, output), canvas.toBuffer('image/png'));
+}
+const shot = ({ look, facing, moving = false, frame = 0, action }: Shot): Paint => async (context, x, y, zoom) => {
+  await ready(look); const missing = lookSheets(look, wardrobe).filter(sheet => !wardrobeArt.has(sheet)); if (missing.length > 0) throw new Error(`Not loaded: ${missing.join()}`);
+  const visual = action === undefined ? null : { asset: {}, animation: `${action}_${facing === 'left' ? 'right' : facing}`, toolAnimation: '', drawTool: false } as unknown as ActionVisual;
+  if (drawOverworldAvatar(context, {} as OverworldArt, x, y, facing, moving, frame, 0, 0, zoom, visual ? frame : null, visual, appearance(look), 'empty', frame) === undefined) throw new Error('The figure was not drawn');
+};
+/** The same figure at 2x, as `art-density` hands it out. */
+const detail = (look: WardrobeLook, group: string, index: number, flip = false, waist?: number): Paint => async (context, x, y, zoom) => {
+  await ready(look); const box = { x: (x - 32) * zoom, y: (y - 47) * zoom };
+  const figure = wardrobeFigures.figure(look, { group, index, ...(waist === undefined ? {} : { waist }) })!;
+  const draw = (): void => { context.save(); if (flip) { context.translate(2 * box.x + 63 * zoom, 0); context.scale(-1, 1); } drawArt(context, figure.image, 0, 0, FIGURE_SIZE, FIGURE_SIZE, box.x, box.y, FIGURE_SIZE * zoom, FIGURE_SIZE * zoom); context.restore(); };
+  const probe = createCanvas(FIGURE_SIZE * 2, FIGURE_SIZE * 2).getContext('2d') as unknown as CanvasRenderingContext2D;
+  drawArt(probe, figure.image, 0, 0, FIGURE_SIZE, FIGURE_SIZE, 0, 0, FIGURE_SIZE * 2, FIGURE_SIZE * 2); await new Promise(resolve => { setTimeout(resolve, 5); }); draw();
+};
+const faces: readonly Direction[] = ['down', 'right', 'up', 'left'];
+const carrying = people.map((look, index) => index % 2 ? { ...look, held: { design: pick(held('idle_down')) } } : look);
+await board('outfits-four-directions-1x.png', 12, carrying.flatMap(look => faces.map(facing => shot({ look, facing }))));
+await board('outfits-four-directions-2x.png', 12, carrying.flatMap(look => faces.map(facing => detail(look, `idle_${facing === 'left' ? 'right' : facing}`, 0, facing === 'left'))), 4);
+await board('walking.png', 12, carrying.slice(0, 24).map((look, index) => detail(look, `walk_${['down', 'right', 'up'][index % 3]}`, index % 6)).concat(carrying.slice(0, 24).map((look, index) => detail(look, `walk_${['down', 'right', 'up'][index % 3]}`, (index + 3) % 6))), 4);
+const work = (group: string, frames: readonly number[], from: number): Paint[] => faces.slice(0, 3).flatMap((face, side) => frames.map((frame, step) => {
+  const look = { ...people[(from + side * frames.length + step) % people.length]!, held: { design: pick(held(`${group}_down`)) } }; return detail(look, `${group}_${face}`, frame);
+}));
+await board('tools-and-weapons.png', 12, [...work('swing_sword', [0, 1, 2, 3], 0), ...work('swing_axe', [0, 1, 3, 5], 4), ...work('swing_pickaxe', [0, 1, 3, 5], 8), ...work('swing_hoe', [0, 1, 3, 5], 12), ...work('water', [0, 2, 3, 5], 16), ...work('fish_cast', [1, 4, 12, 30], 20)], 4, 64);
+const archers = people.map(look => ({ ...look, worn: { ...look.worn, shield: undefined }, quiver: { piece: pick(Object.keys(wardrobe.quivers)) }, held: { design: pick(held('ranged_weapon_down')) } })) as unknown as WardrobeLook[];
+await board('bow.png', 12, [...archers.slice(0, 24).map((look, index) => detail(look, `ranged_weapon_${faces[index % 3]}`, index % 6)), ...archers.slice(0, 12).map((look, index) => detail(look, `hold_walk_${faces[index % 3]}`, index % 5)),
+  ...archers.slice(12, 24).map((look, index) => shot({ look, facing: faces[index % 4]!, moving: true, frame: index % 6, action: 'ranged_weapon' }))], 4, 64);
+await board('sleeping.png', 12, people.slice(0, 24).map((look, index) => detail({ ...look, worn: { ...look.worn, ...(index % 2 ? { head: undefined } : {}) } } as WardrobeLook, index % 2 ? 'lying_right' : 'lying_down', index % 2)), 4);
+await board('lights-and-staffs.png', 12, people.slice(0, 24).map((look, index) => detail({ ...look, held: { design: pick(index < 12 ? ['torch_rag', 'torch_cage', 'lantern_barn', 'lantern_paper'] : held('hold_idle_down').filter(id => /staff|wand|book|basket|bucket|apple/.test(id))), lit: index >= 12 || index % 4 !== 3 } }, `hold_idle_${faces[index % 3]}`, 0)), 4, 64);
+await board('sitting-riding-jumping.png', 12, people.slice(0, 12).map((look, index) => detail(look, `sitting_${faces[index % 3]}`, 0)).concat(people.slice(12, 24).map((look, index) => detail(look, 'mount', index * 2 % 24)), carrying.slice(0, 12).map((look, index) => detail(look, `jump_${faces[index % 3]}`, index % 6)),
+  // In a boat the legs are below deck: the same crop as the boat painter asks for.
+  people.map(look => detail(look, 'mount', horseFrameForDirection('down', false, 0, true), false, boatRiderLayerMaximumRows('down', false, 0))).filter((_, index) => index % 3 !== 1).slice(0, 12)), 4);
+await board('all-tones-and-hair.png', 10, Object.keys(wardrobe.hair).map((_, index) => index).flatMap(index => { const look: WardrobeLook = { skin: tones[index % 6]!, hair: { style: wardrobe.hair[index]!, colour: Object.keys(colours.hair)[index % 10]! }, beard: null, shirt: 'farmer_white_brown', pants: 'farmer_blue', shoes: 'brown' };
+  return [detail(look, 'idle_down', 0), detail(look, 'idle_right', 0), detail(look, 'idle_up', 0), detail({ ...look, worn: { head: { piece: 'head_straw_hat' } } }, 'idle_down', 0), detail({ ...look, worn: { head: { piece: 'head_cloth_hood' } } }, 'idle_down', 0)]; }), 4, 44);
+await board('portraits-and-paper-dolls.png', 10, people.slice(0, 20).flatMap((look, index): Paint[] => [async (context, x, y, zoom) => { await ready(look); drawPlayerHeadPortrait(context, {} as OverworldArt, appearance(look), { x: (x - 20) * zoom, y: (y - 44) * zoom, width: 40 * zoom, height: 40 * zoom }); },
+  async (context, x, y, zoom) => { await ready(look); drawPlayerPaperDoll(context, {} as OverworldArt, appearance(look), faces[index % 4]!, { x: (x - 16) * zoom, y: (y - 44) * zoom, width: 32 * zoom, height: 44 * zoom }); }]), 4);
+console.log(`Proof pictures are in ${output.pathname}`);

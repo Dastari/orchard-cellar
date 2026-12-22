@@ -1,4 +1,5 @@
-import { drawWorldResident, playerLook } from './gameplay-residents.js';
+import { carriedInFront, wardrobeArt } from '@orchard/ui/wardrobe';
+import { dressedAppearance } from './gameplay-wardrobe.js';
 import {seatedFurnitureForPlayer,hearthSeatedFrame} from './hearth-seating.js';
 import {drawHearthSeatedGroup} from '@orchard/engine/hearth-seating-scene';
 import {DEFAULT_PLAYER_APPEARANCE} from '@orchard/engine/overworld-art';
@@ -177,7 +178,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       displayedDy,
       jumpPresentation !== null,
     );
-    const appearance = snapshot.appearances.get(id);
+    const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, equipped, equippedLit);
     nameplates.push({
       x,
       y: y - playerProjection,
@@ -187,7 +188,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     if(seated&&art.itemIcons[seated.placement.shape.id]&&actionVisualForDirection(art,'sitting','down')){
       const contact=seated.anchor;
       enqueueWorldDepth(contact.x,contact.y,{footY:contact.y,tie:`placeable:${seated.row.id}`,draw:()=>{
-        drawHearthSeatedGroup(context,art,seated.placement,appearance??DEFAULT_PLAYER_APPEARANCE,cameraX,cameraY,scale,
+        // Nobody eats with a sword in the hand.
+        drawHearthSeatedGroup(context,art,seated.placement,{...appearance,wardrobe:{...appearance.wardrobe,held:undefined}},cameraX,cameraY,scale,
           hearthSeatedFrame(renderTickClock.renderTick,player.actionStartedTick,reducedMotionPreference.matches));
       }},contact.y,'south');
       continue;
@@ -231,7 +233,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const actionStartedTick = localAction?.startedTick ?? display?.actionStartedTick ?? player.actionStartedTick;
         const heldLightEquipped = equippedLight !== undefined
           && equippedDefinition?.equip?.slot === 'off_hand';
-        const walkAnimation = heldLightEquipped
+        const carriesInFront = heldLightEquipped || carriedInFront(appearance.wardrobe, wardrobeArt.wardrobe);
+        const walkAnimation = carriesInFront
           ? heldLightAnimationForDirection(facing, true)
           : avatarAnimationForDirection(facing);
         const actionDefinition = local ? localSelectedDefinition : equippedDefinition;
@@ -247,7 +250,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const actionFps = actionVisual === null
           ? 10
           : actionVisual.asset.metadata.animationMeta?.[actionVisual.toolAnimation]?.fps ?? 10;
-        const locomotionAsset = heldLightEquipped ? art.playerRig.base.action : art.playerRig.base.standing;
+        const locomotionAsset = carriesInFront ? art.playerRig.base.action : art.playerRig.base.standing;
         const animation = controller.update(
           xFixed, yFixed, actionKind, actionStartedTick, renderTick,
           locomotionAsset.metadata.animations[walkAnimation]?.length ?? 6,
@@ -331,23 +334,18 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           }
           if (defenseKind === 'dodge' || defenseKind === 'block') drawPlayerDefenseCue(
             context, defenseKind, facing, x, y-playerProjection, cameraX, cameraY, scale);
-          // Keep special poses, authored tool tiers, lights and offline statues on their atlas paths.
-          const anchors = !offline && !heldLightEquipped && actionVisual?.drawTool !== false
-            && (actionFrame === null || !actionDefinition?.equip?.avatarActionAsset
-              || actionDefinition.equip.avatarActionAsset === 'tool_iron_axe')
-            ? drawWorldResident(context, playerLook(snapshot, id, equipped), x, y, facing, moving,
-              moving ? animation.locomotionFrame : reducedMotionPreference.matches ? 0 : horseAnimationFrame, cameraX, cameraY, scale, actionKind, actionFrame)
-            : undefined;
-          if (anchors) {
-            const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
-            renderedPlayerAnchors.set(id, { x, y: y - playerProjection,
-              hand: project(anchors.hand), tip: anchors.tip && project(anchors.tip) });
-          } else drawOverworldAvatar(
+          const anchors = drawOverworldAvatar(
             context, art, x, y, facing, moving, animation.locomotionFrame,
-            cameraX, cameraY, scale, actionFrame, actionVisual, appearance, equipped, horseAnimationFrame,
+            cameraX, cameraY, scale, actionFrame, actionVisual, appearance, equipped,
+            reducedMotionPreference.matches && !heldLightEquipped ? 0 : horseAnimationFrame,
             equippedLit,
             offline ? 'stone' : 'normal',
           );
+          if (anchors !== undefined && !offline) {
+            const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
+            renderedPlayerAnchors.set(id, { x, y: y - playerProjection, holding: anchors.holding,
+              hand: project(anchors.hand), ...(anchors.tip ? { tip: project(anchors.tip) } : {}) });
+          }
           if (snapshot.chests.find((chest) => chest.carriedBy?.toHexString() === id)) {
             drawOverworldChest(context, art, x, y - 17, cameraX, cameraY, scale);
           }

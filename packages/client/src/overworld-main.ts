@@ -8,7 +8,9 @@ import { industryHud } from './industry.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
-import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
+import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
+import { dressedAppearance } from './gameplay-wardrobe.js';
+import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
@@ -469,6 +471,10 @@ const characterNamePrompt = new CharacterNamePrompt(
   },
 );
 let latestSnapshot = network.view();
+void warmWardrobe();
+function dressedPlayer(playerId: string, appearance: Parameters<typeof dressedAppearance>[2] = latestSnapshot.appearances.get(playerId) ?? DEFAULT_PLAYER_APPEARANCE) {
+  return dressedAppearance(latestSnapshot, playerId, appearance);
+}
 const journal = new ExplorationJournal();
 const explorationWorld = JSON.stringify([
   import.meta.env['VITE_SPACETIMEDB_URI'] ?? location.origin,
@@ -1026,14 +1032,10 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   closePlaceable: () => { closingEntityWindows.closedShown(performance.now()); void (latestSnapshot.hearthStashOpen?network.closeHearthStash():network.closePlaceable()).catch(() => undefined); },
   frameAction: (actionId) => showResult(network.frameAction(actionId), null),
 }, (context, playerId, rect) => {
-  if (drawResidentPortrait(context, playerLook(latestSnapshot, playerId), rect)) return;
-  const appearance = latestSnapshot.appearances.get(playerId) ?? undefined;
-  drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
+  drawPlayerHeadPortrait(context, art, dressedPlayer(playerId), rect);
 }, (context, target, rect) => {
   if (target.portrait.kind === 'player') {
-    if (drawResidentPortrait(context, playerLook(latestSnapshot, target.portrait.playerId), rect)) return;
-    const appearance = latestSnapshot.appearances.get(target.portrait.playerId) ?? undefined;
-    drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
+    drawPlayerHeadPortrait(context, art, dressedPlayer(target.portrait.playerId), rect);
     return;
   }
   if (target.portrait.kind === 'combat_target') {
@@ -1051,7 +1053,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), residentActivity(npc)), rect)) return;
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
-  drawPlayerPaperDoll(context, art, appearance, facing, rect);
+  // The page shows the choice being made, in the clothes the player wears.
+  drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', appearance), facing, rect);
 }, (context, rect, pixelsPerTile, trackingEnabled) => {
   const snapshot = latestSnapshot;
   const identityHex = snapshot.identityHex;
