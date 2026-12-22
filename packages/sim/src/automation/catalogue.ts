@@ -48,6 +48,8 @@ export interface MachineCatalogue {
   readonly offered: readonly MachineSpec[];
   /** The pieces a dragged run of belts is laid with. */
   readonly belts: { readonly straight: string | null; readonly corner: string | null };
+  /** Longest absence, in authority ticks, that a workshop makes up for. */
+  readonly awayTicks: number;
   /** Whether belts and stores take this kind: any item that stacks and may be put down. */
   carries(kind: string): boolean;
   itemName(kind: string): string;
@@ -97,6 +99,11 @@ function specFor(definition: MachineContentDefinition, registry: ContentRegistry
   };
 }
 
+function awayHours(registry: ContentRegistry) {
+  const row = registry.balances.get('balance:workshop_away_hours');
+  const hours = row && 'value' in row ? row.value : undefined;
+  return typeof hours === 'number' && hours > 0 ? hours : 24;
+}
 function compile(registry: ContentRegistry): MachineCatalogue {
   const machines = new Map([...registry.machines.values()].map((definition) => {
     const spec = specFor(definition, registry);
@@ -109,6 +116,7 @@ function compile(registry: ContentRegistry): MachineCatalogue {
     machines,
     offered: live.filter(({ definition }) => definition.hidden !== true)
       .sort((a, b) => a.definition.order - b.definition.order || (a.kind < b.kind ? -1 : 1)),
+    awayTicks: awayHours(registry) * 72_000,
     belts: { straight: run('straight'), corner: run('corner') },
     carries(kind) {
       const item = registry.items.get(`item:${kind}`);

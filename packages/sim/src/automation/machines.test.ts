@@ -6,7 +6,7 @@ import type { ContentRegistry } from '../content/registry.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import { fuelBurnTicks } from '../station-fire.js';
 import {
-  STEP_TICKS, command, createWorks, emptyMachine, footprint, jobOf, key, machineCatalogue, missingFor, readWorks, run,
+  STEP_TICKS, command, createWorks, emptyMachine, footprint, jobOf, key, machineCatalogue, machineView, missingFor, readWorks, run,
   step, total, writeWorks, type Command, type Direction, type Machine, type Site, type Works,
 } from './index.js';
 
@@ -326,5 +326,63 @@ describe('running without being watched', () => {
     }
     expect(visits).toBeGreaterThan(3);
     expect(w).toEqual(whole.works);
+  });
+});
+
+describe('what a window shows about a machine', () => {
+  const view = (w: Works, id: number, now?: number) => machineView(w, id, machines, now)!;
+  it('names the recipe, the goods with their belts, the power and who shares it', () => {
+    let w = build(['waterwheel', 1, 1], ['hopper', 1, 2], ['belt_straight', 2, 2], ['test_saw', 3, 2], ['belt_straight', 5, 2], ['bin', 6, 2], ['mill', 5, 1], ['shaft', 2, 1]);
+    w.machines[1]!.input = [{ kind: 'wood', count: 20 }];
+    w.machines[3]!.input = [{ kind: 'wood', count: 10 }];
+    w.machines[6]!.input = [{ kind: 'wood', count: 9 }];
+    w = steps(w, 20);
+    const saw = view(w, 4);
+    expect(saw).toMatchObject({ kind: 'test_saw', name: 'Test Saw', state: 'low_power', enabled: true, chosen: null, missing: [], freeInputs: 0, freeOutputs: 0, fuel: null });
+    expect(saw.recipe).toEqual({ id: 'process:test_plank', unitTicks: 20, outputs: [{ kind: 'plank', count: 6 }] });
+    expect(saw.recipes.map(({ id }) => id)).toEqual(['process:test_plank', 'process:test_beam']);
+    expect(saw.inputs).toEqual([{ kind: 'wood', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 1, links: [{ id: 2, kind: 'hopper', name: 'Hopper', stuck: false }] }]);
+    expect(saw.outputs).toEqual([{ kind: 'plank', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 6, links: [{ id: 6, kind: 'bin', name: 'Bin', stuck: false }] }]);
+    expect(saw.power).toEqual({ need: 3, has: 2.4, gives: 4, others: 2, users: expect.arrayContaining([{ id: 4, kind: 'test_saw', name: 'Test Saw', need: 3 }, { id: 7, kind: 'mill', name: 'Mill', need: 2 }]) });
+    expect(view(w, 1).power).toMatchObject({ need: 0, has: 4, gives: 4, others: 5 });
+    // It is done exactly when the window says.
+    const { endTick } = saw.work!;
+    const before = steps(w, (endTick! - w.tick) / STEP_TICKS - 1), after = steps(before, 1);
+    expect(before.machines[3]!.making).toBe('process:test_plank');
+    expect(total(after.machines[3]!.output) - total(before.machines[3]!.output)).toBeGreaterThanOrEqual(5);
+    expect(saw.production.perMinute).toBe(360);
+  });
+  it('counts what was made in the last minute and forgets it afterwards', () => {
+    let w = build(['waterwheel', 1, 1], ['test_saw', 2, 2]);
+    w.machines[1]!.input = [{ kind: 'wood', count: 2 }];
+    w = steps(w, 20);
+    expect(view(w, 2).production).toMatchObject({ lastMinute: 12, parts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 12] });
+    expect(view(w, 2, w.tick + 600).production.parts).toEqual([0, 0, 0, 0, 12, 0, 0, 0, 0, 0]);
+    expect(view(w, 2, w.tick + 1300).production.lastMinute).toBe(0);
+  });
+  it('shows fuel, what it is enough for, and what is missing', () => {
+    let w = build(['test_furnace', 2, 2]);
+    w.machines[0]!.input = [{ kind: 'iron_bar', count: 2 }];
+    w.machines[0]!.fuel = [{ kind: 'wood', count: 2 }];
+    w = steps(w, 1);
+    expect(view(w, 1)).toMatchObject({
+      state: 'needs_input', missing: ['coal'], recipe: { id: 'process:test_steel' }, work: null, power: null, freeInputs: 3, freeOutputs: 1,
+      inputs: [{ kind: 'iron_bar', stock: 2, perUnit: 2 }, { kind: 'coal', stock: 0, perUnit: 1 }],
+      fuel: { burning: null, stock: [{ kind: 'wood', count: 2 }], room: 5, accepts: ['coal', 'wood'], lastsTicks: 2 * fuelBurnTicks('wood'), forUnits: 120 },
+    });
+    w.machines[0]!.input.push({ kind: 'coal', count: 1 });
+    w = steps(w, 10);
+    expect(view(w, 1)).toMatchObject({ state: 'working', work: { done: 20, endTick: w.tick + 80 }, fuel: { burning: { kind: 'wood', leftTicks: fuelBurnTicks('wood') - 20, totalTicks: fuelBurnTicks('wood') } } });
+  });
+  it('shows a boiler, a store and a lost machine', () => {
+    let w = build(['boiler', 1, 5], ['steam_engine', 2, 5], ['mill', 3, 5], ['bin', 8, 8], ['lost_machine', 9, 9]);
+    w.machines[0]!.fuel = [{ kind: 'coal', count: 2 }];
+    w.machines[2]!.input = w.machines[3]!.input = w.machines[4]!.input = [{ kind: 'wood', count: 4 }];
+    w = steps(w, 1);
+    expect(view(w, 1)).toMatchObject({ state: 'working', recipe: null, power: null, fuel: { burning: { leftTicks: 126, totalTicks: 128 }, forUnits: null } });
+    expect(view(w, 3).power).toMatchObject({ need: 2, has: 2, gives: 8, others: 0 });
+    expect(view(w, 4)).toMatchObject({ inputs: [], outputs: [{ kind: 'wood', stock: 4, room: 32, links: [] }], freeInputs: 4 });
+    expect(view(w, 5)).toMatchObject({ name: 'lost_machine', state: 'bad_site', inputs: [{ kind: 'wood', stock: 4 }] });
+    expect(machineView(w, 99, machines)).toBeNull();
   });
 });

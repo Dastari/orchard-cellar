@@ -121,8 +121,8 @@ export function fullProgress(m: Machine, catalogue: MachineCatalogue) {
   return (spec.processes.find(({ id }) => id === m.making)?.ticks ?? 0) * WORK_PER_TICK;
 }
 
-/** Everything about a workshop that does not change while it only runs. */
-interface Unit {
+/** A machine that takes part, with what it is connected to and what it does in this step. */
+export interface Unit {
   readonly m: Machine;
   readonly spec: MachineSpec;
   outs: readonly { readonly to: Unit; readonly travel: Direction }[];
@@ -136,13 +136,16 @@ interface Unit {
   lack: number;
   speed: number;
 }
-interface Source {
+/** A water wheel or steam engine with every machine its shaft reaches. */
+export interface Source {
   readonly unit: Unit;
   readonly gives: number;
   readonly loads: readonly { readonly unit: Unit; readonly speed: number }[];
   readonly shafts: readonly Unit[];
   readonly boiler: Unit | undefined;
   readonly water: readonly string[];
+  /** Whether it has the water and the fuel to turn. */
+  ready: boolean;
 }
 
 const at = (m: Machine, port: { x: number; y: number }): Tile => ({ spaceId: m.spaceId, tileX: m.tileX + port.x, tileY: m.tileY + port.y });
@@ -151,14 +154,20 @@ function meets(unit: Unit, ports: readonly SpecPort[], tile: Tile, travel: Direc
   return ports.find((p) => p.side === side && unit.m.tileX + p.x === tile.tileX && unit.m.tileY + p.y === tile.tileY);
 }
 
-function compile(w: Works, machines: readonly Machine[], site: Site) {
+/** The ground as far as the layout needs it. */
+interface Ground {
+  readonly machines: MachineCatalogue;
+  error(m: Machine): string | null;
+  water(boiler: Unit): readonly string[];
+}
+function compile(machines: readonly Machine[], ground: Ground) {
   const units: Unit[] = [];
   const grid = new Map<string, Unit>();
   for (const m of machines) {
-    if (!site.loaded(m.spaceId)) continue;
+    const error = ground.error(m);
+    if (error === 'unloaded') continue;
     m.power = 0;
-    const error = siteError(w.owner, m, site);
-    const spec = site.machines.machines.get(m.kind);
+    const spec = ground.machines.machines.get(m.kind);
     if (error || !spec) {
       m.state = error === 'dry' ? 'no_water' : 'bad_site';
       continue;
@@ -202,7 +211,8 @@ function compile(w: Works, machines: readonly Machine[], site: Site) {
     const { m, spec } = unit;
     return {
       unit, gives: gives * 1000, loads, shafts, boiler,
-      water: boiler ? waterBeside(boiler, site) : spec.at[m.direction].cells.filter(({ water }) => water).map((c) => key(at(m, c))),
+      ready: true,
+      water: boiler ? ground.water(boiler) : spec.at[m.direction].cells.filter(({ water }) => water).map((c) => key(at(m, c))),
     };
   };
   const wheels: Source[] = [], engines: Source[] = [];
@@ -257,14 +267,17 @@ function burn(unit: Unit) {
 function drive(sources: readonly Source[]) {
   let changed = false;
   const drawn = new Set<string>(); // a water tile serves one source at a time
-  for (const { unit, gives, loads, shafts, boiler, water } of sources) {
+  for (const source of sources) {
+    const { unit, gives, loads, shafts, boiler, water } = source;
     const { m } = unit;
     if (unit.spec.engine.type === 'steam_engine') {
+      source.ready = false;
       if (!boiler) { m.state = 'no_power'; continue; }
       if (!boiler.m.burning) {
         const state = !water.some((tile) => !drawn.has(tile)) ? 'no_water' : !boiler.m.fuel.length ? 'no_fuel' : null;
         if (state) { boiler.m.state = m.state = state; continue; }
       }
+      source.ready = true;
     }
     for (const { unit: load, speed } of loads) {
       if (load.job && load.need === 0) {
@@ -313,6 +326,10 @@ function prepare(units: readonly Unit[]) {
     else unit.job = job;
   }
 }
+function workRate({ spec, speed, need, lack }: Unit) {
+  if (spec.engine.type !== 'process') return 0;
+  return Math.floor(STEP_TICKS * spec.engine.speedPermille * (spec.power > 0 ? speed * (need - lack) / need : 1));
+}
 function process(units: readonly Unit[], tick: number) {
   let changed = false;
   for (const unit of units) {
@@ -328,7 +345,7 @@ function process(units: readonly Unit[], tick: number) {
       changed = burn(unit) || changed;
     }
     m.state = unit.lack > 0 ? 'low_power' : 'working';
-    unit.rate = Math.floor(STEP_TICKS * spec.engine.speedPermille * (spec.power > 0 ? unit.speed * got / unit.need : 1));
+    unit.rate = workRate(unit);
     if (work(m, job, unit.rate, tick)) { changed = true; unit.rate = 0; }
   }
   return changed;
@@ -414,7 +431,9 @@ export interface RunResult {
  */
 export function run(w: Works, site: Site, steps: number, budget = Infinity): RunResult {
   const machines = w.machines.map(copyMachine);
-  const layout = compile(w, machines, site);
+  const layout = compile(machines, {
+    machines: site.machines, error: (m) => siteError(w.owner, m, site), water: (boiler) => waterBeside(boiler, site),
+  });
   const { units } = layout;
   let done = 0, looked = 0, tick = w.tick, asleep = false;
   while (done < steps && looked < budget) {
@@ -440,4 +459,23 @@ export function run(w: Works, site: Site, steps: number, budget = Infinity): Run
     if (asleep) break;
   }
   return { works: { ...w, machines, tick }, steps: done, asleep, work: looked };
+}
+
+/**
+ * What a workshop is about to do, for its windows: who is connected to whom, and how fast each machine would work.
+ * It trusts the last step for the ground and the water, so that a client needs neither. Nothing is changed.
+ */
+export function outlook(w: Works, catalogue: MachineCatalogue) {
+  const machines = w.machines.map(copyMachine);
+  const states = new Map(machines.map((m) => [m, m.state]));
+  const layout = compile(machines, {
+    machines: catalogue,
+    error: ({ state, kind }) => (state === 'bad_site' ? 'invalid'
+      : state === 'no_water' && catalogue.machines.get(kind)?.engine.type === 'wheel' ? 'dry' : null),
+    water: ({ m }) => (states.get(m) === 'no_water' ? [] : ['near']),
+  });
+  prepare(layout.units);
+  drive(layout.sources);
+  for (const unit of layout.units) if (unit.job && (unit.spec.power === 0 || unit.need > unit.lack)) unit.rate = workRate(unit);
+  return layout;
 }

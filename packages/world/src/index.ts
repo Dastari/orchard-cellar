@@ -2,7 +2,7 @@ import { createWorks, footprint, machineCatalogue, readWorks, writeWorks } from 
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
-  applyPlayerWorkshopCommand, automationUnlocked, currentWorkshop, loadWorkshop, stepWorkshop,
+  WORKSHOP_BUDGET, applyPlayerWorkshopCommand, automationUnlocked, currentWorkshop, loadWorkshop, stepWorkshop,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
 import { withWorkshopCollision } from './enterprise.js';
@@ -26516,11 +26516,12 @@ export const stepWorld = spacetimedb.reducer(
       }
       stepRailways(ctx, spaces);
       for (const spaceId of activeEnterpriseSpaces(ctx)) spaces.add(spaceId);
+      let budget = WORKSHOP_BUDGET;
       for (const spaceId of spaces) {
         const row = ctx.db.workshop.spaceId.find(spaceId);
         if (!row || row.sleeping) continue;
         const server = serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson);
-        if (server) stepWorkshop(server.workshopStore());
+        if (server) budget -= stepWorkshop(server.workshopStore(), false, budget);
       }
     }
     const onlinePlayerByIdentity = new Map<string, PlayerPositionRow>();
@@ -28255,8 +28256,12 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
   if (row) ctx.db.rail_network.spaceId.update(next);
   else ctx.db.rail_network.insert(next);
   if (q.op === 'place') {
-    const saved = ctx.db.workshop.spaceId.find(spaceId);
-    if (saved?.sleeping) ctx.db.workshop.spaceId.update({ ...saved, sleeping: false });
+    // A station can give a boiler water. Wake the workshop; the time it slept is not made up.
+    const store = server.workshopStore();
+    if (store.row?.sleeping) {
+      const works = currentWorkshop(store);
+      store.commit(workshopRow(works, store.row.receipt), works);
+    }
   }
   ctx.db.rail_receipt.insert({ id, commandJson });
 });

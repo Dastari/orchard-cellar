@@ -278,15 +278,24 @@ export function currentWorkshop(store: WorkshopStore): Works {
   return store.row?.sleeping ? { ...works, tick: Number(store.tick) } : works;
 }
 
-/** At most one step per loaded space per authority tick. No offline catch-up.
+/** Machine updates one server tick spends on workshops, about 7 ms. What is left over follows with the next ticks. */
+export const WORKSHOP_BUDGET = 20_000;
+/**
+ * Works a workshop out up to now and returns the machine updates that took. Nobody needs to be there: a workshop
+ * that was left makes up for the time since then when it is next looked at, with the same result as if somebody had
+ * watched, up to the longest absence the content allows. At least one step is taken, whatever the budget.
  * Wake sleeping rows on terrain, claim, obstruction or external stock changes. */
-export function stepWorkshop(store: WorkshopStore, wake = false) {
-  const { row, tick, spaceId } = store;
-  if (!row || tick <= row.lastTick || (row.sleeping && !wake) || !store.site.loaded(spaceId)) return;
-  const before = { ...loadWorkshop(store), tick: Number(tick) - STEP_TICKS };
-  const { works, asleep } = run(before, workshopSite(store), 1);
-  if (asleep && row.sleeping) return;
-  store.commit(workshopRow(works, row.receipt, asleep), works);
+export function stepWorkshop(store: WorkshopStore, wake = false, budget = WORKSHOP_BUDGET): number {
+  const { row, tick, spaceId, machines } = store;
+  if (!row || tick <= row.lastTick || (row.sleeping && !wake) || !store.site.loaded(spaceId)) return 0;
+  // A sleeping workshop, and one from before rows said how far they are, starts with this step.
+  const now = Number(tick), saved = loadWorkshop({ ...store, tick: tick - BigInt(STEP_TICKS) });
+  const from = Math.max(row.sleeping ? now - STEP_TICKS : saved.tick, now - Math.max(machines.awayTicks, STEP_TICKS));
+  const steps = Math.floor((now - from) / STEP_TICKS);
+  if (steps < 1) return 0;
+  const { works, asleep, work } = run({ ...saved, tick: from }, workshopSite(store), steps, Math.max(1, budget));
+  if (!asleep || !row.sleeping) store.commit(workshopRow(works, row.receipt, asleep), works);
+  return work;
 }
 
 /** Bind the world's existing carried pickup codec and sparse writer in the same

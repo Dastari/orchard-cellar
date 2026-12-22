@@ -52,7 +52,7 @@ function fixture(type: 'plot' | 'mine' = 'plot') {
   const place = (kind: string, tileX = 1) => send('place', { kind, tileX, tileY: 0, direction: 'east' });
   function run(n = 1) {
     for (let i = 0; i < n; i++) {
-      store.tick++;
+      store.tick += 2n;
       stepWorkshop(store);
     }
   }
@@ -94,26 +94,59 @@ describe('workshop reducer adapter', () => {
     expect(f.writes).toBe(8);
   });
 
-  it('resumes powered work in an excavated mine, once per tick without offline catch-up', () => {
+  it('makes up for an absence with the same result as being there, up to the longest one', () => {
     const f = fixture('mine');
     expect(() => f.place('mill', -1)).toThrow('blocked');
     f.place('waterwheel');
     f.place('mill', 2);
-    f.send('deposit', { id: 2, kind: 'wood', count: 1 });
-    f.run(3);
-    const resumed = fixture('mine');
-    resumed.store.row = { ...f.store.row! };
-    resumed.bag = f.bag;
-    resumed.store.tick = 90000n;
-    stepWorkshop(resumed.store);
-    stepWorkshop(resumed.store);
-    expect(resumed.works().machines[1]).toMatchObject({ spaceId: 42, progress: 8000, power: 2 });
-    resumed.run(4);
-    f.run(5);
-    // Same machines, another time of day.
-    const goods = (w: ReturnType<typeof f.works>) => w.machines.map((m) => ({ ...m, made: m.made?.counts }));
-    expect(goods(resumed.works())).toEqual(goods(f.works()));
-    expect(f.works().machines[1]?.output).toEqual([{ kind: 'plank', count: 4 }]);
+    f.send('deposit', { id: 2, kind: 'wood', count: 3 });
+    f.run(6);
+    const saved = { ...f.store.row! };
+    const away = (tick: bigint, budget?: number) => {
+      const g = fixture('mine');
+      g.store.row = { ...saved };
+      g.store.tick = tick;
+      let calls = 0;
+      while (!g.store.row!.sleeping && Number(g.store.row!.lastTick) < Number(tick) - 1) { stepWorkshop(g.store, false, budget); calls++; }
+      return { works: g.works(), row: g.store.row!, calls };
+    };
+    f.run(8);
+    expect(away(f.store.tick).works).toEqual(f.works());
+    expect(f.works().machines[1]).toMatchObject({ spaceId: 42, output: [{ kind: 'plank', count: 4 }], input: [{ kind: 'wood', count: 2 }] });
+    // A small budget takes more ticks to the same end.
+    const slow = away(f.store.tick, 1);
+    expect(slow.calls).toBeGreaterThan(1);
+    expect(slow.works).toEqual(f.works());
+    f.run(100);
+    const long = away(90_000n);
+    expect(long.row.sleeping).toBe(true);
+    expect(long.works.machines).toEqual(f.works().machines.map((m) => ({ ...m, made: null })));
+    // The longest absence is content: with none, only the present step counts.
+    const g = fixture('mine');
+    g.store.machines = { ...g.store.machines, awayTicks: 0 };
+    g.store.row = { ...saved };
+    g.store.tick = 90_000n;
+    stepWorkshop(g.store);
+    expect(g.store.row.lastTick).toBe(90_000n);
+    expect(g.works().machines[1]?.output).toEqual([]);
+  });
+
+  it('takes over a row from before machines were content at its next step, without making up time', () => {
+    const f = fixture();
+    const old = (id: number, kind: string, tileX: number, rest: object) => ({
+      id, kind, spaceId: 1, tileX, tileY: 0, direction: 'east', enabled: true, input: [], output: [], progress: 0, cursor: 0, steam: 0, power: 0, status: 'idle', ...rest,
+    });
+    f.store.row = {
+      receipt: '', lastTick: 5n, sleeping: false,
+      stateJson: JSON.stringify({ owner: 'owner', revision: 9, machines: [
+        old(1, 'waterwheel', 1, {}), old(2, 'mill', 2, { input: [{ kind: 'wood', count: 5 }], progress: 6 }),
+      ] }),
+    };
+    f.store.tick = 500_000n;
+    stepWorkshop(f.store);
+    expect(f.works()).toMatchObject({ revision: 9, tick: 500_000, machines: [{}, { progress: 14_000, input: [{ kind: 'wood', count: 5 }] }] });
+    f.run();
+    expect(f.works().machines[1]).toMatchObject({ progress: 0, input: [{ kind: 'wood', count: 4 }], output: [{ kind: 'plank', count: 4 }] });
   });
 
   it('sleeps when jammed or stopped, wakes on edits and limits public cargo to its visual item', () => {

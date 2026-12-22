@@ -36,6 +36,7 @@ export {
   accepts,
   roomFor,
 } from './model.js';
+export { machineView } from './machine-view.js';
 export { type RunResult, jobOf, missingFor, run } from './step.js';
 export { WORKS_VERSION, emptyMachine, readWorks, writeWorks } from './stored.js';
 import {
