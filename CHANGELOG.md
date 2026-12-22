@@ -2,6 +2,13 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- Making things now teaches the Journeyman. Every weapon, tool, piece of armour, clothing, bow, jewel and part made by hand gives experience, and the first one of each kind counts five times.
+- The anvil has its own window. Use it to see everything you can forge there, what each piece needs, how much you carry and the experience you get. Make one piece or as many as your goods allow, straight from your bag. Repairing with a damaged tool in hand works as before.
+- The workbench shows the experience for what you are about to make.
+- Trees give bark along with their wood. Pigs give hide too, sheep often do, and farm animals and birds leave more bones.
+
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
 - Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.
