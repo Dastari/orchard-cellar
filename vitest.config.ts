@@ -10,7 +10,9 @@ export default defineConfig({
     // dedicated per-test performance budgets.
     fileParallelism: process.env.CI !== 'true' && !process.argv.includes('--coverage'),
     // Coverage instruments large world-generation fixtures on hosted CPUs.
-    testTimeout: process.argv.includes('--coverage') ? 120_000 : 15_000,
+    // The limit only catches a hang. CI keeps it tight so slow tests are noticed; a
+    // release runs on the shared game host, where the same tests can take three times as long.
+    testTimeout: process.argv.includes('--coverage') ? 120_000 : process.env.CI === 'true' ? 15_000 : 60_000,
     exclude: process.env.ORCHARD_TEST_LICENSED_ART === '0' ? [
       'packages/tools/src/hearth-architecture-assets.test.ts',
       'packages/tools/src/hearth-bridge-assets.test.ts',

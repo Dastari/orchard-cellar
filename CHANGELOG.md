@@ -2,6 +2,18 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.96.0 / Game 0.68.0 / World 0.44.0 / Sim 0.46.0 — Lived-in houses
+
+- Every Willowharbour interior is redesigned: smaller rooms, laid out for the people who live and work there.
+- Place 69 new pieces of furniture at home, including potted plants, kitchen counters, tableware, rugs, armchairs, clocks and a piano. Each has a plan, a recipe and a shop. Plants, hay, barrels and tableware are at Harbour Provisions; the rest is at Thread and Timber.
+- Residents lie in bed under the covers at night instead of standing against the wall.
+- Leave a building from the doorway itself instead of a tile short of it.
+- Unexplored land outdoors is dark at night instead of showing at full brightness.
+- Inn guests sit on the chairs and stools at their table.
+- The local test time limit is 60 seconds, so a busy release host no longer fails healthy tests. CI keeps 15 seconds.
+
+This is the first version released with the 0.95.0 changes below.
+
 ## Root 0.95.0 / Game 0.67.0 / World 0.43.0 / Sim 0.45.0 — First-hour fixes
 
 - Hold a piece of furniture to see where it will go, then press F to place it.
