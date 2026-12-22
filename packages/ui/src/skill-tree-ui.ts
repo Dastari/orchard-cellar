@@ -1,8 +1,9 @@
 import type { EquipmentSkillResolution, ProgressionContentDefinition, SkillNodeDefinition, SkillTrack } from '@orchard/sim';
+import type { Spell } from '@orchard/sim/pixel-magic';
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { skillWindowMemory, skillWindowPlace, skillWindowZoom, uiSkills, type SkillWindowMemory, type UiSkillsElement } from './kit/components/skills/window.js';
+import { skillWindowMemory, skillWindowPlace, skillWindowZoom, uiSkills, type SkillSpellBar, type SkillWindowMemory, type UiSkillsElement } from './kit/components/skills/window.js';
 import type { UiGameBookChapter } from './kit/components/character-book.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
@@ -28,6 +29,8 @@ export interface SkillTreeModel {
   readonly balanceBronze: bigint;
   readonly skillPriority?: readonly string[];
   readonly equipmentSkills?: EquipmentSkillResolution;
+  /** The spells the player can cast, each with its slot on the hotbar, or -1. */
+  readonly spells?: readonly { readonly spell: Spell; readonly slot: number }[];
 }
 
 export interface SkillTreeCallbacks {
@@ -35,6 +38,8 @@ export interface SkillTreeCallbacks {
   /** Asks the server for one rank. A promise that rejects means it refused; the host has told the player why. */
   readonly purchase: (nodeId: string) => void | Promise<void>;
   readonly reset: (track: SkillTrack) => void;
+  /** The hotbar, for spells. `dropAt` gets a point in the host's pixels. */
+  readonly spellBar?: SkillSpellBar;
 }
 
 export interface SkillTreeNavigation {
@@ -79,7 +84,9 @@ export class SkillTreeUi {
     if (this.view && this.catalogKey !== catalogKey) this.root.input.cancelPointers();
     this.catalogKey = catalogKey;
     if (!this.view) {
-      this.view = uiSkills({ model, memory: this.memory, ...this.callbacks, ...this.navigation });
+      const { spellBar } = this.callbacks;
+      this.view = uiSkills({ model, memory: this.memory, ...this.callbacks, ...this.navigation,
+        ...(spellBar ? { spellBar: { ...spellBar, dropAt: ({ x, y }) => spellBar.dropAt({ x: x * this.root.zoom, y: y * this.root.zoom }) } } : {}) });
       this.root.mount(this.view); this.applyBounds();
     } else this.view.updateSkills(model);
     this.root.arrange();

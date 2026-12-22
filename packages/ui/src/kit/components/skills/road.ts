@@ -6,12 +6,18 @@ import { skillPicture } from './art.js';
 import { MOMENT, paintSkillMoment, type SkillMoments } from './moment.js';
 import { paintSkillCorners, paintSkillFlag, paintSkillPlate, paintSkillYou, skillLinkArt, skillLocked, skillYouText } from './plate.js';
 import { artTextWidth, drawArtText } from './raster.js';
-import { skillNameBox, skillNameFace, skillNameLine, skillPlateSize, type SkillRoad } from './roads.js';
+import { skillNameBox, skillNameFace, skillNameLine, skillPlateSize, type SkillRoad, type SkillRoadLink } from './roads.js';
 import type { AreaPart, SkillPart } from './stage.js';
 import { skillLinkState, type SkillTrackState } from './state.js';
 
 /** The long road: one painted land from the first level to the last, with a plate for every skill at its place. The land, the links
  * and the plates are painted once for each state of the player and kept; only the choice, the flags and a moment of learning come on top. */
+const LINK_ORDER = ['lit', 'next', 'cold'] as const;
+/** The state of a drawn link; one that leads through a skill that comes later has the best state of the ways it carries. */
+export function skillRoadLinkState(link: SkillRoadLink, state: SkillTrackState): (typeof LINK_ORDER)[number] {
+  const states = (link.carries ?? [[link.from, link.to]] as const).map(([a, b]) => { const from = state.skills.get(a), to = state.skills.get(b); return from && to ? skillLinkState(from, to) : 'cold'; });
+  return LINK_ORDER.find(entry => states.includes(entry)) ?? 'cold';
+}
 export type SkillArtwork = Readonly<Record<string, LoadedAsset>> | undefined;
 export interface SkillRoadOptions {
   readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number;
@@ -39,7 +45,7 @@ function paintLand(context: CanvasRenderingContext2D, options: SkillRoadOptions,
   for (const [level, x] of road.columns) if (level > 1) { context.fillStyle = level > state.level ? '#8a8298' : '#f0c890'; for (let y = 20; y < road.height; y += 7) context.fillRect(x, y, 1, 3); }
   if (me !== null) { context.fillStyle = '#36121a'; context.fillRect(me - 1, 18, 3, road.height - 18); context.fillStyle = '#ffcf5a'; context.fillRect(me, 18, 1, road.height - 18); }
   const links = road.links.map(link => ({ link, from: state.skills.get(link.from)!, to: state.skills.get(link.to)!, a: road.places.get(link.from)!, b: road.places.get(link.to)! })).filter(({ from, to }) => from && to);
-  for (const wanted of ['cold', 'next', 'lit'] as const) for (const { link, from, to, a, b } of links) if (skillLinkState(from, to) === wanted) {
+  for (const wanted of ['cold', 'next', 'lit'] as const) for (const { link, from, to, a, b } of links) if (skillRoadLinkState(link, state) === wanted) {
     const art = skillLinkArt(road.link, wanted, to.lane ?? from.lane ?? '', [a.x, a.y], [b.x, b.y], link.bend); context.drawImage(art.image, art.x, art.y); }
   const views = [...road.places.values()].flatMap(place => { const view = state.skills.get(place.node.id); return view ? [{ place, view }] : []; });
   for (const { place, view } of views) paintSkillPlate(context, skillIcons?.[view.id], place.x, place.y, view, state.track, { small: road.small });

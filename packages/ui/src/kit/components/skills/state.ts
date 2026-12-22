@@ -13,8 +13,9 @@ import { skillKindOf, skillLaneOf, skillLevelOf, type SkillKind } from './roads.
 /** One planned rank. The rank is named, so a step that the server has already taken is never taken twice. */
 export interface SkillPlanStep { readonly id: string; readonly rank: number }
 export type SkillPlan = readonly SkillPlanStep[];
-/** `level`: the level is too low. `before`: another skill comes first. `open`: can be learnt. `owned`: has ranks and room for more. */
-export type SkillState = 'level' | 'before' | 'open' | 'owned' | 'full';
+/** `level`: the level is too low. `before`: another skill comes first. `open`: can be learnt. `owned`: has ranks and room for more.
+ * `later`: planned, and the game has nothing for it yet, so it takes no points. */
+export type SkillState = 'later' | 'level' | 'before' | 'open' | 'owned' | 'full';
 export interface SkillView {
   readonly node: SkillNodeDefinition; readonly id: string; readonly kind: SkillKind; readonly lane: string | null; readonly level: number;
   readonly rank: number; readonly max: number; /** Ranks lent by worn things. */ readonly gear: number; /** Ranks planned on top. */ readonly planned: number;
@@ -28,8 +29,19 @@ export interface SkillTrackState {
 }
 
 export const skillRanksOf = (model: SkillTreeModel): Readonly<Record<string, number>> => Object.fromEntries(model.ranks.map(entry => [entry.nodeId, entry.rank]));
-/** Planned skills stay out of the window unless the player already spent points on them. */
-export const skillNodesOf = (model: SkillTreeModel): readonly SkillNodeDefinition[] => playableSkillNodes(model.nodes, skillRanksOf(model));
+/** Planned, with nothing behind it yet: shown, but never offered. A rank from an earlier version stays the player's. */
+const comesLater = (node: SkillNodeDefinition, ranks: Readonly<Record<string, number>>) => node.root !== true && node.implemented !== true && !((ranks[node.id] ?? 0) > 0);
+/** The skills of the window: the ones the server lets players use, linked as the server links them, and the planned ones among them. */
+export function skillNodesOf(model: SkillTreeModel): readonly SkillNodeDefinition[] {
+  const ranks = skillRanksOf(model), usable = new Map(playableSkillNodes(model.nodes, ranks).map(node => [node.id, node]));
+  return model.nodes.map(node => usable.get(node.id) ?? node);
+}
+/** What the planned skills wait for. A planned skill that is not listed only says that it comes later. */
+export const SKILL_WAITS_FOR: Readonly<Record<string, string>> = {
+  ind_oil: 'machine oil', ind_night: 'machine oil', ind_joints: 'pumps and pipes', ind_pattern: 'the assembler', ind_foundry: 'alloys', ind_still: 'the still',
+  sail_caulker: 'hull damage', sail_headwind: 'wind that slows a boat', sail_storm: 'storms at sea', sail_paddle: 'the steamboat', sail_deep: 'deep water', sail_captain: 'the expedition ship',
+};
+export const skillWaitWords = (id: string): string => SKILL_WAITS_FOR[id] ? `Waits for ${SKILL_WAITS_FOR[id]}` : 'Not in the game yet';
 /** The highest rank a plan reaches for each skill, on top of what is owned. */
 export function plannedRanks(ranks: Readonly<Record<string, number>>, plan: SkillPlan): Readonly<Record<string, number>> {
   const next: Record<string, number> = { ...ranks }; for (const step of plan) next[step.id] = Math.max(next[step.id] ?? 0, step.rank); return next;
@@ -63,8 +75,8 @@ export function readSkillTrack(model: SkillTreeModel, track: string, plan: Skill
     const rank = node.root ? 0 : Math.max(0, ranks[node.id] ?? 0), missing = (node.prerequisites ?? []).filter(id => !owned.has(id)).map(id => byId.get(id)).filter(entry => entry !== undefined);
     const linked = node.root === true || node.connects.some(has);
     // Any neighbour opens a skill; the one of the lowest level is the way there.
-    const doors = missing.length > 0 ? missing : linked ? [] : node.connects.map(id => byId.get(id)).filter(entry => entry !== undefined).sort((a, b) => skillLevelOf(a) - skillLevelOf(b));
-    const state: SkillState = node.root || rank >= node.maxRank ? 'full' : rank > 0 ? 'owned' : level < (node.requiresLevel ?? 0) ? 'level' : doors.length > 0 ? 'before' : 'open';
+    const doors = missing.length > 0 ? missing : linked ? [] : node.connects.map(id => byId.get(id)).filter(entry => entry !== undefined).filter(entry => !comesLater(entry, ranks)).sort((a, b) => skillLevelOf(a) - skillLevelOf(b));
+    const state: SkillState = comesLater(node, ranks) ? 'later' : node.root || rank >= node.maxRank ? 'full' : rank > 0 ? 'owned' : level < (node.requiresLevel ?? 0) ? 'level' : doors.length > 0 ? 'before' : 'open';
     skills.set(node.id, { node, id: node.id, kind: skillKindOf(node), lane: skillLaneOf(node), level: skillLevelOf(node), rank, max: node.maxRank, gear: rank > 0 ? Math.max(0, model.equipmentSkills?.bonuses[node.id] ?? 0) : 0,
       planned: Math.max(0, (ahead[node.id] ?? 0) - rank), state, needs: doors[0] ?? null, fits: skillPurchaseRejectionForNodes(model.nodes, node.id, purchase, progression) === null });
   }
@@ -76,10 +88,12 @@ export function readSkillTrack(model: SkillTreeModel, track: string, plan: Skill
 export const skillsToLearn = (state: SkillTrackState, lane?: string | null): readonly SkillView[] => [...state.skills.values()].filter(skill => skill.fits && (!lane || skill.lane === lane))
   .sort((a, b) => Number(b.rank > 0) - Number(a.rank > 0) || b.level - a.level);
 /** The skills a skill leads to and that are not yet as far as itself. */
-export const skillsOpenedBy = (state: SkillTrackState, skill: SkillView): readonly SkillView[] => skill.node.connects.map(id => state.skills.get(id))
-  .filter(next => next !== undefined).filter(next => next.kind !== 'root' && next.level >= skill.level && !(next.rank > 0 && next.level === skill.level));
+export const skillsOpenedBy = (state: SkillTrackState, skill: SkillView): readonly SkillView[] => skill.state === 'later' ? [] : skill.node.connects.map(id => state.skills.get(id))
+  .filter(next => next !== undefined).filter(next => next.kind !== 'root' && next.state !== 'later' && next.level >= skill.level && !(next.rank > 0 && next.level === skill.level));
+/** Behind a skill stands one that comes later. */
+export const skillLeadsLater = (state: SkillTrackState, skill: SkillView): boolean => [...state.skills.values()].some(next => next.state === 'later' && next.level >= skill.level && next.node.connects.includes(skill.id));
 export function skillLaneRanks(state: SkillTrackState, lane: string): { readonly rank: number; readonly max: number } {
-  const all = [...state.skills.values()].filter(skill => skill.lane === lane); return { rank: all.reduce((sum, skill) => sum + skill.rank, 0), max: all.reduce((sum, skill) => sum + skill.max, 0) };
+  const all = [...state.skills.values()].filter(skill => skill.lane === lane && skill.state !== 'later'); return { rank: all.reduce((sum, skill) => sum + skill.rank, 0), max: all.reduce((sum, skill) => sum + skill.max, 0) };
 }
 /** Lit: both ends learnt. Next: leads to something that can be learnt. Cold: later. */
 export function skillLinkState(a: SkillView, b: SkillView): 'lit' | 'next' | 'cold' {
@@ -94,6 +108,7 @@ export interface SkillStatus { readonly state: 'ready' | 'working' | 'needs' | '
 export function skillStatus(track: SkillTrackState, skill: SkillView): SkillStatus {
   const { node, planned, rank, max } = skill, cost = node.pointCost, reached = rank + planned, add = { kind: 'add', label: cost > 1 ? `Add ${cost} points` : 'Add a point', icon: 'plus' } as const;
   if (skill.kind === 'root') return { state: 'working', icon: 'check', title: 'The start of the road', text: 'Everything here grows from it.' };
+  if (skill.state === 'later') return { state: 'off', icon: 'hourglass', title: 'Comes later', text: `${skillWaitWords(skill.id)}. It takes no points until then.` };
   if (reached >= max) return planned > 0 ? { state: 'needs', icon: 'hourglass', title: max > 1 ? `Rank ${reached} is planned` : 'This skill is planned', text: 'Press Learn to make it yours.' }
     : { state: 'working', icon: 'check', title: 'Learnt in full', text: max > 1 ? `All ${max} ranks are yours.` : 'This skill is yours.' };
   if (rank === 0 && planned === 0 && skill.state === 'level') { const more = (node.requiresLevel ?? 0) - track.level; return { state: 'locked', icon: 'lock', title: `Opens at level ${node.requiresLevel}`, text: `You are level ${track.level}, ${more} level${more === 1 ? '' : 's'} to go.` }; }

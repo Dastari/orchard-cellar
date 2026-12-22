@@ -1,4 +1,5 @@
 import type { SkillTrack } from '@orchard/sim';
+import { isSpell, spells, type Spell } from '@orchard/sim/pixel-magic';
 import type { SkillTreeModel } from '../../../skill-tree-ui.js';
 import type { UiPoint, UiRect } from '../../../geometry.js';
 import { pixelTextKey, pixelTextSurface } from '../../../pixel-ui.js';
@@ -16,7 +17,7 @@ import { placeSkillRoad, skillLanesOf, skillRoadIds, skillRoadOfLane, skillTrack
 import { SkillStage, type SkillPart } from './stage.js';
 import { nextSkillStep, readSkillTrack, skillNodesOf, skillsToLearn, validSkillPlan, type SkillPlan, type SkillTrackState, type SkillView } from './state.js';
 import { skillValueOf } from './values.js';
-import type { SkillDo, SkillPageView } from './view.js';
+import type { SkillDo, SkillPageView, SkillSpell } from './view.js';
 
 /** The skill window. It reads the skill data and the player's rows, keeps what is chosen and planned, and asks the server for one rank
  * at a time. How it looks follows from its size: the long road, the list with a sheet, or the list beside the chosen skill. */
@@ -34,7 +35,13 @@ export function skillWindowPlace(width: number, height: number): UiRect {
 /** What the window remembers between two openings. */
 export interface SkillWindowMemory { track: string | null; listed: boolean; readonly chosen: Map<string, string>; readonly lanes: Map<string, string>; readonly plans: Map<string, SkillPlan> }
 export const skillWindowMemory = (track: string | null = null): SkillWindowMemory => ({ track, listed: false, chosen: new Map(), lanes: new Map(), plans: new Map() });
+/** The hotbar, for the spells a player knows. */
+export interface SkillSpellBar {
+  /** False when the bar is full. */ readonly put: (spell: Spell) => boolean; readonly remove: (spell: Spell) => void;
+  readonly take: (spell: Spell) => void; /** The place in the window's own pixels. */ readonly dropAt: (point: UiPoint) => void; readonly putDown: () => void;
+}
 export interface UiSkillsOptions {
+  readonly spellBar?: SkillSpellBar;
   readonly id?: string; readonly model: SkillTreeModel; readonly track?: SkillTrack; readonly artwork?: SkillArtwork; readonly memory?: SkillWindowMemory;
   /** Asks the server for one rank. A promise that rejects means the server refused it. */ readonly purchase: (nodeId: string) => void | Promise<void>;
   readonly reset: (track: SkillTrack) => void; readonly prioritize?: (nodeId: string) => void;
@@ -45,7 +52,7 @@ export interface UiSkillsElement extends UiElement {
   /** Whether the window fills the screen, so its frame may run out of the picture. */ setBleed(bleed: boolean): void;
   /** The element that should have the focus when the window opens. */ focusTarget(): UiElement | null;
 }
-const modelKey = (model: SkillTreeModel): string => [model.tracks.map(row => `${row.track}:${row.experience}:${row.spentPoints}:${row.bonusPoints}:${row.respecCount}`).join(), model.ranks.map(row => `${row.nodeId}:${row.rank}`).join(), model.balanceBronze, model.skillPriority?.join() ?? '',
+const modelKey = (model: SkillTreeModel): string => [model.tracks.map(row => `${row.track}:${row.experience}:${row.spentPoints}:${row.bonusPoints}:${row.respecCount}`).join(), model.ranks.map(row => `${row.nodeId}:${row.rank}`).join(), model.balanceBronze, model.skillPriority?.join() ?? '', model.spells?.map(entry => `${entry.spell}:${entry.slot}`).join() ?? '',
   Object.entries(model.equipmentSkills?.bonuses ?? {}).filter(([, value]) => value > 0).join(), Object.entries(model.equipmentSkills?.maximums ?? {}).join()].join(';');
 
 export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
@@ -64,10 +71,12 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     notice = !result.refused ? null : result.silent ? `No answer about ${name} yet. Your plan is kept.` : `${name} could not be learnt. ${learner.waiting.length > 1 ? 'The rest was not sent and stays planned.' : 'It stays planned.'}`; learner.forget(); };
   let learningTrack = track;
   const mode = () => skillWindowMode(element.rect.width, element.rect.height), upright = () => mode() === 'upright';
-  const roadOf = (id: SkillRoad['id']) => { let road = roads.get(id); if (!road) roads.set(id, road = placeSkillRoad(id, nodes)); return road; };
+  const roadOf = (id: SkillRoad['id']) => { let road = roads.get(id); if (!road) roads.set(id, road = placeSkillRoad(id, nodes, model.nodes)); return road; };
   const stateOf = (of: string) => readSkillTrack(model, of, planOf(of));
+  /** The choice a track opens with: what is started, else something to learn on its first road. */
   const chosenOf = (state: SkillTrackState): SkillView | null => { const known = state.skills.get(memory.chosen.get(state.track) ?? ''); if (known) return known;
-    const all = [...state.skills.values()]; return skillsToLearn(state)[0] ?? all.filter(skill => skill.rank > 0).sort((a, b) => b.level - a.level)[0] ?? all.find(skill => skill.kind !== 'root') ?? all[0] ?? null; };
+    const all = [...state.skills.values()]; const learn = skillsToLearn(state), near = skillRoadIds(state.track, nodes).map(id => learn.find(skill => (roadOf(id).lanes).includes(skill.lane ?? ''))).find(skill => skill !== undefined);
+    return learn.find(skill => skill.rank > 0) ?? near ?? all.filter(skill => skill.rank > 0).sort((a, b) => b.level - a.level)[0] ?? all.find(skill => skill.kind !== 'root') ?? all[0] ?? null; };
   const view = (): SkillPageView => {
     const look = skillTrackLook(track), ground = UI_FRAME_SPECS[look.frame].ground, states = new Map(tracks.map(of => [of, stateOf(of)])), state = states.get(track) ?? stateOf(track), lanes = skillLanesOf(track, nodes), ids = skillRoadIds(track, nodes);
     const chosen = chosenOf(state), split = ids.length > 1 || lanes.some(lane => lane.later), wanted = memory.lanes.get(track) ?? chosen?.lane ?? lanes[0]?.id, lane = split ? lanes.find(entry => entry.id === wanted) ?? lanes[0] ?? null : null, desk = mode() === 'desk';
@@ -75,8 +84,10 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     return { model, nodes, tracks, states, track, look, ground, g: UI_GROUNDS[ground], state, plan: planOf(track), lanes, lane: desk ? null : lane, road: id ? roadOf(id) : null, chosen: upright() && !sheet ? null : chosen, skillIcons: options.artwork, moments,
       value: skill => { const node = nodes.find(entry => entry.id === skill); return node ? skillValueOf(node, { ranks: gear?.effective ?? state.ranks, nodes }) : null; },
       busy: learner.busy, notice, asking, affordable: model.balanceBronze >= state.respecCost, listed: memory.listed, more, sheet, query,
-      priority: skill => !options.prioritize || skill.rank === 0 || (skill.node as { readonly gearBoostable?: boolean }).gearBoostable !== true ? null : model.skillPriority?.[0] === skill.id ? 'first' : 'later', do: actions };
+      priority: skill => !options.prioritize || skill.rank === 0 || (skill.node as { readonly gearBoostable?: boolean }).gearBoostable !== true ? null : model.skillPriority?.[0] === skill.id ? 'first' : 'later', spell: spellOf, do: actions };
   };
+  const spellOf = (skill: SkillView): SkillSpell | null => { const spell = skill.node.track === 'magic' && options.spellBar ? skill.lane ?? '' : ''; if (!isSpell(spell)) return null;
+    const known = model.spells?.find(entry => entry.spell === spell); return known ? { spell, name: spells[spell].name, slot: known.slot } : null; };
   const actions: SkillDo = {
     track: next => { if (next === track || !tracks.includes(next)) return; track = next; memory.track = next; sheet = false; more = false; asking = false; notice = null; reveal = null; resetScroll(); refresh(); },
     lane: lane => { const state = stateOf(track), here = [...state.skills.values()].filter(skill => skill.lane === lane); memory.lanes.set(track, lane); more = false; if (!upright()) { const best = skillsToLearn(state, lane)[0] ?? here.filter(skill => skill.rank > 0).sort((a, b) => b.level - a.level)[0] ?? here.sort((a, b) => a.level - b.level)[0]; if (best) { memory.chosen.set(track, best.id); reveal = { id: best.id }; } } if (mode() !== 'desk') resetScroll(); refresh(); },
@@ -89,6 +100,9 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     learn: () => { notice = null; learningTrack = track; learner.start(track, planOf(track), model); settle(); sheet = false; refresh(); },
     askBack: next => { asking = next; refresh(); },
     takeBack: () => { asking = false; notice = null; if (learner.busy) return; memory.plans.delete(track); options.reset(track as SkillTrack); refresh(); },
+    bar: id => { const skill = stateOf(track).skills.get(id), known = skill && spellOf(skill); if (!known) return; notice = null;
+      if (known.slot >= 0) options.spellBar?.remove(known.spell); else if (options.spellBar?.put(known.spell) === false) notice = 'Your bar is full. Take something off it first.'; refresh(); },
+    carry: spell => ({ take: () => options.spellBar?.take(spell), drop: point => options.spellBar?.dropAt(point), cancel: () => options.spellBar?.putDown() }),
     prioritize: id => { options.prioritize?.(id); }, list: () => { memory.listed = !memory.listed; const chosen = chosenOf(stateOf(track)); if (chosen) reveal = { id: chosen.id }; refresh(); }, more: () => { more = true; refresh(); },
     find: text => { if (text === query) return; query = text; if (!text) { const editor = searchField(); if (editor && editor.props['value'] !== '') editor.setProps({ value: '' }, false); } refresh(); },
     close: () => options.onClose?.(),

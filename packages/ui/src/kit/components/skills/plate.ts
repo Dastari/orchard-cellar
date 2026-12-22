@@ -32,7 +32,7 @@ const DEPTH: Readonly<Record<SkillKind, (x: number, y: number, size: PlateSize) 
 export type SkillPlateView = Pick<SkillView, 'kind' | 'rank' | 'max' | 'gear' | 'planned' | 'state' | 'fits' | 'level'>;
 /** `ranks` false: no ranks or lock below. `seal`: only plus or tick. */
 export interface SkillPlateOptions { readonly small?: boolean; readonly below?: boolean; readonly seal?: boolean }
-export const skillLocked = (view: Pick<SkillView, 'state' | 'planned'>): boolean => view.planned === 0 && (view.state === 'level' || view.state === 'before');
+export const skillLocked = (view: Pick<SkillView, 'state' | 'planned'>): boolean => view.planned === 0 && (view.state === 'later' || view.state === 'level' || view.state === 'before');
 
 export function rasterBox(raster: ArtRaster, x: number, y: number, width: number, height: number, edge: string, face: string, light: string): void {
   const plate = artPlate(width, height, { cut: 3 });
@@ -92,6 +92,7 @@ function plateArt(view: SkillPlateView, track: string, { small = false, below = 
     if (below && view.kind !== 'root') {
       if (!locked) rasterPips(raster, middle - (skillPipsWidth(view) >> 1), foot, view);
       else if (view.state === 'level') { const text = String(view.level), width = 20 + artTextWidth(text), left = middle - (width >> 1); rasterBox(raster, left, foot, width, 14, '#0d0a12', '#2b2838', '#6a7088'); glyph(raster, LOCK, left + 4, foot + 3, '#e6dcea', '#2b2838'); words = { text, x: left + 15, y: foot + 4 }; }
+      else if (view.state === 'later') { const text = 'later', width = artTextWidth(text) + 10; rasterBox(raster, middle - (width >> 1), foot, width, 14, '#0d0a12', '#1c1a26', '#4c5064'); words = { text, x: middle - (width >> 1) + 5, y: foot + 4 }; }
       else { rasterBox(raster, middle - 12, foot, 24, 14, '#0d0a12', '#2b2838', '#6a7088'); glyph(raster, BROKEN, middle - 8, foot + 5, '#c9c0d0', '#ffb347'); }
     }
     if (sealed && view.kind !== 'root') { const e = Math.round(size.d ? size.r - 3 : view.kind === 'step' ? size.r * .72 : size.r - 5); if (view.fits) seal(raster, middle + e, middle - e, 'plus'); else if (view.state === 'full') seal(raster, middle + e, middle - e, 'tick'); }

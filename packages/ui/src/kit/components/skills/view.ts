@@ -1,4 +1,5 @@
 import type { SkillNodeDefinition } from '@orchard/sim';
+import type { Spell } from '@orchard/sim/pixel-magic';
 import type { SkillTreeModel } from '../../../skill-tree-ui.js';
 import type { UiGround, UiGroundInks } from '../../skin/grounds.js';
 import { paintSkillPicture, paintArtBox } from './plate.js';
@@ -8,7 +9,8 @@ import type { SkillMoments } from './moment.js';
 import type { SkillPen } from './pen.js';
 import { skillLaneOf, type SkillLane, type SkillRoad, type SkillTrackLook } from './roads.js';
 import type { SkillArtwork } from './road.js';
-import type { SkillPlan, SkillTrackState, SkillView } from './state.js';
+import { skillWaitWords, type SkillPlan, type SkillTrackState, type SkillView } from './state.js';
+import type { SkillCarry } from './stage.js';
 import type { SkillValue } from './values.js';
 
 /** What every page of the window reads, and what its buttons do. */
@@ -18,8 +20,11 @@ export interface SkillDo {
   readonly open: (id: string) => void; readonly closeSheet: () => void;
   readonly add: (id: string) => void; readonly undo: () => void; readonly learn: () => void;
   readonly askBack: (asking: boolean) => void; readonly takeBack: () => void; readonly prioritize: (id: string) => void;
+  /** Puts the spell of a skill on the hotbar or takes it off. */ readonly bar: (id: string) => void; /** The gesture that carries a spell to a slot of the hotbar. */ readonly carry: (spell: Spell) => SkillCarry;
   readonly list: () => void; readonly more: () => void; readonly find: (text: string) => void; readonly close: () => void;
 }
+/** A spell the player knows, and its slot on the hotbar, or -1. */
+export interface SkillSpell { readonly spell: Spell; readonly name: string; readonly slot: number }
 export interface SkillPageView {
   readonly model: SkillTreeModel; readonly nodes: readonly SkillNodeDefinition[]; readonly tracks: readonly string[]; readonly states: ReadonlyMap<string, SkillTrackState>;
   readonly track: string; readonly look: SkillTrackLook; readonly ground: UiGround; readonly g: UiGroundInks; readonly state: SkillTrackState; readonly plan: SkillPlan;
@@ -28,6 +33,7 @@ export interface SkillPageView {
   readonly busy: boolean; readonly notice: string | null; readonly asking: boolean; readonly affordable: boolean;
   readonly listed: boolean; readonly more: boolean; readonly sheet: boolean; readonly query: string;
   /** Null when worn things cannot raise this skill or the host has no say in it. */ readonly priority: (skill: SkillView) => 'first' | 'later' | null;
+  /** The spell a skill belongs to, once the player can cast it. */ readonly spell: (skill: SkillView) => SkillSpell | null;
   readonly do: SkillDo;
 }
 /** Ranks with what worn things lend; an unlearnt skill gets nothing from them. */
@@ -39,9 +45,8 @@ export function skillWords(view: SkillPageView, skill: SkillView): SkillWords | 
   const full = skill.rank >= skill.max, next = full ? skill.rank : Math.min(skill.max, skill.rank + Math.max(1, skill.planned));
   return { what: value.what, now: !full && skill.rank > 0 ? value.at(rankWithGear(view, skill, skill.rank)) : null, next: value.at(rankWithGear(view, skill, next)) };
 }
-export const skillLocked = (skill: SkillView): boolean => skill.planned === 0 && (skill.state === 'level' || skill.state === 'before');
 export const skillSummary = (skill: SkillView): string => [skill.node.name, `rank ${skill.rank}/${skill.max}`, ...(skill.gear > 0 ? [`+${skill.gear} from gear`] : []), ...(skill.planned > 0 ? [`${skill.planned} planned`] : []),
-  skill.state === 'level' ? `opens at level ${skill.level}` : skill.state === 'before' && skill.needs ? `needs ${skill.needs.name}` : skill.state === 'full' ? 'learnt in full' : skill.fits ? 'can be learnt now' : '', skill.node.description].filter(Boolean).join(', ');
+  skill.state === 'later' ? `comes later, ${skillWaitWords(skill.id).replace('Waits', 'waits').replace('Not', 'not')}` : skill.state === 'level' ? `opens at level ${skill.level}` : skill.state === 'before' && skill.needs ? `needs ${skill.needs.name}` : skill.state === 'full' ? 'learnt in full' : skill.fits ? 'can be learnt now' : '', skill.node.description].filter(Boolean).join(', ');
 /** The picture of a lane: its first skill, or the emblem of a trade whose skills come later. */
 export function paintLaneIcon(pen: SkillPen, view: SkillPageView, lane: SkillLane, x: number, y: number, size: number): void {
   pen.px(context => {

@@ -108,7 +108,10 @@ export function skillCurve(from: ArtPoint, to: ArtPoint, bend = 0, steps = 80): 
 
 // ---------- the road ----------
 export interface SkillRoadPlace { readonly node: SkillNodeDefinition; readonly kind: SkillKind; readonly x: number; readonly y: number; readonly side: 't' | 'b' }
-export interface SkillRoadLink { readonly from: string; readonly to: string; readonly bend: number }
+export interface SkillRoadLink {
+  readonly from: string; readonly to: string; readonly bend: number;
+  /** One end is a skill that comes later. The way leads through it, so the link shows how far the skills on both sides of it are. */ readonly carries?: readonly (readonly [string, string])[];
+}
 export interface SkillRoad {
   readonly id: SkillRoadId; readonly small: boolean; readonly width: number; readonly height: number; readonly lanes: readonly string[]; readonly link: SkillLinkKind;
   readonly columns: SkillRoadPlaces['columns']; readonly places: ReadonlyMap<string, SkillRoadPlace>; readonly links: readonly SkillRoadLink[];
@@ -128,8 +131,9 @@ const apart = (a: ArtBox, b: ArtBox, gap: number): number => {
   return x > 0 && y > 0 ? Math.min(x, y) : 0;
 };
 /** Puts the skills of a road on its land. A skill the drawing does not know yet (new content) takes the freest spot in the strip of its level;
- * a level beyond the last strip gets a strip of its own, and the road grows longer. */
-export function placeSkillRoad(id: SkillRoadId, nodes: readonly SkillNodeDefinition[]): SkillRoad {
+ * a level beyond the last strip gets a strip of its own, and the road grows longer. `authored`: the skills as the data links them. The skills
+ * players can use may be linked past one that comes later; such a link is not drawn, the ones to the skill between them carry it. */
+export function placeSkillRoad(id: SkillRoadId, nodes: readonly SkillNodeDefinition[], authored: readonly SkillNodeDefinition[] = nodes): SkillRoad {
   const drawn: SkillRoadPlaces = SKILL_ROAD_PLACES[id], here = nodes.filter(node => node.track === drawn.track && (node.root || drawn.lanes.includes(skillLaneOf(node) ?? '')));
   const places = new Map<string, SkillRoadPlace>(), columns = drawn.columns.map(column => [...column] as [number, number, number]);
   let width = drawn.width;
@@ -147,13 +151,18 @@ export function placeSkillRoad(id: SkillRoadId, nodes: readonly SkillNodeDefinit
     }
     if (best) places.set(node.id, best);
   }
+  const drawnLinks = new Set(authored.flatMap(node => node.connects.map(other => skillLinkKey(node.id, other)))), carried = new Map<string, (readonly [string, string])[]>();
+  const between = (a: string, b: string) => drawnLinks.has(skillLinkKey(a, b)) ? undefined : [...places.keys()].find(other => drawnLinks.has(skillLinkKey(a, other)) && drawnLinks.has(skillLinkKey(other, b)));
   const links: SkillRoadLink[] = [], seen = new Set<string>();
   for (const { node } of places.values()) for (const other of node.connects) {
     const target = places.get(other), key = skillLinkKey(node.id, other); if (!target || seen.has(key)) continue;
-    seen.add(key); const start = places.get(node.id)!, forward = start.x <= target.x;
+    seen.add(key); const middle = between(node.id, other);
+    if (middle) { for (const end of [node.id, other]) { const part = skillLinkKey(end, middle); carried.set(part, [...carried.get(part) ?? [], [node.id, other]]); } continue; }
+    const start = places.get(node.id)!, forward = start.x <= target.x;
     links.push({ from: forward ? node.id : other, to: forward ? other : node.id, bend: drawn.bend[key] ?? 0 });
   }
-  return { id, small: drawn.small, width, height: drawn.height, lanes: drawn.lanes, link: id === 'sailing' ? 'rope' : skillTrackLook(drawn.track).link, columns, places, links };
+  return { id, small: drawn.small, width, height: drawn.height, lanes: drawn.lanes, link: id === 'sailing' ? 'rope' : skillTrackLook(drawn.track).link, columns, places,
+    links: links.map(link => { const carries = carried.get(skillLinkKey(link.from, link.to)); return carries ? { ...link, carries } : link; }) };
 }
 
 /** The small picture of a skill at work. One for each kind of work; new skills borrow the one of their lane. */

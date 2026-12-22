@@ -2,11 +2,11 @@ import type { UiPaintContext } from '../../runtime/element.js';
 import type { UiGroundInks } from '../../skin/grounds.js';
 import { MOMENT } from './moment.js';
 import { SkillPen, penWidth, penWrap } from './pen.js';
-import { paintArtBox, paintSkillBadge, paintSkillFlag, paintSkillGlyph, paintSkillPips, paintSkillPlate, skillPipsWidth } from './plate.js';
+import { paintArtBox, paintSkillBadge, paintSkillFlag, paintSkillGlyph, paintSkillPips, paintSkillPlate, skillLocked, skillPipsWidth } from './plate.js';
 import { ArtRaster, artTextWidth, keptArt } from './raster.js';
 import type { SkillPart, SkillPartState } from './stage.js';
-import { skillPoints, skillsOpenedBy, skillsToLearn, type SkillView } from './state.js';
-import { skillLocked, skillSummary, skillWords, type SkillPageView, type SkillWords } from './view.js';
+import { skillPoints, skillsOpenedBy, skillsToLearn, skillWaitWords, type SkillView } from './state.js';
+import { skillSummary, skillWords, type SkillPageView, type SkillWords } from './view.js';
 
 /** The road as a list, the same on a phone and in the list view of a desktop: what can be learnt now stands first, then the road level by
  * level, with a thin line in the margin that shows which skill leads to which. No word is cut: a row grows with its text. Art px. */
@@ -17,12 +17,14 @@ export const penPaint = (view: SkillPageView): Paint => (paint, draw) => { if (p
 
 interface RowShape { readonly h: number; readonly words: SkillWords | null; /** The value on a line, then its words on a line of their own. */ readonly split: boolean; readonly lines: readonly string[]; readonly tx: number; readonly right: number }
 const valueWidth = (words: SkillWords) => (words.now ? penWidth(words.now) + 24 : 0) + penWidth(words.next, 'bold');
+/** What stands in the way of a skill, on a last line of its row. */
+const waitLine = (skill: SkillView): string | null => skill.state === 'before' && skill.needs ? `Needs ${skill.needs.name}` : skill.state === 'later' ? skillWaitWords(skill.id) : null;
 function shapeOf(view: SkillPageView, skill: SkillView, width: number, big: boolean): RowShape {
   const words = skillWords(view, skill), tx = big ? 92 : 66, right = width - (big ? 58 : 12), top = big ? 14 : 13;
-  if (!words) { const lines = penWrap(skill.node.description, right - tx), needs = skill.state === 'before' && !big ? 1 : 0; return { words, split: false, lines, tx, right, h: Math.max(big ? ROW.big : ROW.step, top + 19 + (lines.length + needs) * ROW.line + 6) }; }
+  if (!words) { const lines = penWrap(skill.node.description, right - tx), needs = waitLine(skill) && !big ? 1 : 0; return { words, split: false, lines, tx, right, h: Math.max(big ? ROW.big : ROW.step, top + 19 + (lines.length + needs) * ROW.line + 6) }; }
   const split = big || width < WIDE && valueWidth(words) + 7 + penWidth(words.what) > right - tx, lines = split ? penWrap(words.what, right - tx - 4) : [];
   if (big) return { words, split, lines, tx, right, h: ROW.big + (lines.length - 1) * ROW.line };
-  const count = 1 + lines.length + (skill.state === 'before' ? 1 : 0); return { words, split, lines, tx, right, h: count === 1 ? ROW.step : ROW.need + (count - 2) * ROW.line };
+  const count = 1 + lines.length + (waitLine(skill) ? 1 : 0); return { words, split, lines, tx, right, h: count === 1 ? ROW.step : ROW.need + (count - 2) * ROW.line };
 }
 /** The accent of the light grounds is a touch too pale on a raised row. */
 const fullInk = (g: UiGroundInks) => g.dark ? g.accent : '#742a04';
@@ -38,14 +40,16 @@ function paintRow(pen: SkillPen, view: SkillPageView, skill: SkillView, width: n
   if (chosen || state.focused || lit) { const ink = state.focused ? '#ffffff' : lit ? '#fff6c0' : '#ffcf5a'; for (const [inset, colour, thick] of [[0, '#1a0c10', 1], [1, ink, 2]] as const) { pen.fill(inset, inset, width - inset * 2, thick, colour); pen.fill(inset, h - inset - thick, width - inset * 2, thick, colour); pen.fill(inset, inset, thick, h - inset * 2, colour); pen.fill(width - inset - thick, inset, thick, h - inset * 2, colour); } }
   pen.px(context => { if (big) paintSkillPlate(context, view.skillIcons?.[skill.id], 43, 42, { ...skill, kind: 'major' }, view.track, { below: false, seal: false });
     else paintSkillPlate(context, view.skillIcons?.[skill.id], 32, 30, { ...skill, kind: skill.kind === 'cap' ? 'major' : skill.kind }, view.track, { small: true, below: false }); });
-  const pips = skillPipsWidth(skill), level = !big && skill.state === 'level' && skill.planned === 0, aside = level ? penWidth(`Level ${skill.level}`) + 20 : big && words || skill.state === 'before' && !big ? 0 : pips + 8;
+  const pips = skillPipsWidth(skill), later = skill.state === 'later', level = !big && skill.state === 'level' && skill.planned === 0, aside = later ? penWidth('Later') + 8 : level ? penWidth(`Level ${skill.level}`) + 20 : big && words || skill.state === 'before' && !big ? 0 : pips + 8;
   pen.text(tx, top, skill.node.name, { face: 'bold', colour: locked ? g.muted : g.text, room: right - tx - aside });
-  if (level) { const text = `Level ${skill.level}`, x = right - penWidth(text); pen.px(context => paintSkillGlyph(context, 'lock', x - 13, top + 1, g.muted, g.dark ? '#1a1018' : '#e8cfa0')); pen.text(x, top, text, { colour: g.muted }); }
+  if (later) pen.text(right, top, 'Later', { colour: g.muted, align: 'right' });
+  else if (level) { const text = `Level ${skill.level}`, x = right - penWidth(text); pen.px(context => paintSkillGlyph(context, 'lock', x - 13, top + 1, g.muted, g.dark ? '#1a1018' : '#e8cfa0')); pen.text(x, top, text, { colour: g.muted }); }
   else if (big && words ? valueWidth(words) + pips + 14 <= right - tx : aside > 0) pen.px(context => paintSkillPips(context, right - pips - (big && words ? 8 : 0), top + (big && words ? 18 : -1), skill));
   let y = top + 19;
   if (words) { const end = paintValue(pen, tx, y, words, skill.rank >= skill.max ? fullInk(g) : locked ? g.text : g.good); if (shape.split) shape.lines.forEach((line, index) => { y += index === 0 && big ? 19 : ROW.line; pen.text(tx, y, line, { colour: g.muted }); }); else pen.text(end + 7, y, words.what, { colour: g.muted }); y += ROW.line; }
   else for (const line of shape.lines) { pen.text(tx, y, line, { colour: g.muted }); y += ROW.line; }
-  if (!big && skill.state === 'before' && skill.needs) { const glyph = y + 3; pen.px(context => paintSkillGlyph(context, 'broken', tx, glyph, g.muted, g.warn)); pen.text(tx + 22, y, `Needs ${skill.needs.name}`, { colour: g.text, room: right - tx - 22 }); }
+  const wait = waitLine(skill);
+  if (!big && wait) { const glyph = y + 3; if (!later) pen.px(context => paintSkillGlyph(context, 'broken', tx, glyph, g.muted, g.warn)); pen.text(tx + (later ? 0 : 22), y, wait, { colour: g.text, room: right - tx - 22 }); }
   if (!big && width >= WIDE) { const used = Math.max(300, words ? valueWidth(words) + 7 + penWidth(words.what) + 16 : 1e6), opens = skillsOpenedBy(view.state, skill).filter(next => next.state !== 'full');
     if (opens.length > 0) { const room = right - tx - used, names = [`Opens ${opens.map(next => next.node.name).join(', ')}`, `Opens ${opens[0]!.node.name}${opens.length > 1 ? ` and ${opens.length - 1} more` : ''}`], text = names.find(name => penWidth(name) <= room); if (text) pen.text(right, top + 19, text, { colour: g.muted, align: 'right' }); } }
 }

@@ -16,8 +16,10 @@ interface PartBase {
   /** What a press means right now. A press that began under another meaning does nothing. */ readonly means?: string;
 }
 export interface SkillPartState { readonly hovered: boolean; /** Focused by a key, so it shows. */ readonly focused: boolean; /** Focused at all. */ readonly current?: boolean; readonly pressed: boolean }
+/** `drop` gets the place in the window's own pixels. */
+export interface SkillCarry { readonly take: () => void; readonly drop: (point: UiPoint) => void; readonly cancel: () => void }
 /** Painted by the window itself; the context stands in the part's corner, in logical pixels. */
-export interface SpotPart extends PartBase { readonly kind: 'spot'; readonly paint?: (paint: UiPaintContext, state: SkillPartState) => void; readonly group?: string; readonly animated?: () => boolean }
+export interface SpotPart extends PartBase { readonly kind: 'spot'; readonly paint?: (paint: UiPaintContext, state: SkillPartState) => void; readonly group?: string; readonly animated?: () => boolean; /** Dragging takes something out of the window. */ readonly carry?: SkillCarry }
 export interface ButtonPart extends PartBase { readonly kind: 'button'; readonly text: string; readonly icon?: UiKitIconName; readonly tone?: UiTone; readonly size?: UiControlSize; readonly round?: boolean; readonly disabled?: boolean }
 export type AreaPaint = (paint: UiPaintContext, state: SkillPartState, scroll: { readonly x: number; readonly y: number }) => void;
 /** A part with parts of its own. `scroll` turns it into a window on a larger page. */
@@ -82,11 +84,18 @@ export class SkillStage {
   private hooks(held: () => Held) {
     let start: UiPoint | null = null, armed = '';
     const again = () => held().element.invalidateRoot?.(false);
+    let carried: SkillCarry | null = null;
+    const carry = (event: Parameters<NonNullable<UiElement['hooks']['onPointer']>>[0], what: SkillCarry): boolean => {
+      if (event.type === 'down') { if (event.button !== 0) return false; start = event.point; event.capture(); return true; }
+      if (event.type === 'move') { if (start && !carried && Math.hypot(event.point.x - start.x, event.point.y - start.y) > 4) { carried = what; what.take(); } return start !== null; }
+      if (event.type !== 'up' && event.type !== 'cancel' || !start) return false;
+      const taken = carried; start = null; carried = null; event.release(); if (event.type === 'up') taken?.drop(event.point); else taken?.cancel(); return true;
+    };
     return {
       onHover: (hovered: boolean) => { held().state.hovered = hovered; again(); },
       onFocus: (focused: boolean, _element: UiElement, source?: 'keyboard' | 'pointer') => { held().state.current = focused; held().state.focused = focused && source === 'keyboard'; again(); },
       onPointer: (event: Parameters<NonNullable<UiElement['hooks']['onPointer']>>[0], element: UiElement): boolean => {
-        const { part, state } = held(); if (!part.press) return false;
+        const { part, state } = held(); if (part.kind === 'spot' && part.carry) return carry(event, part.carry); if (!part.press) return false;
         if (event.type === 'down' && event.button === 0) { start = event.point; armed = part.means ?? ''; state.pressed = true; event.capture(); again(); return true; }
         if (event.type === 'move' && start) {
           // A drag that begins on a skill moves the land below it.
@@ -109,7 +118,7 @@ export class SkillStage {
   private dragging = false;
   private makeSpot(part: SpotPart): Held {
     const holder: { held?: Held } = {}, held = () => holder.held!, now = () => held().part as SpotPart;
-    const element = new UiElement({ id: part.key, kind: 'skill-part', label: part.label, focusable: part.press !== undefined, pointerMode: part.press ? 'capture' : 'passthrough', focusGroup: part.group, props: { ...part.props, ...(part.press ? { focusChrome: true } : {}) }, style: at(part),
+    const element = new UiElement({ id: part.key, kind: 'skill-part', label: part.label, focusable: part.press !== undefined, pointerMode: part.press || part.carry ? 'capture' : 'passthrough', focusGroup: part.group, props: { ...part.props, ...(part.press ? { focusChrome: true } : {}) }, style: at(part),
       get animated() { return holder.held ? now().animated?.() === true : false; }, ...this.hooks(held),
       paint(target, paint) { const draw = now().paint; if (!draw || paint.art?.missingArt) return; paint.context.save(); paint.context.translate(target.rect.x, target.rect.y); draw(paint, held().state); paint.context.restore(); } });
     return holder.held = { element, part, state: { hovered: false, focused: false, pressed: false } };

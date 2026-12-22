@@ -2,7 +2,7 @@ import { uiCurrencyLabel } from '../currency.js';
 import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
 import { paintUiFrameStyle, uiWindowRibbon } from '../window.js';
 import { skillPicture } from './art.js';
-import { actionPart, backWords, learnButtons, paintValueCard, planRows, scenePart, statusParts, valueCards } from './bench.js';
+import { actionPart, backWords, barButton, learnButtons, paintValueCard, planRows, scenePart, statusParts, valueCards } from './bench.js';
 import type { PageBox } from './desk.js';
 import { penWidth, penWrap } from './pen.js';
 import { paintArtBox, paintSkillPips, paintSkillPlate, skillPipsWidth } from './plate.js';
@@ -76,6 +76,7 @@ function sheetParts(view: SkillPageView, box: PageBox, bottom: number, bar: read
   if (opens.length > 0) { const top = y, cw = Math.floor((w - 8) / 4) * 2; parts.push({ kind: 'spot', key: 'skills.opens', x, y: top, w, h: 24, paint: at => paint(at, pen => pen.heading(0, 4, w, 'Opens')) }); y += 26;
     opens.forEach((next, index) => { const lines = penWrap(next.node.name, cw - 56, 'bold'); parts.push({ kind: 'spot', key: `skills.opens.${next.id}`, x: x + index % 2 * (cw + 8), y: y + Math.floor(index / 2) * 52, w: cw, h: 46, label: `Show ${next.node.name}`, group: 'skills.opens', press: () => view.do.open(next.id), paint: (at, { focused }) => paint(at, pen => { pen.card(0, 0, cw, 46, 'plank'); paintSkillBox(pen, view, next.id, 6, 5, 36); lines.slice(0, 2).forEach((line, row) => pen.text(48, (lines.length > 1 ? 8 : 17) + row * 16, line, { face: 'bold', colour: g.text })); if (focused) pen.fill(4, 42, cw - 8, 2, '#ffffff'); }) }); }); y += Math.ceil(opens.length / 2) * 52; }
   const action = skillStatus(view.state, skill).action; if (action) { parts.push(actionPart(view, skill, action, x, y, w, 48)); y += 54; }
+  const spell = view.spell(skill); if (spell) { parts.push(barButton(view, skill, spell, x, y, w, 44)); y += 50; }
   const priority = view.priority(skill); if (priority) { parts.push({ kind: 'button', key: 'skills.priority', x, y, w, h: 44, size: 'lg', text: priority === 'first' ? 'Gear: first' : 'Prioritize gear', icon: priority === 'first' ? 'check' : 'up', means: `${view.track}:${skill.id}:${priority}`, press: () => view.do.prioritize(skill.id) }); y += 50; }
   const head = (spec.head + spec.inset.top) * 2 + 2, tall = Math.min(bottom - 24, y + 6 + head), top = Math.round((bottom - tall) / 2) * 2, out = 14, name = skill.node.name;
   return [{ kind: 'area', key: 'skills.sheet', x: 0, y: 0, w: box.w, h: box.h, modal: true, props: { singlePointer: true, touchScroll: true }, dismiss: view.do.closeSheet, label: name, parts: [
@@ -116,11 +117,12 @@ export function sidewaysParts(view: SkillPageView, box: PageBox): { readonly par
     inner.push({ kind: 'spot', key: 'skills.sheet.head', x: 0, y: 0, w: rw, h: tall, label: skillSummary(skill), paint: place => paint(place, pen => { pen.px(context => { paintSkillPlate(context, view.skillIcons?.[skill.id], 43, 43, { ...skill, kind: skill.kind === 'root' ? 'root' : 'major' }, view.track, { below: false, seal: false }); if (skill.kind !== 'root') paintSkillPips(context, rw - 6 - pips, 4, skill); });
       title.forEach((line, index) => pen.text(tx, 4 + index * 20, line, { face: 'title', colour: g.text })); words.forEach((line, index) => pen.text(tx, 8 + title.length * 20 + index * 18, line, { colour: g.text })); }) }); let at = tall + 2;
     const compare = comparePart(view, 'skills.next', 0, at, rw - 6); if (compare.part) { inner.push(compare.part); at += compare.h + 8; }
-    const action = skillStatus(view.state, skill).action, priority = view.priority(skill), status = statusParts(view, 0, at, rw - 6, { button: 'none' }), room = foot - y - (action ? 50 : 0);
+    const action = skillStatus(view.state, skill).action, priority = view.priority(skill), status = statusParts(view, 0, at, rw - 6, { button: 'none' }), spell = view.spell(skill), room = foot - y - (action || spell ? 50 : 0), half = action && spell ? Math.floor((rw - 8) / 4) * 2 : rw;
     // The strip repeats what the button below says, so it only takes a place that is free.
     if (!action || at + status.h <= room) { inner.push(...status.parts); at += status.h + 6; }
     if (priority) { inner.push({ kind: 'button', key: 'skills.priority', x: 0, y: at, w: rw - 6, h: 44, size: 'lg', text: priority === 'first' ? 'Gear: first' : 'Prioritize gear', icon: priority === 'first' ? 'check' : 'up', means: `${view.track}:${skill.id}:${priority}`, press: () => view.do.prioritize(skill.id) }); at += 48; }
-    parts.push({ kind: 'area', key: 'skills.sheet.page', x: rx, y, w: rw + 2, h: room, scroll: 'y', bar: 'thin', barInk: g.dark ? '#c89a5a' : '#8a5434', page: { w: rw - 6, h: at }, parts: inner }); if (action) parts.push(actionPart(view, skill, action, rx, foot - 46, rw, 44));
+    parts.push({ kind: 'area', key: 'skills.sheet.page', x: rx, y, w: rw + 2, h: room, scroll: 'y', bar: 'thin', barInk: g.dark ? '#c89a5a' : '#8a5434', page: { w: rw - 6, h: at }, parts: inner });
+    if (action) parts.push(actionPart(view, skill, action, rx, foot - 46, half, 44)); if (spell) parts.push(barButton(view, skill, spell, rx + rw - half, foot - 46, half, 44));
     if (any) parts.push(...planBar(view, rx, box.h - BAR, rw)); }
   return { parts, marks: list.marks };
 }

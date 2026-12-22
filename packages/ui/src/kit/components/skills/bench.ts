@@ -6,8 +6,8 @@ import { ArtRaster, artTextWidth, drawArtText, keptArt } from './raster.js';
 import { skillSceneOf, type SkillLinkKind } from './roads.js';
 import { penPaint } from './rows.js';
 import type { SkillPart } from './stage.js';
-import { skillKindWord, skillPoints, skillStatus, skillsOpenedBy, type SkillView } from './state.js';
-import { paintSkillBox, rankWithGear, skillWords, wrapSmall, type SkillPageView } from './view.js';
+import { skillKindWord, skillPoints, skillLeadsLater, skillStatus, skillsOpenedBy, skillWaitWords, type SkillView } from './state.js';
+import { paintSkillBox, rankWithGear, skillWords, wrapSmall, type SkillPageView, type SkillSpell } from './view.js';
 
 /** The panel below the road: what the chosen skill is, what it gives now and next with a small picture of it at work, and the plan. */
 const INFO = 306, PLAN = 268, SIDE = 152, GAP = 28;
@@ -48,25 +48,32 @@ export function valueCards(view: SkillPageView, skill: SkillView): { readonly no
     next: { head: full ? 'In full' : 'Next', right: `rank ${at(full ? skill.rank : next)}`, value: value.at(at(full ? skill.rank : next)), what: value.what, ink: full ? g.accent : g.good, ...bars(full ? skill.rank : next) } };
 }
 
+/** Puts the spell of a skill on the hotbar, or takes it off again. */
+export function barButton(view: SkillPageView, skill: SkillView, spell: SkillSpell, x: number, y: number, w: number, h: number): SkillPart {
+  const on = spell.slot >= 0; return { kind: 'button', key: 'skills.bar', x, y, w, h, text: on ? 'Take off bar' : 'Put on bar', icon: on ? 'cross' : 'down', size: h > 36 ? 'lg' : 'sm', label: on ? `Take ${spell.name} off your bar, slot ${spell.slot + 1}` : `Put ${spell.name} on your bar`, means: `${spell.spell}:${spell.slot}`, press: () => view.do.bar(skill.id) };
+}
 function infoPart(view: SkillPageView, x: number, y: number, h: number): SkillPart {
   const skill = view.chosen, paint = penPaint(view), { g } = view; if (!skill) return { kind: 'area', key: 'skills.info', x, y, w: INFO, h, parts: [], paint: at => paint(at, pen => pen.card(0, 0, INFO, h)) };
-  const { node } = skill, tw = INFO - 112, title = penWrap(node.name, tw, 'title'), waits = skill.state === 'before' && skill.needs !== null, words = skillWords(view, skill), value = view.value(skill.id);
-  const kind = 12 + title.length * 20 + 2, need = kind + 20, lines = words || skill.kind === 'root' ? penWrap(node.description, INFO - 24) : [], opens = skillsOpenedBy(view.state, skill), body = Math.max(need + 20, 98), gear = body + lines.length * 18, priority = view.priority(skill);
-  const extra = skill.gear > 0 || skill.max > 1 && skill.rank < skill.max && value ? 20 : 0, prefer = priority ? 34 : 0, end = gear + extra + prefer, foot = Math.max(h - 24, end + 6), page = foot + 24;
-  const parts: SkillPart[] = priority ? [{ kind: 'button', key: 'skills.priority', x: 12, y: gear + extra + 4, w: INFO - 24, h: 32, text: priority === 'first' ? 'Gear: first' : 'Prioritize gear', icon: priority === 'first' ? 'check' : 'up', label: priority === 'first' ? `Worn things raise ${node.name} first` : `Let worn things raise ${node.name} first`, means: meaning(view), press: () => view.do.prioritize(skill.id) }] : [];
-  const texts: SkillPart = { kind: 'spot', key: 'skills.info.text', x: 0, y: 0, w: INFO, h: page, label: [node.name, skillKindWord(skill), skill.max > 1 ? `rank ${skill.rank} of ${skill.max}` : '', skill.gear > 0 ? `${skill.gear} ranks from what you wear` : '', waits ? `Needs ${skill.needs!.name}` : `Level ${skill.level}`, node.description].filter(Boolean).join('. '),
+  const { node } = skill, later = skill.state === 'later', tw = INFO - 112, title = penWrap(node.name, tw, 'title'), waits = skill.state === 'before' && skill.needs !== null, words = skillWords(view, skill), value = view.value(skill.id);
+  const kind = 12 + title.length * 20 + 2, need = kind + 20, lines = words || skill.kind === 'root' ? penWrap(node.description, INFO - 24) : [], opens = skillsOpenedBy(view.state, skill), body = Math.max(need + 20, 98), gear = body + lines.length * 18, priority = view.priority(skill), spell = view.spell(skill);
+  // With a spell its button takes the place of the last rank, so the line below stays in sight.
+  const extra = skill.gear > 0 || !spell && skill.max > 1 && skill.rank < skill.max && value ? 20 : 0, prefer = spell ? 32 : priority ? 34 : 0, end = gear + extra + prefer, foot = Math.max(h - 24, end + (spell ? 2 : 6)), page = foot + 24;
+  const row = gear + extra + (spell ? 0 : 4), half = spell && priority ? (INFO - 32) / 2 : INFO - 24;
+  const parts: SkillPart[] = spell ? [barButton(view, skill, spell, 12, row, half, 32), { kind: 'spot', key: 'skills.spell', x: 12, y: 10, w: 80, h: 80, label: `Drag ${spell.name} to your bar`, carry: view.do.carry(spell.spell) }] : [];
+  if (priority) parts.push({ kind: 'button', key: 'skills.priority', x: INFO - 12 - half, y: row, w: half, h: 32, text: priority === 'first' ? 'Gear: first' : spell ? 'Use gear' : 'Prioritize gear', icon: priority === 'first' ? 'check' : 'up', label: priority === 'first' ? `Worn things raise ${node.name} first` : `Let worn things raise ${node.name} first`, means: meaning(view), press: () => view.do.prioritize(skill.id) });
+  const texts: SkillPart = { kind: 'spot', key: 'skills.info.text', x: 0, y: 0, w: INFO, h: page, label: [node.name, skillKindWord(skill), skill.max > 1 ? `rank ${skill.rank} of ${skill.max}` : '', skill.gear > 0 ? `${skill.gear} ranks from what you wear` : '', later ? 'Comes later' : waits ? `Needs ${skill.needs!.name}` : `Level ${skill.level}`, node.description].filter(Boolean).join('. '),
     paint: at => paint(at, pen => {
       pen.px(context => paintSkillPlate(context, view.skillIcons?.[skill.id], 52, 50, { ...skill, kind: skill.kind === 'root' ? 'root' : 'major' }, view.track, { below: false, seal: false }));
       title.forEach((line, index) => pen.text(102, 12 + index * 20, line, { face: 'title', colour: g.text }));
       pen.text(102, kind, skill.max > 1 ? `${skillKindWord(skill)}, rank ${skill.rank} of ${skill.max}` : skillKindWord(skill), { colour: g.muted, room: tw });
-      if (skill.kind !== 'root') { const open = !waits && skill.level <= view.state.level, text = waits ? skill.needs!.name : `Level ${skill.level}`; pen.icon(100, need - 5, open ? 'check' : 'lock', open ? g.good : g.warn); const width = pen.text(124, need, text, { colour: g.text, room: INFO - 136 });
-        const room = INFO - 12 - 124 - width - 6, cost = penChoice(room, 'body', costWords(skill), skillPoints(skill.node.pointCost)); if (skill.rank < skill.max && penWidth(cost) <= room) pen.text(INFO - 12, need, cost, { colour: g.muted, align: 'right' }); }
+      if (skill.kind !== 'root') { const open = !later && !waits && skill.level <= view.state.level, text = later ? 'Comes later' : waits ? skill.needs!.name : `Level ${skill.level}`; pen.icon(100, need - 5, open ? 'check' : later ? 'hourglass' : 'lock', open ? g.good : g.warn); const width = pen.text(124, need, text, { colour: g.text, room: INFO - 136 });
+        const room = INFO - 12 - 124 - width - 6, cost = penChoice(room, 'body', costWords(skill), skillPoints(skill.node.pointCost)); if (!later && skill.rank < skill.max && penWidth(cost) <= room) pen.text(INFO - 12, need, cost, { colour: g.muted, align: 'right' }); }
       lines.forEach((line, index) => pen.text(12, body + index * 18, line, { colour: g.text }));
       if (skill.gear > 0) { pen.px(context => { paintArtBox(context, 12, gear + 1, 28, 17, '#10163c', '#2470bd', '#8fd4ff'); drawArtText(context, `+${skill.gear}`, 26, gear + 6, { colour: '#ffffff', align: 'center' }); }); pen.text(50, gear + 4, 'ranks from what you wear', { colour: g.text, room: INFO - 62 }); }
       else if (extra > 0 && value) { const head = `At rank ${skill.max}:`, from = 18 + penWidth(head), text = value.at(rankWithGear(view, skill, skill.max)); pen.text(12, gear + 4, head, { colour: g.muted }); pen.text(from, gear + 4, penChoice(INFO - 12 - from, 'bold', `${text} ${value.what}`, text), { face: 'bold', colour: g.good, room: INFO - 12 - from }); }
       pen.divider(12, foot - 5, INFO - 24);
       if (opens.length > 0) { const from = 20 + pen.text(12, foot + 5, 'Opens', { face: 'bold', colour: g.accent }), names = opens.map(next => next.node.name); pen.text(from, foot + 5, penChoice(INFO - 12 - from, 'body', names.join(', '), `${names[0]} and ${names.length - 1} more`), { colour: g.text, room: INFO - 12 - from }); }
-      else pen.text(12, foot + 5, skill.kind === 'root' ? 'Every branch begins here.' : skill.kind === 'cap' ? 'This branch ends here.' : 'Nothing more behind it.', { colour: g.muted });
+      else pen.text(12, foot + 5, later ? skillWaitWords(skill.id) : skill.kind === 'root' ? 'Every branch begins here.' : skill.kind === 'cap' ? 'This branch ends here.' : skillLeadsLater(view.state, skill) ? 'More comes later.' : 'Nothing more behind it.', { colour: g.muted });
     }) };
   return { kind: 'area', key: 'skills.info', x, y, w: INFO, h, page: { w: INFO, h: Math.max(h, page) }, scroll: 'y', bar: 'thin', barInk: g.dark ? '#c89a5a' : '#8a5434', parts: [texts, ...parts], paint: at => paint(at, pen => pen.card(0, 0, INFO, h)) };
 }
@@ -87,7 +94,7 @@ function middleParts(view: SkillPageView, x: number, y: number, w: number, h: nu
   const strip = statusParts(view, x, y, w, { button: 'inside' }), top = y + strip.h + 8, tall = h - strip.h - 8, paint = penPaint(view), cards = valueCards(view, skill), lane = skill.lane ?? '', kind = linkOf(view); if (tall < 60) return strip.parts;
   if (!cards) { const scene = Math.min(256, w - 240), left = x + scene + GAP, wide = w - scene - GAP, lines = penWrap(skill.node.description, wide - 24), full = skill.rank >= skill.max;
     return [...strip.parts, { kind: 'spot', key: 'skills.links', x: x + scene - 6, y: top, w: GAP + 12, h: tall, paint: at => paint(at, pen => paintLinkPiece(pen, kind, skill.rank > 0 || skill.kind === 'root' ? 'lit' : skill.fits ? 'next' : 'cold', lane, 0, Math.round(tall / 2), GAP + 12)) }, scenePart(view, 'skills.scene', x, top, scene, tall),
-      { kind: 'spot', key: 'skills.next', x: left, y: top, w: wide, h: tall, paint: at => paint(at, pen => { pen.card(0, 0, wide, tall); pen.heading(10, 8, wide - 20, skill.kind === 'root' ? 'The start' : full ? 'In full' : 'Next', skill.max > 1 ? `rank ${full ? skill.rank : skill.rank + Math.max(1, skill.planned)}` : undefined);
+      { kind: 'spot', key: 'skills.next', x: left, y: top, w: wide, h: tall, paint: at => paint(at, pen => { pen.card(0, 0, wide, tall); pen.heading(10, 8, wide - 20, skill.kind === 'root' ? 'The start' : full ? 'In full' : skill.state === 'later' ? 'Later' : 'Next', skill.max > 1 && skill.state !== 'later' ? `rank ${full ? skill.rank : skill.rank + Math.max(1, skill.planned)}` : undefined);
         const from = 30 + Math.max(0, Math.round((tall - 40 - lines.length * 18) / 2)); lines.forEach((line, index) => pen.text(12, from + index * 18, line, { colour: view.g.text })); }) }]; }
   const sx = x + SIDE + GAP, sw = w - 2 * (SIDE + GAP), full = skill.rank >= skill.max, reach = SIDE - 4;
   return [...strip.parts, { kind: 'spot', key: 'skills.links', x, y: top, w, h: tall, paint: at => paint(at, pen => { const middle = Math.round(tall / 2); paintLinkPiece(pen, kind, skill.rank > 0 ? 'lit' : 'cold', lane, reach, middle, GAP + 10); paintLinkPiece(pen, kind, full ? 'lit' : skill.fits || skill.planned > 0 ? 'next' : 'cold', lane, w - SIDE - GAP - 6, middle, GAP + 10); }) },

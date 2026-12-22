@@ -1,6 +1,10 @@
 import { SKILL_NODE_DEFINITIONS, type SkillNodeDefinition } from '@orchard/sim';
+import { skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import { describe, expect, it } from 'vitest';
+import type { SkillTreeModel } from '../../../skill-tree-ui.js';
 import { SKILL_ROAD_PLACES, type SkillRoadId } from './road-places.js';
+import { skillRoadLinkState } from './road.js';
+import { readSkillTrack, skillNodesOf } from './state.js';
 import { placeSkillRoad, skillCurve, skillLaneOf, skillLanesOf, skillLevelOf, skillLinkKey, skillNameBox, skillPlateBox, skillPlateSize, skillRoadIds, skillTracksOf, type ArtBox, type SkillRoad } from './roads.js';
 
 const nodes = SKILL_NODE_DEFINITIONS, tracks = skillTracksOf(nodes), roads = tracks.flatMap(track => skillRoadIds(track, nodes));
@@ -45,6 +49,12 @@ describe('the painted roads of the skill window', () => {
     const road = placeSkillRoad(id, nodes), links = new Set(road.links.map(link => skillLinkKey(link.from, link.to)));
     for (const key of Object.keys(SKILL_ROAD_PLACES[id].bend)) expect(links.has(key), key).toBe(true);
     for (const { node } of road.places.values()) for (const other of node.connects) if (road.places.has(other)) expect(links.has(skillLinkKey(node.id, other)), `${node.id} ${other}`).toBe(true);
+  });
+  it('leads the link past a skill that comes later through it, and shows how far the skills on both sides are', () => {
+    const track = (ranks: Readonly<Record<string, number>>) => { const model: SkillTreeModel = { nodes, balanceBronze: 0n, ranks: Object.entries(ranks).map(([nodeId, rank]) => ({ nodeId, rank })), tracks: [{ track: 'industry', experience: skillExperienceForLevel(30), spentPoints: 0, bonusPoints: 0, respecCount: 0 }] };
+      const road = placeSkillRoad('industry', skillNodesOf(model), nodes), state = readSkillTrack(model, 'industry'); return (a: string, b: string) => { const link = road.links.find(entry => skillLinkKey(entry.from, entry.to) === skillLinkKey(a, b)); return link && skillRoadLinkState(link, state); }; };
+    const started = track({ ind_crank: 1, ind_eye: 1 }); expect(started('ind_eye', 'ind_gears')).toBeUndefined(); expect([started('ind_eye', 'ind_oil'), started('ind_oil', 'ind_gears'), started('ind_cooper', 'ind_joints')]).toEqual(['next', 'next', 'cold']);
+    const learnt = track({ ind_crank: 1, ind_eye: 1, ind_gears: 1 }); expect([learnt('ind_eye', 'ind_oil'), learnt('ind_oil', 'ind_gears')]).toEqual(['lit', 'lit']);
   });
   it('hides no link: skills of different roads are joined only through a root', () => {
     for (const node of nodes) for (const other of node.connects) { const target = nodes.find(entry => entry.id === other)!; if (node.root || target.root) continue;

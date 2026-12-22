@@ -5,6 +5,7 @@ import { skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
 import { useSkillPictures } from './kit/components/skills/art.js';
+import { SKILL_WAITS_FOR } from './kit/components/skills/state.js';
 import { skillWindowMode } from './kit/components/skills/window.js';
 import { setPixelTextDensity } from './pixel-ui.js';
 import { scrollUiElement } from './kit/layout/scroll.js';
@@ -22,12 +23,13 @@ const price = new Map(SKILL_NODE_DEFINITIONS.map(node => [node.id, node.pointCos
 function model(level = 12, ranks: Readonly<Record<string, number>> = {}, more: Partial<SkillTreeModel> = {}): SkillTreeModel {
   const track = (name: string) => ({ track: name as 'combat', experience: skillExperienceForLevel(level), bonusPoints: 0, respecCount: 0,
     spentPoints: Object.entries(ranks).reduce((sum, [id, rank]) => sum + (SKILL_NODE_DEFINITIONS.find(node => node.id === id)?.track === name ? rank * price.get(id)! : 0), 0) });
-  return { nodes: SKILL_NODE_DEFINITIONS, tracks: ['combat', 'magic', 'farming', 'explorer'].map(track), ranks: Object.entries(ranks).map(([nodeId, rank]) => ({ nodeId, rank })), balanceBronze: 1000n, ...more };
+  return { nodes: SKILL_NODE_DEFINITIONS, tracks: ['combat', 'magic', 'farming', 'explorer', 'industry'].map(track), ranks: Object.entries(ranks).map(([nodeId, rank]) => ({ nodeId, rank })), balanceBronze: 1000n, ...more };
 }
 function fixture(width = 800, height = 500, initial = model(), touch = false) {
   const answers: { readonly id: string; readonly yes: () => void; readonly no: () => void }[] = [];
   const purchase = vi.fn((id: string) => new Promise<void>((resolve, reject) => { answers.push({ id, yes: resolve, no: () => reject(new Error('refused')) }); }));
-  const reset = vi.fn(), prioritize = vi.fn(), close = vi.fn(), ui = new SkillTreeUi(art, { purchase, reset, prioritize }, { onClose: close }); views.push(ui);
+  const bar = { put: vi.fn(() => true), remove: vi.fn(), take: vi.fn(), dropAt: vi.fn(), putDown: vi.fn() };
+  const reset = vi.fn(), prioritize = vi.fn(), close = vi.fn(), ui = new SkillTreeUi(art, { purchase, reset, prioritize, spellBar: bar }, { onClose: close }); views.push(ui);
   const place = (w: number, h: number) => { ui.setBounds({ x: 0, y: 0, width: 1, height: 1 }, w, h, touch); };
   ui.update(initial); place(width, height); ui.focus();
   const find = (id: string) => { ui.root.arrange(); return ui.root.entries().find(entry => entry.element.id === id)?.element; };
@@ -42,7 +44,7 @@ function fixture(width = 800, height = 500, initial = model(), touch = false) {
   const paint = (scale = 1) => { vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) }); const canvas = createCanvas(Math.round(width * scale), Math.round(height * scale)), context = canvas.getContext('2d'); context.scale(scale, scale); ui.draw(context as unknown as CanvasRenderingContext2D); return context; };
   const words = () => { ui.root.arrange(); return ui.root.entries().map(entry => entry.element.label).join('\n'); };
   const settle = async () => { for (let turn = 0; turn < 4; turn += 1) await Promise.resolve(); ui.root.arrange(); };
-  return { ui, answers, purchase, reset, prioritize, close, place, find, node, key, press, point, send, tap, paint, words, settle };
+  return { ui, bar, answers, purchase, reset, prioritize, close, place, find, node, key, press, point, send, tap, paint, words, settle };
 }
 
 describe('planning and learning', () => {
@@ -136,7 +138,7 @@ describe('finding the way', () => {
     f.key('ArrowLeft'); expect(f.ui.root.focus.current?.id).toBe('skill:archery_basics');
     // A button that has nothing left to do hands the focus on.
     f.press('skills.add'); f.press('skills.undo'); expect(f.node('skills.undo').disabled).toBe(true); expect(f.ui.root.focus.current?.id).toBe('skill:archery_basics');
-    const seen = [f.ui.selectedTrack]; for (let step = 0; step < 3; step += 1) { f.key('PageDown'); seen.push(f.ui.selectedTrack); } expect(seen).toEqual(['combat', 'magic', 'farming', 'explorer']); f.key('PageDown'); expect(f.ui.selectedTrack).toBe('combat'); f.key('PageUp'); expect(f.ui.selectedTrack).toBe('explorer');
+    const seen = [f.ui.selectedTrack]; for (let step = 0; step < 4; step += 1) { f.key('PageDown'); seen.push(f.ui.selectedTrack); } expect(seen).toEqual(['combat', 'magic', 'farming', 'explorer', 'industry']); f.key('PageDown'); expect(f.ui.selectedTrack).toBe('combat'); f.key('PageUp'); expect(f.ui.selectedTrack).toBe('industry');
     expect(f.purchase).not.toHaveBeenCalled();
   });
   it('reaches every plate and every action with the Tab key alone, inside what can be seen', () => {
@@ -154,11 +156,29 @@ describe('finding the way', () => {
   });
   it('keeps the trades without skills in sight, but nothing can be chosen there', () => {
     const f = fixture(); f.ui.selectTrack('explorer'); for (const trade of ['Smithing', 'Leather', 'Tailoring', 'Woodwork', 'Jewels']) { const card = f.ui.root.entries().find(entry => entry.element.id?.startsWith('skills.lane.') && entry.element.label.startsWith(trade))?.element; expect(card?.label, trade).toContain('later'); expect(card!.focusable).toBe(false); }
-    expect(f.ui.root.entries().some(entry => entry.element.id === 'skills.track.industry')).toBe(false);
+  });
+  it('shows skills that come later, says what they wait for, and never offers them', () => {
+    const f = fixture(800, 500, model(30, { ind_crank: 1, ind_eye: 1 })); f.ui.selectTrack('industry'); f.press('skill:ind_oil'); expect(f.node('skill:ind_oil').props['skillState']).toBe('later');
+    expect(f.words()).toContain('Comes later. Waits for machine oil.'); expect(f.find('skills.add')).toBeUndefined(); f.key('Enter'); expect(f.words()).toContain('0 of 28 points planned'); f.paint();
+    // The way to the next skill leads past it, as it does for the server.
+    f.press('skill:ind_gears'); expect(f.node('skill:ind_gears').props['skillState']).toBe('open'); f.press('skills.add'); f.press('skills.learn'); expect(f.purchase).toHaveBeenCalledExactlyOnceWith('ind_gears');
+    f.press('skills.view'); expect(f.node('skills.row.ind_oil').label).toContain('comes later, waits for machine oil'); expect(f.find('skills.now.ind_oil')).toBeUndefined(); f.paint();
+    for (const node of SKILL_NODE_DEFINITIONS) if (!node.root && !node.implemented) expect(SKILL_WAITS_FOR[node.id], node.id).toBeTruthy();
+    for (const id of Object.keys(SKILL_WAITS_FOR)) expect(SKILL_NODE_DEFINITIONS.find(node => node.id === id)?.implemented, id).toBeUndefined();
+  });
+  it('puts a spell the player knows on the bar and takes it off, by button or by dragging its picture', () => {
+    const known = (slot: number) => model(12, { magic_rain_mastery: 1 }, { spells: [{ spell: 'rain', slot }] }), f = fixture(800, 500, known(-1)); f.ui.selectTrack('magic'); f.press('skill:magic_fire_mastery'); expect(f.find('skills.bar')).toBeUndefined();
+    f.press('skill:magic_rain_refund'); expect(f.node('skills.bar').label).toBe('Put Summon Rain on your bar'); f.press('skills.bar'); expect(f.bar.put).toHaveBeenCalledExactlyOnceWith('rain'); expect(f.words()).not.toContain('Your bar is full');
+    f.bar.put.mockReturnValueOnce(false); f.press('skills.bar'); expect(f.words()).toContain('Your bar is full. Take something off it first.');
+    f.ui.update(known(3)); expect(f.node('skills.bar').label).toBe('Take Summon Rain off your bar, slot 4'); f.press('skills.bar'); expect(f.bar.remove).toHaveBeenCalledExactlyOnceWith('rain');
+    const from = f.point('skills.spell'), to = { x: 700, y: 490 }; f.send('down', from); f.send('up', from); expect(f.bar.take).not.toHaveBeenCalled();
+    f.send('down', from); f.send('move', { x: from.x + 20, y: from.y }); expect(f.bar.take).toHaveBeenCalledExactlyOnceWith('rain'); f.send('up', to); expect(f.bar.dropAt).toHaveBeenCalledExactlyOnceWith(to);
+    f.send('down', from); f.send('move', to); f.send('cancel', to); expect(f.bar.putDown).toHaveBeenCalledOnce(); expect(f.bar.dropAt).toHaveBeenCalledOnce();
   });
   it('gives a new track its tab as soon as its skills are in the data', () => {
     const root = SKILL_NODE_DEFINITIONS.find(node => node.id === 'combat_root')!, step = SKILL_NODE_DEFINITIONS.find(node => node.id === 'archery_basics')!, f = fixture();
-    f.ui.update({ ...model(), nodes: [...SKILL_NODE_DEFINITIONS, { ...root, id: 'ind_root', track: 'industry' as never, connects: ['ind_crank'] }, { ...step, id: 'ind_crank', name: 'Easy Crank', track: 'industry' as never, prerequisites: ['ind_root'], connects: ['ind_root'] }] });
+    const others = SKILL_NODE_DEFINITIONS.filter(node => node.track !== 'industry'); f.ui.update({ ...model(), nodes: others }); expect(f.find('skills.track.industry')).toBeUndefined();
+    f.ui.update({ ...model(), nodes: [...others, { ...root, id: 'ind_root', track: 'industry', connects: ['ind_crank'] }, { ...step, id: 'ind_crank', name: 'Easy Crank', track: 'industry', prerequisites: ['ind_root'], connects: ['ind_root'] }] });
     f.press('skills.track.industry'); expect(f.ui.selectedTrack).toBe('industry'); expect(f.node('skill:ind_crank')).toBeDefined(); f.paint();
   });
 });
@@ -181,8 +201,8 @@ describe.each(SIZES)('at %ix%i', (width, height) => {
     setPixelTextDensity(scale, dpr); const f = fixture(width, height, model(12, { archery_basics: 1 }), dpr > 1), rect = skillWindowRect(width, height, dpr > 1), zoom = f.ui.root.zoom;
     expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.y).toBeGreaterThanOrEqual(0); expect(rect.x + rect.width).toBeLessThanOrEqual(width); expect(rect.y + rect.height).toBeLessThanOrEqual(height);
     const own = f.node('game.skills').rect; expect({ x: own.x * zoom, y: own.y * zoom, width: own.width * zoom, height: own.height * zoom }).toEqual(rect); f.paint(scale * dpr);
-    for (const id of ['game.skills.close', ...['combat', 'magic', 'farming', 'explorer'].map(track => `skills.track.${track}`)]) expect(f.node(id).clip, id).toEqual(f.node(id).rect);
-    for (const track of ['magic', 'farming', 'explorer'] as const) { f.ui.selectTrack(track); f.paint(); }
+    for (const id of ['game.skills.close', ...['combat', 'magic', 'farming', 'explorer', 'industry'].map(track => `skills.track.${track}`)]) expect(f.node(id).clip, id).toEqual(f.node(id).rect);
+    for (const track of ['magic', 'farming', 'explorer', 'industry'] as const) { f.ui.selectTrack(track); f.paint(); }
   });
   it('browses, chooses and learns by touch alone', () => {
     const f = fixture(width, height, model(), true), { width: w, height: h } = f.node('game.skills').rect, mode = skillWindowMode(w, h); f.tap('skills.track.magic'); expect(f.ui.selectedTrack).toBe('magic');

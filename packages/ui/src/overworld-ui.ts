@@ -1437,6 +1437,10 @@ export class OverworldUi {
       this.skillTree = new SkillTreeUi(art, {
         prioritize: nodeId => this.callbacks.prioritizeEquipmentSkill?.(nodeId),
         purchase: nodeId => this.callbacks.purchaseSkillNode?.(nodeId), reset: track => this.callbacks.resetSkillTree?.(track),
+        spellBar: {
+          put: spell => this.putSpellOnBar(spell), remove: spell => this.spellHand.remove(spell), take: spell => this.spellHand.take(spell),
+          dropAt: point => { this.spellHand.dropAt(point); }, putDown: () => this.spellHand.putDown(),
+        },
       }, { ...navigation, artwork: this.skin.skillIcons });
 
     }
@@ -1452,7 +1456,7 @@ export class OverworldUi {
     this.statisticsScreen?.update(this.openWindowValue === 'statistics' && this.model.connected ? {
       ...(this.model.statistics ?? { statistics: [] }), contentRegistry: this.model.contentRegistry,
     } : null);
-    this.skillTree?.update(this.openWindowValue === 'skills' && this.model.connected ? this.model.skills ?? null : null);
+    this.skillTree?.update(this.openWindowValue === 'skills' && this.model.connected && this.model.skills ? { ...this.model.skills, spells: this.spellHand.known() } : null);
     for (const view of [this.characterScreen, this.statisticsScreen, this.skillTree]) view?.setBounds(this.layout.progressionWindow, this.model.width, this.model.height, this.model.touchControls === true);
   }
   disposeRetainedCharacter(): void { this.skillTree?.dispose(); this.skillTree = null; this.characterScreen?.dispose(); this.statisticsScreen?.dispose(); this.characterScreen = null; this.statisticsScreen = null; }
