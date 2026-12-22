@@ -9,7 +9,7 @@ import {
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import {
-  footprint, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
+  footprint, groundAt, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
 } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
@@ -470,14 +470,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       current.site.automated = workshop.automated;
       current.site.reachable = (p) =>
         canBuild && tileTargetWithinFixedReach(player.x, player.y, p, 4 * TILE_SIZE_FIXED);
-      current.site.terrain = (p) =>
-        tracks.has(key(p))
-          ? 'blocked'
-          : !tileTargetIsBlocked(ground, p)
-            ? 'floor'
-            : !mine && !tileTargetIsBlocked(water, p)
-              ? 'water'
-              : 'blocked';
+      current.site.terrain = (p) => (tracks.has(key(p)) ? 'blocked' : groundAt(ground, () => (mine ? null : water), p));
       current.available = (kind) => {
         let n = 0;
         for (const cell of snapshot.playerCells.carried()) if (cell.itemKind === kind) n += cell.quantity;

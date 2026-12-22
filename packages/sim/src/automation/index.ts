@@ -10,6 +10,7 @@ export {
 } from './catalogue.js';
 export {
   type Works,
+  type Ground,
   type Site,
   type Machine,
   type Made,
@@ -42,6 +43,7 @@ export {
   accepts,
   roomFor,
 } from './model.js';
+export { groundAt } from './ground.js';
 export { machineView } from './machine-view.js';
 export { type RunResult, jobOf, missingFor, run } from './step.js';
 export { machineAnchor, machineBounds, machineObstacles } from './obstacles.js';

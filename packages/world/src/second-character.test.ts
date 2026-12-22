@@ -3,7 +3,7 @@ import { Identity } from 'spacetimedb';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
-import { STROKES_AT_ONCE, bootstrapMachineCatalogue, createWorks, emptyMachine, machineCatalogue, machineObstacles, nextStroke, readWorks, writeWorks } from '@orchard/sim/automation';
+import { STROKES_AT_ONCE, bootstrapMachineCatalogue, createWorks, emptyMachine, groundAt, machineCatalogue, machineObstacles, nextStroke, readWorks, writeWorks } from '@orchard/sim/automation';
 import { accountOf, characterOf, playAsCharacters, playedCharacter, sameAccount } from './account-characters.js';
 import { key as railKey } from '@orchard/sim/railway';
 import * as characterSpells from './character-spells.js';
@@ -61,7 +61,7 @@ function world(account: Identity, character: Identity) {
   const deps: Record<string, unknown> = {
     ...sim, ...characterSpells, ...industry, industryDependencies: { contentRegistry: () => sim.bootstrapContentRegistry(), ranks: () => ({}), grantSkillExperience: () => undefined },
     Identity, SenderError: Error, accountOf, sameAccount, spacetimedb: schema, t: new Proxy({}, { get: () => () => null }), station_fire: {},
-    railKey, createWorks, writeWorks, readWorks, workshopTerrain, applyPlayerWorkshopCommand, machineCatalogue, contentRegistry: () => sim.bootstrapContentRegistry(),
+    railKey, createWorks, writeWorks, readWorks, groundAt, workshopTerrain, applyPlayerWorkshopCommand, machineCatalogue, contentRegistry: () => sim.bootstrapContentRegistry(),
     homesteadForSpace: () => home, railMember: () => true, requireAuthorizedSender: () => undefined, mountedNpcFor: () => null, handsOccupiedFor: () => false,
     requireCombatActionReady: () => undefined, effectiveSpaceAdminBoolean: () => true, requirePersistentInventoryAvailable: () => undefined,
     loadPlayerInventory: (_: unknown, identity: Identity) => { expect(identity.isEqual(character)).toBe(true); return bag; },

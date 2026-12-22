@@ -397,7 +397,7 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   ] };
   let simulation = false;
   f.store.site.terrain = t => workshopTerrain(
-    t.tileX === 0 && t.tileY === 0 ? 'station' : undefined, simulation, false, () => false);
+    t.tileX === 0 && t.tileY === 0 ? 'station' : undefined, simulation, () => 'floor');
   expect(() => f.place('waterwheel')).toThrow('dry');
   f.place('boiler');
   f.place('steam_engine', 2);
@@ -408,8 +408,6 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   f.run(8);
   expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 56 * 187_500 }, fuel: [] });
   expect(f.works().machines[2]?.output).toEqual([{ kind: 'plank', count: 4 }]);
-  expect(workshopTerrain(undefined, false, true, () => true)).toBe('water');
-  expect(workshopTerrain(undefined, false, true, () => false)).toBe('blocked');
 });
 
 import { readFileSync } from 'node:fs';

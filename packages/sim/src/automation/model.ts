@@ -92,12 +92,14 @@ export interface Works {
 export function createWorks(owner: string, tick = 0): Works {
   return { owner, revision: 0, tick, machines: [] };
 }
+/** What a tile is for a machine. `shallows` are water that people wade through and build on: floor and water in one. */
+export type Ground = 'floor' | 'water' | 'shallows' | 'blocked';
 /** Authority supplies current claims, excavated floor, external blockers and reach.
  * Exclude this installation's own footprints from terrain collision. */
 export interface Site {
   loaded(spaceId: number): boolean;
   claim(tile: Tile): { type: 'plot' | 'mine'; owner: string; id: string } | null;
-  terrain(tile: Tile): 'floor' | 'water' | 'blocked';
+  terrain(tile: Tile): Ground;
   reachable(tile: Tile): boolean;
   actor: string;
   /** Number of the character who acts. */
@@ -152,7 +154,7 @@ export function siteError(owner: string, p: Plan, site: Site) {
       c.id !== root.id
     )
       return 'outside';
-    if (site.terrain(t) !== (water ? 'water' : 'floor')) return water ? 'dry' : 'blocked';
+    if (!['shallows', water ? 'water' : 'floor'].includes(site.terrain(t))) return water ? 'dry' : 'blocked';
   }
   return null;
 }

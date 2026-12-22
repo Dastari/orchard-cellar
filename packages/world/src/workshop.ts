@@ -12,6 +12,7 @@ import {
   writeWorks,
   STEP_TICKS,
   type Command,
+  type Ground,
   type Made,
   type Machine,
   type MachineCatalogue,
@@ -432,10 +433,8 @@ export function automationUnlocked(previous: boolean, works: Works, machines: Ma
   });
 }
 
-export function workshopTerrain(
-  track: string | undefined, simulation: boolean, groundBlocked: boolean, water: () => boolean,
-): ReturnType<Site['terrain']> {
+export function workshopTerrain(track: string | undefined, simulation: boolean, ground: () => Ground): Ground {
   // A station supplies boiler water only while stepping. Never support a wheel on a rail.
   if (track) return simulation && track === 'station' ? 'water' : 'blocked';
-  return !groundBlocked ? 'floor' : water() ? 'water' : 'blocked';
+  return ground();
 }

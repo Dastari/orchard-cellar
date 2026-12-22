@@ -1,4 +1,4 @@
-import { STROKES_AT_ONCE, createWorks, footprint, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
+import { STROKES_AT_ONCE, createWorks, footprint, groundAt, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
@@ -28697,9 +28697,8 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
         claim: p => loaded(p) ? claim : null,
         terrain: p => {
           if (!loaded(p) || check(p)) return 'blocked';
-          return workshopTerrain(state.network[railKey(p)]?.fixture, !position,
-            tileTargetIsBlocked(collision, p), () => plot &&
-              !tileTargetIsBlocked(water ??= waterCollisionForSpace(ctx, spaceId, undefined, undefined, collision), p));
+          return workshopTerrain(state.network[railKey(p)]?.fixture, !position, () => groundAt(collision,
+            () => (plot ? water ??= waterCollisionForSpace(ctx, spaceId, undefined, undefined, collision) : null), p));
         },
         reachable: p => !!position && tileTargetWithinFixedReach(position.x, position.y, p, 4 * TILE_SIZE_FIXED)
           && !combatSegmentObstructed(position,
