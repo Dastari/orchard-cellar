@@ -3481,10 +3481,12 @@ function rogueEnemyVisual(
           : directional ? `idle_${cardinal}` : 'idle';
   const animation = availableAnimation(asset, preferred);
   const fps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
+  const frameIndex = Math.floor(animationFrame * fps / 8);
   return {
     asset,
     animation,
-    frameIndex: Math.floor(animationFrame * fps / 8),
+    // An enemy falls once and stays down: its body can lie there until the camp comes back.
+    frameIndex: defeated ? Math.min(frameIndex, Math.max(0, asset.metadata.animations[animation]!.length - 1)) : frameIndex,
     flip: facing.includes('left'),
   };
 }

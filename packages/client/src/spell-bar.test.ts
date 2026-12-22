@@ -67,5 +67,5 @@ it('draws the staff or wand from the start of a charge until just after the rele
 it('reads primers and scrolls with the normal item key', () => {
   expect(['aether_primer', 'wisp_scroll', 'axe', 'toString'].map(magicItemRequest)).toEqual(['learn', 'scroll', null, null]);
   expect(magicItemPrompt('aether_primer', 'Aether Primer')).toBe('[F] Read Aether Primer');
-  expect([spellTargetPrompt('fire', false), spellTargetPrompt('rain', true)]).toEqual(['Firebolt: click an enemy', 'Summon Rain: tap the ground']);
+  expect([spellTargetPrompt('fire', false), spellTargetPrompt('rain', true)]).toEqual(['Firebolt: click an enemy', 'Summon Rain: tap your dry crops']);
 });

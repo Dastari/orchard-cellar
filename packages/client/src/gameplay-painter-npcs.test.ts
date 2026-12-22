@@ -59,7 +59,7 @@ function worldNpc() {
 function renderNpc(
   registry: ReturnType<typeof buildContentRegistry>['registry'],
   art: object,
-  options: { readonly npc?: ReturnType<typeof worldNpc>; readonly wildlifeSpecies?: string;
+  options: { readonly npc?: ReturnType<typeof worldNpc>; readonly wildlifeSpecies?: string; readonly rogue?: boolean;
     readonly previous?: { x: number; y: number }; readonly current?: { x: number; y: number };
     readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number;
   } = {},
@@ -76,7 +76,7 @@ function renderNpc(
       npcs: [npc],
       merchants: options.wildlifeSpecies === undefined
         ? new Map([[npc.id, { npcId: npc.id, shopId: 'shop:any' }]]) : new Map(),
-      rogueEnemyProfiles: new Map(),
+      rogueEnemyProfiles: new Map(options.rogue ? [[npc.id, {}]] : []),
       outdoorEnemyProfiles: new Map(),
       clock: { authorityTick: 105n },
     },
@@ -119,6 +119,17 @@ function renderNpc(
 describe('authored NPC painter authority', () => {
   beforeEach(() => {
     for (const mock of Object.values(engine)) mock.mockClear();
+  });
+
+  it('draws a fallen enemy from the tick of its last blow, without a name or a target', () => {
+    const npc = { ...worldNpc(), kind: 'slime_small_red', displayName: 'Ember Slime', wanderDirection: 'defeated', moving: false, authorityTick: 90n };
+    const alive = renderNpc(bootstrapContentRegistry(), { rogueEnemies: {} }, { npc: { ...npc, health: 5 }, rogue: true });
+    expect([alive.nameplates.length, alive.targetableEntities.length]).toEqual([1, 1]);
+    const fallen = renderNpc(bootstrapContentRegistry(), { rogueEnemies: {} }, { npc: { ...npc, health: 0 }, rogue: true });
+    expect([fallen.nameplates.length, fallen.targetableEntities.length]).toEqual([0, 0]);
+    fallen.queued[0]!.draw();
+    // Fifteen authority ticks after the blow: the sixth frame of a loop of eight a second.
+    expect(engine.drawOverworldRogueEnemy.mock.calls[0]!.slice(3, 9)).toEqual(['defeated', expect.any(Number), expect.any(Number), expect.any(String), false, 6]);
   });
 
   it('keeps Mara in the merchant depth queue with her authored target and name', async () => {

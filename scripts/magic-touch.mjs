@@ -184,7 +184,7 @@ try {
           await dispatch("touchStart", p);
           await dispatch("touchCancel");
           await dispatch("touchStart", p);
-          await page.waitForTimeout(350);
+          await page.waitForTimeout(900);
           await dispatch("touchEnd");
         } finally {
           await session.detach();

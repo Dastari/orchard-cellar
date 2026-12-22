@@ -55,7 +55,7 @@ export function magicItemPrompt(itemKind: string, name = 'scroll'): string | nul
   return magicItemRequest(itemKind) === null ? null : `[F] Read ${name}`;
 }
 export function spellTargetPrompt(spell: Spell, touch: boolean): string {
-  return `${spells[spell].name}: ${touch ? 'tap' : 'click'} ${spells[spell].target === 'enemy' ? 'an enemy' : 'the ground'}`;
+  return `${spells[spell].name}: ${touch ? 'tap' : 'click'} ${spells[spell].target === 'enemy' ? 'an enemy' : 'your dry crops'}`;
 }
 
 /** How long the staff or wand stays in hand after a spell leaves it. */

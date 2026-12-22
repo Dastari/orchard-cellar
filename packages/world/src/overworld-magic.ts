@@ -287,7 +287,7 @@ export function requestMagic(
     const wide = spell === 'rain' &&
       magicSkillEffects(s.contentRegistry(ctx), s.playerSkillRanks(ctx, owner), spell).wideRain;
     if (!targetAllowed(ctx, s, cast, p, tick, wide))
-      throw new SenderError('Blocked, too far or no eligible target');
+      throw new SenderError(spell === 'rain' ? 'Rain needs dry crops of yours in reach' : 'Blocked, too far or no eligible target');
     ctx.db.magic_cast.insert(cast);
   }
   if (previous) ctx.db.spell_book.identity.update(book);
