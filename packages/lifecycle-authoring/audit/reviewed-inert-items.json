@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 671,
+    "bootstrapItemCount": 672,
     "lifecycleRevision": 24,
     "lifecycleBundleSha256": "d77ae7d87ca77accb16b7082af67bc863ef36447374d8b9b5ebd55199bbc3741",
     "authoredCallbackCount": 223,
-    "inertItemCount": 206,
+    "inertItemCount": 207,
     "dataGraphItemCount": 138,
     "transactionItemCount": 104
   },
@@ -228,6 +228,7 @@
       "itemIds": [
         "item:animal_fat",
         "item:arcane_essence",
+        "item:bark",
         "item:beam",
         "item:beeswax",
         "item:bone",

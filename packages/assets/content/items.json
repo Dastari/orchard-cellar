@@ -510,6 +510,25 @@
     }
   },
   {
+    "id": "item:bark",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bark",
+    "icon": {
+      "asset": "item_bark"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.bark"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:barn",
     "kind": "item",
     "schemaVersion": 1,

@@ -69,6 +69,32 @@
     }
   },
   {
+    "id": "frame:bench",
+    "kind": "frame",
+    "schemaVersion": 1,
+    "title": "BENCH",
+    "style": "wood_parchment",
+    "presentation": {
+      "surface": "bench"
+    },
+    "panes": [
+      {
+        "id": "recipes",
+        "kind": "recipe_list",
+        "label": "PIECES",
+        "minWidth": 150,
+        "bind": {
+          "recipeFilter": {
+            "stationTag": "station.crafting"
+          }
+        }
+      }
+    ],
+    "hotbar": {
+      "label": "HOT BAR"
+    }
+  },
+  {
     "id": "frame:chest",
     "kind": "frame",
     "schemaVersion": 1,
