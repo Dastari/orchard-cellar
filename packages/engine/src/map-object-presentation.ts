@@ -38,6 +38,7 @@ import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinde
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
+import { houseWindows, WINDOW_LIGHT, windowIsLit } from './house-windows.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
 import { mapShadowContacts } from './map-shadow-contacts.js';
@@ -492,6 +493,15 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   return result;
 }
 
+const windowPaneFrames = new WeakMap<LoadedAsset, AtlasFrame[]>();
+/** One window out of the drawing that holds all lit windows of a house. */
+function windowPaneFrame(asset: LoadedAsset, index: number, x: number, y: number, width: number, height: number): AtlasFrame {
+  let frames = windowPaneFrames.get(asset);
+  if (frames === undefined) windowPaneFrames.set(asset, frames = []);
+  const whole = selectAtlasFrame(asset.metadata, 'base', 0)!;
+  return frames[index] ??= { ...whole, x: whole.x + x, y: whole.y + y, width, height };
+}
+
 export function enqueueMapObjects(
   records: MapObjectRecords | null,
   options: MapObjectRenderOptions,
@@ -541,6 +551,7 @@ export function enqueueMapObjects(
     candidates = index.stamps;
   }
   let count = 0;
+  const lampTick = options.calendarTick;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
     const connection = connections.get(object.id);
@@ -624,6 +635,15 @@ export function enqueueMapObjects(
         frame.width * options.scale,
         frame.height * options.scale,
       );
+      const windows = lampTick === undefined || !aligned ? undefined : houseWindows(asset.name);
+      const panes = windows === undefined ? null : loadedAsset(windows.art);
+      if (windows !== undefined && panes !== null) for (const [index, [x, y, width, height]] of windows.panes.entries()) {
+        if (!windowIsLit(asset.name, object.tileX, object.tileY, index, lampTick!)) continue;
+        const lit = worldAssetFrameSource(options.context, panes, windowPaneFrame(panes, index, x - windows.x, y - windows.y, width, height), undefined, false)!;
+        options.context.drawImage(lit.image, lit.x, lit.y, width, height,
+          (direct ? screenX : 0) + (x - asset.anchor[0]) * options.scale, (direct ? screenY : 0) + (y - asset.anchor[1]) * options.scale,
+          width * options.scale, height * options.scale);
+      }
       if (!direct) options.context.restore();
     };
     const tie = stamp.tie ??= authoredMapContentPainterTie(
@@ -707,6 +727,10 @@ function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):(Res
     offsetX:asset.name==='prop_cf_cinder_flow_lavafall'?weightedX/pixels-asset.anchor[0]:0,
     offsetY:weightedY/pixels-asset.anchor[1]+(ground&&frame.height===16?asset.anchor[1]-16:0)};
 }
+/** Knee-high plants: lamplight passes over and through them, so a row of carrots is no wall. */
+const LOW_PLANT = /^(?:crop_|nature_cf_(?:flower_)?grass_)/u;
+/** Lanterns that hang beside their post: pixels from the anchor to the flame. */
+const HANGING_LANTERN_X: Readonly<Record<string, number>> = { prop_village_lamp_quay: 9 };
 /** Lights follow the same loaded native placements as the map renderer. */
 export interface MapObjectPointLight extends PointLight {readonly terrainContactX:number}
 interface AnimatedVisual {
@@ -736,6 +760,8 @@ interface MapLightingIndex {
   minEmitterCellY: number;
   maxEmitterCellY: number;
   maxEmitterReachPx: number;
+  /** Houses with lit windows: few, so they need no cells. */
+  readonly houses: { readonly object: MapObjectInstance; readonly assetName: string; readonly left: number; readonly top: number; readonly footY: number; readonly x: number }[];
   readonly animations: AnimatedVisual[];
   readonly casters: {
     readonly object: MapObjectInstance;
@@ -756,7 +782,7 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
     registry, readiness, emitters: [], emitterCells: new Map(),
     minEmitterCellX: Number.POSITIVE_INFINITY, maxEmitterCellX: Number.NEGATIVE_INFINITY,
     minEmitterCellY: Number.POSITIVE_INFINITY, maxEmitterCellY: Number.NEGATIVE_INFINITY,
-    maxEmitterReachPx: 0, animations: [], casters: [],
+    maxEmitterReachPx: 0, houses: [], animations: [], casters: [],
   };
   const prefabs = new Map<string, MapPrefabDocumentV2>();
   for (const object of records.objects) {
@@ -774,6 +800,11 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       const { visual, assetName } = placement;
       const asset = loadedAsset(assetName);
       if (!asset) continue;
+      if (houseWindows(assetName) !== undefined && object.quarterTurns === 0 && !object.flipX && (object.scale ?? 1) === 1) {
+        const delta = transformedDelta(placement.tileX, placement.tileY, prefab, object);
+        const x = (object.tileX + delta.tileX) * 16 + 8, footY = (object.tileY + delta.tileY + 1) * 16;
+        index.houses.push({ object, assetName, left: x - asset.anchor[0], top: footY - asset.anchor[1], footY, x });
+      }
       const binding = boundMapAppearance(registry, assetName, visual.name, object.state);
       const appearance = binding?.appearance;
       if (!ground && placement.layer !== 'ground' && visual.kind === 'animation') {
@@ -784,6 +815,8 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
         if (!excluded) index.animations.push({ asset, visual });
       }
       let component: MapEmitter['component'] = appearance?.light ?? null;
+      const lanternX = HANGING_LANTERN_X[assetName];
+      if (component && lanternX !== undefined) component = { ...component, offsetX: lanternX };
       if (!component && (!isLavaAsset(asset) || (ground && (object.tileX % 4 !== 0 || object.tileY % 4 !== 0)))) continue;
       if (visual.kind !== 'animation') {
         const frame = visualFrame(asset, visual, 0);
@@ -834,16 +867,34 @@ function rotateLight(x: number, y: number, turns: number): readonly [number, num
   return turns === 0 ? [x, y] : turns === 1 ? [-y, x] : turns === 2 ? [-x, -y] : [y, -x];
 }
 
+/** A window lights its own panes and frame. One at the height of a person also
+ * throws a pool on the ground in front of the wall. Both are written into the light
+ * field as they are: nothing is traced, so a house costs less than a street lamp. */
+function pushWindowLights(lights: MapObjectPointLight[], house: MapLightingIndex['houses'][number], calendarTick: bigint): void {
+  for (const [index, [x, y, width, height]] of houseWindows(house.assetName)!.panes.entries()) {
+    if (!windowIsLit(house.assetName, house.object.tileX, house.object.tileY, index, calendarTick)) continue;
+    const small = width * height < 50;
+    const light = { color: WINDOW_LIGHT, profile: 'steady', unshaded: true, terrainContactX: house.x, receiverDirectionWorldY: house.footY } as const;
+    const worldX = house.left + x + width / 2, worldY = house.top + y + height / 2;
+    lights.push({ ...light, worldX, worldY, radiusTiles: small ? 0.9 : 1.25, intensityPerMille: 1_800 });
+    if (!small && house.footY - worldY < 40) {
+      lights.push({ ...light, worldX, worldY: worldY + 22, radiusTiles: 2.6, intensityPerMille: 1_200, strengthPerMille: 640 });
+    }
+  }
+}
+
 export function mapObjectPointLights(
   records: MapObjectRecords | null,
   registry: ContentRegistry,
   authorityTick: bigint,
   materializedStreetlamps = false,
   visibleBounds?: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+  /** The time of day, which an administrator can move away from the authority clock. */
+  calendarTick = authorityTick,
 ): MapObjectPointLight[] {
   if (!records) return [];
   const index = mapLightingIndex(records, registry);
-  if (index.emitters.length === 0) return [];
+  if (index.emitters.length === 0 && index.houses.length === 0) return [];
   const candidates = visibleBounds === undefined
     ? index.emitters
     : querySpatialBuckets(
@@ -855,11 +906,16 @@ export function mapObjectPointLights(
       visibleBounds.right + index.maxEmitterReachPx,
       visibleBounds.bottom + index.maxEmitterReachPx,
     );
-  if (candidates.length === 0) return [];
   const lights: MapObjectPointLight[] = [];
+  for (const house of index.houses) {
+    if (visibleBounds !== undefined && (house.left > visibleBounds.right + 64 || house.left + 192 < visibleBounds.left - 64
+      || house.top > visibleBounds.bottom + 64 || house.footY < visibleBounds.top - 64)) continue;
+    pushWindowLights(lights, house, calendarTick);
+  }
   const timeMs = Number(authorityTick % 1_000_000n) * 50;
+  const lampsLit = streetlampState('{}', calendarTick).lit;
   for (const source of candidates) {
-    if (source.lamp && (!streetlampState('{}', authorityTick).lit
+    if (source.lamp && (!lampsLit
       || (materializedStreetlamps && source.placement.assetName === STREETLAMP_ASSET))) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
     let component = source.component;
@@ -961,7 +1017,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
         receiver:{...mask,top:mask.top-projection,elevationLayer:level},
         obstacle:{...base,top:base.top-projection*FIXED_UNITS_PER_PIXEL,bottom:base.bottom-projection*FIXED_UNITS_PER_PIXEL},
         contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
-        occludesLocalLight:bridgePost?false:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
+        occludesLocalLight:bridgePost||LOW_PLANT.test(placement.assetName)?false:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
         painterOrder:{footY:y-projection,depthOffset:sampler.projectedSortOffset(sortElevation),
           elevationLayer:Math.ceil(Math.max(0,sortElevation-.001)),depthPhase:'entity',tie}});
     }
