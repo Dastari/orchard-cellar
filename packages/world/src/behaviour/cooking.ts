@@ -2,6 +2,7 @@ import {
   barrelCanSeal,
   runtimeActivityExperience,
   barrelCellarBatchCapacity,
+  cooperedBatch,
   type ContentRegistry,
   type HomesteadUpgradeMechanic,
   type ItemStack,
@@ -40,6 +41,8 @@ export interface CookingBehaviourDependencies {
     spaceId: number,
     mechanic: HomesteadUpgradeMechanic,
   ) => number;
+  /** Rank of the Cooper skill that counts in this space. */
+  readonly cooperRank?: (ctx: WorldReducerContext, spaceId: number) => number;
   readonly clearActivePlaceable: (ctx: WorldReducerContext, identity: WorldIdentity) => void;
 }
 
@@ -70,11 +73,11 @@ export function sealBarrelBehaviour(
   );
   if (!barrelCanSeal(
     menu.slots,
-    barrelCellarBatchCapacity(
+    cooperedBatch(barrelCellarBatchCapacity(
       runtime.object.components.processor!.maximumBatch
         ?? runtime.object.components.processor!.catchUpCap,
       barrelRank,
-    ),
+    ), dependencies.cooperRank?.(ctx, placeable.spaceId) ?? 0),
     runtime.object.components.processor!.minimumBatch,
     (itemKind) => acceptedCropKinds.has(itemKind),
   )) {

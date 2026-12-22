@@ -81,7 +81,8 @@ export function fireRates(kind: 'furnace' | 'campfire', skills: Pick<IndustrySki
 }
 /** Clean Pour: chance, in hundredths, that a bar costs no ore. */
 export const cleanPourPercent = (rank: number) => 3 * rank;
-/** Cooper: what fits in one barrel. */
+/** Cooper: what fits in one barrel. A sealed barrel was measured when it was sealed, so it is judged by the last rank. */
+export const COOPER_RANKS = 3;
 export const cooperedBatch = (batch: number, rank: number) => more(batch, rank, 10);
 /** Crank Arm on the Fruit Press. */
 export const pressTicks = (ticks: bigint, rank: number): bigint => (rank > 0 ? ticks * 100n / BigInt(100 + 4 * rank) : ticks);

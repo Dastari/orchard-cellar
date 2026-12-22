@@ -111,7 +111,7 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
     seen = -1;
   const activity: boolean[] = [];
   function refresh() {
-    const { works, selected, available, site: { machines } } = controller.read();
+    const { works, selected, available, skills, site: { machines } } = controller.read();
     const { part, ghost, machine: m } = controller;
     inspect.setAttribute('aria-pressed', String(!part));
     rotate.disabled = !part;
@@ -158,8 +158,14 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
           ...(staffInfo?.detailLine ? [staffInfo.detailLine] : []),
         ].join('\n')
       : '';
+    // Master Engineer: the world keeps count of the days.
+    const engine = m && machines.machines.get(m.kind)?.engine;
+    const boosted = m?.boostUntil !== undefined && m.boostUntil > works.tick;
+    const canBoost = !!skills?.engineer && engine?.type === 'process' && !byHand(machines.machines.get(m!.kind));
     const key = JSON.stringify([
       identity,
+      boosted,
+      canBoost,
       m?.enabled,
       m?.input,
       m?.output,
@@ -181,6 +187,11 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
       const crank = button('Crank', () => controller.act('crank'));
       crank.disabled = !m.enabled || !m.input.length;
       actions.append(crank);
+    }
+    if (canBoost || boosted) {
+      const boost = button(boosted ? 'Double speed is on' : 'Double speed for 10 minutes', () => controller.act('boost'));
+      boost.disabled = boosted || !m.enabled;
+      actions.append(boost);
     }
     const deposit = button(selected ? 'Deposit 1 ' + label(selected.kind) : 'Select inventory item', () =>
       controller.act('deposit'),

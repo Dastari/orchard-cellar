@@ -1,4 +1,10 @@
+import { mountedSpeed } from './boats.js';
+import { movePlayerAtSpeed, movePlayerAtSpeedPermille } from './movement.js';
+import type { CollisionMap, Direction, PlayerState } from './state.js';
 import { trainedSkillCapabilities } from './skill-effects.js';
+import { DISCOVERY_REGION_TILES } from './explorer-skills.js';
+import { survivalBiomeBlocksMovement, type SurvivalBiome } from './survival-world.js';
+import { directionUnitVector } from './tile-targeting.js';
 import type { ContentRegistry } from './content/registry.js';
 
 /** Sailing is a branch of the Journeyman track (stored as `explorer`). These are the rules behind it. */
@@ -28,12 +34,39 @@ export const SAIL_TRIM_PERCENT = 4;
  * when it blows more across the course than along it. */
 export function boatSpeedPermille(
   skills: Pick<SailingSkillEffects, 'legs' | 'trim'>, boatKind: string,
-  wind: { readonly x: number; readonly y: number }, courseX: number, courseY: number,
+  [windX, windY]: readonly [number, number], direction: Direction | null,
 ): number {
-  const length = Math.hypot(wind.x, wind.y) * Math.hypot(courseX, courseY);
-  const across = length > 0 && Math.abs(wind.x * courseY - wind.y * courseX) > length * Math.SQRT1_2 - 1e-9;
+  if (direction === null) return 1000;
+  const [courseX, courseY] = directionUnitVector(direction);
+  const across = Math.abs(windX * courseY - windY * courseX) > Math.hypot(windX, windY) * Math.SQRT1_2 - 1e-9;
   return 1000 + skills.legs * SEA_LEGS_PERCENT * 10
     + (boatKind === SAILING_BOAT_KIND && across ? skills.trim * SAIL_TRIM_PERCENT * 10 : 0);
+}
+
+/** One step of somebody riding or sailing. The world and the client's prediction both call it. */
+export function movePlayerMounted(
+  player: PlayerState, direction: Direction | null, map: CollisionMap, mountKind: string | undefined, permille: number,
+): PlayerState {
+  return permille <= 1000 ? movePlayerAtSpeed(player, direction, map, mountedSpeed(mountKind))
+    : movePlayerAtSpeedPermille(player, direction, map, mountedSpeed(mountKind) * permille);
+}
+
+/** Whether the discovery region of a tile has a coast: open sea and land to stand on. Sailing there for the first time is
+ * worth more than walking there. Looked at once for every region a player finds, never every step. */
+export function regionHasCoast(tileX: number, tileY: number, biomeAt: (tileX: number, tileY: number) => SurvivalBiome | undefined): boolean {
+  const left = Math.floor(tileX / DISCOVERY_REGION_TILES) * DISCOVERY_REGION_TILES;
+  const top = Math.floor(tileY / DISCOVERY_REGION_TILES) * DISCOVERY_REGION_TILES;
+  let sea = false, land = false;
+  for (let y = top; y < top + DISCOVERY_REGION_TILES; y += 1) {
+    for (let x = left; x < left + DISCOVERY_REGION_TILES; x += 1) {
+      const biome = biomeAt(x, y);
+      if (biome === undefined) continue;
+      if (biome === 'water') sea = true;
+      else if (!survivalBiomeBlocksMovement(biome)) land = true;
+      if (sea && land) return true;
+    }
+  }
+  return false;
 }
 
 /** Stowage: more stacks fit in a hold. A boat without a hold gets none. */

@@ -10,6 +10,7 @@ import {
   writeWorks,
   STEP_TICKS,
   type Command,
+  type Made,
   type Machine,
   type MachineCatalogue,
   type Site,
@@ -37,11 +38,19 @@ export interface WorkshopScope {
   /** The machines of the active content. */
   machines: MachineCatalogue;
 }
+/** What happened besides the new state: goods finished, machines built, and the daily boost if it was used. */
+export interface WorkshopNews {
+  readonly made: readonly Made[];
+  readonly placed?: readonly string[];
+  readonly boosted?: boolean;
+}
 export interface WorkshopStore extends WorkshopScope {
   tick: bigint;
   row: WorkshopRow | null;
+  /** The works with today's skills of whoever gives a command. */
+  trained?(works: Works): Works;
   /** Synchronous reducer transaction. Any write error must propagate and roll back all writes. */
-  commit(row: WorkshopRow, works: Works, inventory?: ContainerSnapshot): void;
+  commit(row: WorkshopRow, works: Works, inventory?: ContainerSnapshot, news?: WorkshopNews): void;
 }
 export interface WorkshopPlayer extends WorkshopStore {
   loadCarried(): ContainerSnapshot;
@@ -133,7 +142,7 @@ export function parseWorkshopCommand(json: string, spaceId: number) {
       action = { op, id, recipe: v.recipe };
     } else {
       fields('id');
-      requireValid(op === 'start' || op === 'stop' || op === 'crank' || op === 'remove');
+      requireValid(op === 'start' || op === 'stop' || op === 'crank' || op === 'remove' || op === 'boost');
       action = { op, id };
     }
   }
@@ -145,6 +154,8 @@ export function workshopSite({ site, spaceId, claim, machines }: WorkshopScope):
     machines,
     actor: site.actor,
     automated: site.automated,
+    ...(site.character === undefined ? {} : { character: site.character }),
+    ...(site.boostReady === undefined ? {} : { boostReady: site.boostReady }),
     loaded: (id) => id === spaceId && site.loaded(id),
     reachable: (t) => t.spaceId === spaceId && site.reachable(t),
     terrain: (t) => site.terrain(t),
@@ -161,6 +172,7 @@ function validMachine(m: Machine, spaceId: number) {
   return (
     uint(m.id) && m.id > 0 && m.spaceId === spaceId && coordinate(m.tileX) && coordinate(m.tileY) &&
     slug(m.kind) && member(directions, m.direction) && uint(m.progress) && uint(m.cursor) && recipe(m.recipe) && recipe(m.making) &&
+    uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && uint(m.boostUntil ?? 0) &&
     (m.burning === null || (record(m.burning) && slug(m.burning.kind) && uint(m.burning.left) && m.burning.left > 0)) &&
     stacks.every((held) => held.length <= 64 && held.every(stack))
   );
@@ -242,7 +254,7 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
   requireValid(site.actor === store.claim.owner && site.loaded(store.spaceId), 'Workshop access denied');
   const request = parseWorkshopCommand(json, store.spaceId);
   const receipt = JSON.stringify(request);
-  const works = currentWorkshop(store);
+  const saved = currentWorkshop(store), works = store.trained?.(saved) ?? saved;
   // Revision fences all older receipts, including after dismantling the last machine.
   if (store.row?.receipt === receipt) return { duplicate: true, works };
   requireValid(request.revision === works.revision, 'Workshop changed, refresh and retry');
@@ -268,6 +280,11 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
     workshopRow(result.works, receipt),
     result.works,
     result.inventory === bag ? undefined : result.inventory,
+    {
+      made: 'made' in result ? result.made : [],
+      placed: action.op === 'place' ? [action.plan.kind] : [],
+      boosted: action.op === 'boost',
+    },
   );
   return { duplicate: false, works: result.works };
 }
@@ -295,8 +312,8 @@ export function stepWorkshop(store: WorkshopStore, wake = false, budget = WORKSH
   const from = Math.max(row.sleeping ? now - STEP_TICKS : saved.tick, now - Math.max(machines.awayTicks, STEP_TICKS));
   const steps = Math.floor((now - from) / STEP_TICKS);
   if (steps < 1) return 0;
-  const { works, asleep, work } = run({ ...saved, tick: from }, workshopSite(store), steps, Math.max(1, budget));
-  if (!asleep || !row.sleeping) store.commit(workshopRow(works, row.receipt, asleep), works);
+  const { works, asleep, work, made } = run({ ...saved, tick: from }, workshopSite(store), steps, Math.max(1, budget));
+  if (!asleep || !row.sleeping) store.commit(workshopRow(works, row.receipt, asleep), works, undefined, { made });
   return work + saved.machines.length * ROW_UPDATES;
 }
 /**
@@ -353,9 +370,9 @@ export function applyPlayerWorkshopCommand<Context extends { sender: unknown }, 
             ? { itemKind: item.itemKind, quantity: item.quantity } : item),
         };
       },
-      commit(row, works, after) {
+      commit(row, works, after, news) {
         if (after && loaded) hooks.writeCarriedPickupContainer(ctx, loaded.inventory, loaded.before, after);
-        store.commit(row, works);
+        store.commit(row, works, undefined, news);
       },
     },
     json,

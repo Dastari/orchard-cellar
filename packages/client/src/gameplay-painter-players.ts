@@ -50,7 +50,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
-> & { passengerAt?: (local: boolean, x: number, y: number) => boolean };
+> & { passengerAt?: (local: boolean, x: number, y: number) => boolean; lanternWatchTiles?: number };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayPlayers(input: Inputs): void {
@@ -131,6 +131,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       : display?.equippedLit ?? player.equippedLit);
     if (inLightView && equippedLight !== undefined && equippedLit) {
       const [lightX, lightY] = playerLightPosition(x, y);
+      // Lantern Watch: only set while the player sails.
+      const radiusTiles = equippedLight.radiusTiles + (local ? input.lanternWatchTiles ?? 0 : 0);
       const flicker = equippedLight.profile === 'flicker'
         ? deterministicFlameFlicker(
             BigInt(`0x${id.slice(0, 16)}`),
@@ -141,8 +143,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         worldX: lightX,
         worldY: lightY,
         receiverDirectionWorldY: y,
-        radiusTiles: equippedLight.radiusTiles + flicker.radiusOffset,
-        steady: { radiusTiles: equippedLight.radiusTiles, strengthPerMille: 1000 },
+        radiusTiles: radiusTiles + flicker.radiusOffset,
+        steady: { radiusTiles, strengthPerMille: 1000 },
         color: {
           r: equippedLight.color[0],
           g: equippedLight.color[1],

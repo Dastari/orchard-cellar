@@ -5,6 +5,10 @@ import {
   applyPlayerWorkshopCommand, automationUnlocked, currentWorkshop, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
+import {
+  creditBuiltMachines, creditMade, engineerBoostReady, industrySkills, placeableIsMachine, refreshWorkshopSkills,
+  spendEngineerBoost, stationFireRates, withSkills, workshopMachineCounts, type IndustryDependencies,
+} from './industry-experience.js';
 import { withWorkshopCollision } from './enterprise.js';
 import {
   activeEnterpriseSpaces,
@@ -312,7 +316,7 @@ import {
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
   movePlayer,
-  mountedSpeed, boatPlacementClear, vesselCollision, movePlayerAtSpeed,
+  boatPlacementClear, vesselCollision,
   movePlayerAtSpeedPermille,
   mountedHorseFacing,
   BOW_MAX_CHARGE_MS,
@@ -479,6 +483,7 @@ import {
   type AdminJsonObject,
 } from '@orchard/sim';
 import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition, runtimeSpaceSurfaceObstacle } from '@orchard/sim';
+import { boatSpeedPermille, characterNumber, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type SurvivalBiome } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -2325,6 +2330,12 @@ const player_region_discovery = table(
   { id: t.string().primaryKey(), identity: t.identity(), spaceId: t.u16(), regions: t.array(t.u8()) },
 );
 
+/** Industry: the kinds of machine a character has built, and when they last used the daily double speed. Private. */
+const player_industry = table(
+  { name: 'player_industry' },
+  { identity: t.identity().primaryKey(), machineKinds: t.array(t.string()), boostTick: t.option(t.u64()) },
+);
+
 /** Animal Friend: the animals now following a player. A row ends with its time, so a player has at most two. */
 const animal_friend = table(
   { name: 'animal_friend', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
@@ -2828,6 +2839,9 @@ const station_fire = table(
     workTicks: t.u32(),
     working: t.bool(),
     anchorTick: t.u64(),
+    /** Bellows and Thrifty Stoker: how fast it works and how long fuel lasts, in thousandths. */
+    speedPermille: t.u32().default(1000),
+    fuelPermille: t.u32().default(1000),
   },
 );
 
@@ -3448,6 +3462,7 @@ const spacetimedb = schema({
   player_skill_track,
   player_skill_node,
   player_region_discovery,
+  player_industry,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -6731,6 +6746,28 @@ function loadPlaceableBuild(
   }));
 }
 
+const industryDependencies: IndustryDependencies = { contentRegistry, ranks: playerSkillRanks, grantSkillExperience };
+
+function sailingSkills(ctx: WorldReducerContext, identity: WorldReducerContext['sender']) {
+  return sailingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, identity));
+}
+
+/** The things around a character that work with their skills, after those changed. */
+function applyTrackChange(ctx: WorldReducerContext, track: SkillTrack): void {
+  if (track === 'industry') {
+    const home = homesteadForOwner(ctx, ctx.sender);
+    if (home === null) return;
+    refreshWorkshopSkills(industryDependencies, ctx, ctx.sender,
+      [home.spaceId, ...(home.residenceSpaceId === undefined ? [] : [home.residenceSpaceId + 1])],
+      (spaceId) => serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore());
+  } else if (track === 'explorer') {
+    const boat = mountedNpcFor(ctx, ctx.sender);
+    if (boat && runtimeNpcMount(contentRegistry(ctx), boat)?.adapter === 'boat') {
+      ensureShipHold(ctx.db, boat.id, boat.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
+    }
+  }
+}
+
 const processorBehaviourDependencies: ProcessorBehaviourDependencies = {
   contentRegistry,
   loadPlaceableCells,
@@ -6745,6 +6782,9 @@ const processorBehaviourDependencies: ProcessorBehaviourDependencies = {
   homesteadUpgradeRank,
   barrelingRank: (ctx, spaceId) => farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx,
     homesteadFarmer(ctx, spaceId, ctx.sender))).barreling,
+  farmIndustry: (ctx, spaceId) => industrySkills(industryDependencies, ctx, homesteadFarmer(ctx, spaceId, ctx.sender)),
+  industrySkills: (ctx, identity) => industrySkills(industryDependencies, ctx, identity),
+  stationFireRates: (ctx, kind, owner) => stationFireRates(industryDependencies, ctx, kind, owner),
   processCompleted: (ctx, placeable, unitsSettled) => {
     raiseProcessorProcessCompleteEvent(ctx, placeable, unitsSettled);
   },
@@ -7013,10 +7053,12 @@ function writeOpenMenuInventory(
       menu.placeable.container.slots,
       containers[placeableContainerId]?.slots ?? [],
       menu.placeable.placeable.barrelSealedTick,
-      barrelCellarBatchCapacity(
-        placeableProcessorComponent?.maximumBatch ?? placeableProcessorComponent?.catchUpCap ?? 0,
-        homesteadUpgradeRank(ctx, menu.placeable.placeable.spaceId, 'barrel'),
-      ),
+      // Taking fruit out of a barrel that holds more than it may now is always allowed.
+      Math.max(menu.placeable.container.slots.reduce((held, stack) => held + (stack?.quantity ?? 0), 0),
+        cooperedBatch(barrelCellarBatchCapacity(
+          placeableProcessorComponent?.maximumBatch ?? placeableProcessorComponent?.catchUpCap ?? 0,
+          homesteadUpgradeRank(ctx, menu.placeable.placeable.spaceId, 'barrel'),
+        ), industrySkills(industryDependencies, ctx, homesteadFarmer(ctx, menu.placeable.placeable.spaceId, ctx.sender)).cooper)),
       (itemKind) => barrelInputKinds.has(itemKind),
       (itemKind) => barrelOutputKinds.has(itemKind),
     )) throw new SenderError('barrel_contents_restricted');
@@ -8679,7 +8721,7 @@ export const activeFarmSkillNodes = spacetimedb.view(
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const farmer = position === null ? ctx.sender : homesteadFarmer(ctx, position.spaceId, ctx.sender);
     return [...ctx.db.player_skill_node.by_identity.filter(farmer)]
-      .filter((row) => row.track === 'farming');
+      .filter((row) => row.track === 'farming' || row.track === 'industry');
   },
 );
 
@@ -11620,6 +11662,8 @@ function discoverPlayerRegion(
   identity: WorldReducerContext['sender'],
   from: { readonly x: number; readonly y: number; readonly spaceId: number },
   to: { readonly x: number; readonly y: number },
+  /** Set for somebody in a boat: what the coast looks like. */
+  biomeAt?: (tileX: number, tileY: number) => SurvivalBiome | undefined,
 ): void {
   if (from.spaceId !== TOPSIDE_SPACE_ID) return;
   const region = discoveryRegionAt(Math.floor(to.x / TILE_SIZE_FIXED), Math.floor(to.y / TILE_SIZE_FIXED));
@@ -11633,8 +11677,10 @@ function discoverPlayerRegion(
   if (row === null) ctx.db.player_region_discovery.insert(next);
   else ctx.db.player_region_discovery.id.update(next);
   const registry = contentRegistry(ctx);
+  const coast = biomeAt !== undefined
+    && regionHasCoast(Math.floor(to.x / TILE_SIZE_FIXED), Math.floor(to.y / TILE_SIZE_FIXED), biomeAt);
   grantSkillExperience(ctx, identity, 'explorer', discoveryExperience(
-    runtimeActivityExperience(registry, 'discover_region'),
+    runtimeActivityExperience(registry, 'discover_region') + (coast ? runtimeActivityExperience(registry, 'discover_coast') : 0n),
     explorerSkillEffects(registry, playerSkillRanks(ctx, identity)).fieldNotes,
   ));
 }
@@ -14522,7 +14568,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
   syncDelveCompletionKeepsake(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   const ridden = mountedNpcFor(ctx, ctx.sender);
   if (ridden && runtimeNpcMount(contentRegistry(ctx), ridden)?.adapter === 'boat') {
-    ensureShipHold(ctx.db, ridden.id, ridden.kind, ctx.sender);
+    ensureShipHold(ctx.db, ridden.id, ridden.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
   }
   const spawn = {
     x: playerSpawn.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
@@ -19037,6 +19083,8 @@ export const shipFreight = spacetimedb.reducer({ action: t.string(), expectedLot
     atPort: id => vesselAtPort(position, resolvePortBerth(id)),
     take: (item, quantity) => removePlayerCarriedItem(ctx, item, quantity),
     give: (item, quantity) => insertPlayerCarriedItem(ctx, item, quantity),
+    delivered: quantity => grantSkillExperience(ctx, ctx.sender, 'explorer',
+      runtimeActivityExperience(contentRegistry(ctx), 'deliver_cargo', quantity)),
   });
   refreshSenderQuestsFromInventory(ctx);
 });
@@ -19433,6 +19481,7 @@ export const purchaseSkillNode = spacetimedb.reducer(
       ctx, ctx.sender, 'skill_points_spent', BigInt(node.pointCost),
       ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, node.track,
     );
+    applyTrackChange(ctx, node.track);
   },
 );
 
@@ -19467,6 +19516,7 @@ export const resetSkillTree = spacetimedb.reducer(
       ctx, ctx.sender, 'skill_respecs', 1n,
       ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, track,
     );
+    applyTrackChange(ctx, track);
   },
 );
 
@@ -20396,6 +20446,7 @@ function insertWorldPlaceable(
     });
   }
   if (isChest) syncGenericChestLegacyMirror(ctx, placed);
+  if (placeableIsMachine(contentRegistry(ctx), placed)) creditBuiltMachines(industryDependencies, ctx, ctx.sender, [placed.kind]);
   raisePlacedObjectLifecycle(ctx, placed);
   return ctx.db.world_placeable.id.find(placed.id) ?? placed;
 }
@@ -20607,7 +20658,8 @@ function launchBoatAt(
   const x = tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const facing = boatFacingForDirection(parseDirection(position.facing) ?? 'right');
-  ensureShipHold(ctx.db, boatId, definition.runtimeKind ?? definition.id.slice('npc:'.length), position.identity);
+  ensureShipHold(ctx.db, boatId, definition.runtimeKind ?? definition.id.slice('npc:'.length), position.identity,
+    sailingSkills(ctx, position.identity).stowage);
   ctx.db.world_npc.insert({
     id: boatId,
     kind: definition.runtimeKind ?? definition.id.slice('npc:'.length),
@@ -21173,6 +21225,7 @@ const cookingBehaviourDependencies: CookingBehaviourDependencies = {
     };
   },
   homesteadUpgradeRank,
+  cooperRank: (ctx, spaceId) => industrySkills(industryDependencies, ctx, homesteadFarmer(ctx, spaceId, ctx.sender)).cooper,
   clearActivePlaceable,
 };
 
@@ -22732,7 +22785,9 @@ function applyMountLifecycle(
   }
   if (!mutate) return;
   // Older boats have no launcher record. Only the first successful rider initializes their empty hold.
-  if (mount.adapter === 'boat' && action === 'mount') ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender);
+  if (mount.adapter === 'boat' && action === 'mount') {
+    ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
+  }
   const plan = vehicleCustodyPlan(npc, position, {
     actor: ctx.sender, action, adapter: mount.adapter, tick: clock.authorityTick, landing,
   });
@@ -27003,6 +27058,10 @@ export const stepWorld = spacetimedb.reducer(
         let sprintCostCenti = 0;
         const pathfinder = mounted || row.spaceId !== TOPSIDE_SPACE_ID || drained.intents.length === 0
           ? 0 : explorerSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).pathfinder;
+        const sailing = medium === 'water' && drained.intents.length > 0
+          ? sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)) : null;
+        const windMode = sailing === null || sailing.trim === 0 ? 'auto' : ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
+        const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', authorityTick);
         for (const intent of drained.intents) {
           const nextSprintCost = sprintAbility === null
             ? 0
@@ -27025,7 +27084,8 @@ export const stepWorld = spacetimedb.reducer(
             : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
             : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
           player = mounted
-            ? movePlayerAtSpeed(player, intent.direction, movementCollision, mountedSpeed(mount?.kind))
+            ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
+              sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction))
             : movementSpeedPermille !== 1_000
                 ? movePlayerAtSpeedPermille(
                   player, intent.direction, collision, movementSpeedPermille,
@@ -27126,7 +27186,8 @@ export const stepWorld = spacetimedb.reducer(
           tickLifecycleHandlers,
           tickRegistrySnapshot,
         );
-        discoverPlayerRegion(ctx, row.identity, row, nextPosition);
+        discoverPlayerRegion(ctx, row.identity, row, nextPosition,
+          medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
       }
       const positionUpdated = updateRowWhenChanged(row, nextPosition, [
         'x', 'y', 'chunkX', 'chunkY', 'facing', 'moving',
@@ -28351,11 +28412,16 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
     const claim = { owner, type: plot ? 'plot' as const : 'mine' as const, id: String(spaceId) };
     const row = ctx.db.workshop.spaceId.find(spaceId);
     const machines = machineCatalogue(contentRegistry(ctx));
+    // Only somebody at the machines acts; a workshop that runs by itself reads nobody's skills.
+    const worker = position !== undefined && sameAccount(position.identity, home!.owner) ? position.identity : undefined;
     let water: ReturnType<typeof waterCollisionForSpace> | undefined;
     return {
       spaceId, row, claim, machines, tick: ctx.db.world_clock.id.find(0)!.authorityTick,
       site: {
         actor, automated: row?.automated ?? false,
+        ...(worker === undefined ? {} : {
+          character: characterNumber(worker.__identity__), boostReady: engineerBoostReady(ctx, worker),
+        }),
         loaded: id => id === spaceId && active,
         claim: p => loaded(p) ? claim : null,
         terrain: p => {
@@ -28368,7 +28434,15 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
           && !combatSegmentObstructed(position,
             { x: (p.tileX + 0.5) * TILE_SIZE_FIXED, y: (p.tileY + 0.5) * TILE_SIZE_FIXED }, collision),
       },
-      commit(next, works) {
+      ...(worker === undefined ? {} : {
+        trained: (works) => withSkills(works, worker, industrySkills(industryDependencies, ctx, worker)),
+      }),
+      commit(next, works, _inventory, news) {
+        if (news !== undefined) creditMade(industryDependencies, ctx, home!.owner, news.made);
+        if (worker !== undefined && news?.boosted === true) spendEngineerBoost(ctx, worker);
+        if (worker !== undefined) {
+          creditBuiltMachines(industryDependencies, ctx, worker, (news?.placed ?? []).filter((kind) => workshopMachineCounts(machines, kind)));
+        }
         const saved = { ...next, spaceId, automated: automationUnlocked(row?.automated ?? false, works, machines) };
         if (row) ctx.db.workshop.spaceId.update(saved);
         else ctx.db.workshop.insert(saved);

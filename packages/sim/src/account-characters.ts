@@ -34,6 +34,12 @@ export function accountOfIdentity(identity: bigint): bigint {
     : identity;
 }
 
+/** Which character of its account an identity is. Accounts are number 0. */
+export function characterNumber(identity: bigint): number {
+  const marker = identity >> TAIL_BITS;
+  return marker > CHARACTER_MARKER && marker <= CHARACTER_MARKER + BigInt(LAST_NUMBER) ? Number(marker - CHARACTER_MARKER) : 0;
+}
+
 export interface AccountCharacter {
   /** 0 for the first character. Numbers are never used twice, so nothing left behind can reach a later character. */
   readonly number: number;
