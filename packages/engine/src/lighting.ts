@@ -2,10 +2,12 @@ import { markCanvasRevision } from './webgl/hooks.js';
 import { authorityDayProgress, dayProgressAtClockTime, lunarIlluminationAtAuthorityTick } from '@orchard/sim/time';
 import {
   LIGHT_BANDS,
+  lightChannelLevels,
   QuantizedLightFlood,
   type LightFacing,
   type LightProfile,
 } from './light-flood.js';
+import { moonBlueUnderLamps } from './lamp-over-moon.js';
 import { buildLightOcclusionPrefix, rasterizeLightOcclusion, type LightOcclusionMap } from './light-occlusion.js';
 import type { TerrainArray } from './terrain-sampling.js';
 import { terrainTileBounds } from './terrain-index.js';
@@ -34,6 +36,8 @@ export interface PointLight {
   /** Integer terrain plane sampled at the emitter's ground contact. Lights
    * share shadows only with geometry on that plane. */
   readonly elevationLayer?: number;
+  /** A soft glow that nothing shades, such as lamplight falling out of a window. */
+  readonly unshaded?: boolean;
 }
 
 export const LIGHTING_MODELS = ['classic', 'unified'] as const;
@@ -82,6 +86,7 @@ interface QuantizedLight {
   readonly facing: number;
   readonly profile: number;
   readonly elevation: number;
+  readonly unshaded: boolean;
   readonly source: PointLight;
 }
 
@@ -119,14 +124,16 @@ function quantizeLight(light: PointLight): QuantizedLight {
   hash = mixLightHash(hash, facing);
   hash = mixLightHash(hash, profile);
   hash = mixLightHash(hash, elevation);
-  return { hash, wx, wy, rdy, radius, strength, intensity, r, g, b, facing, profile, elevation, source: light };
+  const unshaded = light.unshaded === true;
+  hash = mixLightHash(hash, unshaded ? 1 : 0);
+  return { hash, wx, wy, rdy, radius, strength, intensity, r, g, b, facing, profile, elevation, unshaded, source: light };
 }
 
 function quantizedLightEquals(a: QuantizedLight, b: QuantizedLight): boolean {
   return a.hash === b.hash && a.wx === b.wx && a.wy === b.wy && a.rdy === b.rdy
     && a.radius === b.radius && a.strength === b.strength && a.intensity === b.intensity
     && a.r === b.r && a.g === b.g && a.b === b.b && a.facing === b.facing
-    && a.profile === b.profile && a.elevation === b.elevation;
+    && a.profile === b.profile && a.elevation === b.elevation && a.unshaded === b.unshaded;
 }
 
 function quantizedLightListEquals(a: readonly QuantizedLight[], b: readonly QuantizedLight[]): boolean {
@@ -246,6 +253,7 @@ function southFaceLightFactor(dx: number, dy: number): number {
   return (frontDot + sideBand) / (sideBand * 2);
 }
 
+const RECEIVER_LEVELS = { r: 0, g: 0, b: 0, heat: 0 };
 /** Pre-darkens only the authored alpha pixels of a south-facing sprite so the
  * later shared lightmap cannot illuminate its visible front from behind. The
  * compensation is deliberately applied at sprite resolution rather than to
@@ -266,15 +274,14 @@ export function southFacingReceiverBrightness(
       && (light.elevationLayer ?? 0) !== receiverElevationLayer) continue;
     const dx = light.worldX - footX;
     const emitterDy = light.worldY - footY;
-    const absoluteX = Math.abs(dx);
-    const absoluteY = Math.abs(emitterDy);
-    const octileDistance = Math.max(absoluteX, absoluteY) + Math.min(absoluteX, absoluteY) * 0.5;
     const strength = Math.max(
       0,
-      (light.strengthPerMille ?? 1000) / 1000 - octileDistance / Math.max(1, light.radiusTiles * 16),
+      (light.strengthPerMille ?? 1000) / 1000 - Math.hypot(dx, emitterDy) / Math.max(1, light.radiusTiles * 16),
     );
     if (strength <= 0) continue;
-    const contribution = perceivedLight(light.color) * strength * (light.intensityPerMille ?? 1000) / 1000;
+    lightChannelLevels(strength, light.intensityPerMille ?? 1000, RECEIVER_LEVELS);
+    const contribution = light.color.r * RECEIVER_LEVELS.r * 0.2126
+      + light.color.g * RECEIVER_LEVELS.g * 0.7152 + light.color.b * RECEIVER_LEVELS.b * 0.0722;
     unrestricted = Math.max(unrestricted, contribution);
     const directionY = (light.receiverDirectionWorldY ?? light.worldY) - footY;
     facingRestricted = Math.max(
@@ -523,6 +530,7 @@ export class TileLightmap {
       hash = mixLightHash(hash, light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0);
       hash = mixLightHash(hash, light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0);
       hash = mixLightHash(hash, light.elevationLayer ?? 0);
+      hash = mixLightHash(hash, light.unshaded === true ? 1 : 0);
     }
     return hash;
   }
@@ -692,6 +700,7 @@ export class TileLightmap {
             ...(light.strengthPerMille === undefined ? {} : { strengthPerMille: light.strengthPerMille }),
             ...(light.facing === undefined ? {} : { facing: light.facing }),
             ...(light.profile === undefined ? {} : { profile: light.profile }),
+            ...(light.unshaded === true ? { unshaded: true } : {}),
           },
           layer.occlusion,
           layer.occlusionPrefix,
@@ -922,6 +931,11 @@ export class TileLightmap {
       this.pixels[offset] = Math.max(this.pixels[offset] ?? 0, this.lightPixels[offset] ?? 0);
       this.pixels[offset + 1] = Math.max(this.pixels[offset + 1] ?? 0, this.lightPixels[offset + 1] ?? 0);
       this.pixels[offset + 2] = Math.max(this.pixels[offset + 2] ?? 0, this.lightPixels[offset + 2] ?? 0);
+    }
+    const moonBlue = moonBlueUnderLamps(ambient.r, ambient.b);
+    if (moonBlue !== null) for (let offset = 0; offset < this.pixels.length; offset += 4) {
+      const red = this.lightPixels[offset]!;
+      if (red > ambient.r) this.pixels[offset + 2] = Math.max(moonBlue[red]!, this.lightPixels[offset + 2]!);
     }
     this.mergeMsValue = performance.now() - mergeStartedAt;
     const uploadStartedAt = performance.now();
