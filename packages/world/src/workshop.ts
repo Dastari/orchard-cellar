@@ -272,10 +272,18 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
   return { duplicate: false, works: result.works };
 }
 
-/** Time spent asleep has nothing to catch up on. */
+/**
+ * The workshop as it is now, for everything that changes it. Goods that are put in now must not count for the time
+ * before, so a workshop that is behind catches up first. What one budget cannot make up for is given up then.
+ * Time spent asleep has nothing to catch up on. */
 export function currentWorkshop(store: WorkshopStore): Works {
-  const works = loadWorkshop(store);
-  return store.row?.sleeping ? { ...works, tick: Number(store.tick) } : works;
+  const works = loadWorkshop(store), now = Number(store.tick);
+  if (store.row?.sleeping) return { ...works, tick: now };
+  const from = Math.max(works.tick, now - store.machines.awayTicks), steps = Math.floor((now - from) / STEP_TICKS);
+  // One step behind is the usual state between two beats.
+  if (steps < 2) return works.tick < from ? { ...works, tick: from } : works;
+  const result = run({ ...works, tick: from }, workshopSite(store), steps, WORKSHOP_BUDGET);
+  return result.steps < steps ? { ...result.works, tick: now } : result.works;
 }
 
 /** Machine updates one beat (100 ms) spends on workshops, about 7 ms. What is left over follows with the next beats. */
