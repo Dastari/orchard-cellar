@@ -1,14 +1,14 @@
 import type { ItemStack } from '@orchard/sim';
-import { measurePixelText } from '../../pixel-ui.js';
-import { UiElement } from '../runtime/element.js';
-import { uiFixed, type UiStyle } from '../layout/box.js';
-import { uiFlex } from '../components/layout.js';
-import { uiInventoryPanel, uiPlayerHotbar, type UiInventoryControls } from '../components/inventory-panel.js';
-import type { UiInventoryGridOptions } from '../components/inventory.js';
-import { uiHeading } from '../components/parts.js';
-import { paintUiSelector, uiWindow, type UiWindowElement } from '../components/window.js';
+import { measurePixelText } from '../../../pixel-ui.js';
+import { UiElement } from '../../runtime/element.js';
+import { uiFixed, type UiStyle } from '../../layout/box.js';
+import { uiFlex } from '../layout.js';
+import { uiInventoryPanel, uiPlayerHotbar, type UiInventoryControls } from '../inventory-panel.js';
+import type { UiInventoryGridOptions } from '../inventory.js';
+import { uiHeading } from '../parts.js';
+import { paintUiSelector, uiWindow, type UiWindowElement } from '../window.js';
 import { text } from './paint.js';
-import { UI_GROUNDS } from '../skin/grounds.js';
+import { UI_GROUNDS } from '../../skin/grounds.js';
 
 export interface UiMachineBackpackOptions {
   readonly id: string;

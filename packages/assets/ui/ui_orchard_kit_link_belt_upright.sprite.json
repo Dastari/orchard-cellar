@@ -263,6 +263,7 @@
       ]
     ]
   },
+  "fps": 5,
   "frameKinds": {
     "run_n": "animation",
     "run_s": "animation",

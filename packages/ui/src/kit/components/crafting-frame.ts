@@ -1,7 +1,7 @@
 import type { ItemStack } from '@orchard/sim';
 import { UiElement } from '../runtime/element.js';
 import { type UiContentFrameElement, type UiContentFrameOptions } from './content-frame.js';
-import { uiStationFrame } from '../machine/station-frame.js';
+import { uiStationFrame } from './machine/station-frame.js';
 import { uiSlot } from './inventory.js';
 import { uiRecipeBook, type UiRecipeBookElement, type UiRecipeBookEntry, type UiRecipeStatus } from './recipe-book.js';
 import { uiTooltip } from './tooltip.js';

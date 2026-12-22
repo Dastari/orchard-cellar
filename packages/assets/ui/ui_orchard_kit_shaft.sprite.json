@@ -90,6 +90,7 @@
       ]
     ]
   },
+  "fps": 5,
   "frameKinds": {
     "stopped": "state",
     "run": "animation"

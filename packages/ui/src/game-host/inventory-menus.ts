@@ -9,7 +9,7 @@ import { uiFlex } from '../kit/components/layout.js';
 import { UiElement, type UiElementPointer, type UiElementKey } from '../kit/runtime/element.js';
 import type { UiInventorySlotRef } from '../kit/runtime/inventory.js';
 import { UiSlotController, type UiSlotGestures } from '../kit/components/slot-controller.js';
-import { uiIsStationFrame, type UiStationFrameElement } from '../kit/machine/station-frame.js';
+import { uiIsStationFrame, type UiStationFrameElement } from '../kit/components/machine/station-frame.js';
 import { uiContentFrame, type UiContentFrameElement } from '../kit/components/content-frame.js';
 import { uiViewport } from '../kit/components/viewport.js';
 import { uiCraftingFrame, type UiCraftingFrameElement, type UiCraftingSnapshot } from '../kit/components/crafting-frame.js';

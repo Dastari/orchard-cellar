@@ -591,6 +591,7 @@
       ]
     ]
   },
+  "fps": 8,
   "frameKinds": {
     "off": "state",
     "ember": "state",

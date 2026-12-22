@@ -481,6 +481,7 @@
       ]
     ]
   },
+  "fps": 3,
   "frameKinds": {
     "idle": "state",
     "loaded": "state",

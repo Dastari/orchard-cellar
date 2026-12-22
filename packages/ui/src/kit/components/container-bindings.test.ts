@@ -1,5 +1,5 @@
 import { uiLabInventory } from '../lab/inventory-mock.js';
-import type { UiMachineWindowElement } from '../machine/window.js';
+import type { UiMachineWindowElement } from './machine/window.js';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentDefinitions, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, type FrameContentDefinition } from '@orchard/sim';
 import { UiRoot } from '../runtime/root.js';

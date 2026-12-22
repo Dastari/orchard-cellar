@@ -1091,6 +1091,7 @@
       ]
     ]
   },
+  "fps": 5,
   "frameKinds": {
     "run_es": "animation",
     "run_se": "animation",

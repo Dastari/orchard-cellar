@@ -1,6 +1,6 @@
-import type { UiFrameStyle } from '../skin/frame-styles.js';
-import type { UiStatusState } from '../skin/grounds.js';
-import type { UiBarKind, UiKitIconName } from '../components/parts.js';
+import type { UiFrameStyle } from '../../skin/frame-styles.js';
+import type { UiStatusState } from '../../skin/grounds.js';
+import type { UiBarKind, UiKitIconName } from '../parts.js';
 
 /** What a machine window shows, in plain data. One layout draws every machine from it, in one order: what is being made,
  * one status line with the button that helps, input, machine and output, fuel or turning power beside production, and

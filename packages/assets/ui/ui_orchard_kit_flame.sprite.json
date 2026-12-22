@@ -821,6 +821,7 @@
       ]
     ]
   },
+  "fps": 9,
   "frameKinds": {
     "step0": "animation",
     "step1": "animation",

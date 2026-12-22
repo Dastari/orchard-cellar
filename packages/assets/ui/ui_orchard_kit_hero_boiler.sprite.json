@@ -345,6 +345,7 @@
       ]
     ]
   },
+  "fps": 6,
   "frameKinds": {
     "idle": "state",
     "run": "animation"

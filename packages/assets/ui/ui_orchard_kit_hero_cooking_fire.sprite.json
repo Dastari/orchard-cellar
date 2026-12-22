@@ -825,6 +825,7 @@
       ]
     ]
   },
+  "fps": 8,
   "frameKinds": {
     "off": "state",
     "burn": "animation"
