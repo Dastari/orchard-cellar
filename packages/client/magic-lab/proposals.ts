@@ -124,7 +124,7 @@ export const mend = effect('mend', MEND, 74, [...gather('mend', [1, 5], 2.6),
   { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'behind', dy: SOLES, art: helixArt('mend-back', 13, 40, 'back', [0, 4]), every: 1.7, from: 2, to: 44 },
   { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, art: helixArt('mend-front', 13, 40, 'front', [1, 5]), every: 1.7, from: 2, to: 44 },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 16, life: 17, from: 2, to: 62, radius: [4, 15], squash: .5, rise: 36, sway: 2, tone: [4, 1], size: [1.5, .5] },
-  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 7, life: 15, from: 6, to: 70, radius: [3, 13], squash: .5, rise: 30, tone: [5, 3], size: [1, 1], look: 'star', decorative: true },
+  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 7, life: 15, from: 6, to: 70, radius: [3, 13], squash: .5, rise: 30, tone: [5, 3], size: [2, 1], decorative: true },
 ], [glow(MEND_LIGHT, 2.8), { phase: 'flight', at: 'head', colour: MEND_LIGHT, tiles: 3, curve: [0, .9, 60, .9] }, { phase: 'impact', at: 'ground', dy: -20, colour: MEND_LIGHT, tiles: 5, curve: [0, .7, 8, 1.2, 40, 1, 70, 0] }], { aimLift: 20 });
 
 export const ward = effect('ward', WARD, 104, [...gather('ward', [1, 5], 2.6),
