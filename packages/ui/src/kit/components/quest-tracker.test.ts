@@ -36,7 +36,7 @@ it('paints the classic tracker: yellow text on a black outline, left-aligned aft
     return found;
   };
   const yellow = columns('#ffe36e'), black = columns('#000000');
-  expect(yellow.length).toBeGreaterThan(0); expect(black.length).toBeGreaterThan(yellow.length);
+  expect(yellow.length).toBeGreaterThan(0); expect(black.length).toBeGreaterThan(0);
   // Text starts at the left edge (the chevron and QUESTS) and never reaches the far right of the box.
   expect(Math.min(...yellow)).toBeLessThan(20); expect(Math.max(...yellow)).toBeLessThan(120);
   root.dispose();

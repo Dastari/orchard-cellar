@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
@@ -39,14 +40,14 @@ function paintFlag(context: CanvasRenderingContext2D, art: NonNullable<Parameter
   for (let row = 0; row < 3; row++) {
     let sx = source.x, tx = r.x;
     for (let column = 0; column < 3; column++) {
-      if (width[column]! > 0 && height[row]! > 0) context.drawImage(entry.asset.image, sx, sy, columns[column]!, rows[row]!, tx, ty, width[column]!, height[row]!);
+      if (width[column]! > 0 && height[row]! > 0) drawArt(context, entry.asset.image, sx, sy, columns[column]!, rows[row]!, tx, ty, width[column]!, height[row]!);
       sx += columns[column]!; tx += width[column]!;
     }
     sy += rows[row]!; ty += height[row]!;
   }
 }
 /** Width of the zone banner for a title: the large font plus the ribbon's tails, 156 to 220 wide. */
-export function uiZoneFlagWidth(title: string): number { return Math.min(220, Math.max(156, title.length * 9 + 64)); }
+export function uiZoneFlagWidth(title: string): number { return Math.min(220, Math.max(156, measurePixelText(title, 1, 'header') + 64)); }
 /** HUD words drawn straight onto the world: outlined pixel text, no plate. */
 function hudLine(kind: string, ink: string): UiElement {
   return new UiElement({ kind, label: ' ', style: { height: uiFixed(11), shrink: 0 },

@@ -5,21 +5,48 @@ import {
   layoutPixelTextInRect,
   measurePixelText,
   panelSlice,
+  pixelTextAdvance,
+  pixelTextPens,
+  pixelTextRevision,
+  setPixelTextDensity,
+  wrapPixelText,
   type PixelUi,
 } from './pixel-ui.js';
 
 describe('pixel UI authored metadata', () => {
-  it('uses propagated glyph dimensions instead of the body-font constants', () => {
-    const asset = {
-      font: {
-        charset: ' AB',
-        glyphSize: [8, 12] as const,
-        cellSize: [9, 13] as const,
-        columns: 16,
-      },
-    };
-    expect(fontMetrics(asset)).toMatchObject({ glyphWidth: 8, glyphHeight: 12, cellWidth: 9, cellHeight: 13 });
-    expect(measurePixelText('AB', 1, asset)).toBe(17);
+  it('gives text the line box of its font and the width of its own letters', () => {
+    expect(fontMetrics()).toEqual({ glyphHeight: 7, cellHeight: 8 });
+    expect(fontMetrics({ font: { charset: ' AB', glyphSize: [8, 12], cellSize: [9, 13], columns: 16 } })).toEqual({ glyphHeight: 12, cellHeight: 13 });
+    expect(measurePixelText('iiii')).toBeLessThan(measurePixelText('WWWW') / 2);
+    expect(pixelTextPens('Wine', 2).at(-1)).toBe(pixelTextAdvance('Wine', 2));
+  });
+
+  it('gives digits one width, so numbers do not move while they count', () => {
+    for (const font of ['body', 'bold', 'title'] as const) {
+      expect(new Set(Array.from('0123456789', digit => pixelTextAdvance(digit, 1, font))).size, font).toBe(1);
+    }
+  });
+
+  it('draws smaller screens with larger letters and asks layouts to measure again', () => {
+    const widthAt = (scale: number, dpr: number) => { setPixelTextDensity(scale, dpr); return pixelTextAdvance('Harvest'); };
+    try {
+      const desktop = widthAt(2, 1), revision = pixelTextRevision();
+      expect(widthAt(2, 2)).toBe(desktop); expect(pixelTextRevision()).toBe(revision);
+      expect(widthAt(1, 3)).toBeCloseTo(desktop * 4 / 3); expect(pixelTextRevision()).toBe(revision + 1);
+      expect(widthAt(3, 1)).toBeCloseTo(desktop * 4 / 3);
+    } finally { setPixelTextDensity(2, 1); }
+  });
+
+  it('breaks lines at spaces, never loses a letter and splits only a word too long for a line', () => {
+    const text = 'Press three apples, then age the must in a cask until it is wine';
+    for (const width of [60, 90, 140, 400]) {
+      const lines = wrapPixelText(text, width);
+      expect(lines.join(' ')).toBe(text);
+      for (const line of lines) expect(measurePixelText(line)).toBeLessThanOrEqual(width);
+    }
+    const split = wrapPixelText('Uncharacteristically', 40);
+    expect(split.length).toBeGreaterThan(1); expect(split.join('')).toBe('Uncharacteristically');
+    expect(wrapPixelText('One\n\nTwo', 100)).toEqual(['One', '', 'Two']);
   });
 
   it('uses the authored asymmetric 9-slice inset', () => {
@@ -27,16 +54,15 @@ describe('pixel UI authored metadata', () => {
     expect(panelSlice()).toEqual([4, 4, 4, 4]);
   });
 
-  it('ellipsizes to the exact bitmap width, including extremely narrow faces', () => {
-    expect(fitPixelText('A VERY LONG LABEL', 41)).toBe('A VE...');
-    expect(measurePixelText(fitPixelText('A VERY LONG LABEL', 41))).toBeLessThanOrEqual(41);
-    expect(fitPixelText('LONG', 11)).toBe('..');
-    expect(fitPixelText('LONG', 5)).toBe('.');
-    expect(fitPixelText('LONG', 0)).toBe('');
+  it('ellipsizes to the exact width, including extremely narrow faces', () => {
+    const fitted = fitPixelText('A very long label', 41);
+    expect(fitted).toMatch(/^A .*\.\.\.$/u); expect(measurePixelText(fitted)).toBeLessThanOrEqual(41);
+    expect(fitPixelText('Long', measurePixelText('.'))).toBe('.');
+    expect(fitPixelText('Long', 0)).toBe('');
   });
 
   it('aligns fitted text inside a padded face rather than its outer chrome', () => {
-    const layout = layoutPixelTextInRect({} as PixelUi, 'TOO LONG FOR HERE', {
+    const layout = layoutPixelTextInRect({} as PixelUi, 'Much too long for here', {
       x: 10, y: 20, width: 80, height: 22,
     }, { align: 'center', verticalAlign: 'center', paddingX: 6, paddingY: 2 });
     expect(layout.content).toEqual({ x: 16, y: 22, width: 68, height: 18 });

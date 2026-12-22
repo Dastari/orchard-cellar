@@ -1,3 +1,4 @@
+import { measurePixelText } from '../pixel-ui.js';
 import { touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
 import { uiButton } from '../kit/components/button.js';
 import type { UiPoint } from '../geometry.js';
@@ -219,15 +220,14 @@ export const GAME_TOAST_MAX_LINES = 2;
  * instead of leaving one word alone underneath. One-line toasts and toasts past the line cap keep their width.
  * It never narrows below its longest word, so balancing can't split a word the full width kept whole. */
 export function balancedToastWidth(text: string, width: number, chrome: number, minimum: number): number {
-  const cell = UI_TEXT_METRICS.body.glyphWidth + 1;
   const count = (textWidth: number) => uiTextLines(text, textWidth, 'body').length;
   const lines = count(width - chrome);
   if (lines < 2 || lines > GAME_TOAST_MAX_LINES) return width;
-  const longestWord = Math.max(0, ...text.split(/\s+/u).map(word => word.length));
-  let columns = Math.floor((width - chrome + 1) / cell);
-  while (columns - 1 >= Math.max(1, longestWord) && (columns - 1) * cell - 1 + chrome >= minimum
-    && count((columns - 1) * cell - 1) === lines) columns -= 1;
-  return Math.min(width, columns * cell - 1 + chrome);
+  const longestWord = Math.max(1, ...text.split(/\s+/u).map(word => measurePixelText(word)));
+  // The least room between the longest word and the full width that keeps the line count.
+  let least = Math.max(longestWord, minimum - chrome), most = width - chrome;
+  while (least < most) { const middle = Math.floor((least + most) / 2); if (count(middle) <= lines) most = middle; else least = middle + 1; }
+  return Math.min(width, most + chrome);
 }
 /** Shared frame/text composition; no legacy pixel painter or pointer handlers. */
 function feedbackLabel(kind: string) {

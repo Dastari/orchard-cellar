@@ -1,3 +1,4 @@
+import { drawArt } from './art-density.js';
 import { drawPixelText, type PixelUi } from './pixel-ui.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
@@ -164,9 +165,10 @@ function drawAuthoredDownFrame(
     const leftFillWidth = Math.max(0, tailLeft - leftFillX);
     const rightFillX = tailLeft + tailWidth;
     const rightFillWidth = Math.max(0, rect.x + rect.width - 4 - rightFillX);
-    context.drawImage(asset.image, sourceX, sourceY + sourceBandY, 4, sourceBandHeight,
+    drawArt(context, asset.image, sourceX, sourceY + sourceBandY, 4, sourceBandHeight,
       rect.x, targetY, 4, targetHeight);
-    if (leftFillWidth > 0) context.drawImage(
+    if (leftFillWidth > 0) drawArt(
+      context,
       asset.image,
       sourceX + 4,
       sourceY + sourceBandY,
@@ -177,9 +179,10 @@ function drawAuthoredDownFrame(
       leftFillWidth,
       targetHeight,
     );
-    context.drawImage(asset.image, sourceX + 5, sourceY + sourceBandY, tailWidth, sourceBandHeight,
+    drawArt(context, asset.image, sourceX + 5, sourceY + sourceBandY, tailWidth, sourceBandHeight,
       tailLeft, targetY, tailWidth, targetHeight);
-    if (rightFillWidth > 0) context.drawImage(
+    if (rightFillWidth > 0) drawArt(
+      context,
       asset.image,
       sourceX + 15,
       sourceY + sourceBandY,
@@ -190,7 +193,7 @@ function drawAuthoredDownFrame(
       rightFillWidth,
       targetHeight,
     );
-    context.drawImage(asset.image, sourceX + 20, sourceY + sourceBandY, 4, sourceBandHeight,
+    drawArt(context, asset.image, sourceX + 20, sourceY + sourceBandY, 4, sourceBandHeight,
       rect.x + rect.width - 4, targetY, 4, targetHeight);
   };
   context.imageSmoothingEnabled = false;

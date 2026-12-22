@@ -15,14 +15,15 @@ export type UiScale = 1 | 2 | 3;
 export const UI_FRAME_STYLES = ['wood', 'parchment', 'wood_parchment', 'thin', 'book', 'unframed',
   'tonal', 'parchment_plain', 'parchment_tacked', 'parchment_torn', 'grey_plain', 'grey_tacked', 'grey_torn'] as const;
 export type UiSurfaceStyle = typeof UI_FRAME_STYLES[number];
+/** Line boxes. Letters have their own widths: always measure text (`measurePixelText`), never count it. */
 export const UI_TEXT_METRICS = Object.freeze({
-  body: { font: 'body', glyphWidth: 5, glyphHeight: 7, lineHeight: 10 },
-  // Ordinary titles share the controls' font; semantic hierarchy does not select a different face.
-  header: { font: 'body', glyphWidth: 5, glyphHeight: 7, lineHeight: 10 },
+  body: { font: 'body', glyphHeight: 7, lineHeight: 10 },
+  // Ordinary titles share the controls' size and are set in bold.
+  header: { font: 'bold', glyphHeight: 7, lineHeight: 10 },
   // Opt in only for a deliberate decorative heading or long-form reading context.
-  'special-heading': { font: 'header', glyphWidth: 8, glyphHeight: 12, lineHeight: 16 },
-  label: { font: 'body', glyphWidth: 5, glyphHeight: 7, lineHeight: 10 },
-  caption: { font: 'body', glyphWidth: 5, glyphHeight: 7, lineHeight: 10 },
+  'special-heading': { font: 'header', glyphHeight: 12, lineHeight: 16 },
+  label: { font: 'body', glyphHeight: 7, lineHeight: 10 },
+  caption: { font: 'body', glyphHeight: 7, lineHeight: 10 },
 } as const);
 export const UI_SIZE_METRICS = Object.freeze({
   sm: { controlHeight: 16, iconSize: 16, padding: 2 },

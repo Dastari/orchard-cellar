@@ -1,3 +1,4 @@
+import { pixelTextRevision, setPixelTextDensity } from '../../pixel-ui.js';
 import { paintUiSkin } from '../components/art.js';
 import { onArtDetailReady } from '../../art-density.js';
 import { UiTextBridge } from './text-bridge.js';
@@ -21,6 +22,7 @@ export class UiRoot {
   viewport: UiRect = { x: 0, y: 0, width: 0, height: 0 };
   private paintList: UiPaintEntry[] = [];
   private structureDirty = true; private dirty = true;
+  private textRevision = pixelTextRevision();
   private canvas: HTMLCanvasElement | null = null;
   private frame: number | null = null;
   private cleanup: (() => void) | null = null;
@@ -63,11 +65,18 @@ export class UiRoot {
     return this.paintList;
   }
   arrange(): UiArrangeStats {
+    if (this.textRevision !== pixelTextRevision()) {
+      this.textRevision = pixelTextRevision();
+      const again = (element: UiElement): void => { element.measureDirty = true; element.layoutDirty = true; element.descendantsDirty = true; element.children.forEach(again); };
+      again(this.tree);
+    }
     if (this.tree.props['art'] !== this.art) this.tree.setProps({ art: this.art }, false);
     const stats = arrangeUiElement(this.tree, this.viewport, this.viewport, this.viewport);
     this.focus.update(this.entries()); this.input.reconcileHover(); this.textBridge?.sync(); return stats;
   }
   draw(context: CanvasRenderingContext2D, now = performance.now(), clear = true, view?: { readonly scale: number; readonly x: number; readonly y: number; readonly clip?: UiRect }): void {
+    // A root drawn through here owns its canvas. Hosts that draw several roots into one HUD layer say its size themselves.
+    setPixelTextDensity(view?.scale ?? this.scale, this.dpr);
     context.save();
     context.setTransform(1, 0, 0, 1, 0, 0);
     if (clear) context.clearRect(0, 0, Math.round(this.cssWidth * this.dpr), Math.round(this.cssHeight * this.dpr));

@@ -3,7 +3,7 @@ import { UI_TONE_FACES } from '../skin/contrast.js';
 import { toggleFrameIndex } from '../../toggle.js';
 import { sliderValueAtPosition } from '../../slider.js';
 import { boundedStepperValue } from '../../bounded-stepper.js';
-import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
+import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone, UiControlSize } from '../tokens.js';
@@ -43,7 +43,7 @@ export function uiSwitch(options: UiChoiceOptions & { readonly value?: boolean; 
   const change = (element: UiElement) => { const value = !element.props['value']; started = performance.now(); elapsed = 0; element.setProps({ value }, false); options.onChange?.(value); };
   return new UiElement({ id: options.id, kind: 'switch', label: options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture',
     props: { tone: options.tone ?? 'neutral', value: options.value ?? false }, get animated() { return elapsed < 150; },
-    style: { width: uiFixed(options.bare ? 32 : options.label.length * 6 + 44), height: uiFixed(options.bare ? 16 : 24), ...options.layout },
+    style: { width: uiFixed(options.bare ? 32 : measurePixelText(options.label) + 44), height: uiFixed(options.bare ? 16 : 24), ...options.layout },
     onPointer(event, element) { if (event.type === 'down' && event.button === 0) { pressed = true; event.capture(); return true; } if (pressed && (event.type === 'up' || event.type === 'cancel')) { pressed = false; event.release(); if (event.type === 'up' && containsPoint(element.clip, event.point)) change(element); return true; } return false; },
     onKey(event, element) { if (event.key !== ' ' && event.key !== 'Enter') return false; change(element); return true; },
     paint(element, { context, art, now, reducedMotion }) {

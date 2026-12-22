@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { artDetailVersion, chooseArtDensity, deriveArtDetail, drawArt, onArtDetailReady, registerArtDetail } from './art-density.js';
+import { artDetailVersion, artSurfaceDensity, chooseArtDensity, deriveArtDetail, drawArt, onArtDetailReady, registerArtDetail } from './art-density.js';
 
 function context(scale: number) {
   const drawImage = vi.fn();
@@ -38,6 +38,13 @@ describe('detail art density', () => {
     drawArt(target, native, 16, 24, 16, 16, 5, 6, 16, 16); // starts above the redrawn rows
     expect(target.drawImage).toHaveBeenLastCalledWith(native, 16, 24, 16, 16, 5, 6, 16, 16);
     expect(load2).toHaveBeenCalledTimes(1); expect(load4).not.toHaveBeenCalled();
+  });
+  it('paints a kept surface twice as dense only where the page has detail and is enlarged', () => {
+    const native = page(), detailed = page();
+    registerArtDetail(detailed, { 2: [{ y: 0, height: 16, load: async () => page() }] });
+    expect(artSurfaceDensity(context(2), native)).toBe(1);
+    expect(artSurfaceDensity(context(1), detailed)).toBe(1);
+    expect(artSurfaceDensity(context(2), detailed)).toBe(2); expect(artSurfaceDensity(context(3), detailed)).toBe(2);
   });
   it('restores the smoothing it changed and survives a failed download', async () => {
     const native = page(), quad = page(), warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

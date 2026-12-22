@@ -1,3 +1,4 @@
+import { drawArt } from './art-density.js';
 import { UI_LUCIDE_FILES } from './kit/skin/lucide.js';
 import type { ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
@@ -427,7 +428,8 @@ export function drawUiSkinAsset(
         width: fittedCap,
         height: destination.height,
       });
-      context.drawImage(
+      drawArt(
+        context,
         asset.image,
         source.x,
         source.y,
@@ -438,7 +440,8 @@ export function drawUiSkinAsset(
         left.width,
         left.height,
       );
-      context.drawImage(
+      drawArt(
+        context,
         asset.image,
         source.x + source.width - cap,
         source.y,
@@ -458,7 +461,8 @@ export function drawUiSkinAsset(
         height: destination.height,
       });
       if (center.width > 0 && center.height > 0)
-        context.drawImage(
+        drawArt(
+          context,
           asset.image,
           source.x + cap,
           source.y,
@@ -472,7 +476,8 @@ export function drawUiSkinAsset(
     }
   } else {
     const snapped = snapRectForContext(context, destination);
-    context.drawImage(
+    drawArt(
+      context,
       asset.image,
       source.x,
       source.y,

@@ -8,7 +8,7 @@ import { uiWindow } from './window.js';
 import { UI_SETTINGS_INKS, uiMenuTab, uiMuteButton, uiSettingRow, uiSettingValue } from './social.js';
 import { UiElement as UiNode } from '../runtime/element.js';
 import { paintUiSkin } from './art.js';
-import { drawPixelText } from '../../pixel-ui.js';
+import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiPageScroll } from './quest-log.js';
 
 export const UI_SETTINGS_TABS = ['gameplay', 'controls', 'video', 'audio', 'interface', 'accessibility'] as const;
@@ -120,7 +120,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
       : [row('Bottom offset', uiFlex({ direction: 'row', gap: 4, align: 'center' }, [offset, offsetValue]))]), caption('Pinch the world to zoom.')]);
   const rendering = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', shrink: 0 }, [selectRow('Lighting', lightingMode), selectRow('World scale', worldScale), row('30 Hz frame cap', cap), row('Experimental WebGL', webgl), fallback]);
   // Reserved preferences read as settings with their current value, greyed until they are implemented.
-  const reserved = (rows: readonly (readonly [string, string])[]) => rows.map(([label, value]) => row(label, uiSettingValue(value, { width: touchMode ? Math.max(56, value.length * 6 + 16) : 132 })));
+  const reserved = (rows: readonly (readonly [string, string])[]) => rows.map(([label, value]) => row(label, uiSettingValue(value, { width: touchMode ? Math.max(56, measurePixelText(value) + 16) : 132 })));
   const later = () => caption('Configuration support is reserved for a later update.');
   const page = (children: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, children);
   const pages: Record<UiSettingsTab, UiElement> = {

@@ -2,7 +2,7 @@ import { CanvasTextEditor } from '../runtime/text-editor.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_SIZE_METRICS, type UiControlSize, type UiTone } from '../tokens.js';
-import { drawPixelText } from '../../pixel-ui.js';
+import { drawPixelText, pixelTextAdvance, pixelTextPens } from '../../pixel-ui.js';
 import { UI_TONE_FACES } from '../skin/contrast.js';
 import { paintUiSkin, uiElementTextContrast } from './art.js';
 import { uiIcon } from './media.js';
@@ -20,16 +20,27 @@ export interface UiInputOptions {
 }
 export interface UiTextAreaOptions extends UiInputOptions { readonly rows?: number; readonly lineCount?: boolean; readonly resizable?: boolean }
 interface UiTextLine { readonly text: string; readonly start: number }
-/** Keeps UTF-16 editor offsets while wrapping by bitmap cells, including surrogate pairs. */
-export function uiEditLines(value: string, columns: number, multiline: boolean): UiTextLine[] {
+/** Keeps UTF-16 editor offsets while wrapping by letter widths, including surrogate pairs. */
+export function uiEditLines(value: string, width: number, multiline: boolean): UiTextLine[] {
   if (!multiline) return [{ text: value, start: 0 }];
-  const lines: UiTextLine[] = []; let text = '', start = 0, offset = 0, cells = 0;
-  for (const char of value) {
-    if (char === '\n') { lines.push({ text, start }); start = offset + 1; text = ''; cells = 0; }
-    else { if (cells >= columns) { lines.push({ text, start }); start = offset; text = ''; cells = 0; } text += char; cells++; }
-    offset += char.length;
+  const lines: UiTextLine[] = []; let paragraphStart = 0;
+  for (const paragraph of value.split('\n')) {
+    const pens = pixelTextPens(paragraph); let text = '', start = paragraphStart, offset = paragraphStart, first = 0;
+    Array.from(paragraph).forEach((char, index) => {
+      if (text !== '' && pens[index + 1]! - pens[first]! > width) { lines.push({ text, start }); start = offset; text = ''; first = index; }
+      text += char; offset += char.length;
+    });
+    lines.push({ text, start }); paragraphStart += paragraph.length + 1;
   }
-  lines.push({ text, start }); return lines;
+  return lines;
+}
+/** Where the caret stands in a line, `offset` UTF-16 units after its start. */
+const caretAt = (line: string, offset: number) => pixelTextAdvance(line.slice(0, Math.max(0, offset)));
+/** The UTF-16 offset nearest to `x` in a line. */
+function offsetAt(line: string, x: number): number {
+  const pens = pixelTextPens(line); let offset = 0, index = 0;
+  for (const char of line) { if (x < (pens[index]! + pens[index + 1]!) / 2) break; offset += char.length; index++; }
+  return offset;
 }
 function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
   const tone = options.error ? 'danger' : options.tone ?? 'neutral', size = options.size ?? 'md', metrics = UI_SIZE_METRICS[size];
@@ -39,7 +50,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
   const gutter = multiline && options.lineCount ? 24 : 0;
   const reveal = (element: UiElement) => {
     if (!multiline) return; const state = editor.snapshot();
-    const lines = uiEditLines(state.value, Math.max(1, Math.floor((element.contentRect.width - gutter) / 6)), true);
+    const lines = uiEditLines(state.value, element.contentRect.width - gutter - 1, true);
     const line = Math.max(0, lines.findLastIndex(line => line.start <= state.focus)), rows = Math.max(1, Math.floor(element.contentRect.height / 10));
     offsetY = Math.max(0, Math.min(line, Math.max(offsetY, line - rows + 1)));
   };
@@ -52,11 +63,9 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     const value = String(element.props['value'] ?? ''); if (value !== editor.snapshot().value) editor.setValue(value);
   };
   const pointIndex = (element: UiElement, x: number, y: number) => {
-    const columns = Math.max(1, Math.floor((element.contentRect.width - gutter) / 6));
-    const lines = uiEditLines(editor.snapshot().value, columns, multiline);
+    const lines = uiEditLines(editor.snapshot().value, element.contentRect.width - gutter - 1, multiline);
     const line = lines[Math.max(0, Math.min(lines.length - 1, Math.floor((y - element.contentRect.y) / 10) + offsetY))]!;
-    const count = Math.max(0, Math.floor((x - element.contentRect.x - gutter) / 6) + offsetX);
-    return line.start + [...line.text].slice(0, count).join('').length;
+    return line.start + offsetAt(line.text, x - element.contentRect.x - gutter + offsetX);
   };
   const edit = new UiElement({ id: options.id, kind: multiline ? 'text-area' : 'input', label: options.label, focusable: true, disabled: options.disabled,
     pointerMode: 'capture', props: { value: editor.snapshot().value, tone, editable: !options.readOnly, editor, inputMode: options.inputMode ?? 'text' },
@@ -76,10 +85,10 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
       if (options.readOnly && !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key) && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a')) return false;
       if ((event.ctrlKey || event.metaKey) && (event.key === 'Home' || event.key === 'End')) { const caret = event.key === 'Home' ? 0 : editor.snapshot().value.length; editor.setSelection(event.shiftKey ? editor.snapshot().anchor : caret, caret); notify(element); return true; }
       if (multiline && ['ArrowUp','ArrowDown','PageUp','PageDown'].includes(event.key)) {
-        const state = editor.snapshot(), lines = uiEditLines(state.value, Math.max(1, Math.floor((element.contentRect.width - gutter) / 6)), true);
-        const index = Math.max(0, lines.findLastIndex(line => line.start <= state.focus)), column = [...lines[index]!.text.slice(0, state.focus - lines[index]!.start)].length;
+        const state = editor.snapshot(), lines = uiEditLines(state.value, element.contentRect.width - gutter - 1, true);
+        const index = Math.max(0, lines.findLastIndex(line => line.start <= state.focus)), column = caretAt(lines[index]!.text, state.focus - lines[index]!.start);
         const delta = (event.key.includes('Down') ? 1 : -1) * (event.key.startsWith('Page') ? Math.max(1, Math.floor(element.contentRect.height / 10)) : 1);
-        const target = lines[Math.max(0, Math.min(lines.length - 1, index + delta))]!, caret = target.start + [...target.text].slice(0, column).join('').length;
+        const target = lines[Math.max(0, Math.min(lines.length - 1, index + delta))]!, caret = target.start + offsetAt(target.text, column);
         editor.setSelection(event.shiftKey ? state.anchor : caret, caret); notify(element); return true;
       }
       const handled = editor.handleKeyDown(event); notify(element); return handled || ['ArrowLeft','ArrowRight','Home','End','Backspace','Delete'].includes(event.key) || !event.ctrlKey && !event.metaKey && [...event.key].length === 1;
@@ -95,7 +104,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     },
     onWheel(event, element) {
       if (!multiline) return false;
-      const lines = uiEditLines(editor.snapshot().value, Math.max(1, Math.floor((element.contentRect.width - gutter) / 6)), true);
+      const lines = uiEditLines(editor.snapshot().value, element.contentRect.width - gutter - 1, true);
       const max = Math.max(0, lines.length - Math.floor(element.contentRect.height / 10));
       const next = Math.max(0, Math.min(max, offsetY + Math.sign(event.deltaY) * 3));
       if (next === offsetY) return false; offsetY = next; element.invalidateRoot?.(false); return true;
@@ -103,26 +112,23 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     paint(element, { context, art, now, reducedMotion }) {
       if (!art) return; sync(element);
       if (!element.props['chromeless']) paintUiSkin(context, art.skin.frame, 'thin', element.rect);
-      const r = element.contentRect, state = editor.snapshot(), columns = Math.max(1, Math.floor((r.width - gutter) / 6));
-      const lines = uiEditLines(state.value || options.placeholder || '', columns, multiline), rows = Math.max(1, Math.floor(r.height / 10));
+      const r = element.contentRect, state = editor.snapshot(), room = r.width - gutter - 1;
+      const lines = uiEditLines(state.value || options.placeholder || '', room, multiline), rows = Math.max(1, Math.floor(r.height / 10));
       const caretLine = Math.max(0, lines.findLastIndex(line => line.start <= state.focus));
       if (focused && dragging) offsetY = Math.max(0, Math.min(offsetY, lines.length - rows));
-      if (!multiline) offsetX = focused ? Math.max(0, [...state.value.slice(0, state.focus)].length - columns + 1) : 0;
+      if (!multiline) offsetX = focused ? Math.max(0, Math.ceil(caretAt(state.value, state.focus) - room)) : 0;
       const ink = uiElementTextContrast(element.parent ?? element).color;
       context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip();
       for (let index = offsetY; index < Math.min(lines.length, offsetY + rows); index++) {
-        const line = lines[index]!, shown = [...line.text].slice(offsetX, offsetX + columns).join(''), y = r.y + (multiline ? (index - offsetY) * 10 : Math.floor((r.height - 7) / 2));
-        const before = line.start + [...line.text].slice(0, offsetX).join('').length;
-        const selectionStart = [...line.text.slice(0, Math.max(0, state.caretStart - line.start))].length - offsetX;
-        const selectionEnd = [...line.text.slice(0, Math.max(0, state.caretEnd - line.start))].length - offsetX;
-        if (focused && state.caretEnd > before && state.caretStart < line.start + line.text.length) {
-          context.fillStyle = UI_TONE_FACES.info.frame.face; context.fillRect(r.x + gutter + Math.max(0, selectionStart) * 6, y, Math.max(0, Math.min(columns, selectionEnd) - Math.max(0, selectionStart)) * 6, 10);
+        const line = lines[index]!, left = r.x + gutter - offsetX, y = r.y + (multiline ? (index - offsetY) * 10 : Math.floor((r.height - 7) / 2));
+        if (focused && state.caretEnd > line.start && state.caretStart < line.start + line.text.length) {
+          const from = caretAt(line.text, state.caretStart - line.start), to = caretAt(line.text, state.caretEnd - line.start);
+          context.fillStyle = UI_TONE_FACES.info.frame.face; context.fillRect(left + from, y - 1, to - from, 10);
         }
         if (gutter) drawPixelText(context, art.pixel, String(index + 1), r.x, y, { color: ink });
-        drawPixelText(context, art.pixel, shown, r.x + gutter, y, { color: state.value ? ink : '#9e5f45' });
+        drawPixelText(context, art.pixel, line.text, left, y, { color: state.value ? ink : '#9e5f45' });
         if (focused && caretLine === index && (reducedMotion || Math.floor(now / 530) % 2 === 0)) {
-          const caret = [...line.text.slice(0, state.focus - line.start)].length - offsetX;
-          context.fillStyle = ink; context.fillRect(r.x + gutter + Math.min(columns - 1, Math.max(0, caret)) * 6, y, 1, 8);
+          context.fillStyle = ink; context.fillRect(Math.floor(left + caretAt(line.text, state.focus - line.start)), y - 1, 1, 9);
         }
       }
       context.restore();
