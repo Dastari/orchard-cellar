@@ -21,6 +21,7 @@ import { miningNodeArtVariant } from '@orchard/sim/mining';
 import { HORSE_JUMP_DURATION_TICKS } from '@orchard/sim/npc';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { SURVIVAL_ORE_KINDS } from '@orchard/sim/survival-resource-catalog';
+import { PAVING_FAMILIES } from '@orchard/sim';
 import { TERRAIN_CLIFF_FAMILIES, TERRAIN_SURFACE_FAMILIES } from '@orchard/sim/terrain-tilesets';
 
 export {
@@ -567,6 +568,7 @@ export function additionalTerrainAssetIds(): readonly string[] {
     terrainAssetIds.add(family.rampBanks.wood.assetId);
     terrainAssetIds.add(family.rampBanks.stone.assetId);
   }
+  for (const { assetId } of PAVING_FAMILIES) terrainAssetIds.add(assetId);
   for (const assetId of PRELOADED_TERRAIN_ASSET_IDS) terrainAssetIds.delete(assetId);
   return [...terrainAssetIds];
 }

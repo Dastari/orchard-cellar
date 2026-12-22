@@ -14,7 +14,7 @@ import {
   TERRAIN_CLIFF_FAMILIES, TERRAIN_SURFACE_FAMILIES, TERRAIN_SURFACE_FAMILY_IDS, SURVIVAL_BIOMES,
   CombatRegionPolicy, authoredMapObstacles, SURVIVAL_WORLD_SEED,
   survivalDecorationObstacle, survivalBiomeAt, mapDocumentUsesSurvivalIslandBase, terrainCellMedium as worldChunkCellMedium,
-  type CollisionMap, type CollisionObstacle, type CombatRegion, type CompiledMapDocument, type ContentRegistry, type ContentDefinitionRow, type MapDocumentV3,
+  pavingFamilyOf, type CellPart, type CollisionMap, type CollisionObstacle, type CombatRegion, type CompiledMapDocument, type ContentRegistry, type ContentDefinitionRow, type MapDocumentV3,
 } from '@orchard/sim';
 import { liveIslandDocument, liveIslandTerrain, liveMapObjectCollisionObstacles, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { chunkMapRecordsReach, chunkMapViewAllowanceTiles } from '@orchard/engine/chunk-map-records';
@@ -362,7 +362,10 @@ export function materializeWorldChunks(snapshot: WorldChunkSnapshot, row: LiveMa
     const cellParts: Record<string, ChunkJson> = {};
     for (let y = 0; y < WORLD_CHUNK_SIZE; y++) for (let x = 0; x < WORLD_CHUNK_SIZE; x++) {
       const cell = snapshot.document.cells[`${cx * WORLD_CHUNK_SIZE + x},${cy * WORLD_CHUNK_SIZE + y}`] as unknown as Record<string, unknown> | undefined;
-      if (cell?.['parts'] !== undefined) cellParts[String(y * WORLD_CHUNK_SIZE + x)] = json(cell['parts']);
+      if (cell?.['parts'] === undefined) continue;
+      cellParts[String(y * WORLD_CHUNK_SIZE + x)] = json(cell['parts']);
+      const paving = pavingFamilyOf(cell['parts'] as readonly CellPart[]);
+      if (paving !== null) assets.add(paving.assetId);
     }
     const assetIds = [...assets].sort();
     const bytes = encodeWorldChunk({ schema: 1, mediumSchema: WORLD_CHUNK_MEDIUM_SCHEMA, authoritySchema: options.authoritySchema ?? WORLD_CHUNK_AUTHORITY_SCHEMA_V2, spaceId, cx, cy, assetRevision,

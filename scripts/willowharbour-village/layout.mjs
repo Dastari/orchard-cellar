@@ -1,8 +1,5 @@
 /** The new Willowharbour: ground, districts and every object with its reason. Called by draft.mjs. */
-export const BLOB47 = [0, 1, 2, 3, 19, 4, 5, 6, 38, 7, 23, 39, 55, 8, 9, 137, 10, 11, 27, 139, 155, 12, 76, 13, 77, 141, 205, 14, 46, 78, 110, 15, 31, 47, 63, 79, 95, 111, 127, 143, 159, 175, 191, 207, 223, 239, 255];
-const reduce = m => { let r = m & 15; if ((m & 3) === 3) r |= m & 16; if ((m & 6) === 6) r |= m & 32; if ((m & 12) === 12) r |= m & 64; if ((m & 9) === 9) r |= m & 128; return r; };
 const BITS = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8], [1, -1, 16], [1, 1, 32], [-1, 1, 64], [-1, -1, 128]];
-const blob = on => BLOB47.indexOf(reduce(BITS.reduce((a, [x, y, b]) => a | (on(x, y) ? b : 0), 0)));
 
 export function layout({ map, cells, old, put: place, key, hash, noise, prefabs, BOX, inBox, held, free }) {
   const was = map.cells, keep = new Map(), transitions = [], regions = [], SEA = { surface: 'water', biome: 'water' };
@@ -46,7 +43,7 @@ export function layout({ map, cells, old, put: place, key, hash, noise, prefabs,
   const sand = (x, y) => { if (!isLand(x, y) || river.has(k(x, y)) || level(x, y) > 0) return false; let d = 9; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (!isLand(x + a, y + b)) d = Math.min(d, Math.hypot(a, b)); return d < 1.5 || BEACH.some(e => inEll(x, y, e, .5)) && d < 4.4; };
 
   // ================= 3. districts and their paths =================
-  const path = new Map(), HARD = new Set(['setts', 'worn', 'yard', 'brick', 'deck']), RANK = { yard: 0, worn: 1, brick: 2, setts: 3, deck: 4 };
+  const path = new Map(), HARD = new Set(['setts', 'worn', 'yard', 'brick', 'deck']);
   const rect = (set, x0, y0, x1, y1, cut = 0) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const a = Math.min(x - x0, x1 - x), b = Math.min(y - y0, y1 - y); if (a + b >= cut) path.set(k(x, y), set); } };
   const lane = (set, w, pts) => { for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) || 1; for (let s = 0; s <= n; s++) { const x = Math.round(ax + (bx - ax) * s / n), y = Math.round(ay + (by - ay) * s / n); for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) { const q = k(x + a, y + b); if (!path.has(q) || HARD.has(set) && !HARD.has(path.get(q))) path.set(q, set); } } } };
   // cart ways: packed earth, three wide where two carts' width allows
@@ -74,27 +71,24 @@ export function layout({ map, cells, old, put: place, key, hash, noise, prefabs,
   // no forest trail runs along the very edge of the sea
   for (const [q, p] of path) if (p === 'trail') { const [x, y] = q.split(',').map(Number); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!river.has(k(x + a, y + b))) land.add(k(x + a, y + b)); }
   const G = { surface: 'grass', biome: 'meadow' }, PAVE = { setts: 'stone', worn: 'stone', brick: 'stone', yard: 'dirt', deck: 'stone', bridge: 'stone' };
+  // Streets are painted ground: the cell names its family, the game joins it with its neighbours (packages/sim/src/paving-ground.ts).
+  const painted = set => ({ parts: [{ slot: 'surface', family: 'village_' + set }] }), pier = (x, y) => x >= 212 && x <= 219 && (y === 399 || y === 402);
   each((x, y) => { const q = k(x, y), o = was[q], p = path.get(q);
-    if (p && HARD.has(p) || p === 'bridge') { cells[q] = p === 'bridge' ? o : { surface: PAVE[p], biome: 'paving' }; land.add(q); return; }
+    // the ferry pier lies on planks to both sides of its deck, and a bridge has paving under it from end to end
+    if (p === 'bridge') { cells[q] = pier(x, y) ? { surface: 'stone', biome: 'paving', ...painted('deck') } : o?.biome === 'plains' ? { surface: 'stone', biome: 'paving' } : o; land.add(q); return; }
+    if (p && HARD.has(p)) { cells[q] = { surface: PAVE[p], biome: 'paving', ...painted(p) }; land.add(q); return; }
     if (river.has(q)) { cells[q] = fresh(x, y) ? o : y < 358 ? was['138,350'] : { surface: 'water', biome: 'freshwater' }; return; }
     if (!isLand(x, y)) { if (o) cells[q] = SEA; return; }
     const e = level(x, y); if (e > 0) { cells[q] = o?.elevation === e ? o : { elevation: e, surface: 'grass', cliffFamily: 'stone_1', biome: 'meadow' }; return; }
     if (sand(x, y)) { cells[q] = { surface: 'sand', biome: 'beach' }; return; }
     cells[q] = o?.feature === 'farmland' && (inR(x, y, [136, 433, 140, 439]) || inR(x, y, [144, 433, 147, 439])) ? o : G; });
+  // ways trodden into the grass keep the ground they run over
+  for (const [q, p] of path) if (!HARD.has(p) && p !== 'bridge' && !river.has(q)) cells[q] = { ...cells[q], ...painted(p) };
   const cell = (x, y) => cells[k(x, y)], beach = (x, y) => cell(x, y)?.biome === 'beach', grassy = (x, y) => cell(x, y)?.surface === 'grass' && !cell(x, y).feature;
 
   // ================= 4. ground pieces =================
   const ground = (name, state, x, y, frame, o = '') => place(name, x, y, { state, frame, layer: 'ground', id: `village-ground-${o || 'b'}-${name.replace('tile_village_', '').replaceAll('_', '-')}-${x}-${y}`, why: 'path' });
   const hard = (x, y) => { const p = path.get(k(x, y)); return !!p && (HARD.has(p) || p === 'bridge'); }, setOf = (x, y) => path.get(k(x, y));
-  for (const [q, set] of path) { const [x, y] = q.split(',').map(Number); if (set === 'bridge') continue; const name = 'tile_village_' + set;
-    if (HARD.has(set)) { // towards open water a quay or deck runs to the very edge, there the coping closes it
-      const f = blob((a, b) => hard(x + a, y + b) || (set === 'worn' || set === 'deck') && !isLand(x + a, y + b)); ground(name, f === 46 && hash(x, y, 1) > .3 ? 'full' : 'blob', x, y, f === 46 && hash(x, y, 1) > .3 ? Math.floor(hash(x, y, 2) * 7) : f, 'a');
-      const S = [[0, -1, 1, 0], [1, 0, 0, 1], [0, 1, 1, 0], [-1, 0, 0, 1]], stronger = (a, b) => { const p = setOf(x + a, y + b); return p && HARD.has(p) && RANK[p] > RANK[set] ? p : null; };
-      S.forEach(([a, b, ex, ey], s) => { const p = stronger(a, b); if (!p) return; const end = (hard(x - ex, y - ey) ? 0 : 1) + (hard(x + ex, y + ey) ? 0 : 2); ground('tile_village_' + p, 'sill', x, y, s * 4 + end, 'c' + s); });
-      [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([a, b], s) => { const p = stronger(a, b); if (p && !stronger(a, 0) && !stronger(0, b) && hard(x + a, y) && hard(x, y + b)) ground('tile_village_' + p, 'sill', x, y, 16 + s, 'd' + s); });
-    } else { if (!isLand(x, y) || river.has(q) || transitions.some(t => t.lowerTileX === x && (t.lowerTileY === y || t.upperTileY === y))) continue; const joins = p => p !== undefined && !(set === 'trail' && HARD.has(p)), f = blob((a, b) => joins(setOf(x + a, y + b)) && level(x + a, y + b) === level(x, y)); ground(name, f === 46 ? 'full' : 'over', x, y, f === 46 ? Math.floor(hash(x, y, 2) * 7) : f, 'a'); } }
-  // the ferry pier lies on planks: no turf looks out from under it
-  for (const y of [399, 402]) for (let x = 212; x <= 219; x++) ground('tile_village_deck', 'full', x, y, Math.floor(hash(x, y, 2) * 7), 'a');
   // coping and fronts
   const isSea = (x, y) => !isLand(x, y) && !hard(x, y); for (const [q, set] of path) if (set === 'worn' || set === 'deck') { const [x, y] = q.split(',').map(Number), m = (isSea(x, y - 1) ? 1 : 0) + (isSea(x + 1, y) ? 2 : 0) + (isSea(x, y + 1) ? 4 : 0) + (isSea(x - 1, y) ? 8 : 0), pier = x >= 212, kind = pier ? 'timber' : 'stone'; if (m) ground('tile_village_quay_cap', kind, x, y, m, 'e');
     if (m & 4) { const on = d => (setOf(x + d, y) === 'worn' || setOf(x + d, y) === 'deck') && isSea(x + d, y + 1) && (x + d >= 212) === pier, e = [on(-1) ? '' : 'l', on(1) ? '' : 'r'].join(''); ground('tile_village_quay_front', kind + (e ? '_' + e : ''), x, y + 1, 0, 'b'); } }

@@ -44,6 +44,7 @@ export * from './skill-effects.js';
 export * from './ranged.js';
 export * from './raised-terrain-autotile.js';
 export * from './terrain-tilesets.js';
+export * from './paving-ground.js';
 export * from './terrain/tileset-registry.js';
 export * from './terrain/terrain-override-validation.js';
 export * from './cave-autotile.js';

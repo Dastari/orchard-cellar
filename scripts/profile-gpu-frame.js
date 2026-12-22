@@ -69,7 +69,6 @@ import {
   drawWardenCrest,
 } from '../packages/engine/src/combat-telegraph.js';
 import { drawFishingLine } from '../packages/engine/src/fishing-line.js';
-import { defaults as magicDefaults, paintMagic } from '../packages/engine/src/pixel-magic.js';
 import {
   createTerrainCutawayMask,
   drawWithTerrainCutaway,
@@ -968,16 +967,6 @@ function drawEffects(ctx, scale) {
     start: { x: 150 * scale, y: 110 * scale }, target: { x: 200 * scale, y: 135 * scale },
     elapsedMs: 2000, timeMs: 500, pixelScale: scale,
   });
-  ctx.save();
-  ctx.scale(scale, scale);
-  const styles = { fire: magicDefaults('fire'), rain: magicDefaults('rain'), wisp: magicDefaults('wisp') };
-  ['fire', 'rain', 'wisp'].forEach((spell, i) => {
-    const origin = { x: 220 + i * 45, y: 130 };
-    const head = { x: origin.x + 18, y: 124 };
-    paintMagic(ctx, [{ id: i, spell, start: 0, release: 4, impact: 8, origin, head, cells: [head] }], 10, undefined, styles);
-    paintMagic(ctx, [{ id: i, spell, start: 0, origin, head: { x: origin.x, y: 150 }, cells: [] }], 4, undefined, styles);
-  });
-  ctx.restore();
   const filters = [
     'none', 'brightness(42%) saturate(55%)', 'brightness(2.15) saturate(0.25)', 'brightness(210%) saturate(40%)',
     'brightness(1.15)', 'grayscale(0.7) sepia(1) hue-rotate(315deg) saturate(3)',
