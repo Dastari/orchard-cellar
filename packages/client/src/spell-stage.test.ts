@@ -4,7 +4,7 @@ import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { SPELL_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
 import type { SpellEffect, SpellView } from '@orchard/engine/spell-effects';
 import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL as U, spellBook } from '@orchard/sim';
-import { WIDE_RAIN } from '@orchard/sim/pixel-magic';
+import { WALL_TILES, WIDE_RAIN, writeStrikes } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { MAX_STAGED_SPELLS, SpellStage, type MagicAnchor, type SpellSceneInput } from './spell-stage.js';
@@ -146,4 +146,29 @@ it('finds the look and the sounds that every spell row names', () => {
     expect(SPELL_EFFECTS.has(row.effect), row.id).toBe(true);
     for (const name of Object.values(row.sounds ?? {})) expect(recorded, row.id).toContain(name);
   }
+});
+
+it('sets the flames of a wall across the way, and keeps them until the row says they are over', () => {
+  const stage = new SpellStage(), wall = { ...cast, spell: 'flame_wall', subject: '', expires: 143n } as MagicCast, [view] = show([wall], 60, {}, stage);
+  expect([...view!.cells.slice(0, view!.cellCount * 2)]).toEqual(Array.from({ length: WALL_TILES }, (_, i) => [104, 48 + (i - 2) * 16]).flat());
+  expect(view!.stay).toBe(120); expect(picture(stage).some(Boolean)).toBe(true);
+});
+it('lets each strike of a storm fall at its own time and place', () => {
+  const stage = new SpellStage(), strike = (tick: number, x: number) => ({ tick, x, y: 50, npc: '' });
+  const storm = { ...cast, spell: 'ember_storm', expires: 110n, subject: writeStrikes([strike(35, 90)]) } as MagicCast, [view] = show([storm], 30, {}, stage);
+  expect(view!.cellCount).toBe(1);
+  // The sign of a strike begins its warning before it falls.
+  expect(view!.cellAt[0]).toBe(35 - 12 - 23);
+  show([{ ...storm, subject: writeStrikes([strike(35, 90), strike(43, 110)]) }], 37, {}, stage);
+  expect([view!.cellCount, view!.cells[2], view!.cellAt[1]]).toEqual([2, 110, 8]); expect(picture(stage).some(Boolean)).toBe(true);
+});
+it('flashes a ward when it takes a blow, and lets it end with a sound of its own', () => {
+  const stage = new SpellStage(), heard: string[] = [], state = { id: 'player:caster|warded', spaceId: 1, subject: 'player:caster', kind: 'warded', amount: 2000, since: 10n, until: 250n, owner: owner('caster') } as SpellState;
+  stage.sound = name => heard.push(name);
+  const [view] = show([], 40, { states: [state] }, stage); expect(view!.hit).toBe(-1);
+  show([], 60, { states: [{ ...state, amount: 1200 }] }, stage); expect(view!.hit).toBe(60);
+  // A new ward is no blow, also when it is weaker.
+  show([], 90, { states: [{ ...state, amount: 500, since: 90n }] }, stage); expect(view!.hit).toBe(-1);
+  show([], 95, {}, stage);
+  expect(heard).toEqual(['spell_ward_hit', 'spell_ward_break']);
 });

@@ -7,47 +7,6 @@ type Half = 'back' | 'front';
 const art = (id: string, width: number, height: number, frames: number, anchorY: number, shade: NonNullable<SpellArt['shade']>): SpellArt => ({ id, width, height, anchorX: width / 2, anchorY, frames, shade });
 const segment = (x: number, y: number, ax: number, ay: number, bx: number, by: number): number => { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)); return Math.hypot(x - ax - dx * t, y - ay - dy * t); };
 
-/** A ring of flames that runs outwards over the ground. */
-export function flameRing(id: string, reach: number, half: Half, tones: Tones, frames = 11): SpellArt {
-  const w = Math.ceil(reach + 10) * 2, h = Math.ceil(reach + 26), foot = half === 'back' ? h - 4 : Math.ceil(24);
-  return art(id, w, h, frames, foot, (x, y, p, frame) => {
-    const r = 7 + (reach - 7) * ease(p), n = 22; let tone = -1, near = -99;
-    for (let k = 0; k < n; k += 1) {
-      const a = (k + .5) / n * TAU + spellChance(3, k) * .18, cy = Math.sin(a) * r * .52; if ((half === 'front') !== (cy >= 0)) continue;
-      const cx = Math.cos(a) * r, tall = (11 + spellChance(5, k) * 7) * (p < .75 ? 1 : 1 - (p - .75) * 3.2), up = (cy - y) / tall; if (up > 1 || up < -.14 || cy < near) continue;
-      const sway = Math.sin(frame * 1.7 + k * 2.1 - up * 3) * up * 2.6 - Math.cos(a) * up * 5, wide = (3.6 + spellChance(6, k) * 1.4) * (up < .2 ? .8 + up : (1 - up) ** .8 * 1.05), d = Math.abs(x - cx - sway) / Math.max(.3, wide); if (d > 1) continue;
-      near = cy; tone = clamp(tones[0] + ((1 - d) * .6 + (1 - up) * .55) * (tones[1] - tones[0]) * (1.1 - p * .75), tones[0], tones[1]);
-    }
-    return tone;
-  });
-}
-/** A burning stone that falls from the upper right and is gone when it lands. */
-export function meteorArt(id: string, height: number, lean: number, tones: Tones, frames = 9): SpellArt {
-  return { ...art(id, (lean + 14) * 2, height + 16, frames, height + 8, (x, y, p, frame) => {
-    const q = 1 - (p + .5 / frames), hx = lean * q, hy = -height * q, dx = x - hx, dy = y - hy, long = Math.hypot(lean, height), ux = lean / long, uy = -height / long, along = dx * ux + dy * uy, side = -dx * uy + dy * ux;
-    const d = Math.hypot(dx, dy); if (d < 5.2 + rimNoise(Math.atan2(dy, dx), 5, 9) * .8) return d < 3 ? tones[1] : tones[1] - 1 - (dx + dy < -1 ? 0 : 2);
-    if (along < 0 || along > 38) return -1;
-    const wide = 5.2 * (1 - along / 38) + (spellNoise(along * .35 - frame * 2, side * .4, 4) - .5) * 2.4; return Math.abs(side) > wide ? -1 : clamp(tones[1] - 1 - along / 38 * 4 - Math.abs(side) / wide * 1.6, tones[0], tones[1]);
-  }) };
-}
-/** A shell of flat panes round someone: rim, pane edges and a sheen that travels. `state` p: it closes, holds or shatters. */
-export function shellArt(id: string, wide: number, tall: number, part: 'pane' | 'edge', tones: Tones, state: 'close' | 'hold' | 'break', frames = 8): SpellArt {
-  const foot = wide * .34;
-  return art(id, Math.ceil(wide + 7) * 2, Math.ceil(tall + foot + 8), frames, Math.ceil(tall + 5), (x, y, p) => {
-    const r = Math.hypot(x / wide, y < 0 ? y / tall : y / foot); if (r > 1) return -1; const up = clamp((foot - y) / (tall + foot)), shut = state === 'close' ? (p + 1 / frames) * 1.1 : 2; if (up > shut) return -1;
-    // Six-sided panes, bent over the dome: they crowd together towards the rim.
-    const bulge = Math.sqrt(Math.max(.04, 1 - r * r)), u = x / wide / (.45 + bulge * .55) * 2.35, v = (y + tall * .42) / tall / (.5 + bulge * .5) * 3.1; let best = 9, next = 9, cell = 0;
-    for (let j = Math.floor(v) - 1; j <= v + 2; j += 1) for (let i = Math.floor(u) - 1; i <= u + 2; i += 1) { const d = Math.hypot(u - i - (j & 1) * .5, (v - j) * .87); if (d < best) { next = best; best = d; cell = (i * 13 + j * 7 + 400) | 0; } else if (d < next) next = d; }
-    const edge = next - best < .13, rim = Math.hypot((Math.abs(x) + 1.1) / wide, y < 0 ? (Math.abs(y) + 1.1) / tall : (y + .8) / foot) > 1, sheen = Math.abs(x / wide * .7 + y / tall + .45 - (p * 3.4 - 1.5)) < .2, own = spellChance(cell, 5);
-    if (state === 'break') return own < p * 1.15 || !edge && !rim && own < p * 2.4 ? -1 : part === 'pane' ? tones[0] + 2 : edge || rim ? tones[1] - p * 2.5 : -1;
-    if (part === 'pane') return sheen ? tones[1] : own > .7 ? tones[0] + 3 : r > .8 ? tones[0] + 2 : tones[0] + 1;
-    if (state === 'close' && shut - up < .09) return tones[1]; if (rim) return y < -tall * .55 && x < wide * .3 || sheen ? tones[1] : y > 0 ? tones[1] - 1 : tones[1] - 2; return edge && (sheen || r > .72 && own > .4) ? tones[1] - (sheen ? 0 : 2.4) : -1;
-  });
-}
-/** A blow on the shell: rings that run over it from the point that was struck. */
-export function dentArt(id: string, reach: number, tones: Tones, frames = 7): SpellArt {
-  return art(id, reach * 2 + 6, reach * 2 + 6, frames, reach + 3, (x, y, p) => { const d = Math.hypot(x * 1.8, y); if (p < .2) return d < reach * .4 ? tones[1] : -1; for (const [at, thick] of [[ease(p), 1.5], [ease(p) * .55, .9]] as const) if (Math.abs(d - at * reach) < thick * (1.2 - p)) return clamp(tones[1] - p * 4, tones[0], tones[1]); return -1; });
-}
 /** A shaft of light: bright edges, streaks that rise in it. */
 export function shaftArt(id: string, wide: number, tall: number, half: Half, tones: Tones, mode: 'grow' | 'hold' | 'thin', frames = 8): SpellArt {
   return art(id, Math.ceil(wide + 2) * 2, tall + 10, frames, tall + 2, (x, y, p) => {
@@ -91,8 +50,6 @@ export function ashArt(id: string, reach: number, frames = 18, seed = 5, grow = 
     if (spellChance(Math.floor(x), Math.floor(y), seed) > .985) return 4; const n = spellNoise(x * .16, v * .16, seed + 2) * .7 + spellNoise(x * .5, v * .5, seed + 3) * .3; return n > .6 ? 2 : n > .38 ? 1 : 0;
   });
 }
-/** An even shade on the ground. */
-export const shadeArt = (id: string, reach: number): SpellArt => art(id, reach * 2 + 2, reach + 2, 1, reach / 2 + 1, (x, y) => Math.hypot(x, y * 2) < reach ? 0 : -1);
 /** Turned ground round a black hole. It opens, stays while something climbs out, and closes to a low mound. */
 export function graveArt(id: string, tones: Tones, half: Half, frames = 16): SpellArt {
   return art(id, 52, 30, frames, 15, (x, y, p) => {

@@ -82,7 +82,7 @@ export class Scene {
   private readonly world = new WorldLightingRenderer(TERRAIN);
   private readonly anchors = new Map<string, MagicAnchor>();
   constructor(readonly place: Place, readonly actors: Actor[], readonly casts: readonly CastPlan[], readonly effects?: ReadonlyMap<string, SpellEffect>, readonly mode: LightMode = 'classic', readonly calm = false,
-    readonly old?: (context: Context, rows: MagicCast[], tick: number, anchors: ReadonlyMap<string, MagicAnchor>, camera: { x: number; y: number; scale: number }) => PointLight[], readonly points?: readonly { x: number; y: number }[]) { this.stage = new SpellStage(effects); }
+    readonly old?: (context: Context, rows: MagicCast[], tick: number, anchors: ReadonlyMap<string, MagicAnchor>, camera: { x: number; y: number; scale: number }) => PointLight[], readonly points?: readonly { x: number; y: number; at?: number }[]) { this.stage = new SpellStage(effects); }
   /** Draws the picture of this tick. Ticks must rise. */
   draw(tick: number, view: { x: number; y: number; width: number; height: number }, scale = 2): Canvas {
     const { place, stage, anchors } = this, canvas = createCanvas(view.width * scale, view.height * scale), context = canvas.getContext('2d') as unknown as Context;
