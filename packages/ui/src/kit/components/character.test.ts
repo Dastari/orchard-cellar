@@ -22,3 +22,25 @@ it('renders live authored progression instead of a fixed level fifty cap',async(
  expect(root.entries().some(entry=>entry.element.label==='Farming Lv 3 Max')).toBe(true);
  root.dispose();
 });
+
+it.each([[390, 780], [360, 640], [844, 390]])('keeps every equipment slot on the page on a %i x %i screen, also after turning it', async (width, height) => {
+  const { uiGameBookPage } = await import('./character-book.js');
+  const root = new UiRoot({ scale: 1 }); root.resize(width, height);
+  const frame = uiCharacter({ model, onAppearance: vi.fn(), page: uiGameBookPage(width, height) }); root.mount(frame);
+  const check = () => {
+    root.arrange();
+    const nodes = root.entries().map(entry => entry.element), leaf = nodes.find(node => node.id === 'character.figure')!.rect;
+    const slots = nodes.filter(node => node.kind === 'slot').map(node => node.rect);
+    expect(slots).toHaveLength(EQUIPMENT_SLOTS.length);
+    for (const slot of slots) {
+      expect(slot.x).toBeGreaterThanOrEqual(leaf.x);
+      expect(slot.x + slot.width).toBeLessThanOrEqual(leaf.x + leaf.width - 14);
+    }
+    const overlaps = slots.some((a, i) => slots.some((b, j) => j > i && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height));
+    expect(overlaps).toBe(false);
+  };
+  check();
+  root.resize(height, width); frame.setPage(uiGameBookPage(height, width)); check();
+  root.resize(width, height); frame.setPage(uiGameBookPage(width, height)); check();
+  root.dispose();
+});

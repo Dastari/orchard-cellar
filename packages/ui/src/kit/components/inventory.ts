@@ -629,7 +629,11 @@ export function uiHotbar(options: UiInventoryGridOptions & { readonly selected?:
 export const UI_PAPER_DOLL_LAYOUT = {
   left: ['head', 'neck', 'body', 'backpack'], right: ['hands', 'legs', 'feet', 'watch'], hands: ['main_hand', 'cloak', 'off_hand'],
 } as const satisfies Record<string, readonly (typeof EQUIPMENT_SLOTS)[number]['id'][]>;
-export function uiPaperDoll(options: UiInventoryGridOptions & { readonly portrait?: UiElement }): UiElement {
+/** Fits the doll to the width it has: below 152 px the hands and the cloak stand under the armour, and the well between
+ * the columns grows down and narrows as far as it must. */
+export interface UiPaperDollElement extends UiElement { fitWidth(width: number): void }
+const DOLL_COLUMN = 28, DOLL_HANDS = 88, DOLL_TALL = 130, DOLL_WIDE = 2 * (DOLL_COLUMN + 4) + DOLL_HANDS;
+export function uiPaperDoll(options: UiInventoryGridOptions & { readonly portrait?: UiElement }): UiPaperDollElement {
   const byIndex = new Map((options.cells ?? EQUIPMENT_SLOTS.map((slot): UiInventoryCell => ({ id: slot.id, index: slot.index }))).map((cell, index) => [cell.index ?? index, cell]));
   const slot = (id: (typeof EQUIPMENT_SLOTS)[number]['id']) => {
     const definition = EQUIPMENT_SLOTS.find(entry => entry.id === id)!, cell = byIndex.get(definition.index);
@@ -649,7 +653,26 @@ export function uiPaperDoll(options: UiInventoryGridOptions & { readonly portrai
       paintUiSkin(context, art.skin.frame, 'thin', r);
     },
   });
-  const centre = uiFlex({ direction: 'column', gap: 2, align: 'center', shrink: 0 }, [well, uiFlex({ direction: 'row', gap: 2 }, UI_PAPER_DOLL_LAYOUT.hands.map(slot))]);
-  return uiFlex({ id: options.id, direction: 'row', gap: 4, align: 'start', shrink: 0, ...options.layout },
+  const hands = uiFlex({ direction: 'row', gap: 2, shrink: 0 }, UI_PAPER_DOLL_LAYOUT.hands.map(slot));
+  const centre = uiFlex({ direction: 'column', gap: 2, align: 'center', shrink: 0 }, [well, hands]);
+  const doll = uiFlex({ id: options.id, direction: 'row', gap: 4, align: 'start', shrink: 0, ...options.layout },
     [column(UI_PAPER_DOLL_LAYOUT.left), centre, column(UI_PAPER_DOLL_LAYOUT.right)]);
+  let fitted = DOLL_WIDE;
+  return Object.assign(doll, { fitWidth(width: number): void {
+    const next = Math.min(DOLL_WIDE, Math.max(2 * (DOLL_COLUMN + 4) + 48, Math.floor(width)));
+    if (next === fitted) return;
+    fitted = next;
+    if (next === DOLL_WIDE) {
+      centre.append(hands);
+      hands.setStyle({ position: 'relative', inset: {} });
+      well.setStyle({ width: uiFixed(72), height: uiFixed(97) });
+      doll.setStyle({ height: options.layout?.height ?? 'fit' });
+      return;
+    }
+    const wide = Math.min(72, next - 2 * (DOLL_COLUMN + 4)), total = wide + 2 * (DOLL_COLUMN + 4);
+    if (hands.parent !== doll) doll.append(hands);
+    hands.setStyle({ position: 'absolute', inset: { left: uiFixed(Math.floor((total - DOLL_HANDS) / 2)), top: uiFixed(DOLL_TALL + 2) } });
+    well.setStyle({ width: uiFixed(wide), height: uiFixed(DOLL_TALL) });
+    doll.setStyle({ height: uiFixed(DOLL_TALL + 33) });
+  } });
 }
