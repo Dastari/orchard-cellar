@@ -17,10 +17,11 @@ import { connectWorld, withTimeout, type WorldConnection } from './chunk-authori
  *   rules    what a stranger, a worker and a builder may do; what blocks the way; who is never shut in
  *   train    a train past the machines, its rider and somebody who watches
  *   browser  the owner and the visitor in the real client, on a desktop and on a phone, with screenshots
+ *   windows  the window of every kind of machine and of a freight car, opened with E, on three screens; Escape
  * VISITORS_PHASES picks some of them; `phone` is the browser without the desktop part.
  */
 const [host, database, pageUrl, work, playwright, shots] = process.argv.slice(2) as [string, string, string, string, string, string];
-const phases = (process.env['VISITORS_PHASES'] ?? 'setup,rules,train,browser').split(',');
+const phases = (process.env['VISITORS_PHASES'] ?? 'setup,rules,train,browser,windows').split(',');
 const stateFile = join(work, 'state.json');
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 async function until<T>(label: string, read: () => T | null | undefined | false, ms = 20_000): Promise<T> {
@@ -35,6 +36,8 @@ const begun = Date.now(), pass = (text: string) => console.log(`PASS ${text} (${
 const token = (who: string) => readFileSync(join(work, who + '-token'), 'utf8').trim();
 
 const machines = bootstrapMachineCatalogue();
+/** The crank in the window of the hand mill, on the desktop. */
+const CRANK = [933, 609] as const;
 class Client {
   #pulse: ReturnType<typeof setInterval>;
   #sequence = BigInt(Date.now());
@@ -339,20 +342,77 @@ async function train(boss: Client, owner: Client, visitor: Client, s: State) {
   pass('a train runs past the machines with the visitor watching, and its rider steps off beside them');
 }
 
+/** A second corner with one of everything that has a window: steam and a crusher, a wheel, a shaft, a mill and freight. */
+async function corner(boss: Client, owner: Client, s: State) {
+  await enter(boss, owner, s.spaceId);
+  await give(boss, owner, { wood: 120, plank: 90, iron_bar: 90, coal: 40, stone: 40, crusher: 1 });
+  const at = (x: number, y: number) => teleport(boss, owner, s.spaceId, x, y), standing = () => owner.works!.machines;
+  const place = async (kind: string, tileX: number, tileY: number, direction = 'east', goods?: [string, number]) => {
+    let machine = standing().find((m) => m.tileX === tileX && m.tileY === tileY);
+    if (!machine) {
+      assert.equal(await owner.act({ op: 'place', kind, tileX, tileY, direction }), null, `${kind} at ${tileX},${tileY}`);
+      machine = await until(kind, () => standing().find((m) => m.tileX === tileX && m.tileY === tileY));
+      if (goods) assert.equal(await owner.act({ op: 'deposit', id: machine.id, kind: goods[0], count: goods[1] }), null, kind + ' takes ' + goods[0]);
+    }
+    return machine.id;
+  };
+  const rails = [...owner.db.activeRailway.iter()][0]!.snapshotJson;
+  await at(52, 64);
+  if (!rails.includes('"tileX":50,"tileY":62')) for (let x = 50; x <= 57; x++) {
+    if (x === 54) await at(55, 64);
+    await owner.rail({ op: 'place', tileX: x, tileY: 62, fixture: x === 56 ? 'station' : 'track' });
+  }
+  const railway = () => JSON.parse([...owner.db.activeRailway.iter()][0]!.snapshotJson) as { cars: { visual: string; train: string }[]; trains: { id: string; cargo?: unknown[][] }[] };
+  const cars = () => railway().cars;
+  const freight = () => cars().find((c) => c.visual === 'freight_car');
+  if (!freight()) {
+    await at(53, 64);
+    await owner.rail({ op: 'spawn', tileX: 54, tileY: 62, facing: 'east', kind: 'locomotive' });
+    const engine = await until('the engine', () => cars().find((c) => c.visual === 'locomotive'));
+    await owner.rail({ op: 'couple', tileX: 53, tileY: 62, kind: 'freight_car', train: engine.train });
+  }
+  const { train } = await until('the freight car', freight);
+  if (!railway().trains.find(({ id }) => id === train)!.cargo?.[1]?.length) {
+    await at(52, 62);
+    for (const [item, count] of [['plank', 48], ['iron_bar', 12], ['coal', 6]] as const) await owner.rail({ op: 'load', train, car: 1, item, count });
+  }
+  await at(54, 64);
+  await place('loader', 53, 63, 'north', ['wood', 20]);
+  await at(55, 60);
+  await place('bin', 53, 61, 'east', ['stone', 6]);
+  const boiler = await place('boiler', 56, 61, 'east', ['coal', 12]);
+  await place('steam_engine', 57, 61);
+  await at(60, 62);
+  const crusher = await place('crusher', 58, 62, 'east', ['stone', 20]);
+  // No plot has water, so the wheel is put where a station gives some. Only this throwaway world knows such a wheel.
+  const works = [...owner.db.ownWorkshop.iter()][0]!, stored = JSON.parse(works.stateJson) as { revision: number; machines: Record<string, unknown>[] };
+  let next = Math.max(...standing().map(({ id }) => id)) + 1;
+  if (!standing().some((m) => m.kind === 'waterwheel')) {
+    const add = (kind: string, tileY: number, more = {}) => stored.machines.push({ id: next++, kind, spaceId: s.spaceId, tileX: 56, tileY, direction: 'south', ...more });
+    add('waterwheel', 63); add('shaft', 64); add('mill', 65, { input: [{ kind: 'wood', count: 30 }] });
+    stored.revision += 3;
+    await sql(`UPDATE workshop SET state_json = '${JSON.stringify(stored)}' WHERE space_id = ${s.spaceId}`);
+    await until('the wheel', () => standing().some((m) => m.kind === 'waterwheel' && m.state === 'working'));
+  }
+  pass(`built a corner with everything that has a window (${standing().length} pieces)`);
+  return { boiler, crusher };
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- playwright-core is loaded from outside the workspace */
 async function browser(boss: Client, s: State) {
   const { chromium } = createRequire(import.meta.url)(playwright) as any;
   const chrome = await chromium.launch({ executablePath: process.env['S4G_CHROME'] ?? '/usr/bin/google-chrome', headless: true });
   const errors: string[] = [];
-  const open = async (who: string, phone: boolean) => {
-    const context = await chrome.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
+  const open = async (who: string, phone: boolean, sideways = false) => {
+    const context = await chrome.newContext(phone ? { viewport: sideways ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
     await context.addInitScript(`globalThis.__s4gChunkAuthority = 'on'; globalThis.__s4gGateFix = true; sessionStorage.setItem('orchard:camp:in-world', '1');
       localStorage.setItem(${JSON.stringify(`orchard:world:${pageUrl}:${database}:${who}:token`)}, ${JSON.stringify(token(who))});`);
     const page = await context.newPage();
     page.on('pageerror', (error: Error) => errors.push(who + ': ' + error.message));
     await page.goto(`${pageUrl}/?slot=${who}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction('window.__orchardOverworld?.predictedPosition?.() != null', null, { timeout: 40_000 })
-      .catch(async (error: Error) => { await page.screenshot({ path: join(shots, 'stuck.png') }); console.log(errors, page.url(), await page.evaluate('JSON.stringify(window.__orchardOverworld?.connectionStatus?.() ?? document.body.innerText.slice(0, 500))')); throw error; });
+    const inWorld = () => page.waitForFunction('window.__orchardOverworld?.predictedPosition?.() != null', null, { timeout: 40_000 });
+    // The game gives up on a picture after a quarter of a minute, which a busy computer can take. It gets one more try.
+    await inWorld().catch(() => { errors.length = 0; return page.reload({ waitUntil: 'domcontentloaded' }).then(inWorld); }).catch(async (error: Error) => { await page.screenshot({ path: join(shots, 'stuck.png') }); console.log(errors, page.url(), await page.evaluate('JSON.stringify(window.__orchardOverworld?.connectionStatus?.() ?? document.body.innerText.slice(0, 500))')); throw error; });
     return page;
   };
   const shot = async (page: any, name: string) => { await page.screenshot({ path: join(shots, name + '.png') }); console.log(join(shots, name + '.png')); };
@@ -370,6 +430,82 @@ async function browser(boss: Client, s: State) {
     await (phone ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
     await sleep(1500);
   };
+
+  /** Every window, opened with the key the game shows for it. */
+  const windows = async () => {
+    const builder = await Client.join('owner');
+    await corner(boss, builder, s);
+    const stand = (x: number, y: number) => teleport(boss, builder, s.spaceId, x, y);
+    const title = (page: any) => page.evaluate(`(() => { const o = document.querySelector('.machine-overlay'); return o.hidden ? null : o.getAttribute('aria-label'); })()`) as Promise<string | null>;
+    const settled = async (page: any, x: number, y: number) => { for (let i = 0; i < 60; i++) { const me = await stands(page); if (Math.hypot(me.x - x, me.y - y) < 1.2) break; await sleep(100); } await sleep(500); };
+    const displayName = (kind: string) => machines.machines.get(kind)?.definition.displayName ?? 'Freight Car';
+    const spots = [
+      ['crusher', 'crusher', 60, 62], ['water-wheel', 'waterwheel', 55, 63], ['hand-mill', 'hand_mill', 61, 76], ['belt', 'belt_straight', 60, 69],
+      ['bin', 'bin', 64, 70], ['boiler', 'boiler', 56, 60], ['freight', 'freight_car', 52, 62],
+    ] as const;
+    const only = process.env['VISITORS_SCREENS']?.split(',');
+    for (const [screen, phone, sideways] of [['desktop', false, false], ['phone', true, false], ['phone-sideways', true, true]] as const) {
+      if (only && !only.includes(screen)) continue;
+      const page = await open('owner', phone, sideways);
+      await sleep(2500);
+      await noon(page);
+      for (const [name, kind, x, y] of spots) {
+        const label = displayName(kind);
+        await stand(x, y);
+        await settled(page, x + 0.5, y + 0.5);
+        if (name === 'hand-mill' || name === 'freight') await shot(page, `${screen}-prompt-${name}`);
+        await page.keyboard.press('KeyE');
+        await sleep(900);
+        assert.equal(await title(page), label, `E at ${x},${y} on ${screen}`);
+        await shot(page, `${screen}-${name}`);
+        await page.keyboard.press('Escape');
+        await sleep(200);
+        assert.equal(await title(page), null, 'Escape closes ' + label);
+      }
+      // A shaft lies among machines, so it is opened from the build menu.
+      await stand(55, 64);
+      await settled(page, 55.5, 64.5);
+      await page.click('.workshop-menu summary');
+      await sleep(600);
+      await touch(page, 56, 64, phone);
+      assert.equal(await title(page), displayName('shaft'));
+      await shot(page, `${screen}-shaft`);
+      const menu = () => page.evaluate(`document.querySelector('.workshop-menu').open`) as Promise<boolean>;
+      await page.keyboard.press('Escape');
+      await sleep(200);
+      assert.deepEqual([await title(page), await menu()], [null, true]);
+      await page.keyboard.press('Escape');
+      await sleep(200);
+      assert.equal(await menu(), false);
+      await page.keyboard.press('Escape');
+      await sleep(600);
+      await shot(page, `${screen}-after-escape`);
+      await page.context().close();
+    }
+    if (!builder.db.homestead.spaceId.find(s.spaceId)!.gateOpen) {
+      await stand(64, 77);
+      await builder.reducers.toggleHomesteadGate({});
+    }
+    builder.leave();
+    const guest = await Client.join('visitor');
+    await enter(boss, guest, s.spaceId);
+    await teleport(boss, guest, s.spaceId, 59, 75);
+    guest.leave();
+    const page = await open('visitor', true, true);
+    await sleep(2500);
+    await noon(page);
+    await page.keyboard.press('KeyE');
+    await sleep(900);
+    await shot(page, 'phone-sideways-visitor-note');
+    await page.context().close();
+    pass('E opens every machine and the freight car, and Escape closes one panel after the other');
+  };
+  if (phases.includes('windows')) await windows();
+  if (!phases.includes('browser') && !phases.includes('phone')) {
+    await chrome.close();
+    console.log('page errors:', errors);
+    return;
+  }
 
   const [owner, visitor] = [await Client.join('owner'), await Client.join('visitor')];
   await enter(boss, owner, s.spaceId);
@@ -407,10 +543,10 @@ async function browser(boss: Client, s: State) {
     await sleep(500);
     await touch(theirs, 60, 76, false);
     const mill = machine(s.mill);
-    await theirs.click('.workshop-actions button:has-text("Crank")');
+    await theirs.mouse.click(...CRANK);
     await until('the stroke of the visitor', () => machine(s.mill) !== mill);
     await shot(theirs, 'desktop-visitor-mill');
-    await theirs.click('.workshop-menu summary');
+    await theirs.keyboard.press('Escape');
     await mine.context().close();
     // Walks straight up into the press; the client must stop where the world does.
     await teleport(boss, visitor, s.spaceId, 59, 75);
@@ -453,7 +589,7 @@ try {
     }
     owner.leave();
   }
-  if (phases.includes('browser') || phases.includes('phone')) await browser(boss, readState());
+  if (['browser', 'phone', 'windows'].some((phase) => phases.includes(phase))) await browser(boss, readState());
 } finally {
   boss.leave();
 }
