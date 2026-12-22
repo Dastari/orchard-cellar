@@ -195,8 +195,7 @@
     "tags": [
       "item.resource",
       "material.essence",
-      "material.enchanting",
-      "material.pending_source"
+      "material.enchanting"
     ],
     "economy": {
       "buy": null,
@@ -3572,10 +3571,10 @@
     "quality": "uncommon",
     "maxStack": 99,
     "tags": [
+      "item.material",
       "item.resource",
       "material.essence",
-      "material.enchanting",
-      "material.pending_source"
+      "material.enchanting"
     ],
     "economy": {
       "buy": null,

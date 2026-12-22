@@ -502,6 +502,53 @@
         6
       ]
     ],
+    "lodestones": [
+      [
+        "middle",
+        "Middle Stone",
+        386,
+        398,
+        "orchard",
+        "grass",
+        ""
+      ],
+      [
+        "half_buried",
+        "Half-Buried Stone",
+        292,
+        452,
+        "orchard",
+        "sand",
+        ""
+      ],
+      [
+        "moss",
+        "Moss Stone",
+        478,
+        516,
+        "orchard",
+        "fern",
+        ""
+      ],
+      [
+        "falls",
+        "Stone Above the Falls",
+        167,
+        348,
+        "willowharbour",
+        "falls",
+        ""
+      ],
+      [
+        "ash",
+        "Ash Stone",
+        659,
+        209,
+        "cinderwake",
+        "ash",
+        ""
+      ]
+    ],
     "supplyCache": [
       "cinder_landing",
       "object:chest",

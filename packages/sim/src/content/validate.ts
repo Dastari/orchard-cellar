@@ -573,6 +573,10 @@ function validateWorldDefinition(
         invalid('home ferry destination cannot require outdoor encounter preparation', `ferry[${index}][7]`);
       }
     });
+    definition.lodestones?.forEach(([, , tileX, tileY, , , gate], index) => {
+      if ([tileX, tileY].some(coordinate => coordinate < 2 || coordinate >= definition.sizeTiles - 4)) invalid('lodestone must stand inside the authored space', `lodestones[${index}]`);
+      if (gate !== '') unresolved(gate, 'quest', `lodestones[${index}][6]`);
+    });
     if (definition.supplyCache !== undefined) {
       const [, objectId, , , assetId, tileX, tileY, frontageX, frontageY] = definition.supplyCache;
       unresolved(objectId, 'object', 'supplyCache[1]');
@@ -1722,6 +1726,7 @@ export function validateContentDefinitions(
 
   let activeFerryNetworkOwner: string | undefined;
   let activeSupplyCacheOwner: string | undefined;
+  let activeLodestoneOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'space' || definition.retired === true) continue;
     if (definition.ferry !== undefined) {
@@ -1731,6 +1736,10 @@ export function validateContentDefinitions(
         definition.id, 'ferry',
       ));
       else activeFerryNetworkOwner = definition.id;
+    }
+    if (definition.lodestones !== undefined) {
+      if (activeLodestoneOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `active lodestones already stand in ${activeLodestoneOwner}`, definition.id, 'lodestones'));
+      else activeLodestoneOwner = definition.id;
     }
     if (definition.supplyCache !== undefined) {
       if (activeSupplyCacheOwner !== undefined) errors.push(issue(

@@ -73,6 +73,7 @@
     "./commerce": "./src/commerce.ts",
     "./equipment-loadout": "./src/equipment-loadout.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
+    "./travel": "./src/travel.ts",
     "./hearth-furniture-state": "./src/hearth-furniture-state.ts",
     "./hearth-seal-exchange": "./src/hearth-seal-exchange.ts",
     "./hearth-residence-expansion": "./src/hearth-residence-expansion.ts",
