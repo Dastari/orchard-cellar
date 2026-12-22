@@ -60,6 +60,8 @@ export function decodePng(buffer: Buffer): DecodedPng {
   let offset = 8;
   let width = 0;
   let height = 0;
+  let indexedBits = 0;
+  let palette = Buffer.alloc(0), paletteAlpha = Buffer.alloc(0);
   const compressed: Buffer[] = [];
   while (offset < buffer.length) {
     const length = buffer.readUInt32BE(offset);
@@ -69,21 +71,30 @@ export function decodePng(buffer: Buffer): DecodedPng {
     if (type === 'IHDR') {
       width = data.readUInt32BE(0);
       height = data.readUInt32BE(4);
-      if (data[8] !== 8 || data[9] !== 6 || data[12] !== 0) throw new Error('Importer supports non-interlaced 8-bit RGBA PNGs only');
-    } else if (type === 'IDAT') compressed.push(data);
+      const indexed = data[9] === 3 && [1, 2, 4, 8].includes(data[8]!);
+      if ((!indexed && (data[8] !== 8 || data[9] !== 6)) || data[12] !== 0) throw new Error('Importer supports non-interlaced 8-bit RGBA and indexed PNGs only');
+      if (indexed) indexedBits = data[8]!;
+    } else if (type === 'PLTE') palette = Buffer.from(data);
+    else if (type === 'tRNS') paletteAlpha = Buffer.from(data);
+    else if (type === 'IDAT') compressed.push(data);
     else if (type === 'IEND') break;
   }
   const raw = inflateSync(Buffer.concat(compressed));
-  const stride = width * 4;
-  const rgba = new Uint8Array(width * height * 4);
+  if (indexedBits > 0) return { width, height, rgba: expandIndexed(unfilter(raw, Math.ceil(width * indexedBits / 8), height, 1), width, height, indexedBits, palette, paletteAlpha) };
+  return { width, height, rgba: unfilter(raw, width * 4, height, 4) };
+}
+
+/** Undoes the PNG row filters. `unit` is the number of bytes from one pixel to the next. */
+function unfilter(raw: Buffer, stride: number, height: number, unit: number): Uint8Array {
+  const rows = new Uint8Array(stride * height);
   for (let y = 0; y < height; y += 1) {
     const sourceOffset = y * (stride + 1);
     const filter = raw[sourceOffset];
     for (let x = 0; x < stride; x += 1) {
       const source = raw[sourceOffset + 1 + x] ?? 0;
-      const left = x >= 4 ? rgba[y * stride + x - 4] ?? 0 : 0;
-      const above = y > 0 ? rgba[(y - 1) * stride + x] ?? 0 : 0;
-      const upperLeft = y > 0 && x >= 4 ? rgba[(y - 1) * stride + x - 4] ?? 0 : 0;
+      const left = x >= unit ? rows[y * stride + x - unit] ?? 0 : 0;
+      const above = y > 0 ? rows[(y - 1) * stride + x] ?? 0 : 0;
+      const upperLeft = y > 0 && x >= unit ? rows[(y - 1) * stride + x - unit] ?? 0 : 0;
       const value = filter === 0 ? source
         : filter === 1 ? source + left
         : filter === 2 ? source + above
@@ -91,10 +102,22 @@ export function decodePng(buffer: Buffer): DecodedPng {
         : filter === 4 ? source + paeth(left, above, upperLeft)
         : Number.NaN;
       if (!Number.isFinite(value)) throw new Error(`Unsupported PNG filter ${filter}`);
-      rgba[y * stride + x] = value & 255;
+      rows[y * stride + x] = value & 255;
     }
   }
-  return { width, height, rgba };
+  return rows;
+}
+
+/** A picture with few colours is stored as positions in a list of colours, which makes the file much smaller. */
+function expandIndexed(rows: Uint8Array, width: number, height: number, bits: number, palette: Buffer, alpha: Buffer): Uint8Array {
+  const rgba = new Uint8Array(width * height * 4), stride = Math.ceil(width * bits / 8), mask = (1 << bits) - 1;
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+    const at = x * bits, index = (rows[y * stride + (at >> 3)]! >> (8 - bits - (at & 7))) & mask, target = (y * width + x) * 4;
+    if (index * 3 + 2 >= palette.length) throw new Error('PNG colour index outside its palette');
+    rgba[target] = palette[index * 3]!; rgba[target + 1] = palette[index * 3 + 1]!; rgba[target + 2] = palette[index * 3 + 2]!;
+    rgba[target + 3] = alpha[index] ?? 255;
+  }
+  return rgba;
 }
 
 export function hexToRgba(hex: string): readonly [number, number, number, number] {
