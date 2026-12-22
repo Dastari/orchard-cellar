@@ -15,7 +15,7 @@ interface Source {
   readonly glyphSize?: readonly [number, number]; readonly cellSize?: readonly [number, number]; readonly columns?: number;
 }
 const assets = new Map<string, LoadedAsset>();
-export function uiTestAsset(name: string, category = name.startsWith('font_') ? 'fonts' : 'ui'): LoadedAsset {
+export function uiTestAsset(name: string, category = name.startsWith('font_') ? 'fonts' : /^(?:automation|rail)_/u.test(name) ? 'props' : 'ui'): LoadedAsset {
   const cached = assets.get(name); if (cached) return cached;
   const source = JSON.parse(readFileSync(new URL(`../../../../../assets/${category}/${name}.${category === 'tiles' ? 'tile' : 'sprite'}.json`, import.meta.url), 'utf8')) as Source;
   const palette = source.sourcePalette ?? (JSON.parse(readFileSync(new URL('../../../../../assets/palette.json', import.meta.url), 'utf8')) as { colors: Record<string, string> }).colors;

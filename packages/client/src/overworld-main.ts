@@ -17,7 +17,7 @@ import type { SpellBarEntry } from '@orchard/ui';
 import { SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
+import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -25,7 +25,7 @@ import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversa
 
 
 import { timingLabels } from '@orchard/ui';
-import { hudHotbarSize, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
+import { HUD_SHORTCUTS, hudHotbarSize, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
@@ -383,7 +383,23 @@ const industry = industryHud(network, () => {
   cancelBowChargePresentation();
   clearPointerPresentation();
   network.setMovementIntent('idle', false);
+}, () => {
+  // On a desktop the menus of the workshop and the railway stand on the player's card.
+  const scale = fittedUiScale(desiredUiScale, innerWidth, innerHeight), height = innerHeight / scale;
+  return (height - gameHudCharacterTop(innerWidth / scale, height) + 4) * scale;
 });
+/** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
+let homesteadMenus = industry.menus, addedShortcuts = 0;
+function controlPreferences(): typeof touchControlPreferences {
+  return addedShortcuts ? { ...touchControlPreferences, shortcuts: HUD_SHORTCUTS + addedShortcuts } : touchControlPreferences;
+}
+function readHomesteadMenus() {
+  homesteadMenus = industry.menus;
+  const added = Number(homesteadMenus.workshop !== undefined) + Number(homesteadMenus.railway !== undefined);
+  if (added === addedShortcuts) return;
+  addedShortcuts = added;
+  touchControls.setPreferences(controlPreferences());
+}
 const donateApples = document.createElement('button');
 donateApples.className = 'willow-donation';
 donateApples.textContent = 'Donate 2 apples';
@@ -997,6 +1013,7 @@ function toggleHomesteadBuildMode(): void {
 
 const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleBuild: () => toggleHomesteadBuildMode(),
+  toggleMenu: (menu) => (menu === 'workshop' ? industry.toggleWorkshop() : industry.toggleRailway()),
   selectHotbar: (slot) => pressHotbarSlot(slot),
   placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
@@ -1040,8 +1057,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     setToast(visible ? 'Nameplates on' : 'Nameplates off', 'info', 90);
   },
   setTouchControlPreferences: (preferences) => {
-    touchControlPreferences = preferences;
-    touchControls.setPreferences(preferences);
+    touchControlPreferences = { swapped: preferences.swapped, bottomOffset: preferences.bottomOffset };
+    touchControls.setPreferences(controlPreferences());
     writeTouchControlPreferences(localStorage, preferences);
   },
   changeCharacter: () => returnToCamp('change'),
@@ -5225,10 +5242,6 @@ function renderFrame(alpha = 1): void {
   const mapClearance = (compact ? 56 : 32) * uiScale + 'px';
   if (document.body.style.getPropertyValue('--map-clearance') !== mapClearance)
     document.body.style.setProperty('--map-clearance', mapClearance);
-  // On a phone held sideways the Workshop and Railway buttons stand left of the map, or of the moon in the smallest HUD.
-  const launcherRight = (compact ? hudWidth / 2 + 22 : 148) * uiScale + 'px';
-  if (document.body.style.getPropertyValue('--launcher-right') !== launcherRight)
-    document.body.style.setProperty('--launcher-right', launcherRight);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const sightCrop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
       scale, localX, projectedLocalY);
@@ -5984,7 +5997,9 @@ function renderFrame(alpha = 1): void {
     ? snapshot.shipHolds?.get(cargoMount.id) : undefined;
   shownCargoId = shipHold?.id;
   const uiLayoutStartedAt = performance.now();
+  readHomesteadMenus();
   overworldUi.update({
+    homesteadMenus,
     trackedQuestCount: trackedQuests.length,
     outdoorRewardCount: snapshot.outdoorRewards?.size ?? 0,
     outdoorRewards: outdoorRewardsModel.entries(snapshot.outdoorRewards, snapshot.outdoorRewardsRevision, snapshot.content.registry),
@@ -5992,7 +6007,7 @@ function renderFrame(alpha = 1): void {
     height: uiHeight,
     connected: snapshot.connected,
     touchControls: touchControls.available,
-    touchControlPreferences,
+    touchControlPreferences: controlPreferences(),
     playerCount: onlinePlayers.length,
     onlinePlayersVisible,
     canManageHomestead: snapshot.identityHex !== null
@@ -6581,7 +6596,7 @@ function renderFrame(alpha = 1): void {
     gameFeedback.update({ sessionKey: feedbackSessionKey(), reducedMotion: reducedMotionPreference.matches,
       world: { nameplates: feedbackNames, feedback: feedbackEntries, speech: feedbackSpeech, hint: feedbackHint, fishing: feedbackFishing },
       hud: { ...feedbackHudProjection(feedbackNow, uiHeight),
-        touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: touchControlPreferences,
+        touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: controlPreferences(),
         notice: skillPointNotice === null ? null : {
           id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
           y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4,

@@ -7,6 +7,13 @@ import type { OverworldView } from './net/overworld-connection.js';
 import { workshopTile } from './workshop-render.js';
 import { snap } from './railway.js';
 
+// What the canvas of a docked menu shows is tested with the menu itself; here it stands for its words and its buttons.
+const docked = vi.hoisted(() => ({ now: null as { id: string; read(): { title: string; head: readonly unknown[] }; act(id: string): void; close(): void } | null }));
+vi.mock('./dock-menu.js', () => ({ DockMenuHost: class {
+  useIcons() {}
+  show(subject: typeof docked.now) { subject?.read(); docked.now = subject; }
+} }));
+
 describe('shared industry controls', () => {
   it('keeps belt ports and tracks on the same tile at fractional camera zoom', () => {
     for (const zoom of [1, 1.25, 1.5, 2, 2.75, 4]) {
@@ -173,22 +180,26 @@ describe('shared industry controls', () => {
 
       hud.sync(snapshot, cam, openMap, openMap, true, false);
       const host = body.children[0]!;
-      const menu = host.findByClass('workshop-menu')!;
-      const trigger = host.findByClass('workshop-enterprise-trigger')!;
       const overlay = host.findByClass('enterprise-overlay')!;
+      const staff = () => JSON.stringify(docked.now?.read().head).match(/"Staff[^"]*"/u)?.[0];
 
-      expect(trigger.hidden).toBe(false);
-      expect(trigger.textContent).toBe('Staff & Treasury');
+      // Nothing is open until its button in the row of the HUD is pressed.
+      expect(hud.menus).toEqual({ workshop: { name: 'Workshop', open: false }, railway: undefined });
+      expect([docked.now, hud.targeting]).toEqual([null, false]);
+      hud.toggleWorkshop();
+      expect(docked.now).toMatchObject({ id: 'workshop' });
+      expect(docked.now!.read().title).toBe('Workshop');
+      expect(hud.menus.workshop?.open).toBe(true);
+      expect(staff()).toBe('"Staff & Treasury"');
       expect(hud.enterpriseOpen).toBe(false);
 
-      // Opening via Workshop menu trigger collapses menu, opens native overlay, and marks targeting active.
-      menu.open = true;
+      // The staff open over the world in place of the menu, and mark targeting active.
       expect(suspendPlay).not.toHaveBeenCalled();
-      trigger.onclick?.();
+      docked.now!.act('staff');
       expect(suspendPlay).toHaveBeenCalledOnce();
       expect(hud.enterpriseOpen).toBe(true);
       expect(hud.targeting).toBe(true);
-      expect(menu.open).toBe(false);
+      expect(docked.now).toBeNull();
       expect(overlay.hidden).toBe(false);
       // World canvas pointer clicks are blocked from interacting with workshop placement while modal is open.
       expect(hud.pointer(100, 100, 2, 'down', 1)).toBe(false);
@@ -198,7 +209,6 @@ describe('shared industry controls', () => {
       enterpriseJson = null;
       hud.sync(snapshot, cam, openMap, openMap, true, false);
       expect(hud.enterpriseOpen).toBe(true);
-      expect(trigger.textContent).toContain('Syncing');
 
       // Fresh snapshot after reconnect restores live label.
       enterpriseJson = JSON.stringify({
@@ -212,25 +222,38 @@ describe('shared industry controls', () => {
       });
       hud.sync(snapshot, cam, openMap, openMap, true, false);
       expect(hud.enterpriseOpen).toBe(true);
-      expect(trigger.textContent).toBe('Staff & Treasury · 30b');
       expect(suspendPlay).toHaveBeenCalledOnce();
 
-      // Escape closes enterprise overlay and restores Workshop menu.
+      // Escape closes the staff. The connection was lost meanwhile, so the menu stays closed.
       host.dispatch('keydown', { key: 'Escape', defaultPrevented: false, stopPropagation: vi.fn() });
       expect(hud.enterpriseOpen).toBe(false);
       expect(overlay.hidden).toBe(true);
-      expect(menu.open).toBe(true);
+      if (!hud.menus.workshop?.open) hud.toggleWorkshop();
+      expect(staff()).toBe('"Staff & Treasury · 30b"');
 
       // Escape closes one panel after the other, wherever the key came from, and only then leaves the key to the game.
-      trigger.onclick?.();
-      expect([hud.closeTopmost(), hud.enterpriseOpen, menu.open]).toEqual([true, false, true]);
-      expect([hud.closeTopmost(), menu.open]).toEqual([true, false]);
-      expect(hud.closeTopmost()).toBe(false);
+      docked.now!.act('staff');
+      expect([hud.closeTopmost(), hud.enterpriseOpen, docked.now?.id]).toEqual([true, false, 'workshop']);
+      // Beside an open menu one still walks: only the keys that it used stay with it.
       const stopPropagation = vi.fn();
-      host.dispatch('keydown', { key: 'Escape', defaultPrevented: false, stopPropagation });
+      host.dispatch('keydown', { key: 'w', defaultPrevented: false, stopPropagation });
       expect(stopPropagation).not.toHaveBeenCalled();
-      host.dispatch('keydown', { key: 'e', defaultPrevented: false, stopPropagation });
+      let seen = 0;
+      host.dispatch('keydown', { key: 'Enter', get defaultPrevented() { return seen++ > 0; }, stopPropagation });
       expect(stopPropagation).toHaveBeenCalledOnce();
+      expect([hud.closeTopmost(), docked.now, hud.menus.workshop?.open]).toEqual([true, null, false]);
+      expect(hud.closeTopmost()).toBe(false);
+      host.dispatch('keydown', { key: 'Escape', defaultPrevented: false, stopPropagation });
+      expect(stopPropagation).toHaveBeenCalledOnce();
+
+      // A part is chosen in the menu, and closing the menu puts it away.
+      hud.toggleWorkshop();
+      docked.now!.act('part:belt_straight');
+      expect(JSON.stringify(docked.now!.read().head)).toContain('Belt · East');
+      docked.now!.close();
+      hud.toggleWorkshop();
+      expect(JSON.stringify(docked.now!.read().head)).toContain('Choose a part to build');
+      hud.toggleWorkshop();
 
       // E knows every machine at hand, by the tile of it that is nearest; belts wait behind everything else.
       const names = () => hud.interactions().map(({ prompt, last, x, y }) => [prompt, last, x / TILE_SIZE_FIXED, y / TILE_SIZE_FIXED]);
@@ -238,11 +261,13 @@ describe('shared industry controls', () => {
       hud.sync(snapshot, cam, openMap, openMap, true, true);
       expect(names()).toEqual([]);
 
-      // Clear closes cleanly and hides trigger.
+      // Clear takes the button away with the menu.
+      hud.sync(snapshot, cam, openMap, openMap, true, false);
+      hud.toggleWorkshop();
       hud.clear();
-      expect(trigger.hidden).toBe(true);
+      expect([docked.now, hud.menus.workshop]).toEqual([null, undefined]);
 
-      // Network without optional enterprise hooks wired yet stays safe and hides enterprise trigger.
+      // Network without optional enterprise hooks wired yet stays safe and offers no staff.
       const baseOnlyNetwork: IndustryNetwork = {
         sessionGeneration: 1,
         industryRows: network.industryRows,
@@ -251,8 +276,8 @@ describe('shared industry controls', () => {
       };
       const baseHud = industryHud(baseOnlyNetwork);
       baseHud.sync(snapshot, cam, openMap, openMap, true, false);
-      const baseTrigger = body.children[1]!.findByClass('workshop-enterprise-trigger')!;
-      expect(baseTrigger.hidden).toBe(true);
+      baseHud.toggleWorkshop();
+      expect(staff()).toBeUndefined();
       expect(baseHud.enterpriseOpen).toBe(false);
     } finally {
       if (prevDoc === undefined) vi.unstubAllGlobals();

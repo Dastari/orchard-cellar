@@ -1,7 +1,7 @@
 import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
-import { GameHud, type GameHudSurface } from './game-host/hud.js';
+import { GameHud, type GameHudMenu, type GameHudSurface } from './game-host/hud.js';
 import { DelveConfirmationUi, UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
@@ -288,6 +288,8 @@ export interface OverworldUiModel {
   readonly connected: boolean;
   readonly touchControls?: boolean;
   readonly touchControlPreferences?: TouchControlPreferences;
+  /** The menus of the workshop and the railway that can open here. */
+  readonly homesteadMenus?: { readonly workshop?: GameHudMenu | undefined; readonly railway?: GameHudMenu | undefined };
   readonly playerCount: number;
   readonly onlinePlayersVisible?: boolean;
   readonly trackedQuestCount?: number;
@@ -388,6 +390,7 @@ export type MinimapDrawer = (
 export interface OverworldUiCallbacks {
   readonly clearTarget?: (expectedTargetId: string) => void;
   readonly toggleBuild?: () => void;
+  readonly toggleMenu?: (menu: 'workshop' | 'railway') => void;
   readonly selectHotbar: (slot: number) => void;
   /** Put a known spell on a hotbar slot, or take it off the bar with -1. */
   readonly placeSpell?: (spell: Spell, slot: number) => void | Promise<void>;
@@ -1298,6 +1301,7 @@ export class OverworldUi {
       toggleInventory: () => { this.openWindow = this.openWindowValue === 'inventory' ? null : 'inventory'; },
       toggleCrafting: () => { this.openWindow = this.openWindowValue === 'crafting' ? null : 'crafting'; },
       toggleBuild: () => this.callbacks.toggleBuild?.(),
+      toggleMenu: menu => this.callbacks.toggleMenu?.(menu),
       openSystem: () => { this.openWindow = 'system'; },
       openCharacter: () => { this.openWindow = 'character'; },
       ...(this.callbacks.openFieldMap && { openFieldMap: this.callbacks.openFieldMap }),
@@ -1341,7 +1345,8 @@ export class OverworldUi {
       effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind })), ticksPerSecond: 20,
       visible: { zoneMinimap: true, hotbarVitals: !this.isInventoryWindow(this.openWindowValue), targetEffects: !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,
-        crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null },
+        crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null,
+        ...(this.openWindowValue === null ? model.homesteadMenus : {}) },
     });
     // Legacy HUD hit nodes and painters retire together; inventory nodes retain custody.
     for (const child of this.root.children) if (child.id.startsWith('hud.')) child.visible = false;
