@@ -1,3 +1,4 @@
+import { hearthFaceOfImage } from './hearth-font.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { beforeAll, afterAll, afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,21 +9,17 @@ import type { UiKitArt } from './kit/components/art.js';
 import type { UiElement } from './kit/runtime/element.js';
 
 let art: UiKitArt;
-const fonts = new WeakMap<object, string>(); let glyphs: string[] = [];
+let glyphs: string[] = [];
 function canvas(width: number, height: number) {
   const image = createCanvas(width, height), context = image.getContext('2d'), draw = context.drawImage.bind(context);
   context.drawImage = ((...args: Parameters<typeof context.drawImage>) => {
-    const font = fonts.get(args[0]);
-    if (font && args.length === 9) {
-      if (args[3] === 5 && args[4] === 7 || args[3] === 8 && args[4] === 12) glyphs.push(font);
-      else if (args[3] === args[0].width && args[4] === args[0].height) fonts.set(image, font);
-    }
+    const face = hearthFaceOfImage(args[0] as object); if (face) glyphs.push(face);
     return draw(...args);
   }) as typeof context.drawImage;
   return image;
 }
 beforeAll(async () => {
-  art = await uiTestArt(); fonts.set(art.pixel.font.image, 'font_5x7'); fonts.set(art.pixel.headerFont.image, 'font_8x12');
+  art = await uiTestArt();
   vi.stubGlobal('document', { createElement: () => canvas(1, 1) });
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -119,7 +116,7 @@ describe('production quest log retained adapter (Quests chapter of the player bo
       const image = canvas(width, height);
       glyphs = [];
       log.draw(image.getContext('2d') as unknown as CanvasRenderingContext2D);
-      expect(glyphs).toContain('font_5x7');
+      expect(glyphs).toContain('text');
       const directory = process.env['ORCHARD_QUEST_HELP_EVIDENCE'];
       if (directory) { mkdirSync(directory, { recursive: true }); writeFileSync(`${directory}/quest-confirm-${width}x${height}.png`, image.toBuffer('image/png')); }
       tap(original);
@@ -264,8 +261,8 @@ describe('production quest log retained adapter (Quests chapter of the player bo
       if (state === 'complete') log.select('quest29');
       const image = canvas(Math.round(width * scale * dpr), Math.round(height * scale * dpr)), ctx = image.getContext('2d'); ctx.scale(scale * dpr, scale * dpr);
       glyphs = []; log.draw(ctx as unknown as CanvasRenderingContext2D);
-      // Page headings use the reading font; everything else keeps the 5x7 body font.
-      expect(glyphs).toContain('font_5x7'); expect(glyphs).toContain('font_8x12'); expect(new Set(glyphs).size).toBe(2);
+      // Page headings use the title face; everything else the reading face.
+      expect(glyphs).toContain('text'); expect(glyphs).toContain('title');
       for (const id of ['quests.pin', 'quests.drop']) { const action = node(log, id); expect(action.clip.height).toBe(action.rect.height); expect(action.clip.width).toBe(action.rect.width); }
       expect(log.root.scale).toBe(1);
       const directory = process.env['ORCHARD_QUEST_HELP_EVIDENCE']; if (directory && dpr === 1.25) { mkdirSync(directory, { recursive: true }); writeFileSync(`${directory}/quests-${state}-${width}-scale${scale}.png`, image.toBuffer('image/png')); }

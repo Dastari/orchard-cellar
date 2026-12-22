@@ -1,5 +1,5 @@
 import { readTownRevision, reviewTown, verifyTownPackage, type TownPackage } from './publication.js';
-import { UiRoot, studioToolIcon } from '@orchard/ui/studio';
+import { measurePixelText, UiRoot, studioToolIcon } from '@orchard/ui/studio';
 import { registerBuiltinStudioCanvasTools } from '../../shell/builtin-canvas-tools.js';
 import { StudioCanvasToolRegistry } from '../../shell/canvas-tool-registry.js';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -368,7 +368,7 @@ it.each([224, 278, 720])('keeps town and record action captions readable in a %i
     root.arrange();
     for (const id of ['preview', 'run', 'undo', 'skip-25', 'skip-50', 'skip-75', 'add', 'remove']) {
       const action = root.entries().find(entry => entry.element.id === 'lw-' + id)!.element;
-      expect(action.rect.width, id).toBeGreaterThanOrEqual(action.label.length * 6 + 12);
+      expect(action.rect.width, id).toBeGreaterThanOrEqual(measurePixelText(action.label) + 12);
       expect(action.rect.x + action.rect.width, id).toBeLessThanOrEqual(width / 2);
     }
   } finally { root.dispose(); }

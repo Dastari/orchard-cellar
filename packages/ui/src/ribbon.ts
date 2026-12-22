@@ -3,6 +3,7 @@ import {
   fitPixelText,
   fontMetrics,
   measurePixelText,
+  type PixelTextFont,
   type PixelUi,
 } from './pixel-ui.js';
 import type { LoadedAsset } from './assets.js';
@@ -63,9 +64,9 @@ export function fitRibbonLabel(
   label: string,
   width: number,
   fonts: PixelUi,
-  font: 'body' | 'header' = 'body',
+  font: PixelTextFont = 'body',
 ): string {
-  const asset = font === 'header' ? fonts.headerFont : fonts.font;
+  const asset = font;
   return fitPixelText(label, Math.max(0, width - TEXT_FACE_PADDING), 1, asset);
 }
 
@@ -137,12 +138,12 @@ export class Ribbon {
     context: CanvasRenderingContext2D,
     label: string,
     rect: UiRect,
-    font: 'body' | 'header',
+    font: PixelTextFont,
     y: number,
     overflow: Exclude<RibbonOverflow, 'grow'>,
   ): { readonly renderedLabel: string; readonly overflowed: boolean; readonly face: UiRect } {
     const face = ribbonTextFace(rect);
-    const asset = font === 'header' ? this.fonts.headerFont : this.fonts.font;
+    const asset = font;
     const overflowed = measurePixelText(label, 1, asset) > face.width;
     const renderedLabel = overflowed && overflow === 'ellipsis'
       ? fitPixelText(label, face.width, 1, asset)

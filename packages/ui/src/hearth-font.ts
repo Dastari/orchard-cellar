@@ -1,0 +1,173 @@
+import { HEARTH_FACE_DATA, type HearthFaceData } from './hearth-font-data.js';
+
+/** Hearth, the game's own letters (wiki: Decisions/UI-D2). Letters have different widths, so text is always measured,
+ * never counted. `pixel-ui.ts` decides which face and size a line of text gets; this file knows the letters. */
+export type HearthFace = keyof typeof HEARTH_FACE_DATA;
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const NO_KERNING = /[0-9\s←→↑↓✓×÷+=<>#%@|•…°_]/u;
+const ALIKE: Readonly<Record<string, string>> = { '\u2212': '-', '\u2010': '-', '\u2011': '-', '\u00a0': ' ' };
+
+interface Glyph {
+  readonly width: number; readonly top: number; readonly left: number; readonly advance: number; readonly right: number;
+  /** One number for each row, first pixel in the highest of `width` bits. */
+  readonly rows: readonly number[];
+}
+interface Face {
+  readonly data: HearthFaceData; readonly glyphs: ReadonlyMap<string, Glyph>; readonly kerning: Map<string, number>;
+  /** First and last row any letter uses, counted from the top of the capitals. */
+  readonly above: number; readonly below: number; readonly widest: number;
+}
+
+function readFace(data: HearthFaceData): Face {
+  const glyphs = new Map<string, Glyph>();
+  let above = 0, below = data.cap, widest = 0;
+  for (const entry of data.glyphs.split(' \n')) {
+    const [character = ' ', ...codes] = Array.from(entry), values = codes.map(code => ALPHABET.indexOf(code));
+    const [width = 0, top = 8, left = 8, right = 8, shift = 8, count = 0] = values;
+    const groups = Math.ceil(width / 6), spare = groups * 6 - width;
+    const rows = Array.from({ length: count }, (_, row) => values.slice(6 + row * groups, 6 + (row + 1) * groups)
+      .reduce((bits, value) => bits * 64 + value, 0) / 2 ** spare);
+    const first = top - 8 - data.ascent;
+    glyphs.set(character, { width, top: first, left: left + shift - 16, right: right - 8, advance: left - 8 + width + right - 8, rows });
+    if (count === 0) continue;
+    above = Math.min(above, first); below = Math.max(below, first + count); widest = Math.max(widest, width);
+  }
+  return { data, glyphs, kerning: new Map(), above, below, widest };
+}
+
+const faces = new Map<HearthFace, Face>();
+function faceOf(name: HearthFace): Face {
+  let face = faces.get(name);
+  if (face === undefined) faces.set(name, face = readFace(HEARTH_FACE_DATA[name]));
+  return face;
+}
+
+function glyphOf(face: Face, character: string): Glyph {
+  return face.glyphs.get(ALIKE[character] ?? character) ?? face.glyphs.get('?')!;
+}
+
+/** Empty pixels between the last ink of a row and the letter's end, or between its start and the first ink. */
+function space(glyph: Glyph | undefined, row: number, side: 'left' | 'right'): number {
+  const bits = glyph?.rows[row - glyph.top] ?? 0;
+  if (glyph === undefined || bits === 0) return 99;
+  if (side === 'left') return glyph.width - 1 - Math.floor(Math.log2(bits)) + glyph.left;
+  let trailing = 0;
+  while (bits / 2 ** (trailing + 1) % 1 === 0) trailing += 1;
+  return trailing + glyph.right;
+}
+
+/** Brings the nearest ink of two letters to the face's own gap. Rows look one pixel up and down, so arms do not touch. */
+function kerningOf(face: Face, before: string, after: string): number {
+  const { gap, least, kern, kernMore, tight, pairs } = face.data;
+  if (kern === 0 || NO_KERNING.test(before) || NO_KERNING.test(after)) return 0;
+  const pair = before + after, known = pairs[pair] ?? face.kerning.get(pair);
+  if (known !== undefined) return known;
+  const left = glyphOf(face, before), right = glyphOf(face, after);
+  let nearest = 99;
+  for (let row = face.above; row < face.below; row += 1) {
+    for (const step of tight ? [0] : [-1, 0, 1]) nearest = Math.min(nearest, space(left, row, 'right') + space(right, row + step, 'left'));
+  }
+  const loose = (/[A-ZÀ-Þ]/u.test(before) && /[a-zß-ÿ.,]/u.test(after)) || /[.,’”“‘]/u.test(pair);
+  const limit = loose ? kern + kernMore : kern;
+  const value = nearest > gap ? Math.max(-limit, gap - nearest) : nearest < least ? least - nearest : 0;
+  face.kerning.set(pair, value);
+  return value;
+}
+
+export function hearthMetrics(name: HearthFace): { readonly cap: number; readonly above: number; readonly below: number } {
+  const face = faceOf(name);
+  return { cap: face.data.cap, above: -face.above, below: face.below };
+}
+
+const penCache = new Map<string, readonly number[]>();
+/** Where every letter starts, in the face's own pixels, followed by where the line ends. */
+export function hearthPens(text: string, name: HearthFace): readonly number[] {
+  const key = `${name}:${text}`, known = penCache.get(key);
+  if (known !== undefined) return known;
+  const face = faceOf(name), pens: number[] = [];
+  let x = 0, before: string | undefined;
+  for (const character of text) {
+    if (before !== undefined) x += kerningOf(face, before, character);
+    pens.push(x);
+    x += glyphOf(face, character).advance; before = character;
+  }
+  pens.push(x);
+  if (penCache.size > 4000) penCache.clear();
+  penCache.set(key, pens);
+  return pens;
+}
+
+export function hearthWidth(text: string, name: HearthFace): number { return hearthPens(text, name).at(-1)!; }
+
+const COLUMNS = 16;
+export interface HearthSheet {
+  readonly image: HTMLCanvasElement;
+  /** Screen pixels each letter pixel takes on the sheet. */
+  readonly zoom: number;
+}
+const sheets = new Map<string, HearthSheet>();
+const sheetFaces = new WeakMap<object, HearthFace>();
+/** Which face a drawn image holds. Tests use it to see what text was painted. */
+export function hearthFaceOfImage(image: object): HearthFace | undefined { return sheetFaces.get(image); }
+
+function cell(face: Face): { readonly width: number; readonly height: number } {
+  return { width: face.widest + 2, height: face.below - face.above + 2 };
+}
+
+/** All letters of a face in one colour, with one free pixel around each. `rim` draws their outline instead. */
+function sheetOf(name: HearthFace, color: string, rim: boolean, zoom: number): HearthSheet | null {
+  const key = `${name}:${color.toLowerCase()}:${rim ? 'rim' : 'ink'}:${zoom}`, known = sheets.get(key);
+  if (known !== undefined) return known;
+  const face = faceOf(name), { width, height } = cell(face), glyphs = [...face.glyphs.values()];
+  const image = document.createElement('canvas');
+  image.width = COLUMNS * width * zoom; image.height = Math.ceil(glyphs.length / COLUMNS) * height * zoom;
+  const context = image.getContext('2d');
+  if (context === null) return null;
+  context.fillStyle = color;
+  glyphs.forEach((glyph, index) => {
+    const left = index % COLUMNS * width + 1, top = Math.floor(index / COLUMNS) * height + 1 + glyph.top - face.above;
+    glyph.rows.forEach((bits, row) => {
+      for (let x = 0; x < glyph.width; x += 1) {
+        if (Math.floor(bits / 2 ** (glyph.width - 1 - x)) % 2 === 0) continue;
+        const grow = rim ? 1 : 0;
+        context.fillRect((left + x - grow) * zoom, (top + row - grow) * zoom, (1 + 2 * grow) * zoom, (1 + 2 * grow) * zoom);
+      }
+    });
+  });
+  if (sheets.size > 200) sheets.clear();
+  const sheet = { image, zoom };
+  sheets.set(key, sheet); sheetFaces.set(image, name);
+  return sheet;
+}
+
+const places = new Map<HearthFace, ReadonlyMap<string, number>>();
+function placeOf(name: HearthFace, character: string): number {
+  let known = places.get(name);
+  if (known === undefined) places.set(name, known = new Map([...faceOf(name).glyphs.keys()].map((glyph, index) => [glyph, index])));
+  return known.get(ALIKE[character] ?? character) ?? known.get('?')!;
+}
+
+/** Draws one line. `x` is the pen's start, `y` the top of the capitals, `size` the length of a letter pixel, all in the
+ * context's units. `screen` is how many real pixels a letter pixel covers: whole numbers stay sharp, others are smoothed. */
+export function drawHearthLine(
+  context: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, name: HearthFace, color: string,
+  screen: number, rim = false,
+): void {
+  const whole = Math.abs(screen - Math.round(screen)) < .01 && screen > .99;
+  const sheet = sheetOf(name, color, rim, whole ? 1 : Math.min(4, Math.max(2, Math.ceil(screen) * 2)));
+  if (sheet === null) return;
+  const face = faceOf(name), { width, height } = cell(face), pens = hearthPens(text, name);
+  const smoothing = context.imageSmoothingEnabled;
+  context.imageSmoothingEnabled = !whole;
+  let index = 0;
+  for (const character of text) {
+    const glyph = glyphOf(face, character), pen = pens[index]!; index += 1;
+    if (glyph.rows.length === 0) continue;
+    const place = placeOf(name, character), shown = glyph.width + 2;
+    context.drawImage(sheet.image, place % COLUMNS * width * sheet.zoom, Math.floor(place / COLUMNS) * height * sheet.zoom,
+      shown * sheet.zoom, height * sheet.zoom,
+      x + (pen + glyph.left - 1) * size, y + (face.above - 1) * size, shown * size, height * size);
+  }
+  context.imageSmoothingEnabled = smoothing;
+}

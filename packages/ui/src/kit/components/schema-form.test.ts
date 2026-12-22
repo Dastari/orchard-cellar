@@ -43,20 +43,20 @@ describe('schema form editing', () => {
       root.mount(form);
       const add = all(form).find(node => node.id === 'icon:animation:add')!;
       const apply = all(form).find(node => node.id === 'icon:apply')!;
-      // The 320px Studio shell leaves 168 CSS pixels for the inspector form.
-      for (const width of [168, 480, 168]) {
+      // Narrower than the two labels, so each takes two lines.
+      for (const width of [120, 480, 120]) {
         root.resize(width, 400); root.arrange();
         const canvas = createCanvas(width, 400);
         draw.mockClear();
         root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D);
         const labels = draw.mock.calls.map(call => call[2]).filter(Boolean);
-        expect(labels).toEqual(width === 168
+        expect(labels).toEqual(width === 120
           ? ['Add', 'Animation', 'Apply', 'changes']
           : ['Add Animation', 'Apply changes']);
         expect(add.label).toBe('Add Animation');
         for (const button of [add, apply]) {
           expect(button.clip).toEqual(button.rect);
-          expect(button.rect.height).toBe(width === 168 ? 34 : 24);
+          expect(button.rect.height).toBe(width === 120 ? 34 : 24);
         }
       }
       const point = { x: add.rect.x + add.rect.width / 2, y: add.rect.y + add.rect.height - 7 };

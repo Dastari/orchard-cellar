@@ -1,5 +1,5 @@
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
-import { drawPixelText } from '../../pixel-ui.js';
+import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_ITEM_INKS, UI_TEXT_METRICS } from '../tokens.js';
@@ -18,7 +18,7 @@ export interface UiCurrencyOptions {
 export const UI_COIN_SIZE = 14;
 const NUMBER_GAP = 2, GROUP_GAP = 5;
 const glyph = UI_TEXT_METRICS.body;
-const textWidth = (text: string) => Math.max(0, text.length * (glyph.glyphWidth + 1) - 1);
+const textWidth = (text: string) => measurePixelText(text);
 
 function canonicalBronze(value: bigint | number): bigint {
   if (typeof value === 'bigint') return value;

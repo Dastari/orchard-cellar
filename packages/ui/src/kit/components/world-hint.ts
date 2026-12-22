@@ -1,3 +1,4 @@
+import { measurePixelText } from '../../pixel-ui.js';
 import type { LoadedAsset } from '../../assets.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../layout/box.js';
@@ -47,7 +48,7 @@ export function uiWorldHint(options: UiWorldHintOptions = {}): UiElement {
             context.fillStyle = '#c9a57a'; context.fillRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
             context.fillStyle = fill; context.fillRect(r.x + 1, r.y + 1, Math.round((r.width - 2) * value), r.height - 2);
           } });
-        const inked = (text: string, ink: string) => uiText(text.toUpperCase(), { wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink });
+        const inked = (text: string, ink: string) => uiText(text, { wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink });
         const inks = hint.roles?.map(role => UI_WORLD_HINT_INKS[role]) ?? lineInks(hint.lines.length);
         const icon = hint.artwork
           ? uiSprite(hint.artwork, { label: hint.title, animation: 'base', playing: false, layout: { width: uiFixed(16), height: uiFixed(16), shrink: 0 }, fit: 'contain' })
@@ -60,8 +61,8 @@ export function uiWorldHint(options: UiWorldHintOptions = {}): UiElement {
         element.append(panel);
       }
       if (meter && meter.props['value'] !== hint.progress) { meter.setProps({ value: hint.progress }, false); panel.invalidate(); }
-      const chars = Math.max(hint.title.length, ...hint.lines.map(line => line.length));
-      const width = Math.min(220, Math.max(96, chars * 6 + (hint.artwork || hint.progress !== undefined ? 36 : 15)));
+      const words = Math.max(...[hint.title, ...hint.lines].map(line => measurePixelText(line)));
+      const width = Math.min(220, Math.max(96, words + (hint.artwork || hint.progress !== undefined ? 36 : 15)));
       panel.setStyle({ visible: true, width: uiFixed(Math.max(0, Math.min(width, available.width))), maxHeight: uiFixed(available.height),
         inset: { left: uiOffset(hint.x), top: uiOffset(hint.y) } });
       return { min: { width: 0, height: 0 }, preferred: available };

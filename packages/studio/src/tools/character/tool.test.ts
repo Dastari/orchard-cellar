@@ -96,7 +96,7 @@ it.each([
     if (side === 'inspector') {
       const long = kitElement(surface, 'character-equipment-raven_chest_crimson')!;
       const short = kitElement(surface, 'character-equipment-chest_iron')!;
-      expect(long.rect.height).toBeGreaterThan(short.rect.height);
+      expect(long.rect.height).toBeGreaterThanOrEqual(short.rect.height);
       expect(kitElement(surface, 'character-equipment-raven_chest_violet')!.rect.y)
         .toBeGreaterThanOrEqual(long.rect.y + long.rect.height);
     }
@@ -179,7 +179,7 @@ it.each([
     if (width <= 320) {
       const long = kitElement(inspectorMount.surface, 'character-equipment-raven_helm_ivory')!;
       const short = kitElement(inspectorMount.surface, 'character-equipment-helm_iron')!;
-      expect(long.rect.height).toBeGreaterThan(short.rect.height);
+      expect(long.rect.height).toBeGreaterThanOrEqual(short.rect.height);
       expect(kitElement(inspectorMount.surface, 'character-equipment-raven_helm_bone')!.rect.y)
         .toBeGreaterThanOrEqual(long.rect.y + long.rect.height);
     }

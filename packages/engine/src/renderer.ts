@@ -1,5 +1,5 @@
 import { comparePreparedWorldDepthItems, type WorldItemKind, type WorldItemIdentity } from './painter-depth.js';
-import { disposeHudDisplayCaches, hudDisplayCacheDiagnostics } from '@orchard/ui';
+import { disposeHudDisplayCaches, hudDisplayCacheDiagnostics, setPixelTextDensity } from '@orchard/ui';
 export { WorldItemKind } from './painter-depth.js';
 import type { WorldScalePolicy } from './world-pass-present.js';
 import { CanvasWorldPassBackend } from './world-pass-canvas.js';
@@ -314,6 +314,7 @@ export class UnifiedRenderer {
   }
 
   beginUi(uiScale: number): CanvasRenderingContext2D {
+    setPixelTextDensity(uiScale, this.dprValue);
     this.displayContext.save();
     this.displayContext.setTransform(
       this.dprValue * uiScale,
