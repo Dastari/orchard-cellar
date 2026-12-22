@@ -10,6 +10,7 @@ import {
 import { DbConnection, tables } from "@orchard/world-bindings";
 import { loadUiKitArt } from "@orchard/ui/game";
 import { WorldTouchInput } from "../packages/client/src/world-touch-input";
+import { setPixelTextDensity } from "../packages/ui/src/pixel-ui";
 import { SkillTreeUi, skillWindowRect } from "../packages/ui/src/skill-tree-ui";
 import { loadGameplayUiSkin } from "../packages/ui/src/skin";
 
@@ -65,10 +66,13 @@ const tree = new SkillTreeUi(
   { artwork: skin.skillIcons, onClose: showField },
 );
 tree.root.bindCanvas(canvas);
+// The game sets this for every frame, before it lays out its windows.
+setPixelTextDensity(1, window.devicePixelRatio);
 tree.setBounds(
-  skillWindowRect(canvas.clientWidth, canvas.clientHeight),
+  skillWindowRect(canvas.clientWidth, canvas.clientHeight, true),
   canvas.clientWidth,
   canvas.clientHeight,
+  true,
 );
 const update = () =>
   tree.update({
@@ -277,9 +281,10 @@ function showBook() {
   bar.update(item, true);
   tree.focus();
   tree.setBounds(
-    skillWindowRect(canvas.clientWidth, canvas.clientHeight),
+    skillWindowRect(canvas.clientWidth, canvas.clientHeight, true),
     canvas.clientWidth,
     canvas.clientHeight,
+    true,
   );
 }
 window.magic = {
