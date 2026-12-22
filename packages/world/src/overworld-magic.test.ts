@@ -6,12 +6,19 @@ import {
   AUTHORITY_TICKS_PER_DAY,
   cropDefinition,
   TILE_SIZE_FIXED as T,
+  SPELL_KINDS,
+  spellBook,
   TOPSIDE_SPACE_ID,
+  type ContentRegistry,
+  type SpellContentDefinition,
 } from '@orchard/sim';
+import { SPELL_BEHAVIOURS } from './spell-kinds.js';
 import { interruptMagic, requestMagic, stepMagic } from './overworld-magic.js';
 import type { MagicServices, WorldReducerContext } from './index.js';
 
-function fixture(ranks: Record<string, number> = {}) {
+function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
+  const registry: ContentRegistry = more.length === 0 ? bootstrapContentRegistry()
+    : { ...bootstrapContentRegistry(), spells: new Map([...bootstrapContentRegistry().spells, ...more.map(row => [row.id, row] as const)]) };
   const xp = vi.fn();
   const marks = new Map<string, { id: string; day: bigint }>();
   const save = (row: { id: string; day: bigint }) => marks.set(row.id, row);
@@ -43,7 +50,11 @@ function fixture(ranks: Record<string, number> = {}) {
   const clock = { authorityTick: 10n };
   const casts = new Map<bigint, ReturnType<WorldReducerContext['db']['magic_cast']['insert']>>();
   type Cast = NonNullable<ReturnType<WorldReducerContext['db']['magic_cast']['id']['find']>>;
-  const npc = { id: 5n, x: T * 5.5, y: p.y };
+  const npc = { id: 5n, x: T * 5.5, y: p.y, spaceId: TOPSIDE_SPACE_ID, health: 9, authorityTick: 0n };
+  /** The delve run of the caster and that of the enemy. */
+  const delve: { caster: { id: bigint } | null; enemy: { runId: bigint } | null } = { caster: null, enemy: null };
+  const friend = { ...p, identity: { toHexString: () => 'ab'.repeat(32) }, x: T * 4.5 };
+  const placed = { id: 9n, kind: 'campfire', tileX: 4, tileY: 2, spaceId: TOPSIDE_SPACE_ID, carriedBy: undefined };
   const soil = { watered: false, wateredAtTick: 0n };
   const crop = {
     owner,
@@ -62,7 +73,9 @@ function fixture(ranks: Record<string, number> = {}) {
     sender: owner,
     db: {
       magic_practice: { insert: save, id: { find: (id: string) => marks.get(id), update: save } },
-      player_position: identity(p),
+      player_position: { identity: { find: (id: object) => id === owner ? p : friend, update: (row: object) => Object.assign(p, row) } },
+      rogue_enemy_profile: { npcId: { find: () => delve.enemy } },
+      world_placeable: { id: { find: (id: bigint) => id === placed.id ? placed : null } },
       player_stats: identity(stats),
       player_public: identity({ online: true }),
       player_survival: identity({ selectedSlot: 33 }),
@@ -103,20 +116,24 @@ function fixture(ranks: Record<string, number> = {}) {
       },
     },
   } as unknown as WorldReducerContext;
-  const damage = vi.fn<(...args: unknown[]) => number>(() => 1);
+  let wrote = (row: typeof slot): void => { Object.assign(slot, row); };
+  const damage = vi.fn<(...args: unknown[]) => number>(() => 1), delveDamage = vi.fn<(...args: unknown[]) => number>(() => 1);
   const services = {
-    contentRegistry: bootstrapContentRegistry,
+    contentRegistry: () => registry,
     playerSkillRanks: () => ranks,
     grantSkillExperience: xp,
     selectedInventorySlot: () => slot,
     equipmentInventorySlot: (_ctx: unknown, _id: unknown, index: number) =>
       index === 5 ? offHand : slot.container === 'equipment' ? slot : { quantity: 0 },
     hotbarAndBackpackCells: () => slot.container === 'equipment' ? bag : [slot, ...bag],
-    writeInventorySlot: (_ctx: unknown, row: object) => Object.assign(slot, row),
+    writeInventorySlot: (_ctx: unknown, row: typeof slot) => wrote(row),
     wearInventoryTool: (_ctx: unknown, row: typeof slot) => row.durability--,
     tradeForPlayer: () => null,
     handsOccupiedFor: () => false,
-    homesteadForSpace: (_ctx: unknown, spaceId: number) => spaceId >= 10_000 ? { spaceId: 10_000 } : null,
+    instanceForSpace: () => null,
+    activeSpaceDefinition: (_ctx: unknown, spaceId: number) => ({ environment: spaceId === 30_001 ? 'underground' : 'outdoor' }),
+    rogueRunForIdentity: () => delve.caster,
+    damageRogueEnemy: delveDamage,
     mountedNpcFor: () => null,
     advancePlayerStats: () => stats,
     combatRecovery: vi.fn(),
@@ -144,18 +161,24 @@ function fixture(ranks: Record<string, number> = {}) {
     spellRows,
     ready: (spell: string) => spellRows.get('caster:' + spell)?.readyTick,
     npc,
+    delve,
+    friend,
+    placed,
+    delveDamage,
     damage,
     soil,
     crop,
     collision,
+    wrote: (next: typeof wrote) => { wrote = next; },
     disconnect: () => interruptMagic(ctx),
-    send: (spell: string, observed = clock.authorityTick) =>
+    send: (spell: string, observed = clock.authorityTick, more: { x?: number; y?: number; target?: bigint; subject?: string } = {}) =>
       requestMagic(ctx, services, {
         spell,
         observed,
         x: npc.x,
         y: npc.y,
         target: npc.id,
+        ...more,
       }),
     step: (until: number) => {
       while (clock.authorityTick < BigInt(until)) stepMagic(ctx, services, ++clock.authorityTick);
@@ -180,12 +203,17 @@ it('requires a learned spell and a carried staff or wand', () => {
   expect(() => f.send('learn')).toThrow('You already know these spells');
   expect(f.slot.quantity).toBe(1);
 });
-it('says that magic only works outdoors in a cellar, and works on farm land', () => {
+it('works in a cellar as outdoors, but rain needs open sky', () => {
   const f = fixture();
-  f.p.spaceId = 30_001;
-  expect(() => f.send('fire')).toThrow('Magic only works outdoors');
-  f.p.spaceId = 10_000;
-  expect(() => f.send('fire')).not.toThrow('Magic only works outdoors');
+  f.p.spaceId = f.npc.spaceId = 30_001;
+  expect(() => f.send('rain')).toThrow('Summon Rain needs open sky');
+  f.send('wisp');
+  f.step(16);
+  expect(f.casts.get(1n)?.release).toBe(16n);
+  f.step(60);
+  f.send('fire');
+  f.step(90);
+  expect(f.damage).toHaveBeenCalled();
 });
 it('casts with a wand in the hotbar or bag while something else is held, and wears that wand', () => {
   const f = fixture();
@@ -375,4 +403,92 @@ it('caps practice per enemy and plot while still applying subsequent valid casts
     else expect(f.soil.watered).toBe(true);
     expect(f.xp).toHaveBeenCalledTimes(1);
   }
+});
+
+const FIRE = spellBook(bootstrapContentRegistry()).spells.get('fire')!, LIGHT = spellBook(bootstrapContentRegistry()).spells.get('wisp')!;
+/** A light that needs a target: it shows how each kind of target is read. */
+const aimed = (target: SpellContentDefinition['target'], change: Partial<SpellContentDefinition> = {}): SpellContentDefinition =>
+  ({ ...LIGHT, id: 'spell:aimed', order: 900, target, learn: { skill: 'aimed' }, scroll: 'item:none', ...change });
+
+it('has one behaviour for each kind of spell', () => {
+  expect(Object.keys(SPELL_BEHAVIOURS).sort()).toEqual(Object.keys(SPELL_KINDS).sort());
+});
+it('casts a new spell of a known kind from its row alone, for as long as its skill is trained', () => {
+  const spark: SpellContentDefinition = { ...FIRE, id: 'spell:spark', order: 150, castTicks: 2, cooldownTicks: 16, price: { manaCenti: 800 },
+    numbers: { damageCenti: 300, damagePerIntCenti: 50, speed: 24 }, training: [], learn: { skill: 'magic_spark' } };
+  const ranks: Record<string, number> = {}, f = fixture(ranks, [spark]);
+  expect(() => f.send('spark')).toThrow('You have not learned this spell');
+  ranks['magic_spark'] = 1;
+  f.send('spark');
+  f.step(12);
+  expect(f.casts.get(1n)).toMatchObject({ release: 12n, power: 800 });
+  expect([f.stats.manaCenti, f.ready('spark')]).toEqual([4200, 28n]);
+  f.step(60);
+  // It does not burn: one hit and it is over.
+  expect(f.damage).toHaveBeenCalledTimes(1);
+  expect(f.casts.size).toBe(0);
+});
+it('reads a point, a direction, a friend, a fallen enemy, an object and a choice', () => {
+  const at = (target: SpellContentDefinition['target']) => fixture({ aimed: 1 }, [aimed(target)]);
+  const range = 48, cast = (f: ReturnType<typeof at>, more: Parameters<typeof f.send>[2]) => {
+    f.send('aimed', undefined, more); f.step(16); const { aimX, aimY, target, subject, release } = f.casts.get(1n) ?? {};
+    expect(release).toBe(16n); return [Number(aimX) / T, Number(aimY) / T, target, subject];
+  };
+  const tile = { kind: 'tile', range, prompt: 'a place' } as const;
+  expect(cast(at(tile), { x: T * 4.1, y: T * 2.9 })).toEqual([4.5, 2.5, 0n, '']);
+  expect(() => at(tile).send('aimed', undefined, { x: T * 9 })).toThrow('Too far away');
+  expect(cast(at({ kind: 'direction', range, prompt: 'a direction' }), { x: T * 9, y: T * 2.5 })).toEqual([5.5, 2.5, 0n, '']);
+  const friendly = { kind: 'friend', range, prompt: 'yourself or a friend' } as const, f = at(friendly), subject = f.friend.identity.toHexString();
+  expect(cast(f, { subject })).toEqual([4.5, 2.5, 0n, subject]);
+  expect(cast(at(friendly), {})).toEqual([2.5, 2.5, 0n, '']);
+  f.friend.x = T * 9; f.step(400); expect(() => f.send('aimed', undefined, { subject })).toThrow('Too far away');
+  f.friend.spaceId = 7; expect(() => f.send('aimed', undefined, { subject })).toThrow('Nobody there to help');
+  expect(() => f.send('aimed', undefined, { subject: 'nobody' })).toThrow('Nobody there to help');
+  const fallen = at({ kind: 'fallen', range, prompt: 'a fallen enemy' });
+  expect(() => fallen.send('aimed')).toThrow('Aim at an enemy that fell just now');
+  fallen.npc.health = 0; expect(cast(fallen, {})).toEqual([5.5, 2.5, 5n, '']);
+  fallen.step(400); expect(() => fallen.send('aimed')).toThrow('Aim at an enemy that fell just now');
+  const object = at({ kind: 'object', range, prompt: 'a campfire', objects: ['campfire'] });
+  expect(cast(object, { target: 9n })).toEqual([4.5, 2.5, 9n, '']);
+  object.step(400); object.placed.kind = 'chest'; expect(() => object.send('aimed', undefined, { target: 9n })).toThrow('Aim at a campfire');
+  expect(cast(at({ kind: 'chosen' }), { subject: 'lodestone:3' })).toEqual([2.5, 2.5, 0n, 'lodestone:3']);
+});
+it('takes the items a spell costs at the release, and none when it is broken off', () => {
+  const f = fixture({ aimed: 1 }, [aimed({ kind: 'self' }, { price: { manaCenti: 100, items: [{ item: 'item:essence', count: 3 }] } })]);
+  expect(() => f.send('aimed')).toThrow('You lack what Wisp Light costs');
+  f.bag.push(...[2, 4].map((quantity, index) => ({ itemKind: 'essence', container: 'backpack', index, quantity, durability: 0 })));
+  const held: number[] = []; f.wrote(row => { const cell = f.bag.find(entry => entry.index === row.index)!; Object.assign(cell, row); held.push(row.quantity); });
+  f.send('aimed'); f.send('cancel'); f.step(20); expect(held).toEqual([]);
+  f.send('aimed'); f.step(26); expect(held).toEqual([0, 3]);
+});
+
+it('hurts nobody in Willowharbour and still lights the way there', () => {
+  const f = fixture(), at = (tileX: number) => { f.p.x = (tileX + .5) * T; f.p.y = 400.5 * T; f.npc.x = f.p.x + 3 * T; f.npc.y = f.p.y; };
+  at(220);
+  expect(() => f.send('fire')).toThrow('No magic that harms works in Willowharbour');
+  // From outside onto the island.
+  at(60); f.npc.x = 65.5 * T;
+  expect(() => f.send('fire')).toThrow('No magic that harms works in Willowharbour');
+  // An enemy that flees onto the island burns no longer.
+  at(58); f.collision.width = f.collision.height = 500; f.collision.blocked = new Uint8Array(500 * 500);
+  f.send('fire'); f.step(24); const hits = f.damage.mock.calls.length; expect(hits).toBeGreaterThan(0);
+  f.npc.x = 70 * T; f.step(60); expect(f.damage).toHaveBeenCalledTimes(hits);
+  at(100); f.send('wisp'); f.step(70); expect(f.casts.get(1n)?.release).toBe(66n);
+});
+it('works in the caster’s own delve without touching the locked bag or teaching anything', () => {
+  const f = fixture();
+  f.delve.caster = { id: 3n }; f.delve.enemy = { runId: 3n };
+  f.p.spaceId = f.npc.spaceId = 40_000;
+  f.send('fire'); f.step(52);
+  expect(f.delveDamage).toHaveBeenCalledTimes(4);
+  expect(f.damage).not.toHaveBeenCalled();
+  expect([f.stats.manaCenti, f.slot.durability]).toEqual([3800, 10]);
+  f.send('wisp'); f.step(60);
+  expect(f.xp).not.toHaveBeenCalled();
+  f.slot.itemKind = 'wisp_scroll'; expect(() => f.send('scroll')).toThrow('descent_inventory_locked');
+  f.slot.itemKind = 'aether_primer'; expect(() => f.send('learn')).toThrow('descent_inventory_locked');
+  Object.assign(f.slot, { itemKind: 'ash_wand' }); f.step(200);
+  // Neither the enemies of another run nor those behind a wall.
+  f.delve.enemy = { runId: 4n }; expect(() => f.send('fire')).toThrow('Blocked');
+  f.delve.enemy = { runId: 3n }; f.collision.blocked[2 * 12 + 4] = 1; expect(() => f.send('fire')).toThrow('Blocked');
 });

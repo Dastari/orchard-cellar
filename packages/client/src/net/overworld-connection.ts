@@ -1544,8 +1544,8 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.setSpellSlot({ spell, slot }));
   }
 
-  castSpell(args: import('@orchard/world-bindings/types/reducers').CastSpellParams) {
-    return this.reducer(connection => connection.reducers.castSpell(args));
+  castSpellAt(args: import('@orchard/world-bindings/types/reducers').CastSpellAtParams) {
+    return this.reducer(connection => connection.reducers.castSpellAt(args));
   }
 
   private reducer(call: (connection: DbConnection) => Promise<unknown>): Promise<void> {

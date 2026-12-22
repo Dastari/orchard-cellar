@@ -2,6 +2,12 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- Magic works everywhere: in houses, cellars, caves, the Cellar Delve and on farms. Summon Rain still needs open sky. In the Delve a spell costs only Mana: the staff or wand does not wear, scrolls stay unread and nothing is learned, because your bags are locked there.
+- No spell harms anyone or anything in Willowharbour. Light works there as before.
+- Settings, Access: "Reduced flashes" makes spells and hits glow instead of flash. It works beside your device's own setting for reduced motion.
+
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
 - Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.

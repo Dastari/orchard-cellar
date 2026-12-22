@@ -80,8 +80,9 @@ try {
   assert.equal(track(caster).experience, 80n);
   const clock = () => caster.connection.db.worldClock.id.find(0)!.authorityTick;
   const cast = (spell: string, x = 0, y = 0, target = 0n) =>
-    caster.connection.reducers.castSpell({
+    caster.connection.reducers.castSpellAt({
       spell,
+      subject: '',
       x,
       y,
       target,

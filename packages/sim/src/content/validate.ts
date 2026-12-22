@@ -19,6 +19,7 @@ import type { LoadoutContentDefinition } from './loadout-definition.js';
 import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
+import { spellDefinitionIssues } from './spell-definition.js';
 
 export const MAX_CONTENT_DEFINITION_BYTES = 64 * 1024;
 export const MAX_CONTENT_PACK_BYTES = 8 * 1024 * 1024;
@@ -58,6 +59,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_world_definition',
   'invalid_gear_definition',
   'invalid_machine_definition',
+  'invalid_spell_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -227,6 +229,11 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'loadout': return definition.entries.map(({ item }) => item);
     case 'encounter': return definition.reward.drops.map(({ item }) => item);
+    case 'spell': return [
+      ...(definition.price.items ?? []).map(({ item }) => item),
+      ...(definition.learn.primer === undefined ? [] : [definition.learn.primer]),
+      ...(definition.scroll === undefined ? [] : [definition.scroll]),
+    ];
     case 'machine': return [
       ...(definition.item === undefined ? [] : [definition.item]),
       ...(definition.cost ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
@@ -1670,6 +1677,10 @@ export function validateContentDefinitions(
   for (const { id, path, message } of machineDefinitionIssues(
     definitions.filter(definition => definition.kind === 'machine'), machineProcesses,
   )) errors.push(issue('error', 'invalid_machine_definition', message, id, path));
+  for (const { id, path, message } of spellDefinitionIssues(
+    definitions.filter(definition => definition.kind === 'spell'),
+    definitions.flatMap(definition => definition.kind === 'skill_tree' && definition.retired !== true ? definition.nodes : []),
+  )) errors.push(issue('error', 'invalid_spell_definition', message, id, path));
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'skill_tree') continue;

@@ -2,7 +2,7 @@ import { WorldTouchInput, WORLD_TOUCH_ARMED_HOLD_MS } from './world-touch-input.
 import { SpellCaster } from './spell-bar.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
-import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
+import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS, spellBook } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../../ui/src/overworld-ui.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
 import type { UiSkin } from '../../ui/src/skin.js';
@@ -46,7 +46,7 @@ it('resolves armed touch spells only after a completed world tap', () => {
   const send = vi.fn(), world = vi.fn(), zoomTo = vi.fn(), aim = vi.fn();
   try {
     const spellCaster = new SpellCaster({ cast: send, cancel: vi.fn(), tell: vi.fn(), charging: () => null,
-      entries: () => [{ spell: 'rain', slot: 0 }, { spell: 'wisp', slot: 1 }] });
+      entries: () => ['rain', 'wisp'].map((spell, slot) => ({ spell, slot, row: spellBook(bootstrapContentRegistry()).spells.get(spell)! })) });
     spellCaster.press('wisp');
     expect(send.mock.calls).toEqual([['wisp']]);
     send.mockClear();

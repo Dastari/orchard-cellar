@@ -1,11 +1,11 @@
 import { SPELL_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
 import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
-  type SpellDepth, type SpellEffect, type SpellPhase, type SpellPoint, type SpellView } from '@orchard/engine/spell-effects';
+  type SpellDepth, type SpellEffect, type SpellPoint, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
 import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
 import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL as U, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
 import { focuses, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
@@ -16,6 +16,8 @@ export const MAX_STAGED_SPELLS = 40;
 
 export interface SpellSceneInput {
   readonly rows: Iterable<MagicCast>;
+  /** What each spell looks and sounds like. */
+  readonly book: SpellBook;
   readonly space: number;
   /** The smooth clock of everything else that moves, and the newest tick the server told us. */
   readonly tick: number;
@@ -33,12 +35,14 @@ export interface SpellSceneInput {
   /** Middle of the view, projected. */
   readonly centreX: number;
   readonly centreY: number;
-  /** Reduced motion or reduced flashes. */
+  /** Reduced motion: what is only for show stays away. */
   readonly calm: boolean;
+  /** No flash and no flicker; `calm` says that too. */
+  readonly reducedFlashes?: boolean;
 }
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 interface Slot {
-  key: bigint; used: boolean; seen: number; owner: string; focus: string; spell: string; hidden: boolean; space: number;
+  key: bigint; used: boolean; seen: number; owner: string; focus: string; scroll: boolean; sounds: SpellContentDefinition['sounds']; hidden: boolean; space: number;
   /** Foot of the caster at the cast, its last anchor, and the tip relative to that anchor, projected. */
   readonly foot: SpellPoint; readonly tipOffset: SpellPoint; tipKnown: boolean; actor: MagicAnchor | undefined;
   readonly view: SpellView;
@@ -81,8 +85,8 @@ export class SpellStage {
     const before = this.tick; this.tick = input.tick; this.step = Math.min(10, input.tick - before); this.calm = input.calm; this.anchors = input.anchors; this.frame += 1; this.painter.art.beginFrame();
     this.options.calm = input.calm; this.options.motes = SPELL_MOTE_BUDGET;
     for (const row of input.rows) {
-      const effect = row.spaceId === input.space ? this.effects.get(row.spell) : undefined; if (effect === undefined) continue;
-      const slot = this.slot(row, effect); if (slot !== undefined) this.follow(slot, row, input);
+      const spell = row.spaceId === input.space ? input.book.spells.get(row.spell) : undefined, effect = spell && this.effects.get(spell.effect); if (effect === undefined) continue;
+      const slot = this.slot(row, effect, spell!.sounds, input.book.scrolls.has(row.focus)); if (slot !== undefined) this.follow(slot, row, input);
     }
     this.lights.begin();
     for (const slot of this.slots) {
@@ -94,10 +98,10 @@ export class SpellStage {
       const done = view.cancelled >= 0 ? view.tick - view.cancelled > SPELL_END_TICKS : view.ended >= 0 ? view.tick - view.ended > SPELL_END_TICKS : view.impact >= 0 && view.tick - view.impact > effect.after;
       if (done) { if (slot.seen !== this.frame) slot.used = false; continue; }
       if (slot.hidden) continue;
-const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; shine.centreY = input.centreY; shine.own = slot.owner === input.own; shine.elevation = spellPhaseTime(view, 'impact') >= 0 && effect.path !== 'none' ? slot.targetLevel : slot.casterLevel;
+      const { shine } = this; shine.calm = input.calm || input.reducedFlashes === true; shine.centreX = input.centreX; shine.centreY = input.centreY; shine.own = slot.owner === input.own; shine.elevation = spellPhaseTime(view, 'impact') >= 0 && effect.path !== 'none' ? slot.targetLevel : slot.casterLevel;
       this.lights.add(view, shine);
-      if (this.sound !== undefined && effect.sounds !== undefined && before > 0) for (const phase of PHASES) {
-        const name = effect.sounds[phase]; if (name === undefined) continue;
+      if (this.sound !== undefined && slot.sounds !== undefined && before > 0) for (const phase of PHASES) {
+        const name = slot.sounds[phase]; if (name === undefined) continue;
         const now = spellPhaseTime(view, phase); if (now < 0 || now >= view.tick - before + .001 || now >= 4) continue;
         // Near ones only, and many casts at once are one sound.
         const { x, y } = view.places[phase === 'impact' ? 'aim' : 'caster'], near = shine.own || Math.hypot(x - input.centreX, y - input.centreY) < HEARD;
@@ -105,7 +109,7 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
       }
     }
   }
-  private slot(row: MagicCast, effect: SpellEffect): Slot | undefined {
+  private slot(row: MagicCast, effect: SpellEffect, sounds: Slot['sounds'], scroll: boolean): Slot | undefined {
     let free: Slot | undefined;
     for (const slot of this.slots) if (slot.used && slot.key === row.id) return slot; else if (!slot.used) free ??= slot;
     // A row that is new to us but long over has nothing left to show.
@@ -115,7 +119,7 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
       else { let oldest: Slot | undefined; for (const slot of this.slots) if (slot.seen !== this.frame && (oldest === undefined || slot.view.start < oldest.view.start)) oldest = slot; if (oldest === undefined) return undefined; free = oldest; }
     }
     const { view } = free;
-    free.used = true; free.key = row.id; free.owner = row.owner.toHexString(); free.focus = row.focus; free.spell = row.spell; free.space = row.spaceId; free.tipKnown = false; free.actor = undefined;
+    free.used = true; free.key = row.id; free.owner = row.owner.toHexString(); free.focus = row.focus; free.scroll = scroll; free.sounds = sounds; free.space = row.spaceId; free.tipKnown = false; free.actor = undefined;
     view.id = Number(row.id % 65536n); view.effect = effect; view.start = Number(row.start); view.release = view.impact = view.cancelled = view.ended = -1; view.wide = false; view.cellCount = 0;
     view.places.follower.x = view.places.origin.x = Number.NaN;
     return free;
@@ -203,7 +207,7 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
       const item: Mutable<WorldDepthItem> = { footY: 0, tie: TIES[index * 3 + i]!, elevationLayer: 0, depthPhase: depth === 'ground' ? 'surface' : 'entity', draw: () => this.draw(slot, depth) };
       indices.set(item, index * 3 + i); return item;
     });
-    const slot: Slot = { key: 0n, used: false, seen: 0, owner: '', focus: '', spell: '', hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, actor: undefined,
+    const slot: Slot = { key: 0n, used: false, seen: 0, owner: '', focus: '', scroll: false, sounds: undefined, hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, actor: undefined,
       view: createSpellView(SPELL_EFFECTS.values().next().value!), casterX: 0, casterY: 0, targetY: 0, targetX: 0, casterLevel: 0, targetLevel: 0, side: 1, items };
     return slot;
   }
@@ -240,7 +244,7 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
   }
   /** A figure without a wardrobe holds nothing, and nobody is drawn holding a scroll: show the thing itself. */
   private focus(context: CanvasRenderingContext2D, slot: Slot): void {
-    const { actor, focus, side } = slot, scroll = focus === 'wisp_scroll'; if (!scroll && actor?.holding) return;
+    const { actor, focus, scroll, side } = slot; if (!scroll && actor?.holding) return;
     const { tip } = slot.view.places, { scale } = this.camera, hand = actor?.hand ?? { x: tip.x - side * 4, y: tip.y + (scroll ? 3 : isStaff(focus) ? 15 : 8) };
     const px = (x: number, y: number, w: number, h: number, colour: string): void => { context.fillStyle = colour; context.fillRect(Math.round(x * scale) - Math.round(this.camera.x * scale), Math.round(y * scale) - Math.round(this.camera.y * scale), w * scale, h * scale); };
     if (scroll) { px(hand.x - 5, hand.y - 5, 11, 8, '#5a2726'); px(hand.x - 4, hand.y - 4, 9, 6, '#fde3b0'); px(hand.x - 2, hand.y - 3, 5, 1, '#1fa4cf'); px(hand.x - 2, hand.y - 1, 4, 1, '#1fa4cf'); px(hand.x - 5, hand.y - 6, 11, 2, '#cf9450'); return; }
@@ -261,14 +265,14 @@ const SHOES = 8;
 /** What is hit stands inside the blast: a figure's anchor may lie a little in front of the point. */
 const BLAST = 10;
 const DEPTHS: readonly SpellDepth[] = ['ground', 'behind', 'front'];
-const PHASES: readonly SpellPhase[] = ['charge', 'cancel', 'release', 'impact', 'end'];
+const PHASES: readonly SpellSoundPhase[] = ['charge', 'cancel', 'release', 'impact', 'end'];
 /** Pixels from the middle of the view. */
 const HEARD = 190;
 const TIES: readonly string[] = Array.from({ length: MAX_STAGED_SPELLS * 3 }, (_, index) => `spell:${index}`);
 const indices = new WeakMap<object, number>();
 const slotIndex = (item: object): number => indices.get(item)!;
 function box(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, grow: number): void { context.fillRect(Math.round(x - grow), Math.round(y - grow), Math.round(w + grow * 2), Math.round(h + grow * 2)); }
-function focusTip(slot: { side: number; focus: string }, hand: Point, lift: number): Point {
-  const scroll = slot.focus === 'wisp_scroll';
+function focusTip(slot: { side: number; focus: string; scroll: boolean }, hand: Point, lift: number): Point {
+  const { scroll } = slot;
   return { x: hand.x + slot.side * (scroll ? 1 : 3 + lift * 4), y: hand.y - (scroll ? 5 : isStaff(slot.focus) ? 15 : 8) };
 }

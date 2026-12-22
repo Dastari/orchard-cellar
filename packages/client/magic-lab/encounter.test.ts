@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { MagicEncounter } from './pixel-magic.js';
+import { MagicEncounter } from './encounter.js';
 
 function fixture() {
   const target = { x: 110, y: 8, hp: 100, radius: 4 };

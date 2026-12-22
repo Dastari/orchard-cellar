@@ -105,6 +105,7 @@ import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
+import CastSpellAtReducer from "./cast_spell_at_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
 import ChooseRogueRewardReducer from "./choose_rogue_reward_reducer";
@@ -1663,6 +1664,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
+  __reducerSchema("cast_spell_at", CastSpellAtReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),
   __reducerSchema("choose_rogue_reward", ChooseRogueRewardReducer),

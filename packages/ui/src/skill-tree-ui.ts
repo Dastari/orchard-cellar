@@ -1,5 +1,5 @@
 import type { EquipmentSkillResolution, ProgressionContentDefinition, SkillNodeDefinition, SkillTrack } from '@orchard/sim';
-import type { Spell } from '@orchard/sim/pixel-magic';
+import type { SpellBarEntry } from './spell-bar.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -30,7 +30,7 @@ export interface SkillTreeModel {
   readonly skillPriority?: readonly string[];
   readonly equipmentSkills?: EquipmentSkillResolution;
   /** The spells the player can cast, each with its slot on the hotbar, or -1. */
-  readonly spells?: readonly { readonly spell: Spell; readonly slot: number }[];
+  readonly spells?: readonly Pick<SpellBarEntry, 'spell' | 'row' | 'slot'>[];
 }
 
 export interface SkillTreeCallbacks {

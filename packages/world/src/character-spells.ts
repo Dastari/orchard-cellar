@@ -1,6 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { HOTBAR_SLOT_COUNT, isHotbarSlot, moveItemStacks, quickMoveItemStack, type SlotRestriction } from '@orchard/sim';
-import { isSpell, primers, spellIds, spells, type Spell } from '@orchard/sim/pixel-magic';
+import {
+  HOTBAR_SLOT_COUNT, isHotbarSlot, moveItemStacks, quickMoveItemStack, spellBook, type SlotRestriction, type Spell, type SpellBook,
+} from '@orchard/sim';
 import { playerContainerRows } from './container-cells.js';
 import type { SpellBarServices, WorldReducerContext as Context } from './index.js';
 
@@ -105,9 +106,23 @@ export function learnSpells(db: BarDb, identity: Identity, taught: readonly Spel
   }
 }
 
-/** Gives a character who read their primer before spells had rows what that primer teaches. */
-export function ensureLearnedSpells(db: BarDb & Pick<Db, 'spell_book'>, identity: Identity): void {
-  if (db.spell_book.identity.find(identity)?.learned) learnSpells(db, identity, primers['aether_primer']!);
+/** The first primer. `spell_book.learned` says that a character read it, also before spells had rows. */
+const FIRST_PRIMER = 'aether_primer';
+
+/** Brings the known spells in line with what the character read and trained. A spell learned by a skill is known for as
+ * long as the player has a rank in it; one from a primer stays. */
+export function ensureLearnedSpells(
+  db: BarDb & Pick<Db, 'spell_book'>, identity: Identity, book: SpellBook, ranks: Readonly<Record<string, number>>,
+): void {
+  const trained = [...book.spells].filter(([, { learn }]) => learn.skill !== undefined && (ranks[learn.skill] ?? 0) > 0).map(([spell]) => spell);
+  const read = db.spell_book.identity.find(identity)?.learned ? book.primers.get(FIRST_PRIMER) ?? [] : [];
+  learnSpells(db, identity, [...read, ...trained]);
+  for (const row of spellRows(db, identity)) {
+    const learn = book.spells.get(row.spell)?.learn;
+    if (row.learned && learn?.skill !== undefined && learn.primer === undefined && !trained.includes(row.spell)) {
+      db.character_spell.id.update({ ...row, learned: false, slot: OFF_BAR });
+    }
+  }
 }
 
 export function startCooldown(db: SpellDb, identity: Identity, spell: Spell, tick: bigint, cooldownTicks: number): void {
@@ -122,8 +137,9 @@ export function startCooldown(db: SpellDb, identity: Identity, spell: Spell, tic
 /** Puts a known spell on a hotbar cell, or takes it off the bar with -1. */
 export function placeSpell(ctx: Context, s: SpellBarServices, spell: string, slot: number): void {
   const identity = ctx.sender;
-  ensureLearnedSpells(ctx.db, identity);
-  const row = isSpell(spell) ? spellRow(ctx.db, identity, spell) : null;
+  const book = spellBook(s.contentRegistry(ctx));
+  ensureLearnedSpells(ctx.db, identity, book, s.playerSkillRanks(ctx, identity));
+  const row = book.spells.has(spell) ? spellRow(ctx.db, identity, spell) : null;
   if (!row?.learned) throw new SenderError('spell_not_learned');
   if (slot !== OFF_BAR && !isHotbarSlot(slot)) throw new SenderError('index_out_of_capacity');
   if (row.slot === slot) return;
@@ -185,10 +201,10 @@ export const ownSpellRow = t.object('OwnSpell', {
   spell: t.string(), learned: t.bool(), slot: t.i8(), readyTick: t.u64(), cooldownTicks: t.u32(),
 });
 
-export function ownSpellRows(db: SpellReader, identity: Identity) {
-  const order = (spell: string) => spellIds.indexOf(spell as Spell);
+export function ownSpellRows(db: SpellReader, identity: Identity, book: SpellBook) {
+  const order = [...book.spells.keys()];
   return spellRows(db, identity)
-    .filter(row => Object.hasOwn(spells, row.spell))
-    .sort((left, right) => order(left.spell) - order(right.spell))
+    .filter(row => book.spells.has(row.spell))
+    .sort((left, right) => order.indexOf(left.spell) - order.indexOf(right.spell))
     .map(({ spell, learned, slot, readyTick, cooldownTicks }) => ({ spell, learned, slot, readyTick, cooldownTicks }));
 }

@@ -2,7 +2,7 @@ import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { appearanceLook, drawPlayerFigure } from '@orchard/engine/player-figure';
 import { actorPose, lookSheets, wardrobeArt } from '@orchard/ui/wardrobe';
 import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
-import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL as U, spellBook } from '@orchard/sim';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { SpellStage, type MagicAnchor } from './spell-stage.js';
@@ -42,7 +42,7 @@ it.each(['ash_staff', 'ash_wand'])('starts a spell at the tip of the %s in the h
     const drawn = drawPlayerFigure(ctx, look, pose, facing === 'left', { x: 64, y: 52, cameraX: 0, cameraY: 0, zoom: 1 })!;
     const anchors = new Map([['peer', { x: 64, y: 52, ...drawn }]]);
     const row = { ...charge, focus, aimX: (64 + (facing === 'left' ? -46 : 46)) * U };
-    const stage = new SpellStage(); stage.update({ rows: [row], space: 1, tick: 13, anchors: anchors as ReadonlyMap<string, MagicAnchor>, project: () => 0, centreX: 64, centreY: 40, calm: false });
+    const stage = new SpellStage(); stage.update({ rows: [row], book: spellBook(bootstrapContentRegistry()), space: 1, tick: 13, anchors: anchors as ReadonlyMap<string, MagicAnchor>, project: () => 0, centreX: 64, centreY: 40, calm: false });
     expect([...stage.views()][0]!.places.tip).toEqual(drawn.tip);
     expect(drawn.tip!.y).toBeLessThan(drawn.hand.y - 6);
     // The figure already holds it, so the spell does not draw a second one.

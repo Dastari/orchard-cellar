@@ -170,8 +170,6 @@ export interface SpellEffect {
   readonly lights: readonly SpellLight[];
   /** Ticks after the impact until the last trace is gone. */
   readonly after: number;
-  /** Names of sounds, played once when the phase begins. */
-  readonly sounds?: Partial<Record<SpellPhase, string>>;
 }
 
 export interface SpellPoint { x: number; y: number }
