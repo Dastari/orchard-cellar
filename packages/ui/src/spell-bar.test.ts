@@ -44,7 +44,7 @@ describe('SpellHand', () => {
 async function fixture(overrides: Partial<OverworldUiModel> = {}) {
   const art = await uiTestArt();
   vi.stubGlobal('document', { createElement: () => createCanvas(1, 1), querySelector: () => null });
-  const calls = { placeSpell: vi.fn((_spell: Spell, _slot: number) => new Promise<void>(() => {})), selectHotbar: vi.fn(), inventoryCursorClick: vi.fn(), inventoryCursorSwapHotbar: vi.fn(), quickMoveInventoryItem: vi.fn(), dropInventoryCursor: vi.fn() };
+  const calls = { placeSpell: vi.fn<(spell: Spell, slot: number) => Promise<void>>(() => new Promise(() => {})), selectHotbar: vi.fn(), inventoryCursorClick: vi.fn(), inventoryCursorSwapHotbar: vi.fn(), quickMoveInventoryItem: vi.fn(), dropInventoryCursor: vi.fn() };
   const handlers = new Proxy(calls, { get: (target, key) => (target as Record<string | symbol, unknown>)[key] ?? vi.fn() }) as unknown as OverworldUiCallbacks;
   const icon = art.pixel.panel;
   const itemArt = new Proxy({}, { get: (_target, key) => typeof key === 'string' ? icon : undefined }) as OverworldUiItemArt;

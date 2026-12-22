@@ -307,7 +307,9 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // the denser copy of a page. world-art and world-detail tests cover it; the other four seams are unchanged.
 // Station fuel (wiki Roadmap/Interface and Character Camp): the overworld-ui.ts model gains the optional
 // activeStationFire view for the machine windows. No drawing changes; the other four seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '2238ff1eaade0d9ee886972fc97d73c8bbbe25bc11c76d7f83fb94ae90d2e815';
+// Spells on the hotbar (wiki Roadmap/Magic Tree): overworld-ui.ts shows learned spells in hotbar slots through the
+// shared slot gestures, and ui/index.ts exports spell-bar.ts. spell-bar tests cover it; the other three are unchanged.
+const STRUCTURAL_SEAM_DIGEST = '56311316c160d355b3df742156ba460af25b8de5ddeef2f745394e028511329b';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 

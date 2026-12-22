@@ -166,11 +166,12 @@ function fitIcon(well: UiRect, source: { readonly width: number; readonly height
   const width = Math.max(1, Math.round(source.width * fit)), height = Math.max(1, Math.round(source.height * fit));
   return { x: well.x + Math.round((well.width - width) / 2), y: well.y + Math.round((well.height - height) / 2), width, height };
 }
-/** The pack's red "blocked" mark: centred on an empty slot, 12px in the top-left corner over an item (render 01 C). */
-function paintUiSlotBlockedMark(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, overItem: boolean, scale: number): void {
+/** The pack's red "blocked" mark: centred on an empty slot, 12px in the top-left corner over an item (render 01 C), or the
+ * top-right one when the left shows the slot's key. */
+function paintUiSlotBlockedMark(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, overItem: boolean, scale: number, right = false): void {
   const entry = art.skin.icon['icon_catalog.catalog.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, 'catalog', BLOCKED_MARK);
   if (!entry || !frame) return;
-  const size = (overItem ? 12 : 16) * scale, offset = overItem ? { x: scale, y: scale } : { x: 6 * scale, y: 7 * scale };
+  const size = (overItem ? 12 : 16) * scale, offset = overItem ? { x: right ? r.width - size - scale : scale, y: scale } : { x: 6 * scale, y: 7 * scale };
   drawArt(context, entry.asset.image, frame.x, frame.y, frame.width, frame.height, r.x + offset.x, r.y + offset.y, size, size);
 }
 /** Slots that would refuse the held stack fade to this while it is carried (owner decision 2026-09-27, render 02 B). */
@@ -238,7 +239,7 @@ function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: Ui
     context.fillStyle = UI_SLOT_NO_MANA; context.fillRect(r.x + 3 * scale, well.y, r.width - 6 * scale, well.height);
   }
   if (body.hotkey) drawOutlinedPixelText(context, art.pixel, body.hotkey, r.x + 3, r.y + 3, UI_SLOT_INKS);
-  if (locked) paintUiSlotBlockedMark(context, art, r, item !== null && item !== undefined, scale);
+  if (locked) paintUiSlotBlockedMark(context, art, r, item !== null && item !== undefined, scale, Boolean(body.hotkey));
   const cooldown = body.cooldown;
   if (cooldown && item && !disabled) {
     const well = uiSlotIconRect(r), height = Math.round(well.height * Math.min(1, Math.max(0, cooldown.fraction)));
@@ -374,9 +375,10 @@ export function uiSlot(options: UiSlotOptions): UiElement {
       // stays clear and shows its corners; disabled and busy slots keep their own look.
       const refuser = !hovered && !disabled && !busy && carried() !== null && dropTarget() === 'refuse';
       context.save(); if (refuser) context.globalAlpha *= UI_SLOT_REFUSER_ALPHA;
+      const status = options.status?.();
       paintUiSlotBody(context, art, r, { item: actual ?? ghost, ghost: Boolean(ghost), disabled, locked, slotArt,
         ...(options.renderContent ? { renderContent: options.renderContent } : {}), ...(placeholder ? { placeholder } : {}),
-        ...(options.hotkey ? { hotkey: options.hotkey } : {}), cooldown: options.cooldown?.() ?? null, ...options.status?.() });
+        ...(options.hotkey ? { hotkey: options.hotkey } : {}), cooldown: status?.cooldown ?? options.cooldown?.() ?? null, lack: status?.lack ?? null });
       context.restore();
       // Authored corner selectors: green marks the selected hotbar slot or an accepting drop, red a refused drop or a
       // locked slot under the pointer, white a spread target, hover and keyboard focus. A refused drop flashes red.
