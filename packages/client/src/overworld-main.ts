@@ -5225,6 +5225,10 @@ function renderFrame(alpha = 1): void {
   const mapClearance = (compact ? 56 : 32) * uiScale + 'px';
   if (document.body.style.getPropertyValue('--map-clearance') !== mapClearance)
     document.body.style.setProperty('--map-clearance', mapClearance);
+  // On a phone held sideways the Workshop and Railway buttons stand left of the map, or of the moon in the smallest HUD.
+  const launcherRight = (compact ? hudWidth / 2 + 22 : 148) * uiScale + 'px';
+  if (document.body.style.getPropertyValue('--launcher-right') !== launcherRight)
+    document.body.style.setProperty('--launcher-right', launcherRight);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const sightCrop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
       scale, localX, projectedLocalY);

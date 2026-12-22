@@ -155,7 +155,6 @@
   }
 }
 
-/* Keep launchers between the two thumb controls, just above the canvas hotbar. */
 .willow-donation {
   position: fixed;
   z-index: 5;
@@ -170,17 +169,18 @@
   font: 600 12px system-ui;
 }
 @media (any-pointer: coarse), (max-width: 600px) {
+  /* Under the name of the place and the effects, so that the line with "[E] Open …" above the belt stays free. */
   .workshop-menu:not([open]),
   .railway-ui:has(> [aria-expanded='false']) {
-    bottom: var(--hotbar-clearance, 76px);
+    top: calc(var(--map-clearance, 32px) + 44px + env(safe-area-inset-top));
+    bottom: auto;
   }
   .workshop-menu:not([open]) {
-    left: auto;
-    right: calc(50% - 6px);
+    left: max(8px, env(safe-area-inset-left));
   }
   .railway-ui:has(> [aria-expanded='false']) {
     right: auto;
-    left: calc(50% + 10px);
+    left: calc(max(8px, env(safe-area-inset-left)) + 84px);
   }
   .workshop-menu:not([open]) > summary,
   .railway-ui > button[aria-expanded='false'] {
@@ -188,10 +188,21 @@
     place-items: center;
     font-size: 11px;
     padding: 3px;
-    min-width: 44px;
+    width: 78px;
   }
   .workshop-menu[open] > summary {
     list-style: none;
+  }
+}
+@media (orientation: landscape) and (any-pointer: coarse) {
+  .workshop-menu:not([open]),
+  .railway-ui:has(> [aria-expanded='false']) {
+    top: calc(6px + env(safe-area-inset-top));
+    right: calc(var(--launcher-right, 148px) + env(safe-area-inset-right));
+    left: auto;
+  }
+  .workshop-menu:not([open]) {
+    margin-right: 84px;
   }
 }
 @media (orientation: portrait) and (max-width: 600px) {

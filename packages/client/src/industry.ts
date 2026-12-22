@@ -279,6 +279,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     void loadWorkshopArt(catalogue)
       .then((a) => {
         art = a;
+        machineWindow.refresh();
       })
       .catch(() => {
         feedback.textContent = 'Workshop art unavailable. Re-enter the plot to retry.';
