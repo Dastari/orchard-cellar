@@ -1,4 +1,6 @@
 import { markCanvasRevision } from '@orchard/engine/webgl/hooks';
+import { withNativeArt, worldDetailScale } from '@orchard/engine/world-detail';
+import { deriveArtDetail, loadGeneratedAsset, selectAtlasFrame } from '@orchard/ui';
 import { opposite, type Direction, type Rail, type Railway } from '@orchard/sim/railway';
 import mapping from '../../assets/props/rail_mapping.json';
 import rail_straight from '../../assets/props/rail_straight.sprite.json';
@@ -34,6 +36,25 @@ type Point = { x: number; y: number };
 type Context = CanvasRenderingContext2D;
 export type DrawRider = (ctx: Context, id: string, x: number, y: number, facing: Direction) => void;
 const cache = new Map<string, HTMLCanvasElement>();
+const detailed = new Set<string>();
+/** These sprites are painted from their sheets, not from the atlas. The first one drawn in detail finds its frame there. */
+function findDetail(id: string, asset: string, group: string, frame: number, image: HTMLCanvasElement) {
+  detailed.add(id);
+  loadGeneratedAsset(asset).then((loaded) => {
+    const source = loaded.assetId === 0 ? null : selectAtlasFrame(loaded.metadata, group, frame);
+    if (source === null) return;
+    deriveArtDetail(image, loaded.image, source, (page, rect) => {
+      const copy = document.createElement('canvas');
+      copy.width = rect.width;
+      copy.height = rect.height;
+      copy.getContext('2d')!.drawImage(page, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
+      markCanvasRevision(copy);
+      return copy;
+    });
+  }).catch(() => {
+    /* The native sprite stays. */
+  });
+}
 function sprite(ctx: Context, art: Art, group: string, x: number, y: number, phase = 0) {
   const { asset, contact } = mapping[art];
   const sheet = sheets[asset]!;
@@ -57,6 +78,7 @@ function sprite(ctx: Context, art: Art, group: string, x: number, y: number, pha
     });
     markCanvasRevision(img); cache.set(id, img);
   }
+  if (worldDetailScale(ctx) > 1 && !detailed.has(id)) findDetail(id, asset, group, frame, img);
   ctx.drawImage(img, x - contact[0]!, y - contact[1]!);
 }
 export function trackGroup({ links, branch }: Rail): [Art, string] {
@@ -112,7 +134,13 @@ export function interpolate(from: Point, to: Car, t: number): Point {
     y: from.y + advance(dy, horizontal ? 0 : Math.abs(dx)),
   };
 }
-export function drawCar(
+export function drawCar(ctx: Context, c: Car, p: Point, camera: Point, phase: number, loaded: boolean, rider: DrawRider) {
+  const draw = () => paintCar(ctx, c, p, camera, phase, loaded, rider);
+  // A rider is drawn from native clothes, and the car around them then is too.
+  if (c.seats.some((seat) => seat.rider !== null)) withNativeArt(ctx, draw);
+  else draw();
+}
+function paintCar(
   ctx: Context,
   c: Car,
   p: Point,

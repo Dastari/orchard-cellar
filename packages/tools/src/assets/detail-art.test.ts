@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertDetailSize, composeDetailBand, detailBands, loadDetailArt } from './detail-art.js';
+import { assertDetailSize, composeDetailBand, detailBandPeers, detailBands, loadDetailArt } from './detail-art.js';
 import { loadAssets } from './load.js';
 
 const solid = (width: number, height: number, value: number) => new Uint8Array(width * height * 4).fill(value);
@@ -19,6 +19,26 @@ describe('detail art pages', () => {
     const none = { 2: new Map(), 4: new Map() }, place = [{ name: 'a', sourceIndex: 0, x: 0, y: 0, width: 1, height: 1 }];
     expect(composeDetailBand({ width: 1, rgba: solid(1, 1, 0) }, { y: 0, height: 1 }, place, none, 2)).toBeNull();
   });
+  it('takes the ground shadow out of a page without shadows, and nothing else', () => {
+    const strip = solid(2, 2, 255); strip.set([0, 0, 0, 0x64], 4);
+    const art = { 2: new Map([['a', { width: 2, height: 2, rgba: strip }]]), 4: new Map() }, place = [{ name: 'a', sourceIndex: 0, x: 0, y: 0, width: 1, height: 1 }];
+    const band = (clearShadow?: (name: string) => boolean) => composeDetailBand({ width: 1, rgba: solid(1, 1, 9) }, { y: 0, height: 1 }, place, art, 2, clearShadow && { clearShadow })!;
+    expect([...band().subarray(4, 8)]).toEqual([0, 0, 0, 0x64]);
+    expect([...band(name => name === 'a')]).toEqual([255, 255, 255, 255, 0, 0, 0, 0, ...new Array<number>(8).fill(255)]);
+    expect([...band(name => name === 'b').subarray(4, 8)]).toEqual([0, 0, 0, 0x64]);
+  });
+  it('keeps the native drawing of an asset that a season recolours', () => {
+    const art = { 2: new Map([['a', { width: 2, height: 2, rgba: solid(2, 2, 200) }], ['b', { width: 2, height: 2, rgba: solid(2, 2, 100) }]]), 4: new Map() };
+    const place = [{ name: 'a', sourceIndex: 0, x: 0, y: 0, width: 1, height: 1 }, { name: 'b', sourceIndex: 0, x: 1, y: 0, width: 1, height: 1 }];
+    const page = { width: 2, rgba: solid(2, 1, 7) }, native = (name: string) => name === 'a';
+    expect([...composeDetailBand(page, { y: 0, height: 1 }, place, art, 2, { native })!.subarray(0, 16)]).toEqual([...new Array<number>(8).fill(7), ...new Array<number>(8).fill(100)]);
+    expect(composeDetailBand(page, { y: 0, height: 1 }, place, art, 2, { native: () => true })).toBeNull();
+  });
+  it('names the other bands of an asset, so it can switch as a whole', () => {
+    const at = (name: string, y: number) => ({ name, sourceIndex: 0, x: 0, y, width: 1, height: 1 }), bands = [0, 1, 2, 3].map(y => ({ y, height: 1 }));
+    const place = [at('water', 0), at('water', 2), at('rock', 1), at('old', 0), at('old', 3)], redrawn = new Set(['water', 'rock']);
+    expect(bands.map((_, index) => detailBandPeers(bands, index, place, redrawn))).toEqual([[2], [], [0], []]);
+  });
   it('cuts bands between rows of frames, never through a frame', () => {
     const at = (y: number, height: number) => ({ name: 'a', sourceIndex: 0, x: 0, y, width: 16, height });
     const rows = [...Array.from({ length: 40 }, (_, row) => at(row * 16, 16)), at(640, 300), at(660, 16)];
@@ -29,10 +49,13 @@ describe('detail art pages', () => {
   it('names a drawing of the wrong size', () => {
     expect(() => assertDetailSize({ name: 'a', size: [16, 16] }, 2, 2, { width: 32, height: 32 })).toThrow('a.hd2.png is 32x32; 2 frames need 64x32');
   });
-  it('accepts every shipped drawing, each in both steps', async () => {
+  it('accepts every shipped drawing: hard edges, and one shade of ground shadow', async () => {
     const art = await loadDetailArt(await loadAssets());
-    expect(art[2].size).toBeGreaterThanOrEqual(594);
+    expect(art[2].size).toBeGreaterThanOrEqual(1420);
     expect([...art[4].keys()].filter(name => !art[2].has(name))).toEqual([]);
-    for (const [name, png] of art[2]) for (let i = 3; i < png.rgba.length; i += 4) if (png.rgba[i] !== 0 && png.rgba[i] !== 255) throw new Error(`${name}: soft edge`);
+    for (const [name, png] of art[2]) for (let i = 3; i < png.rgba.length; i += 4) {
+      const alpha = png.rgba[i]!, colour = png.rgba[i - 3]! | png.rgba[i - 2]! | png.rgba[i - 1]!;
+      if (alpha !== 0 && alpha !== 255 && (alpha !== 0x64 || colour !== 0)) throw new Error(`${name}: soft edge`);
+    }
   });
 });

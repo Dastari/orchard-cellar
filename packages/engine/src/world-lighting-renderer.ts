@@ -12,6 +12,7 @@ import type { ActorShadowStamp } from './actor-shadow-stamps.js';
 import { groundSourceContext, withGroundSpriteSource,type GroundSpriteBasis } from './ground-light-source.js';
 import { markCanvasRevision, webglWorldBackend } from './webgl/hooks.js';
 import type { LightPlane } from './webgl/light-targets.js';
+import { copyArt, denseCanvas, denseSource } from './world-detail.js';
 import { CelestialReceiverScene, GAMEPLAY_GEOMETRY_TRANSITION, type ReceiverLightRaster } from './receiver-lighting.js';
 import { lightingOwner, terrainLightingOwner } from './lighting-owner.js';
 export { lightingOwner } from './lighting-owner.js';
@@ -282,29 +283,33 @@ export class WorldLightingRenderer {
     const planeSurface = this.planeCanvas(level, plane);
     // Alternating strip widths used to reset the canvas twice per draw.
     // Retain only scratch storage, never pixels from mutable source images.
-    const key = source.width + 'x' + source.height;
+    const art = target === undefined ? null : denseSource(target, source.image, source.y, source.height), density = art?.density ?? 1;
+    const width = source.width * density, height = source.height * density;
+    const key = width + 'x' + height + (density === 1 ? '' : '@' + density);
     let canvas = this.runCanvases.get(key);
     if (!canvas) {
-      const bytes = source.width * source.height * 4;
-      while (this.runCanvases.size && (this.runCanvases.size >= 32 || this.runBytes + bytes > 1024 * 1024)) {
+      const bytes = width * height * 4;
+      while (this.runCanvases.size && (this.runCanvases.size >= 32 || this.runBytes + bytes > 1024 * 1024 * density * density)) {
         const [oldKey, old] = this.runCanvases.entries().next().value!;
         this.runBytes -= old.width * old.height * 4;
         old.width = old.height = 0; this.runCanvases.delete(oldKey);
       }
       canvas = document.createElement('canvas');
-      canvas.width = source.width; canvas.height = source.height;
+      canvas.width = width; canvas.height = height; denseCanvas(canvas, density);
       this.runCanvases.set(key, canvas); this.runBytes += canvas.width * canvas.height * 4;
     }
     const context = canvas.getContext('2d');
     if (context === null) throw new Error('world_ground_surface_unavailable');
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
-    context.drawImage(source.image, source.x, source.y, source.width, source.height, 0, 0, source.width, source.height);
+    copyArt(context, source, art, source.width, source.height, 0, 0, density);
     context.globalCompositeOperation = 'multiply'; context.imageSmoothingEnabled = true;
     context.save();
     try {
+      // The light keeps native coordinates.
+      if (density !== 1) context.scale(density, density);
       if(basis){
-        context.setTransform(basis.d/determinant,-basis.b/determinant,-basis.c/determinant,basis.a/determinant,0,0);
+        context.setTransform(basis.d/determinant*density,-basis.b/determinant*density,-basis.c/determinant*density,basis.a/determinant*density,0,0);
       }
       context.drawImage(planeSurface, plane.left - x, plane.top - y, plane.width * plane.step, plane.height * plane.step);
       context.imageSmoothingEnabled = false;
@@ -318,15 +323,15 @@ export class WorldLightingRenderer {
       }
     } finally {context.restore();}
     context.globalCompositeOperation = 'destination-in'; context.imageSmoothingEnabled = false;
-    context.drawImage(source.image, source.x, source.y, source.width, source.height, 0, 0, source.width, source.height);
+    copyArt(context, source, art, source.width, source.height, 0, 0, density);
     context.globalCompositeOperation = 'source-over';
     // Restore native emission inside the source surface before the painter
     // applies item alpha, cutaways or depth coverage to the finished sprite.
     const emission = source.emissiveSpans;
     for (let i = 0; i < (emission?.length ?? 0); i += 3) {
-      const row = emission![i]!, left = emission![i + 1]!, width = emission![i + 2]!;
-      context.clearRect(left, row, width, 1);
-      context.drawImage(source.image, source.x + left, source.y + row, width, 1, left, row, width, 1);
+      const row = emission![i]!, left = emission![i + 1]!, span = emission![i + 2]!;
+      context.clearRect(left * density, row * density, span * density, density);
+      copyArt(context, source, art, span, 1, left, row, density, left, row);
     }
     renderOperationCounters.groundSourceOperations += 3;
     return { image: canvas, x: 0, y: 0, width: source.width, height: source.height };

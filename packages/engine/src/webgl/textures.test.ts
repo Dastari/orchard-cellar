@@ -35,6 +35,13 @@ describe('WebGL texture input ownership',()=>{
     expect(written).toEqual([]);textures.page(page());
     expect(written).toEqual([first]);expect(textures.count).toBe(4);expect(textures.bytes).toBe(256);expect(calls.deleteTexture).toHaveBeenCalledTimes(1);
   });
+  it('keeps pages that are still drawn when others are out of use, and frees a page on request',()=>{
+    const {gl,calls}=mockGL(),textures=new WorldTextures(gl,undefined,4*4*4*4),page=()=>({width:4,height:4} as HTMLCanvasElement);
+    const first=page(),second=page();textures.begin();textures.page(first);textures.page(second);textures.page(page());textures.page(page());
+    textures.begin();const entry=textures.page(first);textures.page(page());
+    expect(textures.count).toBe(4);expect(textures.page(first)).toBe(entry);
+    textures.release(first);textures.release(second);expect(textures.count).toBe(3);expect(textures.bytes).toBe(192);expect(calls.deleteTexture).toHaveBeenCalledTimes(2);
+  });
   it('uploads a canvas once per revision its producer marks and on every draw when unmarked',()=>{
     class Canvas {width=8;height=8;}
     vi.stubGlobal('HTMLCanvasElement',Canvas);
