@@ -85,12 +85,10 @@ export function nameCheck(value: string, { taken, busy, away }: CampNameState = 
 // ---------- looks ----------
 export type CampLooksPart = keyof PlayerAppearanceSelection;
 export interface CampLooksChoice { readonly kind: string; readonly word: string }
-export type CampLooksTab = 'hair' | 'face' | 'clothes';
+export type CampLooksTab = 'body' | 'hair' | 'face' | 'clothes';
 /** What each tab lets one choose. */
-export const CAMP_TABS: Readonly<Record<CampLooksTab, readonly { readonly part: CampLooksPart; readonly name: string }[]>> = {
-  hair: [{ part: 'hairKind', name: 'Style' }, { part: 'hairColour', name: 'Colour' }, { part: 'beard', name: 'Beard' }],
-  face: [{ part: 'skin', name: 'Skin' }, { part: 'eyes', name: 'Eyes' }],
-  clothes: [{ part: 'shirtKind', name: 'Top' }, { part: 'pantsKind', name: 'Legs' }, { part: 'shoesKind', name: 'Shoes' }],
+export const CAMP_TABS: Readonly<Record<CampLooksTab, readonly CampLooksPart[]>> = {
+  body: ['skin'], hair: ['hairKind', 'hairColour'], face: ['eyes', 'beard'], clothes: ['shirtKind', 'pantsKind', 'shoesKind'],
 };
 export interface CampLooksModel extends CampNameState {
   /** The one whose looks are changed; without it somebody new is made. */
