@@ -1,5 +1,6 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
 import { actorPose, carriedInFront, composeFigure, FigureCache, figureFace, figureLayers, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, sheetCell,
   tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
@@ -128,6 +129,24 @@ describe('colours', () => {
   });
 });
 
+describe('choices of a character', () => {
+  it('have a drawing or a colour for every name that the content offers, and offer all that is drawn', () => {
+    const offered = runtimePlayerAppearanceCatalog(bootstrapContentRegistry())!, { colours } = wardrobe;
+    expect(offered.hairKinds.filter(kind => kind !== 'bald').sort()).toEqual([...wardrobe.hair].sort());
+    expect(offered.beards.filter(kind => kind !== 'none').sort()).toEqual([...wardrobe.beards].sort());
+    expect([...offered.hairColours].sort()).toEqual(Object.keys(colours.hair).sort());
+    expect([...offered.skins].sort()).toEqual(Object.keys(colours.skin.tones).sort());
+    expect(offered.eyes.filter(kind => kind !== 'natural').sort()).toEqual(Object.keys(colours.eyes.colours).sort());
+    expect(offered.shirtKinds).toEqual(wardrobe.starters.shirt); expect(offered.pantsKinds).toEqual(wardrobe.starters.pants); expect(offered.shoesKinds).toEqual(wardrobe.starters.shoes);
+  });
+  it('become a look: bald and beardless are nothing, natural eyes come from the skin', () => {
+    const clothes = { shirtKind: 'farmer_red', pantsKind: 'farmer_black', shoesKind: 'black' };
+    expect(personLook({ hairKind: 'bald', ...clothes, hairColour: 'white', skin: 'deep', eyes: 'natural', beard: 'full' }))
+      .toEqual({ skin: 'deep', hair: null, beard: { style: 'full', colour: 'white' }, shirt: 'farmer_red', pants: 'farmer_black', shoes: 'black' });
+    expect(personLook({ hairKind: 'hair_2_black', ...clothes })).toEqual({ skin: 'light', hair: { style: 'quiff', colour: 'black' }, beard: null, shirt: 'farmer_red', pants: 'farmer_black', shoes: 'black' });
+    expect(personLook({ hairKind: 'mop', ...clothes, hairColour: 'rose', eyes: 'violet' })).toMatchObject({ eyes: 'violet', hair: { style: 'mop', colour: 'rose' } });
+  });
+});
 describe('sheets', () => {
   it('have both pictures with equal cells and no half-transparent pixel', async () => {
     const own = await localWardrobe(1e9), names = [...wardrobe.sheets.keys()].filter((_, index) => index % 9 === 0);

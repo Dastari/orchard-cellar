@@ -14,7 +14,8 @@ describe('loadout content definitions', () => {
     const definition = bootstrapLoadout();
     expect(parseContentDefinition('loadout', JSON.stringify(definition))).toEqual(definition);
     expect(buildContentRegistry(bootstrapContentRows()).registry.loadouts.get(definition.id)).toEqual(definition);
-    expect(definition.appearance.hairKinds).toHaveLength(6);
+    expect(definition.appearance.hairKinds).toHaveLength(21);
+    expect([definition.appearance.hairColours, definition.appearance.skins, definition.appearance.eyes, definition.appearance.beards].map(list => list?.length)).toEqual([10, 6, 10, 7]);
     expect(definition.abilities).toContainEqual(expect.objectContaining({
       id: 'ability:sprint', adapter: 'sprint', speedPermille: 1_250,
       vigourDrainCentiPerSecond: 1_000,
@@ -26,6 +27,9 @@ describe('loadout content definitions', () => {
     expect(() => parseContentDefinition('loadout', {
       ...definition, appearance: { ...definition.appearance, hairKinds: [] },
     })).toThrow('expected one to 64 catalog values');
+    expect(() => parseContentDefinition('loadout', {
+      ...definition, appearance: { ...definition.appearance, beards: ['None!'] },
+    })).toThrow('invalid appearance catalog value');
     expect(() => parseContentDefinition('loadout', {
       ...definition, abilities: definition.abilities.map((ability) => ({
         ...ability, modifierTargets: ['sprintVigourCost', 'sprintSpeed'],

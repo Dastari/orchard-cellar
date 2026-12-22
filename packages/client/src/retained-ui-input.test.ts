@@ -425,7 +425,7 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
     quests: [{ id: 'first', title: 'First steps', summary: 'Meet the villagers', state: 'active', pinned: false, objectives: [], rewards: [] }],
     contentRegistry: registry, character: { ...vitals, displayName: 'Mara', appearanceCatalog: runtimePlayerAppearanceCatalog(registry)!,
-      appearance: { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' },
+      appearance: { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' },
       baseAttributes: attributes, resolvedAttributes: attributes, tracks: [], effects: [], equipment: [] },
     skills: { nodes: SKILL_NODE_DEFINITIONS, tracks: [{ track: 'magic', experience: 10000n, spentPoints: 0, bonusPoints: 1, respecCount: 0 }], ranks: [], balanceBronze: 100n },
   };

@@ -4,6 +4,7 @@ import { paintUiCharacterPortrait } from './character-portrait.js';
 import type { LoadedAsset } from '../../assets.js';
 import type { ContentRegistry, Direction, PlayerAppearanceSelection } from '@orchard/sim';
 import { skillLevelForExperience, skillExperienceForLevel } from '@orchard/sim/skill-trees';
+import { sameAppearance } from '@orchard/sim/appearance';
 import { ATTRIBUTE_IDS } from '@orchard/sim/stats';
 import { cycleAppearanceValue, type CharacterEquipmentItem, type CharacterScreenModel } from '../../character-screen.js';
 import type { UiRect } from '../../geometry.js';
@@ -33,9 +34,9 @@ export interface UiCharacterOptions {
 export interface UiCharacterElement extends UiElement { updateCharacter(model:CharacterScreenModel):void; focusCharacter(): void; setPage(page: { readonly width: number; readonly height: number }): void }
 const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Explorer', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage']] as const;
 const ATTRIBUTE_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intellect', wis: 'Wisdom', cha: 'Charisma' } as const;
-const WARDROBE = [['hairKind', 'Hair'], ['shirtKind', 'Chest'], ['pantsKind', 'Legs'], ['shoesKind', 'Boots']] as const;
+const WARDROBE = [['hairKind', 'Hair'], ['hairColour', 'Hair colour'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['beard', 'Beard'], ['shirtKind', 'Chest'], ['pantsKind', 'Legs'], ['shoesKind', 'Boots']] as const;
 const INK = '#3f2832', MUTED = '#9e5f45';
-function wardrobeLabel(value: string): string { return sentenceCase(value.replace(/^hair_\d+_/, '').replace(/^farmer_/, '')); }
+function wardrobeLabel(value: string): string { return sentenceCase(value.replace(/^farmer_/, '')); }
 /** A wardrobe value in a stepper: its part in small muted letters over the current choice. The element's label is the choice. */
 function wardrobeValue(caption: string): UiElement {
   return new UiElement({ kind: 'wardrobe-value', label: '', style: { width: 'grow', height: uiFixed(20) },
@@ -52,8 +53,6 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
   let model=options.model, preview=model.appearance, facing=0, detailsKey='';
   let request = 0, live = true;
   let pending: { generation: number; appearance: PlayerAppearanceSelection; baseline: PlayerAppearanceSelection; settled: boolean } | null = null;
-  const sameAppearance = (a: PlayerAppearanceSelection, b: PlayerAppearanceSelection) =>
-    (Object.keys(a) as (keyof PlayerAppearanceSelection)[]).every(key => a[key] === b[key]);
   const facings:readonly Direction[]=['down','right','up','left'];
   const topTrack = (next: CharacterScreenModel) => TRACKS.map(([track, , title]) => ({ title, level: skillLevelForExperience(next.tracks.find(entry => entry.track === track)?.experience ?? 0n, next.progression) }))
     .reduce((best, entry) => entry.level > best.level ? entry : best);

@@ -80,7 +80,7 @@ describe('choosing, making and deleting characters', () => {
     const left: Identity[] = [];
     const deps = {
       ...rules, ...characters, SenderError: Error,
-      t: new Proxy({}, { get: () => () => null }), spacetimedb: { reducer: (_args: unknown, action: unknown) => action },
+      t: new Proxy({}, { get: () => () => null }), APPEARANCE_ARGS: {}, spacetimedb: { reducer: (_args: unknown, action: unknown) => action },
       requireAuthorizedSender: () => {}, flushPlayerStatisticTime: () => {},
       prepareCharacter: note('prepare'), changeAppearance: note('look'), enterWorld: note('enter'), settleLeavingCharacter: note('settle'),
       chooseCharacterName: (ctx: { sender: Identity }, name: string) => { db.player_public.rows.find((row) => (row['identity'] as Identity).isEqual(ctx.sender))!['displayName'] = name; },
@@ -173,5 +173,45 @@ describe('the module keeps account and character apart', () => {
     const actions = declarations.filter(([text, name]) => /^admin[A-Z]/u.test(name!) && /spacetimedb\.(?:reducer|view)\(/u.test(text));
     expect(actions.length).toBeGreaterThan(40);
     expect(actions.filter(([text]) => !text.includes('accountOnly(')).map(([, name]) => name)).toEqual([]);
+  });
+});
+
+describe('changing a character\'s looks', () => {
+  const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true);
+  const body = file.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === 'changeAppearance')!.getText(file);
+  const code = ts.transpileModule(`${body}\nreturn changeAppearance;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const clothes = { shirtKind: 'farmer_red', pantsKind: 'farmer_black', shoesKind: 'black' };
+  function change(stored: Row, wanted: Row) {
+    let counted = 0; const rows = table('identity', [stored]);
+    const deps = { ...rules, contentRegistry: () => rules.bootstrapContentRegistry(), SenderError: Error, recordPlayerStatistic: () => { counted += 1; } };
+    const run = new Function(...Object.keys(deps), code)(...Object.values(deps)) as (ctx: unknown, look: Row) => void;
+    run({ sender: ACCOUNT, db: { player_appearance: rows, world_clock: table('id') } }, wanted);
+    return { row: rows.rows[0]!, counted };
+  }
+  const old = { identity: ACCOUNT, hairKind: 'hair_2_black', ...clothes, visibleGear: 'hearth_common_head', hairColour: '', skin: 'light', eyes: 'natural', beard: 'none' };
+
+  it('stores all eight choices and nothing else that a caller passes along', () => {
+    const look = { hairKind: 'twin_braids', ...clothes, hairColour: 'rose', skin: 'ebony', eyes: 'amber', beard: 'goatee' };
+    const { row, counted } = change(old, { ...look, identity: SECOND, visibleGear: 'crown', number: 3 });
+    expect(row).toEqual({ identity: ACCOUNT, visibleGear: 'hearth_common_head', ...look });
+    expect(counted).toBe(1);
+  });
+
+  it('leaves a row alone when its looks are the same under the old and the new names', () => {
+    const { row, counted } = change(old, { hairKind: 'quiff', ...clothes, hairColour: 'black', skin: 'light', eyes: 'natural', beard: 'none' });
+    expect(row).toBe(old); expect(counted).toBe(0);
+  });
+
+  it('refuses names that the content does not offer', () => {
+    const look = { hairKind: 'mop', ...clothes, hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' };
+    for (const field of Object.keys(look)) expect(() => change(old, { ...look, [field]: 'gold' }), field).toThrow('invalid_appearance');
+  });
+
+  it('adds the new columns at the end of the row, each with a default, so that a normal update can add them', () => {
+    const declared = source.slice(source.indexOf('const player_appearance = table('));
+    const columns = [...declared.slice(0, declared.indexOf('\n);')).matchAll(/^ {4}(\w+): t\.(.*),$/gmu)].map(([, name, type]) => [name, type]);
+    expect(columns.slice(0, 5).map(([name]) => name)).toEqual(['identity', 'hairKind', 'shirtKind', 'pantsKind', 'shoesKind']);
+    expect(columns.slice(5).map(([name, type]) => [name, type!.includes('.default(')])).toEqual([
+      ['visibleGear', true], ['hairColour', true], ['skin', true], ['eyes', true], ['beard', true]]);
   });
 });

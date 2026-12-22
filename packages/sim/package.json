@@ -59,6 +59,7 @@
     "./terrain-rule-catalogue": "./src/terrain-rule-catalogue.ts",
     "./terrain-tilesets": "./src/terrain-tilesets.ts",
     "./time": "./src/time.ts",
+    "./appearance": "./src/appearance.ts",
     "./character-animation": "./src/character-animation.ts",
     "./content/runtime": "./src/content/runtime.ts",
     "./item-containers": "./src/item-containers.ts",
