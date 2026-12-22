@@ -116,6 +116,6 @@ it('gives compact skill notices space without dropping rejection messages or ord
 it.each([90n,150n,250n])('keeps fishing cast authority at tick%s through camera and UI scaling',tick=>{
  const body='let feedbackFishing=null;'+between('  if (!interfaceHidden && snapshot.fishingCast !== null','  if (!interfaceHidden) for (const marker')+'return feedbackFishing;';
  const result=execute(body,{interfaceHidden:false,snapshot:{fishingCast:{startedTick:100n},identityHex:'me'},renderedPlayerAnchors:new Map([['me',{x:100,y:100}]]),
- renderAuthorityTick:tick,FISHING_CAST_TICKS:100n,cameraX:20,cameraY:10,worldZoom:2,uiScale:2});
+ renderAuthorityTick:tick,fishingBiteTicks:()=>100n,cameraX:20,cameraY:10,worldZoom:2,uiScale:2});
  expect(result).toEqual({id:'me',progress:tick===90n?0:tick===150n?.5:1,x:80,y:56});
 });

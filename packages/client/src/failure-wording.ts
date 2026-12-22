@@ -35,6 +35,11 @@ export const KNOWN_FAILURES = [
   ['surefooted_required', 'Learn Surefooted or Cliff Climber in Explorer'],
   ['jump_no_safe_landing', 'No safe jump landing'],
   ['jump_cooldown', 'Still landing'],
+  ['honeycomb_not_ready', 'No honeycomb yet. The bees are still filling the combs.'],
+  ['animal_not_ready', 'This animal has nothing to give yet. Come back tomorrow.'],
+  ['animal_following_other', 'This animal is following someone else'],
+  ['beekeeping_required', 'Learn Beekeeping in Animal Husbandry first'],
+  ['animal_skill_required', 'Learn Animal Friend or Herd Keeper first'],
   ['tool_skill_required', 'More specialization ranks are required for this tool'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
 ] as const satisfies FailureWording;

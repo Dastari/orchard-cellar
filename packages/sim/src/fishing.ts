@@ -1,5 +1,10 @@
 import { activityExperience, BOOTSTRAP_PROGRESSION } from './progression.js';
 export const FISHING_CAST_TICKS = 80n;
+
+/** Master Angler: the fish bites half a second sooner per rank. */
+export function fishingCastTicks(masterAngler = 0): bigint {
+  return FISHING_CAST_TICKS - BigInt(10 * Math.min(3, Math.max(0, Math.floor(masterAngler))));
+}
 export const FISH_POOL_ACTIVE_CAP = 24;
 /** The generated island's 5x5-deep pond interiors cannot fit 24 pools at ten
  * tiles apart (the deterministic maximum is below twenty). Six preserves a
