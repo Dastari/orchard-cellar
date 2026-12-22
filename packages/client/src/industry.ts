@@ -1,5 +1,6 @@
 import {
   TILE_SIZE_FIXED,
+  industrySkillEffects,
   tileTargetIsBlocked,
   tileTargetWithinFixedReach,
   type CollisionMap,
@@ -17,7 +18,8 @@ import {
   type EnterpriseNetwork,
 } from './enterprise.js';
 import { RailwayClient, type RailProjection } from './railway.js';
-import { Workshop, type WorkshopSnapshot } from './workshop.js';
+import { WorkshopLabels } from './workshop-labels.js';
+import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
 import { MachineWindowHost } from './machine-window.js';
 import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
 import {
@@ -108,13 +110,15 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     machines = new Set<string>();
   let terrain: RailWorld | undefined;
   let actor = '';
+  let standing = { x: 0, y: 0 };
+  let pointed: Tile | null = null;
   let latestRevision = -1;
   let reopenMenuOnEnterpriseClose = false;
   const passengerPositions = new Set<string>();
   const send = (cmd: Command | BeltRun, revision: number) => {
     feedback.textContent = '';
     void network.workshopAction(workshopWire(cmd, revision)).catch((e) => {
-      feedback.textContent = e instanceof Error ? e.message : 'Workshop request rejected.';
+      feedback.textContent = e instanceof Error ? refusal(e.message) : 'Workshop request rejected.';
     });
   };
   const control = new Workshop(() => current!, send);
@@ -268,6 +272,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       actor = id;
     }
     camera = cam;
+    standing = { x: player.x, y: player.y };
     host.hidden = hidden;
     const { workshop, railway } = rows;
     const changed =
@@ -351,6 +356,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         };
       }
       current.selected = selected;
+      current.skills = industrySkillEffects(snapshot.content.registry,
+        Object.fromEntries([...snapshot.skillNodes].map(({ nodeId, rank }) => [nodeId, rank])));
       current.site.automated = workshop.automated;
       current.site.reachable = (p) =>
         canBuild && tileTargetWithinFixedReach(player.x, player.y, p, 4 * TILE_SIZE_FIXED);
@@ -462,6 +469,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     }
     if (host.hidden || !camera) return false;
     const { x, y } = pointerInFrame(screenX, screenY, zoom, camera.scale);
+    if (phase === 'move') pointed = workshopTile(camera, x, y);
     if (rail.active) {
       const c = { x: camera.cameraX, y: camera.cameraY };
       rail.hover(x / camera.scale, y / camera.scale, c);
@@ -506,8 +514,16 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     });
     ctx.restore();
   }
+  const labels = new WorkshopLabels();
+  /** One line for whoever reads machines at a glance (Workshop Eye, Flow Reader). */
+  function label(tick: number) {
+    if (!current?.skills || !camera || !scope || host.hidden || rail.riding(actor)) return null;
+    return labels.read(current.works, current.site.machines, current.skills, control.target ?? pointed,
+      { tileX: standing.x / TILE_SIZE_FIXED, tileY: standing.y / TILE_SIZE_FIXED }, tick);
+  }
   return {
     sync,
+    label,
     clear,
     draw,
     depthItems,
@@ -525,6 +541,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     leave: () => {
       if (beltPointer !== null) return;
       if (current) control.hover(null);
+      pointed = null;
       rail.hover(NaN, NaN, { x: 0, y: 0 });
     },
   };

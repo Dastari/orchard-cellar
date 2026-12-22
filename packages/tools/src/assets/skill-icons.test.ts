@@ -12,23 +12,26 @@ const magicIds = [
   ...['fire', 'rain', 'wisp'].flatMap((spell) =>
     ['mastery', 'refund', 'tempo', 'recovery'].map((effect) => `magic_${spell}_${effect}`)),
 ];
+const workIds = SKILL_NODE_DEFINITIONS.filter(({ id }) => /^(?:industry_root|ind_|sail_)/u.test(id)).map(({ id }) => id);
+const originalIds = [...magicIds, ...workIds];
 const derivedSources: Readonly<Record<string, string>> = {
   fishing_endurance: 'item_cf_fishing_rod',
 };
 
 describe('skill icon coverage', () => {
-  it('preserves 13 distinct native silhouettes and exact pixels from the original magic sheet', async () => {
-    const sheet = 'art/custom/magic-skills.png';
+  it.each([
+    ['magic', 'art/custom/magic-skills.png', magicIds, 13],
+    ['Industry and Sailing', 'art/custom/industry-sailing-skills.png', workIds, 31],
+  ] as const)('keeps every icon distinct and its exact pixels from the original %s sheet', async (_name, sheet, ids, count) => {
     const image = decodePng(await readFile(path.join(workspace, sheet)));
-    const silhouettes = new Set<string>();
-    for (const id of magicIds) {
+    const pictures = new Set<string>();
+    for (const id of ids) {
       const name = `icon_skill_${id}`;
       const source = JSON.parse(await readFile(path.join(skillIconRoot, `${name}.sprite.json`), 'utf8')) as AssetSource;
       expect(source.name).toBe(name);
       expect(source.sourcePath).toBe(sheet);
       const [left, top] = source.sourceRegion!;
       const rows = source.frames['base']![0]!;
-      silhouettes.add(rows.join('').replace(/[^.]/g, '#'));
       const pixels = rows.flatMap((row) => [...row].flatMap((key) =>
         key === '.' ? [0, 0, 0, 0] : hexToRgba(source.sourcePalette![key]!)));
       const original = Array.from({ length: 16 }, (_, y) => {
@@ -36,10 +39,12 @@ describe('skill icon coverage', () => {
         return [...image.rgba.slice(start, start + 64)];
       }).flat();
       expect(pixels, name).toEqual(original);
+      // The magic icons differ by outline alone; the painted ones fill their square and differ by picture.
+      pictures.add(ids === magicIds ? rows.join('').replace(/[^.]/g, '#') : pixels.join());
       const node = SKILL_NODE_DEFINITIONS.find((candidate) => candidate.id === id);
       expect(node?.iconAsset).toBe(name);
     }
-    expect(silhouettes.size).toBe(13);
+    expect([ids.length, pictures.size]).toEqual([count, count]);
   });
 
   it('provides one approved icon with explicit source provenance for every skill-tree node', async () => {
@@ -69,7 +74,7 @@ describe('skill icon coverage', () => {
         'ui.icon',
         'ui.skill',
         `skill.${nodeId}`,
-        magicIds.includes(nodeId) ? 'source.orchard_original' : derivedSource === undefined
+        originalIds.includes(nodeId) ? 'source.orchard_original' : derivedSource === undefined
           ? source.sourcePath?.includes('/kenmi/') ? 'source.kenmi' : 'source.clockwork_raven'
           : `source.asset.${derivedSource}`,
       ]));

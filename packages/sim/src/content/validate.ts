@@ -118,7 +118,7 @@ function statisticSubjectIsCoherent(
     case 'chat_kind': return ['channel', 'whisper', 'say', 'shout'].includes(subject);
     case 'movement_mode': return ['foot', 'jump', 'horse', 'boat'].includes(subject);
     case 'transaction_kind': return subject === 'buy' || subject === 'sell';
-    case 'skill_track': return ['combat', 'explorer', 'farming', 'magic'].includes(subject);
+    case 'skill_track': return ['combat', 'explorer', 'farming', 'magic', 'industry'].includes(subject);
     case 'item_kind': case 'resource_kind': case 'tool_kind': case 'npc_kind':
     case 'hit_kind': case 'crop_kind': case 'fish_kind': case 'creature_kind':
     case 'combat_target_kind': case 'damage_kind': case 'quest_kind': case 'npc_id':

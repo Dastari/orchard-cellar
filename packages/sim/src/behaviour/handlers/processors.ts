@@ -29,6 +29,9 @@ export interface ProcessSettlementOptions {
   readonly maxStackForItem?: (itemKind: string) => number | null;
   /** Authored processor components may bound offline catch-up. */
   readonly catchUpCap?: number;
+  /** Rates and free units of a fire, for whoever's furnace it is. */
+  readonly rates?: StationFireRules['rates'];
+  readonly freeUnits?: StationFireRules['freeUnits'];
 }
 
 export interface ProcessTopology {
@@ -179,7 +182,7 @@ function settleBarrelProcess(
 export function stationFireRules(
   definitions: Iterable<ProcessContentDefinition>,
   adapter: ProcessAdapter,
-  options: Pick<ProcessSettlementOptions, 'topology' | 'maxStackForItem' | 'catchUpCap'>,
+  options: Pick<ProcessSettlementOptions, 'topology' | 'maxStackForItem' | 'catchUpCap' | 'rates' | 'freeUnits'>,
 ): StationFireRules | null {
   const fuelSlot = options.topology.fuelSlots[0];
   if (fuelSlot === undefined || (adapter !== 'smelting' && adapter !== 'campfire_cooking')) return null;
@@ -189,6 +192,8 @@ export function stationFireRules(
     inputSlot: options.topology.inputSlots[0]!, fuelSlot, outputSlots: options.topology.outputSlots,
     maxStackForItem: options.maxStackForItem ?? maxStackFor,
     ...(options.catchUpCap === undefined ? {} : { catchUpCap: options.catchUpCap }),
+    ...(options.rates === undefined ? {} : { rates: options.rates }),
+    ...(options.freeUnits === undefined ? {} : { freeUnits: options.freeUnits }),
   };
 }
 

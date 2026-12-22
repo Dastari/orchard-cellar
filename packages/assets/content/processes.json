@@ -206,7 +206,8 @@
         "count": 4
       }
     ],
-    "ticksPerUnit": 16
+    "ticksPerUnit": 16,
+    "machineExperience": 1
   },
   {
     "id": "process:preserve_beetroot",
@@ -628,6 +629,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_apple"
@@ -657,6 +659,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_cherry"
@@ -686,6 +689,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_grape"
@@ -711,6 +715,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_peach"
@@ -740,6 +745,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_peach"
@@ -769,6 +775,7 @@
       "skill": "farming",
       "amount": 4
     },
+    "machineExperience": 8,
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_pear"
@@ -951,6 +958,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 12,
     "adapter": "smelting"
   },
   {
@@ -977,6 +985,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -1003,6 +1012,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -1029,6 +1039,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -1055,6 +1066,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 12,
     "adapter": "smelting"
   },
   {
@@ -1081,6 +1093,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {
@@ -1107,6 +1120,7 @@
       ],
       "unitsPerItem": 1
     },
+    "machineExperience": 20,
     "adapter": "smelting"
   },
   {

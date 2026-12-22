@@ -95,6 +95,7 @@
     "./behaviour/handlers/processors": "./src/behaviour/handlers/processors.ts",
     "./content/processor-authority": "./src/content/processor-authority.ts",
     "./farming-skills": "./src/farming-skills.ts",
+    "./industry-skills": "./src/industry-skills.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
     "./content/object-capabilities": "./src/content/object-capabilities.ts",
     "./hearth-furniture-scene": "./src/hearth-furniture-scene.ts",

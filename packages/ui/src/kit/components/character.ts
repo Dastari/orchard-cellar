@@ -33,17 +33,18 @@ export interface UiCharacterOptions {
   readonly layout?:UiStyle;
 }
 export interface UiCharacterElement extends UiElement { updateCharacter(model:CharacterScreenModel):void; focusCharacter(): void; setPage(page: { readonly width: number; readonly height: number }): void }
-const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Explorer', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage']] as const;
+const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Explorer', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage'], ['industry', 'Industry', 'Engineer']] as const;
 const ATTRIBUTE_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intellect', wis: 'Wisdom', cha: 'Charisma' } as const;
 const WARDROBE = [['hairKind', 'Hair'], ['hairColour', 'Hair colour'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['beard', 'Beard'], ['shirtKind', 'Chest'], ['pantsKind', 'Legs'], ['shoesKind', 'Boots']] as const;
 const INK = '#3f2832', MUTED = '#7a4632';
 function wardrobeLabel(value: string): string { return sentenceCase(value.replace(/^farmer_/, '')); }
 /** A wardrobe value in a stepper: its part in small muted letters over the current choice. The element's label is the choice. */
-function wardrobeValue(caption: string): UiElement {
+function wardrobeValue(caption: string, short = caption): UiElement {
   return new UiElement({ kind: 'wardrobe-value', label: '', style: { width: 'grow', height: uiFixed(20) },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
-      drawPixelText(context, art.pixel, caption, r.x + Math.floor((r.width - measurePixelText(caption, 1, art.pixel.font)) / 2), r.y + 1, { color: MUTED });
+      const part = measurePixelText(caption, 1, art.pixel.font) <= r.width ? caption : short;
+      drawPixelText(context, art.pixel, part, r.x + Math.floor((r.width - measurePixelText(part, 1, art.pixel.font)) / 2), r.y + 1, { color: MUTED });
       const value = fitPixelText(element.label, r.width, 1, art.pixel.font);
       drawPixelText(context, art.pixel, value, r.x + Math.floor((r.width - measurePixelText(value, 1, art.pixel.font)) / 2), r.y + 11, { color: INK });
     } });
@@ -70,7 +71,7 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
   const labels=new Map<keyof PlayerAppearanceSelection,UiElement>();
   const refreshAppearance=()=>{for(const [kind,node] of labels) { node.label=wardrobeLabel(preview[kind]); node.invalidate(); } portrait.invalidate();};
   const stepper=([kind,label]:(typeof WARDROBE)[number])=>{
-    const value=wardrobeValue(label);labels.set(kind,value);
+    const value=wardrobeValue(label,kind==='hairColour'?'Colour':label);labels.set(kind,value);
     const cycle=(step:-1|1)=>{
       preview=cycleAppearanceValue(preview,model.appearanceCatalog,kind,step);refreshAppearance();
       const generation = ++request;
@@ -100,6 +101,9 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
     uiFlex({direction:'row',wrap:true,gap:4,alignSelf:'stretch'},WARDROBE.map(stepper))]);
   const right=uiScrollArea({id:'character.content',width:'grow',height:'grow',scrollStyle:'wood'},[details]);
   const book=uiGameBook({id:'game.character',active:'character',left,right,page:options.page??{width:200,height:248},onNavigate:options.onNavigate,onClose:options.onClose});
+  // The leaf keeps 18 px for its scroll bar.
+  const setPage = (page: { readonly width: number; readonly height: number }) => { book.setBookPage(page); equipment.fitWidth(page.width - 18); };
+  if (options.page) equipment.fitWidth(options.page.width - 18);
   const frame = new UiElement({ id: 'game.character.host', kind: 'character-screen', children: [book],
     style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { touchScroll: true, singlePointer: true },
     onKeyCapture(event) { if (options.onKey?.(event.key, event.repeat === true)) return true; if (event.key !== 'Escape') return false; if (!event.repeat) options.onClose?.(); return true; },
@@ -128,7 +132,7 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
       details.append(uiBookBar(label,capped?1:Number(xp-start),capped?1:Math.max(1,Number(end-start)),'gold',capped?`Lv ${level} Max`:`Lv ${level}`));
     }
     details.append(uiPageLabel('Effects', 'clock')).append(uiText(next.effects.length?next.effects.join(', '):'None',{wrap:true,layout:{alignSelf:'stretch'}}));
-  };updateCharacter(model);return Object.assign(frame,{updateCharacter,setPage:book.setBookPage,focusCharacter:()=>{
+  };updateCharacter(model);return Object.assign(frame,{updateCharacter,setPage,focusCharacter:()=>{
     book.setStyle({ visible: true });
     const find = (node: UiElement): UiElement | undefined => node.id === 'character.appearance.hairKind.next' ? node : node.children.map(find).find(Boolean);
     find(frame)?.requestFocus();

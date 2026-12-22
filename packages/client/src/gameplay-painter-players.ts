@@ -52,6 +52,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
 > & {
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
+  lanternWatchTiles?: number;
   /** The staff or wand a casting player draws in place of what they hold (its light still shines). */
   castFocus?: (playerId: string) => string | null;
 };
@@ -135,6 +136,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       : display?.equippedLit ?? player.equippedLit);
     if (inLightView && equippedLight !== undefined && equippedLit) {
       const [lightX, lightY] = playerLightPosition(x, y);
+      // Lantern Watch: only set while the player sails.
+      const radiusTiles = equippedLight.radiusTiles + (local ? input.lanternWatchTiles ?? 0 : 0);
       const flicker = equippedLight.profile === 'flicker'
         ? deterministicFlameFlicker(
             BigInt(`0x${id.slice(0, 16)}`),
@@ -145,8 +148,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         worldX: lightX,
         worldY: lightY,
         receiverDirectionWorldY: y,
-        radiusTiles: equippedLight.radiusTiles + flicker.radiusOffset,
-        steady: { radiusTiles: equippedLight.radiusTiles, strengthPerMille: 1000 },
+        radiusTiles: radiusTiles + flicker.radiusOffset,
+        steady: { radiusTiles, strengthPerMille: 1000 },
         color: {
           r: equippedLight.color[0],
           g: equippedLight.color[1],

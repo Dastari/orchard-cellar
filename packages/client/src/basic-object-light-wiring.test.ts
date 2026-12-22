@@ -22,7 +22,7 @@ describe('BUG-061 wiring', () => {
     for (const painter of ['gameplay-painter-players.ts', 'gameplay-painter-resources.ts']) {
       const text = readFileSync(new URL(`./${painter}`, import.meta.url), 'utf8');
       expect(text, painter).toContain('visualTickClock.renderTick');
-      expect(text, painter).toMatch(/radiusTiles: (equippedLight|itemLight)\.radiusTiles \+ flicker\.radiusOffset,\n\s+steady: \{ radiusTiles: \1\.radiusTiles, strengthPerMille: 1000 \},/u);
+      expect(text, painter).toMatch(/radiusTiles: (itemLight\.radiusTiles|radiusTiles) \+ flicker\.radiusOffset,\n\s+steady: \{ (?:radiusTiles: \1|\1), strengthPerMille: 1000 \},/u);
     }
   });
 

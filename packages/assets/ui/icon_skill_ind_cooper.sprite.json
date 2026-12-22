@@ -1,0 +1,83 @@
+{
+  "name": "icon_skill_ind_cooper",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0111234445666077",
+        "6113333345566007",
+        "1133888888555007",
+        "1489AAAAA9958B77",
+        "14C8AAAAA888DD77",
+        "44EEFFGGHHIJJDD7",
+        "58CCFCGCHKKJLLD7",
+        "58IJJMLLLKDLL887",
+        "58IJJMLLLD8D8JJ7",
+        "58IJJMLLLDM888JJ",
+        "B8JJJMLLLDM9878J",
+        "BBECCCCCCCCN7778",
+        "B7EEFFGGHHNC7777",
+        "778CCCCCCCC77777",
+        "77788J8L8D777777",
+        "7777777777777777"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#141f22",
+    "1": "#354a32",
+    "2": "#56663a",
+    "3": "#768e4c",
+    "4": "#466640",
+    "5": "#294334",
+    "6": "#203229",
+    "7": "#0d1118",
+    "8": "#1a0818",
+    "9": "#4c2024",
+    "A": "#2a8ed0",
+    "B": "#18282a",
+    "C": "#07030c",
+    "D": "#7a3a2a",
+    "E": "#c4d0d2",
+    "F": "#8898a2",
+    "G": "#5a6a78",
+    "H": "#3a4654",
+    "I": "#f4c07a",
+    "J": "#d68e4a",
+    "K": "#fff8c8",
+    "L": "#aa5e34",
+    "M": "#26101c",
+    "N": "#232a36"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    112,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.ind_cooper",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

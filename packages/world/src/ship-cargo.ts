@@ -1,14 +1,21 @@
-import { shipCargoCapacity } from '@orchard/sim';
+import { shipCargoCapacity, stowedCapacity } from '@orchard/sim';
 import type { WorldReducerContext } from './index.js';
 
 type Identity = WorldReducerContext['sender'];
 type CargoDb = Pick<WorldReducerContext['db'], 'ship_hold' | 'inventory_overflow' | 'inventory_overflow_retry'>;
 
-/** Called on launch, or on the first successful boarding/reconnect of a pre-hold boat. */
-export function ensureShipHold(db: CargoDb, boatId: bigint, kind: string, owner: Identity): void {
-  if (db.ship_hold.boatId.find(boatId) === null) {
-    db.ship_hold.insert({ id: 0n, boatId, owner, capacity: shipCargoCapacity(kind), cells: [] });
+/** Called on launch, on boarding or reconnecting, and when the pilot learns or unlearns. Stowage makes the hold larger for
+ * its owner. A hold that has to shrink keeps the stacks it has room for no longer: it closes only its empty last slots. */
+export function ensureShipHold(db: CargoDb, boatId: bigint, kind: string, owner: Identity, stowage = 0): void {
+  const hold = db.ship_hold.boatId.find(boatId);
+  const room = stowedCapacity(shipCargoCapacity(kind), stowage);
+  if (hold === null) {
+    db.ship_hold.insert({ id: 0n, boatId, owner, capacity: room, cells: [] });
+    return;
   }
+  if (!hold.owner.isEqual(owner)) return;
+  const capacity = hold.cells.reduce((slots, cell) => Math.max(slots, cell.index + 1), room);
+  if (capacity !== hold.capacity) db.ship_hold.id.update({ ...hold, capacity });
 }
 
 /** Only the server's current live mount is eligible. Boarding another player's boat grants no cargo rights. */

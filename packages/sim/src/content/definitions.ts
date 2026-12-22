@@ -293,6 +293,8 @@ export interface ProcessContentDefinition extends DefinitionBase<'process', Proc
     readonly skill: string;
     readonly amount: number;
   };
+  /** Industry experience for one unit, on top of `experience`, for the character whose machine it is. */
+  readonly machineExperience?: number;
   readonly qualityHook?: string;
   readonly presentation?: {
     /** Optional transparent contents layer drawn over the processor body. */
@@ -814,6 +816,9 @@ export function parseProcessDefinition(json: string | unknown): ProcessContentDe
       skill: stringValue(experience.skill, '$.experience.skill'),
       amount: integer(experience.amount, '$.experience.amount', 1, 1_000_000),
     } }),
+    ...(source.machineExperience === undefined ? {} : {
+      machineExperience: integer(source.machineExperience, '$.machineExperience', 1, 1_000_000),
+    }),
     ...(source.qualityHook === undefined ? {} : { qualityHook: stringValue(source.qualityHook, '$.qualityHook') }),
     ...(adapter === undefined ? {} : {
       adapter: adapter as Exclude<ProcessContentDefinition['adapter'], undefined>,
