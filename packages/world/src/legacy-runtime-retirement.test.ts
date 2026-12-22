@@ -70,7 +70,7 @@ describe('Phase 6 legacy runtime retirement', () => {
     for (const name of ['grantDebugSkillPoints', 'adjustDebugBackpackSlots', 'resetMyQuestProgress']) {
       expect(uiSource, name).not.toContain(name);
     }
-    expect(uiSource).toContain('ADMINISTRATION HAS MOVED TO ORCHARD STUDIO.');
+    expect(uiSource).toContain('administration has moved to Orchard Studio.');
   });
 
   it('retains legacy chest tables for the separately gated additive migration', () => {

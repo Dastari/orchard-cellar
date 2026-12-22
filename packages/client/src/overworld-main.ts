@@ -485,7 +485,7 @@ function readChart() {
   const carried = hasFieldMap(reachableCarriedRows(latestSnapshot.content.registry,
     latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0));
   if (!carried) {
-    setToast('Craft a field map at a workbench', 'info', 150);
+    setToast('Craft a Field Map at a Workbench', 'info', 150);
     return;
   }
   if (!explored || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) {
@@ -5635,8 +5635,8 @@ function renderFrame(alpha = 1): void {
   const basePrompt = debugEntitiesHidden || npcInteractionUi.active ? null
     : network.ownPosition()?.actionKind==='sitting' ? '[E] Stand / move to stand'
     : farmGate !== null ? `[F] ${farmGate.open ? 'Close' : 'Open'} farm gate`
-    : handsCombatTarget !== null ? '[F] Place archery target'
-      : facedCombatTarget !== null ? '[F] Carry archery target'
+    : handsCombatTarget !== null ? '[F] Place Archery Target'
+      : facedCombatTarget !== null ? '[F] Carry Archery Target'
         : handsPlaceable !== null ? `[F] Place ${liveItemLabel(snapshot, handsPlaceable.kind)}`
         : handsChest !== null ? '[F] Place chest'
           : selectedPlacePrompt !== null ? selectedPlacePrompt
@@ -7183,7 +7183,7 @@ window.addEventListener('keydown', (event) => {
         objectPresentations.resolve(snapshot.content, cookingFire).state) !== null) {
       showResult(
         network.useSelected('secondary', { targetKind: 'placeable', entityId: cookingFire.id }),
-        cookingFire.lit ? 'Cooking fire extinguished' : 'Cooking fire lit',
+        cookingFire.lit ? 'Cooking Fire extinguished' : 'Cooking Fire lit',
       );
       event.preventDefault();
       return;

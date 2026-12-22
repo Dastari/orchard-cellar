@@ -45,7 +45,7 @@ function frame(id: string) {
 describe('content frame runtime', () => {
   it('renders a private job state bar independently from processor progress and displays the stored batch label', () => {
     const definition: FrameContentDefinition = {
-      id: 'frame:private_batch', kind: 'frame', schemaVersion: 1, title: 'BATCH', style: 'wood',
+      id: 'frame:private_batch', kind: 'frame', schemaVersion: 1, title: 'Batch', style: 'wood',
       panes: [
         { id: 'job', kind: 'bar', bind: { state: 'jobProgress' } },
         { id: 'label', kind: 'text', bind: { state: 'jobLabel' } },
@@ -146,7 +146,7 @@ describe('content frame runtime', () => {
     const renamed = {
       ...source,
       id: 'frame:moon_engine',
-      title: 'MOON ENGINE',
+      title: 'Moon engine',
       presentation: { surface: 'entity', entityContainer: 'placeable' },
       panes: source.panes.map((pane, index) => index === 0
         ? { ...pane, visibleWhen: { state: 'charged', equals: true } } : pane),
@@ -160,7 +160,7 @@ describe('content frame runtime', () => {
   it('threads every G1-G5 frame through the Overworld UI when live content is verified', () => {
     const layout = overworldUiLayout(480, 270, { contentRegistry: liveRegistry });
     expect([...layout.contentFrames.keys()].sort()).toEqual(frames.map(({ id }) => id).sort());
-    expect(layout.contentFrames.get('frame:furnace')?.definition.title).toBe('FURNACE');
+    expect(layout.contentFrames.get('frame:furnace')?.definition.title).toBe('Furnace');
     expect(layout.contentFrames.get('frame:shop')?.definition.presentation?.surface).toBe('merchant');
     expect(overworldUiLayout(480, 270).contentFrames.size).toBe(0);
   });

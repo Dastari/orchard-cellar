@@ -4,13 +4,13 @@ import { chatCommandSuggestions, parseChatSubmission } from './chat-command.js';
 describe('chat commands', () => {
   it('keeps normal chat separate from owner-only slash commands', () => {
     expect(parseChatSubmission('hello', false)).toEqual({ kind: 'chat', body: 'hello' });
-    expect(parseChatSubmission('/tp 10 20', false)).toEqual({ kind: 'error', message: 'UNKNOWN COMMAND' });
-    expect(parseChatSubmission('/unknown', true)).toEqual({ kind: 'error', message: 'UNKNOWN COMMAND' });
+    expect(parseChatSubmission('/tp 10 20', false)).toEqual({ kind: 'error', message: 'Unknown command' });
+    expect(parseChatSubmission('/unknown', true)).toEqual({ kind: 'error', message: 'Unknown command' });
   });
 
   it('rejects game-client administration commands retired in favour of Studio', () => {
     for (const command of ['/tp 10 20', '/debug-space', '/last', '/baltop']) {
-      expect(parseChatSubmission(command, true)).toEqual({ kind: 'error', message: 'UNKNOWN COMMAND' });
+      expect(parseChatSubmission(command, true)).toEqual({ kind: 'error', message: 'Unknown command' });
     }
   });
 

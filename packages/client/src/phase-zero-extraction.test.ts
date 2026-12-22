@@ -301,7 +301,9 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // artDetailVersion to the HUD cache key. art-density and overworld-ui tests cover it; the other four seams are unchanged.
 // Hearth letters (wiki Decisions/UI-D2): overworld-ui.ts measures its ribbon and purse text instead of counting
 // letters. pixel-ui and overworld-ui tests cover it; the other four seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '9a4c0271e3f7345c4257b7807746064f13979bb20a056f2fa48dc385400fa9c6';
+// Normal-case wording (wiki Decisions/UI-D2): overworld-ui.ts writes its titles, tooltips and labels in sentence case
+// through the shared sentenceCase helper. overworld-ui tests cover the wording; the other four seams are unchanged.
+const STRUCTURAL_SEAM_DIGEST = '02719245dcfc9d047b31c89449d50e50778c3e1f8ed2281e040c340428211f22';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 

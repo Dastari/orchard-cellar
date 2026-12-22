@@ -130,7 +130,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Collect finished bottles from the output. You can leave the station while it works and return later.',
     'Bottled goods can be useful for selling and fulfilling requests. Read merchants and quest objectives to find where your produce is wanted.',
   ], illustrations: [{ itemKind: 'fermentation_cask', caption: 'Must → fermentation cask → bottled goods.' }] },
-  { title: 'Preserving barrel', entries: [
+  { title: 'Preserving Barrel', entries: [
     'Open a placed preserving barrel with E and fill it with goods accepted by its processing slots.',
     'Use its batch action to begin preserving. The station shows the allowed batch size and progress; input must fit the same supported process.',
     'Preserved crops are food and trade goods. A barrel can also process supported hides into leather.',

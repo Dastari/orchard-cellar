@@ -70,7 +70,7 @@ it('binds cooking batch progress to its state value independently of immediate p
   root.mount(uiContentFrame({ definition, aliases: { entity: 'placeable', backpack: 'backpack', hotbar: 'hotbar' }, registry: { items: new Map(), processes: new Map() },
     timing: { status: 'running', reason: null, stage: null, progress: .2, remainingActiveTicks: 100n, nextTransitionTick: 200n, confidence: 'exact' }, state: { processJobPending: true, processJobProgress: .8, processJobLabel: '7 × Soup' },
   })); root.arrange();
-  expect(root.entries().find(entry => entry.element.kind === 'meter' && entry.element.label === 'BATCH PROGRESS')!.element.props['value']).toBe(.8);
+  expect(root.entries().find(entry => entry.element.kind === 'meter' && entry.element.label === 'Batch progress')!.element.props['value']).toBe(.8);
   expect(root.entries().find(entry => entry.element.kind === 'meter' && entry.element.label === 'Progress')!.element.props['value']).toBe(.2);
   expect(root.entries().some(entry => entry.element.kind === 'text' && entry.element.label === '7 × Soup')).toBe(true);
   root.dispose();

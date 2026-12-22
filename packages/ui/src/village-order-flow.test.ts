@@ -31,10 +31,10 @@ it('filters by admitted NPC and invalidates withdrawn offers',()=>{
 });
 it('announces newly learned meals from authoritative state without inferring delivery success',()=>{
   const flow=new VillageOrderFlow();
-  flow.update('a',1n,[{...offer,learnedMeals:[],milestoneTitle:'PANTRY LUNCH',milestoneProgress:'Distinct raw 1/2  Preserved 0/1'}]);
-  expect(flow.milestone?.milestoneTitle).toBe('PANTRY LUNCH');
+  flow.update('a',1n,[{...offer,learnedMeals:[],milestoneTitle:'Pantry Lunch',milestoneProgress:'Distinct raw 1/2  Preserved 0/1'}]);
+  expect(flow.milestone?.milestoneTitle).toBe('Pantry Lunch');
   flow.select(offer.id);
-  flow.update('a',1n,[{...offer,revision:1n,learnedMeals:['pantry_lunch'],milestoneTitle:'CELLAR SUPPER',milestoneProgress:'Distinct raw 2/2  Preserved 1/2  Bottle 0/1'}]);
+  flow.update('a',1n,[{...offer,revision:1n,learnedMeals:['pantry_lunch'],milestoneTitle:'Cellar Supper',milestoneProgress:'Distinct raw 2/2  Preserved 1/2  Bottle 0/1'}]);
   expect(flow.notice).toBe('Learned: Pantry Lunch');expect(flow.review).toBeNull();
   flow.update('b',1n,[{...offer,learnedMeals:['pantry_lunch','cellar_supper']}]);
   expect(flow.notice).toBe('');

@@ -54,12 +54,12 @@ describe('statistics screen', () => {
   it('formats each specialised statistic unit for players', () => {
     expect(formatPlayerStatisticValue(1_220n, playerStatisticDefinition('time_played')!)).toBe('1M 1S');
     expect(formatPlayerStatisticValue(12_345n, playerStatisticDefinition('bronze_earned')!)).toBe('1G 23S 45B');
-    expect(formatPlayerStatisticValue(768n, playerStatisticDefinition('distance_travelled')!)).toBe('3 TILES');
+    expect(formatPlayerStatisticValue(768n, playerStatisticDefinition('distance_travelled')!)).toBe('3 tiles');
     expect(formatPlayerStatisticValue(12_345n, playerStatisticDefinition('items_obtained')!)).toBe('12,345');
   });
 
   it('uses item display names for subject labels', () => {
-    expect(playerStatisticSubjectLabel('strawberry')).toBe('STRAWBERRY');
+    expect(playerStatisticSubjectLabel('strawberry')).toBe('Strawberry');
 
   });
 
@@ -91,7 +91,7 @@ describe('statistics screen', () => {
       { statisticKind: 'moon_records', subjectKind: 'moon_ledger', value: 2n },
     ] });
     expect(rows.map(({ statisticKind }) => statisticKind)).toEqual(['moon_records']);
-    expect(playerStatisticSubjectLabel('moon_ledger', registry)).toBe('MOON LEDGER');
+    expect(playerStatisticSubjectLabel('moon_ledger', registry)).toBe('Moon ledger');
   });
 
   it('keeps missing statistics hidden and uses neutral subjects for retired live items', () => {
@@ -103,8 +103,8 @@ describe('statistics screen', () => {
     expect(visiblePlayerStatisticRows({ contentRegistry: registry, statistics: [
       { statisticKind: 'missing_records', subjectKind: 'marlow_book', value: 3n },
     ] })).toEqual([]);
-    expect(playerStatisticSubjectLabel('marlow_book', registry)).toBe('MARLOW BOOK');
-    expect(playerStatisticSubjectLabel('missing_subject', registry)).toBe('MISSING SUBJECT');
+    expect(playerStatisticSubjectLabel('marlow_book', registry)).toBe('Marlow Book');
+    expect(playerStatisticSubjectLabel('missing_subject', registry)).toBe('Missing subject');
   });
 });
 
@@ -176,8 +176,8 @@ describe('production retained statistics adapter', () => {
     f.press('statistics.category.crafting');
     const area = f.node('statistics.rows');
     const lines = area.children.map(line => line.kind === 'text' ? `# ${line.label}` : (line.kind === 'ledger-row' ? line : line.children[0]!).id);
-    expect(lines.slice(0, 5)).toEqual(['statistics.record:crafting_actions:', '# ITEMS DROPPED', 'statistics.record:items_dropped:wood', '# ITEMS OBTAINED', item(0)]);
-    expect(lines.filter(line => line === '# ITEMS OBTAINED')).toHaveLength(1);
+    expect(lines.slice(0, 5)).toEqual(['statistics.record:crafting_actions:', '# Items dropped', 'statistics.record:items_dropped:wood', '# Items obtained', item(0)]);
+    expect(lines.filter(line => line === '# Items obtained')).toHaveLength(1);
     expect(f.node('statistics.record:items_dropped:wood').label).toBe('Wood 2');
   });
   it('preserves a captured category press across value updates and cancellation prevents selection', () => {

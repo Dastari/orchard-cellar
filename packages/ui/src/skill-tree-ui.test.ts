@@ -38,7 +38,7 @@ describe('production retained skills adapter', () => {
     f.ui.root.key({ key: 'Enter', repeat: true }); expect(f.prioritize).toHaveBeenCalledOnce();
     expect(f.node('skills.reset').disabled).toBe(true);
     f.ui.update({ ...model(), tracks: [{ ...model().tracks[0]!, spentPoints: 1, respecCount: 1 }], ranks: [{ nodeId: 'measured_stride', rank: 1 }], skillPriority: ['measured_stride'] });
-    expect(f.node('skills.priority').props['label']).toBe('GEAR: FIRST'); f.press('skills.reset'); expect(f.reset).toHaveBeenCalledExactlyOnceWith('explorer');
+    expect(f.node('skills.priority').props['label']).toBe('Gear: first'); f.press('skills.reset'); expect(f.reset).toHaveBeenCalledExactlyOnceWith('explorer');
   });
   it('retains graph, selection, detail scroll and focus across equivalent catalog snapshots, values and resize', () => {
     const f = fixture(); f.press('skill:measured_stride'); const graph = f.node('skills.graph');
@@ -74,8 +74,8 @@ describe('production retained skills adapter', () => {
       tracks: [{ ...model().tracks[0]!, experience: cost, spentPoints: 1 }], balanceBronze: cost - 2n,
       equipmentSkills: { trained: { measured_stride: 1 }, bonuses: { measured_stride: 2 }, effective: { measured_stride: 3 }, maximums: { measured_stride: 5 }, grantedRanks: 2, overcapRanks: 0, inactive: [] } });
     const text = f.ui.root.entries().map(entry => entry.element.label).join('\n');
-    expect(text).toContain('1 TRAINED + 2 GEAR = 3 EFFECTIVE (MAX 5)'); expect(text).toContain('MAX LEVEL'); expect(text).toContain('RESET COST 900719925474G 9S 92C'); expect(f.node('skills.reset').disabled).toBe(true);
-    f.press('skill:cliff_climber'); expect(f.ui.root.entries().some(entry => entry.element.label.includes('REQUIRES LEVEL'))).toBe(true);
+    expect(text).toContain('1 trained + 2 gear = 3 effective (max 5)'); expect(text).toContain('Max level'); expect(text).toContain('Reset cost 900719925474g 9s 92c'); expect(f.node('skills.reset').disabled).toBe(true);
+    f.press('skill:cliff_climber'); expect(f.ui.root.entries().some(entry => entry.element.label.includes('Requires level'))).toBe(true);
   });
   it('does not purchase inaccessible authored nodes and does not fabricate success after rejection', () => {
     const source = model(); const node: SkillNodeDefinition = { ...source.nodes.find(node => node.id === 'measured_stride')!, id: 'authored', requiresLevel: 50, prerequisites: ['missing'] };

@@ -142,7 +142,7 @@ describe('production retained dialogue', () => {
         ui.root.key({ key: 'Escape' });
         expect(callbacks.closeDialogue).toHaveBeenCalledOnce();
     });
-    it('uses the exact live authored frame and rejects missing live nodes', () => { const source = registry.frames.get('frame:shop')!; const contentRegistry = buildContentRegistry([...bootstrapContentRows(), { id: 'frame:moon', kind: 'frame', json: { ...source, id: 'frame:moon', title: 'Moon goods' } }, { id: 'dialogue:moon', kind: 'dialogue', json: { id: 'dialogue:moon', kind: 'dialogue', schemaVersion: 1, initialNodeId: 'market', shop: 'shop:general_tools', nodes: [{ id: 'market', speaker: 'Moon', body: 'Welcome', mode: 'shop', frameId: 'frame:moon', choices: [] }] } }]).registry; const { ui, model } = fixture({ contentRegistry, dialogueId: 'moon', nodeId: 'market' }); expect(npcInteractionFrame(model)?.id).toBe('frame:moon'); expect(ui.shopOpen).toBe(true); expect(ui.root.entries().some(entry => entry.element.label === 'MOON GOODS')).toBe(true); ui.update({ ...model, nodeId: 'missing' }); expect(ui.root.entries().some(entry => entry.element.id === 'game.merchant')).toBe(false); });
+    it('uses the exact live authored frame and rejects missing live nodes', () => { const source = registry.frames.get('frame:shop')!; const contentRegistry = buildContentRegistry([...bootstrapContentRows(), { id: 'frame:moon', kind: 'frame', json: { ...source, id: 'frame:moon', title: 'Moon goods' } }, { id: 'dialogue:moon', kind: 'dialogue', json: { id: 'dialogue:moon', kind: 'dialogue', schemaVersion: 1, initialNodeId: 'market', shop: 'shop:general_tools', nodes: [{ id: 'market', speaker: 'Moon', body: 'Welcome', mode: 'shop', frameId: 'frame:moon', choices: [] }] } }]).registry; const { ui, model } = fixture({ contentRegistry, dialogueId: 'moon', nodeId: 'market' }); expect(npcInteractionFrame(model)?.id).toBe('frame:moon'); expect(ui.shopOpen).toBe(true); expect(ui.root.entries().some(entry => entry.element.label === 'Moon Goods')).toBe(true); ui.update({ ...model, nodeId: 'missing' }); expect(ui.root.entries().some(entry => entry.element.id === 'game.merchant')).toBe(false); });
     it('keeps dialogue buttons through ordinary snapshots and dispatches one current choice', () => { const { ui, model, callbacks } = fixture({ nodeId: 'greeting' }); ui.root.key({ key: 'Enter' }); const choices = dialogueNode(dialogueDefinition('tool_merchant')!, 'greeting')!.choices.filter(choice => dialogueChoiceIsAvailable(choice, [], registry)); expect(choices.length).toBeGreaterThan(0); const id = `dialogue:${choices[0]!.id}`, button = node(ui, id); ui.update({ ...model, balanceBronze: 3n }); expect(node(ui, id)).toBe(button); tap(ui, id, 'touch'); expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith(choices[0]!.id); ui.focus(); ui.root.key({ key: '1' }); expect(callbacks.chooseDialogueOption).toHaveBeenCalledTimes(2); ui.root.key({ key: 'Escape' }); expect(callbacks.closeDialogue).toHaveBeenCalledOnce(); });
     it('drops changed quest choices and cancels their old pointer capture', () => { const { ui, model, callbacks } = fixture({ nodeId: 'greeting' }); ui.root.key({ key: 'Enter' }); const button = ui.root.entries().find(entry => entry.element.id.startsWith('dialogue:'))!.element; ui.root.focus.set(button, 'keyboard'); ui.root.arrange(); const point = { x: button.rect.x + 5, y: button.rect.y + 5 }; ui.root.pointer({ type: 'down', point, pointerId: 1, button: 0 }); ui.update({ ...model, nodeId: 'shop' }); ui.root.pointer({ type: 'up', point, pointerId: 1, button: 0 }); expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled(); expect(ui.shopState.lines).toEqual([]); });
 });
@@ -177,7 +177,7 @@ it('fails closed for missing or retired live quests in every quest state', () =>
         id: 'turn_in', label: 'Turn in', nextNodeId: null,
         quest: { questId: 'marlow_important_book', requires: 'complete' as const, action: 'turn_in' as const },
     };
-    expect(dialogueChoiceRewardTooltip(turnIn, activeQuestRegistry)).toBe('REWARDS: 1 GOLD / 100 EXPLORER XP / MARLOW BOOK ×1');
+    expect(dialogueChoiceRewardTooltip(turnIn, activeQuestRegistry)).toBe('Rewards: 1 gold / 100 Explorer XP / Marlow Book ×1');
 });
 it('preserves authoritative quest prerequisites, states and complete reward tooltips', () => {
     const definition = dialogueDefinition('tool_merchant')!;
@@ -189,7 +189,7 @@ it('preserves authoritative quest prerequisites, states and complete reward tool
     const choice = { id: 'complete', label: 'Deliver', nextNodeId: null, quest: { questId: 'marlow_important_book', requires: 'complete' as const, action: 'turn_in' as const } };
     expect(dialogueChoiceIsAvailable(choice, [{ questId: 'marlow_important_book', state: 'active' }], registry)).toBe(false);
     expect(dialogueChoiceIsAvailable(choice, [{ questId: 'marlow_important_book', state: 'complete' }], registry)).toBe(true);
-    expect(dialogueChoiceRewardTooltip(choice, registry)).toBe("REWARDS: 1 GOLD / 100 EXPLORER XP / MARLOW'S BOOK ×1");
+    expect(dialogueChoiceRewardTooltip(choice, registry)).toBe("Rewards: 1 gold / 100 Explorer XP / Marlow's Book ×1");
 });
 it.each(['dialogue', 'buy', 'sell', 'empty', 'furniture', 'seals', 'orders'] as const)('draws %s in the new letters at compact/wide scales1/2/3 and DPR1/1.25', state => {
     for (const width of [320, 640])
@@ -226,7 +226,7 @@ it.each(['dialogue', 'buy', 'sell', 'empty', 'furniture', 'seals', 'orders'] as 
                 const image = canvas(Math.round(width * scale * dpr), Math.round(height * scale * dpr)), ctx = image.getContext('2d');
                 ctx.scale(scale * dpr, scale * dpr);
                 glyphs = [];
-                drawPixelText(ctx as unknown as CanvasRenderingContext2D, art.pixel, 'CALIBRATION', 0, 0, { font: 'header' });
+                drawPixelText(ctx as unknown as CanvasRenderingContext2D, art.pixel, 'Calibration', 0, 0, { font: 'header' });
                 expect(glyphs).toContain('title');
                 ctx.clearRect(0, 0, width, height);
                 glyphs = [];

@@ -128,12 +128,12 @@ describe('design-system inventory interaction model', () => {
 
   it('picks up whole and half stacks with Minecraft pointer rules', () => {
     const left = new UiInventoryInteractionModel(fixtures());
-    expect(left.pointerDown({ container: 'bag', index: 0 }, 0).status).toBe('PICKUP 9');
+    expect(left.pointerDown({ container: 'bag', index: 0 }, 0).status).toBe('Pickup 9');
     expect(left.cursor).toEqual({ itemKind: 'wood', quantity: 9 });
     expect(left.stack({ container: 'bag', index: 0 })).toBeNull();
 
     const right = new UiInventoryInteractionModel(fixtures());
-    expect(right.pointerDown({ container: 'bag', index: 0 }, 2).status).toBe('PICKUP 5');
+    expect(right.pointerDown({ container: 'bag', index: 0 }, 2).status).toBe('Pickup 5');
     expect(right.cursor?.quantity).toBe(5);
     expect(right.stack({ container: 'bag', index: 0 })?.quantity).toBe(4);
   });
@@ -145,7 +145,7 @@ describe('design-system inventory interaction model', () => {
     even.pointerEnter({ container: 'chest', index: 1 });
     expect(even.stack({ container: 'chest', index: 0 })?.quantity).toBe(4);
     expect(even.displayedCursor()?.quantity).toBe(1);
-    expect(even.pointerUp().status).toBe('QUICK_CRAFT 8');
+    expect(even.pointerUp().status).toBe('Quick craft 8');
     expect(even.stack({ container: 'chest', index: 1 })?.quantity).toBe(4);
 
     const oneEach = new UiInventoryInteractionModel(fixtures());
@@ -153,7 +153,7 @@ describe('design-system inventory interaction model', () => {
     oneEach.pointerDown({ container: 'chest', index: 0 }, 2);
     oneEach.pointerEnter({ container: 'chest', index: 1 });
     oneEach.pointerEnter({ container: 'chest', index: 3 });
-    expect(oneEach.pointerUp().status).toBe('QUICK_CRAFT 3');
+    expect(oneEach.pointerUp().status).toBe('Quick craft 3');
     expect(oneEach.cursor?.quantity).toBe(4);
   });
 
@@ -161,7 +161,7 @@ describe('design-system inventory interaction model', () => {
     const model = new UiInventoryInteractionModel(fixtures());
     model.pointerDown({ container: 'bag', index: 1 }, 0);
     model.pointerDown({ container: 'equipment', index: 0 }, 0);
-    expect(model.pointerUp().status).toBe('SLOT REJECTS ITEM');
+    expect(model.pointerUp().status).toBe('Slot rejects item');
     expect(model.cursor).toEqual({ itemKind: 'watch', quantity: 1 });
     expect(model.stack({ container: 'equipment', index: 0 })).toBeNull();
     expect(model.canAccept({ container: 'equipment', index: 1 })).toBe(true);
@@ -169,7 +169,7 @@ describe('design-system inventory interaction model', () => {
 
   it('shift-moves through the same shared merge-before-empty authority', () => {
     const model = new UiInventoryInteractionModel(fixtures(), null, { bag: ['chest'] });
-    expect(model.pointerDown({ container: 'bag', index: 0 }, 0, { shift: true }).status).toBe('QUICK_MOVE 9');
+    expect(model.pointerDown({ container: 'bag', index: 0 }, 0, { shift: true }).status).toBe('Quick move 9');
     expect(model.stack({ container: 'chest', index: 2 })?.quantity).toBe(99);
     expect(model.stack({ container: 'chest', index: 0 })?.quantity).toBe(8);
   });

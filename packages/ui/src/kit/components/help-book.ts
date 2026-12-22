@@ -22,7 +22,7 @@ const anchorOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/gu, 
 /** The guide's chapters: each existing help topic sits in exactly one; anything unassigned joins the last chapter. */
 const CHAPTER_TOPICS: readonly { readonly id: string; readonly label: string; readonly icon: string; readonly titles: readonly string[] }[] = [
   { id: 'basics', label: 'Basics', icon: 'chapter.quests', titles: ['Movement', 'Actions', 'Windows', 'Chat and commands', 'Help book'] },
-  { id: 'crafting', label: 'Crafting', icon: 'chapter.skills', titles: ['Inventory', 'Crafting', 'Tools and repair', 'Furnace', 'Cooking fires', 'Fruit Press', 'Fermentation Cask', 'Preserving barrel', 'Building and homesteads', 'Workshop'] },
+  { id: 'crafting', label: 'Crafting', icon: 'chapter.skills', titles: ['Inventory', 'Crafting', 'Tools and repair', 'Furnace', 'Cooking fires', 'Fruit Press', 'Fermentation Cask', 'Preserving Barrel', 'Building and homesteads', 'Workshop'] },
   { id: 'world', label: 'World', icon: 'chapter.statistics', titles: ['Farming', 'Orchard', 'Mining and cellars', 'Fishing', 'Wildlife and animals', 'Weather and time', 'Horses and travel', 'Boats and cargo', 'Railway', 'Dialogue and trade'] },
   { id: 'adventures', label: 'Adventures', icon: 'chapter.character', titles: ['Quests and orders', 'Vitals and food', 'Skills and equipment', 'Combat and expeditions', 'Magic', 'Delves'] },
 ];

@@ -25,9 +25,9 @@ describe('selected item lifecycle client retirement', () => {
     expect(source).not.toContain('liveFoodRestoreCenti');
     expect(source).not.toContain('liveRecipeBook');
     expect(source).not.toContain("if (item === 'orchard_tea')");
-    expect(source).not.toContain("'HUNGER RESTORED'");
-    expect(source).not.toContain("'RECIPES LEARNED'");
-    expect(source).not.toContain("'ORCHARD TEA DRUNK'");
+    expect(source).not.toContain("'Hunger restored'");
+    expect(source).not.toContain("'Recipes learned'");
+    expect(source).not.toContain("'Orchard Tea drunk'");
   });
 
   it('derives inventory placement and anvil repair capability from lifecycle metadata', () => {

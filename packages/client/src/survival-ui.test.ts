@@ -146,12 +146,12 @@ describe('survival controls', () => {
 
   it('gives occupied hotbar tools compact unambiguous labels', () => {
     expect(['axe', 'pickaxe', 'hoe', 'watering_can', 'wood', 'empty'].map((item) => hotbarItemLabel(item)))
-      .toEqual(['WOODEN AXE', 'WOODEN PICKAXE', 'WOODEN HOE', 'WATERING CAN', 'WOOD', '--']);
+      .toEqual(['Wooden Axe', 'Wooden Pickaxe', 'Wooden Hoe', 'Watering Can', 'Wood', '--']);
   });
 
   it('gives occupied slots full hover names', () => {
     expect(['axe', 'pickaxe', 'hoe', 'watering_can', 'wood', 'empty'].map((item) => hotbarItemName(item)))
-      .toEqual(['WOODEN AXE', 'WOODEN PICKAXE', 'WOODEN HOE', 'WATERING CAN', 'WOOD', null]);
+      .toEqual(['Wooden Axe', 'Wooden Pickaxe', 'Wooden Hoe', 'Watering Can', 'Wood', null]);
   });
 
   it('continuously faces the cursor only while the bow is equipped', () => {
@@ -176,8 +176,8 @@ describe('survival controls', () => {
       { id: moonBow.id, kind: moonBow.kind, json: moonBow },
     ]).registry;
 
-    expect(hotbarItemLabel('moon_bow', registry)).toBe('MOON BOW');
-    expect(hotbarItemName('moon_bow', registry)).toBe('MOON BOW');
+    expect(hotbarItemLabel('moon_bow', registry)).toBe('Moon Bow');
+    expect(hotbarItemName('moon_bow', registry)).toBe('Moon Bow');
     expect(equippedItemTracksCursor('moon_bow', registry)).toBe(true);
     expect(equippedItemFacing('moon_bow', 'down', 'upLeft', registry)).toBe('upLeft');
   });
@@ -196,7 +196,7 @@ describe('survival controls', () => {
       expect(equippedItemFacing('bow', 'down', 'upLeft', registry)).toBe('down');
     }
 
-    expect(hotbarItemName('bow')).toBe('WOODEN BOW');
+    expect(hotbarItemName('bow')).toBe('Wooden Bow');
     expect(equippedItemTracksCursor('bow')).toBe(true);
   });
 

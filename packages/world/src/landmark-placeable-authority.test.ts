@@ -32,8 +32,8 @@ describe('generic landmark-placeable production authority', () => {
   it('contains no client-only grave target, stable id, prompt or epitaph branch', () => {
     expect(client).not.toContain("kind: 'grave'");
     expect(client).not.toContain('farmer-jane-grave');
-    expect(client).not.toContain("READ FARMER JANE'S GRAVE");
-    expect(client).not.toContain('FARMER JANE — BELOVED WIFE AND GARDENER');
+    expect(client).not.toMatch(/read farmer jane's grave/i);
+    expect(client).not.toMatch(/farmer jane — beloved wife and gardener/i);
     expect(client).not.toContain("'farm_grave'");
     expect(client).toContain("network.interactEntity('placeable', target.placeable.id, 'use')");
     expect(client).toContain('target.presentation?.feedback ?? null');

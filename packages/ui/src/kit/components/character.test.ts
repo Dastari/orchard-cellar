@@ -9,7 +9,7 @@ it('keeps appearance preview across authority updates, displays all equipment an
  const nodes=()=>root.entries().map(e=>e.element);
  expect(nodes().filter(n=>n.kind==='slot')).toHaveLength(EQUIPMENT_SLOTS.length);expect(nodes().some(n=>n.label==='Strength 10 base, +2 from equipment')).toBe(true);
  const next=nodes().find(n=>n.label==='Next HAIR')!;expect(next).toBeDefined();root.focus.set(next,'keyboard');root.key({key:'Enter'});expect(change).toHaveBeenCalledWith({...model.appearance,hairKind:'hair_2_black'});
- frame.updateCharacter({...model,health:9000});root.arrange();expect(nodes().some(n=>n.label==='BLACK')).toBe(true);expect(root.focus.current).toBe(next);
+ frame.updateCharacter({...model,health:9000});root.arrange();expect(nodes().some(n=>n.label==='Black')).toBe(true);expect(root.focus.current).toBe(next);
  const stats=nodes().find(n=>n.id==='book.tab.statistics')!;root.focus.set(stats,'keyboard');root.key({key:'Enter'});expect(navigate).toHaveBeenCalledWith('statistics');root.dispose();
 });
 

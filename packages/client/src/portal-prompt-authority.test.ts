@@ -7,8 +7,8 @@ describe('authored portal prompt wiring', () => {
   it('does not restore exact Marlow portal-kind branches', () => {
     expect(main).not.toContain('marlow_tent_enter');
     expect(main).not.toContain('marlow_tent_exit');
-    expect(main).not.toContain("ENTER MARLOW\\'S TENT");
-    expect(main).not.toContain("LEAVE MARLOW\\'S TENT");
+    expect(main).not.toContain("Enter Marlow\\'s Tent");
+    expect(main).not.toContain("Leave Marlow\\'s Tent");
   });
 
   it('resolves static portal language from the active registry', () => {

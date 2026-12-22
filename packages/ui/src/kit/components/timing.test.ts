@@ -10,10 +10,10 @@ const timing: TimingProjection = { status: 'running', reason: null, stage: null,
   remainingActiveTicks: 1_180n, nextTransitionTick: 2_000n, confidence: 'exact' };
 describe('kit timing presentation', () => {
   it('formats only when displayed precision changes and labels estimates', () => {
-    expect(timingLabels(timing)).toEqual({ status: 'IN PROGRESS', time: '0:59 LEFT' });
+    expect(timingLabels(timing)).toEqual({ status: 'In progress', time: '0:59 left' });
     expect(timingLabels({ ...timing, remainingActiveTicks: 1_179n })).toBe(timingLabels(timing));
-    expect(timingLabels({ ...timing, confidence: 'estimated' }).time).toBe('~0:59 LEFT');
-    expect(timingLabels({ ...timing, status: 'awaiting-settlement' })).toEqual({ status: 'COLLECT TO CONFIRM', time: 'ESTIMATED' });
+    expect(timingLabels({ ...timing, confidence: 'estimated' }).time).toBe('~0:59 left');
+    expect(timingLabels({ ...timing, status: 'awaiting-settlement' })).toEqual({ status: 'Collect to confirm', time: 'Estimated' });
     expect(timingLabels({ ...timing, status: 'paused', reason: 'dry' }).time).toBe('');
   });
 
@@ -31,8 +31,8 @@ describe('kit timing presentation', () => {
       const art = { skin: {} as skin.UiSkin, fonts: {} as pixel.PixelUi };
       drawContentFrame({} as CanvasRenderingContext2D, layout, { timing },
         { ...art, drawSlot: () => {}, drawButtons: false, drawResizeHandles: false });
-      expect(text.mock.calls.some(call => call[2] === 'IN PROGRESS')).toBe(true);
-      expect(text.mock.calls.some(call => call[2] === '0:59 LEFT')).toBe(true);
+      expect(text.mock.calls.some(call => call[2] === 'In progress')).toBe(true);
+      expect(text.mock.calls.some(call => call[2] === '0:59 left')).toBe(true);
       expect(asset.mock.calls.some(call => call[2].height === 4 && call[2].width > 0)).toBe(true);
       expect(() => drawTimingPane({} as CanvasRenderingContext2D, { x: 0, y: 0, width: 116, height: 44 }, { ...timing, progress: 0 }, art)).not.toThrow();
     } finally { vi.restoreAllMocks(); }
