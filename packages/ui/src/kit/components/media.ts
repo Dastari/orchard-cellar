@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { FANTASY_ICON_FAMILIES } from '../../design-system/fantasy-controls.js';
 import type { UiTone } from '../tokens.js';
 import { uiElementTextContrast, paintUiMissingArt } from './art.js';
@@ -37,9 +38,9 @@ export function uiImage(image: CanvasImageSource, dimensions: { readonly width: 
           context.save(); context.translate(x + width / 2, y + height / 2); context.rotate(turns * Math.PI / 2);
           if (options.flipX) context.scale(-1, 1);
           const sourceWidth = dimensions.width * scale, sourceHeight = dimensions.height * scale;
-          context.drawImage(image, dimensions.x ?? 0, dimensions.y ?? 0, dimensions.width, dimensions.height, -sourceWidth / 2, -sourceHeight / 2, sourceWidth, sourceHeight);
+          drawArt(context, image, dimensions.x ?? 0, dimensions.y ?? 0, dimensions.width, dimensions.height, -sourceWidth / 2, -sourceHeight / 2, sourceWidth, sourceHeight);
           context.restore();
-        } else context.drawImage(image, dimensions.x ?? 0, dimensions.y ?? 0, dimensions.width, dimensions.height, x, y, width, height);
+        } else drawArt(context, image, dimensions.x ?? 0, dimensions.y ?? 0, dimensions.width, dimensions.height, x, y, width, height);
       };
       if (fit === 'tile') {
         for (let y = r.y; y < r.y + r.height; y += height) for (let x = r.x; x < r.x + r.width; x += width) draw(x, y);
@@ -64,7 +65,7 @@ export function uiSprite(asset: LoadedAsset, options: UiSpriteOptions): UiElemen
       const source = frames[loop ? tick % Math.max(1, frames.length) : Math.min(frames.length - 1, tick)];
       if (!source) return;
       const r = element.rect, width = source.width * scale, height = source.height * scale;
-      context.drawImage(asset.image, source.x, source.y, source.width, source.height,
+      drawArt(context, asset.image, source.x, source.y, source.width, source.height,
         r.x + Math.floor((r.width - width) / 2), r.y + Math.floor((r.height - height) / 2), width, height);
     },
   });
@@ -98,10 +99,10 @@ export function uiIcon(source: UiIconSource, options: Omit<UiImageOptions, 'labe
         const index = 'fantasy' in source ? UI_ICON_BY_NAME.get(source.fantasy)!.index : family!.frames[Math.max(0, Math.floor(source.level ?? 0)) % family!.frames.length]!;
         if (hovered && options.hoverOutline !== false && family?.outline !== undefined) {
           const outline = selectAtlasFrame(entry.asset.metadata, 'catalog', family.outline)!;
-          context.drawImage(entry.asset.image, outline.x, outline.y, outline.width, outline.height, x, y, size, size);
+          drawArt(context, entry.asset.image, outline.x, outline.y, outline.width, outline.height, x, y, size, size);
         }
         const frame = selectAtlasFrame(entry.asset.metadata, 'catalog', index);
-        if (frame) context.drawImage(entry.asset.image, frame.x, frame.y, frame.width, frame.height, x, y, size, size);
+        if (frame) drawArt(context, entry.asset.image, frame.x, frame.y, frame.width, frame.height, x, y, size, size);
       }
     },
   });
@@ -188,7 +189,7 @@ export function uiSelectionReticle(options: UiSelectionReticleOptions = {}): UiE
       if (right <= left || bottom <= top) return;
       const sx = source.width / target.width, sy = source.height / target.height;
       context.imageSmoothingEnabled = false;
-      context.drawImage(entry.asset.image, source.x + (left - target.x) * sx, source.y + (top - target.y) * sy,
+      drawArt(context, entry.asset.image, source.x + (left - target.x) * sx, source.y + (top - target.y) * sy,
         (right - left) * sx, (bottom - top) * sy, left, top, right - left, bottom - top);
     },
   });

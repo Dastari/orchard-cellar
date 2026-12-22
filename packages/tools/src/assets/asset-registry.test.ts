@@ -11,6 +11,8 @@ vi.mock('node:fs/promises', async (original) => ({
 }));
 vi.mock('./load.js', () => ({
   workspaceRoot: new URL('file:///tmp/atlas-writer-contract/'),
+  assetsRoot: new URL('file:///tmp/atlas-writer-contract/packages/assets/'),
+  walk: async () => [],
   loadAssets: async () => [
     { name: 'system_missing_asset', category: 'tiles', size: [1, 1], anchor: [0, 0], frames: { base: [['a']] } },
     { name: 'marker_asset', category: 'tiles', size: [1, 1], anchor: [0, 0], frames: { base: [['a']] }, markerRamps: { accent: ['a'] } },

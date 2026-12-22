@@ -1,3 +1,4 @@
+import { drawArt } from '../art-density.js';
 import type { ContainerSnapshot, CursorClickButton, CursorInteractionResult, ItemStack, QuickCraftMode, ContentRegistry } from '@orchard/sim';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, clickContainerSlot, itemDefinition, itemStacksCompatible, isUniqueQuestItemKind, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveItemStack, slotAcceptsItem } from '@orchard/sim/item-containers';
 import { uiDurabilityFraction } from '../item-durability.js';
@@ -423,7 +424,7 @@ function drawItemArtwork(
     context.globalAlpha *= 0.88;
   }
   const destination = snapRectForContext(context, { x, y, width, height });
-  context.drawImage(
+  drawArt(context,
     asset.image,
     frame.x, frame.y, frame.width, frame.height,
     destination.x, destination.y, destination.width, destination.height,
@@ -450,7 +451,7 @@ export function drawUiInventorySlot(
         width: 16,
         height: 16,
       });
-      context.drawImage(
+      drawArt(context,
         skin.equipmentSlotIcons.image,
         placeholder.x, placeholder.y, placeholder.width, placeholder.height,
         destination.x, destination.y, destination.width, destination.height,

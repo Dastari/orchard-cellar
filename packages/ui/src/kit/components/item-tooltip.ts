@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { drawPixelText } from '../../pixel-ui.js';
 import { selectAtlasFrame } from '../../sprite.js';
@@ -111,7 +112,7 @@ function header(model: UiItemTooltipModel): UiElement {
           const factor = Math.min(1, 16 / source.width, 16 / source.height);
           const width = Math.max(1, Math.round(source.width * factor)), height = Math.max(1, Math.round(source.height * factor));
           context.imageSmoothingEnabled = false;
-          context.drawImage(artwork.image, source.x, source.y, source.width, source.height,
+          drawArt(context, artwork.image, source.x, source.y, source.width, source.height,
             r.x + Math.floor((WELL - width) / 2), r.y + Math.floor((WELL - height) / 2), width, height);
         }
       }

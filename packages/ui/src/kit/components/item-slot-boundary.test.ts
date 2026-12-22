@@ -30,8 +30,8 @@ const RULES: Readonly<Record<Exclude<Rule, 'item-art-pixels'>, RegExp>> = {
    * (for example the lab's assets.get(itemDefinition(kind)?.iconKey)). */
   'item-icon-asset': ITEM_ICON_ASSET,
 };
-/** Drawing item art for pixels: each drawImage in a file that resolves item art itself. */
-const DRAWS_IMAGE = /\bdrawImage\s*\(/gu;
+/** Drawing item art for pixels: each drawImage, or drawArt (its detail-art form), in a file that resolves item art itself. */
+const DRAWS_IMAGE = /\b(?:drawImage|drawArt)\s*\(/gu;
 const ITEM_ART_SOURCE = new RegExp(`${ITEM_ART_MAP_INDEX.source}|${ITEM_ICON_ASSET.source}|\\bartwork\\.image\\b|\\buiItemFrame\\s*\\(`, 'u');
 
 /** Not offenders, for one rule only: these load item art into the maps slots are given, or author the icon
@@ -49,7 +49,7 @@ const ART_SOURCES: Readonly<Record<string, Rule>> = {
 /**
  * Today's offenders: sites per file and rule, each file with the migration PR that removes it. The counts may only
  * shrink: a new file, a new rule or a higher count fails, and so does a count higher than the file now needs, so
- * each migration PR lowers or deletes its lines. `item-art-pixels` counts every drawImage in a file that resolves
+ * each migration PR lowers or deletes its lines. `item-art-pixels` counts every drawImage and drawArt in a file that resolves
  * item art itself, so it also counts that file's other images until the file is migrated.
  *
  * The furniture detail in merchant-panels.ts draws the image npc-interaction-ui.ts looks up, so that lookup stands for

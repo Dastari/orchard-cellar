@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
@@ -33,9 +34,9 @@ function pressable(onPress: () => void) {
 function paintFlag(context: CanvasRenderingContext2D, family: UiLoadedSkinFamily, key: string, r: UiRect): void {
   const entry = family[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return;
   const left = Math.floor(source.width / 2), right = source.width - left - 1, middle = Math.max(0, r.width - left - right);
-  context.drawImage(entry.asset.image, source.x, source.y, left, source.height, r.x, r.y, left, source.height);
-  if (middle) context.drawImage(entry.asset.image, source.x + left, source.y, 1, source.height, r.x + left, r.y, middle, source.height);
-  context.drawImage(entry.asset.image, source.x + left + 1, source.y, right, source.height, r.x + left + middle, r.y, right, source.height);
+  drawArt(context, entry.asset.image, source.x, source.y, left, source.height, r.x, r.y, left, source.height);
+  if (middle) drawArt(context, entry.asset.image, source.x + left, source.y, 1, source.height, r.x + left, r.y, middle, source.height);
+  drawArt(context, entry.asset.image, source.x + left + 1, source.y, right, source.height, r.x + left + middle, r.y, right, source.height);
 }
 
 export interface UiHudZoneOptions {
@@ -59,7 +60,7 @@ export function uiHudZone(options: UiHudZoneOptions): UiElement {
     paint(element, { context, art }) {
       const phase = options.moon!(), entry = art?.skin.feedback[`moon.${phase}`], source = entry && uiSkinFrame(entry);
       if (!entry || !source) return;
-      context.drawImage(entry.asset.image, source.x, source.y, source.width, source.height, element.rect.x, element.rect.y, 24, 24);
+      drawArt(context, entry.asset.image, source.x, source.y, source.width, source.height, element.rect.x, element.rect.y, 24, 24);
     } }) : null;
   const players = options.online ? new UiElement({ id: 'hud.online-players', kind: 'button', label: 'Online players', focusable: true, pointerMode: 'capture',
     style: { width: uiFixed(30), height: uiFixed(20), shrink: 0 },
@@ -221,7 +222,7 @@ export function paintUiHudPlaque(context: CanvasRenderingContext2D, art: UiButto
   if (options.lit && !options.disabled) {
     const entry = art.skin.selector['selector_neutral.idle.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, entry.entry.group, 0);
     if (entry && frame) for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const)
-      context.drawImage(entry.asset.image, frame.x + 11 + cx * 16, frame.y + 10 + cy * 18, 10, 10, cx ? r.x + r.width - 8 : r.x - 2, cy ? r.y + r.height - 8 : r.y - 2, 10, 10);
+      drawArt(context, entry.asset.image, frame.x + 11 + cx * 16, frame.y + 10 + cy * 18, 10, 10, cx ? r.x + r.width - 8 : r.x - 2, cy ? r.y + r.height - 8 : r.y - 2, 10, 10);
   }
 }
 

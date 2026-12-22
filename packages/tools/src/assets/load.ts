@@ -5,7 +5,7 @@ import type { AssetSource, PaletteSource } from './types.js';
 export const workspaceRoot = new URL('../../../../', import.meta.url);
 export const assetsRoot = new URL('packages/assets/', workspaceRoot);
 
-async function walk(directory: string): Promise<string[]> {
+export async function walk(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const paths: string[] = [];
   for (const entry of entries) {

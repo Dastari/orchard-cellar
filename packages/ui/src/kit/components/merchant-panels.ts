@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
@@ -86,7 +87,7 @@ export function uiMerchantPanel(options: UiMerchantPanelOptions): UiMerchantPane
                     uiPortraitWell({ label: model.title, size: 44, paint: (context, bounds) => {
                         const group = Object.keys(image.metadata.animations)[0] ?? 'base', source = image.metadata.animations[group]?.[0]; if (!source) return;
                         const f = Math.min(2, Math.floor(Math.min(bounds.width / source.width, bounds.height / source.height)) || 1), w = source.width * f, h = source.height * f;
-                        context.drawImage(image.image, source.x, source.y, source.width, source.height, bounds.x + Math.floor((bounds.width - w) / 2), bounds.y + Math.floor((bounds.height - h) / 2), w, h);
+                        drawArt(context, image.image, source.x, source.y, source.width, source.height, bounds.x + Math.floor((bounds.width - w) / 2), bounds.y + Math.floor((bounds.height - h) / 2), w, h);
                     } }),
                     uiFlex({ direction: 'column', gap: 4, grow: 1 }, lines)]));
             else

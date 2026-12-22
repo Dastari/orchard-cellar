@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { SkillNodeDefinition } from '@orchard/sim';
 import { containsPoint } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
@@ -84,7 +85,7 @@ export function uiPageRow(options: { readonly id?: string; readonly label: strin
       if (focused) { context.fillStyle = '#fff6e0'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1); }
       let x = r.x + 2;
       const icon = options.icon?.();
-      if (icon) { const frame = selectAtlasFrame(icon.asset.metadata, icon.animation ?? 'base', 0) ?? selectAtlasFrame(icon.asset.metadata, 'base', 0); if (frame) { const f = Math.min(1, 16 / frame.width, 16 / frame.height); context.drawImage(icon.asset.image, frame.x, frame.y, frame.width, frame.height, x, r.y + Math.floor((16 - frame.height * f) / 2), Math.round(frame.width * f), Math.round(frame.height * f)); } x += 18; }
+      if (icon) { const frame = selectAtlasFrame(icon.asset.metadata, icon.animation ?? 'base', 0) ?? selectAtlasFrame(icon.asset.metadata, 'base', 0); if (frame) { const f = Math.min(1, 16 / frame.width, 16 / frame.height); drawArt(context, icon.asset.image, frame.x, frame.y, frame.width, frame.height, x, r.y + Math.floor((16 - frame.height * f) / 2), Math.round(frame.width * f), Math.round(frame.height * f)); } x += 18; }
       else if (options.glyph) { paintUiSkin(context, art.skin.icon, options.glyph, { x, y: r.y, width: 16, height: 16 }); x += 18; }
       const note = (typeof options.note === 'function' ? options.note() : options.note) ?? '', noteWidth = note ? measurePixelText(note, 1, art.pixel.font) + 4 : 0;
       if (r.height >= 32 && !note && !icon && !options.glyph) {

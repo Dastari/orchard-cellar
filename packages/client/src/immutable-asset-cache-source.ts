@@ -2,7 +2,7 @@
 export const IMMUTABLE_ASSET_CACHE_SOURCE = `
 const IMMUTABLE_CACHE = 'orchard-immutable-atlas-v1';
 const IMMUTABLE_MAX_BYTES = 64 * 1024 * 1024;
-const IMMUTABLE_MAX_ENTRIES = 512;
+const IMMUTABLE_MAX_ENTRIES = 1024;
 let immutableWrites = Promise.resolve();
 let immutableInventory;
 function isImmutableAtlasUrl(url) {

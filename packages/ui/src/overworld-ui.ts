@@ -24,6 +24,7 @@ import { compactVideoRows, videoRowHeight as videoSettingsRowHeight } from './vi
 import { changePresentationCap, readPresentationCap } from './presentation-cap-setting.js';
 export { changePresentationCap, readPresentationCap, PRESENTATION_CAP_EVENT, type PresentationCapSetting } from './presentation-cap-setting.js';
 import { HudSectionCache, type HudCacheKey } from './hud-section-cache.js';
+import { artDetailVersion, drawArt } from './art-density.js';
 export { disposeHudDisplayCaches, hudDisplayCacheDiagnostics, type HudDisplayCacheDiagnostics } from './hud-display-caches.js';
 import { changeWorldScale, readWorldScale, worldScaleSettingLabel } from './world-scale-setting.js';
 export { changeWorldScale, readWorldScale, worldScaleSettingLabel, WORLD_SCALE_EVENT, type WorldScaleSetting } from './world-scale-setting.js';
@@ -3118,7 +3119,7 @@ export class OverworldUi {
         offlineNameplateFrameAt(performance.now(), frames.length),
       );
       const contentX = rect.x + NAMEPLATE_HORIZONTAL_PADDING;
-      if (frame !== null) context.drawImage(
+      if (frame !== null) drawArt(context,
         this.skin.onlinePlayersIcon.image,
         frame.x, frame.y, frame.width, frame.height,
         contentX, rect.y + 1, 8, 8,
@@ -3157,7 +3158,7 @@ export class OverworldUi {
   private beginHudKey(cache: HudSectionCache): HudCacheKey {
     const key = cache.key;
     key.begin();
-    return key.add(this.hudArtRevision).add(this.model.width).add(this.model.height)
+    return key.add(this.hudArtRevision).add(artDetailVersion()).add(this.model.width).add(this.model.height)
       .asset(this.fonts.font).asset(this.fonts.headerFont);
   }
 
@@ -4119,7 +4120,7 @@ export class OverworldUi {
     // Fractional DPR/UI scaling can sample beyond an atlas source rectangle.
     // A cached native-sized frame has no neighbouring pixels to bleed in.
     const isolated = isolatedAtlasFrameImage(asset.image, frame);
-    context.drawImage(isolated ?? asset.image, isolated ? 0 : frame.x, isolated ? 0 : frame.y,
+    drawArt(context, isolated ?? asset.image, isolated ? 0 : frame.x, isolated ? 0 : frame.y,
       frame.width, frame.height, x, y, width, height);
     context.restore();
   }

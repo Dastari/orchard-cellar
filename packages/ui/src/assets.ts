@@ -5,6 +5,7 @@ import { parseBakedShadow, type BuiltBakedShadow } from './baked-shadow.js';
 import type { AtlasFrame, AtlasMetadata } from './sprite.js';
 import { assetRequestQueue } from './asset-request-queue.js';
 import { loadAtlasPage } from './atlas-page-loader.js';
+import { attachAtlasDetail } from './atlas-detail.js';
 import { applyMarkerOverrides, type MarkerPixel } from './atlas-marker-overrides.js';
 import { AtlasVariantLoadError, worldAtlasVariants } from './atlas-variant-cohort.js';
 export { AtlasVariantCohort, AtlasVariantLoadError, worldAtlasVariants } from './atlas-variant-cohort.js';
@@ -399,6 +400,7 @@ async function loadRecord(
   const descriptor = record.pageId === undefined ? undefined : manifest.pages?.[record.pageId];
   if (record.pageId !== undefined && descriptor === undefined) throw new Error(`Missing atlas page descriptor: ${record.pageId}`);
   const image = await loadAtlasPage(filename, manifest.revision, descriptor);
+  attachAtlasDetail(image, filename, atlasIndexUrl('atlas.detail.json'));
   const resolvedName = resolveGeneratedAssetName(manifest, record.assetId);
   const markerManifest = Object.keys(markerOverrides).length === 0 || record.markerLayers !== undefined
     ? undefined : await loadMarkerManifest(manifest.revision);
