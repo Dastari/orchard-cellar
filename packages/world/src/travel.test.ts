@@ -5,6 +5,8 @@ import { findDelveEssence, interruptTravel, noteFight, ownTravelSnapshot, stepTr
 import type { TravelServices, WorldReducerContext } from './index.js';
 
 type Row = Record<string, unknown>;
+interface FakeKey { find(value: unknown): Row | null; delete(value: unknown): boolean; update(row: Row): Row; filter(value: unknown): Row[] }
+type FakeTable = { readonly rows: Row[]; insert(row: Row): Row } & { readonly [key in 'id' | 'identity' | 'by_owner' | 'by_identity' | 'by_chunk']: FakeKey };
 /** A table in memory with the primary key and the indexes that travel uses. */
 function table(key: string, index?: string, field?: string) {
   const rows: Row[] = []; let next = 1n; const same = (a: unknown, b: unknown): boolean => a === b;
@@ -14,7 +16,7 @@ function table(key: string, index?: string, field?: string) {
       update: (row: Row) => { rows[rows.findIndex(old => same(old[key], row[key]))] = { ...row }; return row; } },
   };
   if (index) api[index] = { filter: (value: unknown) => rows.filter(row => same(row[field!], value)) };
-  return api as { rows: Row[] } & Record<string, any>;
+  return api as unknown as FakeTable;
 }
 const registry = bootstrapContentRegistry(), network = lodestoneNetwork(registry)!, [middle, , moss, falls, ash] = network.stones as [typeof network.stones[0], never, typeof network.stones[0], typeof network.stones[0], typeof network.stones[0]];
 const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me };

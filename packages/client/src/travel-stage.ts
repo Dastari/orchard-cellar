@@ -1,5 +1,5 @@
 import { createPortalView, PORTAL_AFTER_TICKS, PORTAL_SIGN, PORTAL_SIZE, PortalArt, type PortalPicture, type PortalView } from '@orchard/engine/portal-art';
-import { createSpellView, SPELL_MOTE_BUDGET, SpellPainter, type SpellDepth, type SpellView } from '@orchard/engine/spell-effects';
+import { createSpellView, SPELL_MOTE_BUDGET, SpellPainter, type SpellDepth, type SpellEffect, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
 import { portalEffect, type TravelLand } from '@orchard/engine/travel-effects';
 import { TRAVEL_FIGURE, TravelFigure, type FigureShift } from '@orchard/engine/travel-figure';
@@ -20,10 +20,18 @@ export interface TravelShift {
   readonly id: string; readonly kind: FigureShift; readonly coming: boolean; readonly start: number; readonly ticks: number; readonly side: number;
   /** The anchor of the figure, as in the player row; its soles lie `SOLES` above. */ readonly x: number; readonly y: number;
   /** The door that is passed, whose skin answers. */ readonly door?: number;
+  /** Once gone, the figure stays gone for this long, until the server has moved it. */ readonly stays?: number;
   /** Paints the figure as it stands, soles at the point it is given. */
   readonly draw: (context: CanvasRenderingContext2D, solesX: number, solesY: number, scale: number) => void;
 }
+/** Light and dust in the air for something that has no body: a stone that wakes, a traveller who gathers, a passing. */
+export interface TravelAir {
+  readonly key: string; readonly effect: SpellEffect;
+  /** The ground it stands on, and the soles of the one it is about; world pixels. */ readonly x: number; readonly y: number; readonly soleX: number; readonly soleY: number;
+  readonly start: number; /** When it came true, or -1 while it still gathers. */ readonly done: number; readonly own: boolean;
+}
 export interface TravelSceneInput {
+  readonly airs?: readonly TravelAir[];
   readonly tick: number; readonly doors: Iterable<TravelDoor>;
   readonly viewerX: number; readonly viewerY: number; readonly centreX: number; readonly centreY: number;
   readonly calm: boolean; readonly ambient: RgbColor;
@@ -32,10 +40,14 @@ export interface TravelSceneInput {
 }
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 interface Door { used: boolean; seen: number; key: number; x: number; y: number; level: number; hidden: boolean; cast: boolean; glows: boolean; readonly art: PortalView; readonly air: SpellView; readonly items: readonly Mutable<WorldDepthItem>[] }
-interface Shift { readonly what: TravelShift; figure: TravelFigure | undefined; readonly item: Mutable<WorldDepthItem>; footY: number; level: number }
+interface Air { used: boolean; seen: number; key: string; hidden: boolean; own: boolean; y: number; level: number; readonly view: SpellView; readonly items: readonly Mutable<WorldDepthItem>[] }
+interface Shift { readonly what: TravelShift; figure: TravelFigure | undefined; readonly item: Mutable<WorldDepthItem>; lift: number; level: number }
 /** A player's anchor lies this far below the soles. */
 export const SOLES = 8;
 export const MAX_DOORS = 8;
+export const MAX_AIRS = 16;
+/** A gathering that broke off goes out in this time. */
+const BROKEN_TICKS = 14;
 /** Ticks after the start of a passing at which the skin of the door answers. */
 const TOUCH = 7;
 
@@ -48,6 +60,7 @@ export class TravelStage {
   readonly painter = new SpellPainter();
   readonly lights = new SpellLights();
   private readonly doors: Door[] = [];
+  private readonly airs: Air[] = [];
   private readonly shifts = new Map<string, Shift>();
   private frame = 0; private tick = 0;
   private context: CanvasRenderingContext2D | null = null;
@@ -56,22 +69,30 @@ export class TravelStage {
   private receiver: ((x: number, y: number, draw: () => void, face: 'flat' | 'south') => void) | undefined;
   sound: ((name: string, x: number, y: number) => void) | undefined;
 
-  clear(): void { for (const door of this.doors) door.used = false; this.shifts.clear(); this.lights.begin(); this.lights.gate.clear(); }
+  clear(): void { for (const door of this.doors) door.used = false; for (const air of this.airs) air.used = false; this.shifts.clear(); this.lights.begin(); this.lights.gate.clear(); }
   /** Someone goes or comes. The same `id` counts once. */
   shift(what: TravelShift): void {
-    if (this.shifts.has(what.id) || this.tick > what.start + what.ticks) return;
-    const shift: Shift = { what, figure: undefined, footY: what.y, level: 0, item: { footY: what.y, tie: `travel:${what.id}`, elevationLayer: 0, depthPhase: 'entity', draw: () => this.drawShift(shift) } };
+    // Who comes out at the far side is no longer on the way out of the near one.
+    if (this.tick > what.start + what.ticks || this.shifts.has(what.id) && !(what.coming && !this.shifts.get(what.id)!.what.coming)) return;
+    const shift: Shift = { what, figure: undefined, lift: 0, level: 0, item: { footY: what.y, tie: `travel:${what.id}`, elevationLayer: 0, depthPhase: 'entity', draw: () => this.drawShift(shift) } };
     this.shifts.set(what.id, shift);
   }
+  /** The journey broke off: the figure stands there again. */
+  unshift(id: string): void { this.shifts.delete(id); }
   /** Whether that person is drawn by this stage now, so that the usual figure must not be. */
-  replaces(id: string): boolean { const shift = this.shifts.get(id); return shift !== undefined && this.tick >= shift.what.start && this.tick < shift.what.start + shift.what.ticks; }
+  replaces(id: string): boolean { const shift = this.shifts.get(id); return shift !== undefined && this.tick >= shift.what.start && this.tick < shift.what.start + lasts(shift.what); }
   *shown(): Iterable<PortalView> { for (const door of this.doors) if (door.used && !door.hidden) yield door.art; }
 
   update(input: TravelSceneInput): void {
     const before = this.tick; this.tick = input.tick; this.frame += 1; this.art.beginFrame(); this.painter.art.beginFrame(); this.options.calm = input.calm; this.options.motes = SPELL_MOTE_BUDGET;
     for (const row of input.doors) this.follow(row, input);
     this.lights.begin();
-    for (const [id, { what }] of this.shifts) if (input.tick > what.start + what.ticks + 2) this.shifts.delete(id);
+    if (input.airs !== undefined) for (const row of input.airs) this.followAir(row, input);
+    for (const air of this.airs) if (air.used) this.updateAir(air, before, input);
+    for (const [id, shift] of this.shifts) {
+      const { what } = shift; if (input.tick > what.start + lasts(what) + 2) { this.shifts.delete(id); continue; }
+      shift.lift = input.project(what.x, what.y - SOLES); shift.level = input.elevationAt?.(what.x, what.y - SOLES) ?? 0;
+    }
     for (const door of this.doors) {
       if (!door.used) continue;
       const { art, air } = door; art.tick = air.tick = input.tick; art.calm = input.calm;
@@ -92,6 +113,35 @@ export class TravelStage {
       const door = this.doors.find(one => one.used && one.key === what.door); if (door !== undefined) { door.art.ripples.push(input.tick); if (door.art.ripples.length > 8) door.art.ripples.shift(); }
       this.sound?.('travel_pass', what.x, what.y);
     }
+  }
+  private followAir(row: TravelAir, input: TravelSceneInput): void {
+    let air = this.airs.find(one => one.used && one.key === row.key);
+    if (air === undefined) {
+      if (row.done >= 0 && input.tick > row.done + row.effect.after) return;
+      air = this.airs.find(one => !one.used); if (air === undefined) { if (this.airs.length >= MAX_AIRS) return; this.airs.push(air = this.createAir(this.airs.length)); }
+      air.used = true; air.key = row.key; air.view.id = (air.view.id * 7 + this.frame * 13 + this.airs.indexOf(air) + 1) % 65536; air.view.cancelled = air.view.ended = -1;
+    }
+    const { view } = air; air.seen = this.frame; air.own = row.own; air.y = row.y; air.level = input.elevationAt?.(row.x, row.y) ?? 0; air.hidden = input.visible !== undefined && !input.visible(row.x, row.y);
+    view.effect = row.effect; view.start = row.start; view.release = view.impact = row.done;
+    const lift = input.project(row.x, row.y), soleLift = input.project(row.soleX, row.soleY);
+    for (const name of ['ground', 'aim', 'target'] as const) { view.places[name].x = row.x; view.places[name].y = row.y - lift; }
+    for (const name of ['caster', 'origin', 'tip', 'head'] as const) { view.places[name].x = row.soleX; view.places[name].y = row.soleY - soleLift; }
+  }
+  private updateAir(air: Air, before: number, input: TravelSceneInput): void {
+    const { view } = air; view.tick = input.tick;
+    if (view.release < 0 && air.seen !== this.frame && view.cancelled < 0) view.cancelled = input.tick;
+    if (view.cancelled >= 0 ? input.tick - view.cancelled > BROKEN_TICKS : view.impact >= 0 && input.tick - view.impact > view.effect.after) { air.used = false; return; }
+    if (air.hidden) return;
+    this.lights.add(view, { calm: input.calm, centreX: input.centreX, centreY: input.centreY, elevation: air.level, own: air.own });
+    if (this.sound === undefined || before <= 0) return; const { sounds } = view.effect;
+    if (sounds?.charge !== undefined && view.release < 0 && crossed(before, input.tick, view.start)) this.sound(sounds.charge, view.places.caster.x, view.places.caster.y);
+    if (sounds?.impact !== undefined && view.impact >= 0 && crossed(before, input.tick, view.impact)) this.sound(sounds.impact, view.places.caster.x, view.places.caster.y);
+  }
+  private createAir(index: number): Air {
+    const view = createSpellView(portalEffect('grass', 'grass', 600)), names = ['ground', 'behind', 'front'] as const;
+    const air: Air = { used: false, seen: 0, key: '', hidden: false, own: false, y: 0, level: 0, view,
+      items: names.map(name => ({ footY: 0, tie: `travel-air:${index}:${name}`, elevationLayer: 0, depthPhase: name === 'ground' ? 'surface' as const : 'entity' as const, draw: () => this.drawLight(view, air.y, name) })) };
+    return air;
   }
   private hear(door: Door, before: number, { tick }: TravelSceneInput): void {
     if (this.sound === undefined || before <= 0) return; const { art, air } = door, say = (name: string): void => this.sound!(name, door.x, door.y);
@@ -133,20 +183,31 @@ export class TravelStage {
       // Whoever stands on the threshold stands in front of the door.
       push(door.items[0]!, groundFootY, door.level); push(door.items[1]!, y - 1, door.level); push(door.items[2]!, y, door.level); push(door.items[3]!, y + SOLES + 1.5, door.level);
     }
-    for (const shift of this.shifts.values()) if (this.replaces(shift.what.id)) push(shift.item, shift.what.y + (shift.what.kind === 'door' ? .5 : 0), shift.level);
+    for (const air of this.airs) {
+      if (!air.used || air.hidden) continue; const { ground, caster } = air.view.places;
+      push(air.items[0]!, groundFootY, air.level); push(air.items[1]!, Math.min(ground.y, caster.y) - 1, air.level); push(air.items[2]!, Math.max(ground.y, caster.y + SOLES) + 1.5, air.level);
+    }
+    for (const shift of this.shifts.values()) if (this.replaces(shift.what.id)) push(shift.item, shift.what.y - shift.lift + (shift.what.kind === 'door' ? .5 : 0), shift.level);
   }
   private blit(canvas: HTMLCanvasElement, x: number, y: number, anchorX: number, anchorY: number, width: number, height: number): void {
     const { scale } = this.camera, context = this.context!; context.drawImage(canvas, 0, 0, width, height, Math.round(x * scale) - Math.round(this.camera.x * scale) - anchorX * scale, Math.round(y * scale) - Math.round(this.camera.y * scale) - anchorY * scale, width * scale, height * scale);
   }
   private drawAir(door: Door, depth: SpellDepth): void {
-    const context = this.context; if (context === null) return; const { air } = door, { painter, options, camera } = this;
-    context.save(); context.imageSmoothingEnabled = false;
-    if (depth === 'ground' && air.cancelled < 0 && PortalArt.shows(door.art)) { const sign = this.art.sign(door.art, worldDetailScale(context) > 1 ? 2 : 1); if (sign !== null) this.blit(sign, air.places.ground.x, air.places.ground.y, PORTAL_SIGN.x, PORTAL_SIGN.y, PORTAL_SIGN.width, PORTAL_SIGN.height); }
-    if (painter.has(air, depth, true, options)) {
-      options.lift = door.y - air.places.ground.y; const paint = (): void => painter.paint(context, air, depth, true, camera, options);
-      if (this.receiver) this.receiver(door.x, door.y, paint, depth === 'ground' ? 'flat' : 'south'); else paint();
+    const context = this.context, { air } = door;
+    if (context !== null && depth === 'ground' && air.cancelled < 0 && PortalArt.shows(door.art)) {
+      const sign = this.art.sign(door.art, worldDetailScale(context) > 1 ? 2 : 1);
+      if (sign !== null) { context.save(); context.imageSmoothingEnabled = false; this.blit(sign, air.places.ground.x, air.places.ground.y, PORTAL_SIGN.x, PORTAL_SIGN.y, PORTAL_SIGN.width, PORTAL_SIGN.height); context.restore(); }
     }
-    painter.paint(context, air, depth, false, camera, options); context.restore();
+    this.drawLight(air, door.y, depth);
+  }
+  private drawLight(view: SpellView, y: number, depth: SpellDepth): void {
+    const context = this.context; if (context === null) return; const { painter, options, camera } = this;
+    context.save(); context.imageSmoothingEnabled = false;
+    if (painter.has(view, depth, true, options)) {
+      options.lift = y - view.places.ground.y; const paint = (): void => painter.paint(context, view, depth, true, camera, options);
+      if (this.receiver) this.receiver(view.places.ground.x, y, paint, depth === 'ground' ? 'flat' : 'south'); else paint();
+    }
+    painter.paint(context, view, depth, false, camera, options); context.restore();
   }
   private drawDoor(door: Door): void {
     const context = this.context; if (context === null || !PortalArt.shows(door.art)) return;
@@ -157,13 +218,15 @@ export class TravelStage {
     const context = this.context; if (context === null) return; const { what } = shift, density = worldDetailScale(context) > 1 ? 2 : 1;
     if (shift.figure === undefined) { shift.figure = new TravelFigure(density); shift.figure.capture((target, scale) => what.draw(target, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, scale)); }
     const p = Math.max(0, Math.min(1, (this.tick - what.start) / what.ticks)), canvas = shift.figure.paint(what.kind, what.coming ? 1 - p : p, what.side); if (canvas === null) return;
-    context.save(); context.imageSmoothingEnabled = false; this.blit(canvas, what.x, what.y - SOLES, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, TRAVEL_FIGURE.width, TRAVEL_FIGURE.height); context.restore();
+    const paint = (): void => this.blit(canvas, what.x, what.y - SOLES - shift.lift, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, TRAVEL_FIGURE.width, TRAVEL_FIGURE.height);
+    context.save(); context.imageSmoothingEnabled = false; if (this.receiver) this.receiver(what.x, what.y, paint, 'south'); else paint(); context.restore();
   }
   pushLights(lights: PointLight[]): void { this.lights.pushTo(lights); }
   compose(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, ambient: RgbColor, smooth: boolean): void {
     this.camera.x = cameraX; this.camera.y = cameraY; this.camera.scale = scale; this.lights.compose(context, this.camera, ambient, smooth);
   }
 }
+const lasts = (what: TravelShift): number => what.ticks + (what.stays ?? 0);
 /** The hum lasts five seconds and begins again. */
 const HUM = 96;
 const BEATS = [100, 76, 56, 40, 28, 20];

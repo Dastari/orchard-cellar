@@ -9,6 +9,11 @@ describe('E-key interaction targeting', () => {
     expect(nearestInteractionCandidate(0, 0, [chest, merchant])).toBe(chest);
   });
 
+  it('lets a friend who stands closer not turn the way at a lodestone into a trade', () => {
+    const friend = { kind: 'player', x: 2, y: 0, stableId: 'player:a' } as const, stone = { kind: 'lodestone', x: 30, y: 0, stableId: 'lodestone:moss' } as const, berry = { kind: 'gatherable', x: 9, y: 0, stableId: 'berry' } as const;
+    expect(nearestInteractionCandidate(0, 0, [friend, stone])).toBe(stone); expect(nearestInteractionCandidate(0, 0, [friend, stone, berry])).toBe(berry); expect(nearestInteractionCandidate(0, 0, [friend, berry])).toBe(friend);
+  });
+
   it('uses deterministic kind and stable-id ordering only for exact distance ties', () => {
     const candidates: InteractionCandidate[] = [
       { kind: 'merchant', x: 8, y: 0, stableId: 'npc:1' },

@@ -52,6 +52,8 @@ type Inputs = Pick<GameplayPainterInputs,
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
 > & {
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
+  /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
+  passing?: (playerId: string) => boolean;
   lanternWatchTiles?: number;
   /** The staff or wand a casting player draws in place of what they hold (its light still shines). */
   castFocus?: (playerId: string) => string | null;
@@ -159,7 +161,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         profile: equippedLight.profile === 'flicker' ? 'flame' : 'steady',
       }, terrainContactY));
     }
-    if (!inView) continue;
+    if (!inView || input.passing?.(id) === true) continue;
     const mount = offline ? null : mountForRider(id);
     const mountVariant = mount === null ? 0 : wildlifeProfile(snapshot, mount.id)?.variant ?? 0;
     if (!local && !offline) targetableEntities.push({

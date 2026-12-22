@@ -66,7 +66,7 @@ export class TravelFigure {
       }
     } else for (let v = this.top; v <= this.bottom; v += 1) for (let u = this.first; u <= this.last; u += 1) {
       const c = from[v * W + u]!; if (c === 0) continue;
-      const col = Math.floor(u / cell), row = Math.floor(v / cell); let x = u, y = v, tone = 0, lit: boolean;
+      const col = Math.floor(u / cell), row = Math.floor(v / cell); let x = u, y = v, tone: number, lit: boolean;
       if (kind === 'blink') {
         // The side that leads goes first; each strip keeps its row and thins out while it flies.
         const lead = side > 0 ? (this.last - u) / (this.last - this.first + 1) : (u - this.first) / (this.last - this.first + 1), lane = spellChance(row, 5), go = clamp((p - .12 - lead * .3 - lane * .12) / .46); lit = p > .04 + spellChance(col, row, 9) * .16;

@@ -2,6 +2,13 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- Five lodestones stand on the island: the Middle Stone near the start, the Half-Buried Stone in the sand, the Moss Stone among the ferns, the Stone Above the Falls and the Ash Stone. Hold your hand on one for three seconds to wake it. Each player wakes their own.
+- Travel from an awake lodestone to any other you have woken, also without any magic. It costs Essence: 1 within a land, 2 to the next and 3 to the furthest. Stand still for three seconds; you pay only when you leave.
+- Magic does not carry cargo. You take your gear and at most two stacks of heavy goods such as ore, wood or stone, and no barrels, chests, carts or animals. You cannot travel in a fight or out of a delve, and the game says why.
+- Undead sometimes drop Arcane Essence, and the creatures of Cinderwake drop Ember Essence.
+
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
 - Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.
