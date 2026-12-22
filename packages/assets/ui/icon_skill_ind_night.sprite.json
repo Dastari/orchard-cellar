@@ -53,10 +53,19 @@
   },
   "sourcePaletteMode": "exact",
   "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    16,
+    32,
+    16,
+    16
+  ],
   "tags": [
     "ui.icon",
     "ui.skill",
-    "skill.ind_night"
+    "skill.ind_night",
+    "source.orchard_original"
   ],
   "placement": {
     "layer": "ui",

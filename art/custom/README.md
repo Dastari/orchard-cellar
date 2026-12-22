@@ -44,3 +44,9 @@ existing Kenmi fruit, arrow and pebble sprites; each PNG is the exact 1:1 export
 its grid. The owner approved all eight on 2026-09-26 and `items.json` uses them as
 the items' `icon.asset`; the `props/item_cf_*` sprites stay as the ground-drop art
 in the world. Review renders: wiki `Roadmap/Item Slot Component`.
+
+`industry-sailing-skills.png` holds the 31 project-drawn 16×16 skill icons of the
+Industry track and the Sailing branch, eight per row. Each
+`packages/assets/ui/icon_skill_{industry_root,ind_*,sail_*}.sprite.json` has the
+exact pixels of its square. The same icons in more detail are in
+`packages/assets/detail/icons/`.

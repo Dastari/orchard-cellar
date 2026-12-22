@@ -52,10 +52,19 @@
   },
   "sourcePaletteMode": "exact",
   "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    0,
+    48,
+    16,
+    16
+  ],
   "tags": [
     "ui.icon",
     "ui.skill",
-    "skill.sail_stowage"
+    "skill.sail_stowage",
+    "source.orchard_original"
   ],
   "placement": {
     "layer": "ui",

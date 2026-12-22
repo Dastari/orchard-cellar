@@ -281,7 +281,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       detailScroll.reorderChildren(short ? [...detailOrder.filter(child => child !== xp), xp] : detailOrder);
       const compact = width < 188 + tabs.size * 68;
       // Leave room for "Explorer" between the arrows on the narrowest phones.
-      const narrow = compact ? width < 350 : width < 232 + tabs.size * 68;
+      const narrow = compact ? width < 350 : width < 228 + tabs.size * 68;
       const glyphWidth = uiFixed(!phone ? 24 : narrow ? 30 : 36);
       for (const button of [...compactTracks.children, ...chapters]) {
         if (button !== trackLabel) button.setStyle({ width: glyphWidth, height: buttonHeight });
