@@ -5,6 +5,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 ## Unreleased
 
 - Ground you remember outside your sight fades evenly into the dark. The loose tan, grey and teal squares there are gone.
+- Coal lasts about thirty times longer in a boiler: 200 seconds a piece. One jug of must by steam costs three coal, or two when a gearbox turns the press at double speed. A waterwheel still costs nothing to run.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
