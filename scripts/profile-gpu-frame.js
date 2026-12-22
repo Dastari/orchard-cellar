@@ -9,8 +9,6 @@
 import {
   AUTHORITY_TICKS_PER_DAY,
   bootstrapContentRegistry,
-  bootstrapContentDefinitions,
-  buildContentRegistry,
   terrainDocumentForMapV3,
 } from '@orchard/sim';
 import {

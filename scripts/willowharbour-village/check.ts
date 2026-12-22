@@ -1,8 +1,9 @@
 /** Proofs for the Willowharbour draft: map rules, other islands untouched, cart roads clear, every place of a resident's day reachable
  *  with the player's own hitbox. Offline only.   npx tsx scripts/willowharbour-village/check.ts [output/village/draft.json] */
 import { readFileSync } from 'node:fs';
-import { parseMapDocumentV3, compileMapDocument, terrainDocumentForMapV3, terrainPlacementRefusal, mapObjectCollisionCells, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { bootstrapContentRegistry, liveMapHeadSource, parseMapDocumentV3, compileMapDocument, terrainDocumentForMapV3, terrainPlacementRefusal, mapObjectCollisionCells, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { createIslandWalker } from '../native-island-validation.js';
+import { assertMapRecordsReach } from '../../packages/studio/src/world-chunks/materialize.js';
 import { cartRoad, surveyCart, type Tile } from '../willow-cart.js';
 import { serviceStops } from '../redesign-willowharbour.js';
 
@@ -16,6 +17,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   const next = new Map(target.objects.map(o => [o.id, o])); for (const o of base.objects) if (!inside(o.tileX, o.tileY) && !same(o, next.get(o.id))) wrong.push(o.id); for (const p of base.prefabs) if (!same(p, target.prefabs.find(q => q.id === p.id))) wrong.push('prefab ' + p.id);
   for (const f of Object.keys(base) as (keyof MapDocumentV3)[]) if (!['cells', 'objects', 'prefabs', 'transitions', 'anchors'].includes(f) && !same(base[f], target[f])) wrong.push('field ' + String(f)); say('everything outside the island unchanged', wrong); }
 { const refusal = terrainPlacementRefusal(base, target); say('terrain rules of the game', refusal ? [JSON.stringify(refusal).slice(0, 500)] : []); }
+{ let reach: string[] = []; try { assertMapRecordsReach({ mapId: target.id, revision: target.revision, ...liveMapHeadSource(target, target.revision) }, bootstrapContentRegistry()); } catch (error) { reach = [String(error)]; } say('no drawing or light reaches past the chunk window', reach); }
 const terrain = compileMapDocument(terrainDocumentForMapV3(target));
 { const wrong: string[] = []; for (const o of base.objects) if (/^hearth-village-/.test(o.id) && !same(o, target.objects.find(n => n.id === o.id))) wrong.push(o.id); say('homes, shops and their doors where they were', wrong); }
 

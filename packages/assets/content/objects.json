@@ -8865,10 +8865,10 @@
           236,
           180
         ],
-        "radiusTiles": 9,
+        "radiusTiles": 8,
         "intensityPerMille": 4000,
         "profile": "steady",
-        "offsetY": -104
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
