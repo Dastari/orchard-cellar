@@ -2,10 +2,10 @@ import { drawArt } from '../../art-density.js';
 import type { ItemStack } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { containsPoint } from '../../geometry.js';
-import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
+import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { paintUiSkin, uiSkinFrame, uiElementUpperCase } from './art.js';
+import { paintUiSkin, uiSkinFrame } from './art.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
 import { uiFrame } from './frame.js';
 import { uiFlex, uiScrollArea } from './layout.js';
@@ -49,7 +49,7 @@ function recipeRow(entry: UiRecipeBookEntry, selected: () => boolean, options: U
       const asset = options.artwork?.[entry.output.itemKind], source = asset && uiItemFrame(asset, itemDefinition(entry.output.itemKind)?.iconAnimation);
       if (asset && source) drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x + 1, r.y, 16, 16);
       const ink = entry.status === 'locked' ? MUTED : INK;
-      const label = fitPixelText(uiElementUpperCase(element) ? entry.name.toUpperCase() : entry.name, r.width - 34, 1, art.pixel.font);
+      const label = fitPixelText(entry.name, r.width - 34, 1, art.pixel.font);
       drawPixelText(context, art.pixel, label, r.x + 20, r.y + 4, { color: ink });
       if (entry.status === 'ready') paintUiSkin(context, art.skin.icon, 'glyph.check', { x: r.x + r.width - 14, y: r.y, width: 16, height: 16 });
     },
@@ -63,8 +63,8 @@ function ingredientRow(ingredient: UiRecipeBookEntry['ingredients'][number], opt
       if (!art) return;
       const r = element.rect, asset = options.artwork?.[ingredient.itemKind], source = asset && uiItemFrame(asset, itemDefinition(ingredient.itemKind)?.iconAnimation);
       if (asset && source) drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x, r.y, 16, 16);
-      const count = `${ingredient.have}/${ingredient.need}`, countWidth = count.length * 6 - 1;
-      const name = uiElementUpperCase(element) ? ingredient.name.toUpperCase() : ingredient.name;
+      const count = `${ingredient.have}/${ingredient.need}`, countWidth = measurePixelText(count);
+      const name = ingredient.name;
       drawPixelText(context, art.pixel, fitPixelText(name, r.width - 24 - countWidth, 1, art.pixel.font), r.x + 19, r.y + 4, { color: INK });
       drawPixelText(context, art.pixel, count, r.x + r.width - countWidth, r.y + 4, { color: ingredient.have >= ingredient.need ? GOOD : BAD });
     },
@@ -96,7 +96,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
       uiSlot({ label: entry.name, stack: entry.output, artwork: options.artwork }),
       uiFlex({ direction: 'column', gap: 2, width: uiFixed(82) }, [
         // The recipe's name is a heading (approved in caps), though it wraps.
-        uiText(entry.name, { wrap: true, maxLines: 2, textCase: 'upper' }),
+        uiText(entry.name, { wrap: true, maxLines: 2 }),
         uiText(entry.output.quantity > 1 ? `Makes ${entry.output.quantity}` : 'Makes 1', { role: 'caption' }),
       ]),
     ]),
@@ -107,7 +107,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
     uiFlex({ direction: 'row', shrink: 0, justify: 'end', alignSelf: 'stretch' }, [
       uiButton({ id: options.id ? `${options.id}.place` : undefined, label: 'Place in grid', tone: 'primary', size: 'md', disabled: entry.status === 'locked' || entry.status === 'station', onPress: () => options.onPlace(entry.id) }),
     ]),
-  ] : [uiText('Choose a recipe to see what it needs.', { wrap: true, textCase: 'as-authored' })];
+  ] : [uiText('Choose a recipe to see what it needs.', { wrap: true })];
   // Retain the placement button across identical snapshots and the focused row across selections.
   let shown = '', detailId: string | undefined;
   const refreshDetail = (entry: UiRecipeBookEntry | null) => {
@@ -154,7 +154,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
   book.setProps({ label: 'Recipe book' });
   // The tab rises 16px above the cover; its foot tucks behind the book's top edge.
   // Chrome offsets resolve against the content box, so the cover sits in a padded column and the tab stays unclipped.
-  const element = new UiElement({ kind: 'recipe-book', label: 'Recipe book', props: { textCase: 'upper' }, style: { display: 'stack' }, children: [...(close ? [close] : []), uiFlex({ direction: 'column', padding: { top: 24 } }, [book])],
+  const element = new UiElement({ kind: 'recipe-book', label: 'Recipe book', style: { display: 'stack' }, children: [...(close ? [close] : []), uiFlex({ direction: 'column', padding: { top: 24 } }, [book])],
     onKey(event) { if (event.key === 'PageDown') { turn(1); return true; } if (event.key === 'PageUp') { turn(-1); return true; } return false; } });
   return Object.assign(element, { updateRecipeBook(next: readonly UiRecipeBookEntry[]) { recipes = next; refresh(); } });
 }

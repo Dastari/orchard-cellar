@@ -121,9 +121,9 @@ it.each([480, 640, 1280])('keeps the bench width stable when a workbench warning
   const root = new UiRoot({ scale: 1 }); root.resize(width, 400); root.mount(frame); frame.setCraftingViewport(width, 400); root.arrange(); root.arrange();
   const bench = frame.children[0]!;
   const before = bench.rect.width;
-  frame.updateCrafting({ ...snapshot, requirement: 'REQUIRES A WORKBENCH WITHIN 2 TILES' }); root.arrange(); root.arrange();
+  frame.updateCrafting({ ...snapshot, requirement: 'REQUIRES A WORKBENCH WITHIN 2 TILES OF WHERE YOU STAND, WITH A CLEAR PATH TO IT' }); root.arrange(); root.arrange();
   expect(bench.rect.width).toBe(before);
-  const warning = root.entries().find(entry => entry.element.label === 'Requires a workbench within 2 tiles')!.element;
+  const warning = root.entries().find(entry => entry.element.label === 'Requires a workbench within 2 tiles of where you stand, with a clear path to it')!.element;
   expect(warning.rect.x).toBeGreaterThanOrEqual(bench.rect.x);
   expect(warning.rect.x + warning.rect.width).toBeLessThanOrEqual(bench.rect.x + bench.rect.width);
   expect(warning.rect.height).toBeGreaterThan(10);

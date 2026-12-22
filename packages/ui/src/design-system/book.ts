@@ -3,6 +3,8 @@ import {
   drawPixelTextInRect,
   fontMetrics,
   measurePixelText,
+  pixelTextAdvance,
+  type PixelTextFont,
   type PixelUi,
 } from '../pixel-ui.js';
 import { insetRect, type UiRect } from '../geometry.js';
@@ -31,7 +33,7 @@ export interface GameBookTextFragment {
   readonly text: string;
   readonly x: number;
   readonly width: number;
-  readonly font: 'body' | 'header';
+  readonly font: PixelTextFont;
   readonly scale: number;
   readonly color: string;
   readonly link?: UiTextLinkTarget;
@@ -122,7 +124,7 @@ export interface GameBookLayoutOptions {
 
 interface FlowRun {
   readonly text: string;
-  readonly font: 'body' | 'header';
+  readonly font: PixelTextFont;
   readonly scale: number;
   readonly color: string;
   readonly link?: UiTextLinkTarget;
@@ -201,7 +203,7 @@ function styleColor(style: GameMarkdownInlineStyle): string {
 function inlineRuns(
   inlines: readonly GameMarkdownInline[],
   textScale: number,
-  options: { readonly font?: 'body' | 'header'; readonly color?: string } = {},
+  options: { readonly font?: PixelTextFont; readonly color?: string } = {},
 ): FlowRun[] {
   return inlines.map((inline) => ({
     text: inline.text,
@@ -213,7 +215,7 @@ function inlineRuns(
 }
 
 function runWidth(fonts: PixelUi, run: FlowRun): number {
-  return measurePixelText(run.text, run.scale, run.font === 'header' ? fonts.headerFont : fonts.font);
+  return pixelTextAdvance(run.text, run.scale, run.font);
 }
 
 function tokeniseRun(run: FlowRun): FlowRun[] {
@@ -259,7 +261,7 @@ function wrapFlowRuns(fonts: PixelUi, runs: readonly FlowRun[], maximumWidth: nu
     const width = runWidth(fonts, token);
     if (!whitespace && fragments.length > 0 && cursor + width > maximumWidth) finish();
     if (whitespace && cursor + width > maximumWidth) { finish(); continue; }
-    const glyphHeight = fontMetrics(token.font === 'header' ? fonts.headerFont : fonts.font).glyphHeight * token.scale;
+    const glyphHeight = fontMetrics(token.font).glyphHeight * token.scale;
     fragments.push({
       text: token.text,
       x: cursor,
@@ -611,7 +613,7 @@ function drawPage(
       if (fragment.link !== undefined && !/^\s+$/u.test(fragment.text)) {
         const rect = {
           x, y: lineY, width: fragment.width,
-          height: fontMetrics(fragment.font === 'header' ? fonts.headerFont : fonts.font).glyphHeight * fragment.scale + 2,
+          height: fontMetrics(fragment.font).glyphHeight * fragment.scale + 2,
         };
         links.push({ rect, target: fragment.link });
         context.fillStyle = fragment.color;

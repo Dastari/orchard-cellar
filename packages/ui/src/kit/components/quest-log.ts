@@ -40,7 +40,7 @@ export function uiSelectablePageRow(options: Omit<Parameters<typeof uiPageRow>[0
 
 /** Book inks, matching the character book's page helpers. */
 const INK = '#3f2832', MUTED = '#9e5f45', GOOD = '#265c42', RULE = '#e4a672';
-const HEADING_LINE = 14, BODY_CELL = UI_TEXT_METRICS.body.glyphWidth + 1;
+const HEADING_LINE = 14, NARROWEST = 6;
 
 /** `uiPageHeading` for authored titles of any length: a title wider than the leaf wraps onto further
  * centred lines in the reading font instead of being clipped at the page edges. */
@@ -60,10 +60,10 @@ export function uiWrappedPageHeading(title: string, caption?: string): UiElement
 /** `uiObjective` whose label wraps beneath its tick box instead of truncating on narrow leaves. */
 export function uiWrappedObjective(label: string, progress: string, complete: boolean): UiElement {
   const layout = (width: number) => {
-    const progressWidth = progress ? progress.length * BODY_CELL - 1 + 4 : 0;
-    const first = uiTextLines(label, Math.max(BODY_CELL, width - 12 - progressWidth), 'body')[0] ?? '';
+    const progressWidth = progress ? measurePixelText(progress) + 4 : 0;
+    const first = uiTextLines(label, Math.max(NARROWEST, width - 12 - progressWidth), 'body')[0] ?? '';
     const rest = label.slice(first.length).trimStart();
-    return [first, ...(rest ? uiTextLines(rest, Math.max(BODY_CELL, width - 12), 'body') : [])];
+    return [first, ...(rest ? uiTextLines(rest, Math.max(NARROWEST, width - 12), 'body') : [])];
   };
   return new UiElement({ kind: 'objective', label: `${label} ${progress}`.trim(), style: { shrink: 0, alignSelf: 'stretch' },
     measure: (_element, available) => ({ min: { width: 0, height: 12 }, preferred: { width: available.width, height: 12 + (layout(available.width).length - 1) * 10 } }),

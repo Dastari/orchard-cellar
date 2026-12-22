@@ -46,7 +46,7 @@ function paintFlag(context: CanvasRenderingContext2D, art: NonNullable<Parameter
   }
 }
 /** Width of the zone banner for a title: the large font plus the ribbon's tails, 156 to 220 wide. */
-export function uiZoneFlagWidth(title: string): number { return Math.min(220, Math.max(156, title.length * 9 + 64)); }
+export function uiZoneFlagWidth(title: string): number { return Math.min(220, Math.max(156, measurePixelText(title, 1, 'header') + 64)); }
 /** HUD words drawn straight onto the world: outlined pixel text, no plate. */
 function hudLine(kind: string, ink: string): UiElement {
   return new UiElement({ kind, label: ' ', style: { height: uiFixed(11), shrink: 0 },

@@ -1,4 +1,4 @@
-import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
+import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import type { UiStyle } from '../layout/box.js';
 import { uiFixed } from '../layout/box.js';
 import { UiElement } from '../runtime/element.js';
@@ -31,7 +31,7 @@ export function uiActionNotice(options: UiActionNoticeOptions) {
       const r = element.rect, lit = hovered || focused, title = String(element.props['label']);
       drawPixelText(context, art.pixel, fitPixelText(title, r.width, 1, art.pixel.font), r.x, r.y + 4, { color: lit ? '#fff6e0' : UI_ITEM_INKS.flavour });
       if (detail) drawPixelText(context, art.pixel, fitPixelText(detail, r.width, 1, art.pixel.font), r.x, r.y + 16, { color: UI_ITEM_INKS.body });
-      if (lit) { context.fillStyle = UI_ITEM_INKS.flavour; context.fillRect(r.x, r.y + 12, Math.min(r.width, title.length * 6), 1); }
+      if (lit) { context.fillStyle = UI_ITEM_INKS.flavour; context.fillRect(r.x, r.y + 12, Math.min(r.width, measurePixelText(title)), 1); }
     } });
   const dismiss = uiButton({ id: `${options.id}:dismiss`, label: 'X', ariaLabel: 'Dismiss notice', tone, activateOn: options.activateOn ?? 'down', onPress: options.onDismiss,
     layout: { width: uiFixed(options.compact ? 16 : 20), height: uiFixed(16), padding: 0, shrink: 0 },

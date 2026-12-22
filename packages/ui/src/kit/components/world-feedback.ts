@@ -1,7 +1,7 @@
 import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { selectAtlasFrame } from '../../sprite.js';
-import { drawOutlinedPixelText, drawPixelText } from '../../pixel-ui.js';
+import { drawOutlinedPixelText, drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../layout/box.js';
 import { resolveUiTextContrast, UI_TONE_FACES } from '../skin/contrast.js';
@@ -48,7 +48,7 @@ export function uiWorldFeedback(options: { readonly entries?: readonly UiWorldFe
           }); element.append(node); nodes.set(entry.id, node);
         }
         const label = entry.kind === 'damage' ? damageLabel(entry) : 'Quest';
-        const width = entry.kind === 'quest' ? 16 : label.length * 6 + 2, height = entry.kind === 'quest' ? 18 : 10;
+        const width = entry.kind === 'quest' ? 16 : measurePixelText(label) + 2, height = entry.kind === 'quest' ? 18 : 10;
         node.label = label; node.setProps({ entry }, false);
         node.setStyle({ width: uiFixed(width), height: uiFixed(height),
           inset: { left: uiOffset(entry.x - width / 2), top: uiOffset(entry.y - (entry.kind === 'quest' ? 9 : 0)) } });

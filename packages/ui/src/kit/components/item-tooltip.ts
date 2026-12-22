@@ -1,6 +1,6 @@
 import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
-import { drawPixelText } from '../../pixel-ui.js';
+import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
@@ -40,7 +40,7 @@ export const UI_ITEM_TOOLTIP_WIDTH = 204;
 export const UI_ITEM_TOOLTIP_MIN_WIDTH = 96;
 const PADDING = 6, WELL = 20, WELL_GAP = 4, RIGHT_GAP = 6;
 const glyph = UI_TEXT_METRICS.body;
-const textWidth = (text: string) => Math.max(0, text.length * (glyph.glyphWidth + 1) - 1);
+const textWidth = (text: string) => measurePixelText(text);
 const RIM_QUALITIES: readonly UiItemQuality[] = ['uncommon', 'rare', 'epic', 'legendary'];
 
 export function uiItemTooltipInk(role: UiItemTooltipLineRole): string {

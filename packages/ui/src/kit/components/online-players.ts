@@ -28,7 +28,7 @@ const INK = '#3f2832', MUTED = '#8a5a44';
 /** One line of caption ink that measures its own text (so a fitted row never inflates). */
 function caption(text: () => string, options: { readonly grow?: boolean } = {}): UiElement {
   return new UiElement({ kind: 'text', label: '', style: { height: uiFixed(10), shrink: options.grow ? 1 : 0, grow: options.grow ? 1 : 0, minWidth: uiFixed(0) },
-    measure() { const value = text(); return { min: { width: 0, height: 10 }, preferred: { width: options.grow ? 0 : value.length * 6, height: 10 } }; },
+    measure() { const value = text(); return { min: { width: 0, height: 10 }, preferred: { width: options.grow ? 0 : measurePixelText(value), height: 10 } }; },
     paint(element, { context, art }) {
       if (!art) return; const value = text(); if (!value) return;
       context.save(); context.beginPath(); context.rect(element.rect.x, element.rect.y, element.rect.width, element.rect.height + 2); context.clip();

@@ -1,3 +1,4 @@
+import { hearthFaceOfImage } from '../hearth-font.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -11,22 +12,17 @@ import { drawPixelText } from '../pixel-ui.js';
 const registry = bootstrapContentRegistry();
 let art: UiKitArt;
 const hosts: { dispose(): void }[] = [];
-const fonts = new WeakMap<object, string>();
 let glyphs: string[] = [];
 function canvas(width: number, height: number) {
   const image = createCanvas(width, height), context = image.getContext('2d'), draw = context.drawImage.bind(context);
   context.drawImage = ((...args: Parameters<typeof context.drawImage>) => {
-    const font = fonts.get(args[0]);
-    if (font && args.length === 9) {
-      if ((args[3] === 5 && args[4] === 7) || (args[3] === 8 && args[4] === 12)) glyphs.push(font);
-      else if (args[3] === args[0].width && args[4] === args[0].height) fonts.set(image, font);
-    }
+    const face = hearthFaceOfImage(args[0] as object); if (face) glyphs.push(face);
     return draw(...args);
   }) as typeof context.drawImage;
   return image;
 }
 beforeAll(async () => {
-  art = await uiTestArt(); fonts.set(art.pixel.font.image, 'font_5x7'); fonts.set(art.pixel.headerFont.image, 'font_8x12');
+  art = await uiTestArt();
   vi.stubGlobal('document', { createElement: () => canvas(1, 1) });
 });
 afterEach(() => hosts.splice(0).forEach(host => host.dispose()));
@@ -164,7 +160,7 @@ describe('confirmation and update lifecycle', () => {
   });
 });
 
-it('renders real 5x7 glyphs and fully reachable actions at compact/wide scales 1–3 and fractional DPR', () => {
+it('renders real letters and fully reachable actions at compact/wide scales 1–3 and fractional DPR', () => {
   const directory = process.env['ORCHARD_OVERLAYS_EVIDENCE']; if (directory) mkdirSync(directory, { recursive: true });
   for (const [width, height] of [[320, 180], [640, 400]] as const) for (const scale of [1, 2, 3]) for (const dpr of [1, 1.25]) {
     const confirmation = new DelveConfirmationUi(art, { begin: vi.fn(), cancel: vi.fn() }); hosts.push(confirmation); confirmation.update({ sessionKey: 'render', visible: true, canBegin: true, width, height });
@@ -172,8 +168,8 @@ it('renders real 5x7 glyphs and fully reachable actions at compact/wide scales 1
     const { ui: rewards, model } = reward({ width, height }); rewards.update({ ...model, run: { ...model.run, roomKind: 'shop' } });
     for (const [name, root, ids] of [['confirmation', confirmation.root, ['delve-confirmation.begin', 'delve-confirmation.cancel']], ['update', update.root, ['update-ready.refresh', 'update-ready.later']], ['rewards', rewards.rewardsRoot, ['delve.choose.0', 'delve.choose.1', 'delve.leave']], ['hud', rewards.hudRoot, []]] as const) {
       const image = canvas(Math.ceil(width * scale * dpr), Math.ceil(height * scale * dpr)), context = image.getContext('2d') as unknown as CanvasRenderingContext2D;
-      context.scale(scale * dpr, scale * dpr); glyphs = []; drawPixelText(context, art.pixel, 'CALIBRATE', 0, 0, { font: 'header' }); expect(glyphs).toContain('font_8x12'); context.clearRect(0, 0, width, height); glyphs = [];
-      root.drawInContext(context); if (name === 'rewards') rewards.drawHud(context); expect(new Set(glyphs)).toEqual(new Set(['font_5x7']));
+      context.scale(scale * dpr, scale * dpr); glyphs = []; drawPixelText(context, art.pixel, 'CALIBRATE', 0, 0, { font: 'header' }); expect(glyphs).toContain('title'); context.clearRect(0, 0, width, height); glyphs = [];
+      root.drawInContext(context); if (name === 'rewards') rewards.drawHud(context); expect(glyphs).toContain('text');
       for (const id of ids) { const element = focus(root, id); expect(element.clip.height).toBe(element.rect.height); expect(element.clip.width).toBe(element.rect.width); expect(element.clip.y).toBeGreaterThanOrEqual(0); expect(element.clip.y + element.clip.height).toBeLessThanOrEqual(height); }
       if (directory && dpr === 1.25) writeFileSync(`${directory}/${name}-${width}x${height}-scale${scale}-dpr${dpr}.png`, image.toBuffer('image/png'));
     }

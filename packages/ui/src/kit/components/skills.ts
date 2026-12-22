@@ -84,7 +84,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     } });
   const xp = uiLiveBookBar({ id: 'skills.xp', colour: 'gold', label: () => capped() ? 'MAX LEVEL' : `${xpSpan().value} / ${xpSpan().span} XP`, right: () => '',
     fraction: () => capped() ? 1 : Number(xpSpan().value) / Number(xpSpan().span) });
-  const title = uiText('', { role: 'label', wrap: true, textCase: 'upper' }), live = uiText('', { wrap: true });
+  const title = uiText('', { role: 'label', wrap: true }), live = uiText('', { wrap: true });
   const rank = uiText('', { wrap: true }), gear = uiText('', { wrap: true }), description = uiText('', { wrap: true });
   const connections = uiText('', { id: 'skills.connections', wrap: true });
   const requirements = uiText('', { wrap: true }), rejection = uiText('', { wrap: true }), resetCost = uiText('', { wrap: true, layout: { grow: 1, basis: uiFixed(48) } });

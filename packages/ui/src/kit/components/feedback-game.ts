@@ -29,7 +29,7 @@ export function uiNotice(options: { readonly text: string; readonly kind?: UiNot
 export function uiToastCard(options: { readonly title: string; readonly detail?: string; readonly icon?: string; readonly action?: { readonly label: string; readonly onPress: () => void }; readonly onDismiss?: () => void; readonly width?: number }): UiElement {
   const width = options.width ?? 200;
   const text = uiFlex({ direction: 'column', gap: 2, grow: 1 }, [inked(options.title, UI_ITEM_INKS.flavour), ...(options.detail ? [inked(options.detail, UI_ITEM_INKS.body)] : []),
-    ...(options.action ? [new UiElement({ kind: 'link', label: options.action.label, focusable: true, pointerMode: 'capture', style: { height: uiFixed(10), width: uiFixed(options.action.label.length * 6 + 11) },
+    ...(options.action ? [new UiElement({ kind: 'link', label: options.action.label, focusable: true, pointerMode: 'capture', style: { height: uiFixed(10), width: uiFixed(measurePixelText(`${options.action.label} >`)) },
       onPointer(event) { if (event.type === 'up') { options.action!.onPress(); return true; } return event.type === 'down'; },
       onKey(event) { if (event.key !== 'Enter' && event.key !== ' ') return false; options.action!.onPress(); return true; },
       paint(element, { context, art, hovered, focused }) { if (!art) return; const label = `${options.action!.label} >`; drawPixelText(context, art.pixel, label, element.rect.x, element.rect.y, { color: hovered || focused ? UI_ITEM_INKS.flavour : UI_ITEM_INKS.equip }); } })] : [])]);
@@ -47,7 +47,7 @@ const PLATE_INKS: Readonly<Record<UiNameplateKind, string>> = { self: '#ffffff',
 export function uiNameplate(options: { readonly id?: string; readonly name: string; readonly kind?: UiNameplateKind; readonly detail?: string }): UiElement {
   const kind = options.kind ?? 'player';
   return new UiElement({ id: options.id, kind: 'nameplate', label: options.name, style: { height: uiFixed(options.detail ? 22 : 13), shrink: 0 },
-    measure() { const width = Math.max(options.name.length, options.detail?.length ?? 0) * 6 + 7; return { min: { width, height: 13 }, preferred: { width, height: options.detail ? 22 : 13 } }; },
+    measure() { const width = Math.max(measurePixelText(options.name), measurePixelText(options.detail ?? '')) + 8; return { min: { width, height: 13 }, preferred: { width, height: options.detail ? 22 : 13 } }; },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
       context.fillStyle = 'rgba(0, 0, 0, 0.6)'; context.fillRect(r.x, r.y, r.width, r.height);
@@ -59,7 +59,7 @@ export function uiNameplate(options: { readonly id?: string; readonly name: stri
 
 /** Hover card for crops, trees and machines: gold title, detail lines and an optional growth bar. */
 export function uiWorldHover(options: { readonly title: string; readonly lines: readonly string[]; readonly progress?: number }): UiElement {
-  const width = Math.min(160, Math.max(options.title.length, ...options.lines.map(line => line.length)) * 6 + 12);
+  const width = Math.min(160, Math.max(measurePixelText(options.title), ...options.lines.map(line => measurePixelText(line))) + 12);
   return new UiElement({ kind: 'world-hover', label: options.title, props: { itemInks: true }, style: { display: 'flex', direction: 'column', gap: 4, padding: 6, width: uiFixed(width), shrink: 0 },
     children: [inked(options.title, UI_ITEM_INKS.flavour), ...options.lines.map(line => inked(line, UI_ITEM_INKS.body)),
       ...(options.progress !== undefined ? [new UiElement({ kind: 'meter', label: 'Progress', style: { height: uiFixed(4), alignSelf: 'stretch' },

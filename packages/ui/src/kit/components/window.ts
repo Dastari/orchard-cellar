@@ -37,15 +37,15 @@ export function uiWindowRibbon(title: string, options: { readonly id?: string } 
     style: { height: uiFixed(21), shrink: 0 },
     measure(element) {
       const text = String(element.props['text']);
-      const width = Math.max(RIBBON_MIN, text.length * 6 - 1 + RIBBON_TAILS);
+      const width = Math.max(RIBBON_MIN, measurePixelText(text, 1, 'title') + RIBBON_TAILS);
       return { min: { width: RIBBON_MIN, height: 21 }, preferred: { width, height: 21 } };
     },
     paint(element, { context, art }) {
       if (!art) return;
       const r = element.rect; if (art.missingArt) { paintUiMissingArt(context, r, art); return; }
       paintRibbon(context, art.skin.feedback, r);
-      const text = fitPixelText(String(element.props['text']), Math.max(0, r.width - RIBBON_TAILS + 6), 1, art.pixel.font);
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, art.pixel.font)) / 2), r.y + RIBBON_FACE_TOP, { color: '#3f2832' });
+      const text = fitPixelText(String(element.props['text']), Math.max(0, r.width - RIBBON_TAILS + 6), 1, 'title');
+      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, 'title')) / 2), r.y + RIBBON_FACE_TOP, { font: 'title', color: '#3f2832' });
     },
   });
 }
@@ -121,7 +121,7 @@ export function uiWindow(options: UiWindowOptions): UiWindowElement {
       if (element.scroll.maxY > 0) paintUiScrollbar(element, context, art);
     },
   });
-  const window = new UiElement({ id: options.id, kind: 'window', label: options.title, props: { tone: 'primary', surface: 'wood_parchment', accent: options.accent ?? 'none', textCase: 'upper' },
+  const window = new UiElement({ id: options.id, kind: 'window', label: options.title, props: { tone: 'primary', surface: 'wood_parchment', accent: options.accent ?? 'none' },
     style: { display: 'stack', overflow: 'clip', alignSelf: 'center', maxHeight: { mode: 'percent', fraction: 1 }, maxWidth: { mode: 'percent', fraction: 1 } },
     // Reading order: title, body, footer, then the close button last in tab order.
     children: [content, header, ...(close ? [close] : [])],
