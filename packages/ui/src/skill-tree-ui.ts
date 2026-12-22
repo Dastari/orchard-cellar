@@ -2,7 +2,7 @@ import type { EquipmentSkillResolution, ProgressionContentDefinition, SkillNodeD
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { skillWindowMemory, skillWindowPlace, skillWindowZoom, uiSkills, type SkillWindowMemory, type UiSkillsElement } from './kit/skills/window.js';
+import { skillWindowMemory, skillWindowPlace, skillWindowZoom, uiSkills, type SkillWindowMemory, type UiSkillsElement } from './kit/components/skills/window.js';
 import type { UiGameBookChapter } from './kit/components/character-book.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';

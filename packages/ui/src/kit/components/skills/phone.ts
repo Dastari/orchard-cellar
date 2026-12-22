@@ -1,6 +1,6 @@
-import { uiCurrencyLabel } from '../components/currency.js';
-import { UI_FRAME_SPECS } from '../skin/frame-styles.js';
-import { paintUiFrameStyle, uiWindowRibbon } from '../components/window.js';
+import { uiCurrencyLabel } from '../currency.js';
+import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
+import { paintUiFrameStyle, uiWindowRibbon } from '../window.js';
 import { skillPicture } from './art.js';
 import { actionPart, backWords, learnButtons, paintValueCard, planRows, scenePart, statusParts, valueCards } from './bench.js';
 import type { PageBox } from './desk.js';

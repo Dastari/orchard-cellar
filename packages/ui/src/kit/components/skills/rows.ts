@@ -1,5 +1,5 @@
-import type { UiPaintContext } from '../runtime/element.js';
-import type { UiGroundInks } from '../skin/grounds.js';
+import type { UiPaintContext } from '../../runtime/element.js';
+import type { UiGroundInks } from '../../skin/grounds.js';
 import { MOMENT } from './moment.js';
 import { SkillPen, penWidth, penWrap } from './pen.js';
 import { paintArtBox, paintSkillBadge, paintSkillFlag, paintSkillGlyph, paintSkillPips, paintSkillPlate, skillPipsWidth } from './plate.js';

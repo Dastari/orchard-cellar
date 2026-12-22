@@ -1,6 +1,6 @@
-import { announceArt } from '../../art-density.js';
-import { assetRequestQueue } from '../../asset-request-queue.js';
-import { loadHtmlImage } from '../../html-image.js';
+import { announceArt } from '../../../art-density.js';
+import { assetRequestQueue } from '../../../asset-request-queue.js';
+import { loadHtmlImage } from '../../../html-image.js';
 
 /** The painted lands and little scenes of the skill window. They are big, so each is asked for the first time it is drawn: the land of a
  * track when its tab opens, a scene when its skill is chosen. Until it is there the caller paints the ground of the frame. */

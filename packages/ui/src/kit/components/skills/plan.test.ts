@@ -1,7 +1,7 @@
 import { SKILL_NODE_DEFINITIONS as nodes } from '@orchard/sim';
 import { skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SkillTreeModel } from '../../skill-tree-ui.js';
+import type { SkillTreeModel } from '../../../skill-tree-ui.js';
 import { SKILL_ANSWER_MS, SkillLearner } from './plan.js';
 import { nextSkillStep, readSkillTrack, skillStatus, skillsToLearn, validSkillPlan, type SkillPlan } from './state.js';
 

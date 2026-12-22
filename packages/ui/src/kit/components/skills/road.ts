@@ -1,7 +1,7 @@
-import type { LoadedAsset } from '../../assets.js';
-import { artDetailVersion } from '../../art-density.js';
-import { pixelTextKey } from '../../pixel-ui.js';
-import type { UiPaintContext } from '../runtime/element.js';
+import type { LoadedAsset } from '../../../assets.js';
+import { artDetailVersion } from '../../../art-density.js';
+import { pixelTextKey } from '../../../pixel-ui.js';
+import type { UiPaintContext } from '../../runtime/element.js';
 import { skillPicture } from './art.js';
 import { MOMENT, paintSkillMoment, type SkillMoments } from './moment.js';
 import { paintSkillCorners, paintSkillFlag, paintSkillPlate, paintSkillYou, skillLinkArt, skillLocked, skillYouText } from './plate.js';

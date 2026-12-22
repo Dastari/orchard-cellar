@@ -1,8 +1,8 @@
-import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
-import type { UiKitArt } from '../components/art.js';
-import { paintUiSkin } from '../components/art.js';
-import { paintUiBar, paintUiHeading, paintUiKitIcon, paintUiStrip, type UiBarKind, type UiKitIconName } from '../components/parts.js';
-import { UI_GROUNDS, UI_STATUS_TONES, type UiGround, type UiGroundInks, type UiStatusState } from '../skin/grounds.js';
+import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../../pixel-ui.js';
+import type { UiKitArt } from '../art.js';
+import { paintUiSkin } from '../art.js';
+import { paintUiBar, paintUiHeading, paintUiKitIcon, paintUiStrip, type UiBarKind, type UiKitIconName } from '../parts.js';
+import { UI_GROUNDS, UI_STATUS_TONES, type UiGround, type UiGroundInks, type UiStatusState } from '../../skin/grounds.js';
 import { artTextWidth, drawArtText } from './raster.js';
 
 /** Writes and draws in the px of the approved drawings (half a logical pixel), so every measure of the window reads as it does

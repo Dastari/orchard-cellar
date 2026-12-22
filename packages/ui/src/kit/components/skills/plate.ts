@@ -1,6 +1,6 @@
-import type { LoadedAsset } from '../../assets.js';
-import { drawArt } from '../../art-density.js';
-import { selectAtlasFrame } from '../../sprite.js';
+import type { LoadedAsset } from '../../../assets.js';
+import { drawArt } from '../../../art-density.js';
+import { selectAtlasFrame } from '../../../sprite.js';
 import { skillPlateSize, skillCurve, skillTrackLook, type ArtPoint, type SkillKind, type SkillLinkKind, type SkillMetal } from './roads.js';
 import { ArtRaster, artPlate, artTextWidth, drawArtText, keptArt, mixColour, placeNoise, wrapNumber, type ArtPainter } from './raster.js';
 import type { SkillView } from './state.js';

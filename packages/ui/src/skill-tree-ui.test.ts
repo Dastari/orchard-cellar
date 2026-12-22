@@ -4,8 +4,8 @@ import { BOOTSTRAP_PROGRESSION, SKILL_NODE_DEFINITIONS, type SkillNodeDefinition
 import { skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
-import { useSkillPictures } from './kit/skills/art.js';
-import { skillWindowMode } from './kit/skills/window.js';
+import { useSkillPictures } from './kit/components/skills/art.js';
+import { skillWindowMode } from './kit/components/skills/window.js';
 import { setPixelTextDensity } from './pixel-ui.js';
 import { scrollUiElement } from './kit/layout/scroll.js';
 import { SkillTreeUi, skillWindowRect, type SkillTreeModel } from './skill-tree-ui.js';

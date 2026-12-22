@@ -1,11 +1,11 @@
-import { containsPoint, type UiPoint } from '../../geometry.js';
-import { uiButton, uiRoundFace } from '../components/button.js';
-import type { UiKitIconName } from '../components/parts.js';
-import { paintUiScrollbar } from '../components/scroll-art.js';
-import { uiFixed, type UiStyle } from '../layout/box.js';
-import { scrollUiElement } from '../layout/scroll.js';
-import { UiElement, type UiPaintContext } from '../runtime/element.js';
-import type { UiControlSize, UiTone } from '../tokens.js';
+import { containsPoint, type UiPoint } from '../../../geometry.js';
+import { uiButton, uiRoundFace } from '../button.js';
+import type { UiKitIconName } from '../parts.js';
+import { paintUiScrollbar } from '../scroll-art.js';
+import { uiFixed, type UiStyle } from '../../layout/box.js';
+import { scrollUiElement } from '../../layout/scroll.js';
+import { UiElement, type UiPaintContext } from '../../runtime/element.js';
+import type { UiControlSize, UiTone } from '../../tokens.js';
 
 /** The skill window places every part itself, as the drawings do, and shows a list of parts again whenever something changes. Parts are
  * matched by their key, so an element that is still there keeps its focus, its scroll and a finger that rests on it. Places are art px. */

@@ -3,8 +3,8 @@ import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
 import {
   availableSkillPoints, ownedSkillNodesWithPrerequisites, playableSkillNodes, skillExperienceForLevel, skillLevelForExperience, skillPurchaseRejectionForNodes, skillRespecCostBronze,
 } from '@orchard/sim/skill-trees';
-import type { SkillTreeModel } from '../../skill-tree-ui.js';
-import type { UiKitIconName } from '../components/parts.js';
+import type { SkillTreeModel } from '../../../skill-tree-ui.js';
+import type { UiKitIconName } from '../parts.js';
 import { skillKindOf, skillLaneOf, skillLevelOf, type SkillKind } from './roads.js';
 
 /** What the window knows about every skill of a track: read from the skill data, the player's rows and the planned points.

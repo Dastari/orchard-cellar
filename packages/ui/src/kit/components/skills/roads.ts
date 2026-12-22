@@ -1,6 +1,6 @@
 import type { SkillNodeDefinition } from '@orchard/sim';
-import type { UiFrameStyle } from '../skin/frame-styles.js';
-import { hearthWidth, type HearthFace } from '../../hearth-font.js';
+import type { UiFrameStyle } from '../../skin/frame-styles.js';
+import { hearthWidth, type HearthFace } from '../../../hearth-font.js';
 import { SKILL_ROAD_PLACES, type SkillRoadId, type SkillRoadPlaces } from './road-places.js';
 
 /** The parts of the skill window that are not skill data: the order of the tracks, what each is made of, its lanes and its

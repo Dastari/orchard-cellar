@@ -1,4 +1,4 @@
-import { uiCurrencyLabel } from '../components/currency.js';
+import { uiCurrencyLabel } from '../currency.js';
 import { skillPicture } from './art.js';
 import { SkillPen, penChoice, penWidth, penWrap } from './pen.js';
 import { paintArtBox, paintSkillPlate, rasterAlong, skillLinkPainter, type SkillLinkState } from './plate.js';

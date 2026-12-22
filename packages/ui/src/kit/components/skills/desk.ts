@@ -1,6 +1,6 @@
 import type { SkillNodeDefinition } from '@orchard/sim';
-import { uiInput } from '../components/input.js';
-import { uiKitIcon } from '../components/parts.js';
+import { uiInput } from '../input.js';
+import { uiKitIcon } from '../parts.js';
 import { benchParts } from './bench.js';
 import { paintSkillPlate } from './plate.js';
 import { skillRoadPart } from './road.js';

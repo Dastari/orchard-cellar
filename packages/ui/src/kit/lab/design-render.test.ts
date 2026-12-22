@@ -9,7 +9,7 @@ import { beforeAll, describe, it } from 'vitest';
 import { itemDefinition, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
 import { ui, type UiKitArt } from '../components/index.js';
 import { UI_CHARACTER_PORTRAIT_ASSETS } from '../components/character-portrait.js';
-import { useSkillPictures } from '../skills/art.js';
+import { useSkillPictures } from '../components/skills/art.js';
 import { UiRoot } from '../runtime/root.js';
 import type { UiElement } from '../runtime/element.js';
 import { UI_LAB_SPECIMENS, uiLabVariants, type UiLabMocks } from './registry.js';

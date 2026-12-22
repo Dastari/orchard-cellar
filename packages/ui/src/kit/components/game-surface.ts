@@ -16,7 +16,7 @@ import { uiDialogue, type UiDialogueOptions } from './dialogue.js';
 import { uiMerchant, type UiMerchantModel, type UiMerchantRow } from './merchant.js';
 import { uiHelpBook } from './help-book.js';
 import { uiQuestLog, type UiQuestLogOptions } from './quest-log.js';
-import { uiSkills, type UiSkillsOptions } from '../skills/window.js';
+import { uiSkills, type UiSkillsOptions } from './skills/window.js';
 import { uiCharacter, type UiCharacterOptions } from './character.js';
 import { uiStatistics } from './statistics.js';
 import type { StatisticsScreenModel } from '../../statistics-screen.js';

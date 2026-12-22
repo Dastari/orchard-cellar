@@ -1,4 +1,4 @@
-import type { SkillTreeModel } from '../../skill-tree-ui.js';
+import type { SkillTreeModel } from '../../../skill-tree-ui.js';
 import { skillRanksOf, validSkillPlan, type SkillPlan, type SkillPlanStep } from './state.js';
 
 /** How long the window waits for the learnt rank to arrive after the server said yes. */

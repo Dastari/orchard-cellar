@@ -1,6 +1,6 @@
 import type { SkillNodeDefinition } from '@orchard/sim';
-import type { SkillTreeModel } from '../../skill-tree-ui.js';
-import type { UiGround, UiGroundInks } from '../skin/grounds.js';
+import type { SkillTreeModel } from '../../../skill-tree-ui.js';
+import type { UiGround, UiGroundInks } from '../../skin/grounds.js';
 import { paintSkillPicture, paintArtBox } from './plate.js';
 import { drawArtText } from './raster.js';
 import { skillPicture } from './art.js';

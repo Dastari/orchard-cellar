@@ -1,4 +1,4 @@
-import { drawHearthLine, hearthMetrics, hearthWidth, type HearthFace } from '../../hearth-font.js';
+import { drawHearthLine, hearthMetrics, hearthWidth, type HearthFace } from '../../../hearth-font.js';
 
 /** Hard pixels, painted by rule. The plates, links and flags of the skill window are drawn point by point in art px (the approved
  * drawings are made the same way) and kept as small canvases, because they are too many shapes in too many states to store as pictures. */
