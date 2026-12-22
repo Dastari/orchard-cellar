@@ -10,6 +10,8 @@ export interface AtlasVariantBinding {
   readonly revision: string;
   readonly descriptor: AtlasPageDescriptor | undefined;
   readonly recolor?: (image: HTMLImageElement) => HTMLCanvasElement;
+  /** Ties the page to its detail art. A recoloured copy has none and stays native. */
+  readonly detail?: (image: HTMLImageElement) => void;
 }
 interface Candidate {
   readonly generation: number; readonly assets: Set<LoadedAsset>; readonly sources: Map<LoadedAsset, Source>;
@@ -135,6 +137,7 @@ export class AtlasVariantCohort {
     page.loaded = true;
     if (generation !== this.generation || !this.requested) throw new AtlasVariantLoadError('atlas_variant_cancelled');
     const surface = binding.recolor?.(image);
+    if (surface === undefined) binding.detail?.(image);
     return { image: surface ?? image, page: url, ...(surface === undefined ? {} : { surface }) };
   }
   commit(): boolean {
