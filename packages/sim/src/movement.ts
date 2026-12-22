@@ -347,6 +347,16 @@ function movePlayerStep(player: PlayerState, direction: Direction | null, map: C
   return { position, facing: direction, moving: position !== player.position, location: player.location };
 }
 
+/** One axis of a scaled step in whole fixed units. The left over fraction is paid out on some steps and not on others,
+ * chosen by the position itself, so a 2% bonus is 2% over a walk while the world and a prediction from the same position
+ * always agree. Whole results never vary. */
+function scaledStep(base: number, scale: number, position: number): number {
+  let mixed = Math.imul(position ^ (position >>> 7), 0x9e37_79b1);
+  mixed = Math.imul(mixed ^ (mixed >>> 15), 0x85eb_ca77);
+  const threshold = ((mixed ^ (mixed >>> 13)) >>> 0) % 1_000;
+  return Math.sign(base) * Math.floor((Math.abs(base) * scale + threshold) / 1_000);
+}
+
 /** Applies an integer per-mille movement scale without rounding 1.5x down to a
  * whole repeated step. Fixed-point coordinates keep cardinal sprint speed exact
  * and both client prediction and authority call this same solver. */
@@ -360,8 +370,8 @@ export function movePlayerAtSpeedPermille(
   const scale = Math.max(1_000, Math.min(4_000, Math.floor(speedPermille)));
   const base = DIRECTION_VECTORS[direction];
   const vector = {
-    x: Math.round(base.x * scale / 1_000),
-    y: Math.round(base.y * scale / 1_000),
+    x: scaledStep(base.x, scale, player.position.x),
+    y: scaledStep(base.y, scale, player.position.y),
   };
   let position = player.position;
   let remainingX = vector.x;

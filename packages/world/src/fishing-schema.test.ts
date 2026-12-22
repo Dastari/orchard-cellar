@@ -28,8 +28,8 @@ describe('fishing authority schema', () => {
   it('guards both lifecycle adapters and validates elapsed authority ticks before reward mutation', () => {
     const adapters = sourceBetween('function applyFishingCastLifecycle', 'function authorityBowChargeMs');
     expect(adapters.match(/requireAuthorizedSender/g)).toHaveLength(2);
-    expect(adapters).toContain('clock.authorityTick - cast.startedTick < FISHING_CAST_TICKS');
-    expect(adapters.indexOf('clock.authorityTick - cast.startedTick < FISHING_CAST_TICKS'))
+    expect(adapters).toContain('clock.authorityTick - cast.startedTick < fishingCastTicks(masterAngler)');
+    expect(adapters.indexOf('clock.authorityTick - cast.startedTick < fishingCastTicks(masterAngler)'))
       .toBeLessThan(adapters.indexOf('resolveFishingLoot(contentRegistry(ctx).loots, ['));
     expect(adapters).toContain('applyLootDropsBehaviour(ctx, catchResult.drops, {');
     expect(adapters).toContain(
@@ -39,7 +39,7 @@ describe('fishing authority schema', () => {
       .toBeLessThan(adapters.indexOf('applyLootDropsBehaviour('));
     expect(adapters).not.toContain("drop.itemKind === 'raw_fish'");
     expect(adapters).toContain("poolDefinition?.interaction.mode !== 'fish'");
-    expect(adapters).toContain('modifiers, poolDefinition.loot');
+    expect(adapters).toMatch(/\[\.\.\.modifiers, \.\.\.anglerCatchModifiers\(masterAngler\)\],\s+poolDefinition\.loot/u);
     expect(adapters).toContain(
       "runtimeToolSpecialization(registry, selected.itemKind) !== 'fishing'",
     );

@@ -1,6 +1,8 @@
 export interface ToolSwingContact {
   /** The outer swing owns stamina, animation, statistics and durability. */
   readonly prepaid: true;
+  /** Power Swing: this swing was rested long enough to strike harder. */
+  readonly power?: boolean;
 }
 
 export interface SwingTarget {

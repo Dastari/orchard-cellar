@@ -15,7 +15,7 @@ function load(names: string[], dependencies: Record<string, unknown>) {
     { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
 }
-function fixture(fruit = 'apple', planted = false) {
+function fixture(fruit = 'apple', planted = false, ranks: Record<string, number> = {}) {
   const noop = () => {};
   const identity = { toHexString: () => 'owner' };
   const position = { spaceId: planted ? 10 : 0, x: 5.5 * sim.TILE_SIZE_FIXED,
@@ -49,7 +49,7 @@ function fixture(fruit = 'apple', planted = false) {
     requireHearthResourceHarvestAccess: () => { if (!switches.access) throw new Error('target_not_ready'); },
     liveMapGeneratedResourceSuppressed: () => switches.suppressed,
     handsOccupiedFor: () => switches.hands, mountedNpcFor: () => switches.mounted ? {} : null,
-    playerSkillRanks: () => ({ green_thumb: 1, orchard_seed_saver: 3 }),
+    playerSkillRanks: () => ({ green_thumb: 1, orchard_seed_saver: 3, ...ranks }),
     requireUsableTool: noop, isVitalsToolKind: () => true,
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',
     validateToolVigourSpend: noop, spendToolVigour: noop, wearInventoryTool: noop,
@@ -80,6 +80,23 @@ describe('renewable orchard authority', () => {
       f.clock.authorityTick++;
       f.pick(); expect(f.payouts).toHaveLength(2); expect(f.resource.activationOrdinal).toBe(2);
     }
+  });
+  it('gives one more fruit with Grafting, picked or felled', () => {
+    const picked = fixture('pear', false, { grafting: 1 }); picked.pick();
+    expect(picked.payouts[0]!.drops[0]).toEqual({ itemKind: 'pear', quantity: 3 });
+    const felled = fixture('pear', false, { grafting: 1 }); felled.fell();
+    expect(felled.payouts[0]!.drops).toContainEqual({ itemKind: 'pear', quantity: 3 });
+  });
+  it.each([[0, 0], [1, 0.15], [3, 0.45]] as const)('doubles felled wood and starts the stump ahead at Master Forester rank %i', (rank, chance) => {
+    let doubled = 0;
+    for (let tick = 0; tick < 200; tick++) {
+      const f = fixture('apple', false, { master_forester: rank });
+      f.clock.authorityTick = BigInt(1_000 + tick); f.fell();
+      const wood = f.payouts[0]!.drops.find(({ itemKind }) => itemKind === 'wood')!.quantity;
+      expect([3, 6]).toContain(wood); doubled += Number(wood === 6);
+      expect(f.resource).toMatchObject({ depleted: true, regrowthProgress: rank });
+    }
+    expect(Math.abs(doubled / 200 - chance)).toBeLessThan(0.1);
   });
   it('rejects permission, space, suppression, mount, hands, maturity and reach failures without payout or ordinal changes', () => {
     const cases: [(f: ReturnType<typeof fixture>) => void, string][] = [

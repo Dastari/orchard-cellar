@@ -303,6 +303,43 @@
     ]
   },
   {
+    "id": "recipe:beehive",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:beehive",
+      "count": 1
+    },
+    "skillRequirement": {
+      "skillNode": "beekeeping",
+      "minimumRank": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:janes_gardening_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        null,
+        "item:linen_cloth",
+        null
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:boat",
     "kind": "recipe",
     "schemaVersion": 1,
