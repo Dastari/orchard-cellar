@@ -6,7 +6,7 @@ import {
   runtimeSpacePortalPlans,
 } from '@orchard/sim';
 import { newRoutine, residentAttending, residentRoster, residentStep } from './residents.js';
-import { present } from './resident-route.js';
+import { present, site } from './resident-route.js';
 
 const registry = bootstrapContentRegistry();
 const roster = residentRoster(registry);
@@ -96,6 +96,18 @@ it('does not cross missing doors, enter an unavailable map or claim a missing be
       .wanderDirection,
   ).toBe('idle');
   expect(state.bed).toBe('');
+});
+
+it('puts a resident caught inside a redesigned wall back on the doormat, then lets them walk to their post', () => {
+  const inn = mara.post.spaceId;
+  const stuck = { ...actor, ...site(inn, 13, 10) }; // her post before the rooms were redesigned
+  const state = newRoutine(mara.id);
+  const rescued = residentStep(mara, stuck, state, mara.start, 1, false, lookup, collision, () => true);
+  expect(present(rescued, site(inn, 16, 26))).toBe(true);
+  let current = { ...stuck, ...rescued };
+  for (let i = 2; i < 900 && !present(current, mara.post); i++)
+    current = { ...current, ...residentStep(mara, current, state, mara.start + i, i, false, lookup, collision, () => true) };
+  expect(present(current, mara.post)).toBe(true);
 });
 
 it('rechecks saved routes against new obstacles and cannot work through an urgent break', () => {

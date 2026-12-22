@@ -46,7 +46,7 @@ import {createGameplayPainter,sortGameplayWorldDepthItems} from '/packages/clien
 import {spaceDefinitionFor,planHearthArchitecture,cellFlagsWhere} from '/packages/sim/src/index.ts';
 import {enqueueHearthArchitectureFeatures} from '/packages/engine/src/hearth-architecture-scene.ts';
 try {
- const art=await loadOverworldArt();
+ const art=await loadOverworldArt();const lazyArt=await import('/packages/engine/src/lazy-art.ts');lazyArt.warmLazyArt(art,6);await lazyArt.loadAllLazyArt();
  const canvas=document.createElement('canvas');canvas.width=4096;canvas.height=1024;
  const context=canvas.getContext('2d');context.imageSmoothingEnabled=false;
  context.fillStyle='#211923';context.fillRect(0,0,canvas.width,canvas.height);
@@ -106,7 +106,7 @@ import {loadAuthoredNpcArt} from '/packages/engine/src/authored-npc-art.ts';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from '/packages/engine/src/hearth-interior-scene.ts';
 import {createGameplayPainter,sortGameplayWorldDepthItems} from '/packages/client/src/gameplay-painter.ts';
 try{
- const art=await loadOverworldArt();
+ const art=await loadOverworldArt();const lazyArt=await import('/packages/engine/src/lazy-art.ts');lazyArt.warmLazyArt(art,6);await lazyArt.loadAllLazyArt();
  const registry=bootstrapContentRegistry();await loadAuthoredNpcArt(art,registry.npcs.values());
  const canvas=document.createElement('canvas');canvas.width=3072;canvas.height=4096;
  const context=canvas.getContext('2d');context.imageSmoothingEnabled=false;
@@ -173,7 +173,7 @@ import {setGroundLightSource} from '/packages/engine/src/ground-light-source.ts'
 import {setWorldAssetPresentation} from '/packages/engine/src/world-asset-presentation.ts';
 import {worldAtlasVariants} from '/packages/ui/src/index.ts';
 try {
- const art=await loadOverworldArt();
+ const art=await loadOverworldArt();const lazyArt=await import('/packages/engine/src/lazy-art.ts');lazyArt.warmLazyArt(art,6);await lazyArt.loadAllLazyArt();
  const registry=bootstrapContentRegistry();await loadAuthoredNpcArt(art,registry.npcs.values());
  const terrain=terrainForSpace({spaceId:65532,name:'Delve lobby study',sizeTiles:24,generator:'delve_lobby',
   environment:'underground',ambient:{r:155,g:149,b:165},weather:false,audioBed:'cave'},1,1);
@@ -254,7 +254,7 @@ import { loadOverworldArt, drawOverworldAvatar, drawOverworldMerchant, drawOverw
  drawOverworldPoiDecoration, overworldPoiDecorationDepthY } from '/packages/engine/src/overworld-art.ts';
 const options = ${JSON.stringify(settings)};
 try {
- const art = await loadOverworldArt();
+ const art = await loadOverworldArt();const lazyArt=await import('/packages/engine/src/lazy-art.ts');lazyArt.warmLazyArt(art,6);await lazyArt.loadAllLazyArt();
  const registry=bootstrapContentRegistry();await loadAuthoredNpcArt(art,registry.npcs.values());
  let document = composeHearthArchipelago(createLiveIslandMapDocument()).document;
  const meta = await (await fetch('/generated/atlas.meta.json')).json();

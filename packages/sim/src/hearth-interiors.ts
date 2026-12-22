@@ -2,8 +2,9 @@ import { isNaturalObjectProjection } from './content/natural-object.js';
 import {bootstrapContentRegistry} from './content/bootstrap-registry.js';
 import {BOOTSTRAP_SPACE_DEFINITIONS} from './content/bootstrap-spaces.js';
 import type {ContentRegistry} from './content/registry.js';
-import {hearthFurnitureObstacle,type HearthFurniturePlacement} from './hearth-furniture-placement.js';
+import {hearthFurnitureCells,hearthFurnitureObstacle,type HearthFurniturePlacement} from './hearth-furniture-placement.js';
 import {hearthFurnitureShapeForPlaceable} from './hearth-furniture-state.js';
+import {positionCollides} from './movement.js';
 import {FIXED_UNITS_PER_PIXEL,type CollisionMap} from './state.js';
 
 export type HearthInteriorKind='inn'|'general-store'|'carpenter'|'furnisher'|'smith'|'guild'|'garden-cottage'|'orchard-cottage'|'barn'|'greenhouse';
@@ -121,9 +122,29 @@ export function hearthInteriorNativePlacements(registry:ContentRegistry,interior
 export function hearthInteriorNativePlacements(registryOrInterior:ContentRegistry|HearthInterior,maybeInterior?:HearthInterior):readonly HearthFurniturePlacement[]{
   const registry=maybeInterior===undefined?bootstrapContentRegistry():registryOrInterior as ContentRegistry;
   const interior=maybeInterior??registryOrInterior as HearthInterior;
-  return interior.furniture.flatMap(item=>{
+  return centredOnRugs(interior.furniture.flatMap(item=>{
     const shape=hearthFurnitureShapeForPlaceable(registry,{kind:item.kind,definitionId:item.definitionId});
     return shape?[{id:item.id,shape,tileX:item.tileX,tileY:item.tileY,...(item.supportId?{supportId:item.supportId}:{})}]:[];
+  }));
+}
+/** Authored rooms are laid out in whole tiles, so an even-width table is half a tile off an odd-width rug. A table
+ * standing on a rug centres on it both ways; a seat on the row behind a rug lines up with its middle. */
+function centredOnRugs(items:readonly HearthFurniturePlacement[]):readonly HearthFurniturePlacement[]{
+  const rugs=items.filter(item=>item.shape.layer==='floor').map(rug=>{
+    const cells=hearthFurnitureCells(rug),left=cells[0]!.tileX,top=cells[0]!.tileY;
+    return {left,top,right:left+rug.shape.width-1,bottom:rug.tileY,x:(left+rug.shape.width/2)*16,y:(top+rug.shape.height/2)*16};
+  });
+  return items.map(item=>{
+    if(item.shape.layer!=='standing')return item;
+    const table=item.shape.tabletopSurface!==undefined,seat=item.shape.seatPoseOffsetPixels!==undefined;
+    if(!table&&!seat)return item;
+    const cells=hearthFurnitureCells(item),left=cells[0]!.tileX,top=cells[0]!.tileY,right=left+item.shape.width-1;
+    const x=(left+item.shape.width/2)*16,y=(top+item.shape.height/2)*16;
+    const rug=rugs.find(rug=>table?left>=rug.left&&right<=rug.right&&top>=rug.top&&item.tileY<=rug.bottom
+      :item.shape.width>1&&item.tileY===rug.top-1&&Math.abs(rug.x-x)<16);
+    if(!rug)return item;
+    const offsetX=rug.x-x,offsetY=table?rug.y-y:0;
+    return offsetX===0&&offsetY===0?item:{...item,offsetX,offsetY};
   });
 }
 export function hearthInteriorFurnitureObstacles(interior:HearthInterior):readonly ReturnType<typeof hearthFurnitureObstacle>[];
@@ -131,9 +152,10 @@ export function hearthInteriorFurnitureObstacles(registry:ContentRegistry,interi
 export function hearthInteriorFurnitureObstacles(registryOrInterior:ContentRegistry|HearthInterior,maybeInterior?:HearthInterior){
   const registry=maybeInterior===undefined?bootstrapContentRegistry():registryOrInterior as ContentRegistry;
   const interior=maybeInterior??registryOrInterior as HearthInterior;
+  const placements=new Map(hearthInteriorNativePlacements(registry,interior).map(item=>[item.id,item]));
   return interior.furniture.flatMap(item=>{
-    const shape=hearthFurnitureShapeForPlaceable(registry,{kind:item.kind,definitionId:item.definitionId});
-    if(shape){const obstacle=hearthFurnitureObstacle({id:item.id,shape,tileX:item.tileX,tileY:item.tileY});return obstacle?[obstacle]:[];}
+    const placement=placements.get(item.id);
+    if(placement){const obstacle=hearthFurnitureObstacle(placement);return obstacle?[obstacle]:[];}
     const x=item.tileX*16+8,y=item.tileY*16;
     return [{left:(x-item.halfWidth)*FIXED_UNITS_PER_PIXEL,right:(x+item.halfWidth)*FIXED_UNITS_PER_PIXEL-1,
       top:(y-item.depth)*FIXED_UNITS_PER_PIXEL,bottom:y*FIXED_UNITS_PER_PIXEL-1}];
@@ -155,4 +177,9 @@ export function hearthInteriorCollision(registryOrSpaceId:ContentRegistry|number
     return null;
   }
   return collisionFor(interior,typeof registryOrSpaceId==='number'?bootstrapContentRegistry():registryOrSpaceId);
+}
+/** Rooms are redesigned between releases. Someone saved where a wall or cupboard now stands gets the doormat; anyone standing clear gets null. */
+export function hearthInteriorRescueTile(registry:ContentRegistry,position:{readonly spaceId:number;readonly x:number;readonly y:number}):{readonly tileX:number;readonly tileY:number}|null{
+  const interior=runtimeHearthInteriorForSpace(registry,position.spaceId);
+  return interior&&positionCollides(position,collisionFor(interior,registry))?interior.arrival:null;
 }

@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {bootstrapContentRegistry,bootstrapContentRows} from './content/bootstrap-registry.js';
 import {buildContentRegistry} from './content/registry.js';
-import {HEARTH_INTERIORS,HEARTH_INTERIOR_ARRIVAL,HEARTH_INTERIOR_EXIT,hearthInteriorCollision,hearthInteriorNativePlacements,hearthInteriorFurnitureObstacles,runtimeHearthInteriorForSpace} from './hearth-interiors.js';
+import {HEARTH_INTERIORS,HEARTH_INTERIOR_ARRIVAL,HEARTH_INTERIOR_EXIT,hearthInteriorCollision,hearthInteriorNativePlacements,hearthInteriorFurnitureObstacles,hearthInteriorRescueTile,runtimeHearthInteriorForSpace} from './hearth-interiors.js';
 import {hearthFurnitureCells,hearthFurniturePresentationAnchor} from './hearth-furniture-placement.js';
 import {positionCollides} from './movement.js';
 import {TILE_SIZE_FIXED} from './state.js';
@@ -26,8 +26,8 @@ describe('Willowharbour service interiors',()=>{
     }
     for(const target of [HEARTH_INTERIOR_EXIT,interior.approach,interior.service])
       expect(seen.has(`${target.tileX},${target.tileY}`),JSON.stringify(target)).toBe(true);
-    // An entire two-tile central route remains clear, including the south door.
-    for(let y=11;y<=27;y++)for(const x of [15,16])expect(seen.has(`${x},${y}`)).toBe(true);
+    // A two-tile aisle runs from the south door up to where people are served.
+    for(let y=interior.approach.tileY;y<=27;y++)for(const x of [15,16])expect(seen.has(`${x},${y}`),`${x},${y}`).toBe(true);
     const dx=interior.approach.tileX-interior.service.tileX,dy=interior.approach.tileY-interior.service.tileY;
     expect(dx*dx+dy*dy).toBeLessThanOrEqual(9);
     // Every carved room has a reachable point; disconnected furnished alcoves fail.
@@ -72,6 +72,40 @@ describe('Willowharbour service interiors',()=>{
         for(let x=Math.floor(obstacle.left/TILE_SIZE_FIXED);x<=Math.floor(obstacle.right/TILE_SIZE_FIXED);x++)
           expect(map.blocked[y*map.width+x],`${interior.kind} fixture base ${x},${y}`).toBe(0);
     }
+  });
+  it.each(HEARTH_INTERIORS)('$kind centres tables on their rugs and lines sofas up with them',interior=>{
+    const placements=hearthInteriorNativePlacements(interior);
+    const bounds=(item:(typeof placements)[number])=>{
+      const cells=hearthFurnitureCells(item),anchor=hearthFurniturePresentationAnchor(item,placements)!;
+      return {cells,x:anchor.x,y:anchor.y-item.shape.height*8};
+    };
+    for(const item of placements.filter(item=>item.shape.layer==='standing')){
+      const own=bounds(item);
+      for(const rug of placements.filter(rug=>rug.shape.layer==='floor')){
+        const mat=bounds(rug),covered=own.cells.filter(cell=>mat.cells.some(tile=>tile.tileX===cell.tileX&&tile.tileY===cell.tileY)).length;
+        if(item.shape.tabletopSurface&&covered>0){
+          expect(covered,`${item.id} hangs off ${rug.id}`).toBe(own.cells.length);
+          expect([own.x,own.y],`${item.id} on ${rug.id}`).toEqual([mat.x,mat.y]);
+        }
+        const above=item.tileY===mat.cells[0]!.tileY-1&&item.shape.width>1&&item.shape.seatPoseOffsetPixels!==undefined;
+        if(above&&Math.abs(own.x-mat.x)<16)expect(own.x,`${item.id} behind ${rug.id}`).toBe(mat.x);
+      }
+    }
+  });
+  it.each(HEARTH_INTERIORS)('$kind stands tall furniture against a wall and leaves its front open',interior=>{
+    const map=hearthInteriorCollision(interior.spaceId),floor=(x:number,y:number)=>map.blocked[y*32+x]===0;
+    for(const item of interior.furniture.filter(item=>/_(bed|cupboard|wardrobe|bookcase|bookshelf|hearth|cooking_range|washstand|bath)$/.test(item.kind))){
+      // Beds are two tiles deep, so their headboard is one row further back. The furnisher displays one bed on the shop floor.
+      const back=item.tileY-(item.kind.endsWith('bed')?2:1),display=interior.kind==='furnisher'&&item.kind==='furniture_townhouse_bed'&&item.tileX===12;
+      if(!display)expect(floor(item.tileX,back),`${item.id} stands away from the wall`).toBe(false);
+      expect(floor(item.tileX,item.tileY+1),`${item.id} faces a wall`).toBe(true);
+    }
+  });
+  it('returns anyone saved inside a new wall to the doormat and leaves everyone else alone',()=>{
+    const registry=bootstrapContentRegistry(),at=(tileX:number,tileY:number,spaceId=65520)=>({spaceId,x:(tileX+.5)*TILE_SIZE_FIXED,y:(tileY+.5)*TILE_SIZE_FIXED});
+    expect(hearthInteriorRescueTile(registry,at(13,10))).toEqual(HEARTH_INTERIOR_ARRIVAL); // the innkeeper's old post, now wall
+    expect(hearthInteriorRescueTile(registry,at(16,20))).toBeNull();
+    expect(hearthInteriorRescueTile(registry,at(1,1,0))).toBeNull();
   });
   it('provides ten distinct town spaces and refuses unknown geometry',()=>{
     expect(new Set(HEARTH_INTERIORS.map(row=>row.spaceId)).size).toBe(10);
@@ -139,7 +173,7 @@ describe('complete Willowharbour interior catalogue',()=>{
       expect(footprint).toBeLessThan(inn.blocked.filter(blocked=>!blocked).length);
     }
     const conservatory=[...registry.spaces.values()].find(space=>space.hearthInterior?.[0]==='p')!;
-    expect(conservatory.hearthInteriorFloors?.filter(region=>region.style==='soil')).toHaveLength(2);
+    expect(conservatory.hearthInteriorFloors?.filter(region=>region.style==='soil')).toHaveLength(4);
   });
   it('resolves explicit native barrel art when its compact fingerprint collides, but rejects duplicate native art',()=>{
     const base=bootstrapContentRegistry(),barn=HEARTH_INTERIORS.find(room=>room.kind==='barn')!;

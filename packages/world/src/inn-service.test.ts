@@ -24,9 +24,9 @@ const pos = (spaceId: number, tileX: number, tileY: number) => ({
   x: (tileX + 0.5) * TILE_SIZE_FIXED,
   y: (tileY + 0.5) * TILE_SIZE_FIXED,
 });
-const kitchenPos = pos(65520, 13, 6);
-const table1Pos = pos(65520, 9, 22);
-const table2Pos = pos(65520, 23, 22);
+const kitchenPos = pos(65520, 15, 6);
+const table1Pos = pos(65520, 12, 21);
+const table2Pos = pos(65520, 20, 21);
 const landingPos = pos(0, 204, 400);
 const restart = (s: InnState): InnState => JSON.parse(JSON.stringify(s));
 

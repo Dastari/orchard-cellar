@@ -77,7 +77,7 @@ import {
   AUTHORITY_TICKS_PER_DAY,
   SUPPORTED_CONTENT_KINDS,
   AUTHORITY_HZ,
-  hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle,
+  hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile,
   hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments,
   hearthFurnitureStateWithSupport, type HearthFurniturePlacement,
   hearthFurnitureDefinition, planHearthSeating,
@@ -14375,6 +14375,17 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
           connectedPosition.spaceId,
           CELLAR_ENTRY_TILE.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
           CELLAR_ENTRY_TILE.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+        );
+      }
+      // Village rooms are redesigned between releases; nobody should wake up inside a new wall.
+      const doormat = hearthInteriorRescueTile(contentRegistry(ctx), connectedPosition);
+      if (doormat !== null) {
+        teleportPlayer(
+          ctx,
+          connectedPosition,
+          connectedPosition.spaceId,
+          doormat.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+          doormat.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
         );
       }
     }

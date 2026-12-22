@@ -1,4 +1,5 @@
 import type { ContentRegistry } from '../content/registry.js';
+import { harbourHomes } from './harbour.js';
 import { runtimeHearthFerryNetwork } from '../hearth-travel.js';
 import { hearthInteriorCollision, runtimeHearthInteriorForSpace } from '../hearth-interiors.js';
 import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, positionCollides } from '../movement.js';
@@ -174,7 +175,9 @@ export function innFixture(registry: ContentRegistry): TownPlan {
   const portals = registry.spaces.get('space:willow_inn')?.portals;
   const enter = portals?.find(p => p.portalKind === 'willow_inn_enter');
   const exit = portals?.find(p => p.portalKind === 'willow_inn_exit');
-  const beds = inn?.furniture.filter(f => f.kind.endsWith('_bed') && f.tileY === 6).sort((a,b) => a.tileX - b.tileX);
+  // The keeper's and the cook's own beds, west to east.
+  const anchors = harbourHomes.filter(([role]) => role === 'cook' || role === 'innkeeper').map(([, , [x, y]]) => `${x},${y}`);
+  const beds = inn?.furniture.filter(f => f.kind.endsWith('_bed') && anchors.includes(`${f.tileX},${f.tileY}`)).sort((a,b) => a.tileX - b.tileX);
   if (!inn || !enter || !exit || beds?.length !== 2) throw new Error('Inn layout changed');
   const network = runtimeHearthFerryNetwork(registry);
   const harbour = network?.byId.get('willowharbour');

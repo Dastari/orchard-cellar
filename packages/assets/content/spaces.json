@@ -1149,19 +1149,33 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "b",
-      "88pk;ekhr;b3k7;g7g8",
-      "2b9aec!farm_hay_stack;2bcaec!farm_hay_stack;2b9dec!farm_hay_stack;2bcdec!farm_hay_stack;2b9gec!farm_hay_stack;2bcgec!farm_hay_stack;o99jc8!farm_hay_bale;o9cjc8!farm_hay_bale;4xnaga!workbench;4xnhga!workbench;12ld78!barrel;12od78!barrel;12lj78!barrel;12oj78!barrel;xlme;0yd8;0yj8;wkc4;g0e3;elj3;s6b3;53h4;o8h5;dye6",
-      "g9gb"
+      "7bpr;c3i7;e8fa",
+      "2b8cec!farm_hay_stack;2bacec!farm_hay_stack;2bccec!farm_hay_stack;2b8dec!farm_hay_stack;2badec!farm_hay_stack;2bcdec!farm_hay_stack;2b8eec!farm_hay_stack;2baeec!farm_hay_stack;o9cfc8!farm_hay_bale;o98gc8!farm_hay_bale;o9agc8!farm_hay_bale;2b8pec!farm_hay_stack;2bapec!farm_hay_stack;2b8qec!farm_hay_stack;2baqec!farm_hay_stack;o9cqc8!farm_hay_bale;4xlcga!workbench;4xocga!workbench;xllf;0yib;12pg78!barrel;12ph78!barrel;12oh78!barrel;12pk78!barrel;12pl78!barrel;12ol78!barrel;12pr78!barrel;12or78!barrel;12pq78!barrel;o9lqc8!farm_hay_bale;o9lpc8!farm_hay_bale;0y7k;wkc4;0yd3;g0e3;53h3;h3h4;dyd5;s6i7",
+      "gdgg"
     ],
-    "hearthInteriorFloors": [],
+    "hearthInteriorFloors": [
+      {
+        "bounds": [
+          14,
+          11,
+          17,
+          27
+        ],
+        "style": "soil"
+      }
+    ],
     "hearthInteriorWindows": [
       [
-        10,
-        8
+        9,
+        11
       ],
       [
         23,
-        8
+        11
+      ],
+      [
+        18,
+        3
       ]
     ],
     "portals": [
@@ -1205,27 +1219,27 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "c",
-      "65bb;k5qb;6ibo;kiqo;e8hr;b9la;bmln;d8dc;jbsh;hbih;3bch;dbeh",
-      "4x97ga!workbench;g065;xl9a;0yb5;53l5;h3l6;5zp5;s6pb;4x9kga!workbench;xl7n;0ybi;ftnm;fhnl;o8lm;o8pm;g0ki;s6qi;wkre;g0od;eljd;0ysd;53le;xllf;dyog;wk4e;g06d;elbd;0y3d;539e;xl9f;dy6g",
-      "h9hb"
+      "bdmr;2g9n;ajak;b4g8;f9gc;j4o8;l9mc",
+      "g0bd;5zdd;g0hd;0ykd;kfhg;53jg;4xdiga!workbench;4xdmga!workbench;12bp78!barrel;12bq78!barrel;fhkn;o8jl;o8ll;h3jo;h3lo;s6br;s6mr;4x4hga!workbench;4x7hga!workbench;5z2g;xl3k;xl6k;122n78!barrel;122o78!barrel;123o78!barrel;xl6n;0y9g;wkb5;0yc4;g0d4;53f4;h3f5;dyc6;s6b8;wko5;0yn4;g0l4;elj4;dym6;12j978!barrel",
+      "ifii"
     ],
     "hearthInteriorFloors": [],
     "hearthInteriorWindows": [
       [
-        10,
-        5
+        19,
+        13
       ],
       [
-        23,
-        5
+        5,
+        16
       ],
       [
-        10,
-        18
+        16,
+        4
       ],
       [
-        24,
-        18
+        20,
+        4
       ]
     ],
     "portals": [
@@ -1269,45 +1283,51 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "f",
-      "65bb;l5rb;6ibo;liro;e8hr;b9la;bmln;d8dc",
-      "wk66;g095;dy68;0y85;539a;h39b;l5o8;ado7-7;qtm9;qtq9;kfl5;tvr5;586i;rh9i;v88m;g8al;kt7l;s6ao;9hlj;oroi;dyll;rhqk;53on;h3oo"
+      "cdrr;c4i8;d9ec;l4r8;p9qc",
+      "orfd;g0hd;wrjd;rhnd;tvrd;kfhg;kfjg;9hck;rhej;vocp;s6cr;v8lm;ktlm;58lj;g8jl;g8nl;l5pq;adpp-h;qtoo;qtqo;h3or;h3qr;s6rk;9hh5;orf4;rhe4;53c4;h3c5;dyf6;s6i8;z3l4;elm4;kfo4;ktn7;h3m7;h3p7;s6r4",
+      "ifii"
     ],
     "hearthInteriorFloors": [
       {
         "bounds": [
-          6,
-          18,
           12,
-          24
+          4,
+          18,
+          8
+        ],
+        "style": "townhouse"
+      },
+      {
+        "bounds": [
+          12,
+          13,
+          27,
+          27
         ],
         "style": "townhouse"
       },
       {
         "bounds": [
           21,
-          18,
+          4,
           27,
-          24
+          8
         ],
-        "style": "townhouse"
+        "style": "stone"
       }
     ],
     "hearthInteriorWindows": [
       [
-        7,
-        5
+        21,
+        13
       ],
       [
-        25,
-        5
-      ],
-      [
-        8,
-        18
+        13,
+        4
       ],
       [
         23,
-        18
+        4
       ]
     ],
     "portals": [
@@ -1351,55 +1371,46 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "h",
-      "75bb;k5pb;7ibo;kipo;e8hr;b9la;bmln;d8dc;3bch;dbeh",
-      "5875;rha5;v899;g8b8;kt88;s6bb;elk5;ukk6;5mn5;vom8;kfka;tvoa;z37i;g09i;el7k;fh9m;o88n;o8bn;9hkj;orni;dykl;rhpk;53nn;h3no;wk4e;g06d;elbd;s63d;539e;o89f;dy6g;5z8d",
-      "g9gb"
+      "adhr;b4g8;c9dc;jdoh;ifig;jlop;inio",
+      "g0ad;z3ed;elfd;12he78!barrel;fhci;o8bg;o8dg;h3bj;h3dj;v8cq;ktcq;58cn;g8ap;g8ep;0yal;s6hl;wkb5;0yc4;g0d4;53f4;h3f5;dyc6;tvg8;wkoe;0ynd;g0ld;53jd;h3je;dymf;s6oh;eljl;ukjm;5mnl;vomo;tvop",
+      "gggi"
     ],
     "hearthInteriorFloors": [
       {
         "bounds": [
-          7,
-          5,
-          12,
-          11
+          11,
+          4,
+          16,
+          8
         ],
         "style": "townhouse"
       },
       {
         "bounds": [
-          20,
-          5,
-          25,
-          11
+          19,
+          21,
+          24,
+          25
         ],
         "style": "stone"
-      },
-      {
-        "bounds": [
-          20,
-          18,
-          25,
-          24
-        ],
-        "style": "townhouse"
       }
     ],
     "hearthInteriorWindows": [
       [
-        9,
-        5
+        16,
+        13
       ],
       [
-        24,
-        5
+        16,
+        4
       ],
       [
-        11,
-        18
+        19,
+        13
       ],
       [
-        22,
-        18
+        21,
+        21
       ]
     ],
     "portals": [
@@ -1443,26 +1454,33 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "g",
-      "65qb;6ico;kiqo;e8hr;b9la;bmln;d8dc;jbsh;hbih",
-      "g065;kf95;g0l5;kfo5;53e8;127878!barrel;129878!barrel;12n878!barrel;12p878!barrel;0yj5;g06i;g09i;127l78!barrel;12al78!barrel;127n78!barrel;53li;h3lj;58nm;s6qi;0yko;wkre;g0od;eljd;tvsd;53le;qtlf;dyog"
+      "adlr;ngun;mjmk;94e8;d9ec;h4m8;i9jc",
+      "g0ad;12ce78!barrel;g0fd;12he78!barrel;g0kd;53eg;kfgg;53ig;12ak78!barrel;12bk78!barrel;12al78!barrel;12ao78!barrel;12bo78!barrel;12ap78!barrel;xrln76!farm_potted_flowers;xrlo76!farm_potted_flowers;xrlp76!farm_potted_flowers;tvjm;tvjo;xlcq;0yar;0ylr;g0ng;g0pg;53rg;h3rh;0yug;12ul78!barrel;12um78!barrel;12tm78!barrel;12un78!barrel;12no78!barrel;12oo78!barrel;12on78!barrel;12qo78!barrel;wk95;0ya4;g0b4;53d4;h3d5;dya6;s698;z3h4;eli4;kfk4;ktk7;h3j7;h3m7",
+      "gfgi"
     ],
-    "hearthInteriorFloors": [],
+    "hearthInteriorFloors": [
+      {
+        "bounds": [
+          17,
+          4,
+          22,
+          8
+        ],
+        "style": "stone"
+      }
+    ],
     "hearthInteriorWindows": [
       [
-        12,
-        5
+        28,
+        16
+      ],
+      [
+        13,
+        4
       ],
       [
         18,
-        5
-      ],
-      [
-        11,
-        18
-      ],
-      [
-        24,
-        18
+        4
       ]
     ],
     "portals": [
@@ -1506,17 +1524,26 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "p",
-      "78pm;emhr",
-      "5388;ell8;0yc8;0yk8;xr9c76!farm_potted_flowers;s6bc;tvlc;xrnc76!farm_potted_flowers;xr9f76!farm_potted_flowers;s6bf;tvlf;xrnf76!farm_potted_flowers;xr9i76!farm_potted_flowers;s6bi;tvli;xrni76!farm_potted_flowers;s67m;s6pm",
-      "g9gb"
+      "98nr",
+      "5398;h399;g0c8;elk8;12m978!barrel;12n978!barrel;0ye8;0yi8;xrad76!farm_potted_flowers;tvcc;s6kc;xrmd76!farm_potted_flowers;xraf76!farm_potted_flowers;tvce;s6ke;xrmf76!farm_potted_flowers;xrah76!farm_potted_flowers;tvcg;s6kg;xrmh76!farm_potted_flowers;s6ak;xrcl76!farm_potted_flowers;xrkl76!farm_potted_flowers;tvmk;s6am;xrcn76!farm_potted_flowers;xrkn76!farm_potted_flowers;tvmm;s6ao;xrcp76!farm_potted_flowers;xrkp76!farm_potted_flowers;tvmo;xlar;xllr",
+      "gagc"
     ],
     "hearthInteriorFloors": [
       {
         "bounds": [
+          9,
           8,
+          23,
+          27
+        ],
+        "style": "stone"
+      },
+      {
+        "bounds": [
+          10,
           11,
           12,
-          19
+          16
         ],
         "style": "soil"
       },
@@ -1524,15 +1551,33 @@
         "bounds": [
           20,
           11,
-          24,
-          19
+          22,
+          16
+        ],
+        "style": "soil"
+      },
+      {
+        "bounds": [
+          10,
+          19,
+          12,
+          24
+        ],
+        "style": "soil"
+      },
+      {
+        "bounds": [
+          20,
+          19,
+          22,
+          24
         ],
         "style": "soil"
       }
     ],
     "hearthInteriorWindows": [
       [
-        11,
+        10,
         8
       ],
       [
@@ -1540,7 +1585,7 @@
         8
       ],
       [
-        24,
+        20,
         8
       ]
     ],
@@ -1585,26 +1630,23 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "u",
-      "65bb;k5qb;6ibo;kiqo;e8hr;b9la;bmln;d8dc;3bch;dbeh;jbsh;hbih",
-      "5z65;5z85;5za5;ft9a;5388;h389;0yb5;5zk5;5zm5;5zo5;ftna;53m8;h3m9;0yq5;537i;h37j;g0ai;s66o;58ki;v8nm;g8pl;ktml;rhqi;s6qo;wk4e;g06d;elbd;5z3d;539e;qt9f;dy6g;9hre;orod;eljd;5zmd;53le;qtlf;dyog"
+      "cdnr;2gao;bjbk;b4g8;f9gc;j4o8;m9nc",
+      "wrcd;5zed;wrhd;wrjd;5zld;53hg;kfjg;fhdn;o8cl;o8el;h3co;h3eo;fhln;o8kl;o8ml;h3ko;h3mo;0ych;0ynh;s6cr;s6nr;wr2g;wr4g;wr7g;wr9g;v86m;kt6m;586j;g84l;g88l;rh2k;s62o;s6ao;wkb5;0yc4;g0d4;53f4;h3f5;dyc6;s6b8;9hn5;orl4;53j4;h3j5;dyl6;rho8;s6j8",
+      "ifii"
     ],
     "hearthInteriorFloors": [],
     "hearthInteriorWindows": [
       [
-        7,
-        5
+        6,
+        16
       ],
       [
-        21,
-        5
+        16,
+        4
       ],
       [
-        9,
-        18
-      ],
-      [
-        23,
-        18
+        19,
+        4
       ]
     ],
     "portals": [
@@ -1658,36 +1700,45 @@
     ],
     "hearthInterior": [
       "i",
-      "65ab;d5hb;l5qb;6iqo;e8hr;b9la;bmln;d8dc;3bch;dbeh;jbsh;hbih",
-      "wk66;g085;dy68;0ya5;538a;h38b;wkl6;g0o5;dyl8;0yn5;53oa;h3ob;z3f5;elg5;53e8;qf6i;g0oi;s66o;s6qo;ft9n;fh9l;o87m;o8bm;ftnn;fhnl;o8lm;o8pm;0yci;0yki;wk4e;g06d;elbd;0y3d;539e;h39f;dy6g;wkre;g0od;eljd;5zsd;ktle;g8lf;dyog"
+      "9dnr;c4k8;i9jc;2c7g;8e8f;2k7p;8m8n;pcug;oeof;pkup;omon",
+      "elc4;z3f4;z3g4;g0h4;12j578!barrel;12k578!barrel;12c978!barrel;12d978!barrel;53f7;g09d;g0bd;12de78!barrel;12ee78!barrel;kf9g;kfbg;kfdg;qfld;dyle;0ynd;0yhd;fhck;o8bi;o8di;h3bl;h3dl;fhkk;o8ji;o8li;h3jl;h3ll;fhcp;o8bn;o8dn;h3bq;h3dq;fhkp;o8jn;o8ln;h3jq;h3lq;s69r;s6nr;wk2d;0y3c;g04c;536c;h36d;dy3e;s62g;wk2l;0y3k;g04k;536k;h36l;dy3m;xr2q76!farm_potted_flowers;wkud;0ytc;g0rc;53pc;h3pd;dyse;tvug;wkul;g0rk;5zqk;5zpk;dysm;0yup",
+      "efei"
     ],
     "hearthInteriorFloors": [
       {
         "bounds": [
-          13,
-          5,
-          17,
-          7
+          12,
+          4,
+          20,
+          8
         ],
         "style": "stone"
       }
     ],
     "hearthInteriorWindows": [
       [
+        14,
+        4
+      ],
+      [
+        16,
+        13
+      ],
+      [
         7,
-        5
+        12
       ],
       [
-        22,
-        5
+        7,
+        20
       ],
       [
-        10,
-        18
+        25,
+        12
       ],
       [
-        22,
-        18
+        29,
+        20
       ]
     ],
     "portals": [
@@ -1731,37 +1782,33 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "o",
-      "75bb;k5pb;7ibo;kipo;e8hr;b9la;bmln;d8dc",
-      "z375;g095;el77;fh99;o88a;o8ba;58k5;rhn5;v8m9;g8o8;ktl8;s6ob;wk7j;g0ai;dy7l;53an;h3ao;0y9i;elki;ukkj;5mni;voml;kfkn;tvon",
-      "g9gb"
+      "cdpr;c4h8;d9ec;k4p8;m9nc",
+      "z3fd;elgd;g0id;12ke78!barrel;qfod;dyoe;fhlj;o8kh;o8mh;h3kk;h3mk;v8lq;ktlq;58ln;g8jp;g8np;0ypm;5zcd;xlck;xrcp76!farm_potted_flowers;s6cr;s6pr;wkc5;0yd4;g0e4;53g4;h3g5;dyd6;s6c8;elk4;ukk5;5mo4;von7;tvp8",
+      "gggi"
     ],
     "hearthInteriorFloors": [
       {
         "bounds": [
           20,
-          18,
+          4,
           25,
-          24
+          8
         ],
         "style": "stone"
       }
     ],
     "hearthInteriorWindows": [
       [
-        11,
-        5
+        17,
+        13
+      ],
+      [
+        17,
+        4
       ],
       [
         22,
-        5
-      ],
-      [
-        8,
-        18
-      ],
-      [
-        24,
-        18
+        4
       ]
     ],
     "portals": [
@@ -1805,16 +1852,16 @@
     "audioBed": "homestead",
     "hearthInterior": [
       "s",
-      "65cb;k5qb;6iqo;e8hr;b9la;bmln;d8dc;3bch;dbeh;jbsh;hbih",
-      "g065;53a8;0yc5;53l5;h3l6;g0o5;xlma;qf6i;qfni;ru9la8!anvil;4xmlga!workbench;126n78!barrel;12pn78!barrel;0ydi;0yji;wk4e;g06d;elbd;rh3d;kt9e;o89f;dy6g;wkre;g0od;z3jd;0ysd;53le;h3lf;dyog",
-      "999b"
+      "9dkr;nfuo;limk;84d8;c9dc;h4m8;j9kc",
+      "g09d;0ybd;g0ed;12ie78!barrel;kfeg;53gg;ftbn;ktbn;xlbk;h39m;h3dm;4ximga!workbench;12kq78!barrel;12kr78!barrel;s69r;qfof;qfsf;rupja8!anvil;4xskga!workbench;12uj78!barrel;12no78!barrel;12np78!barrel;12op78!barrel;12up78!barrel;xlrn;wk85;0y94;g0a4;53c4;h3c5;dy96;s688;wkm5;0yl4;g0j4;53h4;h3h5;dyk6;12h978!barrel",
+      "fffi"
     ],
     "hearthInteriorFloors": [
       {
         "bounds": [
-          6,
-          18,
-          26,
+          21,
+          15,
+          30,
           24
         ],
         "style": "stone"
@@ -1822,12 +1869,20 @@
     ],
     "hearthInteriorWindows": [
       [
-        10,
-        5
+        16,
+        13
       ],
       [
-        23,
-        5
+        26,
+        15
+      ],
+      [
+        13,
+        4
+      ],
+      [
+        17,
+        4
       ]
     ],
     "portals": [

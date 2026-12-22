@@ -28,9 +28,11 @@ describe('Willowharbour authored services',()=>{
       const profile=authoredNpcProfilePlan(npc);expect(profile?.dialogueId).toBe(npc.dialogue?.slice(9));
     }
     expect(occupants.some(npc=>npc.home.tileX===interior.service.tileX&&npc.home.tileY===interior.service.tileY)).toBe(true);
-    const dx=interior.approach.tileX-interior.service.tileX,dy=interior.approach.tileY-interior.service.tileY;
-    expect(dx*dx+dy*dy).toBeLessThan(9);
-    expect(positionCollides({x:(interior.approach.tileX+.5)*TILE_SIZE_FIXED,y:(interior.approach.tileY+.5)*TILE_SIZE_FIXED},collision)).toBe(false);
+    // Keepers stand behind their counter, so a customer on the approach tile must still be inside the server's three-tile talking reach.
+    const customer={x:(interior.approach.tileX+.5)*TILE_SIZE_FIXED,y:(interior.approach.tileY+.5)*TILE_SIZE_FIXED};
+    const keeper=authoredNpcRowPlan(occupants.find(npc=>npc.home.tileX===interior.service.tileX&&npc.home.tileY===interior.service.tileY)!,20n);
+    expect(Math.hypot(keeper.x-customer.x,keeper.y-customer.y)).toBeLessThanOrEqual(3*TILE_SIZE_FIXED);
+    expect(positionCollides(customer,collision)).toBe(false);
   });
   it('makes each advertised catalogue buyable and connects it to the actual shop frame',()=>{
     for(const npc of villagers){
