@@ -58,7 +58,7 @@ export function supplyGraph(registry: ContentRegistry) {
       ...(r.skillRequirement && { skill: r.skillRequirement }), knowledge: r.requiresKnowledge === true });
   }
   for (const p of registry.processes.values()) {
-    if (!p.retired) method({ id: p.id, inputs: [p.input], outputs: p.outputs, station: p.stationTag, ticks: p.ticksPerUnit,
+    if (!p.retired) method({ id: p.id, inputs: [p.input, ...(p.moreInputs ?? [])], outputs: p.outputs, station: p.stationTag, ticks: p.ticksPerUnit,
       ...(p.fuelPolicy && { fuelOptions: p.fuelPolicy.acceptedItems }) });
   }
   for (const crop of registry.crops.values()) {

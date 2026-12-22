@@ -90,6 +90,23 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:mill_planks",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.plank_mill",
+    "input": {
+      "item": "item:wood",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 16
+  },
+  {
     "id": "process:preserve_beetroot",
     "kind": "process",
     "schemaVersion": 1,

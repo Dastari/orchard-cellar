@@ -148,7 +148,8 @@ describe('compiled processor behaviour handlers', () => {
   });
 
   it('projects all five data-backed processor adapters with exact legacy recipe fields', () => {
-    expect(new Set(processes.map(({ adapter }) => adapter))).toEqual(new Set([
+    // Processes that only machines of the workshop run have no adapter.
+    expect(new Set(processes.flatMap(({ adapter }) => adapter ?? []))).toEqual(new Set([
       'smelting', 'campfire_cooking', 'press', 'fermentation', 'barrel',
     ]));
     expect(processDefinition('smelting', 'iron_ore')).toMatchObject({

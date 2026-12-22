@@ -12,7 +12,7 @@ describe('Living World supply evidence', () => {
     expect(graph.methods).toHaveLength(323);
     expect(graph.residents).toHaveLength(16);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
-    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(11);
+    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(12);
     expect(graph.items.filter(i => i.disposition === 'dormant')).toHaveLength(7);
     expect(graph.items.find(i => i.id === 'item:homestead_deed')?.disposition).toBe('restricted');
     expect(materialGaps(graph, true)).not.toContain('item:field_map');
@@ -25,6 +25,7 @@ describe('Living World supply evidence', () => {
     expect(fish.methods).toMatchObject([
       { id: 'process:cook_fish', ticks: 800, fuelOptions: ['item:coal', 'item:wood', 'item:plank'] },
       { id: 'recipe:planks' },
+      { id: 'process:mill_planks' },
     ]);
     expect(fish.items[0]?.sources).toContainEqual({ kind: 'shop', id: 'shop:willow_cook' });
     expect(fish.items.find(item => item.id === 'item:raw_fish')?.sources).toContainEqual({ kind: 'loot', id: 'loot:fishing_pool' });

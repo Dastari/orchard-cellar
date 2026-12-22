@@ -1,17 +1,17 @@
 import {
-  accepts,
+  byHand,
   command,
+  countOf,
   createWorks,
   directions,
-  duration,
-  footprint,
-  key,
-  parts,
-  step,
-  total,
+  readWorks,
+  run,
   visual,
+  writeWorks,
+  STEP_TICKS,
   type Command,
   type Machine,
+  type MachineCatalogue,
   type Site,
   type Works,
   type Stack,
@@ -33,7 +33,9 @@ export interface WorkshopRow {
 export interface WorkshopScope {
   spaceId: number;
   claim: NonNullable<ReturnType<Site['claim']>>;
-  site: Site;
+  site: Omit<Site, 'machines'>;
+  /** The machines of the active content. */
+  machines: MachineCatalogue;
 }
 export interface WorkshopStore extends WorkshopScope {
   tick: bigint;
@@ -67,15 +69,15 @@ function coordinate(value: unknown): value is number {
 function member<T extends string>(values: readonly T[], value: unknown): value is T {
   return typeof value === 'string' && values.some((v) => v === value);
 }
+function slug(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(value);
+}
+function recipe(value: unknown): value is string | null {
+  return value === null || (typeof value === 'string' && value.startsWith('process:') && slug(value.slice(8)));
+}
+/** What a machine has room for is content; this only keeps the numbers sane. */
 function stack(value: unknown): value is Stack {
-  return (
-    record(value) &&
-    typeof value.kind === 'string' &&
-    /^[a-z][a-z0-9_]{0,63}$/.test(value.kind) &&
-    uint(value.count) &&
-    value.count > 0 &&
-    value.count <= 32
-  );
+  return record(value) && slug(value.kind) && uint(value.count) && value.count > 0 && value.count <= 10_000;
 }
 
 /** Flat wire command. No caller-specified actor, claim, space, price or capabilities. */
@@ -107,17 +109,28 @@ export function parseWorkshopCommand(json: string, spaceId: number) {
   } else if (op === 'place') {
     fields('kind', 'tileX', 'tileY', 'direction');
     requireValid(
-      member(parts, kind) && member(directions, direction) && coordinate(tileX) && coordinate(tileY),
+      slug(kind) && member(directions, direction) && coordinate(tileX) && coordinate(tileY),
       'Invalid workshop placement',
     );
     action = { op, plan: { spaceId, kind, tileX, tileY, direction } };
   } else {
     requireValid(uint(id) && id > 0, 'Invalid machine id');
     if (op === 'deposit' || op === 'withdraw') {
-      fields('id', 'kind', 'count');
+      fields('id', 'kind', 'count', 'store');
       const stock = { kind, count };
+      const { store } = v;
       requireValid(stack(stock), 'Invalid workshop stock or quantity');
-      action = { op, id, stack: stock };
+      requireValid(store === undefined || member(['input', 'output', 'fuel'], store), 'Invalid workshop store');
+      const from = store === undefined ? {} : { store };
+      if (op === 'withdraw') action = { op, id, stack: stock, ...from };
+      else {
+        requireValid(store !== 'output', 'Invalid workshop store');
+        action = { op, id, stack: stock, ...(store === undefined ? {} : { store }) };
+      }
+    } else if (op === 'choose') {
+      fields('id', 'recipe');
+      requireValid(recipe(v.recipe), 'Invalid recipe');
+      action = { op, id, recipe: v.recipe };
     } else {
       fields('id');
       requireValid(op === 'start' || op === 'stop' || op === 'crank' || op === 'remove');
@@ -127,8 +140,9 @@ export function parseWorkshopCommand(json: string, spaceId: number) {
   return { revision, action };
 }
 
-export function workshopSite({ site, spaceId, claim }: WorkshopScope): Site {
+export function workshopSite({ site, spaceId, claim, machines }: WorkshopScope): Site {
   return {
+    machines,
     actor: site.actor,
     automated: site.automated,
     loaded: (id) => id === spaceId && site.loaded(id),
@@ -141,80 +155,45 @@ export function workshopSite({ site, spaceId, claim }: WorkshopScope): Site {
   };
 }
 
+/** Content may change under a standing machine, so its row is checked for sound numbers, not for what fits it today. */
 function validMachine(m: Machine, spaceId: number) {
-  if (
-    !record(m) ||
-    !uint(m.id) ||
-    !m.id ||
-    m.spaceId !== spaceId ||
-    !coordinate(m.tileX) ||
-    !coordinate(m.tileY) ||
-    !member(parts, m.kind) ||
-    !member(directions, m.direction) ||
-    typeof m.enabled !== 'boolean' ||
-    !uint(m.progress) ||
-    m.progress > duration(m) ||
-    !uint(m.cursor) ||
-    m.cursor >= workshopLimit ||
-    !uint(m.power) ||
-    m.power > 8 ||
-    !uint(m.steam) ||
-    m.steam > 64 ||
-    !member(['idle', 'running', 'stopped', 'dry', 'invalid', 'jammed', 'no_power', 'no_fuel'], m.status)
-  )
-    return false;
-  for (const stock of [m.input, m.output]) {
-    if (
-      !Array.isArray(stock) ||
-      stock.length > 32 ||
-      !stock.every(stack) ||
-      total(stock) > 32 ||
-      new Set(stock.map((s) => s.kind)).size !== stock.length
-    )
-      return false;
-  }
+  const stacks = [m.input, m.output, m.fuel];
   return (
-    m.input.every((s) => accepts({ ...m, input: [] }, { ...s, count: total(m.input) })) &&
-    m.output.every((s) =>
-      m.kind === 'press'
-        ? ['must', 'pomace'].includes(s.kind)
-        : (m.kind === 'mill' || m.kind === 'hand_mill') && s.kind === 'plank',
-    )
+    uint(m.id) && m.id > 0 && m.spaceId === spaceId && coordinate(m.tileX) && coordinate(m.tileY) &&
+    slug(m.kind) && member(directions, m.direction) && uint(m.progress) && uint(m.cursor) && recipe(m.recipe) && recipe(m.making) &&
+    (m.burning === null || (record(m.burning) && slug(m.burning.kind) && uint(m.burning.left) && m.burning.left > 0)) &&
+    stacks.every((held) => held.length <= 64 && held.every(stack))
   );
 }
 
+/** A row from before machines were content is taken over as it stands at `tick`. */
 export function loadWorkshop({
   claim,
   spaceId,
   row,
-}: Pick<WorkshopStore, 'claim' | 'spaceId' | 'row'>): Works {
-  if (!row) return createWorks(claim.owner);
+  machines,
+  tick,
+}: Pick<WorkshopStore, 'claim' | 'spaceId' | 'row' | 'machines' | 'tick'>): Works {
+  if (!row) return createWorks(claim.owner, Number(tick));
   const error = 'Invalid saved workshop';
   requireValid(row.stateJson.length <= 131072, error);
-  const w = parse(row.stateJson, error);
-  requireValid(
-    record(w) &&
-      w.owner === claim.owner &&
-      uint(w.revision) &&
-      Array.isArray(w.machines) &&
-      w.machines.length <= workshopLimit,
-    error,
-  );
-  const ids = new Set<number>(),
-    tiles = new Set<string>();
+  let w: Works;
+  try {
+    w = readWorks(row.stateJson, machines, Number(tick));
+  } catch {
+    throw new Error(error);
+  }
+  requireValid(w.owner === claim.owner && uint(w.revision) && w.machines.length <= workshopLimit, error);
+  const ids = new Set<number>();
   for (const m of w.machines) {
     requireValid(validMachine(m, spaceId) && m.id <= w.revision && !ids.has(m.id), error);
     ids.add(m.id);
-    for (const t of footprint(m)) {
-      requireValid(!tiles.has(key(t)), error);
-      tiles.add(key(t));
-    }
   }
-  return { owner: claim.owner, revision: w.revision, machines: w.machines };
+  return w;
 }
 
 /** Allowlist public fields. visual() also contains private buffers and routing state. */
-export function workshopVisuals(w: Works) {
+export function workshopVisuals(w: Works, machines: MachineCatalogue) {
   return w.machines.map((m) => {
     const {
       id,
@@ -225,11 +204,11 @@ export function workshopVisuals(w: Works) {
       kind,
       enabled,
       power,
-      status,
+      state,
       visualKey,
       item,
       progressFraction,
-    } = visual(m);
+    } = visual(m, machines);
     return {
       id,
       spaceId,
@@ -239,7 +218,7 @@ export function workshopVisuals(w: Works) {
       kind,
       enabled,
       power,
-      status,
+      state,
       visualKey,
       item,
       progressFraction,
@@ -247,11 +226,12 @@ export function workshopVisuals(w: Works) {
   });
 }
 
-export function workshopRow(works: Works, tick: bigint, receipt: string, sleeping = false): WorkshopRow {
+/** `lastTick` says how far the workshop has been worked out. */
+export function workshopRow(works: Works, receipt: string, sleeping = false): WorkshopRow {
   requireValid(uint(works.revision) && works.machines.length <= workshopLimit, 'Workshop limit reached');
   return {
-    stateJson: JSON.stringify(works),
-    lastTick: tick,
+    stateJson: writeWorks(works),
+    lastTick: BigInt(works.tick),
     receipt,
     sleeping: sleeping || !works.machines.some((m) => m.enabled),
   };
@@ -262,7 +242,7 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
   requireValid(site.actor === store.claim.owner && site.loaded(store.spaceId), 'Workshop access denied');
   const request = parseWorkshopCommand(json, store.spaceId);
   const receipt = JSON.stringify(request);
-  const works = loadWorkshop(store);
+  const works = currentWorkshop(store);
   // Revision fences all older receipts, including after dismantling the last machine.
   if (store.row?.receipt === receipt) return { duplicate: true, works };
   requireValid(request.revision === works.revision, 'Workshop changed, refresh and retry');
@@ -285,25 +265,64 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
     throw new Error('Workshop ' + action.op + ' failed: ' + reason);
   }
   store.commit(
-    workshopRow(result.works, store.tick, receipt),
+    workshopRow(result.works, receipt),
     result.works,
     result.inventory === bag ? undefined : result.inventory,
   );
   return { duplicate: false, works: result.works };
 }
 
-/** At most one step per loaded space per authority tick. No offline catch-up.
+/**
+ * The workshop as it is now, for everything that changes it. Goods that are put in now must not count for the time
+ * before, so a workshop that is behind catches up first. What one budget cannot make up for is given up then.
+ * Time spent asleep has nothing to catch up on. */
+export function currentWorkshop(store: WorkshopStore): Works {
+  const works = loadWorkshop(store), now = Number(store.tick);
+  if (store.row?.sleeping) return { ...works, tick: now };
+  const from = Math.max(works.tick, now - store.machines.awayTicks), steps = Math.floor((now - from) / STEP_TICKS);
+  // One step behind is the usual state between two beats.
+  if (steps < 2) return works.tick < from ? { ...works, tick: from } : works;
+  const result = run({ ...works, tick: from }, workshopSite(store), steps, WORKSHOP_BUDGET);
+  return result.steps < steps ? { ...result.works, tick: now } : result.works;
+}
+
+/** Machine updates one beat (100 ms) spends on workshops, about 7 ms. What is left over follows with the next beats. */
+export const WORKSHOP_BUDGET = 20_000;
+/** Reading, laying out and writing one machine of a workshop costs as much as this many updates. */
+const ROW_UPDATES = 16;
+/**
+ * Works a workshop out up to now and returns the machine updates that cost. Nobody needs to be there: a workshop
+ * that was left makes up for the time since then when it is next looked at, with the same result as if somebody had
+ * watched, up to the longest absence the content allows. At least one step is taken, whatever the budget.
  * Wake sleeping rows on terrain, claim, obstruction or external stock changes. */
-export function stepWorkshop(store: WorkshopStore, wake = false) {
-  const { row, tick, spaceId } = store;
-  if (!row || tick <= row.lastTick || (row.sleeping && !wake) || !store.site.loaded(spaceId)) return;
-  const before = loadWorkshop(store);
-  const after = step(before, workshopSite(store));
-  // A fixed point cannot change until the site or stock changes. Keep its revision stable.
-  const sleeping = JSON.stringify(before.machines) === JSON.stringify(after.machines);
-  if (sleeping && row.sleeping) return;
-  const works = sleeping ? before : after;
-  store.commit(workshopRow(works, tick, row.receipt, sleeping), works);
+export function stepWorkshop(store: WorkshopStore, wake = false, budget = WORKSHOP_BUDGET): number {
+  const { row, tick, spaceId, machines } = store;
+  if (!row || tick <= row.lastTick || (row.sleeping && !wake) || !store.site.loaded(spaceId)) return 0;
+  // A sleeping workshop, and one from before rows said how far they are, starts with this step.
+  const now = Number(tick), saved = loadWorkshop({ ...store, tick: tick - BigInt(STEP_TICKS) });
+  const from = Math.max(row.sleeping ? now - STEP_TICKS : saved.tick, now - Math.max(machines.awayTicks, STEP_TICKS));
+  const steps = Math.floor((now - from) / STEP_TICKS);
+  if (steps < 1) return 0;
+  const { works, asleep, work } = run({ ...saved, tick: from }, workshopSite(store), steps, Math.max(1, budget));
+  if (!asleep || !row.sleeping) store.commit(workshopRow(works, row.receipt, asleep), works);
+  return work + saved.machines.length * ROW_UPDATES;
+}
+/**
+ * One beat of the workshops somebody can see. The one that is furthest behind goes first, and the beat ends when
+ * its budget is spent: a workshop that has to wait loses nothing, it makes up for the time at its next turn.
+ * Returns the updates used. */
+export function stepWorkshops(
+  rows: Iterable<WorkshopRow & { spaceId: number }>, storeOf: (spaceId: number) => WorkshopStore | null | undefined, budget = WORKSHOP_BUDGET,
+): number {
+  let used = 0;
+  const waiting = [...rows].filter((row) => !row.sleeping)
+    .sort((a, b) => (a.lastTick < b.lastTick ? -1 : a.lastTick > b.lastTick ? 1 : a.spaceId - b.spaceId));
+  for (const { spaceId } of waiting) {
+    if (used >= budget) break;
+    const store = storeOf(spaceId);
+    if (store) used += stepWorkshop(store, false, budget - used);
+  }
+  return used;
 }
 
 /** Bind the world's existing carried pickup codec and sparse writer in the same
@@ -338,7 +357,7 @@ export function applyPlayerWorkshopCommand<Context extends { sender: unknown }, 
         return {
           ...before,
           slots: before.slots.map(item => item?.lit === true && !item.gear && item.durability === undefined
-            && ['wood', 'plank', 'apple', 'must', 'pomace', 'coal', 'iron_bar', 'stone', 'iron_ore'].includes(item.itemKind)
+            && store.machines.carries(item.itemKind)
             ? { itemKind: item.itemKind, quantity: item.quantity } : item),
         };
       },
@@ -351,9 +370,13 @@ export function applyPlayerWorkshopCommand<Context extends { sender: unknown }, 
   );
 }
 
-export function automationUnlocked(previous: boolean, works: Works) {
-  return previous || works.machines.some(m =>
-    m.kind === 'hand_mill' && m.output.some(s => s.kind === 'plank' && s.count >= 4));
+/** Powered machines may be built once a machine worked by hand has made something. */
+export function automationUnlocked(previous: boolean, works: Works, machines: MachineCatalogue) {
+  return previous || works.machines.some((m) => {
+    const spec = machines.machines.get(m.kind);
+    return spec !== undefined && byHand(spec)
+      && spec.processes.some(({ outputs }) => outputs.every((s) => countOf(m.output, s.kind) >= s.count));
+  });
 }
 
 export function workshopTerrain(
