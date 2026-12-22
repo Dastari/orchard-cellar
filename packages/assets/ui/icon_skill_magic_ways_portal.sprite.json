@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_ways_portal",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "dd11ee7c388222dd",
+        "d21ee0c355088222",
+        "211e05aaa4507322",
+        "2133548bb8457392",
+        "277344bbff440e99",
+        "27e3abbbffb453e1",
+        "23ecabbbffb45eee",
+        "299ca66666645ee1",
+        "293ca6e660645eee",
+        "880cabbbb004c73e",
+        "1900abbbb0bc3cc1",
+        "9933c4b6b0ac0911",
+        "197c3c46b4508811",
+        "110000c445000811",
+        "d100550377350022",
+        "dd1000017e2002d2"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#125a6c",
+    "1": "#20244a",
+    "2": "#111f30",
+    "3": "#04121c",
+    "4": "#a4f6e2",
+    "5": "#1f9a9c",
+    "6": "#fff0b8",
+    "7": "#c4d3e2",
+    "8": "#0b3346",
+    "9": "#203b59",
+    "a": "#f2fffa",
+    "b": "#ffd07a",
+    "c": "#4fdcca",
+    "d": "#0e071c",
+    "e": "#314476",
+    "f": "#fffdf0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_ways_portal",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

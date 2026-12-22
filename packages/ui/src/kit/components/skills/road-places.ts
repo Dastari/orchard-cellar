@@ -36,11 +36,11 @@ export const SKILL_ROAD_PLACES = {
     },
     bend: { 'magic_root|magic_storm_spark': 2 } },
   lightways: { track: 'magic', lanes: ['wisp', 'ways'], land: 'magic', spans: true, small: true, width: 1180, height: 410,
-    columns: [[1, 110, 230], [3, 230, 450], [6, 450, 670], [12, 670, 1180]],
+    columns: [[1, 110, 230], [3, 230, 450], [6, 450, 670], [12, 670, 900], [20, 900, 1050], [30, 1050, 1180]],
     at: {
       magic_root: [56, 206, 'b'], magic_wisp_mastery: [170, 76, 'b'], magic_wisp_refund: [280, 76, 'b'], magic_wisp_tempo: [540, 76, 'b'],
       magic_wisp_recovery: [730, 76, 'b'], magic_wisp_mend: [350, 190, 'b'], magic_wisp_deep_well: [420, 190, 'b'],
-      magic_ways_hearth: [490, 316, 'b'], magic_ways_blink: [840, 316, 'b'],
+      magic_ways_hearth: [490, 316, 'b'], magic_ways_blink: [840, 316, 'b'], magic_ways_portal: [1110, 316, 'b'],
     },
     bend: {} },
   fields: { track: 'farming', lanes: ['farming'], small: true, width: 1180, height: 410,
