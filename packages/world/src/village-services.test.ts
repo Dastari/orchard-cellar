@@ -44,8 +44,8 @@ it('observes the cook and a guest in the inn and settles the household tab once 
   const diner = {
     spaceId: 0,
     id: BigInt(guest.runtimeId),
-    x: 9.5 * TILE_SIZE_FIXED,
-    y: 22.5 * TILE_SIZE_FIXED,
+    x: 0,
+    y: 0,
     health: 100,
     moving: false,
     wanderDirection: 'break',
@@ -85,7 +85,11 @@ it('observes the cook and a guest in the inn and settles the household tab once 
   clock += BigInt(AUTHORITY_HZ) - (clock % BigInt(AUTHORITY_HZ));
   const first = step();
   expect(first.service!.seats.every((s) => s.phase === 'booked')).toBe(true);
+  // Sit the guest at the first booked table, wherever the inn's plan puts it.
+  const place = first.service!.seats[0]!;
   diner.spaceId = first.service!.spaceId;
+  diner.x = (place.seatTileX + 0.5) * TILE_SIZE_FIXED;
+  diner.y = (place.seatTileY + 0.5) * TILE_SIZE_FIXED;
   expect(step().service!.seats[0]!.phase).toBe('seated');
   // A player can add tea to the table. If another purchase leaves the
   // household short, the full bill must wait without aborting the world tick.

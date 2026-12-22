@@ -44,6 +44,8 @@ export function hearthFurnitureShapeFromDefinition(
 export interface HearthFurniturePlacement {
   readonly id:string;readonly shape:HearthFurnitureShape;readonly tileX:number;readonly tileY:number;
   readonly supportId?:string;
+  /** Pixel nudge off the tile grid, used only by authored rooms: a two-tile table cannot centre on a three-tile rug. */
+  readonly offsetX?:number;readonly offsetY?:number;
 }
 export type HearthFurniturePlacementFailure='builder_required'|'invalid_placement'|'outside_residence'|'reserved_approach'
   |'furniture_overlap'|'wall_required'|'tabletop_support_required'|'occupant_blocked'|'escape_blocked';
@@ -60,7 +62,7 @@ export function hearthFurnitureCells(item:HearthFurniturePlacement){
 }
 export function hearthFurnitureObstacle(item:HearthFurniturePlacement):CollisionObstacle|null{
   if(item.shape.layer!=='standing'||!item.shape.base)return null;
-  const x=(item.tileX+(item.shape.width%2===0?1:.5))*16,y=(item.tileY+1)*16;
+  const x=(item.tileX+(item.shape.width%2===0?1:.5))*16+(item.offsetX??0),y=(item.tileY+1)*16+(item.offsetY??0);
   return {left:(x-item.shape.base.halfWidth)*FIXED_UNITS_PER_PIXEL,right:(x+item.shape.base.halfWidth)*FIXED_UNITS_PER_PIXEL-1,
     top:(y-item.shape.base.depth)*FIXED_UNITS_PER_PIXEL,bottom:y*FIXED_UNITS_PER_PIXEL-1};
 }
@@ -203,9 +205,9 @@ export function hearthFurnitureHasAttachments(id:string,items:readonly HearthFur
  * so choosing its upper logical row never subtracts that row's height twice. */
 export function hearthFurniturePresentationAnchor(item:HearthFurniturePlacement,items:readonly HearthFurniturePlacement[]):{x:number;y:number}|null{
   const x=(item.tileX+(item.shape.width%2===0?1:.5))*16;
-  if(item.shape.layer!=='tabletop')return {x,y:(item.tileY+1)*16};
+  if(item.shape.layer!=='tabletop')return {x:x+(item.offsetX??0),y:(item.tileY+1)*16+(item.offsetY??0)};
   const support=items.find(candidate=>candidate.id===item.supportId),surface=support?.shape.tabletopSurface;
   if(!support||!surface)return null;
   const surfaceBottom=support.tileY-support.shape.height+surface.insetTop+surface.height;
-  return {x,y:(support.tileY+1)*16-surface.liftPixels+(item.tileY-surfaceBottom)*16};
+  return {x:x+(support.offsetX??0),y:(support.tileY+1)*16+(support.offsetY??0)-surface.liftPixels+(item.tileY-surfaceBottom)*16};
 }

@@ -44,7 +44,7 @@ it.skipIf(!candidate)(
       tileY: 393,
     });
     expect(report.paths.door?.at(-1)).toMatchObject({ tileX: 165, tileY: 390 });
-    expect(report.paths.kitchen.at(-1)).toMatchObject({ tileX: 13, tileY: 6 });
+    expect(report.paths.kitchen.at(-1)).toMatchObject({ tileX: 15, tileY: 6 });
     expect(report.scenarios.map((s) => s.selected)).toEqual([
       "Wren",
       "Otto",

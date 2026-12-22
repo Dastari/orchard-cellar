@@ -32,15 +32,15 @@ function baseStock(overrides: Partial<InnPantryStockSnapshot> = {}): InnPantrySt
 }
 
 describe('sim living inn-service', () => {
-  it('discovers 6 seats across the two dining tables of The Willow Lantern and works on any interior', () => {
+  it('discovers 6 seats across the nearest dining tables of The Willow Lantern and works on any interior', () => {
     const layout = discoverInnLayout(willowInn, 6);
     expect(layout.seats).toHaveLength(6);
     expect(new Set(layout.seats.map((s) => s.tableId))).toEqual(
-      new Set(['furniture_rustic_dining_table:9:21', 'furniture_rustic_dining_table:23:21']),
+      new Set(['furniture_rustic_dining_table:12:20', 'furniture_rustic_dining_table:20:20', 'furniture_rustic_dining_table:12:25']),
     );
-    expect(layout.kitchenPass).toEqual({ tileX: 14, tileY: 8 });
-    expect(layout.hearth).toEqual({ tileX: 6, tileY: 18 });
-    expect(layout.counter).toEqual({ tileX: 13, tileY: 9 });
+    expect(layout.kitchenPass).toEqual({ tileX: 15, tileY: 7 });
+    expect(layout.hearth).toEqual({ tileX: 21, tileY: 13 });
+    expect(layout.counter).toEqual({ tileX: 14, tileY: 15 });
 
     const synthetic: HearthInterior = {
       kind: 'inn',

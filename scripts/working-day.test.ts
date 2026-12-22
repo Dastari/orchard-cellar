@@ -23,7 +23,7 @@ it("resumes a player at every boundary and settles exactly once", () => {
     state = resumed;
   }
   expect(day.view(state).courier?.position).toMatchObject({
-    tileX: 13,
+    tileX: 15,
     tileY: 6,
   });
   const paid = restart.restore(JSON.stringify(day.advance(state, "deliver")));

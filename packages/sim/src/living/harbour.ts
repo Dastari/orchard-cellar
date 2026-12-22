@@ -3,17 +3,17 @@ import { activeHearthInteriors } from '../hearth-interiors.js';
 
 // Native furniture anchors (bed x/y, personal storage x/y). Duty posts remain NPC homes.
 export const harbourHomes = [
-  ['cook', 'inn', [21, 6, 24, 5]],
-  ['innkeeper', 'inn', [6, 6, 8, 5]],
-  ['resident_gardener', 'garden-cottage', [20, 19, 23, 18]],
-  ['resident_orchard', 'orchard-cottage', [7, 19, 10, 18]],
-  ['furnisher', 'furnisher', [21, 19, 24, 18]],
-  ['harbour_guide', 'inn', [4, 14, 6, 13]],
-  ['resident_reader', 'inn', [27, 14, 24, 13]],
-  ['archivist', 'guild', [4, 14, 6, 13]],
-  ['carpenter', 'carpenter', [27, 14, 24, 13]],
-  ['smith', 'smith', [4, 14, 6, 13]],
-  ['storekeeper', 'general-store', [27, 14, 24, 13]],
+  ['cook', 'inn', [30, 13, 27, 12]],
+  ['innkeeper', 'inn', [2, 13, 4, 12]],
+  ['resident_gardener', 'garden-cottage', [11, 5, 13, 4]],
+  ['resident_orchard', 'orchard-cottage', [12, 5, 14, 4]],
+  ['furnisher', 'furnisher', [17, 5, 15, 4]],
+  ['harbour_guide', 'inn', [2, 21, 4, 20]],
+  ['resident_reader', 'inn', [30, 21, 27, 20]],
+  ['archivist', 'guild', [11, 5, 13, 4]],
+  ['carpenter', 'carpenter', [11, 5, 13, 4]],
+  ['smith', 'smith', [8, 5, 10, 4]],
+  ['storekeeper', 'general-store', [9, 5, 11, 4]],
   ['resident_farmer', 'barn', [12, 4, 14, 3]],
 ] as const;
 
@@ -22,10 +22,10 @@ export const kitchenHours = [14, 18] as const;
 // Full definition IDs for tenants whose duty posts are outside Willowharbour.
 // Each rents a private wing behind an existing two-way business or cottage door.
 export const rentedHomes = [
-  ['npc:farmer_bob', 'garden-cottage', [4, 14, 6, 13]],
-  ['npc:fisherman_fin', 'carpenter', [4, 14, 6, 13]],
-  ['npc:marlow', 'guild', [27, 14, 24, 13]],
-  ['npc:delve_quartermaster', 'smith', [27, 14, 24, 13]],
+  ['npc:farmer_bob', 'garden-cottage', [24, 14, 21, 13]],
+  ['npc:fisherman_fin', 'carpenter', [24, 5, 21, 4]],
+  ['npc:marlow', 'guild', [23, 5, 21, 4]],
+  ['npc:delve_quartermaster', 'smith', [22, 5, 19, 4]],
 ] as const;
 
 export const villageHomes = [

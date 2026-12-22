@@ -548,6 +548,16 @@ export function residentStep(
   if (tick < state.retry) return stop('blocked');
   const map = collision(npc.spaceId);
   if (!map) return stop('blocked');
+  // A room redesigned while they were in it can leave a resident inside a new wall. Put them on the doormat.
+  if (npc.spaceId && !inHomestead && positionCollides(npc, map)) {
+    const entry =
+      npc.spaceId === home.position.spaceId ? home.enter : npc.spaceId === plan.post.spaceId ? home.duty?.enter : null;
+    const doormat = entry && site(npc.spaceId, entry.toTileX, entry.toTileY);
+    if (!doormat || positionCollides(doormat, map)) return stop('blocked');
+    state.path = [];
+    state.goal = '';
+    return { ...stop('walking'), ...doormat };
+  }
   if (portal && present(npc, portal.from)) {
     const dest = collision(portal.to.spaceId);
     if (!dest || positionCollides(portal.from, map) || positionCollides(portal.to, dest))
