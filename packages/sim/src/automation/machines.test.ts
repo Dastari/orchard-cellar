@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
-import { parseContentDefinition, type MachineDefinition, type ProcessDefinition } from '../content/definitions.js';
+import { parseContentDefinition, type ProcessContentDefinition } from '../content/definitions.js';
+import type { MachineContentDefinition } from '../content/machine-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import { fuelBurnTicks } from '../station-fire.js';
@@ -52,8 +53,8 @@ const rows = [
 const base = bootstrapContentRegistry();
 const registry: ContentRegistry = {
   ...base,
-  machines: new Map([...base.machines, ...rows.filter((r): r is MachineDefinition => r.kind === 'machine').map((r) => [r.id, r] as const)]),
-  processes: new Map([...base.processes, ...rows.filter((r): r is ProcessDefinition => r.kind === 'process').map((r) => [r.id, r] as const)]),
+  machines: new Map([...base.machines, ...rows.filter((r): r is MachineContentDefinition => r.kind === 'machine').map((r) => [r.id, r] as const)]),
+  processes: new Map([...base.processes, ...rows.filter((r): r is ProcessContentDefinition => r.kind === 'process').map((r) => [r.id, r] as const)]),
 };
 const machines = machineCatalogue(registry);
 const site: Site = {
