@@ -15,6 +15,8 @@ export interface ObjectPresentationRow {
    * before the additive world_placeable migration is published. */
   readonly definitionId?: string;
   readonly stateJson?: string;
+  /** Set while a furnace works. Its stored `lit` never changes, so this decides whether it shows fire. */
+  readonly smeltStartTick?: bigint | undefined;
 }
 
 export interface AuthoredObjectSprite {
@@ -123,12 +125,13 @@ export class LiveObjectPresentationCache {
   }
 
   resolve(content: LiveContentState, row: ObjectPresentationRow): ObjectPresentation {
+    const working = 'smeltStartTick' in row ? row.smeltStartTick !== undefined : undefined;
     const nextRevisionKey = contentKey(content);
     if (nextRevisionKey !== this.#revisionKey) {
       this.#revisionKey = nextRevisionKey;
       this.#presentations = new Map();
     }
-    const key = `${row.id}:${row.kind}:${row.open}:${row.lit}:${row.definitionId ?? ''}:${row.stateJson ?? ''}`;
+    const key = `${row.id}:${row.kind}:${row.open}:${row.lit}:${row.definitionId ?? ''}:${row.stateJson ?? ''}:${working ?? ''}`;
     const cached = this.#presentations.get(key);
     if (cached !== undefined) return cached;
     const storedId = row.definitionId?.trim() ?? '';
@@ -156,14 +159,16 @@ export class LiveObjectPresentationCache {
       this.#presentations.set(key, fallback);
       return fallback;
     }
-    const appearance = resolveObjectDefinitionAppearance(definition, resolved.state);
+    const state = working !== undefined && definition.components.identity?.tags.includes('station.furnace') === true
+      ? Object.freeze({ ...resolved.state, lit: working }) : resolved.state;
+    const appearance = resolveObjectDefinitionAppearance(definition, state);
     const spriteDefinition = appearance.sprite;
     if (spriteDefinition !== null) this.#ensureAsset(spriteDefinition.asset);
     const presentation = Object.freeze({
       definitionId: definition.id,
       authored: true,
       stateJsonValid: true,
-      state: resolved.state,
+      state,
       appearance,
       lightingAuthored: definition.components.lighting !== undefined || definition.components.overrides?.some(o => o.lighting !== undefined) === true,
       sprite: spriteDefinition === null ? null : Object.freeze({
@@ -174,12 +179,12 @@ export class LiveObjectPresentationCache {
       }),
       light: appearance.light === null
         ? definition.components.light !== undefined
-          ? { ...resolveObjectLight(definition.components.light, resolved.state), enabled: false }
+          ? { ...resolveObjectLight(definition.components.light, state), enabled: false }
           : definition.components.overrides?.some(o => o.light !== undefined) ? null
           : spriteDefinition === null ? null : emissiveSpriteLight(
             this.#assets.get(spriteDefinition.asset) ?? null, spriteDefinition.animation, spriteDefinition.scale,
           )
-        : resolveObjectLight(appearance.light, resolved.state),
+        : resolveObjectLight(appearance.light, state),
       collision: appearance.collision === null ? null : Object.freeze({
         blocksMovement: appearance.collision.blocksMovement,
         occludesLight: appearance.lighting.occludesLight,

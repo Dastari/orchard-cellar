@@ -1,7 +1,7 @@
 import { bootstrapContentRegistry, fireRates, runtimeMaxStack, type ItemStack } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import type { WorldPlaceableRow, WorldReducerContext } from '../index.js';
-import { settleProcessorPlaceableBehaviour, stationFireState, type ProcessorBehaviourDependencies } from './processors.js';
+import { settleProcessorPlaceableBehaviour, stationFireState, stationFireStopTickBehaviour, type ProcessorBehaviourDependencies } from './processors.js';
 
 const registry = bootstrapContentRegistry();
 const MINUTE = 1_200n, DAY = 24n * 60n * MINUTE;
@@ -23,8 +23,11 @@ class Station {
       barrelSealedTick: undefined, barrelSealedBy: undefined, cookStartTick: undefined, cookStartedBy: undefined,
       cookInputKind: undefined, processStartTick: undefined, processStartedBy: undefined, processInputKind: undefined, ...fields };
   }
-  settle(now: bigint): void {
-    const ctx = { db: {
+  settle(now: bigint): void { settleProcessorPlaceableBehaviour(this.context(now), this.row, this.dependencies); }
+  /** When the world has to look at this station again, with nobody at its window. */
+  stopTick(now: bigint): bigint | null { return stationFireStopTickBehaviour(this.context(now), this.row, now, this.dependencies); }
+  private context(now: bigint): WorldReducerContext {
+    return { db: {
       world_clock: { id: { find: () => ({ authorityTick: now }) } },
       world_placeable: { id: { find: () => this.row, update: (next: WorldPlaceableRow) => { this.placeableWrites += 1; this.row = next; } } },
       station_fire: {
@@ -32,23 +35,23 @@ class Station {
         placeableId: { find: () => this.fire, update: (next: FireRow) => { this.fireWrites += 1; this.fire = next; } },
       },
     } } as unknown as WorldReducerContext;
-    settleProcessorPlaceableBehaviour(ctx, this.row, {
-      contentRegistry: () => registry,
-      loadPlaceableCells: () => this.slots.flatMap((stack, index) => stack === null ? [] : [{
-        index, itemKind: stack.itemKind, quantity: stack.quantity, durability: 0, lit: true }]),
-      writePlaceableCell: (_ctx, _id, index, stack) => { this.slots[index] = stack; },
-      storedStack: (_ctx, itemKind, quantity) => ({ itemKind, quantity }),
-      sameStoredStack: (left, right) => left?.itemKind === right?.itemKind && left?.quantity === right?.quantity,
-      storedDurability: () => 0, storedLit: () => true,
-      maxStackForItem: (_ctx, itemKind) => runtimeMaxStack(registry, itemKind),
-      grantSkillExperience: (_ctx, who, _track, amount) => {
-        this.experience.set(who.toHexString(), (this.experience.get(who.toHexString()) ?? 0n) + amount);
-      },
-      recordPlayerStatistic: () => undefined, homesteadUpgradeRank: () => 0,
-      stationFireRates: (_ctx, kind, owner) => { expect(owner).toBe(alice); return fireRates(kind, this.skills); },
-      industrySkills: () => this.skills,
-    } satisfies ProcessorBehaviourDependencies);
   }
+  private readonly dependencies: ProcessorBehaviourDependencies = {
+    contentRegistry: () => registry,
+    loadPlaceableCells: () => this.slots.flatMap((stack, index) => stack === null ? [] : [{
+      index, itemKind: stack.itemKind, quantity: stack.quantity, durability: 0, lit: true }]),
+    writePlaceableCell: (_ctx, _id, index, stack) => { this.slots[index] = stack; },
+    storedStack: (_ctx, itemKind, quantity) => ({ itemKind, quantity }),
+    sameStoredStack: (left, right) => left?.itemKind === right?.itemKind && left?.quantity === right?.quantity,
+    storedDurability: () => 0, storedLit: () => true,
+    maxStackForItem: (_ctx, itemKind) => runtimeMaxStack(registry, itemKind),
+    grantSkillExperience: (_ctx, who, _track, amount) => {
+      this.experience.set(who.toHexString(), (this.experience.get(who.toHexString()) ?? 0n) + amount);
+    },
+    recordPlayerStatistic: () => undefined, homesteadUpgradeRank: () => 0,
+    stationFireRates: (_ctx, kind, owner) => { expect(owner).toBe(alice); return fireRates(kind, this.skills); },
+    industrySkills: () => this.skills,
+  };
   /** A player's move: the window settles first, writes the slot, then settles again. */
   move(who: WorldPlaceableRow['placedBy'], slot: number, stack: ItemStack | null, now: bigint): void {
     this.settle(now);
@@ -75,6 +78,22 @@ describe('station fires on the server', () => {
     expect(furnace.slots).toEqual([stack('iron_ore', 3), null, stack('iron_bar', 6)]);
     expect(furnace.fire).toMatchObject({ status: 'no_fuel', burningKind: undefined, burnTicksLeft: 0 });
     expect(furnace.row.smeltStartTick).toBeUndefined();
+  });
+
+  it('knows when a furnace with nobody at its window goes dark', () => {
+    const furnace = new Station('furnace');
+    expect(furnace.stopTick(MINUTE)).toBeNull();
+    furnace.move(alice, 0, stack('iron_ore', 9), MINUTE);
+    expect(furnace.stopTick(MINUTE)).toBeNull();
+    furnace.move(alice, 1, stack('coal', 1), MINUTE);
+    const stop = furnace.stopTick(MINUTE)!;
+    expect(stop).toBe(11n * MINUTE);
+    furnace.settle(stop - 1n);
+    expect(furnace.row.smeltStartTick).toBeDefined();
+    expect(furnace.stopTick(stop - 1n)).toBe(stop);
+    furnace.settle(stop);
+    expect([furnace.row.smeltStartTick, furnace.stopTick(stop)]).toEqual([undefined, null]);
+    expect(furnace.fire?.status).toBe('no_fuel');
   });
 
   it('lets two players share a campfire: one brings the fish, the other the wood', () => {

@@ -792,6 +792,7 @@ import {
   processorAdapterForPlaceableBehaviour,
   processorRuntimeForPlaceableBehaviour,
   settleProcessorPlaceableBehaviour,
+  stationFireStopTickBehaviour,
   stationFireRow,
   stationFireState,
   type ProcessorBehaviourDependencies,
@@ -6829,7 +6830,25 @@ function registeredLifecycleLoot(
 }
 
 function settleProcessorPlaceable(ctx: WorldReducerContext, placeable: WorldPlaceableRow): WorldPlaceableRow {
-  return settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies);
+  const settled = settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies);
+  scheduleFurnaceEnd(ctx, settled);
+  return settled;
+}
+
+const FURNACE_END_TIMER = 'authority.station-fire.end';
+/** A furnace shows fire while `smeltStartTick` is set. One timer settles it when its ore or fuel runs out, so it also
+ * goes dark with nobody at its window. */
+function scheduleFurnaceEnd(ctx: WorldReducerContext, furnace: WorldPlaceableRow): void {
+  if (processorAdapterForPlaceableBehaviour(contentRegistry(ctx), furnace) !== 'smelting') return;
+  const now = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  const stopTick = stationFireStopTickBehaviour(ctx, furnace, now, processorBehaviourDependencies);
+  const waiting = [...ctx.db.entity_timer.by_entity.filter(furnace.id)].filter(timer => timer.timerId === FURNACE_END_TIMER);
+  if (stopTick !== null && waiting.some(timer => timer.expectedTick === stopTick)) return;
+  for (const timer of waiting) ctx.db.entity_timer.scheduledId.delete(timer.scheduledId);
+  if (stopTick === null) return;
+  ctx.db.entity_timer.insert({ scheduledId: 0n,
+    scheduledAt: ScheduleAt.time(ctx.timestamp.microsSinceUnixEpoch + (stopTick - now) * AUTHORITY_TICK_MICROS),
+    entityId: furnace.id, timerId: FURNACE_END_TIMER, expectedTick: stopTick });
 }
 
 /** True when the piece of wood a campfire was built with has started to burn. */
@@ -18343,6 +18362,13 @@ export const entityTimerFire = spacetimedb.reducer(
       const effects = settlePlaceableObjectState(ctx, scheduledMessage.entityId);
       const target = resolvedBehaviourTarget(ctx, 'placeable', scheduledMessage.entityId);
       if (target !== null) applyWorldBehaviourEffects(ctx, effects, target);
+      return;
+    }
+    if (scheduledMessage.timerId === FURNACE_END_TIMER) {
+      // Used up here: the settlement sets the next one if the furnace has more to do.
+      ctx.db.entity_timer.scheduledId.delete(scheduledMessage.scheduledId);
+      const furnace = ctx.db.world_placeable.id.find(scheduledMessage.entityId);
+      if (furnace !== null) settleProcessorPlaceable(ctx, furnace);
       return;
     }
     entityTimerFireBehaviour(ctx, scheduledMessage, entityTimerAuthority);

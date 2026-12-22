@@ -11,6 +11,8 @@ import {
   processTopologyForObject,
   runtimeProcessorCompletionRewards,
   settleProcess,
+  stationFireRules,
+  stationFireView,
   runtimeItemEconomy,
   runtimeObjectProcessor,
   type FireRates,
@@ -247,6 +249,25 @@ function cleanBars(
     if (statelessRoll([placeableId.toString(), tick.toString(), unit, 'clean_pour'], 100) < cleanPourPercent(rank)) free += 1;
   }
   return free;
+}
+
+/** The tick at which a settled furnace or campfire stops: its work, fuel or room runs out. Null when it does not work. */
+export function stationFireStopTickBehaviour(
+  ctx: WorldReducerContext, placeable: WorldPlaceableRow, now: bigint, dependencies: ProcessorBehaviourDependencies,
+): bigint | null {
+  const runtime = processorRuntimeForPlaceableBehaviour(dependencies.contentRegistry(ctx), placeable);
+  const fire = stationFireState(ctx.db.station_fire.placeableId.find(placeable.id));
+  if (runtime === null || fire?.working !== true) return null;
+  const { adapter, topology, definitions } = runtime;
+  const slots: (ItemStack | null)[] = Array.from({ length: topology.slotCount }, () => null);
+  for (const row of dependencies.loadPlaceableCells(ctx, placeable)) {
+    if (row.index < slots.length) slots[row.index] = dependencies.storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+  }
+  const options = processorOptions(ctx, placeable, adapter, slots[topology.inputSlots[0]!]?.itemKind, topology,
+    runtime.object.components.processor!, definitions, dependencies);
+  const rules = stationFireRules(definitions, adapter, options);
+  return rules === null ? null : stationFireView(rules, placeable.id,
+    { slots, fire, startTick: startTickFor(placeable, adapter), lit: placeable.lit }, now).work.stopTick;
 }
 
 function writeSettledSlots(
