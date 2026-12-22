@@ -149,7 +149,9 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
   const driver = engine.seats.includes(actor);
   if (a.riding && !driver) return false;
   if (q.op === 'load' || q.op === 'unload') {
-    if (a.riding || !car || !usable(car.at) || !a.portClear(from) || !FREIGHT_GOODS.includes(q.item)) return false;
+    // Whoever loads from the south has their feet on the edge of the car's tile. Only others are in the way.
+    const open = (t: Tile) => valid(t) && allowed(rail.world, actor, t) && a.portClear(t) && a.reach(t);
+    if (a.riding || !car || !open(car.at) || !a.portClear(from) || !FREIGHT_GOODS.includes(q.item)) return false;
     const direction = toward(from, car.at);
     if (!direction) return false;
     const stack = { kind: q.item, count: q.count };
