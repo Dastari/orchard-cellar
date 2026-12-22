@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -103,7 +104,7 @@ export function uiItemImage(options: { readonly itemKind: string; readonly artwo
       if (!asset || !source) return;
       const r = element.rect, fit = Math.min(r.width / source.width, r.height / source.height), factor = fit >= 1 ? Math.floor(fit) : fit;
       const width = Math.round(source.width * factor), height = Math.round(source.height * factor);
-      context.drawImage(asset.image, source.x, source.y, source.width, source.height, r.x + Math.floor((r.width - width) / 2), r.y + Math.floor((r.height - height) / 2), width, height);
+      drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x + Math.floor((r.width - width) / 2), r.y + Math.floor((r.height - height) / 2), width, height);
     },
   });
 }
@@ -147,7 +148,7 @@ function itemSilhouette(image: CanvasImageSource, source: { readonly x: number; 
   const key = `${source.x},${source.y},${source.width},${source.height}:${width}x${height}`, cached = variants.get(key); if (cached) return cached;
   const canvas = scratchCanvas(width, height), target = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined;
   if (!canvas || !target) return null;
-  target.imageSmoothingEnabled = false; target.drawImage(image, source.x, source.y, source.width, source.height, 0, 0, width, height);
+  target.imageSmoothingEnabled = false; drawArt(target, image, source.x, source.y, source.width, source.height, 0, 0, width, height);
   target.globalCompositeOperation = 'source-in'; target.fillStyle = UI_SLOT_SILHOUETTE.ink; target.fillRect(0, 0, width, height);
   if (variants.size >= 64) variants.clear(); variants.set(key, canvas as CanvasImageSource); return canvas as CanvasImageSource;
 }
@@ -162,7 +163,7 @@ function paintUiSlotBlockedMark(context: CanvasRenderingContext2D, art: UiKitArt
   const entry = art.skin.icon['icon_catalog.catalog.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, 'catalog', BLOCKED_MARK);
   if (!entry || !frame) return;
   const size = (overItem ? 12 : 16) * scale, offset = overItem ? { x: scale, y: scale } : { x: 6 * scale, y: 7 * scale };
-  context.drawImage(entry.asset.image, frame.x, frame.y, frame.width, frame.height, r.x + offset.x, r.y + offset.y, size, size);
+  drawArt(context, entry.asset.image, frame.x, frame.y, frame.width, frame.height, r.x + offset.x, r.y + offset.y, size, size);
 }
 /** Slots that would refuse the held stack fade to this while it is carried (owner decision 2026-09-27, render 02 B). */
 export const UI_SLOT_REFUSER_ALPHA = .45;
@@ -205,7 +206,7 @@ function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: Ui
         if (ghost) context.globalAlpha *= .42;
         if (disabled) context.globalAlpha *= .5;
         if (item.lit === false) { context.filter = 'brightness(42%) saturate(55%)'; context.globalAlpha *= .88; }
-        context.drawImage(image, source.x, source.y, source.width, source.height, at.x, at.y, at.width, at.height);
+        drawArt(context, image, source.x, source.y, source.width, source.height, at.x, at.y, at.width, at.height);
         context.restore();
       }
     }
@@ -452,7 +453,7 @@ export function uiHeldStack(options: UiHeldStackOptions): UiElement {
       paintUiSlotBody(context, art, r, body);
       if (options.refusesAt ? options.refusesAt(point) : uiHeldStackRefusedAt(options.controller, point)) {
         const entry = art.skin.icon['icon_catalog.catalog.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, 'catalog', REFUSED_BADGE);
-        if (entry && frame) context.drawImage(entry.asset.image, frame.x, frame.y, frame.width, frame.height, r.x - 3, r.y - 3, 12, 12);
+        if (entry && frame) drawArt(context, entry.asset.image, frame.x, frame.y, frame.width, frame.height, r.x - 3, r.y - 3, 12, 12);
       }
       // The refused-drop flash is drawn again ABOVE the held stack for its 300ms (owner decision 2026-09-28, "ship as
       // shown in mock"), so the stack released over the refusing slot doesn't hide it. The pointer arrow stays on top:

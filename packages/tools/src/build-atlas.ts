@@ -4,6 +4,7 @@ import { buildBackdropPages } from './build-backdrop-pages.js';
 import { compileEmissiveFrames } from './assets/emissive.js';
 import {atlasSourceRevision,ATLAS_CATEGORY_SCHEMA_VERSION} from './assets/source-revision.js';
 export {ATLAS_CATEGORY_SCHEMA_VERSION} from './assets/source-revision.js';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { compileBakedShadow } from './assets/baked-shadow.js';
@@ -15,6 +16,7 @@ import { stableAssetId } from './assets/asset-id.js';
 import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { loadAssets, loadPalette, readJson, workspaceRoot } from './assets/load.js';
 import { encodePng, setPixel } from './assets/png.js';
+import { composeDetailBand, detailBands, loadDetailArt, type DetailArt, type DetailPlacement } from './assets/detail-art.js';
 import type { AssetSource, BuiltFrame, BuiltPageAsset, BuiltPageDescriptor, PixelGrid } from './assets/types.js';
 
 interface SeasonSource {
@@ -115,7 +117,9 @@ async function copyJsonAssets(folder: 'maps' | 'music' | 'sfx'): Promise<void> {
   }
 }
 
-async function buildAtlasMode(mode: 'legacy' | 'packs'): Promise<void> {
+/** Detail bands of each 1x page file, by density: `[first native row, native rows, file]`. */
+type DetailPages = Record<string, Record<string, [number, number, string][]>>;
+async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, detailPages: DetailPages, detailFiles: Map<string, string>): Promise<void> {
   const [assets, palette, seasonSource] = await Promise.all([
     loadAssets(),
     loadPalette(),
@@ -161,7 +165,7 @@ async function buildAtlasMode(mode: 'legacy' | 'packs'): Promise<void> {
       frameCount: Object.values(framesForAsset(asset)).reduce((sum, grids) => sum + grids.length, 0),
     })));
     const packedAssets = new Map(pages.flatMap((page) => page.assets.map((asset) => [asset.name, { ...asset, pageId: page.pageId }] as const)));
-    const placements = new Map<string, { asset: AssetSource; grid: PixelGrid; frame: BuiltFrame }[]>();
+    const placements = new Map<string, { asset: AssetSource; grid: PixelGrid; frame: BuiltFrame; sourceIndex: number }[]>();
     for (const page of pages) {
       pageRecords[page.pageId] = { width: page.width, height: page.height, decodedBytes: page.width * page.height * 4 };
       placements.set(page.pageId, []);
@@ -181,7 +185,8 @@ async function buildAtlasMode(mode: 'legacy' | 'packs'): Promise<void> {
         const builtFrames: BuiltFrame[] = [];
         markerLayers[groupName] = [];
         for (const grid of grids) {
-          const position = packed.frames[frameIndex++];
+          const sourceIndex = frameIndex++;
+          const position = packed.frames[sourceIndex];
           if (!position) throw new Error(`Missing packed frame: ${asset.name}`);
           const frame = {
             x: position.x,
@@ -192,7 +197,7 @@ async function buildAtlasMode(mode: 'legacy' | 'packs'): Promise<void> {
               ? Math.max(1, Math.round(60 / (asset.animationFps?.[groupName] ?? asset.fps ?? 1)))
               : 0,
           };
-          placements.get(packed.pageId)!.push({ asset, grid, frame });
+          placements.get(packed.pageId)!.push({ asset, grid, frame, sourceIndex });
           builtFrames.push(frame);
           const markerPixels: { x: number; y: number; marker: string; shade: number }[] = [];
           for (const [marker, ramp] of Object.entries(asset.markerRamps ?? {})) {
@@ -297,6 +302,25 @@ async function buildAtlasMode(mode: 'legacy' | 'packs'): Promise<void> {
         const filename = contentAddressedFilename('atlas', png);
         await writeFile(new URL(filename, outputRoot), png);
         atlasRecords[`${page.pageId}:${season}`] = filename;
+        const detailPlacements: DetailPlacement[] = (placements.get(page.pageId) ?? []).map(({ asset, frame, sourceIndex }) => ({
+          name: asset.name, sourceIndex, x: frame.x, y: frame.y, width: frame.width, height: frame.height }));
+        if (detailPages[filename] === undefined) {
+          const steps: Record<string, [number, number, string][]> = {};
+          for (const band of detailBands(page.height, detailPlacements)) for (const density of [2, 4] as const) {
+            const detail = composeDetailBand({ width: page.width, rgba }, band, detailPlacements, detailArt, density);
+            if (detail === null) continue;
+            const digest = createHash('sha256').update(`${density}:${band.height}:`).update(detail).digest('hex');
+            let detailFilename = detailFiles.get(digest);
+            if (detailFilename === undefined) {
+              const detailPng = encodePng(page.width * density, band.height * density, detail);
+              detailFilename = contentAddressedFilename('atlas', detailPng);
+              await writeFile(new URL(detailFilename, outputRoot), detailPng);
+              detailFiles.set(digest, detailFilename);
+            }
+            (steps[density] ??= []).push([band.y, band.height, detailFilename]);
+          }
+          if (Object.keys(steps).length > 0) detailPages[filename] = steps;
+        }
         if (shadowSelections.length > 0) {
           clearDeclaredPagePixels(rgba, page.width, page.height, shadowSelections);
           const omitPng = encodePng(page.width, page.height, rgba);
@@ -370,8 +394,13 @@ async function buildAtlasMode(mode: 'legacy' | 'packs'): Promise<void> {
 }
 
 export async function buildAtlases(): Promise<void> {
-  await buildAtlasMode('legacy');
-  await buildAtlasMode('packs');
+  const detailArt = await loadDetailArt(await loadAssets());
+  const detailPages: DetailPages = {}, detailFiles = new Map<string, string>();
+  await buildAtlasMode('legacy', detailArt, detailPages, detailFiles);
+  await buildAtlasMode('packs', detailArt, detailPages, detailFiles);
+  // Its own file: atlas.packs.json is the world's asset revision, and detail art must not change it.
+  await writeFile(new URL('atlas.detail.json', outputRoot), JSON.stringify({ schemaVersion: 1, pages: detailPages }));
+  console.log(`Built detail art for ${Object.keys(detailPages).length} pages.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await buildAtlases();

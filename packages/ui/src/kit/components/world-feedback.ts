@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { drawOutlinedPixelText, drawPixelText } from '../../pixel-ui.js';
@@ -28,7 +29,7 @@ export function uiWorldFeedback(options: { readonly entries?: readonly UiWorldFe
                 const asset = typeof value.artwork === 'function' ? value.artwork() : value.artwork;
                 const frame = asset && selectAtlasFrame(asset.metadata, 'base', 0); if (!asset || !frame) return;
                 const bob = reducedMotion ? 0 : Math.round(Math.sin(now / 260));
-                context.drawImage(asset.image, frame.x, frame.y, frame.width, frame.height, r.x, r.y + 1 + bob, 16, 16);
+                drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, r.x, r.y + 1 + bob, 16, 16);
               } else if (art) {
                 const tone = value.critical ? 'warning' : 'neutral';
                 const progress = Math.max(0, Math.min(1, value.progress));

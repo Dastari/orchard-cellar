@@ -51,12 +51,12 @@ describe('persistent immutable atlas cache', () => {
   it('serializes writes and prunes the oldest entry at the entry budget', async () => {
     const harness = cacheHarness();
     const worker = harness.startWorker();
-    const pending = Array.from({ length: 513 }, (_, index) => worker.immutableResponse(request(index)));
+    const pending = Array.from({ length: 1025 }, (_, index) => worker.immutableResponse(request(index)));
     await Promise.all(pending.map(p => p.response));
     await Promise.all(pending.map(p => p.lifetime));
-    expect(harness.entries.size).toBe(512);
+    expect(harness.entries.size).toBe(1024);
     expect(harness.entries.has(request().url)).toBe(false);
-    expect(harness.entries.has(request(512).url)).toBe(true);
+    expect(harness.entries.has(request(1024).url)).toBe(true);
   });
   it('prunes oversized prior inventory using decoded stored body bytes', async () => {
     const harness = cacheHarness();

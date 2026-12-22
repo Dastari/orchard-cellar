@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { paintUiSelector } from './window.js';
 import { paintUiSkin } from './art.js';
 import type { SkillNodeDefinition } from '@orchard/sim';
@@ -238,7 +239,7 @@ export function uiSkillGraph(options:UiSkillGraphOptions):UiSkillGraphElement {
      const width = Math.max(1, Math.round(source.width * factor)), height = Math.max(1, Math.round(source.height * factor));
      context.save();
      context.globalAlpha *= state === 'placeholder' ? .42 : state === 'locked' ? .55 : state === 'available' ? .9 : 1;
-     context.drawImage(asset.image, source.x, source.y, source.width, source.height,
+     drawArt(context, asset.image, source.x, source.y, source.width, source.height,
       Math.round(r.x + (r.width - width) / 2), r.y + 4, width, height);
      context.restore();
     }

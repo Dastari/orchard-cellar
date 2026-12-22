@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import type { LoadedAsset } from '../../assets.js';
 import { UiElement } from '../runtime/element.js';
@@ -48,7 +49,7 @@ export function uiStationMachine(options: UiStationMachineOptions): UiElement {
       if (!frame) return;
       const scale = Math.max(1, Math.floor(Math.min(inner.width / frame.width, inner.height / frame.height)));
       const width = frame.width * scale, height = frame.height * scale;
-      context.drawImage(asset.image, frame.x, frame.y, frame.width, frame.height, r.x + Math.floor((r.width - width) / 2), inner.y + inner.height - height - 2, width, height);
+      drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, r.x + Math.floor((r.width - width) / 2), inner.y + inner.height - height - 2, width, height);
     },
   });
 }

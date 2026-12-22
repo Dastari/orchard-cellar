@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { paintUiSkin, uiSkinFrame } from './art.js';
@@ -130,7 +131,7 @@ function uiVitalsClassic(options: UiVitalsOptions): UiElement {
       if (frame && source) {
         context.save(); context.imageSmoothingEnabled = false;
         if (mirrored) { context.translate(r.x * 2 + r.width, 0); context.scale(-1, 1); }
-        context.drawImage(frame.asset.image, source.x, source.y, source.width, source.height, r.x, r.y, r.width, r.height); context.restore();
+        drawArt(context, frame.asset.image, source.x, source.y, source.width, source.height, r.x, r.y, r.width, r.height); context.restore();
       }
       kinds.forEach((kind, index) => {
         const value = fraction(index), entry = art.skin.feedback[CLASSIC_FILLS[kind]], fill = entry && uiSkinFrame(entry);
@@ -140,7 +141,7 @@ function uiVitalsClassic(options: UiVitalsOptions): UiElement {
         const shown = { x: mirrored ? track.x + track.width - width : track.x, y: track.y, width, height: track.height };
         context.save(); context.beginPath(); context.rect(shown.x, shown.y, shown.width, shown.height); context.clip(); context.imageSmoothingEnabled = false;
         if (mirrored) { context.translate(track.x * 2 + track.width, 0); context.scale(-1, 1); }
-        context.drawImage(entry.asset.image, fill.x, fill.y, fill.width, fill.height, track.x, track.y, track.width, track.height); context.restore();
+        drawArt(context, entry.asset.image, fill.x, fill.y, fill.width, fill.height, track.x, track.y, track.width, track.height); context.restore();
         // The leading-edge tip: 2px wide, inset 2px top and bottom, lighter over its top three rows.
         const tipWidth = 2, full = width >= track.width, tipX = mirrored ? shown.x + (full ? tipWidth : 0) : shown.x + shown.width - tipWidth - (full ? tipWidth : 0);
         const [top, bottom] = CLASSIC_TIPS[kind];

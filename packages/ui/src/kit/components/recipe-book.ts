@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { ItemStack } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { containsPoint } from '../../geometry.js';
@@ -46,7 +47,7 @@ function recipeRow(entry: UiRecipeBookEntry, selected: () => boolean, options: U
       if (active || hovered || focused) { context.fillStyle = active ? '#e4a672' : 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x, r.y, r.width, r.height); }
       if (focused) { context.fillStyle = '#fff6e0'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1); }
       const asset = options.artwork?.[entry.output.itemKind], source = asset && uiItemFrame(asset, itemDefinition(entry.output.itemKind)?.iconAnimation);
-      if (asset && source) context.drawImage(asset.image, source.x, source.y, source.width, source.height, r.x + 1, r.y, 16, 16);
+      if (asset && source) drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x + 1, r.y, 16, 16);
       const ink = entry.status === 'locked' ? MUTED : INK;
       const label = fitPixelText(uiElementUpperCase(element) ? entry.name.toUpperCase() : entry.name, r.width - 34, 1, art.pixel.font);
       drawPixelText(context, art.pixel, label, r.x + 20, r.y + 4, { color: ink });
@@ -61,7 +62,7 @@ function ingredientRow(ingredient: UiRecipeBookEntry['ingredients'][number], opt
     paint(element, { context, art }) {
       if (!art) return;
       const r = element.rect, asset = options.artwork?.[ingredient.itemKind], source = asset && uiItemFrame(asset, itemDefinition(ingredient.itemKind)?.iconAnimation);
-      if (asset && source) context.drawImage(asset.image, source.x, source.y, source.width, source.height, r.x, r.y, 16, 16);
+      if (asset && source) drawArt(context, asset.image, source.x, source.y, source.width, source.height, r.x, r.y, 16, 16);
       const count = `${ingredient.have}/${ingredient.need}`, countWidth = count.length * 6 - 1;
       const name = uiElementUpperCase(element) ? ingredient.name.toUpperCase() : ingredient.name;
       drawPixelText(context, art.pixel, fitPixelText(name, r.width - 24 - countWidth, 1, art.pixel.font), r.x + 19, r.y + 4, { color: INK });
@@ -164,8 +165,8 @@ export function paintUiBookTab(context: CanvasRenderingContext2D, family: UiLoad
   const entry = family[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return;
   const head = key.endsWith('_raised') ? 5 : 8, band = source.height - 1;
   const top = bottom - height;
-  context.drawImage(entry.asset.image, source.x, source.y + (key.endsWith('_raised') ? 0 : 3), source.width, head, x, top, source.width, head);
-  context.drawImage(entry.asset.image, source.x, source.y + band, source.width, 1, x, top + head, source.width, Math.max(0, height - head));
+  drawArt(context, entry.asset.image, source.x, source.y + (key.endsWith('_raised') ? 0 : 3), source.width, head, x, top, source.width, head);
+  drawArt(context, entry.asset.image, source.x, source.y + band, source.width, 1, x, top + head, source.width, Math.max(0, height - head));
 }
 
 /** Upright page tab with a red cross on the book's top edge; it lifts when hovered or focused. */

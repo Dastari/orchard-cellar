@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { containsPoint } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import type { LoadedAsset } from '../../assets.js';
@@ -43,9 +44,9 @@ function paintAssetIcon(context: CanvasRenderingContext2D, asset: LoadedAsset, x
   const frame = uiItemFrame(asset, 'closed'); if (!frame) return;
   const scale = Math.max(1, Math.floor(size / Math.max(frame.width, frame.height))), w = frame.width * scale, h = frame.height * scale;
   const dx = x + Math.floor((size - w) / 2), dy = y + Math.floor((size - h) / 2);
-  if (!mirror) { context.drawImage(asset.image, frame.x, frame.y, frame.width, frame.height, dx, dy, w, h); return; }
+  if (!mirror) { drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, dx, dy, w, h); return; }
   context.save(); context.translate(dx + w, dy); context.scale(-1, 1);
-  context.drawImage(asset.image, frame.x, frame.y, frame.width, frame.height, 0, 0, w, h); context.restore();
+  drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, 0, 0, w, h); context.restore();
 }
 
 /** The Orchard & Cellar sign: a hanging timber board with the title in gold, the apple at one end and a cellar
@@ -71,7 +72,7 @@ export function uiGameLogo(options: { readonly cask?: LoadedAsset; readonly appl
       const cask = options.cask, frame = cask && uiItemFrame(cask, 'closed');
       if (cask && frame) {
         const scale = spec.scale, w = frame.width * scale, h = frame.height * scale;
-        context.drawImage(cask.image, frame.x, frame.y, frame.width, frame.height, board.x + board.width - spec.inset - w, board.y + Math.floor((board.height - h) / 2), w, h);
+        drawArt(context, cask.image, frame.x, frame.y, frame.width, frame.height, board.x + board.width - spec.inset - w, board.y + Math.floor((board.height - h) / 2), w, h);
       } else if (skinApple) {
         context.save(); context.translate(right + spec.apple, iconY); context.scale(-1, 1);
         paintUiSkin(context, art.skin.icon, 'logo.apple', { x: 0, y: 0, width: spec.apple, height: spec.apple }); context.restore();

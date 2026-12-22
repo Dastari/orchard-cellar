@@ -1,4 +1,5 @@
 import { paintUiSkin } from '../components/art.js';
+import { onArtDetailReady } from '../../art-density.js';
 import { UiTextBridge } from './text-bridge.js';
 import type { UiKitArt } from '../components/art.js';
 import type { UiPoint, UiRect } from '../../geometry.js';
@@ -25,11 +26,13 @@ export class UiRoot {
   private cleanup: (() => void) | null = null;
   private cssWidth = 0; private cssHeight = 0;
   private label: string; private readonly notify?: () => void;
+  private readonly stopDetail: () => void;
   disposed = false;
   constructor(options: UiRootOptions = {}) {
     this.notify = options.onInvalidate; this.art = options.art; this.scale = options.scale ?? 2; this.dpr = options.dpr ?? 1;
     this.reducedMotion = options.reducedMotion ?? false; this.label = options.label ?? 'Orchard UI';
     this.tree.connect(structure => this.invalidate(structure));
+    this.stopDetail = onArtDetailReady(() => this.invalidate());
   }
   animate(id: string, animation: UiAnimation): void { this.animations.add(id, animation); this.invalidate(); }
   mount(element: UiElement): UiElement { this.tree.append(element); return element; }
@@ -204,7 +207,7 @@ export class UiRoot {
   }
   dispose(): void {
     if (this.disposed) return;
-    this.cleanup?.(); this.disposed = true; this.tree.dispose(); this.animations.dispose(); this.input.dispose(); this.focus.dispose(); this.paintList = [];
+    this.cleanup?.(); this.stopDetail(); this.disposed = true; this.tree.dispose(); this.animations.dispose(); this.input.dispose(); this.focus.dispose(); this.paintList = [];
   }
 }
 

@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { Direction, PlayerAppearanceSelection } from '@orchard/sim';
 import { idleAvatarAnimationForDirection } from '@orchard/sim/character-animation';
 import type { LoadedAsset } from '../../assets.js';
@@ -15,6 +16,6 @@ export function paintUiCharacterPortrait(context:CanvasRenderingContext2D,appear
  const scale=Math.max(1,Math.floor(Math.min(bounds.width/reference.width,bounds.height/reference.height))),width=reference.width*scale,height=reference.height*scale;
  const x=Math.round(bounds.x+(bounds.width-width)/2),y=Math.round(bounds.y+bounds.height-height),flip=facing==='left';
  context.save();context.imageSmoothingEnabled=false;if(flip){context.translate(x+width,0);context.scale(-1,1);}
- for(const layer of layers){if(!layer)continue;const source=selectAtlasFrame(layer.metadata,animation,0);if(source)context.drawImage(layer.image,source.x,source.y,source.width,source.height,flip?0:x,y,width,height);}
+ for(const layer of layers){if(!layer)continue;const source=selectAtlasFrame(layer.metadata,animation,0);if(source)drawArt(context, layer.image,source.x,source.y,source.width,source.height,flip?0:x,y,width,height);}
  context.restore();
 }

@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { boundedStepperValue } from '../../bounded-stepper.js';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -192,7 +193,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             paint(element, { context }) {
                 const asset = options.artwork?.[row.itemKind], source = asset && uiItemFrame(asset, itemDefinition(row.itemKind)?.iconAnimation); if (!asset || !source) return;
                 const f = Math.min(1, 16 / source.width, 16 / source.height), w = Math.round(source.width * f), h = Math.round(source.height * f);
-                context.drawImage(asset.image, source.x, source.y, source.width, source.height, element.rect.x + Math.floor((20 - w) / 2), element.rect.y + Math.floor((20 - h) / 2), w, h);
+                drawArt(context, asset.image, source.x, source.y, source.width, source.height, element.rect.x + Math.floor((20 - w) / 2), element.rect.y + Math.floor((20 - h) / 2), w, h);
             } });
         const inspectable = model.tab === 'buy' && options.onInspect !== undefined && options.canInspect?.(row.itemKind) === true;
         const paintName = (element: UiElement, context: CanvasRenderingContext2D, pixel: Parameters<typeof drawPixelText>[1], lit: boolean) => {

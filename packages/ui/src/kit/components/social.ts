@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
@@ -35,8 +36,8 @@ function paintFolderTab(context: CanvasRenderingContext2D, family: UiLoadedSkinF
   const raised = key.endsWith('_raised'), top = raised ? 0 : 3, head = raised ? 5 : 8, band = source.height - 1, cap = 5;
   const columns = [[0, cap, r.x, cap], [cap, 1, r.x + cap, r.width - cap * 2], [source.width - cap, cap, r.x + r.width - cap, cap]] as const;
   for (const [sx, sw, dx, dw] of columns) {
-    context.drawImage(entry.asset.image, source.x + sx, source.y + top, sw, head, dx, r.y, dw, head);
-    context.drawImage(entry.asset.image, source.x + sx, source.y + band, sw, 1, dx, r.y + head, dw, Math.max(0, r.height - head));
+    drawArt(context, entry.asset.image, source.x + sx, source.y + top, sw, head, dx, r.y, dw, head);
+    drawArt(context, entry.asset.image, source.x + sx, source.y + band, sw, 1, dx, r.y + head, dw, Math.max(0, r.height - head));
   }
 }
 
@@ -188,7 +189,7 @@ function creamGlyph(family: UiLoadedSkinFamily, key: string): CanvasImageSource 
   const entry = family[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return null;
   const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(16, 16) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: 16, height: 16 }) : null;
   const context = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined; if (!canvas || !context) return null;
-  context.drawImage(entry.asset.image, source.x, source.y, 16, 16, 0, 0, 16, 16);
+  drawArt(context, entry.asset.image, source.x, source.y, 16, 16, 0, 0, 16, 16);
   context.globalCompositeOperation = 'source-in'; context.fillStyle = '#fff6e0'; context.fillRect(0, 0, 16, 16);
   creamGlyphs.set(key, canvas as CanvasImageSource); return canvas as CanvasImageSource;
 }

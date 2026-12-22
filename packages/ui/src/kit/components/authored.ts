@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiSkinFamily } from '../skin/manifest.js';
@@ -41,8 +42,8 @@ export function uiAuthoredCatalog(options: UiAuthoredCatalogOptions): UiElement 
       style: { width: 'grow', height: 'grow', display: 'flex', direction: 'column' },
       children: [new UiElement({ kind: 'authored-art', style: { width: 'grow', height: uiFixed(artHeight) }, paint(element, { context, hovered }) {
         const source = selectAtlasFrame(cell.asset.metadata, cell.group, cell.index); if (!source) return; const r = element.rect;
-        context.drawImage(cell.asset.image, source.x, source.y, source.width, source.height, r.x + Math.floor((r.width - source.width) / 2), r.y + Math.floor((r.height - source.height) / 2), source.width, source.height);
-        if (hovered && options.family === 'buttons') { const outline = selectAtlasFrame(cell.asset.metadata, `hover_gold_${cell.group}`, 0); if (outline) context.drawImage(cell.asset.image, outline.x, outline.y, outline.width, outline.height, r.x + Math.floor((r.width - outline.width) / 2), r.y + Math.floor((r.height - outline.height) / 2), outline.width, outline.height); }
+        drawArt(context, cell.asset.image, source.x, source.y, source.width, source.height, r.x + Math.floor((r.width - source.width) / 2), r.y + Math.floor((r.height - source.height) / 2), source.width, source.height);
+        if (hovered && options.family === 'buttons') { const outline = selectAtlasFrame(cell.asset.metadata, `hover_gold_${cell.group}`, 0); if (outline) drawArt(context, cell.asset.image, outline.x, outline.y, outline.width, outline.height, r.x + Math.floor((r.width - outline.width) / 2), r.y + Math.floor((r.height - outline.height) / 2), outline.width, outline.height); }
       } }), uiText(cell.name.replace(/^ui_cf_/u, ''), { overflow: 'ellipsis', maxLines: 1 })],
       onPointer(event) { if (event.type === 'up') { options.onSelect?.(cell.name); return true; } return event.type === 'down'; }, onKey(event) { if (event.key !== 'Enter' && event.key !== ' ') return false; options.onSelect?.(cell.name); return true; },
     }))),

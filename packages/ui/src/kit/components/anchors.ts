@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { nineSlicePatches } from '../../nine-slice.js';
 import { UiElement } from '../runtime/element.js';
@@ -26,7 +27,7 @@ export function uiSpeechBubble(options: UiSpeechBubbleOptions): UiElement {
       else if (tail === 'up') context.transform(-1, 0, 0, -1, body.x + Math.floor(body.width / 2) + 5, body.y + 8);
       else if (tail === 'right') context.transform(0, -1, 1, 0, body.x + body.width - 8, body.y + Math.floor(body.height / 2) + 5);
       else context.transform(0, 1, -1, 0, body.x + 8, body.y + Math.floor(body.height / 2) - 5);
-      context.drawImage(entry.asset.image, source.x, source.y, source.width, source.height, 0, 0, source.width, source.height); context.restore();
+      drawArt(context, entry.asset.image, source.x, source.y, source.width, source.height, 0, 0, source.width, source.height); context.restore();
     },
   });
 }
@@ -40,7 +41,7 @@ function ribbon(options: UiRibbonOptions, banner: boolean): UiElement {
     paint(element, { context, art }) {
       if (!art) return; const entry = art.skin.feedback[banner ? 'banner.base.0' : 'ribbon.base.0']!, source = selectAtlasFrame(entry.asset.metadata, entry.entry.group); if (!source) return;
       const left = Math.floor(source.width / 2);
-      for (const patch of nineSlicePatches(source, element.rect, [left, 6, source.width - left - 1, 8])) { const a = patch.source, b = patch.destination; context.drawImage(entry.asset.image, a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height); }
+      for (const patch of nineSlicePatches(source, element.rect, [left, 6, source.width - left - 1, 8])) { const a = patch.source, b = patch.destination; drawArt(context, entry.asset.image, a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height); }
       if (tone !== 'primary') { context.fillStyle = UI_TONE_FACES[tone].frame.face; const r = element.rect; context.fillRect(r.x + 28, r.y + 3, Math.max(0, r.width - 56), Math.max(0, r.height - 11)); }
     },
   });
