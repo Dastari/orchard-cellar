@@ -17,7 +17,9 @@ export interface TravelDoor {
 }
 /** Somebody comes apart here, or together. */
 export interface TravelShift {
-  readonly id: string; readonly kind: FigureShift; readonly coming: boolean; readonly start: number; readonly ticks: number; readonly side: number;
+  readonly id: string; readonly kind: FigureShift; readonly coming: boolean; readonly start: number; readonly ticks: number;
+  /** Where it goes to (or, coming, where it comes from): each from -1 to 1. */ readonly side: number; readonly down?: number; /** In the light of a hearth. */ readonly warm?: boolean;
+  /** This player, who may walk on while the last slivers still come in. */ readonly own?: boolean;
   /** The anchor of the figure, as in the player row; its soles lie `SOLES` above. */ readonly x: number; readonly y: number;
   /** The door that is passed, whose skin answers. */ readonly door?: number;
   /** Once gone, the figure stays gone for this long, until the server has moved it. */ readonly stays?: number;
@@ -41,7 +43,7 @@ export interface TravelSceneInput {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 interface Door { used: boolean; seen: number; key: number; x: number; y: number; level: number; hidden: boolean; cast: boolean; glows: boolean; readonly art: PortalView; readonly air: SpellView; readonly items: readonly Mutable<WorldDepthItem>[] }
 interface Air { used: boolean; seen: number; key: string; hidden: boolean; own: boolean; y: number; level: number; readonly view: SpellView; readonly items: readonly Mutable<WorldDepthItem>[] }
-interface Shift { readonly what: TravelShift; figure: TravelFigure | undefined; readonly item: Mutable<WorldDepthItem>; lift: number; level: number }
+interface Shift { readonly what: TravelShift; figure: TravelFigure | undefined; readonly item: Mutable<WorldDepthItem>; x: number; y: number; lift: number; level: number }
 /** A player's anchor lies this far below the soles. */
 export const SOLES = 8;
 export const MAX_DOORS = 8;
@@ -74,7 +76,7 @@ export class TravelStage {
   shift(what: TravelShift): void {
     // Who comes out at the far side is no longer on the way out of the near one.
     if (this.tick > what.start + what.ticks || this.shifts.has(what.id) && !(what.coming && !this.shifts.get(what.id)!.what.coming)) return;
-    const shift: Shift = { what, figure: undefined, lift: 0, level: 0, item: { footY: what.y, tie: `travel:${what.id}`, elevationLayer: 0, depthPhase: 'entity', draw: () => this.drawShift(shift) } };
+    const shift: Shift = { what, figure: undefined, x: what.x, y: what.y, lift: 0, level: 0, item: { footY: what.y, tie: `travel:${what.id}`, elevationLayer: 0, depthPhase: 'entity', draw: () => this.drawShift(shift) } };
     this.shifts.set(what.id, shift);
   }
   /** The journey broke off: the figure stands there again. */
@@ -91,7 +93,8 @@ export class TravelStage {
     for (const air of this.airs) if (air.used) this.updateAir(air, before, input);
     for (const [id, shift] of this.shifts) {
       const { what } = shift; if (input.tick > what.start + lasts(what) + 2) { this.shifts.delete(id); continue; }
-      shift.lift = input.project(what.x, what.y - SOLES); shift.level = input.elevationAt?.(what.x, what.y - SOLES) ?? 0;
+      if (what.own && what.coming) { shift.x = input.viewerX; shift.y = input.viewerY; }
+      shift.lift = input.project(shift.x, shift.y - SOLES); shift.level = input.elevationAt?.(shift.x, shift.y - SOLES) ?? 0;
     }
     for (const door of this.doors) {
       if (!door.used) continue;
@@ -187,7 +190,7 @@ export class TravelStage {
       if (!air.used || air.hidden) continue; const { ground, caster } = air.view.places;
       push(air.items[0]!, groundFootY, air.level); push(air.items[1]!, Math.min(ground.y, caster.y) - 1, air.level); push(air.items[2]!, Math.max(ground.y, caster.y + SOLES) + 1.5, air.level);
     }
-    for (const shift of this.shifts.values()) if (this.replaces(shift.what.id)) push(shift.item, shift.what.y - shift.lift + (shift.what.kind === 'door' ? .5 : 0), shift.level);
+    for (const shift of this.shifts.values()) if (this.replaces(shift.what.id)) push(shift.item, shift.y - shift.lift + (shift.what.kind === 'door' ? .5 : 0), shift.level);
   }
   private blit(canvas: HTMLCanvasElement, x: number, y: number, anchorX: number, anchorY: number, width: number, height: number): void {
     const { scale } = this.camera, context = this.context!; context.drawImage(canvas, 0, 0, width, height, Math.round(x * scale) - Math.round(this.camera.x * scale) - anchorX * scale, Math.round(y * scale) - Math.round(this.camera.y * scale) - anchorY * scale, width * scale, height * scale);
@@ -217,9 +220,9 @@ export class TravelStage {
   private drawShift(shift: Shift): void {
     const context = this.context; if (context === null) return; const { what } = shift, density = worldDetailScale(context) > 1 ? 2 : 1;
     if (shift.figure === undefined) { shift.figure = new TravelFigure(density); shift.figure.capture((target, scale) => what.draw(target, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, scale)); }
-    const p = Math.max(0, Math.min(1, (this.tick - what.start) / what.ticks)), canvas = shift.figure.paint(what.kind, what.coming ? 1 - p : p, what.side); if (canvas === null) return;
-    const paint = (): void => this.blit(canvas, what.x, what.y - SOLES - shift.lift, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, TRAVEL_FIGURE.width, TRAVEL_FIGURE.height);
-    context.save(); context.imageSmoothingEnabled = false; if (this.receiver) this.receiver(what.x, what.y, paint, 'south'); else paint(); context.restore();
+    const p = Math.max(0, Math.min(1, (this.tick - what.start) / what.ticks)), canvas = shift.figure.paint(what.kind, what.coming ? 1 - p : p, what.side, what.down, what.warm); if (canvas === null) return;
+    const paint = (): void => this.blit(canvas, shift.x, shift.y - SOLES - shift.lift, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, TRAVEL_FIGURE.width, TRAVEL_FIGURE.height);
+    context.save(); context.imageSmoothingEnabled = false; if (this.receiver) this.receiver(shift.x, shift.y, paint, 'south'); else paint(); context.restore();
   }
   pushLights(lights: PointLight[]): void { this.lights.pushTo(lights); }
   compose(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, ambient: RgbColor, smooth: boolean): void {

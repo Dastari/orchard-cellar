@@ -1,19 +1,20 @@
+import { BLINK_PASSAGE, HEARTH_DOOR, homeEffect } from '@orchard/engine/travel-ways';
 import { passageEffect, channelEffect, wakingEffect, lodestoneEye, type TravelLand } from '@orchard/engine/travel-effects';
 import { artSlot } from '@orchard/engine/lazy-art';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
 import type { PointLight } from '@orchard/engine/lighting';
 import type { GameLodestoneModel } from '@orchard/ui/game';
 import { FAR_LANDS } from '@orchard/ui/game';
-import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED, type ContentRegistry } from '@orchard/sim';
+import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL as U, spellBook, TILE_SIZE_FIXED, type ContentRegistry } from '@orchard/sim';
 import { ESSENCES, journeyEssence, lodestoneArrival, lodestoneFoot, lodestoneNetwork, refuseFreight, TRAVEL, withinTiles, type Freight, type Lodestone, type LodestoneNetwork } from '@orchard/sim/travel';
-import type { TravelCast, TravelPassage, TravelRecord } from '@orchard/world-bindings/types';
+import type { MagicCast, TravelCast, TravelPassage, TravelRecord } from '@orchard/world-bindings/types';
 import { LodestoneWindowHost } from './lodestone-window.js';
 import { SOLES, TravelStage, type TravelAir, type TravelSceneInput, type TravelShift } from './travel-stage.js';
 import type { WorldInteraction } from './world-interactions.js';
 
 /** What the journeys need of the connection. */
 export interface TravelNetwork {
-  ownTravel(): TravelRecord | undefined; travelCasts(): Iterable<TravelCast>; travelPassages(): Iterable<TravelPassage>;
+  ownTravel(): TravelRecord | undefined; magicCasts(): Iterable<MagicCast>; travelCasts(): Iterable<TravelCast>; travelPassages(): Iterable<TravelPassage>;
   touchLodestone(stone: string, to: string): Promise<void>; leaveLodestone(): Promise<void>;
   travelLandReady(cast: bigint): Promise<void>; prefetchLand(tileX: number, tileY: number): Promise<void>;
 }
@@ -33,6 +34,8 @@ export interface TravelView {
 const WAKING_TICKS = 22;
 /** The traveller begins to come apart this long before the journey, and is together again this long after it. */
 const GOING_TICKS = 12, COMING_TICKS = 15;
+/** Blink is over in the time of two steps: the body where it was, the pictures left behind on the way, the body where it is. */
+const BLINK_GOING = 8, BLINK_COMING = 9, BLINK_GHOST = 12;
 const STONE_LIGHT = { r: 127, g: 240, b: 216 } as const;
 const ASSETS: Readonly<Record<TravelLand, string>> = { grass: 'prop_lodestone', falls: 'prop_lodestone', fern: 'prop_lodestone_fern', sand: 'prop_lodestone_sand', ash: 'prop_lodestone_ash' };
 const footOf = (stone: Lodestone): { x: number; y: number } => ({ x: (stone.tileX + .5) * 16, y: (stone.tileY + .95) * 16 });
@@ -63,7 +66,8 @@ export class TravelClient {
   /** Casts seen lately: a finished one still has its light to show. */
   private readonly casts = new Map<bigint, { row: TravelCast; seen: number; done: number }>();
   private readonly passed = new Map<bigint, number>();
-  private frame = 0; private tick = 0;
+  /** Who is about to be taken in by the door of their own hearth. */ private readonly homeward = new Map<bigint, { readonly owner: string; seen: number }>();
+  private frame = 0; private tick = 0; private spaceId = -1; private own: string | null = null;
   private pictures: HTMLImageElement | undefined;
   /** When this player last came out somewhere, in the browser's time; the screen clears from light. */ private cameAt = -1e9;
   constructor(private readonly host: TravelHost) { this.window = new LodestoneWindowHost(host.root, () => this.farLands(), () => host.resume()); }
@@ -74,8 +78,15 @@ export class TravelClient {
     if (this.pictures === undefined) { this.pictures = new Image(); this.pictures.src = FAR_LANDS.source; }
     return this.pictures.complete && this.pictures.naturalWidth > 0 ? this.pictures : undefined;
   }
-  /** Whether this person is drawn as light now, and not as usual. */
-  passing(id: string): boolean { return this.stage.replaces(id); }
+  /** Whether this person is drawn as light now, and not as usual. Players are drawn before the news of the server is read
+   * here, so whoever has only just come out is found in the rows. */
+  passing(id: string): boolean {
+    if (this.stage.replaces(id)) return true;
+    for (const row of this.host.network.travelPassages()) if (row.coming && row.spaceId === this.spaceId && !this.passed.has(row.id) && this.tick - Number(row.tick) <= 40 && row.owner.toHexString() === id) return true;
+    return false;
+  }
+  /** This player has just blinked, and the pictures have not shown it yet. */
+  blinked(): boolean { const own = this.own; for (const row of this.host.network.travelPassages()) if (row.kind === 'blink' && row.coming && row.spaceId === this.spaceId && !this.passed.has(row.id) && row.owner.toHexString() === own) return true; return false; }
   private ownCast(own: string | null): TravelCast | undefined { for (const cast of this.host.network.travelCasts()) if (cast.owner.toHexString() === own) return cast; return undefined; }
 
   interactions(view: TravelView, player: { readonly x: number; readonly y: number }): WorldInteraction<never>[] {
@@ -93,7 +104,8 @@ export class TravelClient {
 
   /** Everything that follows from the rows of the server, once a picture. */
   update(view: TravelView, input: Omit<TravelSceneInput, 'doors' | 'airs'>): void {
-    this.frame += 1; this.tick = input.tick; const { host } = this, record = host.network.ownTravel(), network = lodestoneNetwork(view.registry), airs: TravelAir[] = [];
+    if (view.spaceId !== this.spaceId) { this.spaceId = view.spaceId; this.stage.clear(); this.casts.clear(); this.homeward.clear(); }
+    this.frame += 1; this.tick = input.tick; this.own = view.own; const { host } = this, record = host.network.ownTravel(), network = lodestoneNetwork(view.registry), airs: TravelAir[] = [];
     if (record !== undefined) {
       // What was awake before we came shows no waking.
       if (this.known !== undefined) for (const stone of record.stones) if (!this.known.has(stone)) this.wokenAt.set(stone, input.tick);
@@ -126,7 +138,20 @@ export class TravelClient {
       airs.push({ key: `cast:${id}`, effect: row.kind === 'wake' ? wakingEffect(stone.look) : channelEffect(stone.look), x: foot.x, y: foot.y, soleX: row.x / U, soleY: row.y / U - SOLES, start: Number(row.start), done: cast.done, own: owner === view.own });
       if (row.kind !== 'wake' && row.ready && cast.done < 0 && input.tick >= Number(row.ends) - GOING_TICKS) this.go(owner, row.x / U, row.y / U, input.tick);
     }
+    this.home(view);
     this.stage.update({ ...input, doors: [], airs });
+  }
+  /** The door of a hearth takes its caster in during the last moments of the cast, before the server has moved anybody. */
+  private home(view: TravelView): void {
+    for (const cast of this.host.network.magicCasts()) if (cast.spaceId === view.spaceId && !cast.release && !this.homeward.has(cast.id)) {
+      const spell = spellBook(view.registry).spells.get(cast.spell); if (spell?.spellKind !== 'home' || this.tick < Number(cast.start) + spell.castTicks - GOING_TICKS) continue;
+      const owner = cast.owner.toHexString(); this.homeward.set(cast.id, { owner, seen: this.frame });
+      this.stage.shift({ ...this.figure(owner, cast.x / U, cast.y / U, this.tick, GOING_TICKS, false), kind: 'blink', warm: true });
+    }
+    for (const [id, one] of this.homeward) {
+      if ([...this.host.network.magicCasts()].some(cast => cast.id === id)) one.seen = this.frame;
+      else if (this.frame - one.seen > 1) { if (![...this.host.network.travelPassages()].some(row => row.kind === 'hearth' && row.owner.toHexString() === one.owner && this.tick - Number(row.tick) < 60)) this.stage.unshift(one.owner); this.homeward.delete(id); }
+    }
   }
   private go(owner: string, x: number, y: number, tick: number): void { this.stage.shift(this.figure(owner, x, y, tick, GOING_TICKS, false)); }
   private figure(owner: string, x: number, y: number, start: number, ticks: number, coming: boolean): TravelShift {
@@ -139,10 +164,27 @@ export class TravelClient {
       // The smooth clock runs a little behind the rows: whoever has come is shown coming from the first picture on.
       const age = this.tick - Number(row.tick);
       this.passed.set(row.id, from = own || age <= 4 ? this.tick : age > 40 ? -1e6 : Number(row.tick));
-      if (row.coming && from > 0) { this.stage.shift(this.figure(owner, x, y, from, COMING_TICKS, true)); if (own) this.cameAt = performance.now(); }
+      if (from > 0 && row.kind === 'blink') this.blink(row, owner, own, from);
+      else if (row.coming && from > 0) {
+        this.stage.shift({ ...this.figure(owner, x, y, from, COMING_TICKS, true), own, ...(row.kind === 'hearth' ? { kind: 'blink', warm: true } as const : {}) });
+        if (own) this.cameAt = performance.now();
+      }
     }
     if (from < 0) return;
+    if (row.kind === 'blink') {
+      const was = row.coming ? this.otherEnd(row) : undefined; if (row.coming) airs.push({ key: `pass:${row.id}`, effect: BLINK_PASSAGE, x, y: y - SOLES, soleX: (was?.x ?? row.x) / U, soleY: (was?.y ?? row.y) / U - SOLES, start: from, done: from, own });
+      return;
+    }
+    if (row.kind === 'hearth') { airs.push({ key: `pass:${row.id}`, effect: homeEffect(row.coming), x: x + HEARTH_DOOR / 2, y: y - SOLES, soleX: x, soleY: y - SOLES, start: from, done: from, own }); return; }
     airs.push({ key: `pass:${row.id}`, effect: passageEffect(landAt(network, x / 16, y / 16), row.coming), x, y: y - SOLES, soleX: x, soleY: y - SOLES, start: from, done: from, own });
+  }
+  private otherEnd(row: TravelPassage): TravelPassage | undefined { for (const other of this.host.network.travelPassages()) if (other.tick === row.tick && other.coming !== row.coming && other.kind === row.kind && other.owner.isEqual(row.owner)) return other; return undefined; }
+  /** The body comes apart where it was, leaves two or three pictures of itself on the way, and closes where it is. */
+  private blink(row: TravelPassage, owner: string, own: boolean, start: number): void {
+    if (!row.coming) return; const from = this.otherEnd(row) ?? row, dx = (row.x - from.x) / U, dy = (row.y - from.y) / U, far = Math.max(1, Math.hypot(dx, dy)), side = dx / far, down = dy / far;
+    const part = (id: string, at: number, kind: 'blink' | 'ghost', after: number, ticks: number): void => this.stage.shift({ ...this.figure(id, from.x / U + dx * at, from.y / U + dy * at, start + after, ticks, false), kind, side, down, stays: 0, draw: this.figure(owner, 0, 0, 0, 0, false).draw });
+    part(`${owner}:0`, 0, 'blink', 0, BLINK_GOING); const between = Math.max(1, Math.round(far / 16) - 1); for (let i = 1; i <= between; i += 1) part(`${owner}:${i}`, i / (between + 1), 'ghost', i - 1, BLINK_GHOST);
+    this.stage.shift({ ...this.figure(owner, row.x / U, row.y / U, start, BLINK_COMING, true), kind: 'blink', side: -side, down: -down, own });
   }
   /** 1 when this player has just come out, falling to 0: the light that clears from the screen. */
   veil(now: number): number { const p = (now - this.cameAt) / 420; return p >= 1 || p < 0 ? 0 : (1 - p) ** 2; }

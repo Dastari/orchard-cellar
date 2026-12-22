@@ -859,6 +859,8 @@ const renderTickClock = new RenderTickClock();
 const visualTickClock = new VisualTickClock();
 const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
+/** Whoever is a few steps further all of a sudden (Blink) is there at once; the view follows in a third of a second. */
+const cameraGlide = new PresentationCorrection(.32);
 const avatarAnimations = new Map<string, AvatarAnimationController>();
 const resourceHealth = new Map<bigint, number>();
 const resourceYieldProgress = new Map<bigint, number>();
@@ -2708,7 +2710,10 @@ function update(): void {
       }
       if (predicted !== null && reconciliation.errorFixed > 0 && !reconciliation.hardSnap) {
         presentationCorrection.begin(predicted.position, reconciliation.player.position);
-      } else if (reconciliation.hardSnap) presentationCorrection.clear();
+      } else if (reconciliation.hardSnap) {
+        presentationCorrection.clear();
+        if (predicted !== null && travel.blinked()) cameraGlide.begin(predicted.position, reconciliation.player.position);
+      }
       predicted = reconciliation.player;
     }
   }
@@ -2743,6 +2748,7 @@ function update(): void {
   }
   previousPredicted = previous ?? predicted;
   presentationCorrection.advance(1 / SIM_TICKS_PER_SECOND);
+  cameraGlide.advance(1 / SIM_TICKS_PER_SECOND);
 
   network.drainPositionCommits((player) => {
     const id = player.identity.toHexString();
@@ -5214,11 +5220,12 @@ function renderFrame(alpha = 1): void {
   const viewportWidth = frame.layout.width / scale;
   const viewportHeight = frame.layout.height / scale;
   const worldPixels = activeSpaceDefinition.sizeTiles * 16;
+  const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
   const cameraX = snapGameplayCamera(
-    lightingPreview?.cameraX ?? cameraAxisOffset(localX, viewportWidth, worldPixels), scale,
+    lightingPreview?.cameraX ?? cameraAxisOffset(localX + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
   );
   const cameraY = snapGameplayCamera(
-    lightingPreview?.cameraY ?? cameraAxisOffset(projectedLocalY, viewportHeight, worldPixels), scale,
+    lightingPreview?.cameraY ?? cameraAxisOffset(projectedLocalY + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels), scale,
   );
   latestCameraX = cameraX;
   latestCameraY = cameraY;

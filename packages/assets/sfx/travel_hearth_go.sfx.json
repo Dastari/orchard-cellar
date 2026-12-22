@@ -1,0 +1,78 @@
+{
+  "name": "travel_hearth_go",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -15,
+  "polyphony": 3,
+  "synth": {
+    "wave": "sine",
+    "frequencyHz": 90,
+    "attackMs": 90,
+    "decayMs": 420,
+    "sustain": 0.02,
+    "releaseMs": 260,
+    "slideHzPerSecond": 0,
+    "noiseMix": 0.96,
+    "filter": {
+      "type": "bandpass",
+      "frequencyHz": 760,
+      "q": 0.6
+    },
+    "reverbSend": 0.45
+  },
+  "layers": [
+    {
+      "gainDb": -6,
+      "synth": {
+        "wave": "sine",
+        "frequencyHz": 220,
+        "attackMs": 30,
+        "decayMs": 460,
+        "sustain": 0,
+        "releaseMs": 260,
+        "slideHzPerSecond": 260,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 1500,
+          "q": 0.6
+        },
+        "reverbSend": 0.55
+      }
+    },
+    {
+      "gainDb": -11,
+      "delayMs": 200,
+      "synth": {
+        "wave": "triangle",
+        "frequencyHz": 587.3,
+        "attackMs": 4,
+        "decayMs": 640,
+        "sustain": 0,
+        "releaseMs": 260,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 2200,
+          "q": 0.6
+        },
+        "reverbSend": 0.6
+      }
+    }
+  ],
+  "jitter": {
+    "pitch": [
+      -0.03,
+      0.03
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -0.8,
+      0.4
+    ]
+  }
+}

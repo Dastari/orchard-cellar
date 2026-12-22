@@ -32,7 +32,7 @@ it('says why no way is open', () => {
 const state = { record: record(), casts: [] as TravelCast[], passages: [] as TravelPassage[] };
 const called: string[] = [], told: string[] = [];
 let land: () => void = () => undefined, client: TravelClient;
-const server: TravelNetwork = { ownTravel: () => state.record, travelCasts: () => state.casts, travelPassages: () => state.passages,
+const server: TravelNetwork = { ownTravel: () => state.record, magicCasts: () => [], travelCasts: () => state.casts, travelPassages: () => state.passages,
   touchLodestone: async (stone, to) => { called.push(`touch ${stone} ${to}`); }, leaveLodestone: async () => { called.push('leave'); }, travelLandReady: async cast => { called.push(`ready ${cast}`); },
   prefetchLand: (tileX, tileY) => { called.push(`land ${tileX},${tileY}`); return new Promise(done => { land = done; }); } };
 beforeEach(() => {

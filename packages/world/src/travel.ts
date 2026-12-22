@@ -120,13 +120,14 @@ function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: big
   if (ctx.db.bow_charge.identity.find(id) !== null || ctx.db.fishing_cast.identity.find(id) !== null) return 'Your hands are not free';
   return null;
 }
-/** The rules that every journey shares, whatever carries it: where from, after which rest, with which load. */
-export function refuseJourney(ctx: Context, s: TravelServices, p: Traveller, tick: bigint): string | null {
+/** The rules that every journey shares, whatever carries it: where from, after which rest, with which load. `rests`: it
+ * also keeps the two minutes between journeys. */
+export function refuseJourney(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, rests = true): string | null {
   const standing = refuseStanding(ctx, s, p, tick); if (standing !== null) return standing;
   if (s.rogueRunForIdentity(ctx, p.identity) !== null || s.spaceIsDelve(ctx, p.spaceId)) return 'No journey leads out of a delve';
   const state = stateOf(ctx.db, p.identity), fight = after(state.fightTick, TRAVEL.fightRest), rest = after(state.journeyTick, TRAVEL.journeyRest);
   if (fight > tick) return `Not in a fight. Wait ${seconds(fight - tick)}`;
-  if (rest > tick) return `You have just travelled. Wait ${seconds(rest - tick)}`;
+  if (rests && rest > tick) return `You have just travelled. Wait ${seconds(rest - tick)}`;
   if (s.bondedFreight(ctx, p.identity)) return 'Hand over your freight order first. Bonded goods go by ship';
   const content = s.activeItemContainerContent(ctx), load = refuseFreight(s.hotbarAndBackpackCells(ctx, p.identity), content);
   if (load !== null) { const name = s.itemName(ctx, load.itemKind); return load.reason === 'cargo' ? `${name} cannot come along. Leave it behind` : `Too much to carry. Leave ${load.leave} ${name} behind`; }

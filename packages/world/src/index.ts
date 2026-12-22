@@ -27428,7 +27428,7 @@ export const stepWorld = spacetimedb.reducer(
     tickStageTiming(telemetryTimingSample, 'movement', true);
 
     stepMagic(ctx,magicServices,authorityTick);
-    stepTravel(ctx,travelServices,authorityTick);
+    stepTravel(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
@@ -28400,12 +28400,8 @@ const magicServices = {
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, rogueRunForIdentity, damageRogueEnemy, combatRecovery,
-};
-export type MagicServices = typeof magicServices;
-
-const travelServices = {
-  ...magicServices,
-  rogueRunForIdentity, liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer,
+  // Journeys, by spell or by lodestone.
+  liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer, homesteadForOwner,
   spaceIsDelve: (ctx: WorldReducerContext, spaceId: number) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.generator === 'roguelike',
   bondedFreight: (ctx: WorldReducerContext, identity: WorldReducerContext['sender']) => shipmentFor(ctx.db, identity) !== null,
   itemName: (ctx: WorldReducerContext, itemKind: string) => runtimeItemDefinition(contentRegistry(ctx), itemKind)?.displayName ?? itemKind.replaceAll('_', ' '),
@@ -28418,13 +28414,14 @@ const travelServices = {
     return !dock.requiresOutdoorEncounters || activeHearthEncounterDefinitions(registry).every(definition => ctx.db.outdoor_encounter.id.find(definition.id) !== null);
   },
 };
-export type TravelServices = typeof travelServices;
+export type MagicServices = typeof magicServices;
+export type TravelServices = MagicServices;
 
 /** A hand on a lodestone: `to` is '' to wake it, else the stone to travel to. Everyone may, without any magic. */
 export const touchLodestone = spacetimedb.reducer({ stone: t.string(), to: t.string() }, (ctx, args) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
-  touchStone(ctx, travelServices, args);
+  touchStone(ctx, magicServices, args);
 });
 export const leaveLodestone = spacetimedb.reducer({}, ctx => interruptTravel(ctx));
 /** The traveller's screen has the far land, so nobody comes out into an empty world. */
