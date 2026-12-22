@@ -17,6 +17,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Choose skin, hair style and colour, eyes and beard. There is a slot for a cloak.
 - Industry is a new skill track. It grows with goods your machines make, plus a bonus for the first machine of each kind. Thirteen of its skills work now, such as Belt Layer, Bellows and Master Engineer.
 - Journeyman gets a Sailing branch with five skills, and experience for new coasts and delivered cargo.
+- Every kind of window has its own frame. Furnaces, fires, presses, casks and workshop machines have their own windows that show what goes in, what comes out, fuel, power and time left. Load them by hand from your bag.
+- The chat box is new, and buttons are smaller and warmer in colour.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
 
