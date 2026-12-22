@@ -132,6 +132,26 @@ describe('workshop reducer adapter', () => {
     expect(g.works().machines[1]?.output).toEqual([]);
   });
 
+  it('catches up before a command, so that goods put in now do not count for the time before', () => {
+    const start = () => {
+      const f = fixture('mine');
+      f.place('waterwheel');
+      f.place('mill', 2);
+      f.send('deposit', { id: 2, kind: 'wood', count: 2 });
+      f.run(3);
+      return f;
+    };
+    const f = start(), watched = start();
+    // Back after a minute, and quicker than the next beat.
+    f.store.tick += 1200n;
+    watched.run(600);
+    for (const each of [f, watched]) each.send('deposit', { id: 2, kind: 'wood', count: 5 });
+    expect(f.works().machines[1]).toMatchObject({ input: [{ kind: 'wood', count: 5 }], output: [{ kind: 'plank', count: 8 }] });
+    expect(f.works()).toEqual(watched.works());
+    f.run(8);
+    expect(f.works().machines[1]).toMatchObject({ input: [{ kind: 'wood', count: 4 }], output: [{ kind: 'plank', count: 12 }] });
+  });
+
   it('shares a budget over many workshops: the one furthest behind goes first and none loses time', () => {
     const shops = Array.from({ length: 6 }, (_, i) => {
       const f = fixture('mine');
