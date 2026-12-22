@@ -30,7 +30,7 @@ function fixture() {
   let surfaces: {id:bigint;kind:string;tileX:number;tileY:number;capacity:number;spaceId:number}[]=[];
   const empty={by_chunk:{filter:()=>[]}};
   const ctx={sender:'owner',senderAuth:{jwt:{}},db:{
-    world_resource:empty,world_chest:empty,world_combat_target:empty,world_placeable:empty,
+    world_resource:empty,world_chest:empty,world_combat_target:empty,world_placeable:empty,world_hive:empty,
     world_surface:{by_chunk:{filter:()=>surfaces}},cellar_excavation:{by_space:{filter:()=>[]}},
     membership:{identity:{find:()=>({})}},
     player_position:{identity:{find:()=>player},by_chunk:{filter:()=>occupants}},

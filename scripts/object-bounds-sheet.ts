@@ -123,6 +123,6 @@ for (const [group, cells] of byGroup) {
       context.fillStyle = '#ffffff'; context.font = '12px sans-serif'; context.fillText(cell.subject.label, cx + 2, cy + 13);
     }
     const file = resolve(out, `${group}${pages.length > 1 ? `-${index + 1}` : ''}.png`);
-    writeFileSync(file, canvas.toBuffer('image/png')); process.stdout.write(`${file} (${page.length})\n`);
+    writeFileSync(file, canvas.toBuffer('image/png')); process.stdout.write(`${file}: ${page.map(({ cell }) => cell.subject.label).join(", ")}\n`);
   }
 }

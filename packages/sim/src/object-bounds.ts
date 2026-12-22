@@ -103,6 +103,8 @@ const transformed = ([left, top, right, bottom]: FootBox, quarterTurns: number, 
 
 /** The feet of a map prefab whose drawings all have an entry, or null to keep its cells. */
 function prefabFeet(prefab: MapPrefabDocumentV2, object: MapObjectInstance, solid: boolean): readonly FootBox[] | null {
+  // Cells without a drawing are an authored barrier.
+  if (prefab.placements.length === 0) return null;
   const feet: FootBox[] = [];
   for (const placement of prefab.placements) {
     const bounds = objectBounds(placement.assetName);
