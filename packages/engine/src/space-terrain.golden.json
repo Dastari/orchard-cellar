@@ -212,6 +212,48 @@
    "width": 32
   }
  },
+ "static:65519:village_interior/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:3ff9ab5fa48a24dc195ec30420793194be8f5efcfa17da8a43f41a267fa83237",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "village_interior",
+   "hearthInteriorFloorStyles": "sha256:82d2e73ef4be9c208bc92d031843a242733fe8189c9a96fe395954ba387674e8",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "seed": 1234,
+   "spaceId": 65519,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65519:village_interior/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:3ff9ab5fa48a24dc195ec30420793194be8f5efcfa17da8a43f41a267fa83237",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "village_interior",
+   "hearthInteriorFloorStyles": "sha256:82d2e73ef4be9c208bc92d031843a242733fe8189c9a96fe395954ba387674e8",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "seed": 1234,
+   "spaceId": 65519,
+   "version": 7,
+   "width": 32
+  }
+ },
  "static:65523:village_interior/bootstrap": {
   "cachedIdentity": true,
   "terrain": {
@@ -502,6 +544,90 @@
    "projectionStyle": "raised",
    "seed": 1234,
    "spaceId": 65527,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65531:village_interior/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:df6cd35a38c345ce9ee071c450770ef39ec99269ec90b1dbf8a3077494c5c81a",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "village_interior",
+   "hearthInteriorFloorStyles": "sha256:99be7acceb0d1e047b94a59022aa471081a8942b4abbe5ce21c0dbda4445196c",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "seed": 1234,
+   "spaceId": 65531,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65531:village_interior/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:df6cd35a38c345ce9ee071c450770ef39ec99269ec90b1dbf8a3077494c5c81a",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "village_interior",
+   "hearthInteriorFloorStyles": "sha256:99be7acceb0d1e047b94a59022aa471081a8942b4abbe5ce21c0dbda4445196c",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "seed": 1234,
+   "spaceId": 65531,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65530:village_interior/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:3894f981871b93362138df7d7b8623ab1ab88b023ac6ea77fbb9dbe557f5956f",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "village_interior",
+   "hearthInteriorFloorStyles": "sha256:99be7acceb0d1e047b94a59022aa471081a8942b4abbe5ce21c0dbda4445196c",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "seed": 1234,
+   "spaceId": 65530,
+   "version": 7,
+   "width": 32
+  }
+ },
+ "static:65530:village_interior/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:4e657af22eb9d32d70164bccb7e45196c7a4f834b34fbaefa772446701c5a9f9",
+   "blocked": "sha256:3894f981871b93362138df7d7b8623ab1ab88b023ac6ea77fbb9dbe557f5956f",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "dirtTerraces": "sha256:e92b6717aebbf20d0dc478da3a16ae2ee9e123a7c3bac768682d017f31308482",
+   "elevations": "sha256:1a35c42df4e1b6eac2091d285c13728d2081f46fa8ed6061155ec77f0c34ba29",
+   "generator": "village_interior",
+   "hearthInteriorFloorStyles": "sha256:99be7acceb0d1e047b94a59022aa471081a8942b4abbe5ce21c0dbda4445196c",
+   "height": 32,
+   "horseJumpableTerrain": "sha256:ac637aa452ff45ebf796c882134e2543b2fd5e9700bf6c00f573895382f0cd44",
+   "projectionStyle": "raised",
+   "seed": 1234,
+   "spaceId": 65530,
    "version": 7,
    "width": 32
   }
