@@ -110,6 +110,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Smelting turns suitable ore into metal bars. The furnace also processes its supported clay and sand materials.',
   ], illustrations: [{ itemKind: 'furnace', caption: 'Furnace: input and fuel become finished goods in the output slot.' }] },
   { title: 'Crucible and anvil', entries: [
+    'Build a Crucible at a workbench: three bricks down the left side, three down the right, and a copper plate at the top and the bottom between them.',
     'The Crucible mixes metals. Give it copper, tin and fuel, and it pours bronze by itself. It burns nothing while a metal is missing.',
     'Bronze is stronger than copper and a small part of it is tin, so look for tin ore in the caves of your farm.',
     'Press E at an anvil to see everything you can forge there. Hammer bars into plates, pipes, rods and bolts first, and make weapons, tools and armour from them.',

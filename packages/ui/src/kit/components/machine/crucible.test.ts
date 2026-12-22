@@ -17,7 +17,7 @@ describe('the crucible window', () => {
 
   it('counts pours, not bars, for its coal', () => {
     const lines = JSON.stringify(crucible('working').cards);
-    expect(lines).toMatch(/Enough for \d+ pours?/u); expect(lines).not.toMatch(/Enough for \d+ bars?/u);
+    expect(lines).toMatch(/Lasts \d+ pours?/u); expect(lines).not.toMatch(/Enough for \d+ bars?/u);
   });
 
   it('asks for coal, room or metal, whichever stops it', () => {
