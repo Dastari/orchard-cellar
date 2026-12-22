@@ -292,6 +292,11 @@ and are served by the `orchard-world-chunk-serving` plugin
 - **Service worker.** The PWA worker does not intercept `/world/`. The client's
   IndexedDB chunk cache is the only client-side cache.
 
+The same server sends `Cache-Control: public, max-age=31536000, immutable` for built files whose
+name holds a hash of their contents (`/assets/*-<hash>.js|css`, `/generated/atlas-<hash>.png`,
+`/generated/pack-<hash>.json`; `packages/client/hashed-file-serving.ts`). Everything else, and any
+missing file, keeps `no-cache`.
+
 The directory is enabled in production. The repository unit
 (`ops/orchard-runtime/systemd/orchard-frontend.service`) carries the line below. On the host
 the same line is installed as the drop-in
