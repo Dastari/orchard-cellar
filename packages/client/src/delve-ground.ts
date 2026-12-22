@@ -60,8 +60,9 @@ export function shadeAboveRoom(context: CanvasRenderingContext2D, light: { reado
   context.fillRect(Math.round(-cameraX * scale), 0, width * scale, Math.round(-cameraY * scale)); context.restore();
 }
 
-/** Rows of studs above the foot of the urn: its rim first, then its body. */
-const PLANTER = 'delver_memorial_planter', MARKS_IN_A_ROW = 4, MARK_ROWS = [8, 5, 3] as const;
+const PLANTER = 'delver_memorial_planter';
+/** Where the studs go, in pixels of the world from the middle of the foot: four on the rim, then two rows of three on the urn. */
+const STUDS: readonly (readonly [number, number])[] = [...[-3, -1, 1, 3].map(x => [x, -8] as const), ...[-5, -3].flatMap(y => [-2, 0, 2].map(x => [x, y] as const))];
 /** One small gold stud on the urn for every win after the first. */
 export function delvePlanterItems(snapshot: Snapshot, scene: DelveGroundScene): WorldDepthItem[] {
   const items: WorldDepthItem[] = [];
@@ -76,12 +77,10 @@ export function delvePlanterItems(snapshot: Snapshot, scene: DelveGroundScene): 
   return items;
 }
 function studs({ context, cameraX, cameraY, scale }: DelveGroundScene, marks: number, x: number, foot: number): void {
-  const fill = context.fillStyle, dot = Math.max(1, Math.round(scale)), half = Math.max(1, Math.round(scale / 2));
-  for (let mark = 0; mark < marks; mark += 1) {
-    const row = Math.floor(mark / MARKS_IN_A_ROW), wide = Math.min(MARKS_IN_A_ROW, marks - row * MARKS_IN_A_ROW);
-    const left = Math.round((x - cameraX) * scale + (mark % MARKS_IN_A_ROW - (wide - 1) / 2) * dot * 1.5 - dot / 2), top = Math.round((foot - (MARK_ROWS[row] ?? 3) - cameraY) * scale);
-    context.fillStyle = '#8a5a14'; context.fillRect(left, top, dot, dot);
-    context.fillStyle = '#ffd96a'; context.fillRect(left, top, dot, half);
+  const fill = context.fillStyle, dot = Math.max(1, Math.round(scale)), half = Math.max(1, Math.round(scale / 2)), left = Math.round((x - cameraX) * scale), base = Math.round((foot - cameraY) * scale);
+  for (const [right, down] of STUDS.slice(0, marks)) {
+    context.fillStyle = '#8a5a14'; context.fillRect(left + right * dot, base + down * dot, dot, dot);
+    context.fillStyle = '#ffd96a'; context.fillRect(left + right * dot, base + down * dot, dot, half);
   }
   context.fillStyle = fill;
 }
