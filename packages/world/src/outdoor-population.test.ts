@@ -7,7 +7,7 @@ const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',im
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
   const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
     'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','stepOutdoorEncounters','activateOutdoorEncounter',
-    ...(actualAttacks?['recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
+    ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
   const definitions=names.map(name=>{
     const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
@@ -35,7 +35,13 @@ function table(primary:string){
     by_chunk:{filter:(scope:readonly number[])=>[...rows.values()].filter(row=>row.spaceId===scope[0]&&row.chunkX===scope[1]&&row.chunkY===scope[2])},
     by_target:{filter:(id:Identity)=>[...rows.values()].filter(row=>(row.targetIdentity as Identity).isEqual(id))}};
 }
-function fixture(actualAttacks=false,boundedCollision=false){
+function effectTable(){
+  const rows:Row[]=[];
+  return {rows,insert:(row:Row)=>{const saved={...row,id:BigInt(rows.length+1)};rows.push(saved);return saved;},
+    id:{update:(row:Row)=>{rows[rows.findIndex(saved=>saved.id===row.id)]=row;return row;}},
+    by_identity:{filter:(id:Identity)=>rows.filter(row=>(row.identity as Identity).isEqual(id))}};
+}
+function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstrapContentRegistry()){
   const unit=sim.TILE_SIZE_FIXED,width=832,blocked=new Uint8Array(width*width),elevations=Array<number>(width*width).fill(0);
   for(const camp of sim.HEARTH_ENCOUNTERS)for(let y=camp.tileY-camp.radiusTiles-3;y<=camp.tileY+camp.radiusTiles+3;y++)
     for(let x=camp.tileX-camp.radiusTiles-3;x<=camp.tileX+camp.radiusTiles+3;x++)elevations[y*width+x]=camp.elevation;
@@ -46,7 +52,7 @@ function fixture(actualAttacks=false,boundedCollision=false){
   const db={world_wildlife_profile:table('npcId'),world_resource:scoped(),world_chest:scoped(),world_combat_target:scoped(),outdoor_encounter:table('id'),world_npc:table('id'),outdoor_enemy_profile:table('npcId'),
     outdoor_encounter_contribution:table('id'),enemy_attack:table('npcId'),player_position:table('identity'),
     membership:table('identity'),world_seed:table('id'),world_clock:table('id'),player_stats:table('identity'),player_combat_state:table('identity'),
-    inventory_slot:table('id'),player_wallet:table('identity')};
+    inventory_slot:table('id'),player_wallet:table('identity'),player_effect:effectTable()};
   const sender=Identity.fromString('a'.repeat(64));
   const player={identity:sender,spaceId:sim.TOPSIDE_SPACE_ID,x:676.5*unit,y:203.5*unit};
   db.player_position.insert(player);db.player_stats.insert({identity:sender,healthCenti:500,vigourCenti:0,regenTick:20n});
@@ -55,7 +61,7 @@ function fixture(actualAttacks=false,boundedCollision=false){
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
   const api=production({...sim,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),
-    contentRegistry:()=>sim.bootstrapContentRegistry(),liveIslandCombatPolicy:()=>policy,
+    contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},
     waterCollisionForSpace:()=>collision,
     collisionForSpace:()=>{collisionBuilds++;return collision;},outdoorCollisionMap:()=>collision,combatElevationAt:(_collision:unknown,x:number,y:number)=>elevations[Math.floor(y/unit)*width+Math.floor(x/unit)]??-32768,
@@ -190,6 +196,26 @@ describe('outdoor population authority',()=>{
     expect(f.db.player_stats.identity.find(f.player.identity)?.healthCenti).toBe(3500);
     expect(f.db.inventory_slot.id.find('keepsake')).toMatchObject({itemKind:'guardian_seal',quantity:1});
     expect(f.db.player_wallet.identity.find(f.player.identity)?.bronze).toBe(99n);
+  });
+  it('leaves a knocked-out player Winded for 90 seconds, once, and restarts the timer on the next knockout',()=>{
+    const f=fixture(true);const collision=f.collision;
+    f.api.recoverOutdoorKnockout(f.ctx,f.player,114n,f.policy(),collision);
+    expect(f.db.player_effect.rows).toHaveLength(1);
+    expect(f.db.player_effect.rows[0]).toMatchObject({identity:f.player.identity,effectKind:'winded',stacks:1,appliedTick:114n,expiresTick:1914n});
+    f.api.recoverOutdoorKnockout(f.ctx,f.player,1000n,f.policy(),collision);
+    expect(f.db.player_effect.rows).toHaveLength(1);
+    expect(f.db.player_effect.rows[0]).toMatchObject({stacks:1,appliedTick:1000n,expiresTick:2800n});
+    const modifiers=sim.modifiersForEffects(f.db.player_effect.rows as unknown as sim.PlayerEffectState[],1001n,
+      kind=>sim.runtimeEffectDefinition(sim.bootstrapContentRegistry(),kind));
+    expect(modifiers).toEqual([expect.objectContaining({target:'vigourRegen',layer:'pctAdd',value:-5000})]);
+  });
+  it('still recovers the player when the content pack has no Winded effect',()=>{
+    const full=sim.bootstrapContentRegistry();
+    const effects=Object.fromEntries(Object.entries(full.compiled.effects).filter(([kind])=>kind!=='winded'));
+    const f=fixture(true,false,{...full,compiled:{...full.compiled,effects}} as typeof full);
+    f.api.recoverOutdoorKnockout(f.ctx,f.player,114n,f.policy(),f.collision);
+    expect(f.db.player_effect.rows).toHaveLength(0);
+    expect(f.db.player_stats.identity.find(f.player.identity)?.healthCenti).toBe(3500);
   });
   it('keeps a blocked skull dive stationary through its full recovery before repositioning',()=>{
     const f=fixture(true);f.spawn();

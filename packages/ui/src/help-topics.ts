@@ -243,7 +243,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Food restores Hunger. Read an item\'s description before eating it; fruit and prepared foods can provide additional benefits.',
     'Select food and use its action to eat or drink it. Take breaks and carry provisions before a long gathering trip or expedition.',
     'Character shows your vitals, attributes and equipment. Gear and learned skills can affect your abilities; their descriptions explain their benefits.',
-    'Losing all Health knocks you out. You keep your items, so recover and prepare before returning to danger.',
+    'Losing all Health knocks you out. You keep your items, but you are Winded for 90 seconds and recover Vigour at half speed. Rest and prepare before returning to danger.',
+    'A knockout inside a delve ends the run instead, and restores the vitals you had when you entered.',
   ] },
   { title: 'SKILLS AND EQUIPMENT', touchEntries: [
     'Tap the gear, then Skills. Choose Farming, Explorer, Combat or Magic.',
