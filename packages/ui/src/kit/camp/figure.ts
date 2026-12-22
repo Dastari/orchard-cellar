@@ -1,0 +1,72 @@
+import type { Direction, PlayerAppearanceSelection } from '@orchard/sim';
+import { artDetailVersion } from '../../art-density.js';
+import type { LoadedAsset } from '../../assets.js';
+import { paintUiCharacterPortrait } from '../components/character-portrait.js';
+import { campCanvas, type CampCanvas } from './brush.js';
+import { lightCampFigure, solidBounds, type CampLight } from './light.js';
+
+/** Every person of the camp's screens is drawn by `campFigure`, and nothing else here knows how a person is made. It
+ * asks the kit's portrait painter, so a better person there (the layered wardrobe) is a better person here. */
+export type CampArt = (name: string) => LoadedAsset | undefined;
+export interface CampFigure {
+  readonly canvas: CampCanvas; readonly size: number;
+  /** Highest row with anything on it, in the figure's own pixels. */
+  readonly top: number;
+}
+/** A person stands on a cell of 64 by 64; the soles are here. */
+const CELL = 64;
+export const CAMP_SOLES = { x: 31.5, y: 39.4 } as const;
+/** Where the upper body ends: everything above it sinks with a breath. */
+export const CAMP_BELT = 34.4;
+
+const figures = new Map<string, CampFigure | null>();
+/** A person `scale` picture pixels to one of the cell's, in the light of its place or as it is. Null until the art is there. */
+export function campFigure(looks: PlayerAppearanceSelection, facing: Direction, scale: number, art: CampArt, light?: CampLight | 'moonlight'): CampFigure | null {
+  const key = JSON.stringify([looks, facing, scale, light, artDetailVersion()]), known = figures.get(key);
+  if (known !== undefined) return known;
+  const size = CELL * scale, { canvas, context } = campCanvas(size, size);
+  paintUiCharacterPortrait(context, looks, facing, { x: 0, y: 0, width: size, height: size }, art);
+  const image = context.getImageData(0, 0, size, size), [, top, , bottom] = solidBounds(image);
+  if (bottom <= top) return null;
+  if (light !== undefined) {
+    const data = context.createImageData(size, size);
+    data.data.set(light === 'moonlight' ? moonlit(image.data, size) : lightCampFigure(image, light));
+    context.putImageData(data, 0, 0);
+  }
+  const figure = { canvas, size, top };
+  if (figures.size > 160) figures.clear();
+  figures.set(key, figure);
+  return figure;
+}
+
+/** Somebody who has left but can come back: only moonlight, half of what stands behind shows through. */
+function moonlit(data: Uint8ClampedArray, size: number): Uint8ClampedArray {
+  const steps = [[29, 44, 92], [60, 90, 156], [111, 152, 216], [169, 205, 246], [226, 240, 255]] as const, out = new Uint8ClampedArray(data.length);
+  const there = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size && data[(y * size + x) * 4 + 3] === 255;
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    if (!there(x, y)) continue;
+    const at = (y * size + x) * 4, edge = !there(x - 1, y) || !there(x + 1, y) || !there(x, y - 1) || !there(x, y + 1);
+    const lightness = (.3 * data[at]! + .59 * data[at + 1]! + .11 * data[at + 2]!) / 255;
+    out.set(edge ? [207, 226, 255] : steps[Math.min(4, Math.floor(lightness * 5.4))]!, at); out[at + 3] = edge ? 178 : 128;
+  }
+  return out;
+}
+const outlines = new Map<string, CampCanvas>();
+/** Nobody yet: the outline of somebody at the free place. */
+export function campShade(scale: number, art: CampArt, looks: PlayerAppearanceSelection): CampCanvas | null {
+  const figure = campFigure(looks, 'down', scale, art);
+  if (figure === null) return null;
+  const key = `${scale}:${artDetailVersion()}`, known = outlines.get(key);
+  if (known !== undefined) return known;
+  const { size } = figure, source = (figure.canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, size, size).data;
+  const { canvas, context } = campCanvas(size, size), data = context.createImageData(size, size);
+  const there = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size && source[(y * size + x) * 4 + 3] === 255;
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    const at = (y * size + x) * 4;
+    if (there(x, y)) data.data.set(there(x - 2, y - 2) ? [95, 134, 216, 107] : [212, 228, 255, 153], at);
+    else if (there(x - 1, y) || there(x + 1, y) || there(x, y - 1) || there(x, y + 1)) data.data.set((x + y) % 9 < 6 ? [255, 227, 154, 255] : [11, 10, 24, 255], at);
+  }
+  context.putImageData(data, 0, 0);
+  outlines.set(key, canvas);
+  return canvas;
+}
