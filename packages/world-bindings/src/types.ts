@@ -1956,6 +1956,12 @@ export const WorkshopSnapshot = __t.object("WorkshopSnapshot", {
 });
 export type WorkshopSnapshot = __Infer<typeof WorkshopSnapshot>;
 
+export const WorkshopStroke = __t.object("WorkshopStroke", {
+  account: __t.identity(),
+  freeAtMillis: __t.u64(),
+});
+export type WorkshopStroke = __Infer<typeof WorkshopStroke>;
+
 export const WorldAdminAudit = __t.object("WorldAdminAudit", {
   id: __t.u64(),
   actor: __t.identity(),
