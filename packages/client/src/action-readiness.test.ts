@@ -33,7 +33,7 @@ describe('optimistic item action readiness', () => {
     );
     expect(action.indexOf('itemActionRejection(')).toBeGreaterThanOrEqual(0);
     expect(action.indexOf('itemActionRejection(')).toBeLessThan(action.indexOf('startPredictedAction('));
-    expect(action.indexOf('itemActionRejection(')).toBeLessThan(action.indexOf("audio.playSfx('tool_swing')"));
+    expect(action.indexOf('itemActionRejection(')).toBeLessThan(action.indexOf("audio.emit({ action: 'swing', kind: itemKind })"));
   });
 
   it('checks bow readiness both before drawing and again before release', () => {

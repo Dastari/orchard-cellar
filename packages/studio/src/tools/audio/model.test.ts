@@ -8,7 +8,7 @@ function fakeAudio() {
     stop: vi.fn(), getStatus: vi.fn(() => ({ unlocked: true, state: 'running' as const, song: null, rule: null, meter: 0,
       ambience: { season: 'spring' as const, time: 'day' as const, location: 'estate' as const } })),
     setSeason: vi.fn(async () => undefined), setAmbienceContext: vi.fn(), setMusicContext: vi.fn(), playFootstep: vi.fn(async () => undefined),
-    fadeOutForNavigation: vi.fn(async () => undefined), getSettings: vi.fn(() => ({ master: 1, music: 1, sfx: 1, musicInBackground: false, soundsInBackground: false })),
+    fadeOutForNavigation: vi.fn(async () => undefined), getSettings: vi.fn(() => ({ master: 1, music: 1, sfx: 1, ambience: 1, interface: 1, musicInBackground: false, soundsInBackground: false })),
     setVolume: vi.fn(), setBackgroundPlayback: vi.fn(),
   } satisfies GameAudio;
 }

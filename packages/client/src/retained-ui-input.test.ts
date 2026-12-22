@@ -55,7 +55,7 @@ it('resolves armed touch spells only after a completed world tap', () => {
     const down = (pointerId: number, x = 100) => {
       const point = { pointerId, x, y: 150 };
       const deps = { event: pointer('pointerdown', pointerId, x, point.y), spellCaster, worldTouchInput,
-        retainedUi: { clearFocus() {} }, syncRetainedText() {}, chatOverlay: { isOpen: false }, audio: { unlock: async () => {} },
+        retainedUi: { clearFocus() {} }, syncRetainedText() {}, chatOverlay: { isOpen: false }, audio: { unlock: async () => {}, emit: vi.fn() },
         touchControls: { notePointerType() {}, visible: true }, syncTouchControls() {}, touchControlsBlocked: () => false,
         pointerUiPosition: () => [x, point.y], pointerCanvasPosition: () => [x, point.y],
         interfaceHidden: false, overworldUi: { systemCursorDown() {}, pointerBuildControl: () => false, pointerDown: () => false, openWindow: null },
@@ -205,7 +205,7 @@ describe('retained UI DOM boundary', () => {
         shiftKey:false,altKey:false,ctrlKey:false,metaKey:false,
       }) as PointerEvent;
       const deps={event,retainedUi:runtime,syncRetainedText:sync,chatOverlay:chat,
-        audio:{unlock:async()=>{}},touchControls:{notePointerType(){}},syncTouchControls(){},
+        audio:{unlock:async()=>{},emit:vi.fn()},touchControls:{notePointerType(){}},syncTouchControls(){},
         pointerUiPosition:()=>[437,313],pointerCanvasPosition:()=>[437,313],worldTouchInput:{pinching:false},
         interfaceHidden:false,overworldUi:{systemCursorDown(){},pointerBuildControl:()=>false,pointerDown:()=>false,openWindow:null},
         retainedPointers:adapter,terrainInspectorPointerDown:()=>false,touchControlViewport:()=>[800,600],
@@ -339,7 +339,7 @@ it.each(['quest-tracker','hud-hotbarVitals'])('gives %s the compact overlap befo
  const adapter=new RetainedUiPointers(canvas as unknown as HTMLCanvasElement,target as unknown as Window,runtime,e=>({x:e.clientX,y:e.clientY}),()=>{},()=>{});
  const down=(id:number,x:number,y:number)=>{
   const event=pointer('pointerdown',id,x,y);
-  const deps={event,retainedUi:runtime,syncRetainedText(){},chatOverlay:{isOpen:false},audio:{unlock:async()=>{}},touchControls:controls,
+  const deps={event,retainedUi:runtime,syncRetainedText(){},chatOverlay:{isOpen:false},audio:{unlock:async()=>{},emit:vi.fn()},touchControls:controls,
    syncTouchControls(){controls.setBlocked(modal);},touchControlsBlocked:()=>modal,pointerUiPosition:()=>[x,y],pointerCanvasPosition:()=>[x,y],worldTouchInput:{pinching:false},
    interfaceHidden:false,overworldUi:{systemCursorDown(){},pointerBuildControl:()=>false,pointerDown:()=>false,openWindow:null},retainedPointers:adapter,
    terrainInspectorPointerDown:()=>false,characterNamePrompt:{isActive:false},npcInteractionUi:{active:false},debugCollision:false,
@@ -464,7 +464,7 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     const event = pointer('pointerdown', ++id, x, y, false);
     const refresh = vi.fn();
     target.dispatchEvent(event);
-    const deps = { event, retainedUi: runtime, syncRetainedText() {}, chatOverlay: { isOpen: false }, audio: { unlock: async () => {} },
+    const deps = { event, retainedUi: runtime, syncRetainedText() {}, chatOverlay: { isOpen: false }, audio: { unlock: async () => {}, emit: vi.fn() },
       touchControls: controls, syncTouchControls, touchControlsBlocked: blocked, pointerUiPosition: () => [x, y], pointerCanvasPosition: () => [x, y],
       worldTouchInput: { pinching: false, pointerDown: world }, interfaceHidden: false, overworldUi: ui, retainedPointers: adapter,
       terrainInspectorPointerDown: () => false, characterNamePrompt: { isActive: false }, npcInteractionUi: { active: false },
