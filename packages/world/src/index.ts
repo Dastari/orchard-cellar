@@ -153,7 +153,7 @@ import {
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
   boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles,
-  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, standingRoomRescue,
+  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
   homesteadBlocksPortal,
@@ -493,7 +493,7 @@ import {
   type AdminJsonObject,
 } from '@orchard/sim';
 import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
-import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type SurvivalBiome } from '@orchard/sim';
+import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type CollisionObstacle, type ObjectContentReference, type SurvivalBiome } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -4355,6 +4355,11 @@ interface PrefetchedSpaceCollisionRows {
   readonly chunkScope?: ReadonlySet<string>;
 }
 
+/** A gate: it only blocks while it is closed. */
+function canOpen(registry: ContentRegistry, reference: ObjectContentReference): boolean {
+  return placeableObjectDefinition(registry, reference)?.components.collision?.when !== undefined;
+}
+
 function collisionForSpace(
   ctx: WorldReducerContext,
   spaceId: number,
@@ -4365,6 +4370,7 @@ function collisionForSpace(
   residenceExpansionRank?: number,
   excludeArchitecture = false,
   excludeMachines = false,
+  gatesOpen = false,
 ) {
   const registry = contentRegistry(ctx);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
@@ -4381,7 +4387,8 @@ function collisionForSpace(
     .filter((row) => row.carriedBy === undefined
       && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
-  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null);
+  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null
+    && !(gatesOpen && canOpen(registry, row)));
   const standingObstacles = placedObjectObstacles(registry, standingRows);
   const placeables = standingRows.map((row, index) => ({
     tileX: row.tileX, tileY: row.tileY, obstacles: standingObstacles[index]!,
@@ -20456,6 +20463,32 @@ function tileOverlapsAnyOtherPlayer(
   return false;
 }
 
+/** Whether something new on a farm would shut in somebody who can walk out now. Whoever sits or rides gets up elsewhere. */
+function closesLastWayOut(ctx: WorldReducerContext, spaceId: number, added: readonly CollisionObstacle[]): boolean {
+  const home = homesteadForSpace(ctx, spaceId);
+  if (home === null || added.length === 0) return false;
+  const people = [...ctx.db.player_position.by_chunk.filter(spaceId)].filter(({ identity }) =>
+    ctx.db.player_public.identity.find(identity)?.online && !ctx.db.rail_rider.identity.find(identity) && !ctx.db.player_seat.identity.find(identity));
+  const exits = [...ctx.db.space_portal.by_from_space.filter(spaceId)].map(portal => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
+  const plot = homesteadPlotBounds(activeSpaceDefinition(ctx, spaceId, home)?.sizeTiles);
+  // Closed gates count as open: whoever stands behind one can open it.
+  return closesWayOut(collisionForSpace(ctx, spaceId, undefined, undefined, undefined, false, undefined, false, false, true), added, people, exits,
+    spaceId === home.spaceId ? { minX: plot.minimumX, minY: plot.minimumY, maxX: plot.maximumX, maxY: plot.maximumY } : undefined);
+}
+/** The same for a chest, a fence or a station. Furniture in a house has its own check. */
+function requireWayOut(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number, reference?: { readonly kind: string; readonly definitionId?: string }): void {
+  if (spaceId < FIRST_HOMESTEAD_SPACE_ID) return;
+  const registry = contentRegistry(ctx);
+  if (reference !== undefined && canOpen(registry, reference)) return;
+  // A fence joins its neighbours, so theirs are looked at again too.
+  const beside = reference === undefined ? [] : [...ctx.db.world_placeable.by_chunk.filter(spaceId)].filter((row) => row.carriedBy === undefined
+    && Math.max(Math.abs(row.tileX - tileX), Math.abs(row.tileY - tileY)) <= 2 && hearthFurnitureShapeForPlaceable(registry, row) === null && !canOpen(registry, row));
+  const added = reference === undefined ? standingObjectObstacles(CHEST_ASSET, tileX, tileY)
+    : placedObjectObstacles(registry, [...beside, { open: false, kind: reference.kind, tileX, tileY, ...(reference.definitionId === undefined ? {} : { definitionId: reference.definitionId }) }])
+      .filter((_, i) => i === beside.length || Math.max(Math.abs(beside[i]!.tileX - tileX), Math.abs(beside[i]!.tileY - tileY)) === 1).flat();
+  if (closesLastWayOut(ctx, spaceId, added)) throw new SenderError('closes_way_out');
+}
+
 function requireChestPlacementTile(
   ctx: WorldReducerContext,
   position: { readonly x: number; readonly y: number; readonly spaceId: number },
@@ -20478,6 +20511,7 @@ function requireChestPlacementTile(
   if (result === 'invalid_tile') throw new SenderError('invalid_chest_tile');
   if (result === 'out_of_range') throw new SenderError('chest_out_of_range');
   if (result === 'tile_blocked') throw new SenderError('chest_tile_blocked');
+  requireWayOut(ctx, position.spaceId, tileX, tileY);
 }
 
 function requirePlaceablePlacementTile(
@@ -20511,6 +20545,7 @@ function requirePlaceablePlacementTile(
     || (position.spaceId === TOPSIDE_SPACE_ID && activeWildlifeFeedReservedAt(ctx, tile.tileX, tile.tileY)))) {
     throw new SenderError('placement_blocked');
   }
+  requireWayOut(ctx, position.spaceId, tileX, tileY, reference);
 }
 
 function insertPlayerCarriedItem(
@@ -20901,6 +20936,7 @@ function requireHomesteadBuildPlacement(
       throw new SenderError('placement_blocked');
     }
   }
+  requireWayOut(ctx, position.spaceId, tileX, tileY, { kind: itemKind, ...(furnitureDefinition === null ? {} : { definitionId: furnitureDefinition.id }) });
 }
 
 function resetHearthSeatMovement(ctx:WorldReducerContext,identity:WorldReducerContext['sender']):void{
@@ -28641,10 +28677,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
         const added = machineObstacles([plan], machines);
         const people = pedestrians.filter(other => !ctx.db.player_seat.identity.find(other.identity));
         if (added.some(box => people.some(other => boundsOverlap(box, playerHitboxBounds(other))))) return 'somebody_there';
-        const exits = [...ctx.db.space_portal.by_from_space.filter(spaceId)].map(portal => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
-        const { minimumX, minimumY, maximumX, maximumY } = homesteadPlotBounds(definition?.sizeTiles);
-        return closesWayOut(collisionForSpace(ctx, spaceId), added, people, exits,
-          plot ? { minX: minimumX, minY: minimumY, maxX: maximumX, maxY: maximumY } : undefined) ? 'closes_way_out' : null;
+        return closesLastWayOut(ctx, spaceId, added) ? 'closes_way_out' : null;
       },
       spaceId, row, claim, machines, tick: ctx.db.world_clock.id.find(0)!.authorityTick,
       site: {
