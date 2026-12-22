@@ -36,12 +36,16 @@ export class UiInput {
   /** Finger room in this root's units: a compact control answers a touch this wide around its middle. */
   touchReach = 44;
   private touchShift = new Map<number, UiPoint>();
-  /** The nearest control whose finger room holds a touch that met no control itself. Only within the kit's own surfaces. */
+  /** The nearest control whose finger room holds a touch that met no control itself. Only on a surface that takes
+   * pointers anyway: the clear room of the HUD belongs to the world and to the surfaces under it. */
   private touchTarget(point: UiPoint): UiPoint | null {
     const hits = this.hits(point); if (!hits.length || hits.some(node => node.focusable)) return null;
-    const entries = this.entries(), modal = uiTopModal(entries); let best = Infinity, shift: UiPoint | null = null;
+    // A finger inside a scroll area only means what is in it: a swipe beside the tabs must scroll, not press a tab.
+    const area = hits.find(node => node.style.overflow?.startsWith('scroll'));
+    const entries = this.entries(), modal = uiTopModal(entries); if (!modal && !hits.some(node => node.pointerMode === 'capture')) return null;
+    let best = Infinity, shift: UiPoint | null = null;
     for (const { element: node } of entries) {
-      if (!node.focusable || !uiElementEnabled(node) || modal && !node.isDescendantOf(modal)) continue;
+      if (!node.focusable || !uiElementEnabled(node) || modal && !node.isDescendantOf(modal) || area && !node.isDescendantOf(area)) continue;
       const r = node.clip; if (r.width <= 0 || r.height <= 0 || r.width * r.height > this.touchReach * this.touchReach * 4) continue;
       const x = Math.max(r.x + 1, Math.min(r.x + r.width - 1, point.x)), y = Math.max(r.y + 1, Math.min(r.y + r.height - 1, point.y));
       const dx = Math.abs(point.x - x), dy = Math.abs(point.y - y);

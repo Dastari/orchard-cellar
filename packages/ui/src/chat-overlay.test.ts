@@ -349,7 +349,7 @@ describe('production retained chat adapter', () => {
     for (const keyboardInset of [101, 80, 0]) {
       f.overlay.update({ ...initial, keyboardInset }, 1000);
       expect(f.node('chat.input')).toBe(input); expect(editor.snapshot()).toEqual(composition);
-      expect(input.clip).toEqual(input.rect); expect(input.rect.height).toBe(22);
+      expect(input.clip).toEqual(input.rect); expect(input.rect.height).toBe(16); expect(input.parent!.rect.height).toBe(22);
       expect(input.rect.y + input.rect.height).toBeLessThanOrEqual(initial.height - keyboardInset);
       f.overlay.root.key({ key: 'Enter' }); expect(f.send).not.toHaveBeenCalled();
     }

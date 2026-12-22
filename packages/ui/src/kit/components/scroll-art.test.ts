@@ -21,7 +21,7 @@ function area(rows: number, padding: UiSpace, scrollStyle?: 'wood'): UiElement {
 }
 function drawn(element: UiElement): { dx: number; dy: number; dw: number; dh: number }[] {
   const calls: { dx: number; dy: number; dw: number; dh: number }[] = [];
-  const context = { drawImage: (...a: number[]) => { calls.push(a.length > 5 ? { dx: a[5]!, dy: a[6]!, dw: a[7]!, dh: a[8]! } : { dx: a[1]!, dy: a[2]!, dw: a[3]!, dh: a[4]! }); }, fillRect() {}, set fillStyle(_: string) {} } as unknown as CanvasRenderingContext2D;
+  const context = { drawImage: (source: { width: number; height: number }, ...rest: number[]) => { const a = [0, ...rest]; calls.push(a.length === 3 ? { dx: a[1]!, dy: a[2]!, dw: source.width, dh: source.height } : a.length > 5 ? { dx: a[5]!, dy: a[6]!, dw: a[7]!, dh: a[8]! } : { dx: a[1]!, dy: a[2]!, dw: a[3]!, dh: a[4]! }); }, fillRect() {}, set fillStyle(_: string) {} } as unknown as CanvasRenderingContext2D;
   paintUiScrollbar(element, context, art); return calls;
 }
 

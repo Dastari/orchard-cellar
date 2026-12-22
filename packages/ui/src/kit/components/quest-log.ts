@@ -211,11 +211,11 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     book.setStyle({ visible: true });
   };
   const cancel = uiButton({ id: 'quests.cancel', label: 'Cancel', tone: 'primary', drag,
-    layout: { height: uiFixed(36) },
+    layout: { width: uiFixed(76), height: uiFixed(36) },
     onPress: () => { dismissConfirmation(); drop?.requestFocus(); } });
   // Keep confirmation on the left, away from the original right-hand Abandon target.
   const confirm = uiButton({ id: 'quests.confirm', label: 'Abandon', icon: 'cross', tone: 'danger', drag,
-    layout: { height: uiFixed(36) },
+    layout: { width: uiFixed(76), height: uiFixed(36) },
     onPress: () => {
       const quest = pending;
       if (!quest || current()?.id !== quest.id) return;

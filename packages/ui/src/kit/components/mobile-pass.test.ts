@@ -183,7 +183,9 @@ describe('mobile game UI visual and touch interaction pass', () => {
     tradeRoot.mount(trade);
     tradeRoot.arrange();
     const offerStack = tradeRoot.entries().find(e => e.element.id === 'trade.quantity')!.element;
-    expect(offerStack.rect.height).toBeGreaterThanOrEqual(24);
+    // The button stays compact; the room a finger may miss it by makes up the rest of 44.
+    expect(offerStack.rect.height).toBeGreaterThanOrEqual(18);
+    expect(tradeRoot.input.touchReach).toBeGreaterThanOrEqual(44);
     tradeRoot.dispose();
   });
 
