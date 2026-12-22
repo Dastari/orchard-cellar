@@ -17,9 +17,18 @@ export const EXPERIENCE_ACTIVITIES = [
   'cultivate',
   'water',
   'crop_harvest',
-  'seal_barrel'
+  'seal_barrel',
+  'discover_region',
+  'gather_honeycomb',
+  'animal_produce',
 ] as const;
 export type ExperienceActivity = typeof EXPERIENCE_ACTIVITIES[number];
+/** Activities added after the first release: stored progression rows that predate them parse with these awards. */
+const LATER_AWARDS: Partial<Record<ExperienceActivity, ExperienceAward>> = {
+  discover_region: { base: 10, perUnit: 0 },
+  gather_honeycomb: { base: 5, perUnit: 2 },
+  animal_produce: { base: 4, perUnit: 2 },
+};
 export interface ExperienceAward {
   /** XP per completed activity, integer 0..1,000,000. */
   readonly base: number;
@@ -83,7 +92,7 @@ export function parseProgressionDefinition(input: unknown): ProgressionContentDe
   const rawAwards = record(source.awards, '$.awards');
   if (Object.keys(rawAwards).some(key => !EXPERIENCE_ACTIVITIES.includes(key as ExperienceActivity))) fail('$.awards', 'unknown activity');
   const awards = Object.fromEntries(EXPERIENCE_ACTIVITIES.map(activity => {
-    const award = record(rawAwards[activity], `$.awards.${activity}`);
+    const award = record(rawAwards[activity] ?? LATER_AWARDS[activity], `$.awards.${activity}`);
     return [activity, Object.freeze({
       base: number(award.base, `$.awards.${activity}.base`, 0, 1000000),
       perUnit: number(award.perUnit, `$.awards.${activity}.perUnit`, 0, 1000000),

@@ -34,7 +34,7 @@ function cell(container: string, index: number, itemKind: string, quantity = 1, 
     identity: sender, container, index, itemKind, quantity, durability, lit: true };
 }
 
-function fixture(cells: readonly FixtureCellRow[], options: { protocol?: number; selectedSlot?: number; content?: sim.ContentRegistry } = {}) {
+function fixture(cells: readonly FixtureCellRow[], options: { protocol?: number; selectedSlot?: number; content?: sim.ContentRegistry; ranks?: Readonly<Record<string, number>> } = {}) {
   const content = options.content ?? registry;
   const ctx = {
     sender, connectionId: { toHexString: () => 'connection' },
@@ -43,11 +43,12 @@ function fixture(cells: readonly FixtureCellRow[], options: { protocol?: number;
       player_survival: table({ identity: sender, selectedSlot: options.selectedSlot ?? 0, debugBackpackSlots: 0 }),
       inventory_protocol: table({ identity: sender, version: options.protocol ?? CURRENT_PROTOCOL }),
       rogue_run_member: table(null),
+      player_skill_node: { by_identity: { filter: () => Object.entries(options.ranks ?? {}).map(([nodeId, rank]) => ({ nodeId, rank })) } },
       world_clock: table({ authorityTick: 0n }),
     },
   };
   const api = authority([
-    'inventoryContainerCapacity', 'accessibleInventoryContainerCapacity', 'equippedInventoryCapacity', 'carriedInventoryFor',
+    'inventoryContainerCapacity', 'accessibleInventoryContainerCapacity', 'equippedInventoryCapacity', 'deepPocketsRank', 'playerSkillRanks', 'carriedInventoryFor',
     'carriedAmmunitionRows', 'expeditionPreparationFor', 'behaviourItemSnapshot', 'selectedBehaviourItem', 'equipmentBehaviourItem',
     'requireInventoryProtocol', 'requirePersistentInventoryAvailable', 'rogueRunForIdentity', ...PLAYER_CELL_HELPER_NAMES,
   ], {
@@ -79,6 +80,16 @@ describe('carried cells in the world (Uncapped Storage step 5)', () => {
       expect(capped.api.carriedAmmunitionRows(capped.ctx, sender, 'arrow').map((row: FixtureCellRow) => `${row.container}:${row.index}`))
         .toEqual(['hotbar:4']);
     }
+  });
+
+  it('opens 2 more slots per Deep Pockets rank, with or without a bag', () => {
+    const { content, bag } = withBag(20);
+    const capacity = (rank: number, worn: boolean) => {
+      const { ctx, api } = fixture(worn ? [cell('equipment', 4, bag)] : [], { content, ranks: rank === 0 ? {} : { deep_pockets: rank } });
+      return api.carriedInventoryFor(ctx, sender).backpackCapacity;
+    };
+    expect([0, 1, 4].map(rank => capacity(rank, true))).toEqual([20, 22, 28]);
+    expect([0, 1, 4].map(rank => capacity(rank, false))).toEqual([8, 10, 16]);
   });
 
   it('counts expedition readiness from backpack cells at index 30 and 300', () => {

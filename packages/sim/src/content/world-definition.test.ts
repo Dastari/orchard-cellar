@@ -221,6 +221,7 @@ describe('world content definitions', () => {
       panic: definition.panic,
       ...(definition.behavior === undefined ? {} : { behavior: definition.behavior }),
       ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }),
+      ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }),
     }]))).toEqual(WILDLIFE_DEFINITIONS);
     expect(Object.fromEntries([...registry.spawns.values()].filter(({ strategy }) => strategy === 'packs')
       .map(({ target, packCount, packSize, minimumPackSpacing }) => {

@@ -114,11 +114,18 @@
         "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "bowDrawTime",
+            "value": -1000,
+            "context": "ranged"
+          }
+        ],
         "id": "steady_draw",
         "iconAsset": "icon_skill_steady_draw",
         "track": "combat",
         "name": "Steady Draw",
-        "description": "Reach full bow charge sooner without losing range.",
+        "description": "Draw the bow fully 10% sooner per rank.",
         "position": [
           -154,
           -126
@@ -129,14 +136,22 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "criticalChance",
+            "value": 2000,
+            "context": "ranged"
+          }
+        ],
         "id": "critical_eye",
         "iconAsset": "icon_skill_critical_eye",
         "track": "combat",
         "name": "Critical Eye",
-        "description": "Improve ranged critical-strike chance per rank.",
+        "description": "Arrows have a 2% higher chance to strike critically per rank.",
         "position": [
           -166,
           26
@@ -147,14 +162,22 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 4
+        "requiresLevel": 4,
+        "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "swingSpeed",
+            "value": -1000,
+            "context": "melee"
+          }
+        ],
         "id": "quick_recovery",
         "iconAsset": "icon_skill_quick_recovery",
         "track": "combat",
         "name": "Quick Recovery",
-        "description": "Shorten the recovery after a sword swing.",
+        "description": "Swing a sword again 10% sooner per rank.",
         "position": [
           154,
           -126
@@ -165,14 +188,15 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true
       },
       {
         "id": "power_swing",
         "iconAsset": "icon_skill_power_swing",
         "track": "combat",
         "name": "Power Swing",
-        "description": "Charge a heavy melee attack that breaks guard.",
+        "description": "After 1.5 seconds without attacking, your next sword swing deals 75% more damage and stops an enemy that is about to attack. Bosses cannot be stopped.",
         "position": [
           166,
           26
@@ -183,14 +207,18 @@
         ],
         "maxRank": 1,
         "pointCost": 2,
-        "requiresLevel": 5
+        "requiresLevel": 5,
+        "implemented": true,
+        "capabilities": [
+          "combat_power_swing"
+        ]
       },
       {
         "id": "shield_discipline",
         "iconAsset": "icon_skill_shield_discipline",
         "track": "combat",
         "name": "Shield Discipline",
-        "description": "Equip and actively guard with an off-hand shield.",
+        "description": "Holding a guard uses 25% less Vigour. Raise your shield just before a hit to block all of it for free.",
         "position": [
           -92,
           150
@@ -201,14 +229,25 @@
         ],
         "maxRank": 1,
         "pointCost": 2,
-        "requiresLevel": 5
+        "requiresLevel": 5,
+        "implemented": true,
+        "capabilities": [
+          "combat_shield_discipline"
+        ]
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "maxHealth",
+            "value": 500,
+            "context": "global"
+          }
+        ],
         "id": "battle_hardened",
         "iconAsset": "icon_skill_battle_hardened",
         "track": "combat",
         "name": "Battle Hardened",
-        "description": "Gain Health and resist interruption per rank.",
+        "description": "Gain 5% more Health and recover from a broken guard 0.1 seconds sooner per rank.",
         "position": [
           92,
           150
@@ -220,14 +259,18 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 6
+        "requiresLevel": 6,
+        "implemented": true,
+        "capabilities": [
+          "combat_guard_recovery"
+        ]
       },
       {
         "id": "piercing_shot",
         "iconAsset": "icon_skill_piercing_shot",
         "track": "combat",
         "name": "Piercing Shot",
-        "description": "Arrows retain damage through armoured targets.",
+        "description": "An arrow that hits an enemy or animal flies on for 3 tiles and can hit another for the same damage.",
         "position": [
           -86,
           -210
@@ -238,14 +281,18 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 9
+        "requiresLevel": 9,
+        "implemented": true,
+        "capabilities": [
+          "combat_piercing_shot"
+        ]
       },
       {
         "id": "multishot",
         "iconAsset": "icon_skill_multishot",
         "track": "combat",
         "name": "Multishot",
-        "description": "Loose a fan of arrows at additional ammo and Vigour cost.",
+        "description": "A full draw looses 3 arrows in a fan. The side arrows deal half damage. It uses 3 arrows and 50% more Vigour.",
         "position": [
           -214,
           92
@@ -256,14 +303,18 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 10
+        "requiresLevel": 10,
+        "implemented": true,
+        "capabilities": [
+          "combat_multishot"
+        ]
       },
       {
         "id": "blade_dancer",
         "iconAsset": "icon_skill_blade_dancer",
         "track": "combat",
         "name": "Blade Dancer",
-        "description": "Consecutive sword hits build a short damage rhythm.",
+        "description": "Each sword swing that hurts an enemy or animal adds 6% sword damage for 4 seconds, up to 30%.",
         "position": [
           194,
           112
@@ -275,14 +326,18 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 10
+        "requiresLevel": 10,
+        "implemented": true,
+        "capabilities": [
+          "combat_blade_rhythm"
+        ]
       },
       {
         "id": "perfect_volley",
         "iconAsset": "icon_skill_perfect_volley",
         "track": "combat",
         "name": "Perfect Volley",
-        "description": "Fully charged shots can trigger a devastating volley.",
+        "description": "A full draw has a 20% chance to loose 5 arrows for the cost of 1. The side arrows deal half damage.",
         "position": [
           -174,
           -194
@@ -293,7 +348,11 @@
         ],
         "maxRank": 1,
         "pointCost": 4,
-        "requiresLevel": 15
+        "requiresLevel": 15,
+        "implemented": true,
+        "capabilities": [
+          "combat_perfect_volley"
+        ]
       }
     ]
   },
@@ -325,11 +384,18 @@
         "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "sprintSpeed",
+            "value": 200,
+            "context": "global"
+          }
+        ],
         "id": "trailblazer",
         "iconAsset": "icon_skill_trailblazer",
         "track": "explorer",
         "name": "Trailblazer",
-        "description": "Gain 2% more top speed while running per rank.",
+        "description": "Run 2% faster per rank.",
         "position": [
           -92,
           -52
@@ -340,7 +406,8 @@
           "surefooted"
         ],
         "maxRank": 5,
-        "pointCost": 1
+        "pointCost": 1,
+        "implemented": true
       },
       {
         "gearBoostable": true,
@@ -377,7 +444,7 @@
         "iconAsset": "icon_skill_keen_senses",
         "track": "explorer",
         "name": "Keen Senses",
-        "description": "Notice hidden caves and secret passages from farther away.",
+        "description": "Entrances to caves, cellars and buildings within 20 tiles per rank show on your minimap, even through the fog.",
         "position": [
           92,
           -52
@@ -388,14 +455,18 @@
           "field_notes"
         ],
         "maxRank": 3,
-        "pointCost": 1
+        "pointCost": 1,
+        "implemented": true,
+        "capabilities": [
+          "explorer_keen_senses"
+        ]
       },
       {
         "id": "pathfinder",
         "iconAsset": "icon_skill_pathfinder",
         "track": "explorer",
         "name": "Pathfinder",
-        "description": "Move faster on roads, tracks, and well-worn paths.",
+        "description": "Walk and run 5% faster per rank on dirt and paved ground.",
         "position": [
           -158,
           -112
@@ -406,7 +477,11 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "explorer_pathfinder"
+        ]
       },
       {
         "id": "surefooted",
@@ -456,11 +531,18 @@
         ]
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "vigourRegen",
+            "value": 800,
+            "context": "global"
+          }
+        ],
         "id": "second_wind",
         "iconAsset": "icon_skill_second_wind",
         "track": "explorer",
         "name": "Second Wind",
-        "description": "Recover Vigour sooner after a long run.",
+        "description": "Regain Vigour 8% faster per rank.",
         "position": [
           -48,
           -164
@@ -471,14 +553,15 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true
       },
       {
         "id": "night_eyes",
         "iconAsset": "icon_skill_night_eyes",
         "track": "explorer",
         "name": "Night Eyes",
-        "description": "See farther in darkness and notice dim landmarks.",
+        "description": "Nights, caves and dim rooms look brighter to you. Each rank removes 12% of the darkness.",
         "position": [
           50,
           -164
@@ -489,14 +572,18 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "explorer_night_eyes"
+        ]
       },
       {
         "id": "cave_whisperer",
         "iconAsset": "icon_skill_cave_whisperer",
         "track": "explorer",
         "name": "Cave Whisperer",
-        "description": "Reveal subtler signs of hidden caves on the landscape.",
+        "description": "Stand still for a second and an arrow points to the nearest cave or cellar entrance within 200 tiles. Below ground and indoors it points to the nearest way out.",
         "position": [
           158,
           -112
@@ -508,14 +595,18 @@
         ],
         "maxRank": 1,
         "pointCost": 2,
-        "requiresLevel": 5
+        "requiresLevel": 5,
+        "implemented": true,
+        "capabilities": [
+          "explorer_cave_whisperer"
+        ]
       },
       {
         "id": "field_notes",
         "iconAsset": "icon_skill_field_notes",
         "track": "explorer",
         "name": "Field Notes",
-        "description": "Discoveries grant more Explorer experience.",
+        "description": "Setting foot in a new part of the island gives 20% more Explorer experience per rank.",
         "position": [
           154,
           24
@@ -526,7 +617,11 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 4
+        "requiresLevel": 4,
+        "implemented": true,
+        "capabilities": [
+          "explorer_field_notes"
+        ]
       },
       {
         "id": "steeplechase",
@@ -550,11 +645,18 @@
         "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "sprintVigourCost",
+            "value": -2000,
+            "context": "global"
+          }
+        ],
         "id": "horizon_chaser",
         "iconAsset": "icon_skill_horizon_chaser",
         "track": "explorer",
         "name": "Horizon Chaser",
-        "description": "Keep full running speed for longer journeys.",
+        "description": "Running uses 20% less Vigour.",
         "position": [
           -92,
           -218
@@ -566,7 +668,8 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 10
+        "requiresLevel": 10,
+        "implemented": true
       },
       {
         "id": "cartographer",
@@ -596,7 +699,7 @@
         "iconAsset": "icon_skill_deep_pockets",
         "track": "explorer",
         "name": "Deep Pockets",
-        "description": "Unlock additional carried-storage space.",
+        "description": "Carry 2 more backpack slots per rank.",
         "position": [
           176,
           96
@@ -608,7 +711,11 @@
         ],
         "maxRank": 4,
         "pointCost": 1,
-        "requiresLevel": 8
+        "requiresLevel": 8,
+        "implemented": true,
+        "capabilities": [
+          "explorer_deep_pockets"
+        ]
       }
     ]
   },
@@ -805,7 +912,7 @@
         "iconAsset": "icon_skill_grafting",
         "track": "farming",
         "name": "Grafting",
-        "description": "Improve and specialize mature orchard trees.",
+        "description": "Every fruit tree you pick or fell gives 1 more fruit.",
         "position": [
           -140,
           70
@@ -817,7 +924,11 @@
         "maxRank": 1,
         "pointCost": 2,
         "requiresLevel": 6,
-        "specialization": "farming"
+        "specialization": "farming",
+        "implemented": true,
+        "capabilities": [
+          "farming_grafting"
+        ]
       },
       {
         "id": "barreling",
@@ -1149,7 +1260,7 @@
         "iconAsset": "icon_skill_master_angler",
         "track": "farming",
         "name": "Master Angler",
-        "description": "Improve difficult catches and rare fish odds.",
+        "description": "Fish bite half a second sooner per rank, and each rank adds 5% to your chance of a better catch.",
         "position": [
           280,
           140
@@ -1160,7 +1271,11 @@
         "maxRank": 3,
         "pointCost": 2,
         "requiresLevel": 9,
-        "specialization": "fishing"
+        "specialization": "fishing",
+        "implemented": true,
+        "capabilities": [
+          "farming_master_angler"
+        ]
       },
       {
         "gearBoostable": true,
@@ -1216,7 +1331,7 @@
         "iconAsset": "icon_skill_master_forester",
         "track": "farming",
         "name": "Master Forester",
-        "description": "Improve timber yields without exhausting groves.",
+        "description": "Trees you fell have a 15% chance per rank to give double wood, and their stumps grow back an hour sooner per rank.",
         "position": [
           -540,
           140
@@ -1227,7 +1342,11 @@
         "maxRank": 3,
         "pointCost": 2,
         "requiresLevel": 9,
-        "specialization": "woodcutting"
+        "specialization": "woodcutting",
+        "implemented": true,
+        "capabilities": [
+          "farming_master_forester"
+        ]
       },
       {
         "id": "animal_bond",
@@ -1274,7 +1393,7 @@
         "iconAsset": "icon_skill_animal_friend",
         "track": "farming",
         "name": "Animal Friend",
-        "description": "Calm and train suitable animals as pets.",
+        "description": "Make friends with a cow, sheep, pig, chicken or rooster and it follows you for 5 minutes. Each rank lets 1 more animal follow you.",
         "position": [
           40,
           120
@@ -1286,14 +1405,18 @@
         "maxRank": 2,
         "pointCost": 2,
         "requiresLevel": 8,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_animal_friend"
+        ]
       },
       {
         "id": "herd_keeper",
         "iconAsset": "icon_skill_herd_keeper",
         "track": "farming",
         "name": "Herd Keeper",
-        "description": "Unlock selective breeding and advanced animal care.",
+        "description": "Gather wool from sheep and feathers from birds without harming them. Each animal gives 1 per rank once a day.",
         "position": [
           40,
           260
@@ -1304,14 +1427,18 @@
         "maxRank": 2,
         "pointCost": 2,
         "requiresLevel": 12,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_herd_keeper"
+        ]
       },
       {
         "id": "beekeeping",
         "iconAsset": "icon_skill_beekeeping",
         "track": "farming",
         "name": "Beekeeping",
-        "description": "Gather honey safely from tended hives.",
+        "description": "Gather honeycomb from wild hives, and craft beehives for your farm. Press honeycomb into beeswax.",
         "position": [
           160,
           -20
@@ -1323,14 +1450,18 @@
         "maxRank": 1,
         "pointCost": 2,
         "requiresLevel": 5,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_beekeeping"
+        ]
       },
       {
         "id": "hive_keeper",
         "iconAsset": "icon_skill_hive_keeper",
         "track": "farming",
         "name": "Hive Keeper",
-        "description": "Improve hive calm, capacity, and honey yield.",
+        "description": "Combs fill 15% faster per rank, and you can take 2 more honeycomb from a hive at a time per rank.",
         "position": [
           160,
           120
@@ -1341,7 +1472,11 @@
         "maxRank": 3,
         "pointCost": 1,
         "requiresLevel": 8,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_hive_keeper"
+        ]
       },
       {
         "id": "ore_sense",

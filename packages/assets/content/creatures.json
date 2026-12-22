@@ -257,6 +257,10 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "husbandry": {
+      "produce": "item:feather",
+      "follows": true
     }
   },
   {
@@ -312,6 +316,9 @@
       "journeyTicks": 900,
       "snackTicks": 160,
       "decisionOneIn": 14
+    },
+    "husbandry": {
+      "follows": true
     }
   },
   {
@@ -358,6 +365,10 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "husbandry": {
+      "produce": "item:feather",
+      "follows": false
     }
   },
   {
@@ -453,6 +464,10 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "husbandry": {
+      "produce": "item:feather",
+      "follows": false
     }
   },
   {
@@ -602,6 +617,9 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "husbandry": {
+      "follows": true
     }
   },
   {
@@ -648,6 +666,10 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "husbandry": {
+      "produce": "item:feather",
+      "follows": true
     }
   },
   {
@@ -752,6 +774,10 @@
       "journeyTicks": 900,
       "snackTicks": 160,
       "decisionOneIn": 14
+    },
+    "husbandry": {
+      "produce": "item:wool",
+      "follows": true
     }
   },
   {

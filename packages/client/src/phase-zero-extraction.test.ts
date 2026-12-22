@@ -307,9 +307,11 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // the denser copy of a page. world-art and world-detail tests cover it; the other four seams are unchanged.
 // The character camp (wiki Decisions/UI-D2): overworld-ui.ts forwards the game menu's change-character action to
 // the client. world-gate and camp tests cover it; the other four seams are unchanged.
+// Blade Dancer (wiki Systems/Progression & Skills): overworld-ui.ts shows the skill's own icon for its blade_rhythm effect.
+// combat-skills tests cover the effect; the other four seams are unchanged.
 // Station fuel (wiki Roadmap/Interface and Character Camp): the overworld-ui.ts model gains the optional
 // activeStationFire view for the machine windows. No drawing changes; the other four seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '2c4c0008d165a8ad9ce00c194db8a597b2b95c3367d03cea639234bd5143bdda';
+const STRUCTURAL_SEAM_DIGEST = 'acd64ad62a5a03aca632a9f5ffcb391e90f5d1825eb79954d377a0ebcef154f9';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 
