@@ -11,7 +11,10 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
-import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
+import { castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { spells, type Spell } from '@orchard/sim/pixel-magic';
+import type { SpellBarEntry } from '@orchard/ui';
+import { magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
@@ -385,23 +388,50 @@ function donateToBramble() {
   showResult(network.donateWillowApples(), '2 apples donated - step clear of cart');
 }
 donateApples.onclick = () => { if (canDonateApples()) donateToBramble(); };
-const magicBar = spellBar(spell => {
+/** Sends a cast at the pointer, or at the caster for a spell without a target. */
+function castSpellAtPointer(spell: Spell): void {
   if (touchControlsBlocked() || industry.targeting || !predicted || !latestSnapshot.clock) return;
   const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
   const y = latestCameraY + (worldPointer?.y ?? 0) / latestRenderedZoom;
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
   const enemy = target?.kind === 'npc' ? latestSnapshot.npcs.get(target.id) : undefined;
-  if (spell === 'fire' && !enemy) return setToast('Aim at an enemy', 'failure');
-  if (spell === 'rain' && !worldPointer) return setToast('Aim at dry crops', 'failure');
+  const kind = spells[spell].target;
+  if (kind === 'enemy' && !enemy) return setToast('Aim at an enemy', 'failure');
+  if (kind === 'ground' && !worldPointer) return setToast('Choose a place on the ground', 'failure');
   const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
-  void network.castSpell({spell, observed: latestSnapshot.clock.authorityTick, target: enemy?.id ?? 0n,
-    x: spell === 'fire' && enemy ? enemy.x : Math.round(x * FIXED_UNITS_PER_PIXEL),
-    y: spell === 'fire' && enemy ? enemy.y : Math.round((y + depth) * FIXED_UNITS_PER_PIXEL),
-  }).then(() => {
-    if (spell === 'learn') setToast('Learned Firebolt, Summon Rain and Wisp Light', 'success');
-  }).catch(error => setToast(error instanceof Error ? error.message : 'Cast failed', 'failure'));
+  sendMagic(spell, kind === 'enemy' && enemy ? { x: enemy.x, y: enemy.y, target: enemy.id }
+    : { x: Math.round(x * FIXED_UNITS_PER_PIXEL), y: Math.round((y + depth) * FIXED_UNITS_PER_PIXEL), target: 0n });
+}
+function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n }, done?: () => void): void {
+  if (!latestSnapshot.clock) return;
+  network.castSpell({ spell, observed: latestSnapshot.clock.authorityTick, ...at }).then(done, setFailureToast);
+}
+function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
+  return spellBarEntries(network.ownSpells(), {
+    tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0, carried: snapshot.playerCells.carried(),
+    offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
+  });
+}
+const spellCaster = new SpellCaster({
+  cast: castSpellAtPointer, cancel: () => sendMagic('cancel'),
+  tell: message => setToast(message, 'failure'),
+  entries: () => ownSpellEntries(latestSnapshot),
+  charging: () => chargingSpell(network.magicCasts(), latestSnapshot.identityHex),
 });
+/** One press on a hotbar slot, by key, click or tap: a spell is cast or armed, an item is selected. */
+function pressHotbarSlot(slot: number): void {
+  const spell = overworldUi.barSpell(slot);
+  if (spell === null) selectSlotOptimistically(slot);
+  else if (!touchControlsBlocked() && !industry.targeting) spellCaster.press(spell);
+}
+/** F with a primer or a scroll selected reads it. */
+function readMagicItem(itemKind: string): boolean {
+  const request = magicItemRequest(itemKind);
+  if (request === null) return false;
+  sendMagic(request, undefined, () => { if (request === 'learn') setToast('Spells learned. Find them on your hotbar', 'success', 180); });
+  return true;
+}
 /** Topside terrain source: the legacy whole map, or the chunk window in chunk mode `on` (S4c). */
 const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pin: (bounds) => network.setChunkPin(bounds),
   authorityGate: () => network.chunkAuthorityGate(), failedChunks: () => network.chunkFailedKeys,
@@ -935,7 +965,8 @@ function toggleHomesteadBuildMode(): void {
 
 const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleBuild: () => toggleHomesteadBuildMode(),
-  selectHotbar: (slot) => selectSlotOptimistically(slot),
+  selectHotbar: (slot) => pressHotbarSlot(slot),
+  placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
   setTimeFraction: (fraction) => sendOwnerWorldUpdate(
     network.setWorldTime(authorityTickAtDayProgress(worldCalendarTick(), fraction)),
@@ -4926,7 +4957,7 @@ function renderFrame(alpha = 1): void {
   const renderStarted = performance.now();
   let renderItems = 0;
   let snapshot = latestSnapshot;
-  magicBar.update(selectedItem(snapshot), touchControlsBlocked() || industry.targeting);
+  if (touchControlsBlocked() || industry.targeting) spellCaster.disarm();
   const showDonation = touchControls.available && canDonateApples();
   if (donateApples.hidden === showDonation) donateApples.hidden = !showDonation;
   const previousQuality = lightingQuality.effective;
@@ -5256,7 +5287,8 @@ function renderFrame(alpha = 1): void {
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
   enqueueGameplayNpcs(painterContext);
-  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt });
+  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt,
+    castFocus: id => castFocus(network.magicCasts(), id, renderAuthorityTick) });
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
@@ -5669,7 +5701,7 @@ function renderFrame(alpha = 1): void {
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
-  );
+  ) ?? magicItemPrompt(selectedItem(snapshot), selectedContentDefinition?.displayName);
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
     && nearbyCampfire?.targetKind === 'placeable'
@@ -5704,7 +5736,8 @@ function renderFrame(alpha = 1): void {
   // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
   const worldPrompt = furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
     : contextualPrompt ?? furniturePrompt;
-  const prompt = homesteadBuildMode
+  const prompt = spellCaster.armed !== null ? spellTargetPrompt(spellCaster.armed, touchControls.available)
+    : homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : worldPrompt;
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
@@ -5843,6 +5876,8 @@ function renderFrame(alpha = 1): void {
         .map((part) => part.length > 0 ? `${part[0]!.toUpperCase()}${part.slice(1)}` : part)
         .join(' '),
     selectedSlot: optimisticSelectedSlot ?? snapshot.survival?.selectedSlot ?? 0,
+    spells: ownSpellEntries(snapshot),
+    armedSpell: spellCaster.armed ?? chargingSpell(network.magicCasts(), snapshot.identityHex),
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),
     cursorStack: snapshot.inventoryCursor,
@@ -6650,6 +6685,7 @@ function showMerchantResult(promise: Promise<void>, success: string): Promise<vo
 }
 
 function selectSlotOptimistically(slot: number): void {
+  spellCaster.disarm();
   const cancellation = bowChargeStartedAtMs === null
     ? Promise.resolve()
     : cancelBowChargePresentation();
@@ -6957,7 +6993,6 @@ window.addEventListener('keydown', (event) => {
     if (!event.repeat) readChart();
     event.preventDefault(); return;
   }
-  if (!touchControlsBlocked() && magicBar.key(event)) { event.preventDefault(); return; }
   void audio.unlock().catch(() => undefined);
   if (!interfaceHidden) {
     if (retainedUi.key(event, 'update-ready') || retainedUi.key(event, 'delve-rewards') || retainedUi.key(event, 'delve-confirmation')) {
@@ -7026,7 +7061,7 @@ window.addEventListener('keydown', (event) => {
   }
   const selectedSlot = hotbarSlotForCode(event.code);
   if (selectedSlot !== null && !event.repeat) {
-    selectSlotOptimistically(selectedSlot);
+    pressHotbarSlot(selectedSlot);
     event.preventDefault();
     return;
   }
@@ -7086,6 +7121,7 @@ window.addEventListener('keydown', (event) => {
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
+    if (readMagicItem(selectedUseKind)) { event.preventDefault(); return; }
     const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);
     const swingIntent = swingKeyIntent({
       hasAuthoredSwing: runtimeToolDefinition(snapshot.content.registry, selectedUseKind)?.swing !== undefined,
@@ -7771,9 +7807,9 @@ canvas.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     return;
   }
-  if (event.pointerType !== 'touch' && event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
+  if (event.pointerType !== 'touch' && event.button === 0 && worldPointerAvailable && spellCaster.target()) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && event.button === 0 && worldPointerAvailable) {
-    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY }, magicBar.pendingTarget);
+    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY }, spellCaster.pendingTarget);
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
     return;

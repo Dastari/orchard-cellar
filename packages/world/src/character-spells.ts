@@ -1,0 +1,194 @@
+import { SenderError, table, t } from 'spacetimedb/server';
+import { HOTBAR_SLOT_COUNT, isHotbarSlot, moveItemStacks, quickMoveItemStack, type SlotRestriction } from '@orchard/sim';
+import { isSpell, primers, spellIds, spells, type Spell } from '@orchard/sim/pixel-magic';
+import { playerContainerRows } from './container-cells.js';
+import type { SpellBarServices, WorldReducerContext as Context } from './index.js';
+
+/**
+ * The spells a character knows and where each one stands on the hotbar.
+ *
+ * One row per character and spell, so a spell has one place at most: like an item, it moves when it is dragged. A
+ * second copy would show the same cooldown and only use up a slot. `slot` is a hotbar index, or -1 off the bar. A row
+ * with `learned: false` only keeps the cooldown of someone who cast from a scroll.
+ *
+ * Items and spells share the hotbar cells:
+ * - a cell that shows a spell accepts no item, so pickups, quick moves, sorting, crafting and drains pass it by;
+ * - an item the player places on it by hand takes the cell, and the spell steps aside to the first free cell, or off
+ *   the bar (it stays known). `settleSpellSlots` applies this after every hotbar write, so the two never overlap;
+ * - a spell placed on an item swaps with it: the item goes to the spell's old cell, else to the first free cell of the
+ *   hotbar or bag. With no room, nothing moves.
+ */
+export const character_spell = table(
+  {
+    name: 'character_spell',
+    indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }],
+  },
+  {
+    id: t.string().primaryKey(),
+    identity: t.identity(),
+    spell: t.string(),
+    learned: t.bool(),
+    slot: t.i8(),
+    readyTick: t.u64(),
+    cooldownTicks: t.u32(),
+  },
+);
+
+export const OFF_BAR = -1;
+type Db = Context['db'];
+type Identity = Context['sender'];
+type SpellDb = Pick<Db, 'character_spell'>;
+type BarDb = Pick<Db, 'character_spell' | 'player_container_cell'>;
+export type SpellRow = NonNullable<ReturnType<Db['character_spell']['id']['find']>>;
+
+/** What a view may do too: views get a read-only database. */
+type SpellReader = { readonly character_spell: { readonly by_identity: { filter(identity: Identity): Iterable<SpellRow> } } };
+
+const rowId = (identity: Identity, spell: string) => `${identity.toHexString()}:${spell}`;
+
+export function spellRow(db: SpellDb, identity: Identity, spell: Spell): SpellRow | null {
+  return db.character_spell.id.find(rowId(identity, spell)) ?? null;
+}
+
+export function spellRows(db: SpellReader, identity: Identity): SpellRow[] {
+  return [...db.character_spell.by_identity.filter(identity)];
+}
+
+/** The hotbar cells that show a spell, as cells no item may enter. `placedByHand` is the one cell the player is
+ * placing an item on: that item may take it, and the spell steps aside. */
+export function spellSlotRestrictions(
+  db: SpellReader, identity: Identity, placedByHand?: number,
+): Readonly<Record<number, SlotRestriction>> | undefined {
+  const slots = spellRows(db, identity).filter(row => row.slot >= 0 && row.slot !== placedByHand);
+  return slots.length === 0 ? undefined : Object.fromEntries(slots.map(row => [row.slot, { acceptedKinds: [] }]));
+}
+
+function occupiedByItems(db: BarDb, identity: Identity): Set<number> {
+  return new Set(playerContainerRows(db, identity, 'hotbar').filter(cell => cell.quantity > 0).map(cell => cell.index));
+}
+
+function firstFreeSlot(taken: ReadonlySet<number>): number {
+  for (let slot = 0; slot < HOTBAR_SLOT_COUNT; slot += 1) if (!taken.has(slot)) return slot;
+  return OFF_BAR;
+}
+
+/** Moves every spell off a hotbar cell an item now holds. */
+export function settleSpellSlots(db: BarDb, identity: Identity): void {
+  const rows = spellRows(db, identity).filter(row => row.slot >= 0);
+  if (rows.length === 0) return;
+  const items = occupiedByItems(db, identity);
+  const taken = new Set([...items, ...rows.map(row => row.slot)]);
+  for (const row of rows) {
+    if (!items.has(row.slot)) continue;
+    const slot = firstFreeSlot(taken);
+    if (slot >= 0) taken.add(slot);
+    db.character_spell.id.update({ ...row, slot });
+  }
+}
+
+/** Learns each spell once and puts the new ones on free hotbar cells in order. A spell the character already knows
+ * keeps its place, so taking one off the bar lasts. */
+export function learnSpells(db: BarDb, identity: Identity, taught: readonly Spell[]): void {
+  const known = spellRows(db, identity);
+  const unknown = taught.filter(spell => !known.some(row => row.spell === spell && row.learned));
+  if (unknown.length === 0) return;
+  const taken = occupiedByItems(db, identity);
+  for (const row of known) if (row.slot >= 0) taken.add(row.slot);
+  for (const spell of unknown) {
+    const slot = firstFreeSlot(taken);
+    if (slot >= 0) taken.add(slot);
+    const scrollRow = known.find(row => row.spell === spell);
+    if (scrollRow) db.character_spell.id.update({ ...scrollRow, learned: true, slot });
+    else db.character_spell.insert({
+      id: rowId(identity, spell), identity, spell, learned: true, slot, readyTick: 0n, cooldownTicks: 0,
+    });
+  }
+}
+
+/** Gives a character who read their primer before spells had rows what that primer teaches. */
+export function ensureLearnedSpells(db: BarDb & Pick<Db, 'spell_book'>, identity: Identity): void {
+  if (db.spell_book.identity.find(identity)?.learned) learnSpells(db, identity, primers['aether_primer']!);
+}
+
+export function startCooldown(db: SpellDb, identity: Identity, spell: Spell, tick: bigint, cooldownTicks: number): void {
+  const row = spellRow(db, identity, spell);
+  const cooldown = { readyTick: tick + BigInt(cooldownTicks), cooldownTicks };
+  if (row) db.character_spell.id.update({ ...row, ...cooldown });
+  else db.character_spell.insert({
+    id: rowId(identity, spell), identity, spell, learned: false, slot: OFF_BAR, ...cooldown,
+  });
+}
+
+/** Puts a known spell on a hotbar cell, or takes it off the bar with -1. */
+export function placeSpell(ctx: Context, s: SpellBarServices, spell: string, slot: number): void {
+  const identity = ctx.sender;
+  ensureLearnedSpells(ctx.db, identity);
+  const row = isSpell(spell) ? spellRow(ctx.db, identity, spell) : null;
+  if (!row?.learned) throw new SenderError('spell_not_learned');
+  if (slot !== OFF_BAR && !isHotbarSlot(slot)) throw new SenderError('index_out_of_capacity');
+  if (row.slot === slot) return;
+  if (slot === OFF_BAR) {
+    ctx.db.character_spell.id.update({ ...row, slot });
+    return;
+  }
+  const other = spellRows(ctx.db, identity).find(candidate => candidate.slot === slot);
+  if (other) {
+    // Two spells trade places. One that comes from off the bar sends the other to a free cell, or off the bar.
+    const taken = occupiedByItems(ctx.db, identity);
+    for (const candidate of spellRows(ctx.db, identity)) if (candidate.slot >= 0) taken.add(candidate.slot);
+    ctx.db.character_spell.id.update({ ...other, slot: row.slot >= 0 ? row.slot : firstFreeSlot(taken) });
+    ctx.db.character_spell.id.update({ ...row, slot });
+    return;
+  }
+  // The spell leaves its old cell first, so that cell is free for the item it swaps with.
+  ctx.db.character_spell.id.update({ ...row, slot: OFF_BAR });
+  const inventory = s.loadPlayerInventory(ctx, identity);
+  if (inventory.containers.hotbar.slots[slot]) {
+    const content = s.activeItemContainerContent(ctx);
+    const after = row.slot >= 0
+      ? swapCells(inventory.containers, slot, row.slot, content)
+      : makeRoom(inventory.containers, slot, content);
+    if (!after) throw new SenderError('no_room_for_item');
+    s.writePlayerInventory(ctx, inventory, inventory.containers, after);
+    s.updateEquippedForIdentity(ctx, identity, after);
+  }
+  ctx.db.character_spell.id.update({ ...row, slot });
+}
+
+type Containers = Parameters<typeof quickMoveItemStack>[0];
+type Content = Parameters<typeof quickMoveItemStack>[2];
+/** Moves the item out of one hotbar cell to the rest of the hotbar, then to the bag. The whole stack must fit. */
+function makeRoom(containers: Containers, slot: number, content: Content): Containers | null {
+  const hotbar = containers['hotbar']!;
+  const moved = quickMoveItemStack({
+    ...containers,
+    moving: { id: 'moving', capacity: 1, slots: [hotbar.slots[slot] ?? null] },
+    hotbar: {
+      ...hotbar,
+      slots: hotbar.slots.map((stack, index) => (index === slot ? null : stack)),
+      restrictions: { ...hotbar.restrictions, [slot]: { acceptedKinds: [] } },
+    },
+  }, { fromContainer: 'moving', fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, content);
+  return moved.ok && !moved.containers['moving']!.slots[0] ? moved.containers : null;
+}
+
+function swapCells(containers: Containers, from: number, to: number, content: Content): Containers | null {
+  const moved = moveItemStacks(containers, {
+    fromContainer: 'hotbar', fromIndex: from, toContainer: 'hotbar', toIndex: to,
+    quantity: containers['hotbar']!.slots[from]!.quantity,
+  }, content);
+  return moved.ok && !moved.containers['hotbar']!.slots[from] ? moved.containers : null;
+}
+
+/** What the bar needs to know, for the character's own view. */
+export const ownSpellRow = t.object('OwnSpell', {
+  spell: t.string(), learned: t.bool(), slot: t.i8(), readyTick: t.u64(), cooldownTicks: t.u32(),
+});
+
+export function ownSpellRows(db: SpellReader, identity: Identity) {
+  const order = (spell: string) => spellIds.indexOf(spell as Spell);
+  return spellRows(db, identity)
+    .filter(row => Object.hasOwn(spells, row.spell))
+    .sort((left, right) => order(left.spell) - order(right.spell))
+    .map(({ spell, learned, slot, readyTick, cooldownTicks }) => ({ spell, learned, slot, readyTick, cooldownTicks }));
+}
