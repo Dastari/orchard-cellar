@@ -76,7 +76,7 @@ const atHour = (hour: number, minute = 0) =>
   Math.round(dayProgressAtClockTime(hour, minute) * AUTHORITY_TICKS_PER_DAY);
 
 const STAFFABLE_KINDS = new Set<Machine['kind']>(['hand_mill', 'mill', 'press', 'boiler']);
-const ENTERPRISE_KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slider', 'cursor'] as const;
+const ENTERPRISE_KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slider', 'cursor', 'kit'] as const;
 const DECIMAL_UINT_PATTERN = /^\d+$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

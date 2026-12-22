@@ -1,0 +1,111 @@
+{
+  "name": "ui_orchard_kit_frame_letter",
+  "category": "ui",
+  "size": [
+    56,
+    56
+  ],
+  "anchor": [
+    28,
+    28
+  ],
+  "frames": {
+    "base": [
+      [
+        ".111111111111111111111111111111111111111111111111111111.",
+        "13399990000999933339999000099993333999900009999333399991",
+        "13999900009999333399990000999933339999000099993333999901",
+        "19999000099993333999900009999333399990000999933339999001",
+        "19995554444444444444444444444444444444444444444445550001",
+        "199055cbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbc550001",
+        "190054baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab250091",
+        "100054aa8888888888888888888888888888888888888888aa250991",
+        "100054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "100954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "109954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259931",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259331",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253331",
+        "199354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253331",
+        "193354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253391",
+        "133354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253991",
+        "133354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "133954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "139954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7259901",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7259001",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7250001",
+        "199054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7250001",
+        "190054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa250091",
+        "100054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa250991",
+        "100054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "100954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "109954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259931",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259331",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253331",
+        "199354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253331",
+        "193354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253391",
+        "133354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253991",
+        "133354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "133954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "139954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7259901",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7259001",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7250001",
+        "199054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8a7250001",
+        "190054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa250091",
+        "100054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa250991",
+        "100054aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "100954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259991",
+        "109954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259931",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa259331",
+        "199954aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253331",
+        "199354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253331",
+        "193354aa8aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8aa253391",
+        "133354aa8888888888888888888888888888888888888888aa253991",
+        "133354baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab259991",
+        "13395566666666666666666666666666666666666666666666559991",
+        "13995552222222222222222222222222222222222222222225559901",
+        "19995555555555555555555555555555555555555555555555559001",
+        "19990000999933339999000099993333999900009999333399990001",
+        "19900009999333399990000999933339999000099993333999900001",
+        "19000099993333999900009999333399990000999933339999000091",
+        ".111111111111111111111111111111111111111111111111111111."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c6a94",
+    "1": "#331822",
+    "2": "#8c5638",
+    "3": "#b83440",
+    "4": "#c08a5c",
+    "5": "#d8b98c",
+    "6": "#d9ae78",
+    "7": "#ecce9c",
+    "8": "#ecd2a4",
+    "9": "#f0dcb8",
+    "a": "#fcecca",
+    "b": "#fdeed0",
+    "c": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "ui_orchard_kit_frame_letter.png",
+  "sourcePath": "art/custom/ui-kit/ui_orchard_kit_frame_letter.png",
+  "slice": [
+    20,
+    20,
+    20,
+    20
+  ],
+  "uiSizing": "nine_slice",
+  "approved": true,
+  "tags": [
+    "ui.frame",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

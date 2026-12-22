@@ -1,7 +1,8 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { vi } from 'vitest';
+import { registerArtDetail } from '../../../art-density.js';
 import type { LoadedAsset } from '../../../assets.js';
 import type { AtlasFrame } from '../../../sprite.js';
 import { UI_ICON_NAMES, type UiIconSet } from '../../../skin.js';
@@ -37,9 +38,24 @@ export function uiTestAsset(name: string, category = name.startsWith('font_') ? 
     font: source.charset ? { charset: source.charset, glyphSize: source.glyphSize!, cellSize: source.cellSize!, columns: source.columns! } : undefined };
   assets.set(name, asset); return asset;
 }
+/** Gives every loaded test asset its shipped detail drawing, for pictures that should look like the game on a dense
+ * screen. A drawing loads when it is first painted enlarged, so paint twice with a turn of the event loop between. */
+export function useUiTestDetailArt(): void {
+  for (const [name, asset] of assets) for (const category of ['ui', 'props', 'characters', 'tiles', 'fonts']) {
+    const file = new URL(`../../../../../assets/detail/${category}/${name}.hd2.png`, import.meta.url);
+    if (!existsSync(file)) continue;
+    const page = asset.image as unknown as { readonly width: number; readonly height: number };
+    const frames = Object.values(asset.metadata.animations).flat();
+    registerArtDetail(asset.image, { 2: [{ y: 0, height: page.height, load: async () => {
+      const strip = await loadImage(readFileSync(file)), canvas = createCanvas(page.width * 2, page.height * 2), context = canvas.getContext('2d');
+      for (const [index, frame] of frames.entries()) context.drawImage(strip, index * frame.width * 2, 0, frame.width * 2, frame.height * 2, frame.x * 2, frame.y * 2, frame.width * 2, frame.height * 2);
+      return canvas as unknown as CanvasImageSource;
+    } }] });
+  }
+}
 export async function uiTestArt(): Promise<UiKitArt> {
   vi.stubGlobal('document', { createElement: (tag: string) => { if (tag !== 'canvas') throw new Error(`Unexpected test DOM: ${tag}`); return createCanvas(1, 1); } });
-  const skin = await createUiSkinLoader(async name => uiTestAsset(name))(['frame', 'button', 'book', 'icon', 'slot', 'meter', 'cursor', 'feedback', 'slider', 'toggle', 'selector', 'equipment']);
+  const skin = await createUiSkinLoader(async name => uiTestAsset(name))(['frame', 'button', 'book', 'icon', 'slot', 'meter', 'cursor', 'feedback', 'slider', 'toggle', 'selector', 'equipment', 'kit']);
   const entries = await Promise.all(UI_ICON_NAMES.map(async name => {
     const image = await loadImage(readFileSync(new URL(`../../../../public/ui/lucide/${UI_LUCIDE_FILES[name]}`, import.meta.url)));
     return [name, { image: image as unknown as CanvasImageSource, width: image.width, height: image.height }] as const;

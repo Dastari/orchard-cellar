@@ -1,4 +1,5 @@
 import type { UiTone, UiControlSize, UiShape } from '../tokens.js';
+import { UI_KIT_PIECES } from './kit-manifest.js';
 
 export interface UiSkinEntry {
   readonly asset: string;
@@ -10,6 +11,8 @@ export interface UiSkinEntry {
   readonly sizing: 'fixed' | 'nine_slice' | 'corners' | 'segmented';
   readonly size: readonly [number, number];
   readonly slice?: readonly [number, number, number, number];
+  /** The repeat holds a motif that must not be cut: only whole copies are drawn. */
+  readonly whole?: true;
 }
 /** Sole kit boundary for authored asset names. No renderer guesses atlas coordinates. */
 export const UI_SKIN_MANIFEST = {
@@ -800,6 +803,7 @@ export const UI_SKIN_MANIFEST = {
     "tag_magenta.down_left": {"asset":"ui_cf_kit_tag_magenta","group":"down_left","index":0,"sizing":"fixed","size":[32,36]},
     "tag_magenta.left_square": {"asset":"ui_cf_kit_tag_magenta","group":"left_square","index":0,"sizing":"fixed","size":[32,36]},
   },
+  kit: UI_KIT_PIECES,
 } as const satisfies Readonly<Record<string, Readonly<Record<string, UiSkinEntry>>>>;
 export type UiSkinFamily = keyof typeof UI_SKIN_MANIFEST;
 

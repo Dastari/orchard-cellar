@@ -5,13 +5,15 @@ import { selectAtlasFrame } from '../../sprite.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiLoadedSkinFamily } from '../skin/load.js';
-import { paintUiMissingArt, paintUiSkin, uiSkinFrame } from './art.js';
+import { UI_FRAME_SPECS, type UiFrameStyle } from '../skin/frame-styles.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
+import { paintUiMissingArt, paintUiSkin, uiElementGround, uiSkinFrame, type UiKitArt } from './art.js';
 import { uiFlex } from './layout.js';
 import { paintUiScrollbar } from './scroll-art.js';
 
-/** Game window chrome: wood posts and top board around parchment, the centred title
- * ribbon straddling the top board and a wooden close plaque on the top-right post.
- * Windows size to their content. */
+/** Game window chrome: the frame says what the window is for (`UI_FRAME_SPECS`), its title stands centred on the top
+ * edge and a close control in the frame's own material sits in the top-right corner. Text and symbols inside take the
+ * inks of the frame's ground. Windows size to their content. */
 export interface UiWindowOptions {
   readonly id?: string; readonly title: string;
   readonly onClose?: () => void; readonly closeLabel?: string;
@@ -23,32 +25,51 @@ export interface UiWindowOptions {
   readonly footer?: UiElement;
   /** Visual accent for station windows. */
   readonly accent?: UiWindowAccent;
-  /** Frame timber: posts-and-board `wood` (default) or boards-and-posts `crate` for storage. */
-  readonly frame?: 'wood' | 'crate';
+  /** The frame for the job: `window` (default) for bags, settings and shops, `workshop` for machines, `hearth` for fire
+   * and food, `cellar`, `crate` for stores, `book`, `notice`, `letter`, `glass` over the world, `arcane` for magic. */
+  readonly frame?: UiFrameStyle;
+  /** Content that places itself from the window's own edge (machine windows): no padding, no divider. */
+  readonly flush?: boolean;
 }
 export type UiWindowAccent = 'none' | 'ember' | 'hearth' | 'orchard' | 'cellar' | 'brine' | 'forge';
 /** Transparent space above the wood that the ribbon and close button overhang. */
 export const UI_WINDOW_OVERHANG = 6;
-const PARCHMENT = { wood: { left: 10, top: 13, right: 10, bottom: 10 }, crate: { left: 12, top: 12, right: 12, bottom: 13 } } as const;
-const WINDOW_PADDING = { left: 24, right: 24, top: 32, bottom: 16 } as const;
-const RIBBON_MIN = 78, RIBBON_TAILS = 54, RIBBON_FACE_TOP = 5;
+const RIBBON_TAILS = 54;
+/** The frame style a title or close control belongs to; its window sets it. */
+const styleOf = (element: UiElement): UiFrameStyle => typeof element.props['frameStyle'] === 'string' ? element.props['frameStyle'] as UiFrameStyle : 'window';
 
-export function uiWindowRibbon(title: string, options: { readonly id?: string } = {}): UiElement {
-  return new UiElement({ id: options.id, kind: 'window-ribbon', label: title, props: { text: title },
-    style: { height: uiFixed(21), shrink: 0 },
+export function uiWindowRibbon(title: string, options: { readonly id?: string; readonly frame?: UiFrameStyle } = {}): UiElement {
+  const style = options.frame ?? 'window', { title: spec } = UI_FRAME_SPECS[style], glass = style === 'glass';
+  const room = (width: number) => Math.max(0, width - (style === 'window' ? RIBBON_TAILS - 6 : glass ? 24 : spec.pad * 2 - 6));
+  return new UiElement({ id: options.id, kind: 'window-ribbon', label: title, props: { text: title, frameStyle: style },
+    style: { height: uiFixed(spec.height), ...(glass ? { width: 'grow' as const } : {}), shrink: 0 },
     measure(element) {
-      const text = String(element.props['text']);
-      const width = Math.max(RIBBON_MIN, measurePixelText(text, 1, 'title') + RIBBON_TAILS);
-      return { min: { width: RIBBON_MIN, height: 21 }, preferred: { width, height: 21 } };
+      const width = Math.max(spec.min, measurePixelText(String(element.props['text']), 1, glass ? 'bold' : 'title') + (glass ? 24 : spec.pad * 2));
+      return { min: { width: Math.min(width, Math.max(24, spec.min)), height: spec.height }, preferred: { width, height: spec.height } };
     },
     paint(element, { context, art }) {
       if (!art) return;
       const r = element.rect; if (art.missingArt) { paintUiMissingArt(context, r, art); return; }
-      paintRibbon(context, art.skin.feedback, r);
-      const text = fitPixelText(String(element.props['text']), Math.max(0, r.width - RIBBON_TAILS + 6), 1, 'title');
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, 'title')) / 2), r.y + RIBBON_FACE_TOP, { font: 'title', color: '#3f2832' });
+      const font = glass ? 'bold' : 'title', text = fitPixelText(String(element.props['text']), room(r.width), 1, font);
+      if (glass) {
+        const ground = UI_GROUNDS.glass; context.fillStyle = ground.line; context.fillRect(r.x, r.y + spec.height - 1, r.width, 1);
+        drawPixelText(context, art.pixel, text, r.x + 3, r.y + spec.text, { font, color: ground.accent }); return;
+      }
+      if (style === 'window' || !art.skin.kit[`title.${style}`]) paintRibbon(context, art.skin.feedback, r);
+      else paintUiSkin(context, art.skin.kit, `title.${style}`, r);
+      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, font)) / 2), r.y + spec.text, { font, color: spec.ink });
     },
   });
+}
+/** Paints a frame and its face into a rect that includes the title's overhang. `cold` is a hearth whose fire is out. */
+export function paintUiFrameStyle(context: CanvasRenderingContext2D, art: UiKitArt, style: UiFrameStyle, r: UiRect, cold = false): void {
+  const { head } = UI_FRAME_SPECS[style], body = { x: r.x, y: r.y + head, width: r.width, height: Math.max(0, r.height - head) };
+  if (art.missingArt) { paintUiMissingArt(context, body, art); return; }
+  const key = `frame.${style}${cold && style === 'hearth' ? '.cold' : ''}`;
+  if (style === 'glass') { paintUiSkin(context, art.skin.feedback, 'tooltip_dark.neutral', body); return; }
+  if (style !== 'window' && art.skin.kit[key]) { paintUiSkin(context, art.skin.kit, key, body); return; }
+  paintUiSkin(context, art.skin.frame, 'wood', body);
+  paintUiSkin(context, art.skin.frame, 'parchment', { x: body.x + 10, y: body.y + 13, width: Math.max(0, body.width - 20), height: Math.max(0, body.height - 23) });
 }
 
 /** The banner's curved crest repeats one clean centre column, as the legacy ribbon did. */
@@ -73,8 +94,8 @@ export function uiWindowEmblem(child: UiElement): UiElement {
   });
 }
 
-/** Wooden close plaque carved into the top-right post: it shares the frame's wood ramp,
- * lights its cross on hover and sinks when pressed. The hit area extends past the plaque for touch. */
+/** Close plaque in the frame's own material: it lights its cross on hover and sinks when pressed. The hit area extends
+ * past the plaque for touch. A window sets the frame style and the place when it takes the control. */
 export function uiWindowClose(options: { readonly label?: string; readonly onPress: () => void; readonly id?: string }): UiElement {
   let pressed = false;
   return new UiElement({ id: options.id, kind: 'button', label: options.label ?? 'Close', focusable: true, pointerMode: 'capture',
@@ -90,8 +111,11 @@ export function uiWindowClose(options: { readonly label?: string; readonly onPre
     onKey(event) { if (event.key === 'Enter' || event.key === ' ') { options.onPress(); return true; } return false; },
     paint(element, { context, art, hovered, focused }) {
       if (!art || art.missingArt) return;
-      const r = element.rect, plaque = { x: r.x + r.width - 16, y: r.y + 3, width: 14, height: 15 };
-      paintUiSkin(context, art.skin.icon, `close_wood.${pressed ? 'pressed' : hovered || focused ? 'hover' : 'idle'}`, plaque);
+      const r = element.rect, style = styleOf(element), look = pressed ? 'pressed' : hovered || focused ? 'hover' : 'idle';
+      const kit = art.skin.kit[`close.${style}.idle`] !== undefined;
+      const plaque = kit ? { x: r.x + Number(element.props['plaqueX'] ?? 4), y: r.y + Number(element.props['plaqueY'] ?? 3), width: 16, height: 18 }
+        : { x: r.x + r.width - 16, y: r.y + 3, width: 14, height: 15 };
+      if (kit) paintUiSkin(context, art.skin.kit, `close.${style}.${look}`, plaque); else paintUiSkin(context, art.skin.icon, `close_wood.${look}`, plaque);
       if (focused) { context.fillStyle = '#fff6e0'; context.fillRect(plaque.x + 2, plaque.y + plaque.height + 1, plaque.width - 4, 1); }
     },
   });
@@ -101,13 +125,22 @@ export interface UiWindowElement extends UiElement {
   /** Retitle the ribbon in place (for example when the speaker changes); it regrows to fit. */
   setWindowTitle(title: string): void;
 }
+/** Puts a close control where its frame has it, with the finger area around the plaque. */
+export function placeUiWindowClose(close: UiElement, style: UiFrameStyle): void {
+  const spec = UI_FRAME_SPECS[style].close, plaque = style === 'window' ? 14 : 16;
+  const right = Math.max(0, spec.right - plaque - 4), top = Math.max(0, spec.top - 3);
+  close.setProps({ frameStyle: style, plaqueX: 24 - (spec.right - right), plaqueY: spec.top - top }, false);
+  close.setStyle({ position: 'absolute', inset: { right: right ? uiFixed(right) : 0, top: top ? uiFixed(top) : 0 } });
+}
 export function uiWindow(options: UiWindowOptions): UiWindowElement {
-  const ribbon = uiWindowRibbon(options.title, { id: options.id ? `${options.id}.title` : undefined });
+  const style = options.frame ?? 'window', spec = UI_FRAME_SPECS[style];
+  const ribbon = uiWindowRibbon(options.title, { id: options.id ? `${options.id}.title` : undefined, frame: style });
   // Titles always centre on the top board; the ribbon grows with its label.
-  const header = uiFlex({ direction: 'row', align: 'center', justify: 'center', height: uiFixed(24),
-    position: 'absolute', inset: { left: 24, right: 24, top: 0 } }, [ribbon]);
+  const side = style === 'glass' ? 4 : 24;
+  const header = uiFlex({ direction: 'row', align: 'center', justify: 'center', height: uiFixed(Math.max(spec.title.height, style === 'window' ? 24 : 0)),
+    position: 'absolute', inset: { left: side, right: side, top: 0 } }, [ribbon]);
   const close = options.closeControl ?? (options.onClose ? uiWindowClose({ id: options.id ? `${options.id}.close` : undefined, label: options.closeLabel ?? `Close ${options.title}`, onPress: options.onClose }) : null);
-  close?.setStyle({ position: 'absolute', inset: { right: 0, top: 0 } });
+  if (close) placeUiWindowClose(close, style);
   const body = uiFlex({ direction: 'column', gap: 8, ...options.layout }, options.children ?? []);
   // The divider spans the window; the hotbar row centres beneath it.
   const footer = options.footer ? uiFlex({ direction: 'column', gap: 4, shrink: 0, align: 'center' }, [uiWindowDivider(), options.footer]) : null;
@@ -116,25 +149,27 @@ export function uiWindow(options: UiWindowOptions): UiWindowElement {
   const content = new UiElement({
     kind: 'flex',
     props: { touchScroll: true, scrollbarWidth: 10 },
-    style: { display: 'flex', direction: 'column', gap: 8, padding: WINDOW_PADDING, overflow: 'scroll-y', maxHeight: { mode: 'percent', fraction: 1 } },
+    style: { display: 'flex', direction: 'column', gap: 8, padding: options.flush ? 0 : spec.padding, overflow: 'scroll-y', maxHeight: { mode: 'percent', fraction: 1 } },
     children: [body, ...(footer ? [footer] : [])],
     paintOverlay(element, { context, art }) {
       if (element.scroll.maxY > 0) paintUiScrollbar(element, context, art);
     },
   });
-  const window = new UiElement({ id: options.id, kind: 'window', label: options.title, props: { tone: 'primary', surface: 'wood_parchment', accent: options.accent ?? 'none' },
+  // Scrolled content passes under the frame's top and bottom, never over them.
+  const cover = new UiElement({ kind: 'window-cover', style: { position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } },
+    paint(element, { context, art }) {
+      if (!art || art.missingArt || content.scroll.maxY <= 0) return;
+      const r = element.rect, top = spec.head + spec.inset.top;
+      for (const band of [{ y: r.y, height: top }, { y: r.y + r.height - spec.inset.bottom, height: spec.inset.bottom }]) {
+        context.save(); context.beginPath(); context.rect(r.x, band.y, r.width, band.height); context.clip();
+        paintUiFrameStyle(context, art, style, r, window.props['cold'] === true); context.restore();
+      }
+    } });
+  const window: UiElement = new UiElement({ id: options.id, kind: 'window', label: options.title, props: { tone: 'primary', ground: spec.ground, frameStyle: style, accent: options.accent ?? 'none' },
     style: { display: 'stack', overflow: 'clip', alignSelf: 'center', maxHeight: { mode: 'percent', fraction: 1 }, maxWidth: { mode: 'percent', fraction: 1 } },
     // Reading order: title, body, footer, then the close button last in tab order.
-    children: [content, header, ...(close ? [close] : [])],
-    paint(element, { context, art }) {
-      if (!art) return;
-      const r = element.rect, wood = { x: r.x, y: r.y + UI_WINDOW_OVERHANG, width: r.width, height: Math.max(0, r.height - UI_WINDOW_OVERHANG) };
-      if (art.missingArt) { paintUiMissingArt(context, wood, art); return; }
-      const timber = options.frame ?? 'wood', inset = PARCHMENT[timber];
-      paintUiSkin(context, art.skin.frame, timber, wood);
-      paintUiSkin(context, art.skin.frame, 'parchment', { x: wood.x + inset.left, y: wood.y + inset.top,
-        width: Math.max(0, wood.width - inset.left - inset.right), height: Math.max(0, wood.height - inset.top - inset.bottom) });
-    },
+    children: [content, cover, header, ...(close ? [close] : [])],
+    paint(element, { context, art }) { if (art) paintUiFrameStyle(context, art, style, element.rect, element.props['cold'] === true); },
   });
   const setWindowTitle = (title: string) => { if (ribbon.props['text'] === title) return; ribbon.setProps({ text: title }); ribbon.label = title; window.label = title; };
   return Object.assign(window, { setWindowTitle });
@@ -185,9 +220,9 @@ export function uiWindowDivider(): UiElement {
   // No intrinsic width: the divider stretches across its column without widening a fitted window.
   return new UiElement({ kind: 'window-divider', style: { height: uiFixed(3), alignSelf: 'stretch', shrink: 0 },
     paint(element, { context }) {
-      const r = element.rect;
-      context.fillStyle = '#b86f50'; context.fillRect(r.x, r.y, r.width, 1);
-      context.fillStyle = '#fff6e0'; context.fillRect(r.x, r.y + 1, r.width, 1);
+      const r = element.rect, ground = uiElementGround(element) ?? UI_GROUNDS.paper;
+      context.fillStyle = ground.line; context.fillRect(r.x, r.y, r.width, 1);
+      context.fillStyle = ground.lineLight; context.fillRect(r.x, r.y + 1, r.width, 1);
     },
   });
 }

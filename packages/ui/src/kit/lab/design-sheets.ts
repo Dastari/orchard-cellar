@@ -466,7 +466,37 @@ function gameCrafting(ui: UiFactory, mocks: UiLabMocks, open: boolean): UiElemen
   return centred(ui, surface);
 }
 
+const CHAT_LINES: readonly (readonly [string, string])[] = [
+  ['[System] Welcome to the Overworld.', '#a9ef9d'], ['[General] Mara: The apples are ready!', '#fff1cf'], ['[General] Toby: I will bring a basket.', '#fff1cf'],
+  ['[Trade] Wren: Selling iron bars, 40 bronze each', '#fff1cf'], ['[From Toby] Meet me at the orchard before the sun goes down.', '#ef9dea'], ['[General] Mara: The press is free now', '#fff1cf'],
+];
+/** The game's own chat, open, in the corner and at the size the client gives it. */
+function chatSheet(ui: UiFactory, viewport: DesignSheetViewport, draft: string, suggestions = false): UiElement {
+  const { width, height } = DESIGN_VIEWPORTS[viewport], phone = viewport === 'phone';
+  const chat = ui.chat({ model: { open: true, collapsed: false, unread: false, hovered: false, touch: phone, blocked: false,
+    lines: CHAT_LINES.map(([text, color], index) => ({ id: String(index), text, color, arrivedAt: 0 })),
+    suggestions: suggestions ? [{ label: '/whisper Mara', completion: '/whisper Mara ' }, { label: '/who', completion: '/who' }] : [], suggestionIndex: 0 },
+  onSubmit: () => {}, onChange: () => {}, onToggle: () => {}, onSuggestionIndex: () => {}, onComplete: () => {}, onMove: () => {}, onMoveEnd: () => {} });
+  chat.editor.setValue(draft);
+  const wide = Math.min(330, Math.max(210, Math.floor(width * .43)));
+  chat.setStyle({ position: 'absolute', inset: { left: uiFixed(5), top: uiFixed(phone ? 360 : height - 238) }, width: uiFixed(wide), height: uiFixed(154) });
+  return ui.stack({ width: 'grow', height: 'grow' }, [chat]);
+}
+/** Bars, menu, toast and popover at the size and on the ground they have in the game. */
+function barsAndMenus(ui: UiFactory, viewport: DesignSheetViewport): UiElement {
+  const bar = (label: string, value: number, variant: 'pill' | 'thin' | 'segmented' | 'resource', tone: 'success' | 'danger' | 'info' | 'warning') => ui.flex({ direction: 'row', gap: 6, align: 'center' }, [
+    ui.text(label, { layout: { width: uiFixed(64) } }), ui.meter({ label, variant, value, tone, layout: { width: uiFixed(96) } })]);
+  const bars = uiWindow({ title: 'Progress', layout: { direction: 'column', gap: 6 }, onClose: () => {}, children: [
+    bar('Smelting', .6, 'pill', 'success'), bar('Fuel', .4, 'pill', 'warning'), bar('Water', .7, 'pill', 'info'), bar('Quest', .4, 'thin', 'success'), bar('Shift', .8, 'segmented', 'info'), bar('Health', .3, 'resource', 'danger')] });
+  const menu = ui.menu({ anchor: () => viewport === 'phone' ? { x: 40, y: 330, width: 1, height: 1 } : { x: 560, y: 130, width: 1, height: 1 }, width: uiFixed(120), open: true,
+    items: [{ id: 'split', label: 'Split stack' }, { id: 'move', label: 'Move to chest' }, { id: 'wear', label: 'Wear', disabled: true }, { id: 'drop', label: 'Drop', tone: 'danger' }] });
+  const toast = ui.toast({ message: 'Orchard saved.', tone: 'info', action: { id: 'undo', label: 'Undo' } }); toast.open();
+  return ui.stack({ width: 'grow', height: 'grow' }, [ui.flex({ direction: 'row', position: 'absolute', inset: { left: uiFixed(viewport === 'phone' ? 40 : 240), top: uiFixed(120) } }, [bars]), menu, toast]);
+}
 export const DESIGN_SHEETS: readonly DesignSheet[] = [
+  { id: 'chat-open', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, 'I will bring two baskets') },
+  { id: 'chat-command', viewports: ['desktop'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, '/w', true) },
+  { id: 'bars-menus', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => barsAndMenus(ui, viewport) },
   { id: 'book-skills', viewports: ['desktop', 'phone', 'phone-landscape'], build: skillWindow },
   ...['character', 'quests', 'statistics'].map((chapter): DesignSheet => ({ id: `book-${chapter}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => characterBook(ui, mocks, chapter, viewport) })),
   { id: 'dialogue', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, dialogueWindow(mocks)) },
