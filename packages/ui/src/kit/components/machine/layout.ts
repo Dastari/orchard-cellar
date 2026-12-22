@@ -1,7 +1,7 @@
 import type { UiRect } from '../../../geometry.js';
 import { measurePixelText } from '../../../pixel-ui.js';
 import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
-import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../../skin/grounds.js';
+import { UI_GROUNDS, UI_STATUS_TONES, type UiGroundInks, type UiStatusState } from '../../skin/grounds.js';
 import { paintUiSkin } from '../art.js';
 import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind, type UiKitIconName } from '../parts.js';
 import { UI_MACHINE_LINE as LINE, icon, itemPicture, paintBeltLink, paintFlame, paintLevelLink, paintWell, text, wrap, type UiMachinePaint } from './paint.js';
@@ -62,6 +62,9 @@ export function layoutUiMachine(model: UiMachineModel, arrangement: UiMachineArr
   }
   return layout;
 }
+const waterInk = (ground: UiGroundInks) => (ground.dark ? '#6cc8ff' : '#1a62a8');
+/** Water is blue wherever it stands for itself; the other symbols wear the colour of the frame. */
+const thingInk = (name: UiKitIconName, ground: UiGroundInks) => (name === 'drop' ? waterInk(ground) : ground.accent);
 function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, room: UiMachineRoom): UiMachineLayout {
   const touch = arrangement === 'phone' || arrangement === 'wide', spec = UI_FRAME_SPECS[m.frame], pad = arrangement === 'full' || arrangement === 'belts' ? 2 : m.frame === 'workshop' ? 1 : 0;
   const width = Math.max(160, Math.min(UI_MACHINE_WIDTHS[arrangement], room.width ?? Infinity)), high = touch ? M.thumb : M.row;
@@ -77,7 +80,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
 
   /** What is no item, such as water or turning power, shows its symbol on a card where an item would have its slot. */
   const thing = (pick: (model: UiMachineModel) => UiKitIconName | undefined, left: number, y: number) => add((p, model) => {
-    const name = pick(model); card(p, left, y, M.slot, M.slot); if (name) icon(p, name, left + 9, y + 9, onCard(p).ground.accent);
+    const name = pick(model); card(p, left, y, M.slot, M.slot); if (name) icon(p, name, left + 9, y + 9, thingInk(name, onCard(p).ground));
   });
   const header = (left: number, y: number, wide: number) => {
     const made = m.made!, action = made.action && (touch ? { ...made.action, round: true } : made.action); let right = 0;
@@ -174,14 +177,14 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     add((p, model) => { paintWell(p, { x: wellX, y: y + 1, width: wellW, height: wellH }, model.hero); if (model.caption) text(p, wellX + wellW / 2, y + wellH + 4, model.caption, { ink: p.ground.muted, align: 'center' }); });
     heading(left, y, inWide, inputTitle); heading(outX, y, inWide, outputTitle);
     m.inputs.forEach((goods, at) => { const row = y + 13 + at * 30; add((p, model) => {
-      const g = model.inputs[at] ?? goods, end = left + inWide - 4; card(p, left, row, inWide, 27, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, left + 4, row + 5, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, left + 7, row + 8, p.ground.accent);
+      const g = model.inputs[at] ?? goods, end = left + inWide - 4; card(p, left, row, inWide, 27, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, left + 4, row + 5, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, left + 7, row + 8, thingInk(g.icon, p.ground));
       let from = end; if (g.need !== undefined) { const ok = (g.have ?? 0) >= g.need, ink = ok ? p.ground.good : p.ground.warn; icon(p, ok ? 'check' : 'warn', end - 9, row + 4, ink); from -= 12; from -= text(p, from, row + 6, `${g.have ?? 0} / ${g.need}`, { font: 'bold', ink, align: 'right' }) + 3; }
       text(p, left + 24, row + 6, g.name, { font: 'bold', width: from - left - 24 }); if (g.words) text(p, left + 24, row + 16, g.words, { ink: p.ground[g.tone ?? 'muted'], width: end - left - 24 });
       const middle = row + 13, last = at === m.inputs.length - 1; paintBeltLink(p, g.link ?? 'belt', g.linkState ?? 'run', left + inWide, middle, wellX, last && g.link !== 'pipe' ? foot : middle); }); });
     if (m.freeIn) add((p, model) => text(p, left + 2, y + 13 + m.inputs.length * 30 + 2, model.freeIn ?? '', { ink: p.ground.muted, width: inWide }));
     let v = y + 13;
     m.outputs.forEach((goods, at) => { const row = v; add((p, model) => {
-      const g = model.outputs[at] ?? goods; card(p, outX, row, inWide, 34, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, outX + 4, row + 3, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, outX + 7, row + 6, p.ground.accent);
+      const g = model.outputs[at] ?? goods; card(p, outX, row, inWide, 34, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, outX + 4, row + 3, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, outX + 7, row + 6, thingInk(g.icon, p.ground));
       text(p, outX + 24, row + 5, g.name, { font: 'bold', width: inWide - 28 }); if (g.words) text(p, outX + 24, row + 14, g.words, { ink: p.ground[g.tone ?? 'muted'], width: inWide - 28 }); paintUiBar(p.context, p.art, { x: outX + 4, y: row + 25, width: inWide - 8, height: 5 }, g.fill ?? 0, g.fillBar ?? 'work');
       paintBeltLink(p, g.link ?? 'belt', g.linkState ?? 'run', wellX + wellW, at ? row + 17 : foot, outX, row + 17); }); v += 37; });
     (m.goesTo ?? []).forEach((_, at) => { const row = v; add((p, model) => { const g = model.goesTo?.[at]; if (!g) return; card(p, outX, row, inWide, 15, g.warn ? 'needs' : undefined); const ink = g.warn ? p.ground.warn : p.ground.accent; icon(p, g.warn ? 'warn' : 'right', outX + 4, row + 2, ink); text(p, outX + 17, row + 4, g.words, { width: inWide - 21, ...(g.warn ? { ink } : {}) }); }); v += 18; });
@@ -200,7 +203,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
         text(p, from, y + 2, measurePixelText(live.head, 1, 'bold') > room ? live.head.replace(/ \S+$/u, '') : live.head, { font: 'bold', width: room, ink: live.state === 'out' ? g.bad : g.text }); paintUiBar(p.context, p.art, { x: from, y: y + 11, width: room, height: 5 }, cold ? 0 : live.left, live.state === 'out' ? 'short' : 'fuel');
         const ink = live.enough ? g.muted : g.warn, used = text(p, from, y + 20, live.line, { ink, width: room - 12 }); icon(p, live.enough ? 'check' : 'warn', from + used + 2, y + 18, live.enough ? g.good : g.warn);
       } else if (live.kind === 'supply') {
-        const ink = live.short ? g.bad : live.bar === 'water' ? g.dark ? '#6cc8ff' : '#1a62a8' : g.accent; icon(p, live.icon, left, y + 2, ink); let end = left + wide; if (live.short) { icon(p, 'warn', end - 9, y - 1, g.bad); end -= 12; }
+        const ink = live.short ? g.bad : live.bar === 'water' ? waterInk(g) : g.accent; icon(p, live.icon, left, y + 2, ink); let end = left + wide; if (live.short) { icon(p, 'warn', end - 9, y - 1, g.bad); end -= 12; }
         const used = text(p, end, y + 1, live.value, { font: 'bold', align: 'right', ink: live.short ? g.bad : g.text }); text(p, left + 14, y + 1, live.name, { width: end - used - 4 - left - 14 });
         paintUiBar(p.context, p.art, { x: left + 14, y: y + 10, width: wide - 14, height: 5 }, live.share, live.short ? 'short' : live.bar, live.mark === undefined ? {} : { mark: live.mark }); if (live.note) text(p, left + 14, y + 20, live.note, { ink: live.short ? g.warn : g.muted, width: wide - 14 });
       } else if (live.kind === 'pair') { const used = text(p, left + wide, y, live.value, { font: 'bold', align: 'right', ink: g[live.tone ?? 'text'] }); text(p, left, y, live.name, { ink: g.muted, width: wide - used - 4 }); }
