@@ -2,6 +2,18 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.97.0 / Game 0.69.0 / World 0.45.0 / Sim 0.47.0 — Natural caves and new letters
+
+- Windows, buttons, frames and bars are redrawn in twice the detail.
+- The whole interface uses the game's own letters, called Hearth. Small screens get larger letters.
+- Chat history is readable again, and the shop's search field sits inside its frame.
+- Caves are generated in three sizes, with chambers and passages instead of straight tunnels. Players can wade their streams. Deep rivers have crossings.
+- Dig sand on beaches and in deserts, and clay at the edge of rivers and ponds, with a shovel.
+- Hide, feathers, bone, fat, coal and tin each have a source in the world.
+- One account can hold up to six characters that share one farm. This is the server's part; the screen for choosing a character comes in a later version.
+- Browsers keep downloaded files whose name holds a hash of their contents, so a second visit downloads much less.
+- All item icons are redrawn in more detail. They have been live since 0.96.0, which did not mention them.
+
 ## Root 0.96.0 / Game 0.68.0 / World 0.44.0 / Sim 0.46.0 — Lived-in houses
 
 - Every Willowharbour interior is redesigned: smaller rooms, laid out for the people who live and work there.

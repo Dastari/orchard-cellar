@@ -1,3 +1,4 @@
+import { drawArt } from './art-density.js';
 import {
   drawPixelText,
   fitPixelText,
@@ -119,7 +120,8 @@ export class Ribbon {
           const destination = snapRectForContext(context, {
             x: targetX, y: targetY, width: targetWidth, height: targetHeight,
           });
-          context.drawImage(
+          drawArt(
+            context,
             this.asset.image,
             sourceX, sourceY, sourceWidth, sourceHeight,
             destination.x, destination.y, destination.width, destination.height,

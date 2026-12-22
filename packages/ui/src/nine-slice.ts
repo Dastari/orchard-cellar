@@ -1,3 +1,4 @@
+import { artSurfaceDensity, drawArt } from './art-density.js';
 import type { UiRect } from './geometry.js';
 import { isolatedAtlasFrameImage } from './atlas-frame-image.js';
 
@@ -203,17 +204,18 @@ function drawRepeatedRegion(
       const d = snapRectForContext(context, patch.destination);
       if (d.width <= 0 || d.height <= 0) continue;
       const s = patch.source;
-      context.drawImage(image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
+      drawArt(context, image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
     }
     return;
   }
-  const pattern = repeatedPattern(context, image, region.source);
+  // A pattern holds one copy of its tile. Detail art is drawn tile by tile, so it can use the denser copy.
+  const pattern = artSurfaceDensity(context, image) > 1 ? null : repeatedPattern(context, image, region.source);
   if (pattern === null) {
     for (const patch of tiledRegionPatches(region)) {
       const d = snapRectForContext(context, patch.destination);
       if (d.width <= 0 || d.height <= 0) continue;
       const s = patch.source;
-      context.drawImage(image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
+      drawArt(context, image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
     }
     return;
   }
@@ -243,7 +245,7 @@ export function drawNineSlice(
     const s = region.source;
     const d = snapRectForContext(context, region.destination);
     if (d.width <= 0 || d.height <= 0) continue;
-    context.drawImage(image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
+    drawArt(context, image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
   }
   context.restore();
 }
