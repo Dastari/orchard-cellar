@@ -31,6 +31,7 @@ import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
 import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
+import { nearestStation, stationLine } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
 import { runtimeObjectFootprintTiles, runtimeObjectOccupiesTile } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
@@ -844,6 +845,7 @@ let bowChargeStartingVigourCenti: number | null = null;
 let bowChargeAuthorityPromise: Promise<void> | null = null;
 let bowChargePointerId: number | null = null;
 const timingHoverIndex = new TimingHoverIndex();
+let pointedStationId: bigint | null = null;
 const growthTimingHoverIndex = new GrowthTimingHoverIndex();
 let hoveredInteractionTile: { readonly tileX: number; readonly tileY: number } | null = null;
 let animatedOpenChestId: bigint | null = null;
@@ -3001,6 +3003,10 @@ function explorerSkills(snapshot: OverworldView) {
 
 function sailingSkills(snapshot: OverworldView) {
   return sailingSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
+}
+
+function ownIndustrySkills(snapshot: OverworldView) {
+  return industrySkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
 
 /** Barrels and presses on an estate work with the skills of its owner, also for a guest who looks at them. */
@@ -5362,6 +5368,14 @@ function renderFrame(alpha = 1): void {
   }
   const machineLine = debugEntitiesHidden ? null : industry.label(Number(renderAuthorityTick));
   if (machineLine !== null) nameplates.push(machineLine);
+  else if (!debugEntitiesHidden && ownIndustrySkills(snapshot).eye) {
+    const station = nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId,
+      rows: snapshot.placeables, x: localX / 16, y: localY / 16 });
+    // The pane under the pointer already says it for the station pointed at.
+    const timing = station === null || station.id === pointedStationId ? null : processorTiming(snapshot, station, renderAuthorityTick);
+    if (station !== null && timing !== null) nameplates.push({ x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
+      name: stationLine(timing.object.displayName, timingLabels(timing.timing)) });
+  }
   const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
     ? freightView(network.willowCart, showDonation ? 'touch-ready' : touchControls.available ? 'touch' : 'keyboard')
     : null;
@@ -6385,6 +6399,7 @@ function renderFrame(alpha = 1): void {
       }
     }
   }
+  pointedStationId = null;
   if (hoveredDetectedOre === null && !interfaceHidden && !debugEntitiesHidden && worldPointer !== null
     && overworldUi.openWindow === null && !chatOverlay.isOpen) {
     const hoveredProcessor = timingHoverIndex.pick({
@@ -6395,6 +6410,7 @@ function renderFrame(alpha = 1): void {
       projectionAt,
     });
     if (hoveredProcessor !== null) {
+      pointedStationId = hoveredProcessor.id;
       const result = inSight(hoveredProcessor.tileX * 16 + 8, hoveredProcessor.tileY * 16 + 8)
         ? processorTiming(snapshot, hoveredProcessor, authorityTick) : null;
       if (result !== null) {
