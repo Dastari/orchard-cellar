@@ -95,7 +95,10 @@ describe('registered lab specimens', () => {
           expect(root.focus.current?.id).toBe('quests.drop');
         }
       }
-      expect(activate).toHaveBeenCalled(); root.key({ key: 'Escape' }); root.dispose();
+      // A sealed barrel keeps its crops until they are cured: its places can be looked at, but every action is off.
+      if (specimen.id === 'machine-windows' && props['state'] === 'barrel/curing') expect(activate).not.toHaveBeenCalled();
+      else expect(activate).toHaveBeenCalled();
+      root.key({ key: 'Escape' }); root.dispose();
     });
   }
 });

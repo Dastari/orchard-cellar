@@ -307,7 +307,9 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // the denser copy of a page. world-art and world-detail tests cover it; the other four seams are unchanged.
 // Station fuel (wiki Roadmap/Interface and Character Camp): the overworld-ui.ts model gains the optional
 // activeStationFire view for the machine windows. No drawing changes; the other four seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '2238ff1eaade0d9ee886972fc97d73c8bbbe25bc11c76d7f83fb94ae90d2e815';
+// Machine windows (wiki Decisions/UI-D2): overworld-ui.ts passes the open station's kind and its fire to the frame and
+// maps slot rectangles through the menu host's zoom. overworld-ui tests cover it; the other four seams are unchanged.
+const STRUCTURAL_SEAM_DIGEST = 'efc1661aa59fe8e98bd034c983e1b210f9738a549aafd457c13c97d30a19b6a4';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 

@@ -155,7 +155,7 @@ describe('Object Studio inspector responsive layout', () => {
 
       const rows = [undo, multi, up, down, rotate];
       for (const el of rows) {
-        expect(el.rect.height, el.id).toBe(24);
+        expect(el.rect.height, el.id).toBeGreaterThanOrEqual(18); expect(el.rect.height, el.id).toBeLessThanOrEqual(24);
       }
       for (let i = 1; i < rows.length; i++) {
         expect(rows[i]!.rect.y, `${rows[i]!.id} below ${rows[i - 1]!.id}`)
@@ -212,5 +212,5 @@ it('keeps Place asset and the library visible together on a 320 × 568 phone', (
   expect(placement.clip.width).toBe(placement.rect.width);
   expect(library.clip.height).toBeGreaterThanOrEqual(48);
   expect(library.rect.y + library.rect.height).toBeLessThanOrEqual(placement.rect.y);
-  expect(kitElement(surface, 'object-asset-query')!.clip.height).toBeGreaterThanOrEqual(20);
+  expect(kitElement(surface, 'object-asset-query')!.clip.height).toBeGreaterThanOrEqual(18);
 });

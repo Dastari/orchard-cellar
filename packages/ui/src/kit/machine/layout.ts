@@ -3,7 +3,7 @@ import { measurePixelText } from '../../pixel-ui.js';
 import { UI_FRAME_SPECS } from '../skin/frame-styles.js';
 import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../skin/grounds.js';
 import { paintUiSkin } from '../components/art.js';
-import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind } from '../components/parts.js';
+import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind, type UiKitIconName } from '../components/parts.js';
 import { UI_MACHINE_LINE as LINE, icon, itemPicture, paintBeltLink, paintFlame, paintLevelLink, paintWell, text, wrap, type UiMachinePaint } from './paint.js';
 import type { UiMachineAction, UiMachineCard, UiMachineCardPart, UiMachineGoods, UiMachineModel } from './model.js';
 
@@ -73,9 +73,13 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
   const slot = (key: string | undefined, left: number, y: number) => { if (key) slots.push({ key, rect: { x: left, y, width: M.slot, height: M.slotRow } }); };
   const control = (action: UiMachineAction, left: number, y: number, wide?: number, tall: number = high) => { const size = wide ?? uiMachineButtonWidth(action, tall); controls.push({ action, rect: { x: left, y, width: size, height: tall } }); return size; };
 
+  /** What is no item, such as water or turning power, shows its symbol on a card where an item would have its slot. */
+  const thing = (pick: (model: UiMachineModel) => UiKitIconName | undefined, left: number, y: number) => add((p, model) => {
+    const name = pick(model); card(p, left, y, M.slot, M.slot); if (name) icon(p, name, left + 9, y + 9, onCard(p).ground.accent);
+  });
   const header = (left: number, y: number, wide: number) => {
     const made = m.made!, action = made.action && (touch ? { ...made.action, round: true } : made.action); let right = 0;
-    slot('made', left, y);
+    if (made.icon && !made.itemKind) thing(model => model.made?.icon, left, y); else slot('made', left, y);
     if (action) { const size = uiMachineButtonWidth(action, high); right = size + 5; control(action, left + wide - size, y + (touch ? 3 : 6), size); }
     add((p, model) => { text(p, left + 32, y + 6, model.made!.name, { font: 'title', width: wide - 32 - right }); text(p, left + 32, y + 18, touch ? model.made!.shortRate ?? model.made!.rate : model.made!.rate, { ink: p.ground.muted, width: wide - 32 - right }); });
     return M.head;
@@ -141,7 +145,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     const gap = 13, col = 29, wellX = left + col + gap, wellW = wide - 2 * (col + gap), right = left + wide, goods = m.inputs.slice(0, 2), outs = m.outputs.slice(0, 2);
     add((p, model) => { paintWell(p, { x: wellX, y, width: wellW, height: wellH }, model.hero); text(p, left, y + 1, inputTitle, { font: 'bold', ink: p.ground.accent }); text(p, right, y + 1, outputTitle, { font: 'bold', ink: p.ground.accent, align: 'right' }); });
     const side = (list: readonly UiMachineGoods[], of: 'inputs' | 'outputs') => list.forEach((g, at) => {
-      const out = of === 'outputs', slotX = out ? right - M.slot : left, row = y + 11 + at * 44; slot(g.slot ?? `${of}:${at}`, slotX, row); seal(model => model[of][at], slotX, row);
+      const out = of === 'outputs', slotX = out ? right - M.slot : left, row = y + 11 + at * 44; if (g.icon && !g.itemKind && !g.slot) thing(model => model[of][at]?.icon, slotX, row); else slot(g.slot ?? `${of}:${at}`, slotX, row); seal(model => model[of][at], slotX, row);
       add((p, model) => {
         const live = model[of][at] ?? g, edge = out ? right : left, align = out ? 'right' as const : 'left' as const;
         paintLevelLink(p, 'arrow', live.linkState ?? 'empty', out ? wellX + wellW : left + M.slot, out ? right - M.slot : wellX, row + 13);

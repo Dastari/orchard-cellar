@@ -53,7 +53,7 @@ export interface UiMachineModel {
   readonly id: string; readonly title: string; readonly frame: UiFrameStyle;
   /** `full`: worked by hand, 302 wide. `belts`: 390 wide. `small`: a camp fire, 196 wide. */
   readonly size?: 'full' | 'belts' | 'small';
-  readonly made?: { readonly itemKind?: string; readonly count?: number; readonly name: string; readonly rate: string; /** The same in fewer words, for a phone. */ readonly shortRate?: string; readonly action?: UiMachineAction };
+  readonly made?: { readonly itemKind?: string; /** The symbol of what is made when it is no item, such as turning power. */ readonly icon?: UiKitIconName; readonly count?: number; readonly name: string; readonly rate: string; /** The same in fewer words, for a phone. */ readonly shortRate?: string; readonly action?: UiMachineAction };
   readonly status: {
     readonly state: UiStatusState; readonly icon?: UiKitIconName; readonly title: string; readonly text?: string;
     /** Fewer words for a phone. */ readonly short?: { readonly title?: string; readonly text?: string };

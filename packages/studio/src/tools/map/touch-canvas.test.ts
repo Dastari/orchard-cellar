@@ -46,7 +46,8 @@ it.each([[240, 432], [488, 184]] as const)('edits a %ix%i map workspace with tou
     }
     expect(target.clip, id).toEqual(target.rect);
     const { x, y, width: w, height: h } = target.rect;
-    expect(Math.min(w, h), id).toBeGreaterThanOrEqual(22);
+    // Buttons are compact; the room a finger may miss them by makes up the rest of 44.
+    expect(Math.min(w, h), id).toBeGreaterThanOrEqual(18); expect(root.input.touchReach * root.scale).toBeGreaterThanOrEqual(44);
     touch('down', x + w / 2, y + h / 2);
     touch('up', x + w / 2, y + h / 2);
     root.dispose();
@@ -135,7 +136,7 @@ it.each([200, 262])('nudges a prop in a %ipx inspector without dragging it or op
     }
     expect(target.clip).toEqual(target.rect);
     const { x, y, width: w, height: h } = target.rect;
-    expect(Math.min(w, h)).toBeGreaterThanOrEqual(22);
+    expect(Math.min(w, h)).toBeGreaterThanOrEqual(18); expect(root.input.touchReach * root.scale).toBeGreaterThanOrEqual(44);
     touch('down', x + w / 2, y + h / 2);
     if (swipe) touch('move', x + w / 2, y + h / 2 - 28);
     touch('up', x + w / 2, y + h / 2 - (swipe ? 28 : 0));

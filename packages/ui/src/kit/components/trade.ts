@@ -277,7 +277,7 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
           artwork, iconAnimation, stack: index => offer(otherHex(), index) ?? null,
         }), otherHex, false);
         offerOne = false;
-        const quantity = button({ id: 'trade.quantity', label: 'Offer stack', size: 'md', tone: 'muted', onPress: () => {
+        const quantity = button({ id: 'trade.quantity', label: 'Offer stack', icon: 'load', size: 'md', tone: 'muted', layout: { alignSelf: 'start' }, onPress: () => {
           offerOne = !offerOne;
           quantity.setProps({ label: offerOne ? 'Offer one' : 'Offer stack', tone: offerOne ? 'warning' : 'muted' });
         } });

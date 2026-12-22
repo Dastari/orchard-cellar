@@ -216,7 +216,7 @@ function benchModel(facts: UiStationFacts): UiMachineModel {
           : any ? { state: 'needs', icon: 'info', title: 'This makes nothing yet', text: 'Try another layout, or pick a recipe.', action: { ...recipes, tone: 'green' } }
             : { state: 'needs', icon: 'list', title: 'What shall we make?', text: 'Pick a recipe, or lay things out yourself.', action: { ...recipes, tone: 'green' } };
   return { id: facts.id, title: facts.title, frame: 'workshop', size: 'full',
-    made: { ...(shown ? { itemKind: shown.itemKind, count: shown.quantity } : {}), name: shown ? facts.name(shown.itemKind) : 'Nothing chosen', rate: shown ? `Makes ${shown.quantity} at once` : `You know ${uiCountOf(bench.recipes.length, 'recipe')}`, action: recipes },
+    made: { ...(shown ? { itemKind: shown.itemKind, count: shown.quantity } : {}), name: shown ? facts.name(shown.itemKind) : 'Nothing chosen', rate: shown ? `Makes ${shown.quantity} at once` : `You know ${uiCountOf(bench.recipes.length, 'recipe')}`, /* The status line has the same button when it is the one that helps. */ ...(status().action?.id === recipes.id ? {} : { action: recipes }) },
     status: status(), inputs: [{ name: 'Pattern', linkState: able ? 'run' : 'empty' }], grid: laid.map((_, index) => `crafting:${index}`), inputTitle: 'Pattern', outputTitle: 'Makes',
     outputs: [{ slot: 'result', ...(shown ? { itemKind: shown.itemKind } : {}), name: shown ? facts.name(shown.itemKind) : 'Nothing yet', words: able ? 'Take it' : '', linkState: able ? 'run' : 'empty' }],
     hero: { art: 'workbench', state: 'base', room: 'shop', lit: true, ...(shown ? { over: { itemKind: shown.itemKind, part: able ? 1 : list.length ? list.filter(item => item.have >= item.need).length / list.length * .6 : 0 } } : {}) },
