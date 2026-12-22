@@ -172,7 +172,8 @@ export function board(c: DelveBrush, x: number, y: number, w: number, h: number,
 export function priceTag(c: DelveBrush, cx: number, y: number, price: number, embers: number, w: number): void {
   const short = price > embers, x = Math.round(cx - w / 2), h = 32, edge = plate(w, h, cut(4));
   c.pixels(`delve-price:${short}`, x, y, w, h, (i, j) => { const r = edge(i, j); return !r ? null : r.d === 0 ? '#0a0508' : r.d === 1 ? (short ? '#6c2a2e' : r.l > 0 ? '#ffd77a' : '#8a3a10') : short ? '#2a1218' : j < h / 2 ? '#7a2f12' : '#642410'; });
-  const words = short ? `${price} ${embersWord(price)}, ${price - embers} short` : `${price} ${embersWord(price)}`, left = Math.round(cx - (widthOf(words, 'bold') + 24) / 2);
+  const missing = `${price - embers} short`, whole = `${price} ${embersWord(price)}, ${missing}`; // the coal beside it says what the price is in
+  const words = !short ? `${price} ${embersWord(price)}` : widthOf(whole, 'bold') + 24 > w - 16 ? `${price}, ${missing}` : whole, left = Math.round(cx - (widthOf(words, 'bold') + 24) / 2);
   ember(c, left, y + 7, 18, short); c.write(left + 24, y + 11, words, { face: 'bold', colour: short ? '#ffa092' : '#fff0c0' });
 }
 /** Two short chains from the beam to a card. */

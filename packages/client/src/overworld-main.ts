@@ -186,7 +186,7 @@ import {
 } from './net/overworld-connection.js';
 import { AvatarAnimationController, LocalActionPresentation, FrameVisualTickClock, PresentationCorrection, ProjectileSnapshotBuffer, RemoteSnapshotBuffer, RenderTickClock, VisualTickClock, presentationAuthorityTick, type SampledProjectile, type SampledRemote } from './net/netcode.js';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldPlaceable, drawPlayerHeadPortrait, drawPlayerPaperDoll, drawNpcPortrait, drawUiAsset, horseJumpPose, loadOverworldArt, type WorldVisualBounds } from '@orchard/engine/overworld-art';
-import { cameraAxisOffset } from '@orchard/engine/camera';
+import { cameraAxisOffset, cameraAxisOffsetWithStartPadding } from '@orchard/engine/camera';
 import { snapGameplayCamera } from './gameplay-camera.js';
 import { clientLiveRowObstacles, createClientCollisionMap } from '@orchard/engine/collision';
 import { composeChunkCollisionMaps } from './chunk-collision-composition.js';
@@ -1425,7 +1425,8 @@ const delve: DelveGate = new DelveGate({
   enterDoor: enterRogueDoor,
   figures: {
     item: (c, itemKind, x, y, size) => overworldUi.drawItem(c.context, { x, y, width: size, height: size }, itemKind),
-    player: (c, x, y, zoom) => drawPlayerPaperDoll(c.context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', { x: x - 16 * zoom, y: y - 40 * zoom, width: 32 * zoom, height: 40 * zoom }),
+    // A figure stands nine pixels above the lower edge of its cell.
+    player: (c, x, y, zoom) => drawPlayerPaperDoll(c.context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', { x: x - 16 * zoom, y: y - 31 * zoom, width: 32 * zoom, height: 40 * zoom }),
   },
   // The guardians have no body of their own yet: the bar shows the enemy that stands there.
   face: (c, x, y, s) => {
@@ -5216,7 +5217,8 @@ function renderFrame(alpha = 1): void {
     lightingPreview?.cameraX ?? cameraAxisOffset(localX, viewportWidth, worldPixels), scale,
   );
   const cameraY = snapGameplayCamera(
-    lightingPreview?.cameraY ?? cameraAxisOffset(projectedLocalY, viewportHeight, worldPixels), scale,
+    // The plate of a Delve run hangs over the north wall, where a door may be.
+    lightingPreview?.cameraY ?? cameraAxisOffsetWithStartPadding(projectedLocalY, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
   );
   latestCameraX = cameraX;
   latestCameraY = cameraY;
