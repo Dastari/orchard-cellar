@@ -49,6 +49,8 @@
     "e": "#8a8088"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_staff_ringed.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_staff_ringed.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

@@ -45,6 +45,8 @@
     "a": "#8fd2fa"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_overalls.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_overalls.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

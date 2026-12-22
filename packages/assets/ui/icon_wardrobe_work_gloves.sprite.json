@@ -48,6 +48,8 @@
     "d": "#2b70bf"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_work_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_work_gloves.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

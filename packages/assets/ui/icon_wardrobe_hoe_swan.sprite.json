@@ -50,6 +50,8 @@
     "f": "#d8e5f0"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_hoe_swan.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_hoe_swan.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

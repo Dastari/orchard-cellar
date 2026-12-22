@@ -48,6 +48,8 @@
     "d": "#d9ac6d"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bearded_axe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bearded_axe.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

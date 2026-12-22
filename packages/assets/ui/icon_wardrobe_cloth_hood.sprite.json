@@ -48,6 +48,8 @@
     "d": "#e6b27c"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_cloth_hood.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_cloth_hood.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

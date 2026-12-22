@@ -42,6 +42,8 @@
     "7": "#5f7fae"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sallet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sallet.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

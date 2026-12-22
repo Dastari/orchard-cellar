@@ -55,6 +55,8 @@
     "k": "#2c081c"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_iron_cuirass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_iron_cuirass.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

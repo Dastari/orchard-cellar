@@ -51,6 +51,8 @@
     "g": "#1e1e34"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_short_cape.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_short_cape.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

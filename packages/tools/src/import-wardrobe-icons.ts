@@ -48,7 +48,7 @@ for (const { kind, drawing, way = ownWay(drawing) } of wardrobeIcons()) {
   const rows = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => symbol.get(small.rgba[y * 16 + x]!) ?? '.').join(''));
   await writeFile(new URL(`packages/assets/ui/${name}.sprite.json`, workspaceRoot), `${JSON.stringify({
     name, category: 'ui', size: [16, 16], anchor: [8, 15], frames: { base: [rows] },
-    sourcePalette: Object.fromEntries(palette.map((colour, index) => [SYMBOLS[index]!, hex(colour)])), sourcePaletteMode: 'exact',
+    sourcePalette: Object.fromEntries(palette.map((colour, index) => [SYMBOLS[index]!, hex(colour)])), sourcePaletteMode: 'exact', importedFrom: `${name}.hd2.png`, sourcePath: `packages/assets/detail/icons/${name}.hd2.png`,
     approved: true, frameKinds: { base: 'state' }, tags: ['ui.icon', 'item.equipment', 'source.orchard_original'], placement: { layer: 'ui', builderAvailable: false },
   }, null, 2)}\n`);
 }

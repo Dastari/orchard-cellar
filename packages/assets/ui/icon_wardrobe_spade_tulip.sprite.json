@@ -50,6 +50,8 @@
     "f": "#0e5550"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_spade_tulip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_spade_tulip.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

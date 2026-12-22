@@ -53,6 +53,8 @@
     "i": "#6b2c26"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_studded_jerkin.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_studded_jerkin.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

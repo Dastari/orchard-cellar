@@ -26,7 +26,8 @@ describe('shovel digging', () => {
   it('gives every shovel, and only shovels, the digging role and a drop for each ground', () => {
     const registry = bootstrapContentRegistry();
     const diggers = [...registry.items.values()].filter(({ tags }) => tags.includes('tool.dig'));
-    expect(diggers.map(({ id }) => id).sort()).toEqual(['copper_', 'gold_', 'iron_', '', 'silver_', 'stone_'].map((kind) => `item:${kind}shovel`).sort());
+    expect(diggers.map(({ id }) => id).sort()).toEqual(['copper_', 'gold_', 'iron_', '', 'silver_', 'stone_'].map((kind) => `item:${kind}shovel`)
+      .concat('item:shovel_round', 'item:spade_tulip').sort());
     for (const { tool, equip } of diggers) {
       expect(tool?.specialization).toBe('mining');
       expect(equip?.avatarAction).toBeTruthy();

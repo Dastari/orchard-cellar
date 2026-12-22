@@ -49,6 +49,8 @@
     "e": "#593030"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leather_bracers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leather_bracers.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

@@ -48,6 +48,8 @@
     "d": "#d17f49"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_tomahawk.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_tomahawk.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

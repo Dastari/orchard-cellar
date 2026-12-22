@@ -52,6 +52,8 @@
     "h": "#593030"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_miners_helmet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_miners_helmet.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

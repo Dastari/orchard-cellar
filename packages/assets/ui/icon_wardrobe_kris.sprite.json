@@ -46,6 +46,8 @@
     "b": "#763f38"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_kris.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_kris.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

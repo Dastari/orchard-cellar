@@ -44,6 +44,8 @@
     "9": "#b52a36"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_chefs_hat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_chefs_hat.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

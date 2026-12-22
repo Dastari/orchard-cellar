@@ -53,6 +53,8 @@
     "i": "#d6962a"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_kilt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_kilt.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

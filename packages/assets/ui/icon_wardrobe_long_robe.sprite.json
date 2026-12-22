@@ -54,6 +54,8 @@
     "j": "#d0a0ec"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_robe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_robe.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

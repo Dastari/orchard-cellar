@@ -49,6 +49,8 @@
     "e": "#d4ac40"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_breeches.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_breeches.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

@@ -52,6 +52,8 @@
     "h": "#9c3812"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_pick_sun.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_pick_sun.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

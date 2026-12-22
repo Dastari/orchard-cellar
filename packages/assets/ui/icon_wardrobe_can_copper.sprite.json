@@ -46,6 +46,8 @@
     "b": "#f7ab6a"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_can_copper.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_can_copper.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

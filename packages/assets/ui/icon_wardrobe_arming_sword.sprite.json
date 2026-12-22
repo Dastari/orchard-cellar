@@ -42,6 +42,8 @@
     "7": "#420c26"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_arming_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_arming_sword.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

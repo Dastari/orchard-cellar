@@ -52,6 +52,8 @@
     "h": "#a87a2a"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_short_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_short_sword.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

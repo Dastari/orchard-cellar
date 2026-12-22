@@ -51,6 +51,8 @@
     "g": "#1e0b16"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leather_leggings.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leather_leggings.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

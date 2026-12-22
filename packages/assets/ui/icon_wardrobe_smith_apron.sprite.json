@@ -50,6 +50,8 @@
     "f": "#bfc4cb"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_smith_apron.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_smith_apron.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

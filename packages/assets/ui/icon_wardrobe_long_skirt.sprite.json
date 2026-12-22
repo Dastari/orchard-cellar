@@ -53,6 +53,8 @@
     "i": "#bbb1ae"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_skirt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_skirt.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

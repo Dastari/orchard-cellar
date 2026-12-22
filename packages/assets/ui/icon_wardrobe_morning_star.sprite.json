@@ -50,6 +50,8 @@
     "f": "#7c1830"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_morning_star.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_morning_star.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

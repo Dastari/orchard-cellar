@@ -50,6 +50,8 @@
     "f": "#bbb1ae"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_linen_tunic.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_linen_tunic.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

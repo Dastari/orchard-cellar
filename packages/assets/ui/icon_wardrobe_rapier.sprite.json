@@ -44,6 +44,8 @@
     "9": "#f99c1c"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_rapier.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_rapier.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

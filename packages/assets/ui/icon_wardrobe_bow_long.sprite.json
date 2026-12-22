@@ -42,6 +42,8 @@
     "7": "#94b2d2"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bow_long.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bow_long.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

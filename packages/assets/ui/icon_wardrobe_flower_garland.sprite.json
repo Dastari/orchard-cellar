@@ -52,6 +52,8 @@
     "h": "#f8c84a"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_flower_garland.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_flower_garland.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

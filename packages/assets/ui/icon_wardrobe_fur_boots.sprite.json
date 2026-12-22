@@ -54,6 +54,8 @@
     "j": "#160916"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_fur_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_fur_boots.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

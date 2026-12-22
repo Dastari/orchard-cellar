@@ -55,6 +55,8 @@
     "k": "#5c6179"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_work_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_work_boots.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"

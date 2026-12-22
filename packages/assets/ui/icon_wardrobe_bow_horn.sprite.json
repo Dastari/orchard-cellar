@@ -44,6 +44,8 @@
     "9": "#ffffff"
   },
   "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bow_horn.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bow_horn.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"
