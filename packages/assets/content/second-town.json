@@ -41,14 +41,14 @@
         "fromTileY": 361,
         "toSpace": "space:yarrow_barn",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966751",
         "portalKind": "yarrow_barn_exit",
         "fromSpace": "space:yarrow_barn",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 460,
         "toTileY": 362
@@ -149,14 +149,14 @@
         "fromTileY": 361,
         "toSpace": "space:yarrow_general_store",
         "toTileX": 16,
-        "toTileY": 24
+        "toTileY": 26
       },
       {
         "runtimeId": "4294966753",
         "portalKind": "yarrow_general_store_exit",
         "fromSpace": "space:yarrow_general_store",
         "fromTileX": 16,
-        "fromTileY": 25,
+        "fromTileY": 27,
         "toSpace": "space:island",
         "toTileX": 474,
         "toTileY": 362

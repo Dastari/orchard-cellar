@@ -122,6 +122,9 @@ describe('complete Willowharbour interior catalogue',()=>{
     expect([entrance.toTileX,entrance.toTileY]).toEqual([interior.arrival.tileX,interior.arrival.tileY]);
     expect([exit.fromTileX,exit.fromTileY]).toEqual([interior.exit.tileX,interior.exit.tileY]);
     expect([exit.toTileX,exit.toTileY]).toEqual([entrance.fromTileX,entrance.fromTileY+1]);
+    // The doorway is drawn on the last floor row, so its threshold must be the exit tile (BUG-134).
+    const collision=hearthInteriorCollision(interior.spaceId),floor=(tileY:number)=>collision.blocked[tileY*collision.width+exit.fromTileX]===0;
+    expect(floor(exit.fromTileY)).toBe(true);expect(floor(exit.fromTileY+1)).toBe(false);
     expect(positionCollides({x:(entrance.toTileX+.5)*TILE_SIZE_FIXED,y:(entrance.toTileY+.5)*TILE_SIZE_FIXED},hearthInteriorCollision(interior.spaceId))).toBe(false);
   });
   it('gives compact houses domestic rooms and a broad conservatory its own planted floor',()=>{
