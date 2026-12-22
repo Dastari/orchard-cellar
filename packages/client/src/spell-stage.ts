@@ -1,5 +1,5 @@
 import { SPELL_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
-import { createSpellView, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
+import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
   type SpellDepth, type SpellEffect, type SpellPhase, type SpellPoint, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
 import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
@@ -25,6 +25,8 @@ export interface SpellSceneInput {
   readonly elevationAt?: (x: number, y: number) => number;
   /** Where the creature is now that a bolt was aimed at; unprojected. */
   readonly target?: (id: bigint) => Point | undefined;
+  /** Further places that a spell touches, in projected pixels, for spells that jump. */
+  readonly points?: (id: bigint) => readonly Point[] | undefined;
   /** Hidden casts are neither drawn nor lit. */
   readonly visible?: (x: number, y: number) => boolean;
   readonly own?: string | undefined;
@@ -115,7 +117,7 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
     const { view } = free;
     free.used = true; free.key = row.id; free.owner = row.owner.toHexString(); free.focus = row.focus; free.spell = row.spell; free.space = row.spaceId; free.tipKnown = false; free.actor = undefined;
     view.id = Number(row.id % 65536n); view.effect = effect; view.start = Number(row.start); view.release = view.impact = view.cancelled = view.ended = -1; view.wide = false; view.cellCount = 0;
-    view.places.follower.x = Number.NaN;
+    view.places.follower.x = view.places.origin.x = Number.NaN;
     return free;
   }
   /** Takes over what the row says. */
@@ -134,6 +136,8 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
         view.cells[view.cellCount * 2] = cellX; view.cells[view.cellCount * 2 + 1] = cellY - input.project(cellX, cellY); view.cellCount += 1;
       }
     }
+    const points = input.points?.(row.id);
+    if (points !== undefined) for (const point of points) if (view.cellCount < MAX_SPELL_CELLS) { view.cells[view.cellCount * 2] = point.x; view.cells[view.cellCount * 2 + 1] = point.y; view.cellCount += 1; }
     const actor = input.anchors.get(slot.owner); slot.actor = actor;
     const target = input.target?.(row.target);
     if (target !== undefined && Math.hypot(target.x - aimX, target.y - aimY) < 64) { places.target.x = target.x; places.target.y = target.y - input.project(target.x, target.y); } else { places.target.x = places.ground.x; places.target.y = places.ground.y; }
@@ -147,8 +151,10 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
   private place(slot: Slot, input: SpellSceneInput): void {
     const { view, actor } = slot, { places, effect } = view, charging = view.release < 0 || view.tick < view.release;
     places.caster.x = actor?.x ?? slot.foot.x; places.caster.y = (actor?.y ?? slot.foot.y) - SHOES;
-    if (charging && view.cancelled < 0) this.tip(slot, actor);
-    if (charging) { places.origin.x = places.tip.x; places.origin.y = places.tip.y; }
+    // Someone who comes in the middle of a flight has not seen where it began.
+    const late = Number.isNaN(places.origin.x);
+    if (charging && view.cancelled < 0 || late) this.tip(slot, actor);
+    if (charging || late) { const from = effect.start === 'caster' ? places.caster : places.tip; places.origin.x = from.x; places.origin.y = from.y; }
     placeSpellHead(view);
     if (effect.path === 'none' && !charging) {
       // It leaves the tip for its place behind the shoulder and lags a little when its owner walks.
@@ -207,7 +213,7 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
     context.save(); context.imageSmoothingEnabled = false;
     if (depth === 'front' && spellPhaseTime(view, 'charge') >= 0) {
       // The figure has been drawn by now, so its hand is known to the pixel.
-      const { tip, origin } = view.places; if (view.cancelled < 0) { slot.actor = this.anchors.get(slot.owner) ?? slot.actor; this.tip(slot, slot.actor); origin.x = tip.x; origin.y = tip.y; }
+      const { tip, origin } = view.places; if (view.cancelled < 0) { slot.actor = this.anchors.get(slot.owner) ?? slot.actor; this.tip(slot, slot.actor); if (view.effect.start !== 'caster') { origin.x = tip.x; origin.y = tip.y; } }
       this.focus(context, slot);
     }
     if (painter.has(view, depth, true, options)) {

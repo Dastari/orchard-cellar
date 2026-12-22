@@ -1,7 +1,7 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { SPELL_EFFECTS } from './spell-effect-catalogue.js';
-import { createSpellView, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_MOTE_BUDGET, SpellArtCache, spellCurve, SpellPainter, spellPhaseTime, type SpellArt, type SpellView } from './spell-effects.js';
+import { createSpellView, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_MOTE_BUDGET, SpellArtCache, spellCurve, SpellPainter, spellPhaseTime, type SpellArt, type SpellEffect, type SpellView } from './spell-effects.js';
 import { MAX_FLASHES_PER_SECOND, MAX_SPELL_LIGHTS, MAX_SPELL_SHADES, SpellFlashGate, SpellLights } from './spell-lights.js';
 import type { PointLight } from './lighting.js';
 import { installCanvasDetail } from './world-detail.js';
@@ -149,4 +149,22 @@ it('adds a faint pool by day and takes light away for a dark spell', () => {
     lights.compose(context as unknown as CanvasRenderingContext2D, { x: 0, y: 0, scale: 1 }, day, false); return context.getImageData(96, 53, 1, 1).data[0]!;
   };
   expect(middle(fire)).toBeGreaterThan(140); expect(middle(dark as never)).toBeLessThan(60); expect(MAX_SPELL_SHADES).toBe(4);
+});
+
+it('turns a drawing with the flight', () => {
+  const seen: number[] = [], art: SpellArt = { id: 'arrow', width: 4, height: 4, anchorX: 2, anchorY: 2, frames: 8, shade: (_x, _y, _p, frame) => { seen.push(frame); return 0; } };
+  const effect: SpellEffect = { ...fire, layers: [{ kind: 'sprite', phase: 'flight', at: 'head', depth: 'front', art, turn: true }] };
+  for (const [to, frame] of [[{ x: 90, y: 30 }, 0], [{ x: 30, y: 80 }, 2], [{ x: 2, y: 30 }, 4], [{ x: 30, y: 2 }, 6]] as const) { const flying = view('fire', 8); flying.effect = effect; Object.assign(flying.places.aim, to); placeSpellHead(flying); seen.length = 0; picture(flying); expect(new Set(seen)).toEqual(new Set([frame])); }
+});
+it('lets a bolt jump from one creature to the next, and lights each as it is reached', () => {
+  const effect: SpellEffect = { ...fire, layers: [{ kind: 'arc', phase: 'impact', at: 'aim', end: 'aim', depth: 'front', bend: 0, every: 2, width: 1, branches: 0, tone: [0, 1], hop: 3 }],
+    lights: [0, 1].map(cell => ({ phase: 'impact', at: 'aim', cell, colour: [255, 255, 255], tiles: 3, curve: [cell * 3 + 2, 0, cell * 3 + 3, 1, 30, 1] })) };
+  const jump = view('fire', 0); jump.effect = effect; jump.cells.set([110, 20, 20, 20]); jump.cellCount = 2;
+  const reach = (tick: number): [boolean, boolean, number] => {
+    jump.tick = tick; const { pixels, width } = picture(jump), at = (x: number, y: number): boolean => { for (let j = -2; j <= 2; j += 1) if (pixels[((y + j) * width + x) * 4 + 3]! > 0) return true; return false; };
+    const lights = new SpellLights(); lights.begin(); lights.add(jump, { calm: false, centreX: 60, centreY: 40, elevation: 0, own: true }); return [at(110, 20), at(60, 20), lights.count];
+  };
+  expect(reach(15)).toEqual([false, false, 0]); expect(reach(17.5)).toEqual([true, false, 1]); expect(reach(20.5)).toEqual([true, true, 2]);
+  // One target less: no light is left behind on a cell that is not there.
+  jump.cellCount = 1; expect(reach(20.5)).toEqual([true, false, 1]);
 });

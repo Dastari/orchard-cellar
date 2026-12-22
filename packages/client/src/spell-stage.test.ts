@@ -1,6 +1,7 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import type { SpellView } from '@orchard/engine/spell-effects';
+import { SPELL_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
+import type { SpellEffect, SpellView } from '@orchard/engine/spell-effects';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
 import { WIDE_RAIN } from '@orchard/sim/pixel-magic';
 import type { MagicCast } from '@orchard/world-bindings/types';
@@ -32,6 +33,17 @@ it('gathers at the tip of the named caster and detaches at the release', () => {
   const head = { ...flying.places.head };
   show([cast], 19, { anchors: new Map([['caster', { x: 90, y: 70, tip: { x: 99, y: 44 } }]]) }, stage); expect(flying.places.origin).toEqual(from); expect(flying.places.head).toEqual(head);
   show([cast], 19, { anchors: new Map() }, stage); expect(flying.places.head).toEqual(head);
+});
+it('knows where a flight began for someone who comes in the middle of it', () => {
+  const [view] = show([cast], 19); expect(view!.places.origin).toEqual({ x: 36, y: 22 }); expect(view!.places.head.x).toBeGreaterThan(36);
+  const [alone] = show([cast], 19, { anchors: new Map() }); expect(alone!.places.origin.x).toBeGreaterThan(24); expect(alone!.places.origin.x).toBeLessThan(40);
+});
+it('takes over the further targets of a cast, and starts at the feet when the definition says so', () => {
+  const step: SpellEffect = { ...SPELL_EFFECTS.get('fire')!, id: 'fire', start: 'caster' }, stage = new SpellStage(new Map([['fire', step]]));
+  const points = (id: bigint): readonly { x: number; y: number }[] | undefined => id === 1n ? [{ x: 80, y: 30 }, { x: 60, y: 20 }] : undefined;
+  const [view] = show([charge], 14, { points }, stage); picture(stage); expect(view!.places.origin).toEqual({ x: 24, y: 40 });
+  expect(view!.cellCount).toBe(2); expect([...view!.cells.slice(0, 4)]).toEqual([80, 30, 60, 20]);
+  show([cast], 19, { points: () => undefined }, stage); expect(view!.cellCount).toBe(0); expect(view!.places.origin).toEqual({ x: 24, y: 40 });
 });
 it('follows a caster who walks while gathering, by the offset of the tip in the last picture', () => {
   const stage = new SpellStage(); show([charge], 12, undefined, stage);

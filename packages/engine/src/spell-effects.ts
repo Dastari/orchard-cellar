@@ -69,6 +69,8 @@ export interface SpellSpriteLayer extends LayerBase {
   readonly art: SpellArt | readonly [SpellArt, SpellArt];
   /** Ticks per frame. Without it the frames are spread over `from`..`to` once. */
   readonly every?: number;
+  /** The frames are directions, from the right and clockwise: the one of the flight is shown. */
+  readonly turn?: boolean;
   /** Fades in four steps over the last ticks. */
   readonly fade?: number;
 }
@@ -118,6 +120,8 @@ export interface SpellArcLayer extends LayerBase {
   readonly every: number;
   readonly width: number;
   readonly branches: number;
+  /** Goes on from `end` to each cell of the view in turn, this many ticks apart: a bolt that jumps. */
+  readonly hop?: number;
   readonly tone: readonly [number, number];
 }
 /** One drawing on every cell of the target area, each a little later than the one before. */
@@ -137,7 +141,10 @@ export type SpellLayer = SpellSpriteLayer | SpellTrailLayer | SpellMotesLayer | 
 export interface SpellLight {
   readonly phase: SpellPhase;
   readonly at: SpellPlace;
+  readonly dx?: number;
   readonly dy?: number;
+  /** On this cell of the view instead of at the place. */
+  readonly cell?: number;
   readonly colour: readonly [number, number, number];
   readonly tiles: number;
   /** tick, strength, tick, strength ... within the phase. 1 is a torch, above 1 is a flash. */
@@ -155,6 +162,8 @@ export interface SpellEffect {
   /** Height above the ground of the point that is hit, and of the top of a lob. */
   readonly aimLift: number;
   readonly lobLift?: number;
+  /** Where the path begins; the tip if not said. */
+  readonly start?: 'tip' | 'caster';
   /** How the target is marked while the spell gathers. */
   readonly aim?: 'point' | 'area';
   readonly layers: readonly SpellLayer[];
@@ -340,7 +349,8 @@ export class SpellPainter {
   }
   private sprite(context: CanvasRenderingContext2D, view: SpellView, layer: SpellSpriteLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2): void {
     const art = 'id' in layer.art ? layer.art : layer.art[view.wide ? 1 : 0], from = layer.from ?? 0, to = layer.to ?? phaseLength(view, layer.phase);
-    const frame = layer.every === undefined ? (t - from) / Math.max(.001, to - from) * art.frames : Math.floor((t - from) / layer.every + view.id) % art.frames;
+    const { origin, aim } = view.places;
+    const frame = layer.turn ? Math.round(Math.atan2(aim.y - origin.y, aim.x - origin.x) / (Math.PI * 2) * art.frames + art.frames) % art.frames : layer.every === undefined ? (t - from) / Math.max(.001, to - from) * art.frames : Math.floor((t - from) / layer.every + view.id) % art.frames;
     const alpha = (layer.alpha ?? 1) * (layer.fade === undefined ? 1 : Math.min(1, Math.ceil((to - t) / layer.fade * 4) / 4));
     if (alpha <= 0) return;
     context.globalAlpha = alpha; this.draw(context, art, ramp, frame, x, y, camera, density); context.globalAlpha = 1;
@@ -382,6 +392,10 @@ export class SpellPainter {
   private arc(context: CanvasRenderingContext2D, view: SpellView, layer: SpellArcLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2, options: SpellPaintOptions): void {
     const end = view.places[layer.end], x2 = end.x + (layer.endDx ?? 0), y2 = end.y + (layer.endDy ?? 0), turn = options.calm ? 0 : Math.floor(t / layer.every);
     this.jagged(context, x, y, x2, y2, layer.bend, layer.width, ramp, layer.tone, view.id * 7 + turn, camera, density);
+    if (layer.hop !== undefined) for (let k = 0, fromX = x2, fromY = y2; k < view.cellCount && t >= (layer.from ?? 0) + (k + 1) * layer.hop; k += 1) {
+      const toX = view.cells[k * 2]! + (layer.endDx ?? 0), toY = view.cells[k * 2 + 1]! + (layer.endDy ?? 0);
+      this.jagged(context, fromX, fromY, toX, toY, layer.bend, layer.width, ramp, layer.tone, view.id * 7 + turn + 200 + k, camera, density); fromX = toX; fromY = toY;
+    }
     const length = Math.hypot(x2 - x, y2 - y);
     for (let k = 0; k < layer.branches; k += 1) {
       const p = .2 + spellChance(view.id + turn, k, 21) * .55, side = spellChance(view.id + turn, k, 22) - .5, reach = length * (.12 + spellChance(view.id + turn, k, 23) * .16);

@@ -46,14 +46,16 @@ export function burstArt(id: string, reach: number, tones: readonly [number, num
   const side = Math.ceil(reach * 1.5 + 3) * 2;
   return centred(id, side, side, frames, (x, y, p, frame) => {
     const grow = 1 - (1 - Math.min(1, p * 1.25)) ** 2.4;
-    if (frame === 0) { const d = Math.hypot(x, y); return d < reach * .42 ? tones[1] : d < reach * .55 ? tones[1] - 1.5 : -1; }
+    if (frame === 0) { const a = Math.atan2(y, x), d = Math.hypot(x, y) / (1 + Math.max(0, rimNoise(a, 13, seed)) * .9); return d < reach * .36 ? tones[1] : d < reach * .46 ? tones[1] - 1.5 : -1; }
     let best = -1, front = -9;
     for (let k = 0; k < lumps + 3; k += 1) {
       const inner = k >= lumps, a = k / lumps * TAU + spellChance(seed, k, 1) * .55, far = inner ? reach * .28 : reach * (.72 + spellChance(seed, k, 2) * .4);
-      const cx = Math.cos(a) * far * grow, cy = Math.sin(a) * far * grow * squash - p * p * reach * .3, r = reach * (inner ? .5 : .3 + spellChance(seed, k, 3) * .16) * (inner ? 1 - p * 1.25 : 1.15 - p * 1.05);
+      const cx = Math.cos(a) * far * grow, cy = Math.sin(a) * far * grow * squash - p * p * reach * .3, r = reach * (inner ? .5 : .3 + spellChance(seed, k, 3) * .16) * (inner ? 1 - p * 1.3 : 1.15 - p * 1.12);
       if (r <= .3) continue;
       const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) + (spellNoise(x * .55 + k, y * .55, seed + 2) - .5) * r * .5; if (d > r) continue;
-      if (p > .5 && spellNoise(x * .7 + k * 3, y * .7 + p * 2, seed + 8) < (p - .5) * 1.25) continue;
+      if (p > .35 && spellNoise(x * .7 + k * 3, y * .7 + p * 2, seed + 8) < (p - .35) * 1.5) continue;
+      // It burns out from the heart: what is left are torn edges, not balls.
+      if (p > .4 && Math.hypot(dx - Math.cos(a) * r * .3, dy + r * .25) < r * (p - .4) * 1.5) continue;
       const depth = cy + (inner ? -2 : 0); if (depth < front) continue;
       front = depth; best = (1 - d / r) * .8 + .2 - (dx * -.35 + dy * -.55) / r * -.08;
     }

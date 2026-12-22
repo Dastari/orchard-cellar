@@ -62,10 +62,11 @@ export class SpellLights {
       // Without its flash a light still answers the hit, but only as bright as a torch and rising over a few ticks.
       if (light.flash && (options.calm || !this.gate.allows(view.id * 16 + i, view.tick - t))) strength = Math.min(strength, .8) * Math.min(1, (t + 1) / 4);
       if (light.flicker && !options.calm) strength *= 1 - light.flicker * spellChance(view.id, Math.floor(view.tick / 2), i);
-      const place = view.places[light.at], x = place.x, y = place.y + (light.dy ?? 0); this.wanted += 1;
+      const place = view.places[light.at], { cell } = light; if (cell !== undefined && cell >= view.cellCount) continue;
+      const x = (cell === undefined ? place.x : view.cells[cell * 2]!) + (light.dx ?? 0), y = (cell === undefined ? place.y : view.cells[cell * 2 + 1]!) + (light.dy ?? 0); this.wanted += 1;
       // The row on which the light stands. What stands there or behind it is lit from the front: the caster by the staff, the victim by the blast.
       const { caster, ground } = view.places, p = light.at === 'head' && view.impact > view.release ? Math.max(0, Math.min(1, (view.tick - view.release) / (view.impact - view.release))) : light.at === 'aim' || light.at === 'ground' || light.at === 'target' ? 1 : 0;
-      const row = Math.round(caster.y + (ground.y - caster.y) * p) + (p === 1 && view.effect.aim === 'area' ? view.wide ? 44 : 28 : 12);
+      const row = Math.round(cell === undefined ? caster.y + (ground.y - caster.y) * p : view.cells[cell * 2 + 1]!) + (p === 1 && view.effect.aim === 'area' ? view.wide ? 44 : 28 : 12);
       // Whole pixels: a light that hovers in place leaves the prepared light field alone.
       const far = Math.hypot(x - options.centreX, y - options.centreY) / 16;
       this.offer(light, Math.round(x), Math.round(y), row, strength, (options.own ? 100 : 0) + (light.flash ? 3 : 0) + light.tiles * Math.min(1.3, strength) - far * .35, options);
@@ -119,8 +120,9 @@ function poolDisc(colour: SpellLight['colour'], texels: number, dark: boolean): 
   const image = context.createImageData(texels * 2, texels * 2);
   for (let j = 0, at = 0; j < texels * 2; j += 1) for (let i = 0; i < texels * 2; i += 1, at += 4) {
     const d = Math.hypot(i + .5 - texels, j + .5 - texels) / texels; if (d >= 1) continue;
-    const band = Math.ceil((1 - d) * 5) / 5;
-    for (let k = 0; k < 3; k += 1) image.data[at + k] = dark ? Math.round(255 + (colour[k]! - 255) * Math.min(1, band * 1.25)) : Math.round(colour[k]! * band * band * .24);
+    // Light in five steps. Darkness comes on softly: its first step would draw a hard rim round the pool.
+    const band = dark ? (Math.ceil((1 - d) * 12) / 12) ** 1.5 : Math.ceil((1 - d) * 5) / 5;
+    for (let k = 0; k < 3; k += 1) image.data[at + k] = dark ? Math.round(255 + (colour[k]! - 255) * Math.min(1, band * 1.6)) : Math.round(colour[k]! * band * band * .24);
     image.data[at + 3] = 255;
   }
   context.putImageData(image, 0, 0); markCanvasRevision(canvas); sizes[texels] = canvas;

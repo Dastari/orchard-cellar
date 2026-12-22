@@ -81,7 +81,7 @@ export class Scene {
   private readonly world = new WorldLightingRenderer(TERRAIN);
   private readonly anchors = new Map<string, MagicAnchor>();
   constructor(readonly place: Place, readonly actors: Actor[], readonly casts: readonly CastPlan[], readonly effects?: ReadonlyMap<string, SpellEffect>, readonly mode: LightMode = 'classic', readonly calm = false,
-    readonly old?: (context: Context, rows: MagicCast[], tick: number, anchors: ReadonlyMap<string, MagicAnchor>, camera: { x: number; y: number; scale: number }) => PointLight[]) { this.stage = new SpellStage(effects); }
+    readonly old?: (context: Context, rows: MagicCast[], tick: number, anchors: ReadonlyMap<string, MagicAnchor>, camera: { x: number; y: number; scale: number }) => PointLight[], readonly points?: readonly { x: number; y: number }[]) { this.stage = new SpellStage(effects); }
   /** Draws the picture of this tick. Ticks must rise. */
   draw(tick: number, view: { x: number; y: number; width: number; height: number }, scale = 2): Canvas {
     const { place, stage, anchors } = this, canvas = createCanvas(view.width * scale, view.height * scale), context = canvas.getContext('2d') as unknown as Context;
@@ -94,7 +94,7 @@ export class Scene {
     const lights: PointLight[] = [...place.lights], own = this.casts[0]?.owner;
     if (!this.old) {
       stage.update({ rows, space: 1, tick, anchors, project: () => 0, own, centreX: view.x + view.width / 2, centreY: view.y + view.height / 2, calm: this.calm,
-        target: () => undefined });
+        target: () => undefined, points: id => id === BigInt(this.casts[0]!.id) ? this.points : undefined });
       stage.pushLights(lights);
     }
     const dynamic = this.mode === 'dynamic', receive = (x: number, y: number, draw: () => void, face: 'flat' | 'south' = 'south'): void => { if (dynamic) this.world.drawReceiver(context, x, y, 0, face, draw); else draw(); };
