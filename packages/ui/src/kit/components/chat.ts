@@ -1,4 +1,4 @@
-import { drawPixelText } from '../../pixel-ui.js';
+import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
 import { containsPoint, type UiPoint, type UiRect } from '../../geometry.js';
 import { paintUiSkin, type UiKitArt } from './art.js';
 import { paintUiDarkFrame } from './feedback-game.js';
@@ -75,15 +75,16 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     },
     render(line) {
       const text = uiText(line.text, { outline: true, layout: { width: 'grow' } });
-      // On the dark panel, lines read in the dark-frame body ink.
-      const plain = uiText(line.text, { layout: { width: 'grow' } }).setProps({ ink: UI_ITEM_INKS.body });
       return new UiElement({ ...text.hooks, id: `chat.message.${line.id}`, animated: true,
         paint(element, state) {
           const expanded = uiChatHistoryExpanded(model.touch, model.open, model.hovered); state.context.globalAlpha *= uiChatLineAlpha(state.now - line.arrivedAt, expanded);
           if (line.color && state.art) {
             drawPixelText(state.context, state.art.pixel, line.text, element.rect.x + 1, element.rect.y + 1, { color: '#251b18' });
             drawPixelText(state.context, state.art.pixel, line.text, element.rect.x, element.rect.y, { color: line.color });
-          } else (expanded ? plain : text).hooks.paint?.(element, state);
+          } else if (expanded && state.art) {
+            // On the dark panel, lines read in the dark-frame body ink.
+            drawPixelText(state.context, state.art.pixel, fitPixelText(line.text, element.rect.width), element.rect.x, element.rect.y, { color: UI_ITEM_INKS.body });
+          } else text.hooks.paint?.(element, state);
         },
       }).setProps({tone:line.tone ?? 'neutral'});
     },
