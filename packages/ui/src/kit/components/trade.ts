@@ -12,6 +12,7 @@ import { uiCurrency, uiCurrencyLabel } from './currency.js';
 import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton, type UiButtonOptions } from './button.js';
+import { uiHeading } from './parts.js';
 import { uiInput } from './input.js';
 import { uiAdoptSlot, uiInventoryGrid, uiSetSlotState, type UiSlotIntercept } from './inventory.js';
 import { UiInventoryFilter, uiPlayerHotbar, uiPlayerInventoryPane } from './inventory-panel.js';
@@ -262,7 +263,7 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
         ]));
       } else {
         // Two offer columns, each with a reserved tick so they line up; coins under each grid.
-        ownLabel = uiText('YOUR OFFER', { role: 'label' }); otherLabel = uiText('', { role: 'label' });
+        ownLabel = uiHeading('YOUR OFFER', { layout: { grow: 1 } }); otherLabel = uiHeading('', { layout: { grow: 1 } });
         ownTick = uiGlyph('glyph.check', { label: 'Accepted' }); otherTick = uiGlyph('glyph.check', { label: 'Accepted' });
         const tickSlot = (tick: UiElement) => uiFlex({ width: uiFixed(16), height: uiFixed(16), shrink: 0 }, [tick]);
         // The wallet is a readout like the merchant's YOU HAVE line, not a paragraph, so it stays in caps.
@@ -276,16 +277,16 @@ export function uiTrade(options: UiTradeOptions): UiTradeElement {
           artwork, iconAnimation, stack: index => offer(otherHex(), index) ?? null,
         }), otherHex, false);
         offerOne = false;
-        const quantity = button({ id: 'trade.quantity', label: 'Offer stack', size: 'md', onPress: () => {
+        const quantity = button({ id: 'trade.quantity', label: 'Offer stack', size: 'md', tone: 'muted', onPress: () => {
           offerOne = !offerOne;
-          quantity.setProps({ label: offerOne ? 'Offer one' : 'Offer stack', tone: offerOne ? 'success' : 'neutral' });
+          quantity.setProps({ label: offerOne ? 'Offer one' : 'Offer stack', tone: offerOne ? 'warning' : 'muted' });
         } });
         carriedHost = uiFlex({ shrink: 0 }); inventoryStructure = '';
         accept = button({ id: 'trade.accept', label: 'Accept', ariaLabel: 'Accept trade', tone: 'success', onPress: () => {
           if (live) options.callbacks.setAccepted(model.session.id, !ownAccepted(), model.session.revision);
         } });
         const column = (label: UiElement, tick: UiElement, grid: UiElement, money: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [
-          uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', height: uiFixed(16) }, [label, uiFlex({ grow: 1 }, []), tickSlot(tick)]), grid, ...money]);
+          uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', height: uiFixed(16) }, [label, tickSlot(tick)]), grid, ...money]);
         // The offers, coins, status and buttons sit to the left of what you carry, as a chest sits beside the backpack,
         // so the window keeps the inventory window's height (the hotbar is its footer).
         panes = uiFlex({ id: 'trade.scroll', direction: 'row', gap: 12, align: 'center', shrink: 0 }, [

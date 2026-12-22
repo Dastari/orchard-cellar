@@ -45,6 +45,7 @@ export class UiRoot {
       && this.viewport.width === Math.floor(width / this.scale) && this.viewport.height === Math.floor(height / this.scale)
       && (!this.canvas || this.canvas.width === Math.round(width * dpr) && this.canvas.height === Math.round(height * dpr))) return;
     this.cssWidth = Math.max(0, width); this.cssHeight = Math.max(0, height); this.dpr = dpr;
+    this.input.touchReach = Math.round(44 / this.scale);
     this.viewport = { x: 0, y: 0, width: Math.floor(this.cssWidth / this.scale), height: Math.floor(this.cssHeight / this.scale) };
     if (this.canvas) {
       this.canvas.width = Math.round(this.cssWidth * dpr); this.canvas.height = Math.round(this.cssHeight * dpr);

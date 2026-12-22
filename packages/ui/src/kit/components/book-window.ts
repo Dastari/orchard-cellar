@@ -40,7 +40,7 @@ function chapterTab(chapter: UiBookChapter, active: () => boolean, onPress: () =
       // Tabs stand 20px above the cover (4px tucked beneath); resting tabs sit 4px lower, hover lifts them halfway.
       const r = element.rect, current = active(), height = current ? r.height : hovered || focused ? r.height - 2 : r.height - 4;
       const x = r.x + Math.floor((r.width - 20) / 2);
-      paintUiBookTab(context, art.skin.book, current ? 'tab.peach_raised' : 'tab.cream', x, r.y + r.height, height);
+      paintUiBookTab(context, art.skin.book, current ? 'tab.cream_raised' : 'tab.peach', x, r.y + r.height, height);
       paintUiSkin(context, art.skin.icon, chapter.icon, { x: x + 2, y: r.y + r.height - height + 2, width: 16, height: 16 });
     },
   });

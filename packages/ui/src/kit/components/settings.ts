@@ -5,10 +5,12 @@ import { uiText } from './text.js';
 import { uiSwitch, uiSlider } from './forms.js';
 import { uiSelect } from './select.js';
 import { uiWindow } from './window.js';
-import { UI_SETTINGS_INKS, uiMenuTab, uiMuteButton, uiSettingRow, uiSettingValue } from './social.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
+import { uiHeading, type UiKitIconName } from './parts.js';
+import { UI_SETTINGS_INKS, paintUiSideTabJoin, uiMenuTab, uiMuteButton, uiSettingRow, uiSettingValue } from './social.js';
 import { UiElement as UiNode } from '../runtime/element.js';
 import { paintUiSkin } from './art.js';
-import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
+import { measurePixelText } from '../../pixel-ui.js';
 import { uiPageScroll } from './quest-log.js';
 
 export const UI_SETTINGS_TABS = ['gameplay', 'controls', 'video', 'audio', 'interface', 'accessibility'] as const;
@@ -53,16 +55,11 @@ export interface UiSettingsElement extends UiElement {
   setSettingsViewport(viewportWidth: number, viewportHeight: number): void;
 }
 
-const TAB_FACES: Record<UiSettingsTab, readonly [string, string]> = {
-  gameplay: ['GAMEPLAY', 'play'], controls: ['CONTROLS', 'key_a'], video: ['VIDEO', 'square'],
-  audio: ['AUDIO', 'star'], interface: ['INTERFACE', 'pointer'], accessibility: ['ACCESS', 'heart'],
+const TAB_FACES: Record<UiSettingsTab, readonly [string, UiKitIconName]> = {
+  gameplay: ['GAMEPLAY', 'gear'], controls: ['CONTROLS', 'lever'], video: ['VIDEO', 'search'],
+  audio: ['AUDIO', 'play'], interface: ['INTERFACE', 'list'], accessibility: ['ACCESS', 'info'],
 };
 const PANEL = { width: 296, height: 204 } as const, TAB_WIDTH = 106;
-/** The classic page heading: the tab's name in the large caps font, brown, at the page's top left. */
-function settingsHeading(title: string): UiNode {
-  return new UiNode({ kind: 'page-heading', label: title, style: { height: uiFixed(16), shrink: 0, alignSelf: 'stretch' },
-    paint(element, { context, art }) { if (art) drawPixelText(context, art.pixel, title, element.rect.x + 2, element.rect.y, { font: 'header', color: UI_SETTINGS_INKS.label }); } });
-}
 const caption = (text: string) => uiText(text.toUpperCase(), { wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink: UI_SETTINGS_INKS.muted });
 /** Approved settings: the legacy vertical tab column (green active tab with its glyph, Back at the foot)
  * beside a parchment page of rows, coloured switches and mute buttons. Working settings commit
@@ -71,7 +68,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   let selected = options.tab ?? 'gameplay', currentModel = options.model, compact = false;
   const touchMode = options.model.touchControls === true;
   const tabWidth = touchMode ? 84 : TAB_WIDTH;
-  const tabHeight = touchMode ? 36 : 24;
+  const tabHeight = touchMode ? 36 : 22;
   const panelHeight = touchMode ? 7 * tabHeight + 7 * 2 + 8 : PANEL.height;
   const toggle = (id: string | undefined, label: string, onChange?: (value: boolean) => void, disabled = false) =>
     uiSwitch({ id, label, bare: true, coloured: true, disabled, onChange, layout: touchMode ? { height: uiFixed(32), shrink: 0 } : undefined });
@@ -139,23 +136,23 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const pageHost = uiFlex({ direction: 'column', alignSelf: 'stretch' });
   const scroll = uiPageScroll({ id: 'settings.page', label: 'Settings page' }, pageHost);
   scroll.setProps({ touchScroll: true });
-  // The page is the classic thin-framed inset with a faint parchment wash.
+  // The page is a slip of paper; its chosen side tab runs into it.
   const panel = new UiNode({ kind: 'settings-page', style: { display: 'flex', direction: 'column', gap: 4, padding: { left: 8, right: 8, top: 8, bottom: 8 }, width: uiFixed(PANEL.width), height: uiFixed(panelHeight), maxWidth: { mode: 'percent', fraction: 1 }, shrink: 1 },
     children: [heading, scroll],
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect;
-      paintUiSkin(context, art.skin.frame, 'thin', r);
-      context.fillStyle = '#ead0aa44'; context.fillRect(r.x + 6, r.y + 7, Math.max(0, r.width - 12), Math.max(0, r.height - 14));
+      paintUiSkin(context, art.skin.kit, 'card.paper.light', r);
+      paintUiSideTabJoin(context, r, tabs.children.find(tab => tab.id === `settings.pages:tab:${selected}`), UI_GROUNDS.paper.face);
     } });
   const tabs = uiFlex({ id: 'settings.pages', direction: 'column', gap: 2, shrink: 0 });
   // The tab column matches the page's height; on short screens it scrolls too, so the window never does.
   // In touch mode, pin Back beneath the scrollable tab list so Back is never half-clipped on short landscape phones.
-  const tabColumn = uiScrollArea({ width: uiFixed(tabWidth + (touchMode ? 8 : 0)), height: touchMode ? 'grow' : uiFixed(panelHeight), shrink: touchMode ? 1 : 0, padding: touchMode ? { right: 8 } : 0 }, [tabs]);
+  const tabColumn = uiScrollArea({ width: uiFixed(tabWidth), height: touchMode ? 'grow' : uiFixed(panelHeight), shrink: touchMode ? 1 : 0, padding: 0 }, [tabs]);
   tabColumn.setProps({ touchScroll: true });
   let pinBack = touchMode;
   const backFooter = uiFlex({ direction: 'column', shrink: 0, width: uiFixed(tabWidth) });
   const sidebar = touchMode
-    ? uiFlex({ direction: 'column', gap: 4, width: uiFixed(tabWidth + 8), height: uiFixed(panelHeight), shrink: 0 }, [tabColumn, backFooter])
+    ? uiFlex({ direction: 'column', gap: 4, width: uiFixed(tabWidth), height: uiFixed(panelHeight), shrink: 0 }, [tabColumn, backFooter])
     : tabColumn;
   // Tabs are built once per glyph mode; their active state is live, so moving the selection keeps focus.
   // A swipe over non-interactive page text clears pointer focus. Let the modal
@@ -168,14 +165,14 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const buildTabs = () => {
     for (const child of [...tabs.children]) child.dispose();
     for (const child of [...backFooter.children]) child.dispose();
-    const back = uiMenuTab({ id: 'settings.back', label: 'BACK', glyph: 'back', active: false, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: options.onBack });
+    const back = uiMenuTab({ id: 'settings.back', label: 'BACK', icon: 'left', standalone: true, active: false, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: options.onBack });
     if (pinBack) {
-      tabs.replaceChildren(UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], glyph: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })));
+      tabs.replaceChildren(UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], icon: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })));
       backFooter.setStyle({ display: 'flex' });
       backFooter.replaceChildren([back]);
     } else {
       backFooter.setStyle({ display: 'none' });
-      tabs.replaceChildren([...UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], glyph: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })),
+      tabs.replaceChildren([...UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], icon: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })),
         // Back sits at the foot of the column, level with the page's bottom edge.
         uiFlex({ height: uiFixed(Math.max(8, panelHeight - 7 * tabHeight - 7 * 2)) }, []), back]);
     }
@@ -189,7 +186,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   } });
   const showPage = () => {
     for (const child of [...heading.children]) child.dispose();
-    heading.append(settingsHeading(selected === 'accessibility' ? 'ACCESSIBILITY' : TAB_FACES[selected][0]));
+    heading.append(uiHeading(selected === 'accessibility' ? 'ACCESSIBILITY' : TAB_FACES[selected][0], { icon: TAB_FACES[selected][1] }));
     pageHost.replaceChildren([pages[selected]]); scroll.scroll.y = 0;
   };
   function selectSettingsTab(tab: UiSettingsTab): void {
@@ -197,7 +194,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     if (changed) { options.onTab?.(selected); syncTabFocus(); showPage(); }
     for (const tab of tabs.children) tab.invalidate();
   }
-  const frame = uiWindow({ id: 'game.settings', title: 'SETTINGS', closeLabel: 'Close settings', onClose: options.onBack, layout: { direction: 'row', gap: 8, align: 'start' }, children: [sidebar, panel] });
+  const frame = uiWindow({ id: 'game.settings', title: 'SETTINGS', closeLabel: 'Close settings', onClose: options.onBack, layout: { direction: 'row', gap: 0, align: 'start' }, children: [sidebar, panel] });
   if (touchMode) frame.children.find(child => child.id === 'game.settings.close')?.setStyle({ width: uiFixed(32), height: uiFixed(32) });
   if (options.layout) frame.setStyle(options.layout);
   const updateSettings=(model:UiSettingsModel)=>{

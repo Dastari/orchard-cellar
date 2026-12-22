@@ -11,6 +11,7 @@ import { uiFlex, uiScrollArea, uiStack } from './layout.js';
 import { uiText } from './text.js';
 import { uiInput } from './input.js';
 import { uiButton, type UiButtonModifiers } from './button.js';
+import { paintUiRowWash, uiCard } from './parts.js';
 import type { UiSurfaceStyle } from '../tokens.js';
 import { uiTooltip } from './tooltip.js';
 import { uiPurseLabel } from './purse.js';
@@ -86,7 +87,7 @@ export interface UiMerchantElement extends UiElement {
     updateMerchant(model: UiMerchantModel): void;
     readonly filterEditor: CanvasTextEditor;
 }
-const INK = '#3f2832', MUTED = '#9e5f45', LIST_WIDTH = 300, SELL_LIST_WIDTH = 210, SELL_VISIBLE_ROWS = 4, ROW_HEIGHT = 22, VISIBLE_ROWS = 7;
+const INK = '#3f2832', MUTED = '#7a4632', LIST_WIDTH = 300, SELL_LIST_WIDTH = 210, SELL_VISIBLE_ROWS = 4, ROW_HEIGHT = 22, VISIBLE_ROWS = 7;
 /** A bare glyph stepper button: minus or plus ink, faded when it cannot step; keeps shift/ctrl modifiers. */
 function stepButton(id: string, glyph: string, label: string, size: number, onPress: (event: UiButtonModifiers) => void): UiElement {
     return uiButton({ id, label: '', ariaLabel: label, onPress, layout: { width: uiFixed(size), height: uiFixed(size), padding: 0, shrink: 0 },
@@ -112,7 +113,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
     const current = (itemKind: string) => model.rows.find(row => row.itemKind === itemKind);
     const adjust = (id: string, direction: -1 | 1, event: UiButtonModifiers) => { const row = current(id); if (!row || model.pending)
         return; options.onQuantity(id, boundedStepperValue(row.quantity, direction, 0, row.maximumQuantity, { shift: event.shiftKey, control: event.ctrlKey })); };
-    const input = uiInput({ id: 'merchant.filter', label: 'Search wares', placeholder: 'Search', editor, clearable: true, size: 'sm', leading: uiGlyph('glyph.search'), onChange: query => options.onFilter(query), layout: { width: uiFixed(116), height: uiFixed(20) } });
+    const input = uiInput({ id: 'merchant.filter', label: 'Search wares', placeholder: 'Search', editor, clearable: true, size: 'sm', leading: uiGlyph('glyph.search'), onChange: query => options.onFilter(query), layout: { width: uiFixed(116), height: uiFixed(18) } });
     const list = uiScrollArea({ id: 'merchant.stock', label: 'Merchant stock', scrollStyle: 'wood', width: 'grow', height: uiFixed(VISIBLE_ROWS * ROW_HEIGHT), padding: { right: 24 } });
     list.setProps({ touchScroll: true });
     Object.assign(list.hooks, { onKey: (event: { readonly key: string }) => {
@@ -127,16 +128,16 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
     const tabsHost = uiFlex({ direction: 'row', align: 'end' });
     // The panel art keeps a 5px transparent margin: tab feet land on its top border and the first tab starts
     // just inside its left edge, so the tabs open into the panel like folder tabs.
-    const header = uiFlex({ direction: 'row', align: 'end', gap: 4, height: uiFixed(21), position: 'absolute', inset: { left: 8, right: 0, top: 0 } }, [
-        tabsHost, uiFlex({ grow: 1 }, []), uiFlex({ padding: { bottom: 6, right: 16 } }, [input])]);
+    const header = uiFlex({ direction: 'row', align: 'end', gap: 4, height: uiFixed(23), position: 'absolute', inset: { left: 8, right: 0, top: 0 } }, [
+        tabsHost, uiFlex({ grow: 1 }, []), uiFlex({ padding: { bottom: 4, right: 16 } }, [input])]);
     const total = uiCurrency({ bronze: 0 }), purse = uiCurrency({ bronze: 0 });
     const totalLabel = uiText('TOTAL', { role: 'label' });
     const notice = uiText('', { wrap: true, layout: { width: uiFixed(LIST_WIDTH), maxWidth: fit } });
-    const commit = uiButton({ id: 'merchant.commit', label: 'Buy', ariaLabel: 'Commit merchant cart', tone: 'success', onPress: () => { if (model.canCommit && !model.pending)
+    const commit = uiButton({ id: 'merchant.commit', label: 'Buy', icon: 'check', ariaLabel: 'Commit merchant cart', tone: 'success', onPress: () => { if (model.canCommit && !model.pending)
             options.onCommit(); } });
     const seals = uiButton({ id: 'merchant.seals', label: 'Seals', tone: 'primary', onPress: () => { if (model.sealsAvailable)
             options.onSeals?.(); } });
-    const back = uiButton({ id: 'merchant.back', label: 'Back', tone: 'primary', onPress: options.onBack });
+    const back = uiButton({ id: 'merchant.back', label: 'Back', icon: 'left', tone: 'primary', onPress: options.onBack });
     // The Sell tab picks what to sell from the shared player inventory pane and hotbar row, beside the sale ledger.
     const sellFilter = new UiInventoryFilter();
     const sellHost = uiFlex({ id: 'merchant.sell-inventory', direction: 'column', gap: 4, shrink: 0 });
@@ -179,7 +180,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         }
         sellFilter.refresh();
     };
-    const totals = uiFlex({ direction: 'row', align: 'center', gap: 6, width: uiFixed(LIST_WIDTH), maxWidth: fit }, [totalLabel, total, uiFlex({ grow: 1 }, []), uiText('PURSE', { role: 'label' }), purse]);
+    const totals = uiCard({ layout: { direction: 'row', align: 'center', gap: 6, padding: { left: 8, right: 8, top: 4, bottom: 4 }, width: uiFixed(LIST_WIDTH), maxWidth: fit }, children: [totalLabel, total, uiFlex({ grow: 1 }, []), uiText('PURSE', { role: 'label' }), purse] });
     const buttons = uiFlex({ direction: 'row', gap: 4, justify: 'end', wrap: true, width: uiFixed(LIST_WIDTH), maxWidth: fit }, [back, seals, commit]);
     const frame = uiWindow({ id: 'game.merchant', title: (model.title ?? `${model.speaker}'s wares`).toUpperCase(), onClose: options.onClose, footer: footerHost, layout: { direction: 'column', gap: 4, ...options.layout }, children: [
             // Selling, the ledger (with its totals and buttons) and the pane sit side by side like a chest window's two
@@ -200,7 +201,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             const r = element.rect, live = current(row.itemKind) ?? row;
             drawPixelText(context, pixel, fitPixelText(row.name, r.width, 1, pixel.font), r.x, r.y + (live.ownedQuantity !== undefined ? 2 : 6), { color: lit ? '#9e2835' : INK });
             if (live.ownedQuantity !== undefined) drawPixelText(context, pixel, `You have ${live.ownedQuantity}`, r.x, r.y + 11, { color: MUTED });
-            if (inspectable) { context.fillStyle = lit ? '#9e2835' : '#e4a672'; context.fillRect(r.x, r.y + (live.ownedQuantity !== undefined ? 10 : 14), Math.min(r.width, measurePixelText(row.name, 1, pixel.font)), 1); }
+            if (inspectable) { context.fillStyle = lit ? '#9e2835' : '#c08a5c'; context.fillRect(r.x, r.y + (live.ownedQuantity !== undefined ? 10 : 14), Math.min(r.width, measurePixelText(row.name, 1, pixel.font)), 1); }
         };
         const name = inspectable
             ? uiButton({ id: `merchant.inspect:${row.itemKind}`, label: row.name, ariaLabel: `Inspect ${row.name}`, onPress: () => options.onInspect?.(row.itemKind), layout: { width: 'grow', height: uiFixed(20), padding: 0 },
@@ -220,8 +221,8 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
                 uiFlex({ direction: 'row', align: 'center', shrink: 0 }, [minus, count, plus])],
             paint(element, { context, hovered }) {
                 const r = element.rect, quantity = current(row.itemKind)?.quantity ?? 0;
-                if (quantity > 0 || hovered) { context.fillStyle = quantity > 0 ? '#e4a672' : 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x, r.y, r.width, r.height); }
-                context.fillStyle = '#e4a672'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1);
+                context.fillStyle = '#d9b382'; context.fillRect(r.x, r.y + r.height - .5, r.width, .5);
+                paintUiRowWash(context, r, { selected: quantity > 0, hovered });
             } });
         track(minus, row.itemKind, 'minus'); track(plus, row.itemKind, 'plus'); if (inspectable) track(name, row.itemKind, 'name');
         controls.set(row.itemKind, { row: line, minus, plus, ...(inspectable ? { name } : {}) });

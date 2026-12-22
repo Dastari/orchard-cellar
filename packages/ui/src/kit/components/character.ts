@@ -1,3 +1,4 @@
+import { paintUiHeadingRule } from './parts.js';
 import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
 import { paintUiCharacterPortrait } from './character-portrait.js';
 import type { LoadedAsset } from '../../assets.js';
@@ -33,7 +34,7 @@ export interface UiCharacterElement extends UiElement { updateCharacter(model:Ch
 const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Explorer', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage']] as const;
 const ATTRIBUTE_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intellect', wis: 'Wisdom', cha: 'Charisma' } as const;
 const WARDROBE = [['hairKind', 'HAIR'], ['shirtKind', 'CHEST'], ['pantsKind', 'LEGS'], ['shoesKind', 'BOOTS']] as const;
-const INK = '#3f2832', MUTED = '#9e5f45';
+const INK = '#3f2832', MUTED = '#7a4632';
 function wardrobeLabel(value: string): string { return value.replace(/^hair_\d+_/, '').replace(/^farmer_/, '').replaceAll('_', ' ').toUpperCase(); }
 /** A wardrobe value in a stepper: its part in small muted caps over the current choice. The element's label is the choice. */
 function wardrobeValue(caption: string): UiElement {
@@ -62,7 +63,7 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
       const name = fitPixelText(model.displayName, r.width - 4, 1, art.pixel.headerFont), caption = `Level ${top.level} ${top.title}`;
       drawPixelText(context, art.pixel, name, r.x + Math.floor((r.width - measurePixelText(name, 1, art.pixel.headerFont)) / 2), r.y, { font: 'header', color: INK });
       drawPixelText(context, art.pixel, caption, r.x + Math.floor((r.width - measurePixelText(caption, 1, art.pixel.font)) / 2), r.y + 17, { color: MUTED });
-      context.fillStyle = '#e4a672'; context.fillRect(r.x + 8, r.y + r.height - 2, r.width - 16, 1);
+      paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16);
     } });
   const details=uiFlex({direction:'column',gap:4,alignSelf:'stretch'});
   const portrait=uiViewport({label:'Character preview',render:(context,bounds)=>{if(options.renderPortrait)options.renderPortrait(context,preview,facings[facing]!,bounds);else if(options.asset)paintUiCharacterPortrait(context,preview,facings[facing]!,bounds,options.asset);}});
@@ -112,21 +113,21 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
     model=next;heading.label=next.displayName;heading.invalidate();refreshAppearance();equipment.invalidate();
     const key=JSON.stringify(next,(_key,value)=>typeof value==='bigint'?value.toString():value);if(key===detailsKey)return;detailsKey=key;
     for(const child of [...details.children])child.dispose();
-    details.append(uiPageLabel('ATTRIBUTES'));
+    details.append(uiPageLabel('ATTRIBUTES', 'list'));
     for(const id of ATTRIBUTE_IDS){
       const base=next.baseAttributes[id],resolved=next.resolvedAttributes[id],delta=resolved-base;
       details.append(uiLedgerRow(ATTRIBUTE_NAMES[id],String(resolved),delta?{delta,tooltip:`${ATTRIBUTE_NAMES[id]} ${base} base, ${delta>0?'+':''}${delta} from equipment`}:{}));
     }
-    details.append(uiPageLabel('VITALS'));
+    details.append(uiPageLabel('VITALS', 'drop'));
     for(const [label,current,max,colour] of [['Health',next.health,next.maxHealth,'red'],['Mana',next.mana,next.maxMana,'blue'],['Vigour',next.vigour,next.maxVigour,'green']]as const)
       details.append(uiBookBar(label,Math.max(0,Math.ceil(current/100)),Math.max(1,Math.ceil(max/100)),colour));
-    details.append(uiPageLabel('PROFESSIONS'));
+    details.append(uiPageLabel('PROFESSIONS', 'tools'));
     for(const [track,label] of TRACKS){
       const xp=next.tracks.find(entry=>entry.track===track)?.experience??0n,level=skillLevelForExperience(xp, next.progression),start=skillExperienceForLevel(level, next.progression),end=skillExperienceForLevel(level + 1, next.progression);
       const capped=level>=(next.progression??BOOTSTRAP_PROGRESSION).levelCap;
       details.append(uiBookBar(label,capped?1:Number(xp-start),capped?1:Math.max(1,Number(end-start)),'gold',capped?`Lv ${level} Max`:`Lv ${level}`));
     }
-    details.append(uiPageLabel('EFFECTS')).append(uiText(next.effects.length?next.effects.join(', '):'None',{wrap:true,layout:{alignSelf:'stretch'}}));
+    details.append(uiPageLabel('EFFECTS', 'clock')).append(uiText(next.effects.length?next.effects.join(', '):'None',{wrap:true,layout:{alignSelf:'stretch'}}));
   };updateCharacter(model);return Object.assign(frame,{updateCharacter,setPage:book.setBookPage,focusCharacter:()=>{
     book.setStyle({ visible: true });
     const find = (node: UiElement): UiElement | undefined => node.id === 'character.appearance.hairKind.next' ? node : node.children.map(find).find(Boolean);

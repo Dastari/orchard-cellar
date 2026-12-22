@@ -21,7 +21,7 @@ export interface UiFrameOptions {
 export function uiFrame(options: UiFrameOptions = {}): UiElement {
   const surface = options.style ?? 'tonal', tone = options.tone ?? 'primary';
   const padding: UiSpace = options.padding ?? (surface === 'unframed' ? 0 : surface === 'wood_parchment' || surface === 'book' ? 24
-    : surface === 'thin' || surface.includes('parchment') || surface.startsWith('grey') ? 8 : 16);
+    : 8);
   if (options.slots && options.children?.length) throw new Error('Frame accepts named slots or free children');
   const children = options.slots ? [uiFlex({ direction: 'row', wrap: true, gap: 8, width: 'grow', height: 'grow' },
     Object.entries(options.slots).map(([name, child]) => uiFlex({ direction: 'column', grow: name === 'body' ? 1 : 0, basis: uiFixed(80), gap: 4 }, [child]).setProps({ slot: name })))] : options.children;

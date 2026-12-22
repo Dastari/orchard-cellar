@@ -1,3 +1,5 @@
+import { uiHeading } from './parts.js';
+import type { UiFrameStyle } from '../skin/frame-styles.js';
 import { uiTiming, timingLabels } from './timing.js';
 import { uiGlyphButton, uiWindow } from './window.js';
 import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from './station.js';
@@ -91,7 +93,7 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
       : pane.kind === 'bar' ? uiMeter({ label: pane.label ?? 'Progress', value: 'state' in pane.bind ? Number(options.state?.[pane.bind.state] ?? 0) : options.progress ?? 0, tone: 'success' })
         : uiText('state' in pane.bind ? String(options.state?.[pane.bind.state] ?? '') : pane.label ?? ''));
     const body = uiFlex({ id: `pane:${pane.id}`, width: 'grow', basis: uiFixed(pane.minWidth ?? Math.max(80, (pane.columns ?? 1) * 36)), gap: 4 }, [
-      ...(options.onPaneSelect ? [uiButton({ label: pane.label ?? pane.id, size: 'sm', onPress: () => options.onPaneSelect?.(pane.id) })] : pane.label ? [uiText(pane.label, { role: 'label' })] : []), content,
+      ...(options.onPaneSelect ? [uiButton({ label: pane.label ?? pane.id, size: 'sm', onPress: () => options.onPaneSelect?.(pane.id) })] : pane.label ? [uiHeading(pane.label)] : []), content,
     ]); body.setProps({ pane: pane.id, bindings });
     refresh.push(() => {
       const display = shown(pane.visibleWhen) ? 'flex' : 'none';
@@ -143,6 +145,8 @@ type Pane = FrameContentDefinition['panes'][number];
 /** Game copy is sentence case: "Cancel batch", "Collect to confirm". */
 const sentenceCase = (text: string) => text ? text.charAt(0) + text.slice(1).toLowerCase() : text;
 
+/** The frame each authored station belongs to; everything else opens in the ordinary window. */
+export const UI_CONTENT_FRAME_STYLES: Readonly<Record<string, UiFrameStyle>> = { furnace: 'hearth', cooking: 'hearth', press: 'workshop', crafting: 'workshop', fermentation: 'cellar', barrel: 'cellar' };
 /** The approved game layouts: a fitted wood (or crate) window with the entity's side on the left,
  * the scrolling backpack on the right and the hotbar centred under a carved divider. */
 function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameElement {
@@ -218,7 +222,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     for (const pane of definition.panes) {
       if (pane === backpackPane) continue;
       const override = custom(pane); if (override) { children.push(override); continue; }
-      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); children.push(uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiText((pane.label ?? 'Equipment').toUpperCase(), { role: 'label' }),
+      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); children.push(uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading((pane.label ?? 'Equipment').toUpperCase()),
         uiPaperDoll({ ...common, id: `${definition.id}.pane.${pane.id}`, container: bindings[0]?.containerId ?? 'equipment', cells: cells(pane), portrait: options.portrait })])); continue; }
       if (isEntity(pane)) { const node = panel(pane, (pane.label ?? pane.id).toUpperCase()); if (node) children.push(visible(pane, node)); continue; }
       const line = stateLine(pane); if (line) children.push(line);
@@ -241,7 +245,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const bodyChildren = options.slotActions
     ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start' }, children)]
     : children;
-  const frame = uiWindow({ id: definition.id, title: definition.title, frame: storage ? 'crate' : 'wood', onClose: options.onClose,
+  const frame = uiWindow({ id: definition.id, title: definition.title, frame: storage ? 'crate' : UI_CONTENT_FRAME_STYLES[definition.id] ?? 'window', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),
     // and stack on screens too narrow for both.
     layout: bodyLayout, children: bodyChildren, footer: hotbar });

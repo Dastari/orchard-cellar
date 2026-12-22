@@ -15,7 +15,7 @@ export function uiDelveConfirmation(options: UiDelveConfirmationOptions) {
   const cancel = () => { if (!dialog.visible) return; dialog.setStyle({ visible: false }); options.onCancel(); };
   const begin = uiButton({ id: 'delve-confirmation.begin', label: 'Delve', tone: 'danger',
     disabled: options.canBegin === false, onPress: () => { if (!begin.disabled) options.onBegin(); } });
-  const dialog = uiWindow({ id: 'game.delve-confirmation', title: 'THE CELLAR DELVE', onClose: cancel,
+  const dialog = uiWindow({ id: 'game.delve-confirmation', title: 'THE CELLAR DELVE', frame: 'arcane', onClose: cancel,
     layout: { direction: 'column', gap: 6, width: uiFixed(220), maxWidth: { mode: 'percent', fraction: 1 }, ...options.layout }, children: [
       uiText('Twelve rooms beneath the old cellar. Boons and embers last for this run; you return here when it ends.', { wrap: true, layout: { width: 'grow' } }),
       uiLedgerRow('Rooms', '12'), uiLedgerRow('First win', 'Home recipe'), uiLedgerRow('Entry', 'Free'),

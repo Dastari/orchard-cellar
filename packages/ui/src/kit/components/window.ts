@@ -66,7 +66,7 @@ export function paintUiFrameStyle(context: CanvasRenderingContext2D, art: UiKitA
   const { head } = UI_FRAME_SPECS[style], body = { x: r.x, y: r.y + head, width: r.width, height: Math.max(0, r.height - head) };
   if (art.missingArt) { paintUiMissingArt(context, body, art); return; }
   const key = `frame.${style}${cold && style === 'hearth' ? '.cold' : ''}`;
-  if (style === 'glass') { paintUiSkin(context, art.skin.feedback, 'tooltip_dark.neutral', body); return; }
+  if (style === 'glass') { paintUiSkin(context, art.skin.frame, 'tooltip_dark.neutral', body); return; }
   if (style !== 'window' && art.skin.kit[key]) { paintUiSkin(context, art.skin.kit, key, body); return; }
   paintUiSkin(context, art.skin.frame, 'wood', body);
   paintUiSkin(context, art.skin.frame, 'parchment', { x: body.x + 10, y: body.y + 13, width: Math.max(0, body.width - 20), height: Math.max(0, body.height - 23) });

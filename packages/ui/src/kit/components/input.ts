@@ -3,7 +3,8 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_SIZE_METRICS, type UiControlSize, type UiTone } from '../tokens.js';
 import { drawPixelText, pixelTextAdvance, pixelTextPens } from '../../pixel-ui.js';
-import { UI_TONE_FACES } from '../skin/contrast.js';
+import { UI_TONE_FILLS } from '../skin/contrast.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiSkin, uiElementTextContrast } from './art.js';
 import { uiIcon } from './media.js';
 import { uiGlyphButton } from './window.js';
@@ -111,22 +112,24 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     },
     paint(element, { context, art, now, reducedMotion }) {
       if (!art) return; sync(element);
-      if (!element.props['chromeless']) paintUiSkin(context, art.skin.frame, 'thin', element.rect);
+      if (element.props['darkField']) { context.fillStyle = '#0d0b14'; context.fillRect(element.rect.x, element.rect.y, element.rect.width, element.rect.height); context.fillStyle = UI_GROUNDS.glass.line; context.fillRect(element.rect.x, element.rect.y + element.rect.height - 1, element.rect.width, 1); }
+      else if (!element.props['chromeless']) paintUiSkin(context, art.skin.frame, 'thin', element.rect);
       const r = element.contentRect, state = editor.snapshot(), room = r.width - gutter - 1;
       const lines = uiEditLines(state.value || options.placeholder || '', room, multiline), rows = Math.max(1, Math.floor(r.height / 10));
       const caretLine = Math.max(0, lines.findLastIndex(line => line.start <= state.focus));
       if (focused && dragging) offsetY = Math.max(0, Math.min(offsetY, lines.length - rows));
       if (!multiline) offsetX = focused ? Math.max(0, Math.ceil(caretAt(state.value, state.focus) - room)) : 0;
-      const ink = uiElementTextContrast(element.parent ?? element).color;
+      // The amber field carries its own ink whatever the window is made of; a field on glass writes light on dark.
+      const glass = element.props['darkField'] === true, ink = glass ? UI_GROUNDS.glass.text : '#3f2832', hint = glass ? UI_GROUNDS.glass.muted : '#6e3d2b';
       context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip();
       for (let index = offsetY; index < Math.min(lines.length, offsetY + rows); index++) {
         const line = lines[index]!, left = r.x + gutter - offsetX, y = r.y + (multiline ? (index - offsetY) * 10 : Math.floor((r.height - 7) / 2));
         if (focused && state.caretEnd > line.start && state.caretStart < line.start + line.text.length) {
           const from = caretAt(line.text, state.caretStart - line.start), to = caretAt(line.text, state.caretEnd - line.start);
-          context.fillStyle = UI_TONE_FACES.info.frame.face; context.fillRect(left + from, y - 1, to - from, 10);
+          context.fillStyle = UI_TONE_FILLS.info; context.fillRect(left + from, y - 1, to - from, 10);
         }
         if (gutter) drawPixelText(context, art.pixel, String(index + 1), r.x, y, { color: ink });
-        drawPixelText(context, art.pixel, line.text, left, y, { color: state.value ? ink : '#9e5f45' });
+        drawPixelText(context, art.pixel, line.text, left, y, { color: state.value ? ink : hint });
         if (focused && caretLine === index && (reducedMotion || Math.floor(now / 530) % 2 === 0)) {
           context.fillStyle = ink; context.fillRect(Math.floor(left + caretAt(line.text, state.focus - line.start)), y - 1, 1, 9);
         }

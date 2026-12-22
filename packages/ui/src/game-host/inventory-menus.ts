@@ -203,10 +203,10 @@ export class InventoryMenus {
     this.controller.mode = 'Stack';
     const modes = ['Stack', 'Split', 'Move'] as const;
     const actions = this.touchControls ? modes.map(mode => uiButton({
-      id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'success' : 'neutral',
+      id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'warning' : 'muted',
       onPress: () => {
         this.controller.mode = mode;
-        actions.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'success' : 'neutral' }));
+        actions.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'warning' : 'muted' }));
       },
     })) : [];
     const options = {

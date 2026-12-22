@@ -54,7 +54,7 @@ export function uiLayerInspector(options: UiLayerInspectorOptions) {
       const entry = controls.get(layer.id)!;
       entry.select.label = layer.label;
       entry.visibility.label = layer.visible ? 'VISIBLE' : 'HIDDEN';
-      entry.select.setProps({ label: layer.label, tone: layer.id === model.selectedId ? 'primary' : 'neutral' });
+      entry.select.setProps({ label: layer.label, tone: layer.id === model.selectedId ? 'warning' : 'muted' });
       entry.visibility.setProps({ label: layer.visible ? 'VISIBLE' : 'HIDDEN', tone: layer.visible ? 'success' : 'muted' });
     }
   };

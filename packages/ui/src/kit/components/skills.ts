@@ -8,6 +8,8 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import { scrollUiElement } from '../layout/scroll.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiButton, type UiButtonOptions } from './button.js';
+import { uiTabFace } from './collections.js';
+import { UI_TAB_HEIGHT, paintUiHeadingRule, paintUiRowWash, uiTabWidth } from './parts.js';
 import { uiText } from './text.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiSlot } from './inventory.js';
@@ -80,7 +82,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       const short = r.height < 30;
       if (!short) drawPixelText(context, art.pixel, name, r.x + Math.floor((r.width - measurePixelText(name, 1, art.pixel.headerFont)) / 2), r.y, { font: 'header', color: '#3f2832' });
       drawPixelText(context, art.pixel, caption, r.x + Math.floor((r.width - measurePixelText(caption, 1, art.pixel.font)) / 2), r.y + (short ? 1 : 17), { color: '#743f39' });
-      context.fillStyle = '#e4a672'; context.fillRect(r.x + 8, r.y + r.height - 2, r.width - 16, 1);
+      paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16);
     } });
   const xp = uiLiveBookBar({ id: 'skills.xp', colour: 'gold', label: () => capped() ? 'MAX LEVEL' : `${xpSpan().value} / ${xpSpan().span} XP`, right: () => '',
     fraction: () => capped() ? 1 : Number(xpSpan().value) / Number(xpSpan().span) });
@@ -103,7 +105,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const detail = uiFlex({ id: 'skills.detail', width: 'grow', gap: 4 }, [
     uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch' }, [emblem, uiFlex({ direction: 'column', gap: 2, grow: 1 }, [title, pips, rank])]),
     live, gear, description, requirements, connections, rejection]);
-  const learnButton = skillButton({ id: 'skills.learn', label: 'Learn', tone: 'success', layout: { shrink: 0 }, onPress: () => { if (canLearn()) options.purchase(selected!); } }, commandKey);
+  const learnButton = skillButton({ id: 'skills.learn', label: 'Learn', icon: 'plus', tone: 'success', layout: { shrink: 0 }, onPress: () => { if (canLearn()) options.purchase(selected!); } }, commandKey);
   const learn = new UiElement({ ...learnButton.hooks,
     onKeyCapture(event) {
       if (event.key !== 'Tab' || !event.shiftKey || !selected) return false;
@@ -116,8 +118,10 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const cost = uiText('', { wrap: true, layout: { grow: 1, basis: uiFixed(48) } });
   const tabs = new Map<SkillTrack, UiElement>();
   for (const candidate of SKILL_TRACKS) {
+    // Folder tabs stand at the foot of a control that keeps its touch height.
     tabs.set(candidate, skillButton({ id: `skills.track.${candidate}`, label: trackName(candidate),
-      onPress: () => selectTrack(candidate) }));
+      layout: { width: uiFixed(uiTabWidth({ label: trackName(candidate) }) + 4), minWidth: uiFixed(0), padding: 0, shrink: 0 },
+      face: uiTabFace(() => track === candidate), onPress: () => selectTrack(candidate) }));
   }
   const detailScroll = uiScrollArea({ id: 'skills.details', label: 'Skill details and actions',
     gap: 6, scrollStyle: 'wood', padding: { right: 16 } }, [
@@ -165,7 +169,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     resetCost.setProps({ text: `RESET COST ${respec / 10000n}G ${respec % 10000n / 100n}S ${respec % 100n}C` });
     reset.setDisabled(!canReset()); learn.setProps({ label: node?.root ? 'Root owned' : node && (ranks()[node.id] ?? 0) >= node.maxRank ? 'Mastered' : 'Learn' }).setDisabled(!canLearn());
     trackLabel.setProps({ text: trackName(track) });
-    for (const [candidate, tab] of tabs) tab.setProps({ tone: candidate === track ? 'success' : 'neutral', selected: candidate === track });
+    for (const [candidate, tab] of tabs) tab.setProps({ selected: candidate === track });
   };
   const inspect = (id: string) => { selected = id; scrollUiElement(detailScroll, 0, 0); refresh(); };
   // Share availability with the graph. Browsing a row only inspects the skill,
@@ -177,7 +181,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       const id = cell.id.slice('skill:'.length);
       const state = cell.props['skillState'];
       row.label = cell.label;
-      row.setProps({ selected: selected === id, tone: selected === id ? 'primary' : 'neutral',
+      row.setProps({ selected: selected === id,
         status: state === 'available' ? 'Available' : state === 'placeholder' ? 'Planned' :
           state === 'owned' ? 'Owned' : 'Locked', rank: levels[id] ?? 0 });
     }
@@ -201,7 +205,11 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
           line(node.root ? 'Root owned' : `${props['rank']}/${node.maxRank}  ${props['status']}`, 18, '#583244');
         } });
       list.append(skillButton({ id: `skill-row:${node.id}`, label: '', ariaLabel: node.name,
-        layout: { width: 'grow', height: uiFixed(40), shrink: 0 }, children: [content], onPress: () => inspect(node.id) }));
+        layout: { width: 'grow', height: uiFixed(40), shrink: 0 }, children: [content], onPress: () => inspect(node.id),
+        face: (element, { context, hovered, focused }) => {
+          const r = element.rect; context.fillStyle = '#d9b382'; context.fillRect(r.x, r.y + r.height - .5, r.width, .5);
+          paintUiRowWash(context, r, { selected: selected === node.id, hovered, focused });
+        } }));
     }
   };
   const rebuildGraph = (preserveView: boolean) => {
@@ -232,7 +240,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     glyph('skills.previous', 'glyph.previous', 'Previous track', () => cycle(-1)), trackLabel,
     glyph('skills.next', 'glyph.next', 'Next track', () => cycle(1)),
   ]);
-  const fullTracks = uiFlex({ direction: 'row', gap: 4, grow: 1 }, [...tabs.values()]);
+  const fullTracks = uiFlex({ direction: 'row', gap: 0, grow: 1 }, [...tabs.values()]);
   const chapters = UI_GAME_BOOK_CHAPTERS.filter(chapter => chapter.id !== 'skills').map(chapter =>
     glyph(`book.tab.${chapter.id}`, chapter.icon, chapter.label, () => options.onNavigate?.(chapter.id)));
   const viewButton = skillButton({ id: 'skills.view', label: 'List', layout: { shrink: 0 }, onPress: () => {
@@ -254,7 +262,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const panes = uiFlex({ gap: 8, direction: 'row', grow: 1, basis: uiFixed(0) }, [tree, list, detailScroll]);
   const close = options.onClose && uiWindowClose({ id: 'game.skills.close', label: 'Close Skills', onPress: options.onClose });
   const frame = uiWindow({ id: 'game.skills', title: 'Skills', closeControl: close,
-    layout: { width: 'grow', height: 'grow', gap: 4 }, children: [navigation, panes] });
+    layout: { width: 'grow', height: 'grow', gap: 0 }, children: [navigation, panes] });
   frame.setStyle({ width: 'grow', height: 'grow' });
   let lastSize = '';
   const host = new UiElement({ id: 'game.skills.host', kind: 'skills-screen', children: [frame],

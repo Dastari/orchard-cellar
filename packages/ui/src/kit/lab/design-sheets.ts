@@ -289,7 +289,7 @@ function gameMenu(): UiElement {
   return uiWindow({ id: 'design.menu', title: 'MENU', onClose: () => {}, layout: { direction: 'column', gap: 2, width: uiFixed(150) },
     children: items.map(([label, tone]) => uiChoiceButton({ label, tone, onPress: () => {} })) });
 }
-const SETTINGS_TABS = [['Gameplay', 'play'], ['Controls', 'key_a'], ['Video', 'square'], ['Audio', 'star'], ['Interface', 'pointer'], ['Access', 'heart']] as const;
+const SETTINGS_TABS = [['Gameplay', 'gear'], ['Controls', 'lever'], ['Video', 'search'], ['Audio', 'play'], ['Interface', 'list'], ['Access', 'info']] as const;
 function settingsWindow(ui: UiFactory, page: 'Audio' | 'Gameplay'): UiElement {
   const audioRow = (label: string, kind: 'sound' | 'music', value: number) => ui.flex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch' }, [
     uiMuteButton({ label, kind, muted: value === 0, onToggle: () => {} }), ui.text(label, { layout: { width: uiFixed(56) } }),
@@ -300,8 +300,8 @@ function settingsWindow(ui: UiFactory, page: 'Audio' | 'Gameplay'): UiElement {
     : [toggle('Player nameplates', true, 'Same as pressing N'), toggle('Show tutorial hints', true), toggle('Confirm rare item drops', true), toggle('Auto-sort pickups', false), toggle('Hold to harvest', false)];
   const panel = ui.frame({ style: 'parchment_plain', padding: 8, layout: { direction: 'column', gap: 4, width: uiFixed(236), height: uiFixed(180) },
     children: [uiPageHeading(page, undefined, { rule: false }), ...content] });
-  const tabs = ui.flex({ direction: 'column', gap: 2 }, [...SETTINGS_TABS.map(([label, glyph]) => uiMenuTab({ label, glyph, active: label === page, onPress: () => {} })),
-    ui.flex({ height: uiFixed(8) }, []), uiMenuTab({ label: 'Back', glyph: 'back', active: false, onPress: () => {} })]);
+  const tabs = ui.flex({ direction: 'column', gap: 2 }, [...SETTINGS_TABS.map(([label, glyph]) => uiMenuTab({ label, icon: glyph, active: label === page, onPress: () => {} })),
+    ui.flex({ height: uiFixed(8) }, []), uiMenuTab({ label: 'Back', icon: 'left', standalone: true, active: false, onPress: () => {} })]);
   return uiWindow({ id: 'design.settings', title: 'SETTINGS', onClose: () => {}, layout: { direction: 'row', gap: 8, align: 'start' }, children: [tabs, panel] });
 }
 function feedbackSheet(ui: UiFactory): UiElement {

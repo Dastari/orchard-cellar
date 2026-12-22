@@ -5,7 +5,7 @@ import { nineSlicePatches } from '../../nine-slice.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
-import { UI_TONE_FACES } from '../skin/contrast.js';
+import { UI_TONE_FACES, UI_TONE_FILLS } from '../skin/contrast.js';
 import { paintUiSkin, uiSkinFrame } from './art.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
@@ -21,14 +21,15 @@ export function uiSpeechBubble(options: UiSpeechBubbleOptions): UiElement {
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect, body = { x: r.x + (tail === 'left' ? 8 : 0), y: r.y + (tail === 'up' ? 8 : 0), width: Math.max(0, r.width - (tail === 'left' || tail === 'right' ? 8 : 0)), height: Math.max(0, r.height - (tail === 'up' || tail === 'down' ? 8 : 0)) };
       paintUiSkin(context, art.skin.frame, `${tone}.idle`, body); if (tail === 'none') return;
-      const entry = art.skin.feedback[`${tone}.tail.down`]!, source = uiSkinFrame(entry); if (!source) return;
-      // Exact 10×9 tail from the reviewed tag, rotated without interpolation.
+      // The tail is a corner of the same paper: rim, then face, in half-pixel rows.
       context.save();
       if (tail === 'down') context.translate(body.x + Math.floor(body.width / 2) - 5, body.y + body.height - 8);
       else if (tail === 'up') context.transform(-1, 0, 0, -1, body.x + Math.floor(body.width / 2) + 5, body.y + 8);
       else if (tail === 'right') context.transform(0, -1, 1, 0, body.x + body.width - 8, body.y + Math.floor(body.height / 2) + 5);
       else context.transform(0, 1, -1, 0, body.x + 8, body.y + Math.floor(body.height / 2) - 5);
-      drawArt(context, entry.asset.image, source.x, source.y, source.width, source.height, 0, 0, source.width, source.height); context.restore();
+      const rim = tone === 'neutral' ? '#6b3a2a' : tone === 'primary' ? '#a56a45' : tone === 'muted' ? '#8a5434' : UI_TONE_FILLS[tone], face = UI_TONE_FACES[tone].frame.face;
+      for (let step = 0; step < 10; step++) { const half = 5 - step / 2, y = 6 + step / 2; context.fillStyle = rim; context.fillRect(5 - half, y, half * 2, .5); if (half > 1) { context.fillStyle = face; context.fillRect(5 - half + 1, y, half * 2 - 2, .5); } }
+      context.restore();
     },
   });
 }
@@ -43,7 +44,7 @@ function ribbon(options: UiRibbonOptions, banner: boolean): UiElement {
       if (!art) return; const entry = art.skin.feedback[banner ? 'banner.base.0' : 'ribbon.base.0']!, source = selectAtlasFrame(entry.asset.metadata, entry.entry.group); if (!source) return;
       const left = Math.floor(source.width / 2);
       for (const patch of nineSlicePatches(source, element.rect, [left, 6, source.width - left - 1, 8])) { const a = patch.source, b = patch.destination; drawArt(context, entry.asset.image, a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height); }
-      if (tone !== 'primary') { context.fillStyle = UI_TONE_FACES[tone].frame.face; const r = element.rect; context.fillRect(r.x + 28, r.y + 3, Math.max(0, r.width - 56), Math.max(0, r.height - 11)); }
+      if (tone !== 'primary') { context.fillStyle = UI_TONE_FILLS[tone]; const r = element.rect; context.fillRect(r.x + 28, r.y + 3, Math.max(0, r.width - 56), Math.max(0, r.height - 11)); }
     },
   });
 }

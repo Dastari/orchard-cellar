@@ -1,3 +1,4 @@
+import { uiHeading } from './parts.js';
 import type { ItemStack } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { UiElement } from '../runtime/element.js';
@@ -231,7 +232,7 @@ export interface UiPlayerInventoryPaneOptions extends UiInventoryGridOptions, Ui
 export function uiPlayerInventoryPane(options: UiPlayerInventoryPaneOptions): UiElement {
   const columns = typeof options.columns === 'number' ? options.columns : 5;
   const width = uiFixed(columns * 30 - 2 + 24);
-  return uiFlex({ id: options.paneId ?? (options.id ? `pane:${options.id}` : undefined), direction: 'column', gap: 4, shrink: 0, width }, [uiText(options.label, { role: 'label' }),
+  return uiFlex({ id: options.paneId ?? (options.id ? `pane:${options.id}` : undefined), direction: 'column', gap: 4, shrink: 0, width }, [uiHeading(options.label, { icon: options.container === 'backpack' ? 'bag' : 'box' }),
     uiInventoryPanel({ ...options, columns, visibleRows: Math.min(4, options.rows ?? 4), layout: { width } })]);
 }
 

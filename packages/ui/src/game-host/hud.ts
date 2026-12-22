@@ -495,7 +495,7 @@ export class GameHud {
     for (const area of Object.values(this.compactViews)) place(area, view);
     for (const [index, tab] of this.compactTabs.entries()) {
       place(tab, { x: center.x + index * Math.floor(center.width / 2), y: center.y, width: Math.floor(center.width / 2) - 2, height: 16 });
-      tab.setProps({ tone: this.compactPage === (index === 0 ? 'you' : 'status') ? 'primary' : 'neutral' });
+      tab.setProps({ tone: this.compactPage === (index === 0 ? 'you' : 'status') ? 'warning' : 'muted' });
     }
     place(this.compactZone, { x: 4, y: 4, width: 48, height: 24 });
     place(this.compactMap, { x: this.width - 52, y: 4, width: 48, height: 24 });

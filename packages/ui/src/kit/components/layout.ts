@@ -3,8 +3,8 @@ import { paintUiScrollbar } from './scroll-art.js';
 import { uiPaddingInsets } from '../layout/box.js';
 import { UiElement, type UiElementOptions } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { resolveUiTextContrast } from '../skin/contrast.js';
-import { uiElementTone } from './art.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
+import { uiElementGround } from './art.js';
 import type { UiSpace } from '../tokens.js';
 export interface UiContainerOptions extends UiStyle {
   readonly id?: string; readonly label?: string;
@@ -40,8 +40,8 @@ export function uiSeparator(options: { readonly vertical?: boolean; readonly id?
   return new UiElement({ id: options.id, kind: 'separator', style: options.vertical
     ? { width: uiFixed(1), height: 'grow', shrink: 0 } : { width: 'grow', height: uiFixed(1), shrink: 0 },
   paint(element, { context }) {
-    context.fillStyle = resolveUiTextContrast(uiElementTone(element)).color;
-    const r = element.rect; context.fillRect(r.x, r.y, r.width, r.height);
+    const r = element.rect, ground = uiElementGround(element) ?? UI_GROUNDS.paper;
+    context.fillStyle = ground.line; context.fillRect(r.x, r.y, r.width, r.height);
   } });
 }
 export function uiScrollArea(options: UiContainerOptions & { readonly initialScrollY?: number; readonly onScroll?: (element: UiElement) => void; readonly scrollStyle?: 'wood' } = {}, children: readonly UiElement[] = []): UiElement {

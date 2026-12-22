@@ -4,11 +4,17 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_SIZE_METRICS, type UiControlSize, type UiShape, type UiTone } from '../tokens.js';
 import { resolveUiTextContrast } from '../skin/contrast.js';
-import { paintUiMissingArt, paintUiSkin, uiElementTone } from './art.js';
+import { paintUiMissingArt, paintUiSkin, uiElementGround, uiElementTone } from './art.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
+import { paintUiKitIcon, type UiKitIconName } from './parts.js';
+/** A button's face never grows past its size, however tall its place: on a phone the rest is room for the finger. */
+const FACE_HEIGHT: Readonly<Record<UiControlSize, number>> = { sm: 16, md: 18, lg: 24 };
 export interface UiButtonModifiers { readonly button?: number; readonly shiftKey?: boolean; readonly altKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean }
 export interface UiButtonOptions {
   readonly id?: string; readonly label: string; readonly ariaLabel?: string; readonly tone?: UiTone; readonly size?: UiControlSize;
   readonly shape?: UiShape; readonly disabled?: boolean; readonly loading?: boolean;
+  /** A symbol beside the word, in the word's ink. A live `icon` prop replaces it. */
+  readonly icon?: UiKitIconName;
   readonly leading?: UiElement; readonly trailing?: UiElement; readonly layout?: UiStyle;
   readonly activateOn?: 'down' | 'up';
   readonly onPress?: (event: UiButtonModifiers) => void; readonly children?: readonly UiElement[];
@@ -42,12 +48,15 @@ export function uiButton(options: UiButtonOptions): UiElement {
   const adorn = (child: UiElement, side: 'left' | 'right') => new UiElement({ kind: 'button-adornment', style: { position: 'absolute', inset: { [side]: 0, top: 0, bottom: 0 }, width: uiFixed(16), display: 'stack' }, children: [child.setStyle({ width: 'grow', height: 'grow' })] });
   const left = leading ? 20 : 0, right = options.trailing ? 20 : 0;
   const margin = left || right ? 5 : 6;
+  // A button that holds content of its own is a line to choose, not a slab: it reads as a card.
+  const row = Boolean(options.children?.length);
+  const iconRoom = (element: UiElement) => element.props['icon'] ? String(element.props['label']) ? 13 : 10 : 0;
   const start = left ? 24 : margin, end = right ? 24 : margin;
   return new UiElement({ id: options.id, kind: 'button', label: options.ariaLabel ?? options.label, focusable: true,
-    disabled: options.disabled || options.loading, pointerMode: 'capture', props: { tone, buttonSurface: true, focusChrome: true, label: options.label },
+    disabled: options.disabled || options.loading, pointerMode: 'capture', props: { tone, ...(row ? { row: true } : { buttonSurface: true }), focusChrome: true, label: options.label, icon: options.icon },
     style: { height: uiFixed(metrics.controlHeight), padding: metrics.padding, display: 'stack', ...options.layout }, children: [...(options.children ?? []), ...(leading ? [adorn(leading, 'left')] : []), ...(options.trailing ? [adorn(options.trailing, 'right')] : [])],
     measure(element) {
-      const width = measurePixelText(String(element.props['label']), 1, 'bold') + 16 + left + right;
+      const width = measurePixelText(String(element.props['label']), 1, 'bold') + iconRoom(element) + 13 + left + right;
       return { min: { width: metrics.controlHeight, height: metrics.controlHeight }, preferred: { width, height: metrics.controlHeight } };
     },
     onPointer(event, element) {
@@ -79,18 +88,23 @@ export function uiButton(options: UiButtonOptions): UiElement {
       if (options.face) { options.face(element, { context, art, hovered, focused, pressed, disabled: element.disabled }); return; }
       const tone = element.disabled ? 'muted' : uiElementTone(element);
       const state = element.disabled ? 'disabled' : pressed ? 'pressed' : 'idle';
-      if (art.missingArt) paintUiMissingArt(context, element.rect, art);
-      else paintUiSkin(context, art.skin.button, `${tone}.${size === 'sm' && options.label ? 'md' : size}.${shape}.${state}`, element.rect);
-      const ink = resolveUiTextContrast(tone, 'label', `button_${state}`).color, r = element.rect;
-      const label = String(element.props['label']);
-      const text = fitPixelText(label, Math.max(0, r.width - start - end), 1, 'bold');
+      const height = row ? element.rect.height : Math.min(element.rect.height, FACE_HEIGHT[size]);
+      const r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - height) / 2), height };
+      const chosen = element.props['selected'] === true || tone === 'success';
+      if (art.missingArt) paintUiMissingArt(context, r, art);
+      else if (row) paintUiSkin(context, art.skin.frame, chosen ? 'warning.idle' : 'primary.idle', r);
+      else paintUiSkin(context, art.skin.button, `${tone}.${size}.${shape}.${state}`, r);
+      const ink = row ? (uiElementGround(element) ?? UI_GROUNDS.paper).text : resolveUiTextContrast(tone, 'label', `button_${state}`).color;
+      const label = String(element.props['label']), symbol = element.props['icon'] as UiKitIconName | undefined, room = iconRoom(element);
+      const text = fitPixelText(label, Math.max(0, r.width - start - end - room), 1, 'bold');
       // Keep labels centered unless an icon needs that space on one side.
-      const spare = r.width - measurePixelText(text, 1, 'bold');
+      const spare = r.width - room - measurePixelText(text, 1, 'bold');
       const offset = Math.max(start, Math.min(Math.floor(spare / 2), spare - end));
-      drawPixelText(context, art.pixel, text, r.x + offset,
-        r.y + Math.floor((r.height - 7) / 2) + (pressed ? 1 : 0), { font: 'bold', color: ink });
+      const middle = r.y + Math.floor((r.height - 2) / 2) + (state === 'idle' ? 0 : 1);
+      if (symbol) paintUiKitIcon(context, art, symbol, r.x + offset, middle - 5, ink);
+      if (text) drawPixelText(context, art.pixel, text, r.x + offset + room, middle - 3, { font: 'bold', color: ink });
       if ((focused || hovered) && !element.disabled && !art.missingArt) {
-        paintUiSkin(context, art.skin.button, `outline.${size === 'sm' && options.label ? 'md' : size}.${shape}.${state}.${focused ? 'white' : 'gold'}`, r);
+        paintUiSkin(context, art.skin.button, `outline.${size}.${shape}.${state}.${focused ? 'white' : 'gold'}`, r);
       }
     },
   });
