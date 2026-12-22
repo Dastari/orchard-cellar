@@ -14,9 +14,8 @@ import { uiInventoryPanel } from '../components/inventory-panel.js';
 import { uiViewport } from '../components/viewport.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';
 import { uiRecipeBook, type UiRecipeBookEntry } from '../components/recipe-book.js';
-import { uiSlot, uiItemImage } from '../components/inventory.js';
+import { uiSlot } from '../components/inventory.js';
 import { uiGlyph, uiGlyphButton } from '../components/window.js';
-import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from '../components/station.js';
 import { uiHintPanel } from '../components/tooltip.js';
 import { uiItemTooltip } from '../components/item-tooltip.js';
 import { uiChoiceButton, uiDialogueBody, uiMenuTab, uiMuteButton, uiSettingRow } from '../components/social.js';
@@ -30,11 +29,13 @@ import { selectAtlasFrame } from '../../sprite.js';
 import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
 import { uiLabGameOptions } from './game-mock.js';
-import { UI_MACHINE_SAMPLES, uiLabMachine, uiLabMachineSheet, uiMachineSample } from './machine-samples.js';
+import { UI_MACHINE_SAMPLES, uiLabMachine, uiLabMachineSheet, uiMachineSample, uiLabStation } from './machine-samples.js';
 
 export const DESIGN_VIEWPORTS = {
   desktop: { width: 960, height: 540, pixel: 2 },
   laptop: { width: 683, height: 384, pixel: 2 },
+  sheet: { width: 960, height: 980, pixel: 2 },
+  low: { width: 480, height: 270, pixel: 2 },
   phone: { width: 390, height: 797, pixel: 2 },
   'phone-landscape': { width: 844, height: 390, pixel: 2 },
   // Machine windows on a phone: the game draws them at twice the size, so a phone is half as wide in their pixels.
@@ -119,36 +120,6 @@ function artworkFor(mocks: UiLabMocks, kinds: readonly string[]) {
   for (const kind of kinds) Object.defineProperty(artwork, kind, { enumerable: true, get: art(mocks, kind) });
   return artwork;
 }
-interface StationSpec {
-  readonly id: string; readonly title: string; readonly itemKind: string; readonly mood: UiStationMood;
-  readonly idle: string; readonly running?: string; readonly active: boolean;
-  readonly inputs: readonly (readonly [string, string | null, number])[]; readonly outputs: readonly (readonly [string, string | null, number])[];
-  readonly progress: number; readonly status: string; readonly actions?: readonly string[];
-}
-const STATIONS: readonly StationSpec[] = [
-  { id: 'furnace', title: 'FURNACE', itemKind: 'furnace', mood: 'forge', idle: 'off', running: 'burn', active: true,
-    inputs: [['ORE', 'iron_ore', 6], ['FUEL', 'wood', 3]], outputs: [['BARS', 'iron_bar', 2]], progress: .6, status: 'Smelting: 0:12 left' },
-  { id: 'cooking', title: 'COOKING FIRE', itemKind: 'cooking_fire', mood: 'hearth', idle: 'off', running: 'burn', active: true,
-    inputs: [['RAW', 'raw_beef', 4]], outputs: [['COOKED', 'cooked_beef', 2]], progress: .35, status: 'Cooking: 0:20 left', actions: ['Collect', 'Cancel'] },
-  { id: 'press', title: 'FRUIT PRESS', itemKind: 'fruit_press', mood: 'orchard', idle: 'base', active: false,
-    inputs: [['FRUIT', 'apple', 4]], outputs: [['MUST', 'must', 2], ['POMACE', 'pomace', 2]], progress: 0, status: 'Add 3 fruit of one kind' },
-  { id: 'fermentation', title: 'FERMENTATION CASK', itemKind: 'fermentation_cask', mood: 'cellar', idle: 'base', active: false,
-    inputs: [['MUST', 'must', 6]], outputs: [['BOTTLES', 'bottles', 2]], progress: .8, status: 'Fermenting: 2 days left' },
-  { id: 'barrel', title: 'PRESERVING BARREL', itemKind: 'barrel', mood: 'pantry', idle: 'closed', active: false,
-    inputs: [['CROPS', 'beetroot', 8]], outputs: [], progress: 0, status: 'Raw crops, 4+ of one kind', actions: ['Seal barrel'] },
-];
-function stationWindow(ui: UiFactory, mocks: UiLabMocks, spec: StationSpec): UiElement {
-  const artwork = artworkFor(mocks, [spec.itemKind, ...spec.inputs.flatMap(([, kind]) => kind ? [kind] : []), ...spec.outputs.flatMap(([, kind]) => kind ? [kind] : [])]);
-  const slot = ([label, kind, quantity]: readonly [string, string | null, number]) => uiStationSlot(label, uiSlot({ label, stack: kind ? { itemKind: kind, quantity } : null, artwork, onPress: () => {} }));
-  const station = uiStationLayout({ emblem: uiItemImage({ itemKind: spec.itemKind, artwork, size: 24 }),
-    inputs: spec.inputs.map(slot), outputs: spec.outputs.map(slot), progress: spec.progress, status: spec.status,
-    machine: uiStationMachine({ label: spec.title, asset: art(mocks, spec.itemKind), idle: spec.idle, running: spec.running, active: () => spec.active, mood: spec.mood }),
-    actions: spec.actions?.map((label, index) => ui.button({ label, tone: index === 0 ? 'success' : 'primary', size: 'md', onPress: () => {} })),
-  });
-  return uiWindow({ id: `design.${spec.id}`, title: spec.title, onClose: () => {},
-    layout: { direction: 'row', gap: 16, align: 'center' }, children: [station, backpack(ui, mocks)], footer: hotbar(mocks) });
-}
-
 const QUESTS: readonly UiHudQuest[] = [
   { id: 'cellar', title: 'From Orchard to Cellar', objectives: [{ label: 'Press 3 fruit in a press', progress: '0/3', complete: false }, { label: 'Age 1 bottle in a cask', progress: '0/1', complete: false }, { label: 'Sell 1 bottle to Marlow', progress: '0/1', complete: false }] },
   { id: 'tools', title: 'Tools of the Trade', objectives: [{ label: 'Craft a stone axe', progress: '1/1', complete: true }] },
@@ -532,7 +503,11 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   ...Object.keys(UI_MACHINE_SAMPLES).flatMap((machine): DesignSheet[] => { const powered = machine === 'sawmill' || machine === 'engine'; return [
     { id: `machine-${machine}`, viewports: ['desktop'], build: (ui, mocks) => centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { bag: !powered })) },
     { id: `machine-${machine}-phone`, viewports: ['phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => { const vp = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { arrangement: viewport === 'phone-window' ? 'phone' : 'wide', room: vp })); } },
-    { id: `machine-${machine}-states`, viewports: ['desktop'], build: (_ui, mocks) => uiLabMachineSheet(mocks, Object.keys(UI_MACHINE_SAMPLES[machine as keyof typeof UI_MACHINE_SAMPLES]).slice(1).map(state => [machine, state])) }]; }),
-  ...STATIONS.map((spec): DesignSheet => ({ id: `station-${spec.id}`, viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, stationWindow(ui, mocks, spec)) })),
+    { id: `machine-${machine}-states`, viewports: ['sheet'], build: (_ui, mocks) => uiLabMachineSheet(mocks, Object.keys(UI_MACHINE_SAMPLES[machine as keyof typeof UI_MACHINE_SAMPLES]).slice(1).map(state => [machine, state])) }]; }),
+// The stations as the game opens them, on every screen the drawn layouts have to answer for.
+  ...['furnace', 'campfire', 'cooking-fire', 'press', 'cask', 'barrel', 'workbench'].flatMap((machine): DesignSheet[] => { const live = (viewport: DesignSheetViewport, mocks: UiLabMocks, open?: 'bag' | 'book') => { const { width, height } = DESIGN_VIEWPORTS[viewport];
+      return uiLabStation(mocks, uiMachineSample(machine), { width: width - 4, height: height - 4, touch: viewport.startsWith('phone') }, open); }; return [
+    { id: `live-${machine}`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks)) },
+    { id: `live-${machine}-open`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks, machine === 'workbench' ? 'book' : 'bag')) }]; }),
   { id: 'crafting-book-expanded', viewports: ['desktop'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, true, recipeBook(mocks, false))) },
 ];

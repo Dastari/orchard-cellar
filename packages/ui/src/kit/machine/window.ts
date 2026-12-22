@@ -4,6 +4,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { uiElementGround } from '../components/art.js';
 import { uiButton, uiRoundFace } from '../components/button.js';
+import { uiSlotArt } from '../components/slot-art.js';
 import { uiSlot } from '../components/inventory.js';
 import { uiWindow, type UiWindowElement } from '../components/window.js';
 import { UI_FRAME_SPECS } from '../skin/frame-styles.js';
@@ -47,13 +48,13 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
     return uiSlot({ label: 'In your bag', stack: () => { const bag = item(); return bag && bag.count > 0 ? { itemKind: bag.itemKind, quantity: bag.count } : null; }, placeholder: { item: item()?.itemKind ?? '' }, artwork: options.artwork, iconAnimation: options.iconAnimation, activateOn: 'up',
       onPress: event => { const action = item()?.action; if (action) options.onAction?.(action, event); } });
   };
+  const items = uiSlotArt({ artwork: options.artwork, iconAnimation: options.iconAnimation });
   const body = new UiElement({ id: `${model.id}.machine`, kind: 'machine', label: model.title, get animated() { return model.running; },
     style: { display: 'stack', shrink: 0 },
     paint(element, { context, art, now, reducedMotion }) {
       if (!art || art.missingArt) return; const r = element.rect, spec = UI_FRAME_SPECS[model.frame];
       context.save(); context.translate(r.x, r.y);
-      layout.paint({ context, art, ground: uiElementGround(element) ?? UI_GROUNDS[spec.ground], groundName: spec.ground, now, still: reducedMotion || !model.running, artwork: options.artwork,
-        itemAnimation: kind => options.iconAnimation?.({ itemKind: kind, quantity: 1 }) }, model);
+      layout.paint({ context, art, ground: uiElementGround(element) ?? UI_GROUNDS[spec.ground], groundName: spec.ground, now, still: reducedMotion || !model.running, items }, model);
       context.restore();
     } });
   const apply = () => {
@@ -73,7 +74,7 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
           ...(action.round ? { face: uiRoundFace } : rect.height > 16 ? { size: 'lg' as const } : {}), onPress: event => options.onAction?.(action.id, event) });
         buttons.set(kind, button);
       }
-      button.label = action.label; button.setProps({ label: action.round ? '' : action.label, icon: action.icon, tone }); button.setDisabled(action.disabled === true); place(button, rect); live.push(button);
+      button.setProps({ label: action.round ? '' : action.label, icon: action.icon, tone }); button.label = action.label; button.setDisabled(action.disabled === true); place(button, rect); live.push(button);
     }
    
     // What stays is not taken out and put back, so a press or a drag that is under way goes on.

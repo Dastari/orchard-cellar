@@ -158,6 +158,16 @@ function fitIcon(well: UiRect, source: { readonly width: number; readonly height
   const width = Math.max(1, Math.round(source.width * fit)), height = Math.max(1, Math.round(source.height * fit));
   return { x: well.x + Math.round((well.width - width) / 2), y: well.y + Math.round((well.height - height) / 2), width, height };
 }
+/** An item's bare picture where the approved machine drawings show a thing rather than a place: beside "One bar needs",
+ * on a belt card, over the fire or the bench. It has no face, count or input, so it can never pass for a slot. Item art
+ * is still resolved here only. `dim` fades it; `from` shows only the part below that share of its height. */
+export function paintUiItemPicture(context: CanvasRenderingContext2D, slotArt: UiSlotArt, itemKind: string, x: number, y: number, size = 16, options: { readonly dim?: number; readonly from?: number } = {}): void {
+  const icon = resolveUiSlotIcon(slotArt, { itemKind }); if (!icon) return; const { image, source } = icon, fit = Math.min(size / source.width, size / source.height);
+  const scale = size >= 32 ? Math.max(1, Math.floor(fit)) : Math.min(1, fit), width = Math.round(source.width * scale), height = Math.round(source.height * scale);
+  context.save(); if (options.dim !== undefined) context.globalAlpha *= options.dim;
+  if (options.from !== undefined) { context.beginPath(); context.rect(x, y + size * options.from, size, size * (1 - options.from)); context.clip(); }
+  drawArt(context, image, source.x, source.y, source.width, source.height, x + Math.floor((size - width) / 2), y + Math.floor((size - height) / 2), width, height); context.restore();
+}
 /** The pack's red "blocked" mark: centred on an empty slot, 12px in the top-left corner over an item (render 01 C). */
 function paintUiSlotBlockedMark(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, overItem: boolean, scale: number): void {
   const entry = art.skin.icon['icon_catalog.catalog.0'], frame = entry && selectAtlasFrame(entry.asset.metadata, 'catalog', BLOCKED_MARK);

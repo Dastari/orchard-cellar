@@ -3,10 +3,10 @@ import { frameCapacities, uiFramePaneCells } from './frame-cells.js';
 import { uiIsStationFrame, uiStationFrame, type UiStationLive } from '../machine/station-frame.js';
 import { uiTiming, timingFuelLabel, timingLabels } from './timing.js';
 import { uiGlyphButton, uiWindow } from './window.js';
-import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from './station.js';
+import { uiStationLayout, uiStationSlot } from './station.js';
 import type { ContentRegistry, TimingProjection, FrameContentDefinition, FrameRestrictionRegistry } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
-import { frameDefaultEntityCapacity, frameSlotAuthorityRestriction, resolveFramePaneSlots, type FrameContainerAliases, type FrameContainerCapacities, type ResolvedFrameSlotBinding } from '../../content-frame.js';
+import { resolveFramePaneSlots, type FrameContainerAliases, type FrameContainerCapacities } from '../../content-frame.js';
 import type { UiInventoryController } from '../runtime/inventory.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
@@ -15,8 +15,7 @@ import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
 import { uiMeter } from './meter.js';
-import { uiInventoryGrid, uiItemImage, uiPaperDoll, type UiInventoryCell, type UiSlotOptions } from './inventory.js';
-import { uiSlotRulesFromRestriction } from './slot-rules.js';
+import { uiInventoryGrid, uiPaperDoll, type UiSlotOptions } from './inventory.js';
 import { uiInventoryPanel, uiPlayerHotbar, uiPlayerInventoryPane, type UiInventoryControls } from './inventory-panel.js';
 import type { UiTone } from '../tokens.js';
 export { UI_STATION_PLACEHOLDERS, uiFramePaneCells } from './frame-cells.js';
@@ -40,6 +39,8 @@ export interface UiContentFrameOptions {
   readonly hotbarSelected?: () => number;
   /** What a station's machine window reads besides the slots and the timing. */
   readonly station?: () => UiStationLive;
+  /** Where a station has no room beside it for the backpack: starts with the backpack open over it. */
+  readonly bagOpen?: boolean;
 }
 export interface UiContentFrameElement extends UiElement {
   /** Refresh authored state without replacing inventory controls or their editors. */
@@ -107,14 +108,6 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
   return Object.assign(frame, { updateState, updateTiming: (timing: TimingProjection) => { for (const timer of timers) timer.updateTiming(timing); } });
 }
 
-/** Machines shown in station wells, keyed by authored frame id: art, idle/running poses and mood. */
-export const UI_STATION_MACHINES: Readonly<Record<string, { readonly itemKind: string; readonly idle: string; readonly running?: string; readonly mood: UiStationMood }>> = {
-  'frame:furnace': { itemKind: 'furnace', idle: 'off', running: 'burn', mood: 'forge' },
-  'frame:cooking': { itemKind: 'cooking_fire', idle: 'off', running: 'burn', mood: 'hearth' },
-  'frame:press': { itemKind: 'fruit_press', idle: 'base', mood: 'orchard' },
-  'frame:fermentation': { itemKind: 'fermentation_cask', idle: 'base', mood: 'cellar' },
-  'frame:barrel': { itemKind: 'barrel', idle: 'closed', mood: 'pantry' },
-};
 type Pane = FrameContentDefinition['panes'][number];
 /** Game copy is sentence case: "Cancel batch", "Collect to confirm". */
 const sentenceCase = (text: string) => text ? text.charAt(0) + text.slice(1).toLowerCase() : text;
@@ -147,7 +140,6 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const isBackpack = (pane: Pane) => 'self' in pane.bind && pane.bind.self === 'backpack';
   const isEntity = (pane: Pane) => 'entitySlots' in pane.bind;
   const backpackPane = definition.panes.find(isBackpack);
-  const machine = UI_STATION_MACHINES[definition.id];
   const timingPane = definition.panes.find(pane => 'timing' in pane.bind);
   const children: UiElement[] = [];
   // Panes honour visibleWhen: hidden panes leave the tree's reachable set (and prediction) entirely.
@@ -169,7 +161,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
       else if (node.props['text'] !== String(state[key] ?? '')) node.setProps({ text: String(state[key] ?? '') }); });
     return node;
   };
-  if (machine || timingPane) {
+  if (timingPane) {
     const entity = definition.panes.filter(pane => isEntity(pane) && !custom(pane));
     // An entity side with a sort control (the preserving barrel) keeps a touch-reachable sort glyph beside its slots.
     const slotFor = (pane: Pane) => { const g = scrolling(pane) ?? grid(pane); if (!g) return null;
@@ -180,8 +172,8 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     const inputs = entity.filter(pane => !pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
     const outputs = entity.filter(pane => pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
     const status = () => sentenceCase(timingLabels(timing).status), time = () => timingLabels(timing).time.toLowerCase();
-    const well = machine ? uiStationMachine({ label: definition.title, asset: () => options.artwork?.[machine.itemKind], idle: machine.idle, running: machine.running, active: () => timing.status === 'running', mood: machine.mood }) : uiFlex({ width: uiFixed(72), height: uiFixed(80) }, []);
-    const layout = uiStationLayout({ emblem: machine ? uiItemImage({ itemKind: machine.itemKind, artwork: options.artwork, size: 24 }) : undefined,
+    const well = uiFlex({ width: uiFixed(72), height: uiFixed(80) }, []);
+    const layout = uiStationLayout({
       inputs, outputs, machine: well, progress: timing.progress, status: status(),
       actions: [...definition.panes.flatMap(pane => { const node = stateLine(pane); return node ? [node] : []; }), ...actions] });
     // Status and remaining time are separate lines beside the emblem, as the timing pane always showed them.

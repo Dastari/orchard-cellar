@@ -5,7 +5,7 @@ import { UI_SIZE_METRICS, type UiControlSize, type UiTone } from '../tokens.js';
 import { drawPixelText, pixelTextAdvance, pixelTextPens } from '../../pixel-ui.js';
 import { UI_TONE_FILLS } from '../skin/contrast.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
-import { paintUiSkin, uiElementTextContrast } from './art.js';
+import { paintUiSkin } from './art.js';
 import { uiIcon } from './media.js';
 import { uiGlyphButton } from './window.js';
 export interface UiInputOptions {

@@ -9,6 +9,7 @@ import type { UiSkin } from '../skin.js';
 import type { PixelUi } from '../pixel-ui.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import type { UiElement } from '../kit/runtime/element.js';
+import type { UiMachineWindowElement } from '../kit/machine/window.js';
 import type { UiRootPointer } from '../kit/runtime/input.js';
 import { uiScrollThumb } from '../kit/layout/scroll.js';
 function callbacks(): OverworldUiCallbacks {
@@ -63,9 +64,11 @@ function callbacks(): OverworldUiCallbacks {
 
 
 const registry = bootstrapContentRegistry();
+/** What the open machine window says: its status, its parts and its backpack are one plain model. */
+const machineOf = (f: { root: { entries(): readonly { element: object }[] } }) => (f.root.entries().map(({ element }) => element as Partial<UiMachineWindowElement>).find(element => element.machine) as UiMachineWindowElement).machine;
 /** Opens the crafting bench's recipe book with the keyboard, as a player would. */
 function openRecipeBook(f: { root: { entries(): readonly { element: { label: string } }[]; focus: { set(element: never, source: 'keyboard'): void }; key(event: { key: string }): unknown; arrange(): void } }): void {
-  const toggle = f.root.entries().find(({ element }) => element.label === 'Open recipe book')!.element;
+  const toggle = f.root.entries().find(({ element }) => element.label === 'Recipes')!.element;
   f.root.focus.set(toggle as never, 'keyboard'); f.root.key({ key: 'Enter' }); f.root.arrange();
 }
 function fixture(window: OverworldWindow = 'inventory', overrides: Partial<OverworldUiModel> = {}, paint?: { skin: UiSkin; fonts: PixelUi }) {
@@ -429,13 +432,12 @@ describe('production retained inventory authority bridge', () => {
       nextTransitionTick:1500n,confidence:'exact',
     }});
     try {
-      const labels=()=>f.root.entries().map(({element})=>element.props['text']);
-      expect(labels()).toContain('In progress');
-      f.update({activeFrameTiming:{status:'paused',reason:'unsealed',stage:null,progress:0.5,
+      expect(machineOf(f).status.state).toBe('working');
+      f.update({activeFrameState:{sealed:false},activeFrameTiming:{status:'paused',reason:'unsealed',stage:null,progress:0.5,
         remainingActiveTicks:1200n,nextTransitionTick:null,confidence:'exact'}});
-      expect(labels()).toContain('Seal to start');
+      expect(machineOf(f).status.title).toBe('The barrel is empty');
       f.update({activeFrameTiming:undefined});
-      expect(labels()).toContain('Idle'); expect(labels()).not.toContain('In progress');
+      expect(machineOf(f).status.state).toBe('needs'); expect(machineOf(f).status.progress).toBeUndefined();
     } finally { f.dispose(); }
   });
 
@@ -445,7 +447,7 @@ describe('production retained inventory authority bridge', () => {
     try {
       if (window==='crafting') openRecipeBook(f);
       const input=f.root.entries().find(({element})=>element.label===(window==='crafting'?'Search recipes':'Filter items'))!.element;
-      f.pointer('move',f.slot('backpack',0));
+      f.pointer('move',f.slot(window==='crafting'?'crafting':'backpack',0));
       f.root.focus.set(input,'keyboard'); f.root.text('wood');
       f.root.key({key:'3',ctrlKey:true}); f.root.key({key:'q',ctrlKey:true});
       expect(f.handlers.inventoryCursorSwapHotbar).not.toHaveBeenCalled();
@@ -540,14 +542,14 @@ describe('production retained inventory authority bridge', () => {
 
   it('adopts the actual authored barrel content route with real slot and seal commands', () => {
     const f=fixture('content',{activeFrameId:'frame:barrel',activeFrameState:{sealed:false},
-      openPlaceableInventory:[{index:0,itemKind:'apple',quantity:4}]});
+      openPlaceableInventory:[{index:0,itemKind:'carrot',quantity:4}]});
     try {
       expect(f.ui.retainedInventoryActive).toBe(true);
       expect(f.root.entries().filter(({element})=>(element.props['binding'] as {container?:string}|undefined)?.container==='placeable')).toHaveLength(8);
-      f.click(f.slot('placeable',0));
-      expect(f.handlers.inventoryCursorClick).toHaveBeenCalledExactlyOnceWith('placeable',0,'left');
       const seal=f.root.entries().find(({element})=>element.label==='Seal')!.element;
       f.click(seal); expect(f.handlers.frameAction).toHaveBeenCalledExactlyOnceWith('seal');
+      f.click(f.slot('placeable',0));
+      expect(f.handlers.inventoryCursorClick).toHaveBeenCalledExactlyOnceWith('placeable',0,'left');
       f.ui.openWindow=null; expect(f.handlers.closePlaceable).toHaveBeenCalledExactlyOnceWith();
     } finally { f.dispose(); }
   });
@@ -586,7 +588,7 @@ describe('Uncapped Storage: host slots past the old fixed lengths', () => {
 
   it.each([
     { window: 'chest' as const, frame: 'frame:chest', container: 'chest', cell: 23, rows: 'openChestInventory' as const },
-    { window: 'barrel' as const, frame: 'frame:barrel', container: 'placeable', cell: 22, rows: 'openPlaceableInventory' as const },
+    { window: 'barrel' as const, frame: 'frame:barrel', container: 'placeable', cell: 11, rows: 'openPlaceableInventory' as const },
     { window: 'content' as const, frame: 'frame:hearth_stash', container: 'stash', cell: 24, rows: 'openStashInventory' as const },
   ])('picks up $container cell $cell through the host slot lookup', ({ window, frame, container, cell, rows }) => {
     const f = fixture(window, { contentRegistry: widened(frame, 30), activeFrameId: frame as FrameContentDefinition['id'],
@@ -620,7 +622,7 @@ describe('production retained processor authority bridge',()=>{
   it('keeps a touch-reachable sort for the preserving barrel',()=>{
     const f=fixture('content',{activeFrameId:'frame:barrel',openPlaceableInventory:[{index:0,itemKind:'apple',quantity:3},{index:2,itemKind:'apple',quantity:2}]});
     try {
-      const sort=f.root.entries().find(({element})=>element.id==='frame:barrel.pane.contents.sort'||(element.label==='Sort & stack'&&element.kind==='button'))?.element;
+      const sort=f.root.entries().find(({element})=>element.label==='Sort'&&element.kind==='button')?.element;
       expect(sort,'barrel sort glyph').toBeDefined();
       f.root.focus.set(sort!,'keyboard'); f.root.arrange();
       const point={x:sort!.clip.x+sort!.clip.width/2,y:sort!.clip.y+sort!.clip.height/2};
@@ -650,21 +652,18 @@ describe('production retained processor authority bridge',()=>{
     const f=fixture('content',{activeFrameId:spec.frame,activeFrameTiming:projectTiming(source,120n),
       openPlaceableInventory:source.state!.slots.flatMap((stack,index)=>stack?[{index,...stack}]:[])});
     try {
-      const text=()=>f.root.entries().map(({element})=>element.props['text']);
-      expect(text()).toContain('In progress');
-      const meter=f.root.entries().find(({element})=>element.kind==='meter' && element.label==='Progress')!.element;
-      expect(meter.props['value']).toBe(projectTiming(source,120n).progress);
+      const status=()=>machineOf(f).status;
+      expect(status().state).toBe('working'); expect(status().progress).toBe(projectTiming(source,120n).progress);
       f.update({activeFrameTiming:projectTiming(source,1300n)});
-      expect(text()).toContain('Collect to confirm');
+      expect(status()).toMatchObject({state:'ready',title:'The work is done'});
       f.click(f.slot('placeable',spec.outputIndex));
       expect(f.handlers.inventoryCursorClick).not.toHaveBeenCalled();
       const empty={...source,state:{...source.state!,slots:source.state!.slots.map(()=>null)}};
       f.update({activeFrameTiming:projectTiming(empty,120n)});
-      expect(text()).toContain('Add inputs');
-      expect(text().some(value=>typeof value==='string' && value.endsWith(' LEFT'))).toBe(false);
+      expect(status().state).not.toBe('working'); expect(status().time).toBeUndefined();
       f.update({connected:false}); expect(f.ui.retainedInventoryActive).toBe(false);
       f.update({connected:true,activeFrameTiming:projectTiming(source,120n)});
-      expect(text()).toContain('In progress'); expect(meter.props['value']).toBe(projectTiming(source,120n).progress);
+      expect(status().progress).toBe(projectTiming(source,120n).progress);
     } finally { f.dispose(); }
   });
 
@@ -690,12 +689,12 @@ describe('production retained processor authority bridge',()=>{
       activeFrameTiming:{status:'blocked',reason:'fire-out',stage:null,progress:0,remainingActiveTicks:null,nextTransitionTick:null,confidence:'exact'}});
     try {
       const labels=()=>f.root.entries().map(({element})=>element.label);
-      expect(labels()).toContain('Fire out'); expect(labels()).toContain('3 × COOKED BEEF');
+      expect(machineOf(f).status.title).toBe('The fire is out');
       expect(labels()).not.toContain('Collect batch'); expect(labels()).toContain('Cancel batch');
-      const batch=f.root.entries().find(({element})=>element.kind==='meter' && element.label==='BATCH PROGRESS')!.element;
-      expect(batch.props['value']).toBe(0.25);
+      const batch=()=>machineOf(f).cards.flatMap(card=>card.parts).find(part=>part.kind==='supply');
+      expect(batch()).toMatchObject({name:'3 × COOKED BEEF',share:0.25});
       f.update({activeFrameState:{processJobPending:true,processJobReady:true,processJobLabel:'3 × COOKED BEEF',processJobProgress:1}});
-      expect(batch.props['value']).toBe(1);expect(labels()).toContain('Collect batch');
+      expect(batch()).toMatchObject({share:1});expect(labels()).toContain('Collect batch');
       const collect=f.root.entries().find(({element})=>element.label==='Collect batch')!.element;
       f.click(collect); expect(f.handlers.frameAction).toHaveBeenCalledExactlyOnceWith('collect_job');
       const cancel=f.root.entries().find(({element})=>element.label==='Cancel batch')!.element;
@@ -766,8 +765,9 @@ describe('production retained processor authority bridge',()=>{
       const input=f.root.entries().find(({element})=>element.label==='Filter items')!.element;
       f.root.focus.set(input,'keyboard');f.root.text('wood');
       for(const width of [320,390,960]){
-        f.update({width});f.root.arrange();expect(f.root.focus.current).toBe(input);
-        expect(input.props['value']).toBe('wood');
+        f.update({width});f.root.arrange();f.root.arrange();
+        // The search may move with the backpack to where there is room, but it keeps its words and the keyboard.
+        const now=f.root.focus.current!;expect(now.label).toBe('Filter items');expect(now.props['value']).toBe('wood');
         expect(f.root.entries().filter(({element})=>(element.props['binding'] as {container?:string}|undefined)?.container==='placeable')).toHaveLength(spec.slots);
       }
     } finally {f.dispose();}
@@ -902,7 +902,7 @@ describe.each([[240, 400], [400, 240], [320, 568], [568, 320]])('touch menus %sx
     const f = fixture('crafting', phone);
     try {
       const tap = touchMenu(f.root);
-      tap('crafting.recipe-book');
+      tap(f.root.entries().find(({ element }) => element.kind === 'button' && element.label === 'Recipes')!.element);
       tap('crafting.recipes.place');
       expect(f.handlers.ghostFillCraftingRecipe).toHaveBeenCalledExactlyOnceWith('planks');
     } finally { f.dispose(); }
@@ -911,7 +911,7 @@ describe.each([[240, 400], [400, 240], [320, 568], [568, 320]])('touch menus %sx
   it('crafts the whole batch by touch', () => {
     const f = fixture('crafting', { ...phone, inventory: [{ container: 'crafting', index: 0, itemKind: 'wood', quantity: 25 }] });
     try {
-      touchMenu(f.root)('crafting.all');
+      touchMenu(f.root)(f.root.entries().find(({ element }) => element.kind === 'button' && element.label === 'Make all')!.element);
       expect(f.handlers.craftInventoryRecipe).toHaveBeenCalledExactlyOnceWith('planks', true);
     } finally { f.dispose(); }
   });

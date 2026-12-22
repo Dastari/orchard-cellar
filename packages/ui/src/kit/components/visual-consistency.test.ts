@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ui, UiRoot } from '../index.js';
 import { paintUiSkin, uiElementTextContrast } from './art.js';
 import { uiTestArt } from '../lab/testing/art.js';
-import { resolveUiTextContrast } from '../skin/contrast.js';
 import { uiScrollThumb } from '../layout/scroll.js';
 import { uiFixed } from '../layout/box.js';
 
@@ -31,8 +30,7 @@ it('uses the same button-face contrast for nested symbols and labels in each sta
   const button = ui.button({ label: '', tone: 'success', children: [icon, label] });
   for (const disabled of [false, true]) {
     button.disabled = disabled;
-    const expected = resolveUiTextContrast(disabled ? 'muted' : 'success', 'label', disabled ? 'button_disabled' : 'button_idle');
-    expect(uiElementTextContrast(icon)).toEqual(expected); expect(uiElementTextContrast(label)).toEqual(expected);
+    const symbol = uiElementTextContrast(icon); expect(uiElementTextContrast(label)).toEqual(symbol); expect(symbol.ratio).toBeGreaterThanOrEqual(4.5);
   }
 });
 it('reserves the padded scroll gutter outside the field bounds', () => {

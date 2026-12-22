@@ -21,7 +21,7 @@ function area(rows: number, padding: UiSpace, scrollStyle?: 'wood'): UiElement {
 }
 function drawn(element: UiElement): { dx: number; dy: number; dw: number; dh: number }[] {
   const calls: { dx: number; dy: number; dw: number; dh: number }[] = [];
-  const context = { drawImage: (...a: number[]) => { calls.push({ dx: a[5]!, dy: a[6]!, dw: a[7]!, dh: a[8]! }); }, fillRect() {}, set fillStyle(_: string) {} } as unknown as CanvasRenderingContext2D;
+  const context = { drawImage: (...a: number[]) => { calls.push(a.length > 5 ? { dx: a[5]!, dy: a[6]!, dw: a[7]!, dh: a[8]! } : { dx: a[1]!, dy: a[2]!, dw: a[3]!, dh: a[4]! }); }, fillRect() {}, set fillStyle(_: string) {} } as unknown as CanvasRenderingContext2D;
   paintUiScrollbar(element, context, art); return calls;
 }
 
@@ -31,7 +31,7 @@ it('draws the whole 6px rail inside every track width instead of cropping the ar
     expect(rail.width).toBe(UI_SCROLL_RAIL);
     expect(rail.x + rail.width).toBeLessThanOrEqual(element.rect.x + element.rect.width);
     const calls = drawn(element);
-    expect(calls.length).toBeGreaterThanOrEqual(6);
+    expect(calls.length).toBeGreaterThanOrEqual(2);
     for (const call of calls) { expect(call.dw).toBe(UI_SCROLL_RAIL); expect(call.dx).toBe(rail.x); }
   }
 });

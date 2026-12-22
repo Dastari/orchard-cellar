@@ -1,9 +1,9 @@
 import { artSurfaceDensity, drawArt } from '../../art-density.js';
-import type { LoadedAsset } from '../../assets.js';
 import type { UiRect } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
 import { paintUiSkin, uiSkinFrame, type UiKitArt } from '../components/art.js';
-import { uiItemFrame } from '../components/inventory.js';
+import { paintUiItemPicture } from '../components/inventory.js';
+import type { UiSlotArt } from '../components/slot-art.js';
 import { paintUiKitIcon, type UiKitIconName } from '../components/parts.js';
 import { uiMixInk, type UiGroundInks } from '../skin/grounds.js';
 import type { UiMachineHero, UiMachineHeroArt, UiMachineLinkState } from './model.js';
@@ -11,8 +11,7 @@ import type { UiMachineHero, UiMachineHeroArt, UiMachineLinkState } from './mode
 /** What every painter of a machine window needs. `step` is the picture of the moving parts, 0 when nothing may move. */
 export interface UiMachinePaint {
   readonly context: CanvasRenderingContext2D; readonly art: UiKitArt; readonly ground: UiGroundInks; readonly groundName: string;
-  readonly now: number; readonly still: boolean; readonly artwork?: Readonly<Record<string, LoadedAsset>>;
-  readonly itemAnimation?: (itemKind: string) => string | undefined;
+  readonly now: number; readonly still: boolean; readonly items?: UiSlotArt;
 }
 export type UiMachineFont = 'body' | 'bold' | 'title';
 /** `y` of a painter is always the top of its capitals; lines stand this far apart. */
@@ -30,14 +29,9 @@ export function wrap(value: string, width: number, bold = false, most = 3): read
 }
 export function icon(p: UiMachinePaint, name: UiKitIconName, x: number, y: number, ink: string): void { paintUiKitIcon(p.context, p.art, name, x, y, ink); }
 
-/** An item's picture in a square of `size`, whole pixels only. */
+/** An item's picture in a square of `size`, drawn by the slot module, which alone knows item art. */
 export function itemPicture(p: UiMachinePaint, itemKind: string, x: number, y: number, size = 16, options: { readonly dim?: number; readonly from?: number } = {}): void {
-  const asset = p.artwork?.[itemKind], source = asset && uiItemFrame(asset, p.itemAnimation?.(itemKind)); if (!asset || !source) return;
-  const scale = size >= 32 ? Math.max(1, Math.floor(Math.min(size / source.width, size / source.height))) : Math.min(1, size / source.width, size / source.height);
-  const width = Math.round(source.width * scale), height = Math.round(source.height * scale), left = x + Math.floor((size - width) / 2), top = y + Math.floor((size - height) / 2);
-  p.context.save(); if (options.dim !== undefined) p.context.globalAlpha *= options.dim;
-  if (options.from !== undefined) { p.context.beginPath(); p.context.rect(x, y + size * options.from, size, size * (1 - options.from)); p.context.clip(); }
-  drawArt(p.context, asset.image, source.x, source.y, source.width, source.height, left, top, width, height); p.context.restore();
+  if (p.items) paintUiItemPicture(p.context, p.items, itemKind, x, y, size, options);
 }
 
 // ---------- the well a machine stands in ----------

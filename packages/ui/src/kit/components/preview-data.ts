@@ -3,7 +3,6 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { paintUiBar } from './parts.js';
 import { UI_TONE_BARS } from './meter.js';
-import { paintUiSkin } from './art.js';
 /** Compact progress primitive used by the original acceptance composition. */
 export function uiProgress(options: { readonly id?: string; readonly tone?: UiTone; readonly value: number; readonly layout?: UiStyle }): UiElement {
   const tone = options.tone ?? 'primary';

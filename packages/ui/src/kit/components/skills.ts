@@ -9,7 +9,7 @@ import { scrollUiElement } from '../layout/scroll.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiButton, type UiButtonOptions } from './button.js';
 import { uiTabFace } from './collections.js';
-import { UI_TAB_HEIGHT, paintUiHeadingRule, paintUiRowWash, uiTabWidth } from './parts.js';
+import { paintUiHeadingRule, paintUiRowWash, uiTabWidth } from './parts.js';
 import { uiText } from './text.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiSlot } from './inventory.js';

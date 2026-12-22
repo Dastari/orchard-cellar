@@ -60,7 +60,8 @@ export interface UiMachineModel {
     readonly progress?: number; readonly time?: string; readonly action?: UiMachineAction;
   };
   readonly inputs: readonly UiMachineGoods[]; readonly outputs: readonly UiMachineGoods[];
-  /** The nine places of a workbench, by slot name, instead of the inputs. */ readonly grid?: readonly string[];
+  /** The nine places of a workbench, by slot name, instead of the inputs. A single name stands for one list of three in
+   * a row that scrolls: a barrel with more places than fit. */ readonly grid?: readonly string[];
   readonly inputTitle?: string; readonly outputTitle?: string;
   /** What one piece of work needs, under a single input. */
   readonly need?: { readonly label: string; readonly itemKind: string; readonly have: number; readonly need: number };

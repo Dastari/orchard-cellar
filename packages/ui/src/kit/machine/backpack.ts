@@ -20,7 +20,7 @@ export interface UiMachineBackpackOptions {
   /** What a click does, in a few words. */ readonly hint?: () => string;
   readonly used?: () => { readonly count: number; readonly capacity: number };
   readonly touch?: boolean; readonly rows?: number; /** Slots in a row: five, or ten on a low screen. */ readonly columns?: number;
-  /** What a tap does (Stack, Split, Move), between the search and the slots. */ readonly actions?: UiElement;
+  /** What a tap does (Stack, Split, Move): above the search, or in the last line of the low window. */ readonly actions?: UiElement;
   readonly onClose?: () => void; readonly layout?: UiStyle;
 }
 /** Shows what the machine can use over the slots, without touching a slot: corners for these, dusk over the others. */
@@ -45,15 +45,17 @@ function usableMarks(options: UiMachineBackpackOptions, slots: UiElement): UiEle
 export function uiMachineBackpack(options: UiMachineBackpackOptions): UiWindowElement {
   const cells = options.backpack.cells?.length ?? options.backpack.count ?? 0, columns = options.columns ?? 5, row = columns * 30 - 2, scrolls = cells > columns * (options.rows ?? 4), wide = scrolls ? row + 16 : row;
   const panel = uiInventoryPanel({ ...options.backpack, columns, fixedColumns: true, visibleRows: options.rows ?? 4, filterPlaceholder: 'Find in the bag', gutter: scrolls ? 16 : 0, layout: { width: uiFixed(wide) } });
-  const foot = new UiElement({ kind: 'bag-count', style: { height: uiFixed(9), width: uiFixed(row), shrink: 0 },
+  // The low window with ten in a row saves two lines: the belt's numbers name it, and the last line holds the tap modes.
+  const low = columns >= 10, modes = options.actions ? [options.actions] : [];
+  const foot = new UiElement({ kind: 'bag-count', style: { height: uiFixed(9), shrink: 1, grow: 1, ...(low ? {} : { width: uiFixed(row), shrink: 0, grow: 0 }) },
     paint(element, { context, art, now }) {
       if (!art) return; const r = element.rect, p = { context, art, ground: UI_GROUNDS.paper, groundName: 'paper', now, still: true }, used = options.used?.(), count = used ? `${used.count} / ${used.capacity}` : '';
       if (count) text(p, r.x + r.width, r.y + 1, count, { font: 'bold', align: 'right' }); text(p, r.x, r.y + 1, options.hint?.() ?? '', { ink: UI_GROUNDS.paper.muted, width: r.width - (count ? measurePixelText(count, 1, 'bold') + 6 : 0) });
     } });
   return uiWindow({ id: options.id, title: 'Backpack', frame: 'window', onClose: options.onClose, closeLabel: 'Close the backpack', flush: true, children: [
     uiFlex({ direction: 'column', gap: 4, grow: 1, padding: { left: 16, right: scrolls ? 12 : 16, top: 24, bottom: 16 } }, [
-      usableMarks(options, uiFlex({ direction: 'column', gap: 4 }, [...(options.actions ? [options.actions] : []), panel,
-        ...(options.belt ? [uiHeading('Belt', { layout: { width: uiFixed(row) } }), uiFlex({ width: uiFixed(row) }, [uiPlayerHotbar({ ...options.belt })])] : [])])),
-      new UiElement({ kind: 'spacer', style: { grow: 1 } }), foot,
+      usableMarks(options, uiFlex({ direction: 'column', gap: 4 }, [...(low ? [] : modes), panel,
+        ...(options.belt ? [...(low ? [] : [uiHeading('Belt', { layout: { width: uiFixed(row) } })]), uiFlex({ width: uiFixed(row) }, [uiPlayerHotbar({ ...options.belt })])] : [])])),
+      new UiElement({ kind: 'spacer', style: { grow: 1 } }), low && modes.length ? uiFlex({ direction: 'row', gap: 8, align: 'center', width: uiFixed(row), shrink: 0 }, [...modes, foot]) : foot,
     ])], layout: { alignSelf: 'stretch', ...options.layout } });
 }

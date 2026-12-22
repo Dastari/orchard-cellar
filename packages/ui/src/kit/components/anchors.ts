@@ -6,7 +6,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { UI_TONE_FACES, UI_TONE_FILLS } from '../skin/contrast.js';
-import { paintUiSkin, uiSkinFrame } from './art.js';
+import { paintUiSkin } from './art.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
 export interface UiSpeechBubbleOptions {

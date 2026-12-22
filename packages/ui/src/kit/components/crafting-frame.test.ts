@@ -50,19 +50,19 @@ it('lets the recipe book take the bench\'s place on small screens and returns to
   const root = new UiRoot({ scale: 1 }); root.resize(480, 270); root.mount(frame); frame.setCraftingViewport(480, 270); root.arrange();
   const bench = frame.children.find(child => child.kind !== 'recipe-book' && child.id !== 'crafting.recipes')!;
   frame.setRecipeBook(true); root.arrange(); root.arrange();
-  expect(bench.style.display).toBe('none');
+  expect(bench.visible).toBe(false);
   const book = root.entries().find(e => e.element.id === 'crafting.recipes')!.element;
   expect(book.rect.y).toBeGreaterThanOrEqual(0); expect(book.rect.y + book.rect.height).toBeLessThanOrEqual(270);
   const place = root.entries().find(e => e.element.label === 'Place in grid')!.element;
   root.focus.set(place, 'keyboard'); root.key({ key: 'Enter' }); root.arrange(); root.arrange();
   expect(select).toHaveBeenCalledWith('planks');
-  expect(root.entries().some(e => e.element.id === 'crafting.recipes')).toBe(false); expect(bench.style.display).toBe('flex');
+  expect(root.entries().some(e => e.element.id === 'crafting.recipes')).toBe(false); expect(bench.visible).toBe(true);
   // Roomy screens keep the book beside or above the bench.
-  root.resize(1280, 720); frame.setCraftingViewport(1280, 720); frame.setRecipeBook(true); root.arrange(); root.arrange(); expect(bench.style.display).toBe('flex');
+  root.resize(1280, 720); frame.setCraftingViewport(1280, 720); frame.setRecipeBook(true); root.arrange(); root.arrange(); expect(bench.visible).toBe(true);
   root.dispose(); controller.dispose();
 });
 
-it('shows why a locked recipe cannot be placed, on its book page and under the bench grid', () => {
+it('shows why a locked recipe cannot be placed, on its book page and in the bench status line', () => {
   const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
   const { controller } = uiLabInventory({ activate: vi.fn() });
   const snapshot: UiCraftingSnapshot = { recipes: [
@@ -73,8 +73,8 @@ it('shows why a locked recipe cannot be placed, on its book page and under the b
     crafting: snapshot, onRecipe: vi.fn(), onRecipeFilter: vi.fn(), onCraft: vi.fn() });
   const root = new UiRoot({ scale: 1 }); root.resize(1280, 720); root.mount(frame); frame.setCraftingViewport(1280, 720); frame.setRecipeBook(true); root.arrange(); root.arrange();
   const labels = () => root.entries().map(e => e.element.label);
-  // Once on the book page (the recipe's reason) and once under the bench grid (the host's requirement).
-  expect(labels().filter(label => label === 'Requires tinkering rank 2')).toHaveLength(2);
+  // Once on the book page (the recipe's reason) and once in the bench's status line (the host's requirement).
+  expect(labels()).toContain('Requires tinkering rank 2'); expect(labels().some(label => label.startsWith('Crafting. ') && label.includes('Requires tinkering rank 2'))).toBe(true);
   expect(root.entries().find(e => e.element.label === 'Place in grid')!.element.disabled).toBe(true);
   const chest = root.entries().find(e => e.element.label.startsWith('Chest') && e.element.focusable)!.element;
   root.focus.set(chest, 'keyboard'); root.key({ key: 'Enter' }); root.arrange();
@@ -123,10 +123,7 @@ it.each([480, 640, 1280])('keeps the bench width stable when a workbench warning
   const before = bench.rect.width;
   frame.updateCrafting({ ...snapshot, requirement: 'REQUIRES A WORKBENCH WITHIN 2 TILES OF WHERE YOU STAND, WITH A CLEAR PATH TO IT' }); root.arrange(); root.arrange();
   expect(bench.rect.width).toBe(before);
-  const warning = root.entries().find(entry => entry.element.label === 'Requires a workbench within 2 tiles of where you stand, with a clear path to it')!.element;
-  expect(warning.rect.x).toBeGreaterThanOrEqual(bench.rect.x);
-  expect(warning.rect.x + warning.rect.width).toBeLessThanOrEqual(bench.rect.x + bench.rect.width);
-  expect(warning.rect.height).toBeGreaterThan(10);
+  expect(root.entries().some(entry => entry.element.label.includes('Requires a workbench within 2 tiles of where you stand, with a clear path to it'))).toBe(true);
   frame.updateCrafting(snapshot); root.arrange(); root.arrange(); expect(bench.rect.width).toBe(before);
   root.dispose();
 });

@@ -3,14 +3,16 @@ import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { resolveFramePaneSlots } from '../../content-frame.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
+import { measureUiElement } from '../layout/measure.js';
 import { uiInventoryGrid } from '../components/inventory.js';
+import { uiInventoryPanel } from '../components/inventory-panel.js';
 import type { UiContentFrameElement, UiContentFrameOptions } from '../components/content-frame.js';
 import { frameCapacities, uiFramePaneCells } from '../components/frame-cells.js';
 import type { UiCraftingSnapshot } from '../components/crafting-frame.js';
 import type { UiWindowElement } from '../components/window.js';
 import { uiMachineBackpack } from './backpack.js';
 import { UI_MACHINE_WIDTHS, type UiMachineArrangement } from './layout.js';
-import { UI_STATION_ACTIONS as ACT, UI_STATION_KINDS, stationSlot, uiStationModel, type UiStationFacts, type UiStationKind } from './stations.js';
+import { UI_STATION_ACTIONS as ACT, UI_STATION_KINDS, UI_STATION_LIST, stationSlot, uiStationModel, type UiStationFacts, type UiStationKind } from './stations.js';
 import { uiMachineWindow } from './window.js';
 
 type Pane = UiContentFrameOptions['definition']['panes'][number];
@@ -36,7 +38,9 @@ const isEntity = (pane: Pane) => 'entitySlots' in pane.bind;
 /** Whether an authored frame is one of the stations that have a machine window. A frame that lost its places in the
  * editor keeps the ordinary layout, which shows every pane as it is authored. */
 export function uiIsStationFrame(options: Pick<UiContentFrameOptions, 'definition'>): boolean {
-  const { definition } = options; return UI_STATION_KINDS[definition.id] !== undefined && definition.panes.some(pane => isBench(pane) || isEntity(pane));
+  const { definition } = options, places = definition.panes.filter(pane => isBench(pane) || isEntity(pane));
+  // Places that come and go with a state, or a bar of its own for the work, are the editor's: the window has no room for them.
+  return UI_STATION_KINDS[definition.id] !== undefined && places.length > 0 && !places.some(pane => pane.visibleWhen) && !definition.panes.some(pane => pane.kind === 'bar' && !('state' in pane.bind));
 }
 const slug = (id: string) => id.startsWith('item:') ? id.slice(5) : id;
 /** "FRUIT PRESS" and "Fruit press" both head the window as "Fruit Press". */
@@ -54,6 +58,7 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   for (const pane of definition.panes) {
     if (!isEntity(pane) && !isBench(pane)) continue;
     const list = bindings(pane), cells = uiFramePaneCells(definition, pane, list), bench = isBench(pane), role = pane.restriction?.acceptedFrom?.role, tag = pane.restriction?.acceptedFrom?.stationTag; if (tag) tags.add(tag);
+    if (!bench && list.length > 9) places.set(UI_STATION_LIST, () => uiInventoryPanel({ ...common, id: `${definition.id}.pane.${pane.id}`, container: list[0]!.containerId, cells, columns: 3, fixedColumns: true, visibleRows: 3, showFilter: false, gutter: 16, layout: { width: uiFixed(104), gap: 0 } }));
     list.forEach((binding, at) => {
       const name = bench ? `crafting:${binding.index}` : stationSlot(binding.index); if (!bench) entity = binding.containerId;
       if (bench && binding.index > 8) return; refs.set(name, { container: binding.containerId, index: binding.index });
@@ -76,9 +81,10 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   const kindOf = (): UiStationKind => base === 'cooking_fire' && options.station?.().object === 'campfire' ? 'campfire' : base;
   const shown = (value?: { readonly state: string; readonly equals: boolean | number | string }) => !value || state[value.state] === value.equals;
   const sentence = (label: string) => label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
+  const entitySort = () => base === 'barrel' ? options.inventoryControls?.[entity] : undefined;
   const facts = (): UiStationFacts => { const live = options.station?.(), object = live?.object, kind = kindOf(), bench = options.bench?.crafting();
     return { kind, id: definition.id, title: heading(kind === 'campfire' ? 'Campfire' : object === 'camp_cooking_fire' ? 'Camp cooking fire' : definition.title), ...roles, stack: index => stackAt(entity, index), carried: kind => carried.get(kind) ?? 0, name,
-      most: kind => definitionOf(kind)?.maxStack ?? itemDefinition(kind)?.maxStack, processes, fire: live?.fire, ...(timing ? { timing } : {}), sealed: state['sealed'] === true,
+      most: kind => definitionOf(kind)?.maxStack ?? itemDefinition(kind)?.maxStack, processes, fire: live?.fire, ...(timing ? { timing } : {}), sealed: state['sealed'] === true, ...(entitySort()?.onSort ? { sort: { disabled: state['sealed'] === true || entitySort()?.sortEnabled?.() === false } } : {}),
       actions: (definition.buttons ?? []).filter(button => button.visibleWhen && shown(button.visibleWhen) && button.interaction !== 'seal').map(button => ({ id: button.interaction, label: sentence(button.label), tone: button.tone === 'danger' ? 'red' as const : 'peach' as const })),
       ...(state['processJobPending'] === true ? { job: { label: String(state['processJobLabel'] ?? 'Your batch'), progress: Number(state['processJobProgress'] ?? 0) } } : {}),
       ...(bench ? { bench, benchStack: index => stackAt(refs.get(`crafting:${index}`)?.container ?? 'crafting', index) } : {}) }; };
@@ -94,6 +100,7 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
       case ACT.load: put([...roles.inputs.map(index => stackAt(entity, index)?.itemKind), machine.machine.need?.itemKind, machine.machine.bag?.[0]?.itemKind, ...[...raw()].sort((a, b) => (carried.get(b) ?? 0) - (carried.get(a) ?? 0))]); return;
       case ACT.take: takeAll(roles.inputs); return;
       case ACT.collect: takeAll(roles.outputs.length ? roles.outputs : roles.inputs); return;
+      case ACT.sort: if (entitySort()?.sortEnabled?.() !== false) entitySort()?.onSort?.(); return;
       case ACT.recipes: options.bench?.recipes(); return;
       case ACT.make: options.bench?.craft(event.shiftKey === true); return;
       case ACT.makeAll: options.bench?.craft(true); return;
@@ -106,7 +113,7 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
     slot: key => key === 'result' ? options.bench?.result : places.get(key)?.() });
 
   // ---------- the backpack: beside the machine, or over it from its round button ----------
-  let backpack: UiWindowElement | null = null, bagOpen = false, touch = false, taken = false, viewport = { width: Infinity, height: Infinity }, arranged = '';
+  let backpack: UiWindowElement | null = null, bagOpen = options.bagOpen === true, touch = false, taken = false, viewport = { width: Infinity, height: Infinity }, arranged = '';
   const usable = (item: ItemStack) => kindOf() === 'workbench' ? options.bench?.crafting().pattern.some(Boolean) !== true || options.bench.crafting().pattern.includes(item.itemKind) : accepts.has(item.itemKind);
   const accepts = new Set([...raw(), ...(roles.fuel === undefined ? [] : fuels())]);
   const sealed = () => state['sealed'] === true && base === 'barrel';
@@ -116,21 +123,27 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
     ...(belt ? { belt: { ...common, container: belt, selected: options.hotbarSelected ?? (() => -1) } } : {}), ...(closable ? { onClose: () => { bagOpen = false; place(); } } : {}) });
   const BAG = 195, GAP = 6;
   const host = new UiElement({ id: `${definition.id}.host`, kind: 'station', label: heading(definition.title), style: { display: 'stack', shrink: 0, alignSelf: 'center' } });
+  const searchOf = (node: UiElement): UiElement | undefined => node.id === `${definition.id}.pane.${backpackPane?.id}.filter` ? node : node.children.map(searchOf).find(Boolean);
   const place = () => {
     const { width, height } = viewport, model = machine.machine, own: UiMachineArrangement = model.size === 'small' ? 'small' : 'full', natural = own === 'small' ? 250 : 288;
     // The drawn sizes come first; a phone gets one column, a low screen two of them side by side.
     const arrangement: UiMachineArrangement = !touch && width >= UI_MACHINE_WIDTHS[own] && height >= natural || touch && width >= UI_MACHINE_WIDTHS.full && height >= natural ? own : width >= UI_MACHINE_WIDTHS.wide && height < natural ? 'wide' : touch || width < UI_MACHINE_WIDTHS.full ? 'phone' : width >= UI_MACHINE_WIDTHS.wide ? 'wide' : own;
     const beside = !!backpackPane && width >= UI_MACHINE_WIDTHS[arrangement] + GAP + BAG && height >= 230;
     machine.arrange(arrangement, { ...(Number.isFinite(width) ? { width } : {}), ...(Number.isFinite(height) ? { height } : {}), bag: !beside && !!backpackPane });
-    const bagShown = !!backpackPane && !taken && (beside || bagOpen), low = height < 256 && width >= 344, rows = low ? 2 : height >= 290 ? 4 : height >= 256 ? 3 : 2, key = `${beside}:${bagShown}:${rows}:${low}:${touch}`;
+    // A phone's keyboard, or a narrower window, must not take the search away from under the player's typing.
+    const typing = !taken && controls?.filterModel?.editor.snapshot().focused === true; if (typing && !beside) bagOpen = true;
+    const bagShown = !!backpackPane && !taken && (beside || bagOpen), low = !beside && height < 300 && width >= 344, fits = Math.floor((height - (low ? 111 + (touch ? 7 : 0) : 160 + (touch && options.slotActions ? 22 : 0))) / 33), rows = Math.max(1, Math.min(low ? 3 : 4, fits, Math.ceil(capacity() / (low ? 10 : 5)))), key = `${beside}:${bagShown}:${rows}:${low}:${touch}`;
     if (key !== arranged) {
       arranged = key; const before = backpack; backpack = null;
-      if (bagShown) backpack = bagWindow(rows, low && !beside ? 10 : 5, !beside);
+      if (bagShown) backpack = bagWindow(rows, low ? 10 : 5, !beside);
       const layer = backpack && new UiElement({ kind: 'station-bag', pointerMode: 'passthrough', style: beside ? { display: 'flex', shrink: 0 } : { display: 'flex', position: 'absolute', inset: { right: uiFixed(0), bottom: uiFixed(0) } }, children: [backpack] });
-      host.setStyle(beside ? { display: 'flex', direction: 'row', gap: 6, align: 'stretch' } : { display: 'stack' });
+      // The sheet lies at the bottom of the machine; where it is the taller of the two, the frame grows to hold it.
+      const tall = backpack && !beside ? measureUiElement(backpack, viewport).preferred.height : 0;
+      host.setStyle(beside ? { display: 'flex', direction: 'row', gap: 6, align: 'stretch', minHeight: uiFixed(0) } : { display: 'stack', minHeight: uiFixed(tall) });
       for (const child of [...host.children]) if (child !== machine) host.remove(child);
       if (!host.children.includes(machine)) host.append(machine);
       if (layer) host.append(layer); if (before) { const actions = options.slotActions; if (actions?.isDescendantOf(before)) actions.parent?.remove(actions); before.dispose(); }
+      if (typing && backpack) searchOf(backpack)?.requestFocus();
     }
   };
   const refreshStation = () => { count(); machine.updateMachine(uiStationModel(facts())); place(); };

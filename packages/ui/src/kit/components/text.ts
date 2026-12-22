@@ -5,7 +5,7 @@ import { parseUiRichText, layoutUiRichText, drawUiRichText, type UiTextLinkTarge
 import { UiElement } from '../runtime/element.js';
 import type { UiStyle } from '../layout/box.js';
 import { UI_TEXT_METRICS, type UiTextRole } from '../tokens.js';
-import { UI_TONE_FACES, resolveUiTextContrast } from '../skin/contrast.js';
+import { UI_TONE_FACES } from '../skin/contrast.js';
 import { uiElementTone, uiElementTextContrast } from './art.js';
 export interface UiTextOptions {
   readonly id?: string; readonly role?: UiTextRole; readonly layout?: UiStyle;
