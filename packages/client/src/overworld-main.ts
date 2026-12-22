@@ -190,6 +190,7 @@ import { snapGameplayCamera } from './gameplay-camera.js';
 import { clientLiveRowObstacles, createClientCollisionMap } from '@orchard/engine/collision';
 import { composeChunkCollisionMaps } from './chunk-collision-composition.js';
 import { drawAnimatedTerrain } from '@orchard/engine/animated-terrain';
+import { drawLampGlints, pushLampReflections } from '@orchard/engine/lamp-glints';
 import { drawFarmSoil, drawInteractionTileReticle, drawInsetGround, farmSoilKey } from '@orchard/engine/farmland';
 
 import { GroundChunkCache } from '@orchard/engine/ground-cache';
@@ -5426,6 +5427,9 @@ function renderFrame(alpha = 1): void {
     } });
   spellStage.pushLights(pointLights);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
+  if (!lightingEffectsDisabled) pushLampReflections(terrain, pointLights, frameAmbient);
+  // Basic draws every light as a pool with a hard edge. It keeps to lamps and flames: no pools for windows.
+  else pointLights.splice(0, pointLights.length, ...pointLights.filter(light => light.unshaded !== true));
   latestLightCount = pointLights.length;
   renderMetrics.recordStage('painterBuild', performance.now() - painterBuildStartedAt);
   if (!lightingEffectsDisabled) {
@@ -5458,6 +5462,7 @@ function renderFrame(alpha = 1): void {
     setGroundLightSource(context, (source, x, y, level) => celestialPass.renderer!.groundSource(source, x, y, level));
   }
   drawGround();
+  if (!lightingEffectsDisabled) drawLampGlints(context, terrain, pointLights, frameAmbient, cameraX, cameraY, scale, frame.layout.width, frame.layout.height, renderStarted);
   if (seasonalDynamic) {
     celestialPass.renderer!.compositeGround(context, scale);
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
