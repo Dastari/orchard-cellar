@@ -24,7 +24,7 @@ describe('Architecture/World-SpacetimeDB T4 indexed caller views', () => {
 
     const homestead = sourceBetween('export const ownHomesteadUpgrades =', 'export const ownMembership =');
     expect(homestead.match(/homesteadForOwner\(ctx, ctx\.sender\)/g)).toHaveLength(2);
-    expect(homestead).toContain('homestead_guest.by_guest.filter(ctx.sender)');
+    expect(homestead).toContain('homestead_guest.by_guest.filter(accountOf(ctx.sender))');
 
     const chat = sourceBetween('export const visibleChatMessages =', 'export const visibleWorldSpeech =');
     expect(chat).toContain('chat_message.by_conversation.filter(');

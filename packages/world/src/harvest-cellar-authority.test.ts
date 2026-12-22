@@ -108,8 +108,8 @@ it('projects only the current estate farming ranks and restores personal ranks o
   const combat = { nodeId: 'blade_training', track: 'combat', rank: 3 };
   const visitor = {};
   let spaceId = 30005;
-  const view = load(['homesteadForSpace', 'activeFarmSkillNodes'], {
-    firstIndexRow, spacetimedb: { view: (_options: unknown, _type: unknown, fn: unknown) => fn },
+  const view = load(['homesteadForSpace', 'homesteadFarmer', 'activeFarmSkillNodes'], {
+    firstIndexRow, playedCharacter: (_db: unknown, account: unknown) => account, spacetimedb: { view: (_options: unknown, _type: unknown, fn: unknown) => fn },
     t: { array: () => ({}) }, player_skill_node: { rowType: {} },
   });
   const ctx = { sender: visitor, db: {

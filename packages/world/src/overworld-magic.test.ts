@@ -15,7 +15,7 @@ function fixture(ranks: Record<string, number> = {}) {
   const xp = vi.fn();
   const marks = new Map<string, { id: string; day: bigint }>();
   const save = (row: { id: string; day: bigint }) => marks.set(row.id, row);
-  const owner = { toHexString: () => 'caster', isEqual: (other: unknown) => other === owner };
+  const owner = { __identity__: 1n, toHexString: () => 'caster', isEqual: (other: unknown) => other === owner };
   const p = {
     identity: owner,
     x: T * 2.5,
@@ -222,7 +222,7 @@ it('rechecks LOS and ownership and only waters confirmed dry cells', () => {
   const g = fixture();
   g.send('rain');
   g.step(16);
-  g.crop.owner = { toHexString: () => 'other', isEqual: () => false };
+  g.crop.owner = { __identity__: 2n, toHexString: () => 'other', isEqual: () => false };
   g.step(20);
   expect(g.soil.watered).toBe(false);
   expect(g.xp).not.toHaveBeenCalled();

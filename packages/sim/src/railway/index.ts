@@ -89,8 +89,12 @@ export class Railway {
   private rail(p: Tile) {
     return this.state.network[key(p)];
   }
+  keeper(actor: string) {
+    return this.world.keeper?.(actor) ?? actor;
+  }
   private owned(actor: string, id: string) {
-    return this.state.trains.find((t) => t.owner === actor && t.id === id);
+    const owner = this.keeper(actor);
+    return this.state.trains.find((t) => t.owner === owner && t.id === id);
   }
   occupied(p: Tile) {
     return this.state.trains.some(
@@ -124,19 +128,19 @@ export class Railway {
       !this.occupied(p)
     );
   }
-  spawn(owner: string, id: string, p: Tile, facing: Direction, kind: 'locomotive' | 'minecart') {
+  spawn(actor: string, id: string, p: Tile, facing: Direction, kind: 'locomotive' | 'minecart') {
     if (
       !id ||
-      !owner ||
+      !actor ||
       this.state.trains.some((t) => t.id === id) ||
-      !this.available(owner, p) ||
-      !allowed(this.world, owner, p) ||
+      !this.available(actor, p) ||
+      !allowed(this.world, actor, p) ||
       !this.rail(p)!.links.includes(facing) ||
       !['locomotive', 'minecart'].includes(kind)
     )
       return false;
     this.state.trains.push({
-      owner,
+      owner: this.keeper(actor),
       id,
       cars: [car(kind, p, facing)],
       backwards: false,

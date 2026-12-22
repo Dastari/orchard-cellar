@@ -23,7 +23,7 @@ describe('World Tables exact playtest authority registration', () => {
     expect(loader).toContain('registry.effects.get(');
     expect(loader).toContain('registry.upgrades.get(');
     expect(loader).toContain('ctx.db.player_effect.by_identity.filter(target)');
-    expect(loader).toContain('ctx.db.homestead.by_owner.filter(target)');
+    expect(loader).toContain('ctx.db.homestead.by_owner.filter(accountOf(target))');
   });
 
   it('allows empty discovery only on dry-run and consumes an exact caller receipt on commit', () => {

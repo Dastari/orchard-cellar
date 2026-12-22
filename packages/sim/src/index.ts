@@ -20,6 +20,7 @@ export * from './tick.js';
 export * from './time.js';
 export * from './weather.js';
 export * from './survival-world.js';
+export * from './account-characters.js';
 export * from './character-name.js';
 export * from './item-containers.js';
 export * from './new-player-loadout.js';

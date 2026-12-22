@@ -8,7 +8,7 @@ describe('W3 capability grant schema and registrations', () => {
     expect(source).toContain("name: 'support_grant'");
     expect(source).toMatch(/content_editor_grant,\s*support_grant,\s*content_draft,/u);
     expect(source).toContain("name: 'own_support_grant', public: true");
-    expect(source).toContain('ctx.db.support_grant.identity.find(ctx.sender)');
+    expect(source).toContain('ctx.db.support_grant.identity.find(accountOf(ctx.sender))');
   });
 
   it('registers audited grant and revoke reducers without replacing legacy bindings early', () => {

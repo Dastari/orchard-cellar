@@ -68,6 +68,7 @@ import { orchardHarvestResult, orchardFruitStatus } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
 import { toolSwingContains, toolSwingChunks, runtimeResourceTargetVector } from '@orchard/sim';
 import { npcBehaviourDefinitionId } from './behaviour/npc-target.js';
+import { planCharacterCreation, planCharacterDeletion, planCharacterEntry, planCharacterRestore, type AccountCharacter } from '@orchard/sim';
 import { fruitSeedDrop, fruitTreeForSeed, plantedFruitTreeId, isPlantedFruitTreeId, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_SMALL_PROGRESS } from '@orchard/sim';
 import { vehicleCustodyPlan } from './behaviour/vehicle.js';
 import {
@@ -539,6 +540,9 @@ import {
   membershipRole,
   productionAuthEnabled,
 } from './auth-policy.js';
+import {
+  accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, type ActiveCharacterDb,
+} from './account-characters.js';
 import { adminRoleCanMutate, adminRoleCanRead, resolveAdminEffectiveRole } from './admin/auth-policy.js';
 import {
   adminItemContentReference,
@@ -930,6 +934,27 @@ const character_profile = table(
     nameChosen: t.bool(),
     chosenAt: t.option(t.timestamp()),
   },
+);
+
+/** The characters of an account (UI-D2). Private: `own_characters` shows an account its own. The first one keeps the
+ * account's identity, so everything stored before characters existed is already its own. Rows are never removed: a
+ * deleted character keeps its number, and can be brought back for thirty days. */
+const account_character = table(
+  { name: 'account_character', indexes: [{ accessor: 'by_account', algorithm: 'btree', columns: ['account'] }] },
+  {
+    identity: t.identity().primaryKey(),
+    account: t.identity(),
+    number: t.u8(),
+    createdAt: t.timestamp(),
+    lastEnteredAt: t.option(t.timestamp()),
+    deletedAt: t.option(t.timestamp()),
+  },
+);
+
+/** Which character an account plays, or played last. No row means the first one. An account plays one at a time. */
+const account_active_character = table(
+  { name: 'account_active_character' },
+  { account: t.identity().primaryKey(), identity: t.identity() },
 );
 
 // Public because every client must assemble the same modular character sprite.
@@ -3237,6 +3262,8 @@ const rail_network = table(
 const rail_receipt = table({ name: 'rail_receipt' }, { id: t.string().primaryKey(), commandJson: t.string() });
 const rail_rider = table({ name: 'rail_rider' }, { identity: t.identity().primaryKey(), spaceId: t.u16() });
 const spacetimedb = schema({
+  account_character,
+  account_active_character,
   workshop,
   workshop_enterprise,
   workshop_enterprise_worker,
@@ -3406,6 +3433,9 @@ const spacetimedb = schema({
   // authoring lane 55-B0 registration (additive; preserves every legacy timer).
   entity_timer,
 });
+
+// Everything declared below acts as the character being played, unless it is declared `accountOnly`.
+playAsCharacters(spacetimedb);
 
 export default spacetimedb;
 
@@ -3595,10 +3625,10 @@ function adminProcedureJson<T>(response: AdminProcedureExecution<T>): string {
 function adminPlayerSummary(tx: AdminProcedureTx, identity: Identity): AdminPlayerSummary | null {
   const profile = tx.db.player_public.identity.find(identity);
   if (profile === null) return null;
-  const member = tx.db.membership.identity.find(identity);
+  const member = tx.db.membership.identity.find(accountOf(identity));
   const position = tx.db.player_position.identity.find(identity);
-  const contentGrant = tx.db.content_editor_grant.identity.find(identity);
-  const supportGrant = tx.db.support_grant.identity.find(identity);
+  const contentGrant = tx.db.content_editor_grant.identity.find(accountOf(identity));
+  const supportGrant = tx.db.support_grant.identity.find(accountOf(identity));
   return {
     identity: identity.toHexString(), displayName: profile.displayName,
     role: member?.role === 'owner' || member?.role === 'admin' || member?.role === 'moderator'
@@ -4422,7 +4452,7 @@ function sinkBoat(
 }
 
 function homesteadForOwner(ctx: IndexedLookupContext, owner: WorldReducerContext['sender']) {
-  return firstIndexRow(ctx.db.homestead.by_owner.filter(owner));
+  return firstIndexRow(ctx.db.homestead.by_owner.filter(accountOf(owner)));
 }
 
 function homesteadForSpace(ctx: IndexedLookupContext, spaceId: number) {
@@ -4473,7 +4503,7 @@ function requireInventoryProtocol(ctx: WorldReducerContext): void {
 export const acknowledgeInventoryProtocol = spacetimedb.reducer(
   { version: t.u16() },
   (ctx, { version }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (version !== CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION || ctx.connectionId === null) {
       throw new SenderError('inventory_client_update_required');
     }
@@ -4761,9 +4791,21 @@ function homesteadRoleFor(
   home: HomesteadRow,
   identity: WorldReducerContext['sender'],
 ): HomesteadEffectiveRole | null {
-  if (home.owner.isEqual(identity)) return 'owner';
-  const member = ctx.db.homestead_guest.id.find(homesteadMemberId(home.spaceId, identity.toHexString()));
+  // The farm and its guests are people: every character of an account has the same role.
+  const account = accountOf(identity);
+  if (home.owner.isEqual(account)) return 'owner';
+  const member = ctx.db.homestead_guest.id.find(homesteadMemberId(home.spaceId, account.toHexString()));
   return member !== null && isHomesteadMemberRole(member.role) ? member.role : null;
+}
+
+/** Whose skills work the land: the character the farm's owner plays, or played last. `visitor` answers off the farm. */
+function homesteadFarmer(
+  ctx: IndexedLookupContext & { readonly db: ActiveCharacterDb },
+  spaceId: number,
+  visitor: WorldReducerContext['sender'],
+): WorldReducerContext['sender'] {
+  const home = homesteadForSpace(ctx, spaceId);
+  return home === null ? visitor : playedCharacter(ctx.db, home.owner);
 }
 
 function homesteadUpgradeId(spaceId: number, upgradeKind: string): string {
@@ -4798,7 +4840,7 @@ function cropDefinitionForHomestead(
     ...definition,
     growthTicks: richSoilGrowthTicks(definition.growthTicks, rank),
   }, farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx,
-    homesteadForSpace(ctx, spaceId)?.owner ?? tender ?? ctx.sender)));
+    homesteadFarmer(ctx, spaceId, tender === undefined ? ctx.sender : playedCharacter(ctx.db, tender)))));
 }
 
 function cropAutomaticallyWatered(
@@ -5462,7 +5504,7 @@ function residenceFurnishingFor(ctx:ContentReadContext & {readonly db:{
   readonly homestead:{readonly by_owner:Pick<WorldReducerContext['db']['homestead']['by_owner'],'filter'>};
   readonly world_placeable:{readonly by_chunk:Pick<WorldReducerContext['db']['world_placeable']['by_chunk'],'filter'>};
 }},identity:WorldReducerContext['sender']){
-  const home=firstIndexRow(ctx.db.homestead.by_owner.filter(identity));
+  const home=firstIndexRow(ctx.db.homestead.by_owner.filter(accountOf(identity)));
   return hearthFurnishingCounts(contentRegistry(ctx),home?.residenceSpaceId===undefined?[]:
     [...ctx.db.world_placeable.by_chunk.filter(home.residenceSpaceId)]
       .filter(row=>resolvePlaceableObject(contentRegistry(ctx),row).stateJsonValid));
@@ -5647,7 +5689,7 @@ function grantQuestRewards(
     }
   }
   if (definition.rewards.homesteadSizeTier !== undefined) {
-    const home = [...ctx.db.homestead.by_owner.filter(ctx.sender)][0];
+    const home = [...ctx.db.homestead.by_owner.filter(accountOf(ctx.sender))][0];
     if (home === undefined) throw new SenderError('homestead_required');
     if (home.sizeTier < definition.rewards.homesteadSizeTier) {
       ctx.db.homestead.spaceId.update({
@@ -6623,7 +6665,7 @@ const processorBehaviourDependencies: ProcessorBehaviourDependencies = {
   recordPlayerStatistic,
   homesteadUpgradeRank,
   barrelingRank: (ctx, spaceId) => farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx,
-    homesteadForSpace(ctx, spaceId)?.owner ?? ctx.sender)).barreling,
+    homesteadFarmer(ctx, spaceId, ctx.sender))).barreling,
   processCompleted: (ctx, placeable, unitsSettled) => {
     raiseProcessorProcessCompleteEvent(ctx, placeable, unitsSettled);
   },
@@ -6742,7 +6784,7 @@ function loadHearthStashBuild(ctx:WorldReducerContext):SparseContainerBuild<Play
     codec:runtimeStoredStackCodec(registry),...(Object.keys(restrictions).length===0?{}:{restrictions})}));
 }
 function openHearthStashEndpoint(ctx: WorldReducerContext, endpointId: string): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx,ctx.sender);
   if(ctx.connectionId===null||!hearthStashWithinReach(ctx, endpointId))throw new SenderError('stash_out_of_reach');
   if (runtimeHearthSupplyCache(contentRegistry(ctx),endpointId) !== null) {
@@ -6768,7 +6810,7 @@ export const openHearthSupplyCache=spacetimedb.reducer({},ctx=>{
   openHearthStashEndpoint(ctx,cache.endpointId);
 });
 export const closeHearthStash=spacetimedb.reducer({},ctx=>{
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const active=ctx.db.active_hearth_stash.identity.find(ctx.sender);
   if(active===null||ctx.connectionId===null||!active.connectionId.isEqual(ctx.connectionId))return;
   returnInventoryCursorToStorage(ctx,ctx.sender);
@@ -7864,10 +7906,10 @@ function installHearthResourceSites(ctx: WorldReducerContext, expectedMapRevisio
 }
 
 export const installHearthGatheringSites = spacetimedb.reducer({ expectedMapRevision: t.u32(),
-  expectedMapHash: t.string(), expectedContentHash: t.string() }, (ctx, args) => {
-  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  expectedMapHash: t.string(), expectedContentHash: t.string() }, accountOnly((ctx, args) => {
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   installHearthResourceSites(ctx, args.expectedMapRevision, args.expectedMapHash, args.expectedContentHash);
-});
+}));
 
 function recordHearthResourceDepletion(ctx: WorldReducerContext, resource: WorldResourceRow, tick: bigint): void {
   const registry = contentRegistry(ctx);
@@ -8405,7 +8447,7 @@ function villageOrderVintageRank(ctx:{readonly db:{
   readonly homestead:{readonly by_owner:Pick<WorldReducerContext['db']['homestead']['by_owner'],'filter'>};
   readonly homestead_upgrade:{readonly id:Pick<WorldReducerContext['db']['homestead_upgrade']['id'],'find'>};
 }},identity:WorldReducerContext['sender'],registry:ContentRegistry):number{
-  const home=firstIndexRow(ctx.db.homestead.by_owner.filter(identity));
+  const home=firstIndexRow(ctx.db.homestead.by_owner.filter(accountOf(identity)));
   const definition=runtimeUpgradeDefinitionForMechanic(registry,'vintage');
   if(home===null||definition===null)return 0;
   const rank=ctx.db.homestead_upgrade.id.find(
@@ -8458,7 +8500,7 @@ export const ownEquipmentPreferences = spacetimedb.view(
 export const prioritizeEquipmentSkill = spacetimedb.reducer(
   { nodeId: t.string() },
   (ctx,{nodeId}) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const nodes=[...contentRegistry(ctx).skillTrees.values()].filter(tree=>tree.retired!==true).flatMap(tree=>tree.nodes);
     if (!nodes.some(node=>node.id===nodeId && node.gearBoostable===true)) throw new SenderError('equipment_skill_not_eligible');
@@ -8522,8 +8564,8 @@ export const activeFarmSkillNodes = spacetimedb.view(
   t.array(player_skill_node.rowType),
   (ctx) => {
     const position = ctx.db.player_position.identity.find(ctx.sender);
-    const home = position === null ? null : homesteadForSpace(ctx, position.spaceId);
-    return [...ctx.db.player_skill_node.by_identity.filter(home?.owner ?? ctx.sender)]
+    const farmer = position === null ? ctx.sender : homesteadFarmer(ctx, position.spaceId, ctx.sender);
+    return [...ctx.db.player_skill_node.by_identity.filter(farmer)]
       .filter((row) => row.track === 'farming');
   },
 );
@@ -8533,61 +8575,63 @@ export const ownHomesteadMembers = spacetimedb.view(
   t.array(homestead_guest.rowType),
   (ctx) => {
     const owned = homesteadForOwner(ctx, ctx.sender);
-    if (owned !== null) return [...ctx.db.homestead_guest.by_space.filter(owned.spaceId)];
-    return [...ctx.db.homestead_guest.by_guest.filter(ctx.sender)];
+    // A guest is an account; show the character they play, whose name the owner knows.
+    if (owned !== null) return [...ctx.db.homestead_guest.by_space.filter(owned.spaceId)]
+      .map((member) => ({ ...member, guest: playedCharacter(ctx.db, member.guest) }));
+    return [...ctx.db.homestead_guest.by_guest.filter(accountOf(ctx.sender))];
   },
 );
 
 export const ownMembership = spacetimedb.view(
   { name: 'own_membership', public: true },
   t.option(membership.rowType),
-  (ctx) => ctx.db.membership.identity.find(ctx.sender) ?? undefined,
+  accountOnly((ctx) => ctx.db.membership.identity.find(accountOf(ctx.sender)) ?? undefined),
 );
 
 // authoring lane 55-C: private editor state is exposed only to its caller.
 export const ownContentEditorGrant = spacetimedb.view(
   { name: 'own_content_editor_grant', public: true },
   t.option(content_editor_grant.rowType),
-  (ctx) => ctx.db.content_editor_grant.identity.find(ctx.sender) ?? undefined,
+  accountOnly((ctx) => ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)) ?? undefined),
 );
 
 export const ownStudioScopeGrants = spacetimedb.view(
   { name: 'own_studio_scope_grants', public: true }, t.array(studio_scope_grant.rowType),
-  (ctx) => [...ctx.db.studio_scope_grant.by_identity.filter(ctx.sender)],
+  accountOnly((ctx) => [...ctx.db.studio_scope_grant.by_identity.filter(accountOf(ctx.sender))]),
 );
 
 export const ownSupportGrant = spacetimedb.view(
   { name: 'own_support_grant', public: true },
   t.option(support_grant.rowType),
-  (ctx) => ctx.db.support_grant.identity.find(ctx.sender) ?? undefined,
+  accountOnly((ctx) => ctx.db.support_grant.identity.find(accountOf(ctx.sender)) ?? undefined),
 );
 
 export const ownAdminMutationPreviews = spacetimedb.view(
   { name: 'own_admin_mutation_previews', public: true },
   t.array(admin_mutation_preview.rowType),
-  (ctx) => [...ctx.db.admin_mutation_preview.by_actor.filter(ctx.sender)],
+  accountOnly((ctx) => [...ctx.db.admin_mutation_preview.by_actor.filter(ctx.sender)]),
 );
 
 export const ownAdminWorldValidationReports = spacetimedb.view(
   { name: 'own_admin_world_validation_reports', public: true },
   t.array(admin_world_validation_report.rowType),
-  (ctx) => [...ctx.db.admin_world_validation_report.by_actor.filter(ctx.sender)],
+  accountOnly((ctx) => [...ctx.db.admin_world_validation_report.by_actor.filter(ctx.sender)]),
 );
 
 export const ownContentDraft = spacetimedb.view(
   { name: 'own_content_draft', public: true },
   t.option(content_draft.rowType),
-  (ctx) => ctx.db.content_draft.identity.find(ctx.sender) ?? undefined,
+  accountOnly((ctx) => ctx.db.content_draft.identity.find(ctx.sender) ?? undefined),
 );
 
 export const ownContentRevisions = spacetimedb.view(
   { name: 'own_content_revisions', public: true },
   t.array(content_revision.rowType),
-  (ctx) => contentEditorAuthorized(
-    ctx.db.membership.identity.find(ctx.sender),
-    ctx.db.content_editor_grant.identity.find(ctx.sender),
+  accountOnly((ctx) => contentEditorAuthorized(
+    ctx.db.membership.identity.find(accountOf(ctx.sender)),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
   ) || scopesFor(ctx).some(scope => CONTENT_SCOPES.includes(scope))
-    ? [...ctx.db.content_revision.by_pack.filter(LIVE_CONTENT_PACK_ID)] : [],
+    ? [...ctx.db.content_revision.by_pack.filter(LIVE_CONTENT_PACK_ID)] : []),
 );
 
 export const ownCharacterProfile = spacetimedb.view(
@@ -8596,10 +8640,47 @@ export const ownCharacterProfile = spacetimedb.view(
   (ctx) => ctx.db.character_profile.identity.find(ctx.sender) ?? undefined,
 );
 
+/** An account's characters, for the choosing screen. Deleted ones are listed while they can still be brought back. */
+export const ownCharacters = spacetimedb.view(
+  { name: 'own_characters', public: true },
+  t.array(t.object('OwnCharacter', {
+    identity: t.identity(), number: t.u8(), displayName: t.string(), nameChosen: t.bool(), played: t.bool(),
+    createdAt: t.timestamp(), lastEnteredAt: t.option(t.timestamp()), deletedAt: t.option(t.timestamp()),
+  })),
+  accountOnly((ctx) => {
+    const played = playedCharacter(ctx.db, ctx.sender);
+    return [...ctx.db.account_character.by_account.filter(ctx.sender)].map((row) => ({
+      identity: row.identity, number: row.number,
+      displayName: ctx.db.player_public.identity.find(row.identity)?.displayName ?? '',
+      nameChosen: ctx.db.character_profile.identity.find(row.identity)?.nameChosen ?? false,
+      played: row.identity.isEqual(played),
+      createdAt: row.createdAt, lastEnteredAt: row.lastEnteredAt, deletedAt: row.deletedAt,
+    }));
+  }),
+);
+
+/** How an account's characters look, whether or not they are in the world. */
+export const ownCharacterAppearances = spacetimedb.view(
+  { name: 'own_character_appearances', public: true },
+  t.array(player_appearance.rowType),
+  accountOnly((ctx) => [...ctx.db.account_character.by_account.filter(ctx.sender)].flatMap((row) => {
+    const appearance = ctx.db.player_appearance.identity.find(row.identity);
+    return appearance === null ? [] : [appearance];
+  })),
+);
+
+/** What an account's characters have learned; the choosing screen shows a level from it. */
+export const ownCharacterSkillTracks = spacetimedb.view(
+  { name: 'own_character_skill_tracks', public: true },
+  t.array(player_skill_track.rowType),
+  accountOnly((ctx) => [...ctx.db.account_character.by_account.filter(ctx.sender)]
+    .flatMap((row) => [...ctx.db.player_skill_track.by_identity.filter(row.identity)])),
+);
+
 export const ownConnectionNotices = spacetimedb.view(
   { name: 'own_connection_notices', public: true },
   t.array(connection_notice.rowType),
-  (ctx) => [...ctx.db.connection_notice.by_identity.filter(ctx.sender)],
+  accountOnly((ctx) => [...ctx.db.connection_notice.by_identity.filter(accountOf(ctx.sender))]),
 );
 
 export const ownSessionChatNotices = spacetimedb.view(
@@ -8645,7 +8726,7 @@ export const adminPlayerSnapshot = spacetimedb.procedure(
     const target = parseAdminIdentity(identity);
     let scanned = 0;
     const summary = adminPlayerSummary(tx, target); scanned += 3;
-    const member = tx.db.membership.identity.find(target); scanned += 1;
+    const member = tx.db.membership.identity.find(accountOf(target)); scanned += 1;
     const position = tx.db.player_position.identity.find(target); scanned += 1;
     const spawn = tx.db.player_spawn.identity.find(target); scanned += 1;
     const wallet = tx.db.player_wallet.identity.find(target); scanned += 1;
@@ -8657,7 +8738,7 @@ export const adminPlayerSnapshot = spacetimedb.procedure(
     const quests = [...tx.db.player_quest.by_identity.filter(target)]; scanned += quests.length;
     const baselines = [...tx.db.player_quest_baseline.by_identity.filter(target)]; scanned += baselines.length;
     const statistics = [...tx.db.player_statistic.by_identity.filter(target)]; scanned += statistics.length;
-    const home = [...tx.db.homestead.by_owner.filter(target)][0] ?? null; scanned += home === null ? 0 : 1;
+    const home = [...tx.db.homestead.by_owner.filter(accountOf(target))][0] ?? null; scanned += home === null ? 0 : 1;
     const dialogue = tx.db.active_dialogue.identity.find(target); scanned += 1;
     const mount = [...tx.db.world_npc.by_rider.filter(target)][0] ?? null; scanned += mount === null ? 0 : 1;
     const questRows = quests.map((quest) => ({
@@ -9291,7 +9372,7 @@ export const visibleWorldSpeech = spacetimedb.view(
 /** Starts a strictly isolated solo descent. Party identity is recorded now so
  * a later opt-in co-op reducer can add members without changing run ownership. */
 export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (rogueRunForIdentity(ctx, ctx.sender) !== null) throw new SenderError('descent_already_active');
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -9379,7 +9460,7 @@ export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
 export const chooseRogueReward = spacetimedb.reducer(
   { slot: t.u8() },
   (ctx, { slot }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const run = rogueRunForIdentity(ctx, ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
     if (run === null || clock === null || run.phase !== 'reward') throw new SenderError('reward_not_ready');
@@ -9439,7 +9520,7 @@ export const chooseRogueReward = spacetimedb.reducer(
  * expose this reducer: combat, elite, treasure, and guardian rewards are the
  * run's primary pacing beat and must be resolved before continuing. */
 export const skipRogueReward = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const run = rogueRunForIdentity(ctx, ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
   if (run === null || clock === null || run.phase !== 'reward' || run.roomKind !== 'shop') {
@@ -9456,7 +9537,7 @@ export const skipRogueReward = spacetimedb.reducer({}, (ctx) => {
 export const chooseRogueDoor = spacetimedb.reducer(
   { slot: t.u8() },
   (ctx, { slot }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const run = rogueRunForIdentity(ctx, ctx.sender);
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -9492,7 +9573,7 @@ export const chooseRogueDoor = spacetimedb.reducer(
 );
 
 export const abandonRogueRun = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const run = rogueRunForIdentity(ctx, ctx.sender);
   if (run === null) throw new SenderError('descent_not_active');
   finishRogueRun(ctx, run);
@@ -10464,13 +10545,13 @@ interface StudioScopeContext {
   };
 }
 function scopesFor(ctx: StudioScopeContext, identity = ctx.sender): readonly StudioScope[] {
-  return resolveStudioScopes(ctx.db.membership.identity.find(identity),
-    ctx.db.content_editor_grant.identity.find(identity), ctx.db.support_grant.identity.find(identity),
-    [...ctx.db.studio_scope_grant.by_identity.filter(identity)]);
+  return resolveStudioScopes(ctx.db.membership.identity.find(accountOf(identity)),
+    ctx.db.content_editor_grant.identity.find(accountOf(identity)), ctx.db.support_grant.identity.find(accountOf(identity)),
+    [...ctx.db.studio_scope_grant.by_identity.filter(accountOf(identity))]);
 }
 
 function requireStudioScope(ctx: WorldReducerContext, scope: StudioScope): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (!scopesFor(ctx).includes(scope)) throw new SenderError(`studio_scope_required:${scope}`);
 }
 
@@ -10484,7 +10565,7 @@ function scopedAdminRole(ctx: WorldReducerContext, scope: StudioScope,
 }
 
 function requireTownOperator(ctx: AdminProcedureTx) {
-  const member = ctx.db.membership.identity.find(ctx.sender);
+  const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
   const scopes = scopesFor(ctx);
   if (!member || member.blocked || member.revokedAt !== undefined ||
     (member.role !== 'owner' && member.role !== 'admin') ||
@@ -10503,7 +10584,7 @@ export const readTownActivation = spacetimedb.procedure({}, t.string(), ctx => c
 
 export const setTownActivation = spacetimedb.reducer(
   { target: t.string(), revision: t.u32(), expectedGeneration: t.u32(), action: t.string() },
-  (ctx, args) => {
+  accountOnly((ctx, args) => {
     requireStudioScope(ctx, 'actors');
     requireStudioScope(ctx, 'items_economy');
     requireTownOperator(ctx);
@@ -10524,7 +10605,7 @@ export const setTownActivation = spacetimedb.reducer(
     } catch (error) {
       throw new SenderError(error instanceof Error ? error.message : 'town_activation_failed');
     }
-  },
+  }),
 );
 
 export const readStagedTown = spacetimedb.procedure(
@@ -10537,7 +10618,7 @@ export const readStagedTown = spacetimedb.procedure(
 );
 
 export const stageTown = spacetimedb.reducer(
-  { target: t.string(), raw: t.string() }, (ctx, { target, raw }) => {
+  { target: t.string(), raw: t.string() }, accountOnly((ctx, { target, raw }) => {
     requireStudioScope(ctx, 'actors');
     requireStudioScope(ctx, 'items_economy');
     const table = ctx.db.staged_town;
@@ -10566,11 +10647,11 @@ export const stageTown = spacetimedb.reducer(
     } catch (error) {
       throw new SenderError(error instanceof Error ? error.message : 'town_staging_failed');
     }
-  },
+  }),
 );
 
 function requireContentEditor(ctx: WorldReducerContext): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (!scopesFor(ctx).some(scope => CONTENT_SCOPES.includes(scope))) throw new SenderError('content_editor_required');
 }
 
@@ -11299,7 +11380,7 @@ function playerBehaviourSnapshot(
   const calendarTick = ctx.db.world_environment.id.find(0)?.calendarTick ?? authorityTick;
   const calendar = calendarAtTick(Number(calendarTick));
   const home = homesteadForSpace(ctx, position.spaceId);
-  const member = ctx.db.membership.identity.find(identity);
+  const member = ctx.db.membership.identity.find(accountOf(identity));
   const content = contentRegistry(ctx);
   const questStates = Object.fromEntries(
     [...ctx.db.player_quest.by_identity.filter(identity)]
@@ -12512,7 +12593,7 @@ function worldBehaviourEffectWriter(
       const id = worldSoilId(planned.spaceId, planned.tileX, planned.tileY);
       ctx.db.world_crop.insert({
         id,
-        owner: homesteadForSpace(ctx, planned.spaceId)?.owner ?? ctx.sender,
+        owner: homesteadForSpace(ctx, planned.spaceId)?.owner ?? accountOf(ctx.sender),
         cropKind: cropStoredKindForSeed(planned.seedItemKind, definition),
         tileX: planned.tileX,
         tileY: planned.tileY,
@@ -13137,7 +13218,7 @@ function raiseSenderBehaviourEvent(ctx: WorldReducerContext, event: LifecycleEve
 const behaviourActionAuthority: BehaviourActionAuthority = {
   reject: (message) => { throw new SenderError(message); },
   authorize: (ctx) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   },
   resolveTarget: resolvedBehaviourTarget,
   assertTargetReach: assertBehaviourTargetReach,
@@ -13151,7 +13232,7 @@ const behaviourActionAuthority: BehaviourActionAuthority = {
 };
 
 const processJobClaimDependencies: ProcessJobClaimDependencies = {
-  authorize: (ctx) => requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender)),
+  authorize: (ctx) => requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender))),
   assertCollectionTarget: (ctx, job) => {
     const active = ctx.db.active_placeable.identity.find(ctx.sender);
     const placeable = active === null ? null : ctx.db.world_placeable.id.find(active.placeableId);
@@ -13838,13 +13919,56 @@ export const init = spacetimedb.init((ctx) => {
   });
 });
 
-/** Connection bootstrap owns authentication, global additive migrations and
- * presence leasing. Character spawn/inventory setup stays in onConnect. */
-function prepareConnection(ctx: WorldReducerContext): {
+interface WorldEntry {
   readonly connectionId: WorldConnectionId;
   readonly firstLiveConnection: boolean;
   readonly firstStatisticSession: boolean;
-} {
+}
+
+/** What a character has from the moment it exists, before it first enters the world. Acts on `ctx.sender`. */
+function prepareCharacter(ctx: WorldReducerContext): void {
+  if (ctx.db.account_character.identity.find(ctx.sender) === null) {
+    // Only the first character comes into being by connecting; the others are created by name.
+    ctx.db.account_character.insert({
+      identity: ctx.sender, account: accountOf(ctx.sender), number: 0,
+      createdAt: ctx.timestamp, lastEnteredAt: undefined, deletedAt: undefined,
+    });
+  }
+  if (ctx.db.character_profile.identity.find(ctx.sender) === null) {
+    ctx.db.character_profile.insert({
+      identity: ctx.sender,
+      nameChosen: false,
+      chosenAt: undefined,
+    });
+  }
+  if (ctx.db.player_appearance.identity.find(ctx.sender) === null) {
+    const appearanceCatalog = runtimePlayerAppearanceCatalog(contentRegistry(ctx));
+    if (appearanceCatalog === null) throw new SenderError('appearance_content_unavailable');
+    const appearance = generatePlayerAppearance(appearanceCatalog, ctx.sender.toHexString());
+    ctx.db.player_appearance.insert({ identity: ctx.sender, ...appearance, visibleGear: '' });
+  }
+  for (const track of SKILL_TRACKS) {
+    ensurePlayerSkillTrack(ctx, ctx.sender, track);
+  }
+  normalizePlayerSkillTracks(ctx, ctx.sender);
+  if (ctx.db.player_wallet.identity.find(ctx.sender) === null) {
+    ctx.db.player_wallet.insert({ identity: ctx.sender, balanceBronze: STARTING_CURRENCY_BRONZE });
+  }
+  const generalMembershipId = chatMembershipId(GENERAL_CHAT_CHANNEL_ID, ctx.sender.toHexString());
+  if (ctx.db.chat_channel_member.id.find(generalMembershipId) === null) {
+    ctx.db.chat_channel_member.insert({
+      id: generalMembershipId,
+      channelId: GENERAL_CHAT_CHANNEL_ID,
+      identity: ctx.sender,
+      role: 'member',
+      joinedAt: ctx.timestamp,
+    });
+  }
+}
+
+/** Connection bootstrap owns authentication, global additive migrations and
+ * presence leasing. Character spawn/inventory setup stays in onConnect. */
+function prepareConnection(ctx: WorldReducerContext): WorldEntry {
   ensureContentRegistrySeed(ctx);
   if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
   const authRejection = authenticationRejection(ctx.senderAuth.jwt);
@@ -13852,22 +13976,23 @@ function prepareConnection(ctx: WorldReducerContext): {
   installHomesteadChildSpaces(ctx);
   installMarlowTent(ctx);
   ensureArcheryTargets(ctx);
-  let member = ctx.db.membership.identity.find(ctx.sender);
+  const account = accountOf(ctx.sender);
+  let member = ctx.db.membership.identity.find(account);
   if (productionAuthEnabled()
     && member === null
-    && BOOTSTRAP_OWNER_IDENTITIES.includes(ctx.sender.toHexString())) {
+    && BOOTSTRAP_OWNER_IDENTITIES.includes(account.toHexString())) {
     member = ctx.db.membership.insert({
-      identity: ctx.sender,
+      identity: account,
       role: 'owner',
       approvedAt: ctx.timestamp,
-      approvedBy: ctx.sender,
+      approvedBy: account,
       revokedAt: undefined,
       blocked: false,
     });
     ctx.db.membership_audit.insert({
       id: 0n,
-      actor: ctx.sender,
-      target: ctx.sender,
+      actor: account,
+      target: account,
       action: 'bootstrap_owner',
       role: 'owner',
       occurredAt: ctx.timestamp,
@@ -13876,17 +14001,17 @@ function prepareConnection(ctx: WorldReducerContext): {
   const registrationRole = automaticRegistrationRole(ctx.senderAuth.jwt, member !== null);
   if (registrationRole !== null) {
     member = ctx.db.membership.insert({
-      identity: ctx.sender,
+      identity: account,
       role: registrationRole,
       approvedAt: ctx.timestamp,
-      approvedBy: ctx.sender,
+      approvedBy: account,
       revokedAt: undefined,
       blocked: false,
     });
     ctx.db.membership_audit.insert({
       id: 0n,
-      actor: ctx.sender,
-      target: ctx.sender,
+      actor: account,
+      target: account,
       action: 'auto_register',
       role: registrationRole,
       occurredAt: ctx.timestamp,
@@ -13907,28 +14032,12 @@ function prepareConnection(ctx: WorldReducerContext): {
   }
   ctx.db.connection_notice.insert({
     connectionId: ctx.connectionId,
-    identity: ctx.sender,
+    identity: account,
     kind: 'motd',
     body: motd.body,
     issuedAt: ctx.timestamp,
   });
-  if (ctx.db.character_profile.identity.find(ctx.sender) === null) {
-    ctx.db.character_profile.insert({
-      identity: ctx.sender,
-      nameChosen: false,
-      chosenAt: undefined,
-    });
-  }
-  if (ctx.db.player_appearance.identity.find(ctx.sender) === null) {
-    const appearanceCatalog = runtimePlayerAppearanceCatalog(contentRegistry(ctx));
-    if (appearanceCatalog === null) throw new SenderError('appearance_content_unavailable');
-    const appearance = generatePlayerAppearance(appearanceCatalog, ctx.sender.toHexString());
-    ctx.db.player_appearance.insert({ identity: ctx.sender, ...appearance, visibleGear: '' });
-  }
-  for (const track of SKILL_TRACKS) {
-    ensurePlayerSkillTrack(ctx, ctx.sender, track);
-  }
-  normalizePlayerSkillTracks(ctx, ctx.sender);
+  prepareCharacter(ctx);
   if (ctx.db.chat_channel.id.find(GENERAL_CHAT_CHANNEL_ID) === null) {
     ctx.db.chat_channel.insert({
       id: GENERAL_CHAT_CHANNEL_ID,
@@ -13965,19 +14074,6 @@ function prepareConnection(ctx: WorldReducerContext): {
     };
     if (scalabilityMigration === null) ctx.db.world_scalability_migration.insert(nextScalabilityMigration);
     else ctx.db.world_scalability_migration.id.update(nextScalabilityMigration);
-  }
-  if (ctx.db.player_wallet.identity.find(ctx.sender) === null) {
-    ctx.db.player_wallet.insert({ identity: ctx.sender, balanceBronze: STARTING_CURRENCY_BRONZE });
-  }
-  const generalMembershipId = chatMembershipId(GENERAL_CHAT_CHANNEL_ID, ctx.sender.toHexString());
-  if (ctx.db.chat_channel_member.id.find(generalMembershipId) === null) {
-    ctx.db.chat_channel_member.insert({
-      id: generalMembershipId,
-      channelId: GENERAL_CHAT_CHANNEL_ID,
-      identity: ctx.sender,
-      role: 'member',
-      joinedAt: ctx.timestamp,
-    });
   }
   // Additive module publishes do not rerun init. The first post-upgrade connection
   // transactionally installs the immutable seed and initial mutable resources.
@@ -14143,11 +14239,18 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
     verifyIntegrity: () => ensureContentPublicationBase(ctx),
   })) {
     ctx.db.connection_notice.insert({
-      connectionId: ctx.connectionId, identity: ctx.sender, kind: 'content_recovery', body: '', issuedAt: ctx.timestamp,
+      connectionId: ctx.connectionId, identity: accountOf(ctx.sender), kind: 'content_recovery', body: '', issuedAt: ctx.timestamp,
     });
     return;
   }
-  const { connectionId, firstLiveConnection, firstStatisticSession } = prepareConnection(ctx);
+  enterWorld(ctx, prepareConnection(ctx));
+});
+
+/** Puts the character `ctx.sender` into the world on this connection, making its body and first belongings if it has
+ * never been there. Used on connecting and when an account changes character. */
+function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnection, firstStatisticSession }: WorldEntry): void {
+  const accountCharacter = ctx.db.account_character.identity.find(ctx.sender);
+  if (accountCharacter !== null) ctx.db.account_character.identity.update({ ...accountCharacter, lastEnteredAt: ctx.timestamp });
   let survival = ctx.db.player_survival.identity.find(ctx.sender);
   let playerSpawn = ctx.db.player_spawn.identity.find(ctx.sender);
   const enteringSurvivalWorld = survival === null;
@@ -14463,28 +14566,18 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
     && ctx.db.character_profile.identity.find(ctx.sender)?.nameChosen === true) {
     broadcastSessionChatNotice(ctx, 'entry', worldEntryMessage(connectedProfile.displayName));
   }
-});
+}
 
-// Keep the lease row after a transport disconnect. A killed process must stop
-// through the 2 s stale-input failsafe while remaining visibly online until the
-// existing 30 s presence lease expires; stepWorld owns that cleanup.
-export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
-  if (ctx.connectionId === null) return;
-  const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
-  if (notice?.kind === 'content_recovery' && notice.identity.isEqual(ctx.sender)) {
-    ctx.db.inventory_protocol.connectionId.delete(ctx.connectionId);
-    ctx.db.player_defense_input.connectionId.delete(ctx.connectionId);
-    deleteSessionChatNoticesForConnection(ctx, ctx.connectionId);
-    ctx.db.connection_notice.connectionId.delete(ctx.connectionId);
-    return;
-  }
+/** Ends everything the character `ctx.sender` was in the middle of on one connection: open stash, guard, spell, bow,
+ * line, seat, trade and held stack. Used on disconnecting and when an account changes character. */
+function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldConnectionId): void {
   const stash=ctx.db.active_hearth_stash.identity.find(ctx.sender);
-  if(stash!==null&&stash.connectionId.isEqual(ctx.connectionId))clearActiveHearthStash(ctx,ctx.sender);
-  ctx.db.inventory_protocol.connectionId.delete(ctx.connectionId);
-  ctx.db.player_defense_input.connectionId.delete(ctx.connectionId);
-  deleteSessionChatNoticesForConnection(ctx, ctx.connectionId);
+  if(stash!==null&&stash.connectionId.isEqual(connectionId))clearActiveHearthStash(ctx,ctx.sender);
+  ctx.db.inventory_protocol.connectionId.delete(connectionId);
+  ctx.db.player_defense_input.connectionId.delete(connectionId);
+  deleteSessionChatNoticesForConnection(ctx, connectionId);
   const defense = ctx.db.player_combat_state.identity.find(ctx.sender);
-  if (defense?.ownerConnection === ctx.connectionId.toHexString()) {
+  if (defense?.ownerConnection === connectionId.toHexString()) {
     const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     advancePlayerStats(ctx, ctx.sender, tick);
     combatRecovery(ctx, ctx.sender, tick, defense.readyTick);
@@ -14493,7 +14586,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);
-  const disconnectedId = ctx.connectionId;
+  const disconnectedId = connectionId;
   if (![...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)].some(p =>
     !p.connectionId.isEqual(disconnectedId) && ctx.db.connection_notice.connectionId.find(p.connectionId))) {
     leaveRailSeat(ctx, ctx.sender);
@@ -14501,7 +14594,23 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
   const disconnectedTrade = tradeForPlayer(ctx, ctx.sender);
   if (disconnectedTrade !== null) cancelPlayerTrade(ctx, disconnectedTrade);
   returnInventoryCursorToStorage(ctx, ctx.sender);
-  if (notice === null || !notice.identity.isEqual(ctx.sender)) return;
+}
+
+// Keep the lease row after a transport disconnect. A killed process must stop
+// through the 2 s stale-input failsafe while remaining visibly online until the
+// existing 30 s presence lease expires; stepWorld owns that cleanup.
+export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
+  if (ctx.connectionId === null) return;
+  const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
+  if (notice?.kind === 'content_recovery' && sameAccount(notice.identity, ctx.sender)) {
+    ctx.db.inventory_protocol.connectionId.delete(ctx.connectionId);
+    ctx.db.player_defense_input.connectionId.delete(ctx.connectionId);
+    deleteSessionChatNoticesForConnection(ctx, ctx.connectionId);
+    ctx.db.connection_notice.connectionId.delete(ctx.connectionId);
+    return;
+  }
+  settleLeavingCharacter(ctx, ctx.connectionId);
+  if (notice === null || !sameAccount(notice.identity, ctx.sender)) return;
   const profile = ctx.db.player_public.identity.find(ctx.sender);
   ctx.db.connection_audit.insert({
     id: 0n,
@@ -14522,7 +14631,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
 export const createChatChannel = spacetimedb.reducer(
   { displayName: t.string(), kind: t.string() },
   (ctx, { displayName, kind }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!validCreatableChatChannelKind(kind)) throw new SenderError('invalid_chat_channel_kind');
     const normalized = normalizeChatChannelName(displayName);
     if (normalized === null) throw new SenderError('invalid_chat_channel_name');
@@ -14554,7 +14663,7 @@ export const createChatChannel = spacetimedb.reducer(
 export const joinChatChannel = spacetimedb.reducer(
   { channelId: t.u64() },
   (ctx, { channelId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const channel = ctx.db.chat_channel.id.find(channelId);
     if (channel === null) throw new SenderError('chat_channel_not_found');
     if (!canJoinChatChannel(channel.kind)) throw new SenderError('chat_channel_invite_required');
@@ -14577,7 +14686,7 @@ export const joinChatChannel = spacetimedb.reducer(
 export const leaveChatChannel = spacetimedb.reducer(
   { channelId: t.u64() },
   (ctx, { channelId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (channelId === GENERAL_CHAT_CHANNEL_ID) throw new SenderError('general_chat_channel_required');
     const channel = ctx.db.chat_channel.id.find(channelId);
     if (channel === null) throw new SenderError('chat_channel_not_found');
@@ -14605,7 +14714,7 @@ export const leaveChatChannel = spacetimedb.reducer(
 export const inviteChatMember = spacetimedb.reducer(
   { channelId: t.u64(), identity: t.identity() },
   (ctx, { channelId, identity }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const channel = ctx.db.chat_channel.id.find(channelId);
     if (channel === null) throw new SenderError('chat_channel_not_found');
     const actor = ctx.db.chat_channel_member.id.find(chatMembershipId(channelId, ctx.sender.toHexString()));
@@ -14630,7 +14739,7 @@ export const inviteChatMember = spacetimedb.reducer(
 export const sendChatMessage = spacetimedb.reducer(
   { channelId: t.u64(), body: t.string() },
   (ctx, { channelId, body }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (ctx.db.character_profile.identity.find(ctx.sender)?.nameChosen !== true) {
       throw new SenderError('character_name_required');
     }
@@ -14679,7 +14788,7 @@ export const sendChatMessage = spacetimedb.reducer(
 export const sendWhisper = spacetimedb.reducer(
   { recipient: t.identity(), body: t.string() },
   (ctx, { recipient, body }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (ctx.db.character_profile.identity.find(ctx.sender)?.nameChosen !== true) {
       throw new SenderError('character_name_required');
     }
@@ -14725,7 +14834,7 @@ export const sendWhisper = spacetimedb.reducer(
 export const sendWorldSpeech = spacetimedb.reducer(
   { kind: t.string(), body: t.string() },
   (ctx, { kind, body }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (kind !== 'say' && kind !== 'shout') throw new SenderError('invalid_speech_kind');
     if (ctx.db.character_profile.identity.find(ctx.sender)?.nameChosen !== true) {
       throw new SenderError('character_name_required');
@@ -14767,17 +14876,18 @@ export const sendWorldSpeech = spacetimedb.reducer(
 // SpacetimeDB plan T8: pending decision
 export const approveMember = spacetimedb.reducer(
   { identity: t.identity(), role: t.string() },
-  (ctx, { identity, role }) => {
+  accountOnly((ctx, { identity: person, role }) => {
+    const identity = accountOf(person);
     requireStudioScope(ctx, 'operate.membership');
     if (!productionAuthEnabled()) throw new SenderError('membership_management_disabled');
     const actor = requireAuthorizedSender(
       ctx.senderAuth.jwt,
-      ctx.db.membership.identity.find(ctx.sender),
+      ctx.db.membership.identity.find(accountOf(ctx.sender)),
     );
     if (!membershipRole(role) || !canManageMembership(actor.role, role)) {
       throw new SenderError('membership_role_forbidden');
     }
-    const existing = ctx.db.membership.identity.find(identity);
+    const existing = ctx.db.membership.identity.find(accountOf(identity));
     const approved = {
       identity,
       role,
@@ -14796,20 +14906,21 @@ export const approveMember = spacetimedb.reducer(
       role,
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 // SpacetimeDB plan T8: pending decision
 export const revokeMember = spacetimedb.reducer(
   { identity: t.identity(), blocked: t.bool() },
-  (ctx, { identity, blocked }) => {
+  accountOnly((ctx, { identity: person, blocked }) => {
+    const identity = accountOf(person);
     requireStudioScope(ctx, 'operate.membership');
     if (!productionAuthEnabled()) throw new SenderError('membership_management_disabled');
     const actor = requireAuthorizedSender(
       ctx.senderAuth.jwt,
-      ctx.db.membership.identity.find(ctx.sender),
+      ctx.db.membership.identity.find(accountOf(ctx.sender)),
     );
-    const target = ctx.db.membership.identity.find(identity);
+    const target = ctx.db.membership.identity.find(accountOf(identity));
     if (target === null) throw new SenderError('membership_not_found');
     if (!canManageMembership(actor.role, target.role)) throw new SenderError('membership_role_forbidden');
     if (target.role === 'owner') {
@@ -14843,14 +14954,14 @@ export const revokeMember = spacetimedb.reducer(
       settledSequence: input.sequence,
       pendingSequence: 0n,
     });
-  },
+  }),
 );
 
 export const setWorldTime = spacetimedb.reducer(
   { calendarTick: t.u64() },
-  (ctx, { calendarTick }) => {
+  accountOnly((ctx, { calendarTick }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (calendarTick > MAX_WORLD_CALENDAR_TICK) throw new SenderError('world_time_out_of_range');
     const environment = ctx.db.world_environment.id.find(0);
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -14869,14 +14980,14 @@ export const setWorldTime = spacetimedb.reducer(
       value: calendarTick.toString(),
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 export const setWorldWeather = spacetimedb.reducer(
   { weatherMode: t.string() },
-  (ctx, { weatherMode }) => {
+  accountOnly((ctx, { weatherMode }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!isWeatherMode(weatherMode)) throw new SenderError('invalid_weather_mode');
     const environment = ctx.db.world_environment.id.find(0);
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -14892,14 +15003,14 @@ export const setWorldWeather = spacetimedb.reducer(
       value: weatherMode,
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 export const setWorldWindDirection = spacetimedb.reducer(
   { direction: t.string() },
-  (ctx, { direction }) => {
+  accountOnly((ctx, { direction }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!isWindDirectionMode(direction)) throw new SenderError('invalid_wind_direction');
     const existing = ctx.db.world_wind.id.find(0);
     const next = { id: 0, direction };
@@ -14912,14 +15023,14 @@ export const setWorldWindDirection = spacetimedb.reducer(
       value: direction,
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 export const setMessageOfDay = spacetimedb.reducer(
   { body: t.string() },
-  (ctx, { body }) => {
+  accountOnly((ctx, { body }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const normalized = normalizeMessageOfDay(body);
     if (normalized === null) throw new SenderError('invalid_message_of_day');
     const next = { id: 0, body: normalized, updatedAt: ctx.timestamp, updatedBy: ctx.sender };
@@ -14933,7 +15044,7 @@ export const setMessageOfDay = spacetimedb.reducer(
       value: normalized,
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 // --- authoring lane 55-C: live content reducers ---
@@ -14946,7 +15057,7 @@ export const publishContentChangeSet = spacetimedb.reducer(
     deletes: t.string(),
     note: t.string(),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     requireContentEditor(ctx);
     ensureContentPublicationBase(ctx);
     let normalized;
@@ -14967,7 +15078,7 @@ export const publishContentChangeSet = spacetimedb.reducer(
       input.deletes,
       'publish_content_change_set',
     );
-  },
+  }),
 );
 
 /** A restore applies the selected revision's stored inverse as a new CAS head.
@@ -14980,7 +15091,7 @@ export const restoreContentRevision = spacetimedb.reducer(
     clientMutationId: t.string(),
     note: t.string(),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     requireContentEditor(ctx);
     ensureContentPublicationBase(ctx);
     let requestHash: string;
@@ -15015,13 +15126,13 @@ export const restoreContentRevision = spacetimedb.reducer(
       JSON.stringify(changeSet.deletes),
       'restore_content_revision',
     );
-  },
+  }),
 );
 
 /** Scope edits use a CAS over current overrides and legacy authority. */
 function studioScopeVersion(ctx: AdminProcedureTx, identity: Identity): string {
   return JSON.stringify({ scopes: scopesFor(ctx, identity), overrides:
-    [...ctx.db.studio_scope_grant.by_identity.filter(identity)]
+    [...ctx.db.studio_scope_grant.by_identity.filter(accountOf(identity))]
       .map(row => [row.scope, row.grantedAt.microsSinceUnixEpoch.toString(), row.revokedAt?.microsSinceUnixEpoch.toString() ?? null])
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))) });
 }
@@ -15066,12 +15177,12 @@ function validateScopeDelegation(ctx: AdminProcedureTx, identity: Identity, scop
   const scopes = scopesFor(ctx);
   if (!scopes.includes('operate.membership')) throw new SenderError('studio_scope_required:operate.membership');
   if (!isStudioScope(scope)) throw new SenderError('studio_scope_invalid');
-  const actor = ctx.db.membership.identity.find(ctx.sender);
+  const actor = ctx.db.membership.identity.find(accountOf(ctx.sender));
   const managerGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:operate.membership`);
   if (actor?.role !== 'owner' && actor?.role !== 'admin' && (managerGrant === null || managerGrant.revokedAt !== undefined)) {
     throw new SenderError('studio_scope_delegation_forbidden');
   }
-  const target = ctx.db.membership.identity.find(identity);
+  const target = ctx.db.membership.identity.find(accountOf(identity));
   if (target === null || target.blocked || target.revokedAt !== undefined) throw new SenderError('admin_target_not_found');
   if (target.role === 'owner') throw new SenderError('studio_owner_scopes_protected');
   if (actor?.role !== 'owner' && !scopes.includes(scope)) throw new SenderError('studio_scope_delegation_forbidden');
@@ -15099,7 +15210,8 @@ export const studioScopeReceipt = spacetimedb.procedure(
 export const setStudioScope = spacetimedb.reducer(
   { identity: t.identity(), scope: t.string(), granted: t.bool(), reason: t.string(),
     clientMutationId: t.string(), expectedVersion: t.string() },
-  (ctx, input) => {
+  accountOnly((ctx, request) => {
+    const input = { ...request, identity: accountOf(request.identity) };
     requireStudioScope(ctx, 'operate.membership');
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     validateScopeDelegation(ctx, input.identity, input.scope);
@@ -15123,11 +15235,11 @@ export const setStudioScope = spacetimedb.reducer(
       targetKey: `membership:${input.identity.toHexString()}`, payload: '' });
     ctx.db.studio_scope_change.insert({ id: receiptId, actor: ctx.sender, target: input.identity, scope: input.scope,
       granted: input.granted, reason, expectedVersion: input.expectedVersion, auditId: audit.id });
-  },
+  }),
 );
 
 export const submitStudioScript = spacetimedb.reducer(
-  { artifactHash: t.string(), reason: t.string(), clientMutationId: t.string() }, (ctx, input) => {
+  { artifactHash: t.string(), reason: t.string(), clientMutationId: t.string() }, accountOnly((ctx, input) => {
     requireStudioScope(ctx, 'scripts.author');
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     if (!/^[a-f0-9]{64}$/u.test(input.artifactHash)) throw new SenderError('script_artifact_hash_invalid');
@@ -15136,7 +15248,7 @@ export const submitStudioScript = spacetimedb.reducer(
       submittedAt: ctx.timestamp, approvedBy: undefined, approvedAt: undefined, reason });
     insertLegacyAdminAudit(ctx, { id: 0n, actor: ctx.sender, action: 'submit_studio_script',
       value: JSON.stringify(input), occurredAt: ctx.timestamp });
-  },
+  }),
 );
 
 export const studioScriptReview = spacetimedb.procedure(
@@ -15153,7 +15265,7 @@ export const studioScriptReview = spacetimedb.procedure(
 );
 
 export const approveStudioScript = spacetimedb.reducer(
-  { artifactHash: t.string(), reason: t.string(), clientMutationId: t.string() }, (ctx, input) => {
+  { artifactHash: t.string(), reason: t.string(), clientMutationId: t.string() }, accountOnly((ctx, input) => {
     requireStudioScope(ctx, 'scripts.approve');
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     const review = ctx.db.studio_script_review.artifactHash.find(input.artifactHash);
@@ -15164,19 +15276,20 @@ export const approveStudioScript = spacetimedb.reducer(
     ctx.db.studio_script_review.artifactHash.update({ ...review, approvedBy: ctx.sender, approvedAt: ctx.timestamp, reason });
     insertLegacyAdminAudit(ctx, { id: 0n, actor: ctx.sender, action: 'approve_studio_script',
       value: JSON.stringify({ ...input, author: review.author.toHexString() }), occurredAt: ctx.timestamp });
-  },
+  }),
 );
 
 export const grantContentEditor = spacetimedb.reducer(
   { identity: t.identity() },
-  (ctx, { identity }) => {
+  accountOnly((ctx, { identity: person }) => {
+    const identity = accountOf(person);
     requireStudioScope(ctx, 'operate.membership');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const target = ctx.db.membership.identity.find(identity);
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const target = ctx.db.membership.identity.find(accountOf(identity));
     if (target === null || target.blocked || target.revokedAt !== undefined) {
       throw new SenderError('content_editor_target_not_active');
     }
-    const existing = ctx.db.content_editor_grant.identity.find(identity);
+    const existing = ctx.db.content_editor_grant.identity.find(accountOf(identity));
     const grant = { identity, grantedBy: ctx.sender, grantedAt: ctx.timestamp, revokedAt: undefined };
     if (existing === null) ctx.db.content_editor_grant.insert(grant);
     else if (existing.revokedAt !== undefined) ctx.db.content_editor_grant.identity.update(grant);
@@ -15188,15 +15301,16 @@ export const grantContentEditor = spacetimedb.reducer(
       value: identity.toHexString(),
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 export const revokeContentEditor = spacetimedb.reducer(
   { identity: t.identity() },
-  (ctx, { identity }) => {
+  accountOnly((ctx, { identity: person }) => {
+    const identity = accountOf(person);
     requireStudioScope(ctx, 'operate.membership');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const grant = ctx.db.content_editor_grant.identity.find(identity);
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const grant = ctx.db.content_editor_grant.identity.find(accountOf(identity));
     if (grant === null || grant.revokedAt !== undefined) return;
     ctx.db.content_editor_grant.identity.update({ ...grant, revokedAt: ctx.timestamp });
     insertLegacyAdminAudit(ctx, {
@@ -15206,69 +15320,73 @@ export const revokeContentEditor = spacetimedb.reducer(
       value: identity.toHexString(),
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 // W3 audited capability reducers. Legacy no-reason content-editor reducers
 // remain temporarily for binding parity and retire with the Phase 6 codegen.
 export const adminGrantContentEditor = spacetimedb.reducer(
   { identity: t.identity(), reason: t.string(), clientMutationId: t.string() },
-  (ctx, input) => {
+  accountOnly((ctx, request) => {
+    const input = { ...request, identity: accountOf(request.identity) };
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     requireStudioScope(ctx, 'operate.membership');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const target = ctx.db.membership.identity.find(input.identity);
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const target = ctx.db.membership.identity.find(accountOf(input.identity));
     if (target === null || target.blocked || target.revokedAt !== undefined) throw new SenderError('admin_target_not_found');
-    const existing = ctx.db.content_editor_grant.identity.find(input.identity);
+    const existing = ctx.db.content_editor_grant.identity.find(accountOf(input.identity));
     if (existing !== null && existing.revokedAt === undefined) return;
     const grant = { identity: input.identity, grantedBy: ctx.sender, grantedAt: ctx.timestamp, revokedAt: undefined };
     if (existing === null) ctx.db.content_editor_grant.insert(grant);
     else ctx.db.content_editor_grant.identity.update(grant);
     insertCapabilityAdminAudit(ctx, { ...input, reason, capability: 'content_editor', granted: true });
-  },
+  }),
 );
 
 export const adminRevokeContentEditor = spacetimedb.reducer(
   { identity: t.identity(), reason: t.string(), clientMutationId: t.string() },
-  (ctx, input) => {
+  accountOnly((ctx, request) => {
+    const input = { ...request, identity: accountOf(request.identity) };
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     requireStudioScope(ctx, 'operate.membership');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const grant = ctx.db.content_editor_grant.identity.find(input.identity);
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const grant = ctx.db.content_editor_grant.identity.find(accountOf(input.identity));
     if (grant === null || grant.revokedAt !== undefined) return;
     ctx.db.content_editor_grant.identity.update({ ...grant, revokedAt: ctx.timestamp });
     insertCapabilityAdminAudit(ctx, { ...input, reason, capability: 'content_editor', granted: false });
-  },
+  }),
 );
 
 export const adminGrantSupport = spacetimedb.reducer(
   { identity: t.identity(), reason: t.string(), clientMutationId: t.string() },
-  (ctx, input) => {
+  accountOnly((ctx, request) => {
+    const input = { ...request, identity: accountOf(request.identity) };
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     requireStudioScope(ctx, 'operate.membership');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const target = ctx.db.membership.identity.find(input.identity);
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const target = ctx.db.membership.identity.find(accountOf(input.identity));
     if (target === null || target.blocked || target.revokedAt !== undefined) throw new SenderError('admin_target_not_found');
-    const existing = ctx.db.support_grant.identity.find(input.identity);
+    const existing = ctx.db.support_grant.identity.find(accountOf(input.identity));
     if (existing !== null && existing.revokedAt === undefined) return;
     const grant = { identity: input.identity, grantedBy: ctx.sender, grantedAt: ctx.timestamp, revokedAt: undefined };
     if (existing === null) ctx.db.support_grant.insert(grant);
     else ctx.db.support_grant.identity.update(grant);
     insertCapabilityAdminAudit(ctx, { ...input, reason, capability: 'support', granted: true });
-  },
+  }),
 );
 
 export const adminRevokeSupport = spacetimedb.reducer(
   { identity: t.identity(), reason: t.string(), clientMutationId: t.string() },
-  (ctx, input) => {
+  accountOnly((ctx, request) => {
+    const input = { ...request, identity: accountOf(request.identity) };
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     requireStudioScope(ctx, 'operate.membership');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const grant = ctx.db.support_grant.identity.find(input.identity);
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const grant = ctx.db.support_grant.identity.find(accountOf(input.identity));
     if (grant === null || grant.revokedAt !== undefined) return;
     ctx.db.support_grant.identity.update({ ...grant, revokedAt: ctx.timestamp });
     insertCapabilityAdminAudit(ctx, { ...input, reason, capability: 'support', granted: false });
-  },
+  }),
 );
 
 const adminInventoryStackInput = t.row('AdminInventoryStackInput', {
@@ -15288,8 +15406,8 @@ export const reportClientError = spacetimedb.reducer(
     fingerprint: t.string(),
     observedAtMs: t.f64(),
   },
-  (ctx, input) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  accountOnly((ctx, input) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const id = `${ctx.sender.toHexString()}:${input.clientMutationId}`;
     if (ctx.db.client_error_report.id.find(id) !== null) return;
     const recent = [...ctx.db.client_error_report.by_actor.filter(ctx.sender)].map((row) => ({
@@ -15306,7 +15424,7 @@ export const reportClientError = spacetimedb.reducer(
     }
     if (plan === null) return;
     ctx.db.client_error_report.insert({ id, actor: ctx.sender, ...plan });
-  },
+  }),
 );
 
 const adminInventoryMutationEnvelope = {
@@ -15348,11 +15466,11 @@ function executeAdminInventoryMutation(
   if (ctx.db.player_public.identity.find(target) === null) {
     throw new SenderError('admin_target_not_found');
   }
-  const membership = ctx.db.membership.identity.find(ctx.sender);
+  const membership = ctx.db.membership.identity.find(accountOf(ctx.sender));
   const role = scopedAdminRole(ctx, 'operate.players', resolveAdminEffectiveRole(
     membership,
-    ctx.db.content_editor_grant.identity.find(ctx.sender),
-    ctx.db.support_grant.identity.find(ctx.sender),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
+    ctx.db.support_grant.identity.find(accountOf(ctx.sender)),
   ));
   if (role === null) throw new SenderError('admin_role_forbidden');
   const caps = resolveSupportCaps(contentRegistry(ctx).balances.values());
@@ -15441,7 +15559,7 @@ function adminInventoryMutationBase(
 
 export const adminGiveItems = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, stacks: t.array(adminInventoryStackInput) },
-  (ctx, input) => executeAdminInventoryMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminInventoryMutation(ctx, {
     ...adminInventoryMutationBase(input),
     operation: 'give_items',
     stacks: input.stacks.map((stack) => ({
@@ -15449,12 +15567,12 @@ export const adminGiveItems = spacetimedb.reducer(
       quantity: stack.quantity,
       ...(stack.durability === undefined ? {} : { durability: stack.durability }),
     })),
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminRemoveItems = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, stacks: t.array(adminInventoryStackInput) },
-  (ctx, input) => executeAdminInventoryMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminInventoryMutation(ctx, {
     ...adminInventoryMutationBase(input),
     operation: 'remove_items',
     stacks: input.stacks.map((stack) => ({
@@ -15462,7 +15580,7 @@ export const adminRemoveItems = spacetimedb.reducer(
       quantity: stack.quantity,
       ...(stack.durability === undefined ? {} : { durability: stack.durability }),
     })),
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminSetSlot = spacetimedb.reducer(
@@ -15472,7 +15590,7 @@ export const adminSetSlot = spacetimedb.reducer(
     index: t.u16(),
     stack: t.option(adminInventoryStackInput),
   },
-  (ctx, input) => executeAdminInventoryMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminInventoryMutation(ctx, {
     ...adminInventoryMutationBase(input),
     operation: 'set_slot',
     slot: { area: input.area as AdminInventoryArea, index: input.index },
@@ -15481,23 +15599,23 @@ export const adminSetSlot = spacetimedb.reducer(
       quantity: input.stack.quantity,
       ...(input.stack.durability === undefined ? {} : { durability: input.stack.durability }),
     },
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminClearCursor = spacetimedb.reducer(
   adminInventoryMutationEnvelope,
-  (ctx, input) => executeAdminInventoryMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminInventoryMutation(ctx, {
     ...adminInventoryMutationBase(input),
     operation: 'clear_cursor',
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminDrainOverflow = spacetimedb.reducer(
   adminInventoryMutationEnvelope,
-  (ctx, input) => executeAdminInventoryMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminInventoryMutation(ctx, {
     ...adminInventoryMutationBase(input),
     operation: 'drain_overflow',
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 const adminStatsPatchInput = t.row('AdminStatsPatchInput', {
@@ -15539,11 +15657,11 @@ function executeAdminProgressionMutation(
 ): void {
   const target = parseAdminIdentity(mutation.targetIdentity);
   if (ctx.db.player_public.identity.find(target) === null) throw new SenderError('admin_target_not_found');
-  const membership = ctx.db.membership.identity.find(ctx.sender);
+  const membership = ctx.db.membership.identity.find(accountOf(ctx.sender));
   const role = scopedAdminRole(ctx, 'operate.players', resolveAdminEffectiveRole(
     membership,
-    ctx.db.content_editor_grant.identity.find(ctx.sender),
-    ctx.db.support_grant.identity.find(ctx.sender),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
+    ctx.db.support_grant.identity.find(accountOf(ctx.sender)),
   ));
   if (role === null) throw new SenderError('admin_role_forbidden');
   const loaded = loadAdminProgressionState(ctx, target);
@@ -15626,54 +15744,54 @@ function executeAdminProgressionMutation(
 
 export const adminSetWallet = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, deltaBronze: t.string() },
-  (ctx, input) => executeAdminProgressionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'set_wallet', deltaBronze: input.deltaBronze,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminSetStats = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, patch: adminStatsPatchInput },
-  (ctx, input) => executeAdminProgressionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'set_stats', patch: definedAdminPatch(input.patch),
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminSetVitals = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, patch: adminVitalsPatchInput },
-  (ctx, input) => executeAdminProgressionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'set_vitals', patch: definedAdminPatch(input.patch),
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminGrantSkillPoints = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, track: t.string(), points: t.u16() },
-  (ctx, input) => executeAdminProgressionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'grant_skill_points',
     track: input.track, points: input.points,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminResetSkillTree = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, track: t.option(t.string()) },
-  (ctx, input) => executeAdminProgressionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'reset_skill_tree',
     ...(input.track === undefined ? {} : { track: input.track }),
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminSetQuestState = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, questId: t.string(), state: t.string() },
-  (ctx, input) => executeAdminProgressionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'set_quest_state',
     questId: input.questId, state: input.state,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminResetQuests = spacetimedb.reducer(
   adminInventoryMutationEnvelope,
-  (ctx, input) => executeAdminProgressionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'reset_quests',
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 function adminPositionPointAtTile(spaceId: string, tileX: number, tileY: number): AdminPositionPoint {
@@ -15853,9 +15971,9 @@ function executeAdminPositionMutation(
     carriedEntityIds: [], connectionIds: [],
   } satisfies AdminPositionState : loadAdminPositionState(ctx, target);
   const role = scopedAdminRole(ctx, 'operate.players', resolveAdminEffectiveRole(
-    ctx.db.membership.identity.find(ctx.sender),
-    ctx.db.content_editor_grant.identity.find(ctx.sender),
-    ctx.db.support_grant.identity.find(ctx.sender),
+    ctx.db.membership.identity.find(accountOf(ctx.sender)),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
+    ctx.db.support_grant.identity.find(accountOf(ctx.sender)),
   ));
   if (role === null) throw new SenderError('admin_role_forbidden');
   const caps = resolveSupportCaps(contentRegistry(ctx).balances.values());
@@ -15964,46 +16082,46 @@ function adminPositionMutationBase(input: {
 
 export const adminSetSpawn = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, spaceId: t.u16(), tileX: t.u16(), tileY: t.u16() },
-  (ctx, input) => executeAdminPositionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPositionMutation(ctx, {
     ...adminPositionMutationBase(input), operation: 'set_spawn',
     spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminRespawn = spacetimedb.reducer(
   adminInventoryMutationEnvelope,
-  (ctx, input) => executeAdminPositionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPositionMutation(ctx, {
     ...adminPositionMutationBase(input), operation: 'respawn',
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminUnstick = spacetimedb.reducer(
   adminInventoryMutationEnvelope,
-  (ctx, input) => executeAdminPositionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPositionMutation(ctx, {
     ...adminPositionMutationBase(input), operation: 'unstick',
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminTeleportPlayer = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, spaceId: t.u16(), tileX: t.u16(), tileY: t.u16() },
-  (ctx, input) => executeAdminPositionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPositionMutation(ctx, {
     ...adminPositionMutationBase(input), operation: 'teleport_player',
     spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminSetDisplayName = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, displayName: t.string() },
-  (ctx, input) => executeAdminPositionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPositionMutation(ctx, {
     ...adminPositionMutationBase(input), operation: 'set_display_name', displayName: input.displayName,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminKick = spacetimedb.reducer(
   { ...adminInventoryMutationEnvelope, notice: t.string() },
-  (ctx, input) => executeAdminPositionMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPositionMutation(ctx, {
     ...adminPositionMutationBase(input), operation: 'kick', notice: input.notice,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminNotify = spacetimedb.reducer(
@@ -16012,7 +16130,7 @@ export const adminNotify = spacetimedb.reducer(
     reason: t.string(), clientMutationId: t.string(), dryRun: t.bool(),
     expectedBaseVersion: t.string(), previewFingerprint: t.option(t.string()),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     if ((input.identity === undefined) === !input.notifyAll) throw new SenderError('admin_payload_invalid');
     const targetIdentity = input.notifyAll ? 'all' : input.identity!.toHexString();
     executeAdminPositionMutation(ctx, {
@@ -16023,7 +16141,7 @@ export const adminNotify = spacetimedb.reducer(
       operation: 'notify',
       body: input.body,
     }, input.expectedBaseVersion, input.previewFingerprint);
-  },
+  }),
 );
 
 function adminUndoString(value: unknown): string {
@@ -16074,12 +16192,12 @@ export const adminUndoPlayer = spacetimedb.reducer(
     clientMutationId: t.string(),
     expectedBaseVersion: t.string(),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     const reason = validatedAdminMutationReason(input.reason, input.clientMutationId);
     const role = scopedAdminRole(ctx, 'operate.players', resolveAdminEffectiveRole(
-      ctx.db.membership.identity.find(ctx.sender),
-      ctx.db.content_editor_grant.identity.find(ctx.sender),
-      ctx.db.support_grant.identity.find(ctx.sender),
+      ctx.db.membership.identity.find(accountOf(ctx.sender)),
+      ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
+      ctx.db.support_grant.identity.find(accountOf(ctx.sender)),
     ));
     const commitId = adminPlayerMutationCommitId(ctx.sender, input.clientMutationId);
     const existingCommit = ctx.db.admin_player_mutation_commit.id.find(commitId);
@@ -16247,7 +16365,7 @@ export const adminUndoPlayer = spacetimedb.reducer(
     for (const presence of ctx.db.connection_presence_v2.by_identity.filter(target)) {
       insertSessionChatNotice(ctx, target, presence.connectionId, 'admin', notice);
     }
-  },
+  }),
 );
 
 // --- Studio lane 56-W4: object/container administration authority ---
@@ -16723,9 +16841,9 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
 }
 
 function executeAdminObjectMutation(ctx: WorldReducerContext, mutation: AdminObjectMutation, expectedBaseVersion: string, previewFingerprint: string | undefined): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-  const role = scopedAdminRole(ctx, 'operate.world', resolveAdminEffectiveRole(ctx.db.membership.identity.find(ctx.sender),
-    ctx.db.content_editor_grant.identity.find(ctx.sender), ctx.db.support_grant.identity.find(ctx.sender)));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const role = scopedAdminRole(ctx, 'operate.world', resolveAdminEffectiveRole(ctx.db.membership.identity.find(accountOf(ctx.sender)),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)), ctx.db.support_grant.identity.find(accountOf(ctx.sender))));
   if (role === null) throw new SenderError('admin_role_forbidden');
   try { requireAdminObjectAuthority(role, mutation); }
   catch (error) { if (error instanceof AdminObjectError) throw new SenderError(error.code); throw error; }
@@ -16791,30 +16909,30 @@ const adminObjectStackInput = t.row('AdminObjectStackInput', {
 });
 
 export const adminSpawnEntity = spacetimedb.reducer({ ...adminObjectMutationEnvelope, definitionId: t.string(), spaceId: t.u16(),
-  tileX: t.i16(), tileY: t.i16(), stateJson: t.option(t.string()), owner: t.option(t.identity()) }, (ctx, input) =>
+  tileX: t.i16(), tileY: t.i16(), stateJson: t.option(t.string()), owner: t.option(t.identity()) }, accountOnly((ctx, input) =>
   executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'spawn_entity', definitionId: input.definitionId,
     spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY,
     ...(input.stateJson === undefined ? {} : { state: adminObjectJson(input.stateJson) }),
-    ...(input.owner === undefined ? {} : { ownerIdentity: input.owner.toHexString() }) }, input.expectedBaseVersion, input.previewFingerprint));
+    ...(input.owner === undefined ? {} : { ownerIdentity: input.owner.toHexString() }) }, input.expectedBaseVersion, input.previewFingerprint)));
 
 export const adminDespawnEntity = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string(), spillContents: t.bool(),
-  destructionReason: t.option(t.string()) }, (ctx, input) => executeAdminObjectMutation(ctx,
+  destructionReason: t.option(t.string()) }, accountOnly((ctx, input) => executeAdminObjectMutation(ctx,
   { ...adminObjectMutationBase(input), operation: 'despawn_entity', entityId: input.entityId, spillContents: input.spillContents,
     ...(input.destructionReason === undefined ? {} : {
       destructionReason: validatedAdminMutationReason(input.destructionReason, input.clientMutationId),
     }) },
-  input.expectedBaseVersion, input.previewFingerprint));
+  input.expectedBaseVersion, input.previewFingerprint)));
 
 export const adminMoveEntity = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string(), spaceId: t.u16(), tileX: t.i16(), tileY: t.i16() },
-  (ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'move_entity', entityId: input.entityId,
-    spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY }, input.expectedBaseVersion, input.previewFingerprint));
+  accountOnly((ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'move_entity', entityId: input.entityId,
+    spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY }, input.expectedBaseVersion, input.previewFingerprint)));
 
 export const adminSetEntityState = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string(), patchJson: t.string() },
-  (ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'set_entity_state', entityId: input.entityId,
-    patch: adminObjectJson(input.patchJson) }, input.expectedBaseVersion, input.previewFingerprint));
+  accountOnly((ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'set_entity_state', entityId: input.entityId,
+    patch: adminObjectJson(input.patchJson) }, input.expectedBaseVersion, input.previewFingerprint)));
 
 export const adminSetContainerSlot = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string(), slot: t.u16(),
-  stack: t.option(adminObjectStackInput), clear: t.bool() }, (ctx, input) => {
+  stack: t.option(adminObjectStackInput), clear: t.bool() }, accountOnly((ctx, input) => {
   if ((input.stack === undefined) === !input.clear) throw new SenderError('admin_payload_invalid');
   executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'set_container_slot', entityId: input.entityId,
     slot: input.slot, stack: input.clear ? null : {
@@ -16823,32 +16941,32 @@ export const adminSetContainerSlot = spacetimedb.reducer({ ...adminObjectMutatio
       ...(input.stack!.durability === undefined ? {} : { durability: input.stack!.durability }),
       ...(input.stack!.lit === undefined ? {} : { lit: input.stack!.lit }),
     } }, input.expectedBaseVersion, input.previewFingerprint);
-});
+}));
 
-export const adminRepairEntity = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string() }, (ctx, input) =>
+export const adminRepairEntity = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string() }, accountOnly((ctx, input) =>
   executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'repair_entity', entityId: input.entityId },
-    input.expectedBaseVersion, input.previewFingerprint));
+    input.expectedBaseVersion, input.previewFingerprint)));
 
-export const adminReplaceEntity = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string(), definitionId: t.string() }, (ctx, input) =>
+export const adminReplaceEntity = spacetimedb.reducer({ ...adminObjectMutationEnvelope, entityId: t.string(), definitionId: t.string() }, accountOnly((ctx, input) =>
   executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'replace_entity', entityId: input.entityId,
-    definitionId: input.definitionId }, input.expectedBaseVersion, input.previewFingerprint));
+    definitionId: input.definitionId }, input.expectedBaseVersion, input.previewFingerprint)));
 
 export const adminRelocateNpc = spacetimedb.reducer({ ...adminObjectMutationEnvelope, npcId: t.string(), spaceId: t.u16(), tileX: t.i16(), tileY: t.i16() },
-  (ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'relocate_npc', npcId: input.npcId,
-    spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY }, input.expectedBaseVersion, input.previewFingerprint));
+  accountOnly((ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'relocate_npc', npcId: input.npcId,
+    spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY }, input.expectedBaseVersion, input.previewFingerprint)));
 
 export const adminRespawnResources = spacetimedb.reducer({ ...adminObjectMutationEnvelope, spaceId: t.u16(), x0: t.i16(), y0: t.i16(), x1: t.i16(), y1: t.i16() },
-  (ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'respawn_resources', spaceId: String(input.spaceId),
-    x0: input.x0, y0: input.y0, x1: input.x1, y1: input.y1 }, input.expectedBaseVersion, input.previewFingerprint));
+  accountOnly((ctx, input) => executeAdminObjectMutation(ctx, { ...adminObjectMutationBase(input), operation: 'respawn_resources', spaceId: String(input.spaceId),
+    x0: input.x0, y0: input.y0, x1: input.x1, y1: input.y1 }, input.expectedBaseVersion, input.previewFingerprint)));
 
 function executeMissingContainerRecovery(ctx: WorldReducerContext, input: {
   readonly entityId: string; readonly targetIdentity: Identity; readonly sourceAuditId: bigint;
   readonly reason: string; readonly clientMutationId: string; readonly dryRun: boolean;
   readonly expectedBaseVersion: string; readonly previewFingerprint?: string | undefined;
 }): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-  const role = scopedAdminRole(ctx, 'operate.players', resolveAdminEffectiveRole(ctx.db.membership.identity.find(ctx.sender),
-    ctx.db.content_editor_grant.identity.find(ctx.sender), ctx.db.support_grant.identity.find(ctx.sender)));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const role = scopedAdminRole(ctx, 'operate.players', resolveAdminEffectiveRole(ctx.db.membership.identity.find(accountOf(ctx.sender)),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)), ctx.db.support_grant.identity.find(accountOf(ctx.sender))));
   if (role === null || !adminRoleCanMutate(role, 'restore_missing_container')) {
     throw new SenderError('admin_role_forbidden');
   }
@@ -16903,7 +17021,7 @@ function executeMissingContainerRecovery(ctx: WorldReducerContext, input: {
 
 export const adminRestoreMissingContainer = spacetimedb.reducer(
   { ...adminObjectMutationEnvelope, entityId: t.string(), targetIdentity: t.identity(), sourceAuditId: t.u64() },
-  (ctx, input) => executeMissingContainerRecovery(ctx, input),
+  accountOnly((ctx, input) => executeMissingContainerRecovery(ctx, input)),
 );
 // --- end Studio lane 56-W4 object/container administration authority ---
 
@@ -17026,11 +17144,11 @@ function executeAdminWorldMutation(
   previewFingerprint: string | undefined,
   reportFingerprint?: string,
 ): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const role = scopedAdminRole(ctx, 'operate.world', resolveAdminEffectiveRole(
-    ctx.db.membership.identity.find(ctx.sender),
-    ctx.db.content_editor_grant.identity.find(ctx.sender),
-    ctx.db.support_grant.identity.find(ctx.sender),
+    ctx.db.membership.identity.find(accountOf(ctx.sender)),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
+    ctx.db.support_grant.identity.find(accountOf(ctx.sender)),
   ));
   if (role === null) throw new SenderError('admin_role_forbidden');
   try { requireAdminWorldAuthority(role, mutation); }
@@ -17131,30 +17249,30 @@ const adminWorldMutationEnvelope = {
 
 export const adminSetSpaceFlags = spacetimedb.reducer(
   { ...adminWorldMutationEnvelope, spaceId: t.u16(), patchJson: t.string() },
-  (ctx, input) => executeAdminWorldMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldMutation(ctx, {
     ...adminWorldMutationBase(input),
     operation: 'set_space_flags',
     spaceId: String(input.spaceId),
     patch: adminObjectJson(input.patchJson),
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminRepairPortalPair = spacetimedb.reducer(
   { ...adminWorldMutationEnvelope, portalId: t.u32() },
-  (ctx, input) => executeAdminWorldMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldMutation(ctx, {
     ...adminWorldMutationBase(input),
     operation: 'repair_portal_pair',
     portalId: String(input.portalId),
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminRunWorldRepair = spacetimedb.reducer(
   { ...adminWorldMutationEnvelope, reportId: t.string(), reportFingerprint: t.string() },
-  (ctx, input) => executeAdminWorldMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldMutation(ctx, {
     ...adminWorldMutationBase(input),
     operation: 'run_world_repair',
     reportId: input.reportId,
-  }, input.expectedWorldVersion, input.previewFingerprint, input.reportFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint, input.reportFingerprint)),
 );
 // --- end Studio lane 56-W5 bounded world validation and safe repair authority ---
 
@@ -17251,8 +17369,8 @@ export const readLiveMapChunkHistory = spacetimedb.procedure({ revisionId: t.u64
 /** Verify first, then retire the document copy. Replacement rematerializes old history for current art/content. */
 export const backfillLiveMapChunkHistory = spacetimedb.reducer(
   { revisionId: t.u64(), manifestJson: t.string(), registryContentHash: t.string(), expectedManifestHash: t.string() },
-  (ctx, input) => {
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  accountOnly((ctx, input) => {
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const row = ctx.db.live_map_revision.id.find(input.revisionId);
     if (row === null || row.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
     if (input.manifestJson.length > 1024 * 1024) throw new SenderError('chunk_manifest_too_large');
@@ -17276,7 +17394,7 @@ export const backfillLiveMapChunkHistory = spacetimedb.reducer(
     for (const head of manifest.chunks) ctx.db.world_chunk_blob_stage.contentHash.delete(head.contentHash);
     insertLegacyAdminAudit(ctx, { id: 0n, actor: ctx.sender, action: 'backfill_live_map_chunk_history',
       value: `${row.mapId}:${row.revision}:history-row-${row.id}`, occurredAt: ctx.timestamp });
-  });
+  }));
 
 export const verifyLiveMapChunkHistory = spacetimedb.procedure({ revisionId: t.u64() }, t.string(),
   (ctx, { revisionId }) => ctx.withTx(tx => {
@@ -17308,8 +17426,8 @@ function retiredTopsideAuditPayload(ctx: WorldReducerContext, payload: string): 
   });
 }
 
-export const retireLiveMapAuditDocuments = spacetimedb.reducer({}, ctx => {
-  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+export const retireLiveMapAuditDocuments = spacetimedb.reducer({}, accountOnly(ctx => {
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const audited = [...ctx.db.world_admin_audit.by_operation.filter('restore_map')]
     .map(row => ({ row, retired: retiredTopsideAuditPayload(ctx, row.payload) }));
   // Old body-based fingerprints are obsolete. Delete only verified topside restore receipts.
@@ -17321,7 +17439,7 @@ export const retireLiveMapAuditDocuments = spacetimedb.reducer({}, ctx => {
     if (retired.copies > 0) ctx.db.world_admin_audit.id.update({ ...row, payload: retired.payloadJson });
   }
   for (const row of previews) ctx.db.admin_mutation_preview.id.delete(row.id);
-});
+}));
 
 export const liveMapChunkHistoryCopyStatus = spacetimedb.procedure({}, t.string(), ctx => ctx.withTx(tx => {
   requireWorldOwner(tx.senderAuth.jwt, tx.db.membership.identity.find(tx.sender));
@@ -17516,11 +17634,11 @@ function executeAdminWorldControlMutation(
   expectedBaseVersion: string,
   previewFingerprint: string | undefined,
 ): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const role = scopedAdminRole(ctx, 'operate.world', resolveAdminEffectiveRole(
-    ctx.db.membership.identity.find(ctx.sender),
-    ctx.db.content_editor_grant.identity.find(ctx.sender),
-    ctx.db.support_grant.identity.find(ctx.sender),
+    ctx.db.membership.identity.find(accountOf(ctx.sender)),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
+    ctx.db.support_grant.identity.find(accountOf(ctx.sender)),
   ));
   if (role === null) throw new SenderError('admin_role_forbidden');
   try { requireAdminWorldControlAuthority(role, mutation); }
@@ -17590,52 +17708,52 @@ const adminWorldControlEnvelope = {
 
 export const adminSetTime = spacetimedb.reducer(
   { ...adminWorldControlEnvelope, calendarTick: t.u64() },
-  (ctx, input) => executeAdminWorldControlMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldControlMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'set_time', calendarTick: input.calendarTick.toString(),
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminSetWeather = spacetimedb.reducer(
   { ...adminWorldControlEnvelope, weatherMode: t.string() },
-  (ctx, input) => executeAdminWorldControlMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldControlMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'set_weather', weatherMode: input.weatherMode,
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminSetWind = spacetimedb.reducer(
   { ...adminWorldControlEnvelope, direction: t.string() },
-  (ctx, input) => executeAdminWorldControlMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldControlMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'set_wind', direction: input.direction,
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminSetMotd = spacetimedb.reducer(
   { ...adminWorldControlEnvelope, body: t.string() },
-  (ctx, input) => executeAdminWorldControlMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldControlMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'set_motd', body: input.body,
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminGlobalNotice = spacetimedb.reducer(
   { ...adminWorldControlEnvelope, body: t.string() },
-  (ctx, input) => executeAdminWorldControlMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldControlMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'global_notice', body: input.body,
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminRestoreMap = spacetimedb.reducer(
   { ...adminWorldControlEnvelope, revisionId: t.u64() },
-  (ctx, input) => executeAdminWorldControlMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldControlMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'restore_map', revisionId: input.revisionId.toString(),
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 
 export const adminMoveHomesteadExact = spacetimedb.reducer(
   { ...adminWorldControlEnvelope, spaceId: t.u16(), tileX: t.u16(), tileY: t.u16() },
-  (ctx, input) => executeAdminWorldControlMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminWorldControlMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'move_homestead', spaceId: input.spaceId.toString(),
     tileX: input.tileX, tileY: input.tileY,
-  }, input.expectedWorldVersion, input.previewFingerprint),
+  }, input.expectedWorldVersion, input.previewFingerprint)),
 );
 // --- end Studio lane 56-U5 exact live world-control authority ---
 
@@ -17716,7 +17834,7 @@ function loadAdminPlaytestState(
   if (definition === undefined || definition.retired === true || homesteadDefinition === null) {
     throw new SenderError('admin_payload_invalid');
   }
-  const home = firstIndexRow(ctx.db.homestead.by_owner.filter(target));
+  const home = firstIndexRow(ctx.db.homestead.by_owner.filter(accountOf(target)));
   const existing = home === null ? null : ctx.db.homestead_upgrade.id.find(
     homesteadUpgradeId(home.spaceId, upgradeKind),
   );
@@ -17782,11 +17900,11 @@ function executeAdminPlaytestMutation(
   expectedBaseVersion: string,
   previewFingerprint: string | undefined,
 ): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const role = scopedAdminRole(ctx, 'operate.world', resolveAdminEffectiveRole(
-    ctx.db.membership.identity.find(ctx.sender),
-    ctx.db.content_editor_grant.identity.find(ctx.sender),
-    ctx.db.support_grant.identity.find(ctx.sender),
+    ctx.db.membership.identity.find(accountOf(ctx.sender)),
+    ctx.db.content_editor_grant.identity.find(accountOf(ctx.sender)),
+    ctx.db.support_grant.identity.find(accountOf(ctx.sender)),
   ));
   if (role === null) throw new SenderError('admin_role_forbidden');
   try { requireAdminPlaytestAuthority(role, mutation); }
@@ -17859,32 +17977,32 @@ const adminPlaytestEnvelope = {
 
 export const adminPlaytestSpawn = spacetimedb.reducer(
   { ...adminPlaytestEnvelope, definitionId: t.string(), spaceId: t.u16(), tileX: t.i16(), tileY: t.i16() },
-  (ctx, input) => executeAdminPlaytestMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPlaytestMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'playtest_spawn', definitionId: input.definitionId,
     spaceId: String(input.spaceId), tileX: input.tileX, tileY: input.tileY,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminPlaytestApplyEffect = spacetimedb.reducer(
   { ...adminPlaytestEnvelope, definitionId: t.string(), identity: t.identity() },
-  (ctx, input) => executeAdminPlaytestMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPlaytestMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'playtest_apply_effect',
     definitionId: input.definitionId, targetIdentity: input.identity.toHexString(),
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 
 export const adminPlaytestGrantUpgrade = spacetimedb.reducer(
   { ...adminPlaytestEnvelope, definitionId: t.string(), identity: t.identity(), rank: t.u8() },
-  (ctx, input) => executeAdminPlaytestMutation(ctx, {
+  accountOnly((ctx, input) => executeAdminPlaytestMutation(ctx, {
     ...adminWorldMutationBase(input), operation: 'playtest_grant_upgrade',
     definitionId: input.definitionId, targetIdentity: input.identity.toHexString(), rank: input.rank,
-  }, input.expectedBaseVersion, input.previewFingerprint),
+  }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 // --- end authoring Phase 5 audited World Tables playtest authority ---
 
 export const saveContentDraft = spacetimedb.reducer(
   { baseRevision: t.u64(), upserts: t.string(), deletes: t.string() },
-  (ctx, { baseRevision, upserts, deletes }) => {
+  accountOnly((ctx, { baseRevision, upserts, deletes }) => {
     ensureContentRegistrySeed(ctx);
     requireContentEditor(ctx);
     const head = ctx.db.content_head.packId.find(LIVE_CONTENT_PACK_ID);
@@ -17906,13 +18024,13 @@ export const saveContentDraft = spacetimedb.reducer(
     const draft = { identity: ctx.sender, baseRevision, changeSetJson, updatedAt: ctx.timestamp };
     if (ctx.db.content_draft.identity.find(ctx.sender) === null) ctx.db.content_draft.insert(draft);
     else ctx.db.content_draft.identity.update(draft);
-  },
+  }),
 );
 
-export const clearContentDraft = spacetimedb.reducer((ctx) => {
+export const clearContentDraft = spacetimedb.reducer(accountOnly((ctx) => {
   requireContentEditor(ctx);
   if (ctx.db.content_draft.identity.find(ctx.sender) !== null) ctx.db.content_draft.identity.delete(ctx.sender);
-});
+}));
 // --- end authoring lane 55-C live content reducers ---
 
 // --- authoring lane 55-B0: additive generic behaviour reducers ---
@@ -17983,9 +18101,9 @@ export const adminChestMigrationStatus = spacetimedb.procedure(
 
 export const adminBackfillLegacyChests = spacetimedb.reducer(
   { expectedPhase: t.string(), limit: t.u16() },
-  (ctx, { expectedPhase, limit }) => {
+  accountOnly((ctx, { expectedPhase, limit }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (limit < 1 || limit > CHEST_MIGRATION_BATCH_MAX) throw new SenderError('chest_migration_limit_invalid');
     const control = ensureChestMigrationControl(ctx);
     if (chestMigrationPhase(expectedPhase) !== 'backfill' || control.phase !== expectedPhase) {
@@ -18022,14 +18140,14 @@ export const adminBackfillLegacyChests = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 export const adminVerifyLegacyChests = spacetimedb.reducer(
   { expectedPhase: t.string(), maximumChests: t.u16() },
-  (ctx, { expectedPhase, maximumChests }) => {
+  accountOnly((ctx, { expectedPhase, maximumChests }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (maximumChests < 1 || maximumChests > CHEST_MIGRATION_VERIFY_MAX) {
       throw new SenderError('chest_migration_limit_invalid');
     }
@@ -18059,7 +18177,7 @@ export const adminVerifyLegacyChests = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 export const adminSetChestMigrationPhase = spacetimedb.reducer(
@@ -18071,9 +18189,9 @@ export const adminSetChestMigrationPhase = spacetimedb.reducer(
     clientsUsePlaceables: t.bool(),
     studioUsesPlaceables: t.bool(),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const control = ensureChestMigrationControl(ctx);
     const current = chestMigrationPhase(control.phase);
     const expected = chestMigrationPhase(input.expectedPhase);
@@ -18133,14 +18251,14 @@ export const adminSetChestMigrationPhase = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 export const adminDrainLegacyChests = spacetimedb.reducer(
   { expectedPhase: t.string(), limit: t.u16(), verificationFingerprint: t.string() },
-  (ctx, { expectedPhase, limit, verificationFingerprint }) => {
+  accountOnly((ctx, { expectedPhase, limit, verificationFingerprint }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (limit < 1 || limit > CHEST_MIGRATION_BATCH_MAX) throw new SenderError('chest_migration_limit_invalid');
     const control = ensureChestMigrationControl(ctx);
     if (chestMigrationPhase(expectedPhase) !== 'draining' || control.phase !== expectedPhase) {
@@ -18179,7 +18297,7 @@ export const adminDrainLegacyChests = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 // --- Uncapped Storage step 4: container-cell migration (release lane) ---
@@ -18232,9 +18350,9 @@ function ensureContainerCellMigrationControl(ctx: WorldReducerContext) {
  */
 export const adminBackfillPlaceableContainerCells = spacetimedb.reducer(
   { limit: t.u16() },
-  (ctx, { limit }) => {
+  accountOnly((ctx, { limit }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (limit < 1 || limit > CONTAINER_CELL_BACKFILL_MAX) throw new SenderError('container_migration_limit_invalid');
     const control = ensureContainerCellMigrationControl(ctx);
     const range = control.placeableCursor === undefined
@@ -18256,7 +18374,7 @@ export const adminBackfillPlaceableContainerCells = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 /**
@@ -18269,9 +18387,9 @@ export const adminBackfillPlaceableContainerCells = spacetimedb.reducer(
  */
 export const adminBackfillPlayerContainerCells = spacetimedb.reducer(
   { limit: t.u16() },
-  (ctx, { limit }) => {
+  accountOnly((ctx, { limit }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (limit < 1 || limit > CONTAINER_CELL_BACKFILL_MAX) throw new SenderError('container_migration_limit_invalid');
     let moved = 0;
     for (const player of legacyPlayerStorage(ctx.db)) {
@@ -18285,7 +18403,7 @@ export const adminBackfillPlayerContainerCells = spacetimedb.reducer(
       migrateLegacyPlayerStorage(ctx, player.identity);
       moved += 1;
     }
-  },
+  }),
 );
 
 export const adminLegacyFarmRetirementStatus = spacetimedb.procedure(
@@ -18322,9 +18440,9 @@ export const adminLegacyFarmRetirementStatus = spacetimedb.procedure(
 
 export const adminInspectLegacyFarmRetirement = spacetimedb.reducer(
   { expectedPhase: t.string(), maximumRows: t.u16() },
-  (ctx, { expectedPhase, maximumRows }) => {
+  accountOnly((ctx, { expectedPhase, maximumRows }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (maximumRows < 1 || maximumRows > LEGACY_FARM_RETIREMENT_VERIFY_MAX) {
       throw new SenderError('legacy_farm_retirement_limit_invalid');
     }
@@ -18347,14 +18465,14 @@ export const adminInspectLegacyFarmRetirement = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 export const adminVerifyLegacyFarmRetirement = spacetimedb.reducer(
   { expectedPhase: t.string(), maximumRows: t.u16(), inspectionFingerprint: t.string() },
-  (ctx, { expectedPhase, maximumRows, inspectionFingerprint }) => {
+  accountOnly((ctx, { expectedPhase, maximumRows, inspectionFingerprint }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (maximumRows < 1 || maximumRows > LEGACY_FARM_RETIREMENT_VERIFY_MAX) {
       throw new SenderError('legacy_farm_retirement_limit_invalid');
     }
@@ -18376,7 +18494,7 @@ export const adminVerifyLegacyFarmRetirement = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 export const adminSetLegacyFarmRetirementPhase = spacetimedb.reducer(
@@ -18384,9 +18502,9 @@ export const adminSetLegacyFarmRetirementPhase = spacetimedb.reducer(
     expectedPhase: t.string(), nextPhase: t.string(),
     verificationFingerprint: t.string(), drainFingerprint: t.string(),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const control = ensureLegacyFarmRetirementControl(ctx);
     const current = legacyFarmRetirementPhase(control.phase);
     const source = legacyFarmRetirementSource(ctx);
@@ -18422,7 +18540,7 @@ export const adminSetLegacyFarmRetirementPhase = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 export const adminDrainLegacyFarmRetirement = spacetimedb.reducer(
@@ -18430,9 +18548,9 @@ export const adminDrainLegacyFarmRetirement = spacetimedb.reducer(
     expectedPhase: t.string(), limit: t.u16(),
     verificationFingerprint: t.string(), expectedRemainingFingerprint: t.string(),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (input.limit < 1 || input.limit > LEGACY_FARM_RETIREMENT_BATCH_MAX) {
       throw new SenderError('legacy_farm_retirement_limit_invalid');
     }
@@ -18497,7 +18615,7 @@ export const adminDrainLegacyFarmRetirement = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       updatedBy: ctx.sender,
     });
-  },
+  }),
 );
 
 /** Publishes one atomic map snapshot. expectedRevision is a compare-and-swap
@@ -18510,13 +18628,13 @@ export const publishLiveMapDocument = spacetimedb.reducer(
     documentJson: t.string(),
     clientMutationId: t.string(),
   },
-  (ctx, { mapId, expectedRevision, documentJson, clientMutationId }) => {
+  accountOnly((ctx, { mapId, expectedRevision, documentJson, clientMutationId }) => {
     requireLiveMapPublisher(ctx);
     if (mapId === LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_chunks_required');
     const prepared = preparedLiveMapPublication(ctx, mapId, expectedRevision, documentJson, clientMutationId);
     if (prepared === null) return;
     commitLiveMapSnapshot(ctx, prepared.document, expectedRevision, clientMutationId, { readHead: prepared.readHead });
-  },
+  }),
 );
 
 /** Map publishers: the Studio map scope with an explicit map grant, or the world owner (admins). */
@@ -18524,7 +18642,7 @@ function requireLiveMapPublisher(ctx: WorldReducerContext): void {
   requireStudioScope(ctx, 'map');
   const mapGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:map`);
   if (mapGrant === null || mapGrant.revokedAt !== undefined) {
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   }
 }
 
@@ -18570,7 +18688,7 @@ export const publishLiveMapWithChunks = spacetimedb.reducer(
     contentHash: t.string(),
     expectedChunkRevision: t.u32(),
   },
-  (ctx, input) => {
+  accountOnly((ctx, input) => {
     requireLiveMapPublisher(ctx);
     if (input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
     const blobs = publicationBlobReader(historyBlobReader(ctx));
@@ -18597,7 +18715,7 @@ export const publishLiveMapWithChunks = spacetimedb.reducer(
       chunkAuthorityDispatcher.release();
       throw error;
     }
-  },
+  }),
 );
 
 /** Moves the durable overworld entrance for a player homestead. The homestead
@@ -18605,9 +18723,9 @@ export const publishLiveMapWithChunks = spacetimedb.reducer(
  * clients can never observe a persisted tent with stale travel coordinates. */
 export const adminMoveHomestead = spacetimedb.reducer(
   { spaceId: t.u16(), tileX: t.u16(), tileY: t.u16() },
-  (ctx, { spaceId, tileX, tileY }) => {
+  accountOnly((ctx, { spaceId, tileX, tileY }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const home = ctx.db.homestead.spaceId.find(spaceId);
     if (home === null) throw new SenderError('homestead_not_found');
     if (home.overworldTileX === tileX && home.overworldTileY === tileY) return;
@@ -18654,16 +18772,16 @@ export const adminMoveHomestead = spacetimedb.reducer(
       value: `${spaceId}:${home.owner.toHexString()}:${home.ownerName}:${home.overworldTileX},${home.overworldTileY}->${tileX},${tileY}`,
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 /** Restoring history creates a new head revision; it never rewrites or deletes
  * the audit trail. */
 export const restoreLiveMapRevision = spacetimedb.reducer(
   { revisionId: t.u64(), expectedRevision: t.u32(), clientMutationId: t.string() },
-  (ctx, { revisionId, expectedRevision, clientMutationId }) => {
+  accountOnly((ctx, { revisionId, expectedRevision, clientMutationId }) => {
     requireStudioScope(ctx, 'operate.world');
-    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const revision = ctx.db.live_map_revision.id.find(revisionId);
     if (revision === null) throw new SenderError('live_map_revision_not_found');
     const archivedJson = liveMapRevisionDocument(ctx, revision);
@@ -18679,14 +18797,14 @@ export const restoreLiveMapRevision = spacetimedb.reducer(
       value: `${revision.mapId}:${revision.revision}:history-row-${revisionId}`,
       occurredAt: ctx.timestamp,
     });
-  },
+  }),
 );
 
 
 /** Fixed routes use the existing portal transition/custody contract. No fare,
  * inventory grant or caller-supplied coordinates are part of this action. */
 export const travelHearthFerry=spacetimedb.reducer({fromDock:t.string(),toDock:t.string()},(ctx,{fromDock,toDock})=>{
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const registry=contentRegistry(ctx),network=runtimeHearthFerryNetwork(registry);
   if(network===null||!isHearthFerryDock(network,fromDock)||!isHearthFerryDock(network,toDock)||fromDock===toDock)
     throw new SenderError('ferry_route_invalid');
@@ -18722,14 +18840,14 @@ export const travelHearthFerry=spacetimedb.reducer({fromDock:t.string(),toDock:t
 export const usePortal = spacetimedb.reducer(
   { portalId: t.u32() },
   (ctx, { portalId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     if (position === null) throw new SenderError('player_not_ready');
     const portal = ctx.db.space_portal.id.find(portalId);
     if (portal === null) throw new SenderError('portal_not_found');
     if ((effectiveSpaceAdminBoolean(ctx, portal.toSpace, 'ownerOnly')
       ?? activeSpaceDefinition(ctx, portal.toSpace)?.ownerOnly) === true) {
-      requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+      requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     }
     usePortalRow(ctx, position, portal, true);
   },
@@ -18742,13 +18860,13 @@ export const ownShipment = spacetimedb.view(
     destination: t.string(), atQuay: t.bool(),
   })),
   ctx => {
-    if (!railMember(ctx.db.membership.identity.find(ctx.sender))) return [];
+    if (!railMember(ctx.db.membership.identity.find(accountOf(ctx.sender)))) return [];
     return shipmentNotice(ctx.db, ctx.sender);
   },
 );
 
 export const shipFreight = spacetimedb.reducer({ action: t.string(), expectedLot: t.string() }, (ctx, request) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (!position || position.spaceId !== TOPSIDE_SPACE_ID || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
@@ -18769,7 +18887,7 @@ export const shipFreight = spacetimedb.reducer({ action: t.string(), expectedLot
 });
 
 export const donateWillowApples = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (!position || position.spaceId !== TOPSIDE_SPACE_ID || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
@@ -18788,12 +18906,12 @@ export const donateWillowApples = spacetimedb.reducer({}, (ctx) => {
  * Owners may toggle it from inside; guests can leave through the exit portal
  * regardless of state but cannot change admission policy. */
 export const toggleHomesteadGate = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
   const home = homesteadForSpace(ctx, position.spaceId);
   if (home === null || position.spaceId !== home.spaceId) throw new SenderError('homestead_gate_unavailable');
-  if (!home.owner.isEqual(ctx.sender)) throw new SenderError('homestead_gate_owner_only');
+  if (!sameAccount(home.owner, ctx.sender)) throw new SenderError('homestead_gate_owner_only');
   if (!tileTargetWithinFixedReach(
     position.x,
     position.y,
@@ -18807,8 +18925,9 @@ export const toggleHomesteadGate = spacetimedb.reducer({}, (ctx) => {
  * update the existing row, so role changes are atomic and duplicate-free. */
 export const setHomesteadMemberRole = spacetimedb.reducer(
   { identity: t.identity(), role: t.string() },
-  (ctx, { identity, role }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  (ctx, { identity: guest, role }) => {
+    const identity = accountOf(guest);
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!isHomesteadMemberRole(role)) throw new SenderError('invalid_homestead_role');
     const home = homesteadForOwner(ctx, ctx.sender);
     const position = ctx.db.player_position.identity.find(ctx.sender);
@@ -18816,8 +18935,8 @@ export const setHomesteadMemberRole = spacetimedb.reducer(
     if (home === null || position === null || clock === null || position.spaceId !== home.spaceId) {
       throw new SenderError('homestead_owner_required');
     }
-    if (identity.isEqual(ctx.sender)) throw new SenderError('homestead_owner_role_implicit');
-    if (ctx.db.player_public.identity.find(identity) === null) throw new SenderError('player_not_found');
+    if (sameAccount(identity, ctx.sender)) throw new SenderError('homestead_owner_role_implicit');
+    if (ctx.db.player_public.identity.find(guest) === null) throw new SenderError('player_not_found');
     const id = homesteadMemberId(home.spaceId, identity.toHexString());
     const existing = ctx.db.homestead_guest.id.find(id);
     const row = {
@@ -18831,16 +18950,17 @@ export const setHomesteadMemberRole = spacetimedb.reducer(
 
 export const removeHomesteadMember = spacetimedb.reducer(
   { identity: t.identity(), kick: t.bool() },
-  (ctx, { identity, kick }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  (ctx, { identity: guest, kick }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const home = homesteadForOwner(ctx, ctx.sender);
     const ownerPosition = ctx.db.player_position.identity.find(ctx.sender);
     if (home === null || ownerPosition === null || ownerPosition.spaceId !== home.spaceId) {
       throw new SenderError('homestead_owner_required');
     }
-    const id = homesteadMemberId(home.spaceId, identity.toHexString());
+    const id = homesteadMemberId(home.spaceId, accountOf(guest).toHexString());
     if (ctx.db.homestead_guest.id.find(id) === null) throw new SenderError('homestead_member_not_found');
     ctx.db.homestead_guest.id.delete(id);
+    const identity = playedCharacter(ctx.db, accountOf(guest));
     const seat = ctx.db.rail_rider.identity.find(identity);
     if (seat && homesteadForSpace(ctx, seat.spaceId)?.spaceId === home.spaceId) leaveRailSeat(ctx, identity);
     if (!kick) return;
@@ -18864,7 +18984,7 @@ export const removeHomesteadMember = spacetimedb.reducer(
 export const pickupQuestWorldItem = spacetimedb.reducer(
   { itemId: t.string() },
   (ctx, { itemId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const item = ctx.db.quest_world_item.id.find(itemId);
     if (position === null || item === null
@@ -18905,7 +19025,7 @@ export const pickupQuestWorldItem = spacetimedb.reducer(
 export const setQuestPinned = spacetimedb.reducer(
   { questId: t.string(), pinned: t.bool() },
   (ctx, { questId, pinned }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const row = ctx.db.player_quest.id.find(playerQuestId(ctx.sender.toHexString(), questId));
     if (row === null || row.state === 'turned_in') throw new SenderError('quest_not_active');
     ctx.db.player_quest.id.update({ ...row, pinned });
@@ -18919,7 +19039,7 @@ export const setQuestPinned = spacetimedb.reducer(
 export const abandonQuest = spacetimedb.reducer(
   { questId: t.string() },
   (ctx, { questId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const identityHex = ctx.sender.toHexString();
     const row = ctx.db.player_quest.id.find(playerQuestId(identityHex, questId));
     if (row === null || (row.state !== 'active' && row.state !== 'complete')) {
@@ -18954,66 +19074,181 @@ export const abandonQuest = spacetimedb.reducer(
 );
 
 
+/** Names the character `ctx.sender`, once. Null when it already has that name. */
+function chooseCharacterName(ctx: WorldReducerContext, displayName: string): string | null {
+  const profile = ctx.db.player_public.identity.find(ctx.sender);
+  if (profile === null) throw new SenderError('player_not_ready');
+  const validName = validateDisplayName(displayName);
+  const character = ctx.db.character_profile.identity.find(ctx.sender);
+  if (character === null) throw new SenderError('character_profile_not_ready');
+  if (character.nameChosen) {
+    if (profile.displayName.toLocaleLowerCase('en-US') === validName.toLocaleLowerCase('en-US')) return null;
+    throw new SenderError('character_name_already_set');
+  }
+  const duplicate = [...ctx.db.player_public.iter()].some((candidate) => (
+    !candidate.identity.isEqual(ctx.sender)
+    && ctx.db.character_profile.identity.find(candidate.identity)?.nameChosen === true
+    && candidate.displayName.toLocaleLowerCase('en-US') === validName.toLocaleLowerCase('en-US')
+  ));
+  if (duplicate) throw new SenderError('display_name_taken');
+  ctx.db.player_public.identity.update({
+    ...profile,
+    displayName: validName,
+  });
+  ctx.db.character_profile.identity.update({
+    ...character,
+    nameChosen: true,
+    chosenAt: ctx.timestamp,
+  });
+  recordPlayerStatistic(
+    ctx, ctx.sender, 'character_names_chosen', 1n,
+    ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
+  );
+  return validName;
+}
+
 export const setDisplayName = spacetimedb.reducer(
   { displayName: t.string() },
   (ctx, { displayName }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const profile = ctx.db.player_public.identity.find(ctx.sender);
-    if (profile === null) throw new SenderError('player_not_ready');
-    const validName = validateDisplayName(displayName);
-    const character = ctx.db.character_profile.identity.find(ctx.sender);
-    if (character === null) throw new SenderError('character_profile_not_ready');
-    if (character.nameChosen) {
-      if (profile.displayName.toLocaleLowerCase('en-US') === validName.toLocaleLowerCase('en-US')) return;
-      throw new SenderError('character_name_already_set');
-    }
-    const duplicate = [...ctx.db.player_public.iter()].some((candidate) => (
-      !candidate.identity.isEqual(ctx.sender)
-      && ctx.db.character_profile.identity.find(candidate.identity)?.nameChosen === true
-      && candidate.displayName.toLocaleLowerCase('en-US') === validName.toLocaleLowerCase('en-US')
-    ));
-    if (duplicate) throw new SenderError('display_name_taken');
-    ctx.db.player_public.identity.update({
-      ...profile,
-      displayName: validName,
-    });
-    ctx.db.character_profile.identity.update({
-      ...character,
-      nameChosen: true,
-      chosenAt: ctx.timestamp,
-    });
-    recordPlayerStatistic(
-      ctx, ctx.sender, 'character_names_chosen', 1n,
-      ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
-    );
-    broadcastSessionChatNotice(ctx, 'entry', worldEntryMessage(validName));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const validName = chooseCharacterName(ctx, displayName);
+    if (validName !== null) broadcastSessionChatNotice(ctx, 'entry', worldEntryMessage(validName));
   },
 );
+
+function changeAppearance(
+  ctx: WorldReducerContext,
+  appearance: { readonly hairKind: string; readonly shirtKind: string; readonly pantsKind: string; readonly shoesKind: string },
+): void {
+  const appearanceCatalog = runtimePlayerAppearanceCatalog(contentRegistry(ctx));
+  if (appearanceCatalog === null || !isPlayerAppearanceSelection(appearanceCatalog, appearance)) {
+    throw new SenderError('invalid_appearance');
+  }
+  const existing = ctx.db.player_appearance.identity.find(ctx.sender);
+  if (existing === null) throw new SenderError('appearance_not_ready');
+  if (existing.hairKind === appearance.hairKind && existing.shirtKind === appearance.shirtKind
+    && existing.pantsKind === appearance.pantsKind && existing.shoesKind === appearance.shoesKind) return;
+  ctx.db.player_appearance.identity.update({ ...existing, ...appearance });
+  recordPlayerStatistic(
+    ctx, ctx.sender, 'appearance_changes', 1n,
+    ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
+  );
+}
 
 export const setAppearance = spacetimedb.reducer(
   { hairKind: t.string(), shirtKind: t.string(), pantsKind: t.string(), shoesKind: t.string() },
   (ctx, appearance) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
-    const appearanceCatalog = runtimePlayerAppearanceCatalog(contentRegistry(ctx));
-    if (appearanceCatalog === null || !isPlayerAppearanceSelection(appearanceCatalog, appearance)) {
-      throw new SenderError('invalid_appearance');
-    }
-    const existing = ctx.db.player_appearance.identity.find(ctx.sender);
-    if (existing === null) throw new SenderError('appearance_not_ready');
-    if (existing.hairKind === appearance.hairKind && existing.shirtKind === appearance.shirtKind
-      && existing.pantsKind === appearance.pantsKind && existing.shoesKind === appearance.shoesKind) return;
-    ctx.db.player_appearance.identity.update({ ...existing, ...appearance });
-    recordPlayerStatistic(
-      ctx, ctx.sender, 'appearance_changes', 1n,
-      ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
-    );
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    changeAppearance(ctx, appearance);
   },
+);
+
+/** The account's characters as the rules see them. */
+function accountCharacters(ctx: WorldReducerContext, account: Identity): AccountCharacter[] {
+  return [...ctx.db.account_character.by_account.filter(account)].map((row) => ({
+    number: row.number,
+    name: ctx.db.player_public.identity.find(row.identity)?.displayName ?? '',
+    deletedAtMicros: row.deletedAt?.microsSinceUnixEpoch,
+  }));
+}
+
+function accountCharacterRow(ctx: WorldReducerContext, account: Identity, number: number) {
+  const row = ctx.db.account_character.identity.find(characterOf(account, number));
+  if (row === null) throw new SenderError('character_not_found');
+  return row;
+}
+
+/** Makes another character: name and looks. It gets a body and its first belongings when it first enters the world. */
+export const createCharacter = spacetimedb.reducer(
+  { displayName: t.string(), hairKind: t.string(), shirtKind: t.string(), pantsKind: t.string(), shoesKind: t.string() },
+  accountOnly((ctx, { displayName, ...appearance }) => {
+    const account = ctx.sender;
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
+    const plan = planCharacterCreation(accountCharacters(ctx, account));
+    if (!plan.ok) throw new SenderError(plan.code);
+    const identity = characterOf(account, plan.value);
+    ctx.db.account_character.insert({
+      identity, account, number: plan.value, createdAt: ctx.timestamp, lastEnteredAt: undefined, deletedAt: undefined,
+    });
+    ctx.db.player_public.insert({
+      identity, displayName: 'New Farmer', online: false, lastActiveAtMicros: ctx.timestamp.microsSinceUnixEpoch,
+    });
+    actAs(ctx, identity);
+    prepareCharacter(ctx);
+    chooseCharacterName(ctx, displayName);
+    changeAppearance(ctx, appearance);
+  }),
+);
+
+/** Leaves the world as the character being played and enters it as another. Every open tab of the account follows. */
+export const enterAsCharacter = spacetimedb.reducer(
+  { number: t.u8() },
+  accountOnly((ctx, { number }) => {
+    const account = ctx.sender;
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
+    if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
+    if (ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.kind === 'content_recovery') {
+      throw new SenderError('content_reconnect_required');
+    }
+    const plan = planCharacterEntry(accountCharacters(ctx, account), number);
+    if (!plan.ok) throw new SenderError(plan.code);
+    const entering = accountCharacterRow(ctx, account, number).identity;
+    const leaving = playedCharacter(ctx.db, account);
+    if (entering.isEqual(leaving)) return;
+    const connections = [...ctx.db.connection_presence_v2.by_identity.filter(leaving)];
+    if (!connections.some((presence) => presence.connectionId.isEqual(ctx.connectionId!))) {
+      throw new SenderError('presence_not_ready');
+    }
+    const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    actAs(ctx, leaving);
+    // Changing character in the middle of a blow would be a free escape from it.
+    const combat = ctx.db.player_combat_state.identity.find(leaving);
+    if (combat !== null && (combat.kind === 'block' || authorityTick < combat.readyTick)) throw new SenderError('combat_recovery');
+    for (const presence of connections) settleLeavingCharacter(ctx, presence.connectionId);
+    flushPlayerStatisticTime(ctx, leaving, authorityTick, true);
+    for (const presence of connections) {
+      ctx.db.connection_presence_v2.connectionId.update({ ...presence, identity: entering });
+    }
+    takeCharacterOutOfWorld(ctx, leaving, authorityTick);
+    const active = { account, identity: entering };
+    if (ctx.db.account_active_character.account.find(account) === null) ctx.db.account_active_character.insert(active);
+    else ctx.db.account_active_character.account.update(active);
+    actAs(ctx, entering);
+    enterWorld(ctx, { connectionId: ctx.connectionId, firstLiveConnection: true, firstStatisticSession: true });
+  }),
+);
+
+/** Takes a character off the list. The farm stays, and the character can be brought back for thirty days. */
+export const deleteCharacter = spacetimedb.reducer(
+  { number: t.u8(), typedName: t.string() },
+  accountOnly((ctx, { number, typedName }) => {
+    const account = ctx.sender;
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
+    const identity = characterOf(account, number);
+    // The one being played counts as in the world: change to another first.
+    const inWorld = playedCharacter(ctx.db, account).isEqual(identity)
+      || ctx.db.player_public.identity.find(identity)?.online === true;
+    const plan = planCharacterDeletion(accountCharacters(ctx, account), number, typedName, inWorld);
+    if (!plan.ok) throw new SenderError(plan.code);
+    ctx.db.account_character.identity.update({ ...accountCharacterRow(ctx, account, number), deletedAt: ctx.timestamp });
+  }),
+);
+
+export const restoreCharacter = spacetimedb.reducer(
+  { number: t.u8() },
+  accountOnly((ctx, { number }) => {
+    const account = ctx.sender;
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(account)));
+    const plan = planCharacterRestore(accountCharacters(ctx, account), number, ctx.timestamp.microsSinceUnixEpoch);
+    if (!plan.ok) throw new SenderError(plan.code);
+    ctx.db.account_character.identity.update({ ...accountCharacterRow(ctx, account, number), deletedAt: undefined });
+  }),
 );
 
 export const purchaseSkillNode = spacetimedb.reducer(
   { nodeId: t.string() },
   (ctx, { nodeId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     normalizePlayerSkillTracks(ctx, ctx.sender);
     const node = runtimeSkillNodeDefinition(contentRegistry(ctx), nodeId);
     if (node === null) throw new SenderError('skill_not_found');
@@ -19049,7 +19284,7 @@ export const purchaseSkillNode = spacetimedb.reducer(
 export const resetSkillTree = spacetimedb.reducer(
   { track: t.string() },
   (ctx, { track }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     normalizePlayerSkillTracks(ctx, ctx.sender);
     if (!isSkillTrack(track)) throw new SenderError('invalid_skill_track');
     const progress = ensurePlayerSkillTrack(ctx, ctx.sender, track);
@@ -19076,7 +19311,7 @@ export const resetSkillTree = spacetimedb.reducer(
 
 
 export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { active }) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
   if (ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.kind === 'content_recovery') {
     throw new SenderError('content_reconnect_required');
@@ -19160,7 +19395,7 @@ function hasActiveShield(ctx: WorldReducerContext, identity: WorldReducerContext
 export const combatDefense = spacetimedb.reducer(
   { action: t.string(), aimX: t.i32(), aimY: t.i32(), sequence: t.u64() },
   (ctx, { action, aimX, aimY, sequence }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requireInventoryProtocol(ctx);
     if (ctx.connectionId === null) throw new SenderError('player_not_ready');
     const inputToken = ctx.db.player_defense_input.connectionId.find(ctx.connectionId);
@@ -19279,7 +19514,7 @@ function resolveDefendedPlayerHit(ctx: WorldReducerContext, identity: WorldReduc
 export const setInput = spacetimedb.reducer(
   { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool() },
   (ctx, { direction, sequence, clientTick, sprinting }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     parseDirection(direction);
     const input = ctx.db.player_input.identity.find(ctx.sender);
     if (input === null) throw new SenderError('player_not_ready');
@@ -19322,7 +19557,7 @@ export const setInput = spacetimedb.reducer(
 export const selectHotbar = spacetimedb.reducer(
   { slot: t.u8() },
   (ctx, { slot }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requireInventoryProtocol(ctx);
     if (!isHotbarSlot(slot) && slot !== MAIN_HAND_INVENTORY_SLOT) throw new SenderError('invalid_hotbar_slot');
     if (slot === MAIN_HAND_INVENTORY_SLOT) {
@@ -19344,7 +19579,7 @@ export const selectHotbar = spacetimedb.reducer(
 export const inventoryCursorClick = spacetimedb.reducer(
   { container: t.string(), index: t.u32(), button: t.string() },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (request.button !== 'left' && request.button !== 'right') throw new SenderError('invalid_click_button');
     const menu = loadOpenMenuInventory(ctx);
     const result = clickContainerSlot(menu.containers, playerInventoryCursor(ctx, ctx.sender), {
@@ -19360,7 +19595,7 @@ export const inventoryCursorClick = spacetimedb.reducer(
 export const sortMenuContainer = spacetimedb.reducer(
   { container: t.string() },
   (ctx, { container }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (container !== 'backpack' && container !== 'chest' && container !== 'placeable' && container !== 'stash' && !container.startsWith('cargo:')) {
       throw new SenderError('container_not_sortable');
     }
@@ -19379,7 +19614,7 @@ export const inventoryCursorQuickCraft = spacetimedb.reducer(
     targetContainers: t.array(t.string()), targetIndexes: t.array(t.u32()), mode: t.string(),
   },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (request.targetContainers.length !== request.targetIndexes.length
       || (request.mode !== 'even' && request.mode !== 'one_each')) throw new SenderError('invalid_quick_craft');
     const menu = loadOpenMenuInventory(ctx);
@@ -19397,7 +19632,7 @@ export const inventoryCursorQuickCraft = spacetimedb.reducer(
 export const inventoryCursorPickupAll = spacetimedb.reducer(
   { containerOrder: t.array(t.string()) },
   (ctx, { containerOrder }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const menu = loadOpenMenuInventory(ctx);
     const result = pickupAllToCursor(
       menu.containers,
@@ -19415,7 +19650,7 @@ export const inventoryCursorPickupAll = spacetimedb.reducer(
 export const inventoryCursorSwapHotbar = spacetimedb.reducer(
   { container: t.string(), index: t.u32(), hotbarIndex: t.u32() },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!isHotbarSlot(request.hotbarIndex)) throw new SenderError('index_out_of_capacity');
     if (request.container === 'hotbar' && request.index === request.hotbarIndex) return;
     const menu = loadOpenMenuInventory(ctx);
@@ -19441,7 +19676,7 @@ export const inventoryCursorSwapHotbar = spacetimedb.reducer(
 export const quickMoveMenuItem = spacetimedb.reducer(
   { fromContainer: t.string(), fromIndex: t.u32(), toContainers: t.array(t.string()) },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const menu = loadOpenMenuInventory(ctx);
     const result = quickMoveItemStack(menu.containers, request, activeItemContainerContent(ctx));
@@ -19454,7 +19689,7 @@ export const quickMoveMenuItem = spacetimedb.reducer(
 export const quickMoveAllMenuItems = spacetimedb.reducer(
   { itemKind: t.string(), fromContainers: t.array(t.string()), toContainers: t.array(t.string()) },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const menu = loadOpenMenuInventory(ctx);
     const result = quickMoveAllMatchingStacks(menu.containers, request, activeItemContainerContent(ctx));
@@ -19492,7 +19727,7 @@ function distributeOpenMenuItem(ctx: WorldReducerContext, request: MenuDistribut
   if (request.targetContainers.length !== request.targetIndexes.length) {
     throw new SenderError('container_not_found');
   }
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const menu = loadOpenMenuInventory(ctx);
   const result = distributeItemStack(menu.containers, {
     fromContainer: request.fromContainer,
@@ -19511,7 +19746,7 @@ function distributeOpenMenuItem(ctx: WorldReducerContext, request: MenuDistribut
 export const throwMenuItem = spacetimedb.reducer(
   { container: t.string(), index: t.u32(), wholeStack: t.bool() },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const menu = loadOpenMenuInventory(ctx);
     const stack = menu.containers[request.container]?.slots[request.index] ?? null;
@@ -19565,7 +19800,7 @@ function dropCursorStack(ctx: WorldReducerContext, button: 'left' | 'right'): vo
 export const dropInventoryCursor = spacetimedb.reducer(
   { button: t.string() },
   (ctx, { button }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     if (button !== 'left' && button !== 'right') throw new SenderError('invalid_click_button');
     dropCursorStack(ctx, button);
@@ -19599,7 +19834,7 @@ function returnInventoryCursorToStorage(ctx: WorldReducerContext, identity: Worl
 }
 
 export const returnInventoryCursor = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   returnInventoryCursorToStorage(ctx, ctx.sender);
   refreshSenderQuestsFromInventory(ctx);
 });
@@ -19613,7 +19848,7 @@ export const moveInventoryItem = spacetimedb.reducer(
     quantity: t.u16(),
   },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     moveOpenMenuItem(ctx, request);
   },
 );
@@ -19624,7 +19859,7 @@ export const moveInventoryItem = spacetimedb.reducer(
 export const fillCraftingRecipe = spacetimedb.reducer(
   { recipeId: t.string() },
   (ctx, { recipeId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const identityHex = ctx.sender.toHexString();
     if (ctx.db.player_known_recipe.id.find(`${identityHex}:${recipeId}`) === null) {
@@ -19649,7 +19884,7 @@ export const distributeInventoryItem = spacetimedb.reducer(
     targetContainers: t.array(t.string()), targetIndexes: t.array(t.u32()), quantity: t.u16(),
   },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     distributeOpenMenuItem(ctx, request);
   },
 );
@@ -19657,7 +19892,7 @@ export const distributeInventoryItem = spacetimedb.reducer(
 export const craftInventoryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), craftAll: t.bool() },
   (ctx, { recipeId, craftAll }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const inventory = loadPlayerInventory(ctx, ctx.sender);
     const original = {
@@ -19752,7 +19987,7 @@ export const craftInventoryRecipe = spacetimedb.reducer(
  * returns every input to accessible inventory cells; anything that cannot fit
  * enters durable overflow custody rather than depending on a ground drop. */
 export const closeCrafting = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
@@ -20145,7 +20380,7 @@ function establishHomesteadAt(
   const residenceSpaceId = nextResidenceSpacePair(ctx);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   ctx.db.homestead.insert({
-    spaceId, owner: ctx.sender, ownerName, overworldTileX: tileX, overworldTileY: tileY,
+    spaceId, owner: accountOf(ctx.sender), ownerName, overworldTileX: tileX, overworldTileY: tileY,
     sizeTier: 0, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
     accessMode: 'owner_gate', establishedTick: authorityTick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false,
   });
@@ -20297,7 +20532,7 @@ function standHearthSeat(ctx:WorldReducerContext,identity:WorldReducerContext['s
 }
 
 export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{placeableId})=>{
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx,ctx.sender);
   const position=ctx.db.player_position.identity.find(ctx.sender);
   if(position===null)throw new SenderError('player_not_ready');
@@ -20332,13 +20567,13 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
     facing:'down',moving:false,actionKind:'sitting',actionStartedTick:tick,authorityTick:tick});
 });
 export const standHearthFurniture=spacetimedb.reducer({},ctx=>{
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if(!standHearthSeat(ctx,ctx.sender))throw new SenderError('stand_blocked');
 });
 
 /** Furniture uses the residence builder role and persistent inventory custody. */
 function requireFurnitureBuilder(ctx: WorldReducerContext): PlayerPositionRow {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
@@ -20482,7 +20717,7 @@ export const editResidenceArchitecture = spacetimedb.reducer(
 
 function refreshResidenceFurnishingQuests(ctx:WorldReducerContext,spaceId:number):void {
   const home=homesteadForSpace(ctx,spaceId);
-  if(home!==null)refreshPlayerQuests(ctx,home.owner,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
+  if(home!==null)refreshPlayerQuests(ctx,playedCharacter(ctx.db,home.owner),ctx.db.world_clock.id.find(0)?.authorityTick??0n);
 }
 
 export const placeHearthFurniture = spacetimedb.reducer(
@@ -20551,7 +20786,7 @@ export const pickupHearthFurniture = spacetimedb.reducer({ placeableId: t.u64() 
 export const placeHomesteadBuildable = spacetimedb.reducer(
   { itemKind: t.string(), tileX: t.i16(), tileY: t.i16() },
   (ctx, { itemKind, tileX, tileY }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     if (position === null) throw new SenderError('player_not_ready');
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
@@ -20579,7 +20814,7 @@ export const placeHomesteadBuildable = spacetimedb.reducer(
 export const purchaseResidenceExpansion = spacetimedb.reducer(
   {expectedRank: t.u8()},
   (ctx, {expectedRank}) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const home = homesteadForOwner(ctx, ctx.sender);
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
@@ -20622,7 +20857,7 @@ export const purchaseResidenceExpansion = spacetimedb.reducer(
 export const purchaseHomesteadUpgrade = spacetimedb.reducer(
   { upgradeKind: t.string() },
   (ctx, { upgradeKind }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const registry = contentRegistry(ctx);
     if (runtimeUpgradeDefinition(registry, upgradeKind) === null) {
       throw new SenderError('unknown_homestead_upgrade');
@@ -20669,7 +20904,7 @@ export const purchaseHomesteadUpgrade = spacetimedb.reducer(
 export const removeHomesteadBuildable = spacetimedb.reducer(
   { placeableId: t.u64() },
   (ctx, { placeableId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const placeable = ctx.db.world_placeable.id.find(placeableId);
     if (position === null || placeable === null) throw new SenderError('placeable_not_found');
@@ -20732,7 +20967,7 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
 const cookingBehaviourDependencies: CookingBehaviourDependencies = {
   contentRegistry,
   authorize: (ctx) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   },
   grantSkillExperience,
   recordPlayerStatistic,
@@ -20749,7 +20984,7 @@ const cookingBehaviourDependencies: CookingBehaviourDependencies = {
 
 
 export const closeChest = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const active = ctx.db.active_chest.identity.find(ctx.sender);
   const legacyChest = active === null ? null : ctx.db.world_chest.id.find(active.chestId);
   if (active !== null) ctx.db.active_chest.identity.delete(ctx.sender);
@@ -20761,14 +20996,14 @@ export const closeChest = spacetimedb.reducer({}, (ctx) => {
 
 
 export const closePlaceable = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   clearActivePlaceable(ctx, ctx.sender);
 });
 
 export const movePlaceableItem = spacetimedb.reducer(
   { fromContainer: t.string(), fromIndex: t.u32(), toContainer: t.string(), toIndex: t.u32(), quantity: t.u16() },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     moveOpenMenuItem(ctx, request);
   },
 );
@@ -20856,7 +21091,7 @@ function raiseAuthoredNpcTickEvent(
 export const interactNpc = spacetimedb.reducer(
   { npcId: t.u64() },
   (ctx, { npcId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const npc = ctx.db.world_npc.id.find(npcId);
     const merchant = ctx.db.world_merchant.npcId.find(npcId);
@@ -20914,7 +21149,7 @@ export const interactNpc = spacetimedb.reducer(
 export const chooseDialogueOption = spacetimedb.reducer(
   { choiceId: t.string() },
   (ctx, { choiceId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const { active } = activeMerchantSession(ctx, false);
     const definition = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
@@ -20953,7 +21188,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
 );
 
 export const closeNpcDialogue = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const active = ctx.db.active_dialogue.identity.find(ctx.sender);
   if (active !== null) {
     const dialogue = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
@@ -21246,7 +21481,7 @@ function partyInviteId(partyId: bigint, inviteeHex: string): string {
 
 // SpacetimeDB plan T8: pending decision
 export const createParty = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const clock = ctx.db.world_clock.id.find(0);
   if (clock === null) throw new SenderError('player_not_ready');
   if (ctx.db.player_party_member.identity.find(ctx.sender) !== null) throw new SenderError('already_in_party');
@@ -21260,7 +21495,7 @@ export const createParty = spacetimedb.reducer({}, (ctx) => {
 export const inviteToParty = spacetimedb.reducer(
   { invitee: t.identity() },
   (ctx, { invitee }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const clock = ctx.db.world_clock.id.find(0);
     const member = ctx.db.player_party_member.identity.find(ctx.sender);
     const party = member === null ? null : ctx.db.player_party.id.find(member.partyId);
@@ -21287,7 +21522,7 @@ export const inviteToParty = spacetimedb.reducer(
 export const acceptPartyInvite = spacetimedb.reducer(
   { partyId: t.u64() },
   (ctx, { partyId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const clock = ctx.db.world_clock.id.find(0);
     if (clock === null) throw new SenderError('player_not_ready');
     if (ctx.db.player_party_member.identity.find(ctx.sender) !== null) throw new SenderError('already_in_party');
@@ -21327,7 +21562,7 @@ function leavePlayerParty(ctx: WorldReducerContext, identity: WorldReducerContex
 
 // SpacetimeDB plan T8: pending decision
 export const leaveParty = spacetimedb.reducer({}, (ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   leavePlayerParty(ctx, ctx.sender);
 });
 
@@ -21335,7 +21570,7 @@ export const leaveParty = spacetimedb.reducer({}, (ctx) => {
 export const removePartyMember = spacetimedb.reducer(
   { memberIdentity: t.identity() },
   (ctx, { memberIdentity }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const leaderMember = ctx.db.player_party_member.identity.find(ctx.sender);
     const party = leaderMember === null ? null : ctx.db.player_party.id.find(leaderMember.partyId);
     const target = ctx.db.player_party_member.identity.find(memberIdentity);
@@ -21357,7 +21592,7 @@ function requireActiveTrade(ctx: WorldReducerContext, tradeId: string): PlayerTr
 export const requestTrade = spacetimedb.reducer(
   { target: t.identity() },
   (ctx, { target }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (target.isEqual(ctx.sender)) throw new SenderError('cannot_trade_self');
     if (tradeForPlayer(ctx, ctx.sender) !== null || tradeForPlayer(ctx, target) !== null) {
       throw new SenderError('player_already_trading');
@@ -21639,7 +21874,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
   if (homesteadGrant !== undefined) {
     if (homesteadGrantLines.length !== 1 || homesteadGrant.quantity !== 1
       || homesteadForOwner(ctx, ctx.sender) !== null
-      || ctx.db.homestead_deed_claim.identity.find(ctx.sender) !== null) {
+      || ctx.db.homestead_deed_claim.identity.find(accountOf(ctx.sender)) !== null) {
       throw new SenderError('homestead_deed_unavailable');
     }
     if (inventory.cells.some((slot) => slot.quantity > 0
@@ -21658,7 +21893,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
   updateEquippedFromInventory(ctx, planned.containers);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   if (homesteadGrant !== undefined) {
-    ctx.db.homestead_deed_claim.insert({ identity: ctx.sender, purchasedAtTick: authorityTick });
+    ctx.db.homestead_deed_claim.insert({ identity: accountOf(ctx.sender), purchasedAtTick: authorityTick });
   }
   recordPlayerStatistic(ctx, ctx.sender, 'merchant_transactions', 1n, authorityTick, 'buy');
   for (const line of lines) {
@@ -21729,7 +21964,7 @@ export const ownInnBoard = spacetimedb.view({ name:'own_inn_board', public:true 
   });
 
 export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}, (ctx,{action,revision}) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx,ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
@@ -21788,7 +22023,7 @@ export const innOrder = spacetimedb.reducer({action:t.string(),revision:t.f64()}
  * consumed goods and payment commit together or the whole invocation fails. */
 export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expectedRevision:t.u64(),expectedContentHash:t.string(),expectedTotalBronze:t.u64()},
   (ctx,{orderId,expectedRevision,expectedContentHash,expectedTotalBronze})=>{
-    requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx,ctx.sender);
     const {active}=activeMerchantSession(ctx,false);
     const tick=ctx.db.world_clock.id.find(0)?.authorityTick??0n;
@@ -21833,7 +22068,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
 export const unlockHearthLegendaryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), expectedContentHash: t.string(), expectedSeals: t.u16() },
   (ctx, { recipeId, expectedContentHash, expectedSeals }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     const { active } = activeMerchantSession(ctx, true);
     const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -21871,7 +22106,7 @@ export const unlockHearthLegendaryRecipe = spacetimedb.reducer(
 export const buyMerchantItem = spacetimedb.reducer(
   { itemKind: t.string(), quantity: t.u16() },
   (ctx, line) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     purchaseMerchantCart(ctx, [line]);
   },
 );
@@ -21879,7 +22114,7 @@ export const buyMerchantItem = spacetimedb.reducer(
 export const buyMerchantCart = spacetimedb.reducer(
   { itemKinds: t.array(t.string()), quantities: t.array(t.u16()) },
   (ctx, { itemKinds, quantities }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     purchaseMerchantCart(ctx, merchantCartLines(itemKinds, quantities));
   },
 );
@@ -21887,7 +22122,7 @@ export const buyMerchantCart = spacetimedb.reducer(
 export const sellMerchantItem = spacetimedb.reducer(
   { itemKind: t.string(), quantity: t.u16() },
   (ctx, line) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     sellMerchantCartTransaction(ctx, [line]);
   },
 );
@@ -21895,7 +22130,7 @@ export const sellMerchantItem = spacetimedb.reducer(
 export const sellMerchantCart = spacetimedb.reducer(
   { itemKinds: t.array(t.string()), quantities: t.array(t.u16()) },
   (ctx, { itemKinds, quantities }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     sellMerchantCartTransaction(ctx, merchantCartLines(itemKinds, quantities));
   },
 );
@@ -21904,7 +22139,7 @@ export const sellMerchantCart = spacetimedb.reducer(
  * transaction closes every viewer and spills its recipe components plus every
  * stored stack into recoverable world-item rows. */
 function validatePlaceableChestHarvestEffect(ctx: WorldReducerContext, placeableId: bigint, swing?: ToolSwingContact): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
@@ -22010,7 +22245,7 @@ function harvestPlaceableChestTransaction(ctx: WorldReducerContext, placeableId:
 }
 
 function validateChestHarvestEffect(ctx: WorldReducerContext, chestId: bigint, swing?: ToolSwingContact): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
@@ -22041,7 +22276,7 @@ function validateChestHarvestEffect(ctx: WorldReducerContext, chestId: bigint, s
 }
 
 function harvestChestTransaction(ctx: WorldReducerContext, chestId: bigint, swing?: ToolSwingContact): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -22137,7 +22372,7 @@ function applyHarvestPlaceableLifecycle(
   placeableId: bigint,
   mutate = true,
   swing?: ToolSwingContact): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -22239,7 +22474,7 @@ function applyHarvestPlaceableLifecycle(
 export const moveChestItem = spacetimedb.reducer(
   { fromContainer: t.string(), fromIndex: t.u32(), toContainer: t.string(), toIndex: t.u32(), quantity: t.u16() },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     moveOpenMenuItem(ctx, request);
   },
 );
@@ -22247,7 +22482,7 @@ export const moveChestItem = spacetimedb.reducer(
 export const distributeChestItem = spacetimedb.reducer(
   { fromContainer: t.string(), fromIndex: t.u32(), targetContainers: t.array(t.string()), targetIndexes: t.array(t.u32()), quantity: t.u16() },
   (ctx, request) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     distributeOpenMenuItem(ctx, request);
   },
 );
@@ -22258,7 +22493,7 @@ function applyMountLifecycle(
   action: 'mount' | 'dismount',
   mutate = true,
 ): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
@@ -22323,7 +22558,7 @@ export const interactHorse = spacetimedb.reducer(
 );
 
 export const jumpHorse = spacetimedb.reducer((ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
   if (position === null || clock === null) throw new SenderError('player_not_ready');
@@ -22428,7 +22663,7 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
 });
 
 export const dropSelected = spacetimedb.reducer((ctx) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -22473,7 +22708,7 @@ export const dropSelected = spacetimedb.reducer((ctx) => {
 export const pickupWorldItem = spacetimedb.reducer(
   { itemId: t.u64() },
   (ctx, { itemId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const item = ctx.db.world_item.id.find(itemId);
     const clock = ctx.db.world_clock.id.find(0);
@@ -22559,7 +22794,7 @@ export const pickupWorldItem = spacetimedb.reducer(
 export const pickupEmbeddedArrow = spacetimedb.reducer(
   { projectileId: t.u64() },
   (ctx, { projectileId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const projectile = ctx.db.world_projectile.id.find(projectileId);
     const clock = ctx.db.world_clock.id.find(0);
@@ -22628,7 +22863,7 @@ function pickOrchardFruit(
 export const gatherWorldResource = spacetimedb.reducer(
   { resourceId: t.u64() },
   (ctx, { resourceId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const resource = ctx.db.world_resource.id.find(resourceId);
     const clock = ctx.db.world_clock.id.find(0);
@@ -22750,7 +22985,7 @@ function applyDigCellarTileLifecycle(
   tileY: number,
   mutate = true,
 ): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -23470,7 +23705,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
   }
 }
 export const activateOutdoorEncounter=spacetimedb.reducer({encounterId:t.string()},(ctx,{encounterId})=>{
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const definition=runtimeHearthEncounterDefinition(contentRegistry(ctx),encounterId),camp=ctx.db.outdoor_encounter.id.find(encounterId);
   const player=ctx.db.player_position.identity.find(ctx.sender),policy=liveIslandCombatPolicy(ctx);
   if(definition===null||definition.activation!=='interact'||camp?.phase!=='dormant'||camp.conflict||player===null
@@ -23608,7 +23843,7 @@ function persistOutdoorEncounterDamage(ctx:WorldReducerContext,encounterId:strin
 /** Entitlements stay reserved indefinitely until collected. Full inventory
  * rejects the whole transaction, preserving the exact stored grant for retry. */
 export const claimOutdoorReward=spacetimedb.reducer({claimId:t.string()},(ctx,{claimId})=>{
-  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx,ctx.sender);
   const claim=ctx.db.outdoor_reward_claim.id.find(claimId);
   if(claim===null||!claim.identity.isEqual(ctx.sender))throw new SenderError('reward_not_found');
@@ -24027,7 +24262,7 @@ const TOOL_SWING_RESISTANCE = new Set([
 ]);
 
 function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
@@ -24154,7 +24389,7 @@ function applySwordMeleeLifecycle(
   attackTarget: SwordMeleeTarget,
   mutate = true,
   swing?: ToolSwingContact): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -24291,7 +24526,7 @@ function applyHarvestResourceLifecycle(
   resourceId: bigint,
   mutate = true,
   swing?: ToolSwingContact): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -24624,7 +24859,7 @@ function applyFishingCastLifecycle(
   targetTileY: number,
   mutate = true,
 ): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -24711,7 +24946,7 @@ function applyFishingCastLifecycle(
 }
 
 function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const cast = ctx.db.fishing_cast.identity.find(ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -24875,7 +25110,7 @@ function authorityBowChargeMs(
  * Vigour cost. The client duration is only a lower cap, so it can request a
  * cheaper shorter shot but can never fabricate extra charge. */
 function applyBowBeginLifecycle(ctx: WorldReducerContext, mutate = true): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
@@ -24952,7 +25187,7 @@ function applyBowCancelLifecycle(
   _chargeMs: number,
   mutate = true,
 ): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -24985,7 +25220,7 @@ function applyBowFireLifecycle(
   chargeMs: number,
   mutate = true,
 ): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -25200,7 +25435,7 @@ function validateFarmToolLifecycleAction(
   tileX: number,
   tileY: number,
 ): void {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
   const clock = ctx.db.world_clock.id.find(0);
@@ -25267,7 +25502,7 @@ function validateFarmToolLifecycleAction(
       tileY,
       soil === null ? null : {
         watered: soil.watered && clock.authorityTick < soil.wateredAtTick + CROP_WATERING_TICKS * BigInt(4 + Math.min(3, farmingSkillEffects(registry,
-            playerSkillRanks(ctx, homesteadForSpace(ctx, position.spaceId)?.owner ?? ctx.sender)).tenderHand)) / 4n,
+            playerSkillRanks(ctx, homesteadFarmer(ctx, position.spaceId, ctx.sender))).tenderHand)) / 4n,
       },
       occupied,
       farmToolDefinition,
@@ -25275,7 +25510,7 @@ function validateFarmToolLifecycleAction(
       farmMode,
     );
   if (result !== 'ok') throw new SenderError(result);
-  if (uprootingCrop && cropRow !== null && !cropRow.owner.isEqual(ctx.sender)) {
+  if (uprootingCrop && cropRow !== null && !sameAccount(cropRow.owner, ctx.sender)) {
     throw new SenderError('owner_only_crop_uproot');
   }
 }
@@ -25296,7 +25531,7 @@ function applyFarmToolUse(
   tileX: number,
   tileY: number,
 ): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -25350,7 +25585,7 @@ function applyFarmToolUse(
         tileY,
         soil === null ? null : {
           watered: soil.watered && clock.authorityTick < soil.wateredAtTick + CROP_WATERING_TICKS * BigInt(4 + Math.min(3, farmingSkillEffects(registry,
-            playerSkillRanks(ctx, homesteadForSpace(ctx, position.spaceId)?.owner ?? ctx.sender)).tenderHand)) / 4n,
+            playerSkillRanks(ctx, homesteadFarmer(ctx, position.spaceId, ctx.sender))).tenderHand)) / 4n,
         },
         occupied,
         farmToolDefinition,
@@ -25358,7 +25593,7 @@ function applyFarmToolUse(
         farmMode,
       );
     if (result !== 'ok') throw new SenderError(result);
-    if (uprootingCrop && cropRow !== null && !cropRow.owner.isEqual(ctx.sender)) {
+    if (uprootingCrop && cropRow !== null && !sameAccount(cropRow.owner, ctx.sender)) {
       throw new SenderError('owner_only_crop_uproot');
     }
     const tillDropsOutput = farmMode === 'cultivate' && !uprootingCrop && fiberDropsFromTilling(
@@ -25492,7 +25727,7 @@ function applyFarmTileRestore(
   tileX: number,
   tileY: number,
 ): void {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
@@ -25563,7 +25798,7 @@ function compostCropPlan(
   if (soil === null) throw new SenderError('not_tilled');
   const crop = ctx.db.world_crop.id.find(id);
   if (crop === null) throw new SenderError('crop_not_found');
-  if (homesteadForSpace(ctx, position.spaceId) === null && !crop.owner.isEqual(ctx.sender)) {
+  if (homesteadForSpace(ctx, position.spaceId) === null && !sameAccount(crop.owner, ctx.sender)) {
     throw new SenderError('owner_only_compost');
   }
   if (crop.composted) throw new SenderError('crop_already_composted');
@@ -25582,7 +25817,7 @@ function compostCropPlan(
 export const harvestCropTile = spacetimedb.reducer(
   { tileX: t.i16(), tileY: t.i16() },
   (ctx, { tileX, tileY }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -25602,7 +25837,7 @@ export const harvestCropTile = spacetimedb.reducer(
     if (existing === null) throw new SenderError('crop_not_found');
 
     const cropHome = homesteadForSpace(ctx, position.spaceId);
-    if (cropHome === null && !existing.owner.isEqual(ctx.sender)) throw new SenderError('owner_only_harvest');
+    if (cropHome === null && !sameAccount(existing.owner, ctx.sender)) throw new SenderError('owner_only_harvest');
     const definition = cropDefinitionForHomestead(ctx, position.spaceId, existing.cropKind);
     if (definition === null) throw new SenderError('unknown_crop_kind');
     const growth = cropGrowthAt(
@@ -25632,7 +25867,8 @@ export const harvestCropTile = spacetimedb.reducer(
       Number(existing.plantedAtTick & 0xffff_ffffn) ^ Math.imul(existing.tileX, 73_856_093)
         ^ Math.imul(existing.tileY, 19_349_663), firstHarvestOfDay(clock.authorityTick, previousHarvest));
     const harvestQuantity = reward.quantity;
-    const harvestRecipient = cropHome?.owner ?? ctx.sender;
+    const harvestRecipient = cropHome === null || sameAccount(cropHome.owner, ctx.sender)
+      ? ctx.sender : playedCharacter(ctx.db, cropHome.owner);
     if (harvestRecipient.isEqual(ctx.sender)) {
       if (!insertPlayerCarriedItem(ctx, definition.harvestItemKind, harvestQuantity)) {
         throw new SenderError('inventory_full');
@@ -25681,7 +25917,7 @@ export const harvestCropTile = spacetimedb.reducer(
 export const tendTree = spacetimedb.reducer(
   { treeId: t.u64() },
   (ctx, { treeId }) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const tree = ctx.db.world_tree.id.find(treeId);
@@ -25755,6 +25991,60 @@ function activePresenceLeases(ctx: WorldReducerContext): ConnectionPresenceRow[]
   return presences;
 }
 
+/** The last connection of a character is gone: it is offline, stands still and leaves its seat and horse. */
+function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, authorityTick: bigint): void {
+  leaveRailSeat(ctx, identity);
+  const profile = ctx.db.player_public.identity.find(identity);
+  if (profile !== null) {
+    if (ctx.db.character_profile.identity.find(identity)?.nameChosen === true) {
+      broadcastSessionChatNotice(ctx, 'disconnect', worldDisconnectMessage(profile.displayName));
+    }
+    ctx.db.player_public.identity.update({ ...profile, online: false });
+  }
+  const input = ctx.db.player_input.identity.find(identity);
+  if (input !== null) ctx.db.player_input.identity.update({
+    ...input,
+    direction: 'idle',
+    sprinting: false,
+    settleDirection: 'idle',
+    settleSteps: 0,
+    settledSequence: input.sequence,
+    pendingSequence: 0n,
+    lastProcessedSequence: input.sequence,
+  });
+  ctx.db.player_jump_state.identity.delete(identity);
+  const position = ctx.db.player_position.identity.find(identity);
+  if (position !== null) {
+    ctx.db.player_position.identity.update({
+      ...position,
+      moving: false,
+      actionKind: 'none',
+    });
+  }
+  for (const npc of ctx.db.world_npc.by_rider.filter(identity)) {
+    // Boats are persistent player vehicles. Keeping the rider link across
+    // a presence lease expiry lets a reconnect restore the same offshore
+    // mount instead of leaving the player stranded in water. Horses still
+    // dismount normally so their ambient lifecycle can resume.
+    if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat') {
+      updateWorldNpc(ctx, {
+        ...npc,
+        moving: false,
+        wanderDirection: 'idle',
+        authorityTick: authorityTick,
+      });
+      continue;
+    }
+    updateWorldNpc(ctx, {
+      ...npc,
+      rider: undefined,
+      moving: false,
+      wanderDirection: 'idle',
+      nextDecisionTick: authorityTick + 20n,
+    });
+  }
+}
+
 function expirePresenceLeases(
   ctx: WorldReducerContext,
   clock: WorldClockRow,
@@ -25790,56 +26080,7 @@ function expirePresenceLeases(
       ...ctx.db.connection_presence_v2.by_identity.filter(presence.identity),
     ].length > 0;
     if (stillOnline) continue;
-    leaveRailSeat(ctx, presence.identity);
-    const profile = ctx.db.player_public.identity.find(presence.identity);
-    if (profile !== null) {
-      if (ctx.db.character_profile.identity.find(presence.identity)?.nameChosen === true) {
-        broadcastSessionChatNotice(ctx, 'disconnect', worldDisconnectMessage(profile.displayName));
-      }
-      ctx.db.player_public.identity.update({ ...profile, online: false });
-    }
-    const input = ctx.db.player_input.identity.find(presence.identity);
-    if (input !== null) ctx.db.player_input.identity.update({
-      ...input,
-      direction: 'idle',
-      sprinting: false,
-      settleDirection: 'idle',
-      settleSteps: 0,
-      settledSequence: input.sequence,
-      pendingSequence: 0n,
-      lastProcessedSequence: input.sequence,
-    });
-    ctx.db.player_jump_state.identity.delete(presence.identity);
-    const position = ctx.db.player_position.identity.find(presence.identity);
-    if (position !== null) {
-      ctx.db.player_position.identity.update({
-        ...position,
-        moving: false,
-        actionKind: 'none',
-      });
-    }
-    for (const npc of ctx.db.world_npc.by_rider.filter(presence.identity)) {
-      // Boats are persistent player vehicles. Keeping the rider link across
-      // a presence lease expiry lets a reconnect restore the same offshore
-      // mount instead of leaving the player stranded in water. Horses still
-      // dismount normally so their ambient lifecycle can resume.
-      if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat') {
-        updateWorldNpc(ctx, {
-          ...npc,
-          moving: false,
-          wanderDirection: 'idle',
-          authorityTick: clock.authorityTick,
-        });
-        continue;
-      }
-      updateWorldNpc(ctx, {
-        ...npc,
-        rider: undefined,
-        moving: false,
-        wanderDirection: 'idle',
-        nextDecisionTick: clock.authorityTick + 20n,
-      });
-    }
+    takeCharacterOutOfWorld(ctx, presence.identity, clock.authorityTick);
   }
   return active;
 }
@@ -27336,11 +27577,11 @@ function withShadowPublicationRefusals<T>(run: () => T): T {
 }
 
 // Shadow-only ingestion. Static serving is a separate guarded publication step.
-export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) }, (ctx, { bytes }) => {
+export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) }, accountOnly((ctx, { bytes }) => {
   // S7b: map publishers stage the chunks of their own publications (publishLiveMapWithChunks).
   const mapGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:map`);
   if (mapGrant !== null && mapGrant.revokedAt === undefined) requireLiveMapPublisher(ctx);
-  else requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  else requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const chunk = withShadowPublicationRefusals(() => validateShadowBlob(Uint8Array.from(bytes)));
   if (ctx.db.world_chunk_blob.contentHash.find(chunk.contentHash) !== null) return;
   // Review of #296: a sender's unreferenced staged bytes are bounded, and blobs no publication took up
@@ -27358,11 +27599,11 @@ export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) 
   if (!plan.allowed) throw new SenderError('chunk_stage_quota_exceeded');
   ctx.db.world_chunk_blob.insert({ contentHash: chunk.contentHash, bytes });
   ctx.db.world_chunk_blob_stage.insert({ contentHash: chunk.contentHash, stagedBy: ctx.sender, stagedAt: ctx.timestamp, byteLength: bytes.length });
-});
-export const publishWorldChunkShadow = spacetimedb.reducer({ manifestJson: t.string(), mapId: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, (ctx, input) => {
-  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+}));
+export const publishWorldChunkShadow = spacetimedb.reducer({ manifestJson: t.string(), mapId: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, accountOnly((ctx, input) => {
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   commitWorldChunkShadow(ctx, input);
-});
+}));
 
 /** Validates a chunk publication against the live map head and content, then replaces the topside heads. */
 function commitWorldChunkShadow(ctx: WorldReducerContext,
@@ -27416,8 +27657,8 @@ function requireServableChunkPublication(ctx: WorldReducerContext, readBlob = hi
 /** Static-world S2a: owner-or-admin chunkAuthority switch (off | shadow | on),
  * stored in the public space 0 space_admin_flag row. Idempotent: setting the
  * current mode writes nothing. Nothing reads the mode for behaviour yet. */
-export const setChunkAuthority = spacetimedb.reducer({ mode: t.string() }, (ctx, { mode }) => {
-  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+export const setChunkAuthority = spacetimedb.reducer({ mode: t.string() }, accountOnly((ctx, { mode }) => {
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const next = parseChunkAuthorityMode(mode);
   if (next === null) throw new SenderError('chunk_authority_mode_invalid');
   const existing = ctx.db.space_admin_flag.spaceId.find(CHUNK_AUTHORITY_SPACE_ID);
@@ -27430,7 +27671,7 @@ export const setChunkAuthority = spacetimedb.reducer({ mode: t.string() }, (ctx,
     occurredAt: ctx.timestamp, occurredAtMicros: ctx.timestamp.microsSinceUnixEpoch,
     targetKey: CHUNK_AUTHORITY_AUDIT_TARGET_KEY, payload: chunkAuthorityAuditPayload(plan, ctx.timestamp.microsSinceUnixEpoch),
   });
-});
+}));
 const shadowChunkCollision = new ShadowChunkCollisionCache();
 /** Shadow diagnostics only. No movement/pathfinding authority calls this yet. */
 function chunkShadowCollisionAt(ctx: WorldReducerContext, spaceId: bigint, x: number, y: number) {
@@ -27517,7 +27758,7 @@ export type MagicServices = typeof magicServices;
 export const castSpell = spacetimedb.reducer(
   { spell: t.string(), x: t.i32(), y: t.i32(), observed: t.u64(), target: t.u64() },
   (ctx, args) => {
-    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     requestMagic(ctx, magicServices, args);
   },
@@ -27532,16 +27773,16 @@ export const ownWorkshop = spacetimedb.view(
   t.array(t.object('WorkshopSnapshot', { spaceId: t.u16(), stateJson: t.string(), automated: t.bool() })),
   (ctx) => {
     const position = ctx.db.player_position.identity.find(ctx.sender);
-    if (!position || !railMember(ctx.db.membership.identity.find(ctx.sender))) return [];
+    if (!position || !railMember(ctx.db.membership.identity.find(accountOf(ctx.sender)))) return [];
     const { spaceId } = position;
     const home = homesteadForSpace(ctx, spaceId);
-    if (!home?.owner.isEqual(ctx.sender) ||
+    if (home === null || !sameAccount(home.owner, ctx.sender) ||
         (spaceId !== home.spaceId && (home.residenceSpaceId === undefined || spaceId !== home.residenceSpaceId + 1)))
       return [];
     const row = ctx.db.workshop.spaceId.find(spaceId);
     return [{
       spaceId, automated: row?.automated ?? false,
-      stateJson: row?.stateJson ?? JSON.stringify(createWorks(ctx.sender.toHexString())),
+      stateJson: row?.stateJson ?? JSON.stringify(createWorks(home.owner.toHexString())),
     }];
   },
 );
@@ -27574,7 +27815,7 @@ export const activeRailway = spacetimedb.view(
   t.array(t.object('RailSnapshot', { spaceId: t.u16(), revision: t.u32(), snapshotJson: t.string() })),
   (ctx) => {
     const position = ctx.db.player_position.identity.find(ctx.sender);
-    if (!position || !railMember(ctx.db.membership.identity.find(ctx.sender))) return [];
+    if (!position || !railMember(ctx.db.membership.identity.find(accountOf(ctx.sender)))) return [];
     const { spaceId } = position,
       home = homesteadForSpace(ctx, spaceId);
     if (
@@ -27583,15 +27824,16 @@ export const activeRailway = spacetimedb.view(
     )
       return [];
     const viewer = ctx.sender.toHexString();
-    const guest = ctx.db.homestead_guest.id.find(homesteadMemberId(home.spaceId, viewer));
-    if (!home.owner.isEqual(ctx.sender) && (!guest || !isHomesteadMemberRole(guest.role))) return [];
+    const account = accountOf(ctx.sender);
+    const guest = ctx.db.homestead_guest.id.find(homesteadMemberId(home.spaceId, account.toHexString()));
+    if (!home.owner.isEqual(account) && (!guest || !isHomesteadMemberRole(guest.role))) return [];
     const row = ctx.db.rail_network.spaceId.find(spaceId);
     return [
       {
         spaceId,
         revision: row?.revision ?? 0,
         snapshotJson: JSON.stringify(
-          row ? railSnapshot(JSON.parse(row.stateJson), viewer) : { rails: [], cars: [], trains: [] },
+          row ? railSnapshot(JSON.parse(row.stateJson), viewer, account.toHexString()) : { rails: [], cars: [], trains: [] },
         ),
       },
     ];
@@ -27611,7 +27853,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
   const state: RailwayState = stateJson ? JSON.parse(stateJson) : { network: {}, trains: [], receipts: {} };
   const role = (actor: string) => {
     const identity = Identity.fromString(actor);
-    return railMember(ctx.db.membership.identity.find(identity)) ? homesteadRoleFor(ctx, home, identity) : null;
+    return railMember(ctx.db.membership.identity.find(accountOf(identity))) ? homesteadRoleFor(ctx, home, identity) : null;
   };
   const loaded = (p: RailTile) =>
     p.spaceId === spaceId &&
@@ -27678,6 +27920,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
       loaded,
       clear,
       travel,
+      keeper: (actor) => accountOf(Identity.fromString(actor)).toHexString(),
       canBoard: (actor, _, p) => travel(actor, p),
       canStand: (actor, p) => travel(actor, p) && clear(p),
       land: (actor, p) =>
@@ -27693,7 +27936,8 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
   function workshopStore(position?: PlayerPositionRow): WorkshopStore {
     const owner = home!.owner.toHexString();
     const active = railMember(ctx.db.membership.identity.find(home!.owner));
-    const actor = position?.identity.toHexString() ?? owner;
+    // The workshop belongs to the account, so each of its characters works it as the owner.
+    const actor = position === undefined || sameAccount(position.identity, home!.owner) ? owner : position.identity.toHexString();
     const claim = { owner, type: plot ? 'plot' as const : 'mine' as const, id: String(spaceId) };
     const row = ctx.db.workshop.spaceId.find(spaceId);
     let water: ReturnType<typeof waterCollisionForSpace> | undefined;
@@ -27758,7 +28002,7 @@ function leaveRailSeat(ctx: WorldReducerContext, identity: Identity) {
         const index = car.seats.indexOf(identity.toHexString());
         if (index < 0) continue;
         car.seats[index] = null;
-        if (train.owner === identity.toHexString() && !train.schedule.length) train.running = false;
+        if (train.owner === accountOf(identity).toHexString() && !train.schedule.length) train.running = false;
       }
     ctx.db.rail_network.spaceId.update({ ...row, stateJson: JSON.stringify(state) });
   }
@@ -27767,9 +28011,10 @@ function leaveRailSeat(ctx: WorldReducerContext, identity: Identity) {
 }
 
 export const workshopAction = spacetimedb.reducer({ commandJson: t.string() }, (ctx, { commandJson }) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
-  if (!position || !homesteadForSpace(ctx, position.spaceId)?.owner.isEqual(ctx.sender) ||
+  const workshopHome = position === null ? null : homesteadForSpace(ctx, position.spaceId);
+  if (!position || workshopHome === null || !sameAccount(workshopHome.owner, ctx.sender) ||
       mountedNpcFor(ctx, ctx.sender) || handsOccupiedFor(ctx, ctx.sender) ||
       ctx.db.player_seat.identity.find(ctx.sender) || ctx.db.rail_rider.identity.find(ctx.sender) ||
       (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
@@ -27820,7 +28065,7 @@ export const enterpriseCommand = spacetimedb.reducer({ commandJson: t.string() }
     runEnterpriseCommand(ctx, contentRegistry(ctx), commandJson, {
       ...enterpriseAuthorityDeps(ctx),
       requireAuthorizedSender: () =>
-        requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender)),
+        requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender))),
       requirePlayerReady: () => {
         if (
           mountedNpcFor(ctx, ctx.sender) ||
@@ -27841,7 +28086,7 @@ export const enterpriseCommand = spacetimedb.reducer({ commandJson: t.string() }
 });
 
 export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (ctx, { commandJson }) => {
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const q = parseRailCommand(commandJson);
   if (!q) throw new SenderError('rail_invalid');
   const actor = ctx.sender.toHexString(),
@@ -27892,7 +28137,7 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
   if (q.op === 'workshop') {
     const store = server.workshopStore(position);
     if (riding || !q.port || !q.stack || !q.flow || q.workshopRevision === undefined ||
-        actor !== store.claim.owner || !store.site.reachable(q.port)) throw new SenderError('workshop_access');
+        !sameAccount(ctx.sender, home.owner) || !store.site.reachable(q.port)) throw new SenderError('workshop_access');
     const result = transferFreight(rail.state, rail.world, loadWorkshop(store), store.site, q.workshopRevision,
       { id: q.id, train: q.train, car: q.car, flow: q.flow, port: q.port, stack: q.stack });
     if (!result || result.duplicate) throw new SenderError('workshop_transfer_rejected');

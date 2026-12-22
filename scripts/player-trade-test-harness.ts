@@ -28,7 +28,8 @@ const helpers = ['requireAuthorizedSender', 'firstIndexRow', 'tradeForPlayer', '
   'inventoryContainerCapacity', 'accessibleInventoryContainerCapacity',
   'equippedInventoryCapacity', 'playerDebugBackpackSlots', 'storedStack', 'storedDurability',
   'storedLit', 'sameStoredStack', 'loadPlayerInventory', 'writePlayerInventory', 'activeItemContainerContent',
-  'playerInventoryCursor', 'writePlayerInventoryCursor', 'returnInventoryCursorToStorage', 'stashOverflow'];
+  'playerInventoryCursor', 'writePlayerInventoryCursor', 'returnInventoryCursorToStorage', 'stashOverflow',
+  'settleLeavingCharacter'];
 const constants = ['DEFAULT_BACKPACK_CAPACITY', 'PLAYER_TRADE_REACH_FIXED', 'PLAYER_TRADE_OFFER_SLOTS',
   'PLAYER_TRADE_REQUEST_TTL_TICKS', 'U64_MAX'];
 

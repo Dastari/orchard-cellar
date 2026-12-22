@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CHUNK_RUNTIME_ACTIVATION_ENV, CHUNK_RUNTIME_PREVIEW_BUILD_MODE, chunkRuntimeBuildAudit, clientBuildOutDir } from './src/chunk-shadow-build-gate.js';
 import clientPackage from './package.json' with { type: 'json' };
 import { createPwaServiceWorker } from './pwa-service-worker.js';
+import { hashedFileServing } from './hashed-file-serving.js';
 import { worldChunkServing } from './world-chunk-serving.js';
 
 export function developmentCsp(html: string): string {
@@ -85,6 +86,7 @@ export default defineConfig(({ command, mode }) => {
     clientStudioBoundary(),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.
     worldChunkServing(),
+    hashedFileServing(),
     { name: 'orchard-chunk-runtime-audit', apply: 'build', generateBundle(_options, bundle) {
       // Modules that render code: a module reached only through a barrel whose exports are all
       // tree-shaken ships nothing (rolldown still lists it, with renderedLength 0). Static world S6.
