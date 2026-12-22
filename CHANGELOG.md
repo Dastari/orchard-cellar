@@ -10,6 +10,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - New station: the Crucible. Three copper bars and one tin bar become four bronze bars in a minute, over coal or wood. Build it at the workbench from bricks and copper plates.
 - Smithing has parts now: copper and iron plates, copper pipe, iron rods and bolts. The bronze and iron weapons, tools and armour are made from them at the anvil. Pieces you already own stay as they are.
 - New to make: Bronze Pickaxe and Candle. The Watering Can, Hammer and Lantern have a recipe as well.
+- Hot work: with a Forge Hearth within four steps of an anvil you can forge a weapon, tool or piece of armour hot. Pump the bellows until the metal is bright, then choose the blows the piece needs. Bright metal takes each blow twice, red metal once, and dark metal goes back to the fire. You choose, there is nothing to time, and nothing can be spoiled.
+- Finish a piece in two heats or fewer and it gives half as much experience again. Making it cold with one press stays possible.
+- New to build at the workbench: Bellows, the Forge Hearth and the Quench Trough. The trough cools a finished piece at once; without one it cools by itself in a few seconds.
 - The anvil shows how many you have of each thing next to what a piece needs, and its lists fade at the edge instead of cutting a row in half.
 - Standing right against an anvil, chest or machine no longer puts it out of reach.
 - A bronze bar sells for 125 instead of 200, because it takes so much less copper and tin now.

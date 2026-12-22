@@ -162,17 +162,21 @@ export class TradeBenchWindow {
     // The bar runs on from bright into red, so it asks for the time until the metal is dark.
     return { leftTicks: state === null ? 0 : Number(state.leftTicks + (state.heat === 'bright' ? RED_TICKS : 0n)), swingMs: this.struck === null ? null : now - this.struck };
   }
+  /** By the clock on the wall and by the world's own, which runs slower on a busy server. */
+  private hammerFree(now: number): boolean {
+    return (this.struck === null || now - this.struck >= BLOW_MS) && this.clock.at(now) >= (this.facts?.hot?.piece.freeTick ?? 0n);
+  }
   /** The hammer goes up at once; the server counts the blow while it falls. */
   private strike(blow: Blow): void {
     const now = this.now();
-    if (this.struck !== null && now - this.struck < BLOW_MS) { this.next = blow; return; }
+    if (!this.hammerFree(now)) { this.next = blow; return; }
     const model = this.forgeModel(); if (model === null || model.heat === 'dark' || blowsLeft(model.needed, model.done)[blow] === 0) return;
     this.struck = now; this.next = null; this.commands.strike?.(blow);
   }
   /** Shows what changed since the last picture, and lets a kept blow fall when the hammer is free. */
   private step(): void {
     if (this.forge === null) return;
-    if (this.next !== null && (this.struck === null || this.now() - this.struck >= BLOW_MS)) { const blow = this.next; this.next = null; this.strike(blow); }
+    if (this.next !== null && this.hammerFree(this.now())) { const blow = this.next; this.next = null; this.strike(blow); }
     const model = this.forgeModel(); if (model === null) return;
     const key = JSON.stringify([model.title, model.name, model.heat, model.pumps, model.heats, model.needed, model.done, model.noFuel, model.hearth, model.trough, model.experience]);
     if (key !== this.forgeKey) { this.forgeKey = key; this.forge.updateForge(model); }

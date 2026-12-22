@@ -122,6 +122,12 @@ describe('hot work at the anvil', () => {
     wait(1200); expect(calls.strike).toHaveBeenCalledTimes(2);
   });
 
+  it('waits for the server when its clock is the slower one', () => {
+    const { calls, tap, wait } = smithy(PHONE, { hot: hot({ brightTick: TICK, heats: 1, freeTick: TICK + 40n }) });
+    tap('draw'); wait(1200); expect(calls.strike).not.toHaveBeenCalled();
+    wait(800); expect(calls.strike).toHaveBeenCalledOnce();
+  });
+
   it('lets no blow fall on dark metal or where none is needed, and pumps until it is bright', () => {
     const { calls, tap, node, wait, change } = smithy(DESKTOP, { hot: hot() });
     tap('draw'); expect(calls.strike).not.toHaveBeenCalled();

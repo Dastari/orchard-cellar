@@ -152,7 +152,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
       uiFact({ name: 'Quality', value: piece.quality }),
       ...(piece.output.quantity > 1 ? [uiFact({ name: 'At once', value: String(piece.output.quantity) })] : []),
       ...(piece.experience > 0 ? [uiFact({ name: 'Journeyman experience', value: `+${piece.experience}`, tone: 'good' })] : []),
-      ...(piece.forge ? [uiFact({ name: 'Forged hot', value: `+${piece.forge.experience}`, tone: 'good' }), ...(piece.forge.near ? [] : [quiet('Needs a Forge Hearth near the anvil.')])] : []),
+      ...(piece.forge ? [uiFact({ name: 'Forged hot, up to', value: `+${piece.forge.experience}`, tone: 'good' }), ...(piece.forge.near ? [] : [quiet('Needs a Forge Hearth near the anvil.')])] : []),
       ...(piece.firstBonus > 0 ? [quiet('Your first one counts five times.', 'accent')] : []),
       ...(piece.gives.length > 0 ? [quiet(piece.gives.join('\n'))] : []),
     ];

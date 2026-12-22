@@ -1552,6 +1552,20 @@
           "default": false
         }
       },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          176,
+          84
+        ],
+        "radiusTiles": 4,
+        "profile": "flicker",
+        "offsetY": -12
+      },
       "interactions": [
         {
           "id": "open",

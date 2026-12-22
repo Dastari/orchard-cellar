@@ -1100,7 +1100,11 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     start: (recipeId) => showResult(network.startForging(recipeId), null, undefined, BENCH_FAILURES),
     pump: () => { playForgeSound('tool_swing', 0); showResult(network.pumpForge(), null, undefined, BENCH_FAILURES); },
     strike: (blow) => { playForgeSound('tool_clink', HAMMER_LANDS_MS); showResult(network.strikeForging(blow), null, undefined, BENCH_FAILURES); },
-    quench: () => showResult(network.quenchForging(), null, undefined, BENCH_FAILURES),
+    quench: () => {
+      const recipe = latestSnapshot.content.registry.compiled.recipes[network.hotWork?.recipeId ?? ''];
+      const name = recipe && latestSnapshot.content.registry.items.get(`item:${recipe.output.itemKind}`)?.displayName;
+      showResult(network.quenchForging(), name ? `${name} finished` : null, undefined, BENCH_FAILURES);
+    },
     putDown: () => showResult(network.putDownForging(), null, undefined, BENCH_FAILURES),
   },
   ghostFillCraftingRecipe: (recipeId) => showPredictedInventoryResult(
