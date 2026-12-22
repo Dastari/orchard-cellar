@@ -5,6 +5,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 ## Unreleased
 
 - Workshop Eye also tells how long a furnace, fire, press or barrel near you still needs, without pointing at it.
+- The sign-in and loading pages show the release number, such as 0.98.0, instead of the game package's own number.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
