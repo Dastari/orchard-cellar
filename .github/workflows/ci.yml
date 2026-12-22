@@ -69,6 +69,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: npm run test:ci:coverage -- --reporter=blob --reporter=default
       - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
         with:
           name: vitest-blob-sim
           path: .vitest/blob/
@@ -88,6 +89,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: npm run test:ci:rest -- --shard=${{ matrix.shard }}/3 --reporter=blob --reporter=default
       - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
         with:
           name: vitest-blob-${{ matrix.shard }}
           path: .vitest/blob/
