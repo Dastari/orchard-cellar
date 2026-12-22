@@ -23185,6 +23185,10 @@ function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow
   ctx.db.player_stats.identity.update({...stats,healthCenti:Math.max(1,Math.ceil(resolved.maxHealthCenti*.35)),
     vigourCenti:Math.max(stats.vigourCenti,Math.ceil(resolved.maxVigourCenti*.25)),healthRemainder:0,vigourRemainder:0,regenTick:tick});
   combatRecovery(ctx,player.identity,tick,tick+60n);
+  // A knockout slows Vigour recovery for a while. A content pack without the effect
+  // must still recover the player, so its absence is not an error here.
+  if(runtimeEffectDefinition(contentRegistry(ctx),'winded')!==null)
+    applyOrRefreshPlayerEffect(ctx,player.identity,'winded',tick);
   // Inventory, equipped items, currency and reserved claims are deliberately untouched.
 }
 function disableOutdoorEncounter(ctx:WorldReducerContext,id:string,reason:string,tick:bigint):void {
