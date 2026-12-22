@@ -30,6 +30,8 @@ describe('the people at the camp', () => {
     expect(people[0]).toMatchObject({ where: 'On the farm', seen: '2 hours ago', looks: { hairKind: 'hair_4_ginger' } });
     expect(people[0]?.sheet?.held[2]).toEqual({ itemKind: 'hoe', quantity: 1 }); expect(people[0]?.sheet?.held[0]).toBeNull();
     expect(people[0]?.sheet?.worn.find(({ slot }) => slot === 'backpack')?.stack?.itemKind).toBe('backpack');
+    // at the fire they stand in what they wear, with the first thing at hand
+    expect(people[0]?.looks).toMatchObject({ worn: ['backpack'], held: ['hoe'] }); expect(people[1]?.looks.worn).toBeUndefined();
     expect(people[1]?.sheet).toBeUndefined();
   });
   it('knows who plays elsewhere, and who was in the world last', () => {

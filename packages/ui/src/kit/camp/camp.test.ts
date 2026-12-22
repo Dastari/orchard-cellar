@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi, type Mock } from 'vitest';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog, type ItemStack } from '@orchard/sim';
 import { campTestStage, type CampTestWindow } from '../lab/testing/camp.js';
 import {
@@ -18,7 +18,8 @@ const tam: CampCharacter = { number: 1, name: 'Wilhelmina Longname', level: 33, 
 const fresh: CampCharacter = { number: 2, name: 'Bram', level: 0, title: 'Farmer', looks: looks('hair_5_grey', 'farmer_purple'), where: '', seen: 'Never played' };
 const gone: CampCharacter = { ...tam, number: 3, name: 'Odette', daysLeft: 12 };
 const six = [wren, tam, fresh, ...[4, 5, 6].map(number => ({ ...wren, number, name: `Farmer ${number}` }))];
-const spies = <T extends string>(...names: T[]): Record<T, ReturnType<typeof vi.fn>> => Object.fromEntries(names.map(name => [name, vi.fn()])) as Record<T, ReturnType<typeof vi.fn>>;
+type Spies<T extends string> = Record<T, Mock<() => void>>;
+const spies = <T extends string>(...names: T[]): Spies<T> => Object.fromEntries(names.map(name => [name, vi.fn<() => void>()])) as Spies<T>;
 const chooseDeeds = () => spies('select', 'turn', 'enter', 'make', 'looks', 'rename', 'remove', 'restore', 'settings', 'signOut', 'open');
 const looksDeeds = () => spies('tab', 'garment', 'pick', 'turn', 'random', 'undo', 'save', 'back', 'settings');
 const accountDeeds = () => spies('signIn', 'register', 'recover', 'enter', 'signOut', 'toggleLocal', 'select', 'playLocal');
