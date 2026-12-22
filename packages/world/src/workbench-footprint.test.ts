@@ -20,7 +20,7 @@ it('requires both destination cells clear for new and carried workbench placemen
   let occupied = false;
   const validate = production('requirePlaceablePlacementTile', { ...sim, SenderError: Error,
     contentRegistry: () => registry, tilePlacementResult,
-    collisionForSpace: () => collision, tileOverlapsAnyPlayer: (_ctx: unknown, _space: number, x: number) => occupied && x === 11,
+    collisionForSpace: () => collision, tileOverlapsAnyPlayer: (_ctx: unknown, _space: number, x: number) => occupied && x === 11, requireWayOut: () => undefined,
   });
   const position = { spaceId: 10, x: 10.5 * sim.TILE_SIZE_FIXED, y: 12 * sim.TILE_SIZE_FIXED };
   expect(() => validate({}, position, 10, 10, bench)).not.toThrow();

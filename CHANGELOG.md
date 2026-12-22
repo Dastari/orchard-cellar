@@ -46,6 +46,16 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Standing right against an anvil, chest or machine no longer puts it out of reach.
 - A bronze bar sells for 125 instead of 200, because it takes so much less copper and tin now.
 - Trees give bark along with their wood. Pigs give hide too, sheep often do, and farm animals and birds leave more bones.
+- Visitors see a workshop as its owner does: machines, belts with their goods, shafts and rails. They can open a machine's window, load it from their own bag and turn a crank; what they put in stays there, and their strokes earn them Industry experience.
+- Only the people of a homestead do more: a worker takes goods out, starts, stops and picks what a machine makes, and a builder also builds and removes.
+- Workshop machines block the way for everybody. Belts, shafts and rails stay free to step over. No machine can be built onto somebody or across their last way out.
+- Every workshop machine has its own window now: crushers, water wheels, hand mills, belts, shafts, bins, hoppers, loaders and freight cars too. Press a stack in a bin or a freight car to take it, or one in your backpack to put it in. Taking a machine down, double speed and staff are behind the button with the wrench.
+- E opens the machine or the freight car next to you, as it does with a chest or a furnace, and always the nearest one. You no longer need the Workshop menu for that.
+- Escape closes one workshop or railway panel after the other; only then does it open the game menu.
+- A crank turns no faster than a hand can.
+- A water wheel turns in any water, also in the shallows you can wade through. Put it on the bank of your homestead with the water behind it.
+- The Workshop and Railway buttons are round like the others and stand in the same row, on phones too. Their menus have the same frame as the machine windows, and you can walk on while one is open.
+- Chests, fences, stations and other solid things can no longer be put down where they would close somebody in.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 

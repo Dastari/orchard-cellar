@@ -1,7 +1,7 @@
 import type { UiRect } from '../../../geometry.js';
 import { measurePixelText } from '../../../pixel-ui.js';
 import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
-import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../../skin/grounds.js';
+import { UI_GROUNDS, UI_STATUS_TONES, type UiGroundInks, type UiStatusState } from '../../skin/grounds.js';
 import { paintUiSkin } from '../art.js';
 import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind, type UiKitIconName } from '../parts.js';
 import { UI_MACHINE_LINE as LINE, icon, itemPicture, paintBeltLink, paintFlame, paintLevelLink, paintWell, text, wrap, type UiMachinePaint } from './paint.js';
@@ -28,8 +28,8 @@ export function uiMachineShape(m: UiMachineModel): string {
   const goods = (g: UiMachineGoods) => `${g.slot ?? ''}|${g.name}|${g.words ? 1 : 0}|${g.fill === undefined ? 0 : 1}|${g.note ? 1 : 0}|${g.link ?? ''}`;
   return [m.id, m.title, m.frame, m.size ?? '', m.made ? `${m.made.name}|${m.made.itemKind ?? ''}|${action(m.made.action)}` : '', m.status.title, m.status.text ?? '', m.status.progress === undefined ? 0 : 1,
     (m.status.time ?? '').length, m.status.short?.title ?? '', m.status.short?.text ?? '', action(m.status.action), ...m.inputs.map(goods), '>', ...m.outputs.map(goods), ...(m.grid ?? []), m.need ? 1 : 0, ...(m.bag ?? []).map(b => b.itemKind), m.inputNote ?? '', action(m.collect),
-    (m.goesTo ?? []).length, m.freeIn ? 1 : 0, m.freeOut ? 1 : 0, m.caption ? 1 : 0, ...m.cards.map(c => `${c.title}|${c.weight ?? 1}|${c.parts.map(part => part.kind + ('slot' in part ? part.slot ?? '' : '')).join()}`),
-    ...m.controls.left.map(action), '/', ...m.controls.right.map(action)].join('\n');
+    (m.goesTo ?? []).length, m.freeIn ? 1 : 0, m.freeOut ? 1 : 0, m.caption ? 1 : 0, m.note ? 1 : 0, ...m.cards.map(c => `${c.title}|${c.weight ?? 1}|${c.parts.map(part => part.kind + ('slot' in part ? part.slot ?? '' : '')).join()}`),
+    ...m.controls.left.map(action), '/', ...m.controls.right.map(action), '/', ...(m.controls.touch ?? []).map(action)].join('\n');
 }
 export function uiMachineButtonWidth(action: UiMachineAction, height: number): number {
   return action.round ? height : Math.max(18, measurePixelText(action.label, 1, 'bold') + (action.icon ? 13 : 0) + 14);
@@ -43,10 +43,12 @@ type Op = (p: UiMachinePaint, m: UiMachineModel) => void;
 export interface UiMachineRoom { readonly width?: number; readonly height?: number;
   /** Whether a round button opens the backpack, for a screen without room for it beside the machine. */ readonly bag?: boolean }
 export const UI_MACHINE_BAG: UiMachineAction = { id: 'bag', label: 'Backpack', icon: 'bag', round: true };
-/** Between two thumbs there is room for the backpack and two actions: the first one, and what helps most at the end. */
+/** Between two thumbs there is room for the backpack, the round buttons and two actions: the first one, and what helps most at the end. */
 export function uiMachineTouchControls(m: UiMachineModel, bag = true): UiMachineModel['controls'] {
-  const first = m.controls.left[0], last = m.collect ?? m.controls.right.at(-1) ?? m.controls.left[1];
-  return { left: bag ? [UI_MACHINE_BAG] : [], right: [first, last].filter((a, k, all): a is UiMachineAction => !!a && all.findIndex(b => b?.id === a.id) === k) };
+  const small = m.controls.left.filter(a => a.round), left = [...(bag ? [UI_MACHINE_BAG] : []), ...small];
+  if (m.controls.touch) return { left, right: m.controls.touch };
+  const words = m.controls.left.filter(a => !a.round), first = words[0], last = m.collect ?? m.controls.right.at(-1) ?? words[1];
+  return { left, right: [first, last].filter((a, k, all): a is UiMachineAction => !!a && all.findIndex(b => b?.id === a.id) === k) };
 }
 /** The drawn window, or, on a screen too low for it, the same without what helps least: first the last cards of numbers,
  * then, sideways, the head line that repeats what is being made. Nothing with an item slot ever goes. */
@@ -54,12 +56,15 @@ export function layoutUiMachine(model: UiMachineModel, arrangement: UiMachineArr
   let m = model, layout = arrangeMachine(m, arrangement, room);
   while (layout.height > (room.height ?? Infinity)) {
     const last = m.cards.at(-1);
-    if (last && m.cards.length > 1 && !last.parts.some(part => 'slot' in part && part.slot)) m = { ...m, cards: m.cards.slice(0, -1) };
+    if (last && (m.cards.length > 1 || arrangement === 'wide' && m.note !== undefined) && !last.parts.some(part => 'slot' in part && part.slot)) m = { ...m, cards: m.cards.slice(0, -1) };
     else if (arrangement === 'wide' && m.made && !m.made.action) { const rest = { ...m }; delete (rest as { made?: unknown }).made; m = rest; } else break;
     layout = arrangeMachine(m, arrangement, room);
   }
   return layout;
 }
+const waterInk = (ground: UiGroundInks) => (ground.dark ? '#6cc8ff' : '#1a62a8');
+/** Water is blue wherever it stands for itself; the other symbols wear the colour of the frame. */
+const thingInk = (name: UiKitIconName, ground: UiGroundInks) => (name === 'drop' ? waterInk(ground) : ground.accent);
 function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, room: UiMachineRoom): UiMachineLayout {
   const touch = arrangement === 'phone' || arrangement === 'wide', spec = UI_FRAME_SPECS[m.frame], pad = arrangement === 'full' || arrangement === 'belts' ? 2 : m.frame === 'workshop' ? 1 : 0;
   const width = Math.max(160, Math.min(UI_MACHINE_WIDTHS[arrangement], room.width ?? Infinity)), high = touch ? M.thumb : M.row;
@@ -75,7 +80,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
 
   /** What is no item, such as water or turning power, shows its symbol on a card where an item would have its slot. */
   const thing = (pick: (model: UiMachineModel) => UiKitIconName | undefined, left: number, y: number) => add((p, model) => {
-    const name = pick(model); card(p, left, y, M.slot, M.slot); if (name) icon(p, name, left + 9, y + 9, onCard(p).ground.accent);
+    const name = pick(model); card(p, left, y, M.slot, M.slot); if (name) icon(p, name, left + 9, y + 9, thingInk(name, onCard(p).ground));
   });
   const header = (left: number, y: number, wide: number) => {
     const made = m.made!, action = made.action && (touch ? { ...made.action, round: true } : made.action); let right = 0;
@@ -175,14 +180,14 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     add((p, model) => { paintWell(p, { x: wellX, y: y + 1, width: wellW, height: wellH }, model.hero); if (model.caption) text(p, wellX + wellW / 2, y + wellH + 4, model.caption, { ink: p.ground.muted, align: 'center' }); });
     heading(left, y, inWide, inputTitle); heading(outX, y, inWide, outputTitle);
     m.inputs.forEach((goods, at) => { const row = y + 13 + at * 30; add((p, model) => {
-      const g = model.inputs[at] ?? goods, end = left + inWide - 4; card(p, left, row, inWide, 27, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, left + 4, row + 5, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, left + 7, row + 8, p.ground.accent);
+      const g = model.inputs[at] ?? goods, end = left + inWide - 4; card(p, left, row, inWide, 27, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, left + 4, row + 5, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, left + 7, row + 8, thingInk(g.icon, p.ground));
       let from = end; if (g.need !== undefined) { const ok = (g.have ?? 0) >= g.need, ink = ok ? p.ground.good : p.ground.warn; icon(p, ok ? 'check' : 'warn', end - 9, row + 4, ink); from -= 12; from -= text(p, from, row + 6, `${g.have ?? 0} / ${g.need}`, { font: 'bold', ink, align: 'right' }) + 3; }
       text(p, left + 24, row + 6, g.name, { font: 'bold', width: from - left - 24 }); if (g.words) text(p, left + 24, row + 16, g.words, { ink: p.ground[g.tone ?? 'muted'], width: end - left - 24 });
       const middle = row + 13, last = at === m.inputs.length - 1; paintBeltLink(p, g.link ?? 'belt', g.linkState ?? 'run', left + inWide, middle, wellX, last && g.link !== 'pipe' ? foot : middle); }); });
     if (m.freeIn) add((p, model) => text(p, left + 2, y + 13 + m.inputs.length * 30 + 2, model.freeIn ?? '', { ink: p.ground.muted, width: inWide }));
     let v = y + 13;
     m.outputs.forEach((goods, at) => { const row = v; add((p, model) => {
-      const g = model.outputs[at] ?? goods; card(p, outX, row, inWide, 34, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, outX + 4, row + 3, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, outX + 7, row + 6, p.ground.accent);
+      const g = model.outputs[at] ?? goods; card(p, outX, row, inWide, 34, g.rim); if (g.itemKind) itemPicture(p, g.itemKind, outX + 4, row + 3, 16, g.off ? { dim: .4 } : {}); else if (g.icon) icon(p, g.icon, outX + 7, row + 6, thingInk(g.icon, p.ground));
       text(p, outX + 24, row + 5, g.name, { font: 'bold', width: inWide - 28 }); if (g.words) text(p, outX + 24, row + 14, g.words, { ink: p.ground[g.tone ?? 'muted'], width: inWide - 28 }); paintUiBar(p.context, p.art, { x: outX + 4, y: row + 25, width: inWide - 8, height: 5 }, g.fill ?? 0, g.fillBar ?? 'work');
       paintBeltLink(p, g.link ?? 'belt', g.linkState ?? 'run', wellX + wellW, at ? row + 17 : foot, outX, row + 17); }); v += 37; });
     (m.goesTo ?? []).forEach((_, at) => { const row = v; add((p, model) => { const g = model.goesTo?.[at]; if (!g) return; card(p, outX, row, inWide, 15, g.warn ? 'needs' : undefined); const ink = g.warn ? p.ground.warn : p.ground.accent; icon(p, g.warn ? 'warn' : 'right', outX + 4, row + 2, ink); text(p, outX + 17, row + 4, g.words, { width: inWide - 21, ...(g.warn ? { ink } : {}) }); }); v += 18; });
@@ -201,7 +206,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
         text(p, from, y + 2, measurePixelText(live.head, 1, 'bold') > room ? live.head.replace(/ \S+$/u, '') : live.head, { font: 'bold', width: room, ink: live.state === 'out' ? g.bad : g.text }); paintUiBar(p.context, p.art, { x: from, y: y + 11, width: room, height: 5 }, cold ? 0 : live.left, live.state === 'out' ? 'short' : 'fuel');
         const ink = live.enough ? g.muted : g.warn, used = text(p, from, y + 20, live.line, { ink, width: room - 12 }); icon(p, live.enough ? 'check' : 'warn', from + used + 2, y + 18, live.enough ? g.good : g.warn);
       } else if (live.kind === 'supply') {
-        const ink = live.short ? g.bad : live.bar === 'water' ? g.dark ? '#6cc8ff' : '#1a62a8' : g.accent; icon(p, live.icon, left, y + 2, ink); let end = left + wide; if (live.short) { icon(p, 'warn', end - 9, y - 1, g.bad); end -= 12; }
+        const ink = live.short ? g.bad : live.bar === 'water' ? waterInk(g) : g.accent; icon(p, live.icon, left, y + 2, ink); let end = left + wide; if (live.short) { icon(p, 'warn', end - 9, y - 1, g.bad); end -= 12; }
         const used = text(p, end, y + 1, live.value, { font: 'bold', align: 'right', ink: live.short ? g.bad : g.text }); text(p, left + 14, y + 1, live.name, { width: end - used - 4 - left - 14 });
         paintUiBar(p.context, p.art, { x: left + 14, y: y + 10, width: wide - 14, height: 5 }, live.share, live.short ? 'short' : live.bar, live.mark === undefined ? {} : { mark: live.mark }); if (live.note) text(p, left + 14, y + 20, live.note, { ink: live.short ? g.warn : g.muted, width: wide - 14 });
       } else if (live.kind === 'pair') { const used = text(p, left + wide, y, live.value, { font: 'bold', align: 'right', ink: g[live.tone ?? 'text'] }); text(p, left, y, live.name, { ink: g.muted, width: wide - used - 4 }); }
@@ -239,22 +244,26 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     // Sideways: what it makes, how it stands and its fire on the left; the goods and the numbers on the right.
     const col = Math.floor((w - 6) / 2), right = x + col + 6; let l = top, r = top;
     if (m.made) l += header(x, l, col); l += strip(x, l, col, M.strip) + 4;
-    const used = l + (m.cards.length ? cardHeight(m.cards[0]!, col) + 4 : 0) + high;
+    const noted = m.note === undefined ? [] : wrap(m.note, col, false, 2), said = noted.length ? noted.length * LINE + 3 : 0;
+    const used = l + (m.cards.length ? cardHeight(m.cards[0]!, col) + 4 : 0) + said + high;
     if (m.cards[0]) cardBox(0, x, l, col, cardHeight(m.cards[0], col));
     const rest = m.cards.slice(1).map(c => cardHeight(c, col)), flowH = m.grid ? scrolls ? 112 : 106 : Math.max(88, used - top - rest.reduce((a, b) => a + b + 4, 0) - 5);
     r += m.grid ? flowBench(right, r, col) : flowSmall(right, r, col, flowH); rest.forEach((tall, k) => { cardBox(k + 1, right, r, col, tall); r += tall + 4; });
-    height = Math.max(used, r - 4) + M.bottom + spec.inset.bottom; if (anyControls) buttonRow(x, height - spec.inset.bottom - M.bottom - high, col);
+    height = Math.max(used, r - 4) + M.bottom + spec.inset.bottom; const row = height - spec.inset.bottom - M.bottom - high; if (anyControls) buttonRow(x, row, col);
+    if (said) add((p, model) => wrap(model.note ?? '', col, false, 2).forEach((line, k) => text(p, x + col / 2, row - said + 1 + k * LINE, line, { ink: p.ground.muted, align: 'center' })));
   } else {
     if (m.made) y += header(x, y, w);
     y += strip(x, y, w, arrangement === 'full' || arrangement === 'belts' ? M.strip : arrangement === 'phone' ? 33 : 30) + M.gap;
     const stacked = arrangement === 'phone' || arrangement === 'small', cards = stacked ? m.cards.map(c => cardHeight(c, w)) : m.cards.length ? [Math.max(...m.cards.map(c => cardHeight(c, w / m.cards.length)))] : [];
-    const below = cards.reduce((sum, tall) => sum + tall + 4, 0) + (anyControls ? M.foot + high : 0) + M.bottom + spec.inset.bottom + M.after;
+    const noted = stacked && m.note !== undefined, below = (noted ? 12 : 0) + cards.reduce((sum, tall) => sum + tall + 4, 0) + (anyControls ? M.foot + high : 0) + M.bottom + spec.inset.bottom + M.after;
     if (arrangement === 'belts') y += flowBelts(x, y, w); else if (!stacked) y += flowFull(x, y, w); else if (m.grid) y += flowBench(x, y, w);
     // A short phone gets a lower room before anything has to scroll.
     else y += flowSmall(x, y, w, Math.max(88, Math.min(m.size === 'small' ? 95 : 107, (room.height ?? Infinity) - y - 5 - below)));
     y += M.after;
     if (!stacked) { if (m.cards.length) { cardRow(x, y, w, cards[0]!); y += cards[0]! + M.foot; } }
     else m.cards.forEach((_, k) => { cardBox(k, x, y, w, cards[k]!); y += cards[k]! + 3; });
+    // The caption under the picture has no room here, so what a visitor should know stands above the buttons.
+    if (noted) { const line = y + 1; add((p, model) => { if (model.note) text(p, x + w / 2, line, model.note, { ink: p.ground.muted, align: 'center' }); }); y += 12; }
     if (anyControls) { buttonRow(x, y, w); y += high; }
     height = y + M.bottom + spec.inset.bottom;
   }

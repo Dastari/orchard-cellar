@@ -17,7 +17,7 @@ import type { SpellBarEntry } from '@orchard/ui';
 import { SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
+import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -25,13 +25,13 @@ import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversa
 
 
 import { readReducedFlashes, timingLabels } from '@orchard/ui';
-import { hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
+import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
 import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
-import { nearestStation, stationLine } from './content/station-labels.js';
+import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
 import { placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
@@ -390,7 +390,23 @@ const industry = industryHud(network, () => {
   cancelBowChargePresentation();
   clearPointerPresentation();
   network.setMovementIntent('idle', false);
+}, () => {
+  // On a desktop the menus of the workshop and the railway stand on the player's card.
+  const scale = fittedUiScale(desiredUiScale, innerWidth, innerHeight), height = innerHeight / scale;
+  return (height - gameHudCharacterTop(innerWidth / scale, height) + 4) * scale;
 });
+/** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
+let homesteadMenus = industry.menus, addedShortcuts = 0;
+function controlPreferences(): typeof touchControlPreferences {
+  return addedShortcuts ? { ...touchControlPreferences, shortcuts: HUD_SHORTCUTS + addedShortcuts } : touchControlPreferences;
+}
+function readHomesteadMenus() {
+  homesteadMenus = industry.menus;
+  const added = Number(homesteadMenus.workshop !== undefined) + Number(homesteadMenus.railway !== undefined);
+  if (added === addedShortcuts) return;
+  addedShortcuts = added;
+  touchControls.setPreferences(controlPreferences());
+}
 const donateApples = document.createElement('button');
 donateApples.className = 'willow-donation';
 donateApples.textContent = 'Donate 2 apples';
@@ -689,6 +705,10 @@ let desiredUiScale: UiScale = DEFAULT_UI_SCALE;
 let safeAreaInsets: CanvasViewportInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 let wheelZoomLockedUntil = 0;
 let collisionKey = '';
+/** The machines the applied collision has in it. */
+let appliedMachines = '';
+/** The ground below the machines, when there are any. */
+let workshopGround: CollisionMap | undefined;
 /** The chunk collision serial the current collision maps were built from (0: legacy). */
 let appliedChunkCollisionSerial = 0;
 let resourceTargetPolicy = new CombatRegionPolicy([]);
@@ -1032,6 +1052,7 @@ function toggleHomesteadBuildMode(): void {
 
 const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleBuild: () => toggleHomesteadBuildMode(),
+  toggleMenu: (menu) => (menu === 'workshop' ? industry.toggleWorkshop() : industry.toggleRailway()),
   selectHotbar: (slot) => pressHotbarSlot(slot),
   placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
@@ -1075,8 +1096,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     setToast(visible ? 'Nameplates on' : 'Nameplates off', 'info', 90);
   },
   setTouchControlPreferences: (preferences) => {
-    touchControlPreferences = preferences;
-    touchControls.setPreferences(preferences);
+    touchControlPreferences = { swapped: preferences.swapped, bottomOffset: preferences.bottomOffset };
+    touchControls.setPreferences(controlPreferences());
     writeTouchControlPreferences(localStorage, preferences);
   },
   changeCharacter: () => returnToCamp('change'),
@@ -2377,7 +2398,9 @@ function refreshCollision(snapshot: OverworldView): void {
   const rogueKey = rogueRoom === undefined ? ''
     : `${rogueRoom.seed}:${rogueRoom.roomNumber}:${rogueRoom.roomKind}:${rogueRoom.theme}`;
   const chunkCollision = topsideChunkCollision(snapshot);
-  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${lightingQuality.effective}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}`}:${homesteadIslandKey()}`;
+  const standing = industry.machinesOnGround(snapshot, activeSpaceDefinition.spaceId);
+  appliedMachines = standing.key;
+  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${lightingQuality.effective}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}`}:${homesteadIslandKey()}:${standing.key}`;
   if (collisionKey === nextKey) return;
   collisionKey = nextKey;
   appliedChunkCollisionSerial = chunkCollision?.serial ?? 0;
@@ -2417,8 +2440,8 @@ function refreshCollision(snapshot: OverworldView): void {
     prepared.ground,
   );
   resourceCollisionObstacles = baseCollision.resourceObstacles;
-  const obstacles = [...(baseCollision.obstacles ?? [])];
-  obstacles.push(...dynamicCollisionOverlays(snapshot));
+  const ground = [...(baseCollision.obstacles ?? []), ...dynamicCollisionOverlays(snapshot)];
+  const obstacles = [...ground, ...standing.obstacles];
   worldCollision = { ...baseCollision, obstacles };
   if (activeSpaceDefinition.generator === 'residence') {
     const withoutFurniture = createClientCollisionMap(terrain, snapshot.resources, snapshot.chests, 'ground',
@@ -2436,6 +2459,12 @@ function refreshCollision(snapshot: OverworldView): void {
   );
   boatCollision = baseBoatCollision;
   const solidGeometry = traversalSolidGeometry(worldCollision, boatCollision);
+  // Plans for machines need the ground below the ones that stand there.
+  workshopGround = undefined;
+  if (standing.obstacles.length > 0) {
+    const bare = { ...baseCollision, obstacles: ground };
+    workshopGround = runtimeActorCollision(snapshot.content.registry, bare, { kind: 'placement', medium: 'ground' }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(bare, boatCollision));
+  }
   worldCollision = runtimeActorCollision(snapshot.content.registry, worldCollision, { kind: 'placement', medium: 'ground' }, snapshot.clock?.authorityTick ?? 0n, solidGeometry);
   boatCollision = runtimeActorCollision(snapshot.content.registry, boatCollision, { kind: 'placement', medium: 'water' }, snapshot.clock?.authorityTick ?? 0n, solidGeometry);
   projectileCollision = runtimeActorCollision(snapshot.content.registry, worldStaticProjection.projectile(worldCollision, boatCollision),
@@ -2720,7 +2749,8 @@ function update(): void {
   }
   // A chunk window move, a chunk arrival or a revision swap changes chunk collision (S4d).
   const chunkCollisionChanged = (topsideChunkCollision(snapshot)?.serial ?? 0) !== appliedChunkCollisionSerial;
-  if ((networkDirty || chunkCollisionChanged) && collisionBootstrapReady({
+  const machinesChanged = industry.machinesOnGround(snapshot, activeSpaceDefinition.spaceId).key !== appliedMachines;
+  if ((networkDirty || chunkCollisionChanged || machinesChanged) && collisionBootstrapReady({
     connected: snapshot.connected,
     identityReady: snapshot.identityHex !== null,
     worldSeedReady: snapshot.worldSeed !== null,
@@ -4402,6 +4432,7 @@ worldInteractions.register('existing-world-entities', snapshot => {
 });
 worldInteractions.register('lodestone', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
+worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions());
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
   return farmLifeInteractions({
@@ -5420,11 +5451,9 @@ function renderFrame(alpha = 1): void {
     bowChargeStartedAtMs, localActionPresentation, authoredActionArt, unknownActionKinds, currentBowChargeMs,
   };
   if (activeSpaceDefinition.generator === 'homestead' || activeSpaceDefinition.generator === 'cellar') {
-    const slot = selectedItemRow(snapshot);
     industry.sync(snapshot, { spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale },
-      worldCollision, boatCollision, canUseHomesteadBuildMode(snapshot),
-      slot?.quantity ? {kind: slot.itemKind, count: slot.quantity} : null,
-      interfaceHidden || anotherModalBlocksIndustry());
+      workshopGround ?? worldCollision, boatCollision, canUseHomesteadBuildMode(snapshot),
+      interfaceHidden || anotherModalBlocksIndustry(), Number(renderAuthorityTick));
   } else industry.clear();
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
@@ -5464,14 +5493,16 @@ function renderFrame(alpha = 1): void {
     if (activeSpaceDefinition.generator === 'roguelike') worldDepthItems.push(...delveGroundItems(delve, snapshot, ground));
     else worldDepthItems.push(...delvePlanterItems(snapshot, ground));
   }
+  // One line: for the machine that is pointed at, or else for whatever is nearest, a machine or a station.
   const machineLine = debugEntitiesHidden ? null : industry.label(Number(renderAuthorityTick));
-  if (machineLine !== null) nameplates.push(machineLine);
-  else if (!debugEntitiesHidden && ownIndustrySkills(snapshot).eye) {
-    const station = nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId,
-      rows: snapshot.placeables, x: localX / 16, y: localY / 16 });
+  const reader = { x: localX / 16, y: localY / 16 };
+  const station = debugEntitiesHidden || machineLine?.pointed === true || !ownIndustrySkills(snapshot).eye ? null
+    : nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, rows: snapshot.placeables, ...reader });
+  if (machineLine !== null && (station === null || machineLine.away <= tilesAway(station, reader))) nameplates.push(machineLine);
+  else if (station !== null) {
     // The pane under the pointer already says it for the station pointed at.
-    const timing = station === null || station.id === pointedStationId ? null : processorTiming(snapshot, station, renderAuthorityTick);
-    if (station !== null && timing !== null) nameplates.push({ x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
+    const timing = station.id === pointedStationId ? null : processorTiming(snapshot, station, renderAuthorityTick);
+    if (timing !== null) nameplates.push({ x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
       name: stationLine(timing.object.displayName, timingLabels(timing.timing)) });
   }
   const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
@@ -6078,7 +6109,9 @@ function renderFrame(alpha = 1): void {
     ? snapshot.shipHolds?.get(cargoMount.id) : undefined;
   shownCargoId = shipHold?.id;
   const uiLayoutStartedAt = performance.now();
+  readHomesteadMenus();
   overworldUi.update({
+    homesteadMenus,
     trackedQuestCount: trackedQuests.length,
     outdoorRewardCount: snapshot.outdoorRewards?.size ?? 0,
     outdoorRewards: outdoorRewardsModel.entries(snapshot.outdoorRewards, snapshot.outdoorRewardsRevision, snapshot.content.registry),
@@ -6086,7 +6119,7 @@ function renderFrame(alpha = 1): void {
     height: uiHeight,
     connected: snapshot.connected,
     touchControls: touchControls.available,
-    touchControlPreferences,
+    touchControlPreferences: controlPreferences(),
     playerCount: onlinePlayers.length,
     onlinePlayersVisible,
     canManageHomestead: snapshot.identityHex !== null
@@ -6679,7 +6712,7 @@ function renderFrame(alpha = 1): void {
     gameFeedback.update({ sessionKey: feedbackSessionKey(), reducedMotion: reducedMotionPreference.matches,
       world: { nameplates: feedbackNames, feedback: feedbackEntries, speech: feedbackSpeech, hint: feedbackHint, fishing: feedbackFishing },
       hud: { ...feedbackHudProjection(feedbackNow, uiHeight),
-        touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: touchControlPreferences,
+        touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: controlPreferences(),
         notice: skillPointNotice === null ? null : {
           id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
           y: overworldUi.skillPointNoticeLayout()?.frame.y ?? 4,
@@ -7218,6 +7251,8 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && documentIsFullscreen()) event.preventDefault();
 }, { capture: true });
 window.addEventListener('keydown', (event) => {
+  // The game menu waits until every panel of the workshop and the railway is closed.
+  if (event.code === 'Escape' && !event.repeat && !chart && industry.closeTopmost()) { event.preventDefault(); return; }
   if (event.target === retainedText.input || industry.enterpriseOpen || travel.modal || chart) return;
   if (event.code === 'KeyM' && !event.ctrlKey && !event.metaKey && !event.altKey && !touchControlsBlocked()) {
     if (!event.repeat) readChart();

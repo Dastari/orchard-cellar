@@ -15,9 +15,9 @@ import {
   type RailWorld,
   type Tile,
 } from './track.js';
-import { move, type Stock, type Transfer } from './freight.js';
+import { FREIGHT_PLACES, move, type Stock, type Transfer } from './freight.js';
 export * from './track.js';
-export type { Stack, Stock, Transfer } from './freight.js';
+export { FREIGHT_GOODS, FREIGHT_PLACES, type Stack, type Stock, type Transfer } from './freight.js';
 
 export type Vehicle = 'minecart' | 'locomotive' | 'passenger_car' | 'freight_car';
 export interface Car {
@@ -62,7 +62,7 @@ function car(kind: Vehicle, t: Tile, facing: Direction): Car {
     at: { spaceId: t.spaceId, tileX: t.tileX, tileY: t.tileY },
     facing,
     seats: Array(kind === 'passenger_car' ? 2 : kind === 'freight_car' ? 0 : 1).fill(null),
-    cargo: { slots: kind === 'freight_car' ? 8 : 0, stacks: [] },
+    cargo: { slots: kind === 'freight_car' ? FREIGHT_PLACES : 0, stacks: [] },
   };
 }
 function ordered(t: Train) {

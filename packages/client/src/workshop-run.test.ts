@@ -45,7 +45,6 @@ function fixture(wood = 6, blocked = false) {
     () => ({
       works: works(),
       site: workshopSite(store),
-      selected: null,
       available: () => bag.slots[0]?.quantity ?? 0,
     }),
     (cmd, rev) => {

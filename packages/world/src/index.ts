@@ -1,10 +1,11 @@
-import { createWorks, footprint, machineCatalogue, readWorks, writeWorks } from '@orchard/sim/automation';
+import { STROKES_AT_ONCE, createWorks, footprint, groundAt, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
   applyPlayerWorkshopCommand, automationUnlocked, caughtUp, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
+import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
 import {
   creditBuiltMachines, creditMade, engineerBoostReady, industrySkills, machineCharacter, placeableIsMachine, refreshWorkshopSkills,
   spendEngineerBoost, stationFireRates, withSkills, workshopMachineCounts, type IndustryDependencies,
@@ -155,7 +156,7 @@ import {
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
   boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles,
-  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, standingRoomRescue,
+  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
   homesteadBlocksPortal,
@@ -497,7 +498,7 @@ import {
   type AdminJsonObject,
 } from '@orchard/sim';
 import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
-import { boatSpeedPermille, characterNumber, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type SurvivalBiome } from '@orchard/sim';
+import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type CollisionObstacle, type ObjectContentReference, type SurvivalBiome } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -3358,6 +3359,11 @@ const workshop = table(
     lastTick: t.u64(), sleeping: t.bool(), receipt: t.string(),
   },
 );
+/** When the hands of somebody at a crank are free again. Private, and one row for each account that ever turned one. */
+const workshop_stroke = table(
+  { name: 'workshop_stroke' },
+  { account: t.identity().primaryKey(), freeAtMillis: t.u64() },
+);
 const workshop_enterprise = table(
   {
     name: 'workshop_enterprise',
@@ -3509,6 +3515,7 @@ const spacetimedb = schema({
   player_skill_node,
   player_region_discovery,
   player_industry,
+  workshop_stroke,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -4381,6 +4388,11 @@ interface PrefetchedSpaceCollisionRows {
   readonly chunkScope?: ReadonlySet<string>;
 }
 
+/** A gate: it only blocks while it is closed. */
+function canOpen(registry: ContentRegistry, reference: ObjectContentReference): boolean {
+  return placeableObjectDefinition(registry, reference)?.components.collision?.when !== undefined;
+}
+
 function collisionForSpace(
   ctx: WorldReducerContext,
   spaceId: number,
@@ -4390,6 +4402,8 @@ function collisionForSpace(
   excludeFurniture = false,
   residenceExpansionRank?: number,
   excludeArchitecture = false,
+  excludeMachines = false,
+  gatesOpen = false,
 ) {
   const registry = contentRegistry(ctx);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
@@ -4406,7 +4420,8 @@ function collisionForSpace(
     .filter((row) => row.carriedBy === undefined
       && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
-  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null);
+  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null
+    && !(gatesOpen && canOpen(registry, row)));
   const standingObstacles = placedObjectObstacles(registry, standingRows);
   const placeables = standingRows.map((row, index) => ({
     tileX: row.tileX, tileY: row.tileY, obstacles: standingObstacles[index]!,
@@ -4456,6 +4471,7 @@ function collisionForSpace(
   for (const surface of ctx.db.world_surface.by_chunk.filter(spaceId)) {
     obstacles.push(...spaceSurfaceObstacles(registry, surface));
   }
+  if (!excludeMachines) obstacles.push(...workshopObstacles(ctx.db.workshop.spaceId.find(spaceId), machineCatalogue(registry)));
   const spaceDefinition = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
   obstacles.push(...interiorFixtureObstacles(spaceDefinition?.generator ?? 'debug_flat'));
   const lodestones = lodestoneNetwork(registry);
@@ -5181,6 +5197,14 @@ function mutableFarmTileAuthorized(
     );
 }
 
+/** What holds for everybody who changes something, whoever the land belongs to. */
+function requireWorldModificationReady(ctx: WorldReducerContext, position: PlayerPositionRow): void {
+  requireCombatActionReady(ctx, position.identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  if (effectiveSpaceAdminBoolean(ctx, position.spaceId, 'buildAllowed') === false) {
+    throw new SenderError('space_build_disabled');
+  }
+}
+
 /** Homesteads are private build authorities even while their entrance gate is
  * open. Visitors may enter and leave, but they cannot mutate the owner's
  * terrain, furniture, resources, or storage. */
@@ -5188,10 +5212,7 @@ function requireWorldModificationAuthorized(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
 ): void {
-  requireCombatActionReady(ctx, position.identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
-  if (effectiveSpaceAdminBoolean(ctx, position.spaceId, 'buildAllowed') === false) {
-    throw new SenderError('space_build_disabled');
-  }
+  requireWorldModificationReady(ctx, position);
   if (position.spaceId === TOPSIDE_SPACE_ID) return;
   const home = homesteadForSpace(ctx, position.spaceId);
   if (home !== null && homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')) return;
@@ -20544,6 +20565,32 @@ function tileOverlapsAnyOtherPlayer(
   return false;
 }
 
+/** Whether something new on a farm would shut in somebody who can walk out now. Whoever sits or rides gets up elsewhere. */
+function closesLastWayOut(ctx: WorldReducerContext, spaceId: number, added: readonly CollisionObstacle[]): boolean {
+  const home = homesteadForSpace(ctx, spaceId);
+  if (home === null || added.length === 0) return false;
+  const people = [...ctx.db.player_position.by_chunk.filter(spaceId)].filter(({ identity }) =>
+    ctx.db.player_public.identity.find(identity)?.online && !ctx.db.rail_rider.identity.find(identity) && !ctx.db.player_seat.identity.find(identity));
+  const exits = [...ctx.db.space_portal.by_from_space.filter(spaceId)].map(portal => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
+  const plot = homesteadPlotBounds(activeSpaceDefinition(ctx, spaceId, home)?.sizeTiles);
+  // Closed gates count as open: whoever stands behind one can open it.
+  return closesWayOut(collisionForSpace(ctx, spaceId, undefined, undefined, undefined, false, undefined, false, false, true), added, people, exits,
+    spaceId === home.spaceId ? { minX: plot.minimumX, minY: plot.minimumY, maxX: plot.maximumX, maxY: plot.maximumY } : undefined);
+}
+/** The same for a chest, a fence or a station. Furniture in a house has its own check. */
+function requireWayOut(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number, reference?: { readonly kind: string; readonly definitionId?: string }): void {
+  if (spaceId < FIRST_HOMESTEAD_SPACE_ID) return;
+  const registry = contentRegistry(ctx);
+  if (reference !== undefined && canOpen(registry, reference)) return;
+  // A fence joins its neighbours, so theirs are looked at again too.
+  const beside = reference === undefined ? [] : [...ctx.db.world_placeable.by_chunk.filter(spaceId)].filter((row) => row.carriedBy === undefined
+    && Math.max(Math.abs(row.tileX - tileX), Math.abs(row.tileY - tileY)) <= 2 && hearthFurnitureShapeForPlaceable(registry, row) === null && !canOpen(registry, row));
+  const added = reference === undefined ? standingObjectObstacles(CHEST_ASSET, tileX, tileY)
+    : placedObjectObstacles(registry, [...beside, { open: false, kind: reference.kind, tileX, tileY, ...(reference.definitionId === undefined ? {} : { definitionId: reference.definitionId }) }])
+      .filter((_, i) => i === beside.length || Math.max(Math.abs(beside[i]!.tileX - tileX), Math.abs(beside[i]!.tileY - tileY)) === 1).flat();
+  if (closesLastWayOut(ctx, spaceId, added)) throw new SenderError('closes_way_out');
+}
+
 function requireChestPlacementTile(
   ctx: WorldReducerContext,
   position: { readonly x: number; readonly y: number; readonly spaceId: number },
@@ -20566,6 +20613,7 @@ function requireChestPlacementTile(
   if (result === 'invalid_tile') throw new SenderError('invalid_chest_tile');
   if (result === 'out_of_range') throw new SenderError('chest_out_of_range');
   if (result === 'tile_blocked') throw new SenderError('chest_tile_blocked');
+  requireWayOut(ctx, position.spaceId, tileX, tileY);
 }
 
 function requirePlaceablePlacementTile(
@@ -20599,6 +20647,7 @@ function requirePlaceablePlacementTile(
     || (position.spaceId === TOPSIDE_SPACE_ID && activeWildlifeFeedReservedAt(ctx, tile.tileX, tile.tileY)))) {
     throw new SenderError('placement_blocked');
   }
+  requireWayOut(ctx, position.spaceId, tileX, tileY, reference);
 }
 
 function insertPlayerCarriedItem(
@@ -20990,6 +21039,7 @@ function requireHomesteadBuildPlacement(
       throw new SenderError('placement_blocked');
     }
   }
+  requireWayOut(ctx, position.spaceId, tileX, tileY, { kind: itemKind, ...(furnitureDefinition === null ? {} : { definitionId: furnitureDefinition.id }) });
 }
 
 function resetHearthSeatMovement(ctx:WorldReducerContext,identity:WorldReducerContext['sender']):void{
@@ -27802,7 +27852,8 @@ export const stepWorld = spacetimedb.reducer(
       if (space < FIRST_HOMESTEAD_SPACE_ID || ctx.db.homestead.spaceId.find(space) === null) return null;
       let base = homesteadBaseMaps.get(space);
       if (!base) {
-        const ground = collisionForSpace(ctx, space, undefined, undefined, null);
+        // Residents keep off the whole tiles of machines and belts; withWorkshopCollision adds those.
+        const ground = collisionForSpace(ctx, space, undefined, undefined, null, false, undefined, false, true);
         base = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, undefined, ground));
         homesteadBaseMaps.set(space, base);
       }
@@ -28565,9 +28616,11 @@ function workshopCells(ctx: WorldReducerContext, spaceId: number) {
   const row = ctx.db.workshop.spaceId.find(spaceId);
   if (!row) return new Set<string>();
   const machines = machineCatalogue(contentRegistry(ctx));
-  return new Set(readWorks(row.stateJson, machines, 0).machines.flatMap(m => footprint(m, machines)).map(railKey));
+  return new Set(rememberWorkshop(spaceId, row.stateJson, machines).works.machines.flatMap(m => footprint(m, machines)).map(railKey));
 }
 
+/** The whole workshop of the owner on every beat it runs. The game reads `visited_workshop` and `visited_machine`, which
+ * cost a tenth of it; this stays for games from before that and for checks that want every number. */
 export const ownWorkshop = spacetimedb.view(
   { name: 'own_workshop', public: true },
   t.array(t.object('WorkshopSnapshot', { spaceId: t.u16(), stateJson: t.string(), automated: t.bool() })),
@@ -28623,10 +28676,9 @@ export const activeRailway = spacetimedb.view(
       (spaceId !== home.spaceId && (home.residenceSpaceId === undefined || spaceId !== home.residenceSpaceId + 1))
     )
       return [];
+    // Everybody there sees rails and trains. railSnapshot leaves out who rides, and what others carry and where to.
     const viewer = ctx.sender.toHexString();
     const account = accountOf(ctx.sender);
-    const guest = ctx.db.homestead_guest.id.find(homesteadMemberId(home.spaceId, account.toHexString()));
-    if (!home.owner.isEqual(account) && (!guest || !isHomesteadMemberRole(guest.role))) return [];
     const row = ctx.db.rail_network.spaceId.find(spaceId);
     return [
       {
@@ -28637,6 +28689,40 @@ export const activeRailway = spacetimedb.view(
         ),
       },
     ];
+  },
+);
+
+/** The workshop where the viewer is, their own or somebody else's. */
+function workshopVisit(ctx: WorldReducerContext) {
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (!position || !railMember(ctx.db.membership.identity.find(accountOf(ctx.sender)))) return null;
+  const { spaceId } = position, home = homesteadForSpace(ctx, spaceId);
+  if (home === null ||
+      (spaceId !== home.spaceId && (home.residenceSpaceId === undefined || spaceId !== home.residenceSpaceId + 1))) return null;
+  return { position, home, row: ctx.db.workshop.spaceId.find(spaceId), machines: machineCatalogue(contentRegistry(ctx)) };
+}
+/** What stands in the workshop where the viewer is, and what they may do there. The owner gets it in the same way. */
+export const visitedWorkshop = spacetimedb.view(
+  { name: 'visited_workshop', public: true },
+  t.array(t.object('VisitedWorkshopSnapshot', {
+    spaceId: t.u16(), revision: t.u32(), automated: t.bool(), role: t.string(), layoutJson: t.string(),
+  })),
+  (ctx) => {
+    const viewCtx = ctx as unknown as WorldReducerContext, visited = workshopVisit(viewCtx);
+    if (visited === null) return [];
+    const { home, row, machines, position: { spaceId } } = visited;
+    return [{ spaceId, automated: row?.automated ?? false, role: homesteadRoleFor(viewCtx, home, ctx.sender) ?? 'visitor', ...visitorLayout(row, machines) }];
+  },
+);
+/** What goes on in the machines near the viewer. A line changes when something happens to its machine, not with time. */
+export const visitedMachine = spacetimedb.view(
+  { name: 'visited_machine', public: true },
+  t.array(t.object('VisitedMachineSnapshot', { spaceId: t.u16(), id: t.u32(), stateJson: t.string() })),
+  (ctx) => {
+    const visited = workshopVisit(ctx as unknown as WorldReducerContext);
+    if (visited === null) return [];
+    const { spaceId } = visited.position;
+    return visitorMachines(visited.row, visited.machines, visited.position).map((line) => ({ spaceId, ...line }));
   },
 );
 
@@ -28665,7 +28751,8 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
         p.tileY < CELLAR_SIZE_TILES - 1 &&
         cellarTileIsDug(ctx, spaceId, p.tileX, p.tileY));
   const travel = (actor: string, p: RailTile) => loaded(p) && role(actor) !== null;
-  const collision = collisionForSpace(ctx, spaceId);
+  // The ground below the machines: a machine must not find itself in its own way.
+  const collision = collisionForSpace(ctx, spaceId, undefined, undefined, undefined, false, undefined, false, true);
   const reserved = new Set<string>();
   for (const source of new Set([
     spaceId,
@@ -28744,20 +28831,28 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
     // Only somebody at the machines acts; a workshop that runs by itself reads nobody's skills.
     const worker = position !== undefined && sameAccount(position.identity, home!.owner) ? position.identity : undefined;
     let water: ReturnType<typeof waterCollisionForSpace> | undefined;
+    // Somebody else builds for the character the owner plays, or played last.
+    const helper = position !== undefined && worker === undefined ? { character: characterNumber(playedCharacter(ctx.db, home!.owner).__identity__) } : {};
     return {
+      ...(position === undefined ? {} : { role: homesteadRoleFor(ctx, home!, position.identity) ?? 'visitor' as const }),
+      inTheWay: plan => {
+        const added = machineObstacles([plan], machines);
+        const people = pedestrians.filter(other => !ctx.db.player_seat.identity.find(other.identity));
+        if (added.some(box => people.some(other => boundsOverlap(box, playerHitboxBounds(other))))) return 'somebody_there';
+        return closesLastWayOut(ctx, spaceId, added) ? 'closes_way_out' : null;
+      },
       spaceId, row, claim, machines, tick: ctx.db.world_clock.id.find(0)!.authorityTick,
       site: {
         actor, automated: row?.automated ?? false,
-        ...(worker === undefined ? {} : {
+        ...(worker === undefined ? helper : {
           character: characterNumber(worker.__identity__), boostReady: engineerBoostReady(ctx, worker),
         }),
         loaded: id => id === spaceId && active,
         claim: p => loaded(p) ? claim : null,
         terrain: p => {
           if (!loaded(p) || check(p)) return 'blocked';
-          return workshopTerrain(state.network[railKey(p)]?.fixture, !position,
-            tileTargetIsBlocked(collision, p), () => plot &&
-              !tileTargetIsBlocked(water ??= waterCollisionForSpace(ctx, spaceId), p));
+          return workshopTerrain(state.network[railKey(p)]?.fixture, !position, () => groundAt(collision,
+            () => (plot ? water ??= waterCollisionForSpace(ctx, spaceId, undefined, undefined, collision) : null), p));
         },
         reachable: p => !!position && tileTargetWithinFixedReach(position.x, position.y, p, 4 * TILE_SIZE_FIXED)
           && !combatSegmentObstructed(position,
@@ -28768,6 +28863,10 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
       }),
       commit(next, works, _inventory, news) {
         if (news !== undefined) creditMade(industryDependencies, ctx, home!.owner, news.made);
+        if (news?.byVisitor !== undefined && position !== undefined) {
+          const by = characterNumber(position.identity.__identity__);
+          creditMade(industryDependencies, ctx, accountOf(position.identity), news.byVisitor.map((made) => ({ ...made, by })));
+        }
         if (worker !== undefined && news?.boosted === true) spendEngineerBoost(ctx, worker);
         if (worker !== undefined) {
           creditBuiltMachines(industryDependencies, ctx, worker, (news?.placed ?? []).filter((kind) => workshopMachineCounts(machines, kind)));
@@ -28775,6 +28874,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
         const saved = { ...next, spaceId, automated: automationUnlocked(row?.automated ?? false, works, machines) };
         if (row) ctx.db.workshop.spaceId.update(saved);
         else ctx.db.workshop.insert(saved);
+        rememberWorkshop(spaceId, saved.stateJson, machines, works);
       },
     };
   }
@@ -28828,17 +28928,30 @@ export const workshopAction = spacetimedb.reducer({ commandJson: t.string() }, (
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const workshopHome = position === null ? null : homesteadForSpace(ctx, position.spaceId);
-  if (!position || workshopHome === null || !sameAccount(workshopHome.owner, ctx.sender) ||
+  // Everybody who is there may come this far; workshopRefusal says what each role can do.
+  if (!position || workshopHome === null || !railMember(ctx.db.membership.identity.find(accountOf(ctx.sender))) ||
       mountedNpcFor(ctx, ctx.sender) || handsOccupiedFor(ctx, ctx.sender) ||
       ctx.db.player_seat.identity.find(ctx.sender) || ctx.db.rail_rider.identity.find(ctx.sender) ||
       (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0)
     throw new SenderError('workshop_unavailable');
-  requireWorldModificationAuthorized(ctx, position);
+  requireWorldModificationReady(ctx, position);
   const { spaceId } = position;
   const server = serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson);
   if (!server) throw new SenderError('workshop_space');
   try {
-    applyPlayerWorkshopCommand<WorldReducerContext, ReturnType<typeof loadPlayerInventory>>(ctx, server.workshopStore(position), commandJson, {
+    const store = {
+      ...server.workshopStore(position),
+      stroke: (takes: number) => {
+        const account = accountOf(ctx.sender), now = Number(ctx.timestamp.microsSinceUnixEpoch / 1000n), last = ctx.db.workshop_stroke.account.find(account);
+        const free = nextStroke(Number(last?.freeAtMillis ?? 0n), now, takes, takes * (STROKES_AT_ONCE - 1));
+        if (free === null) return false;
+        const next = { account, freeAtMillis: BigInt(free) };
+        if (last === null) ctx.db.workshop_stroke.insert(next);
+        else ctx.db.workshop_stroke.account.update(next);
+        return true;
+      },
+    };
+    applyPlayerWorkshopCommand<WorldReducerContext, ReturnType<typeof loadPlayerInventory>>(ctx, store, commandJson, {
       requirePersistentInventoryAvailable, loadPlayerInventory, carriedPickupContainer, writeCarriedPickupContainer,
     });
   } catch (error) {
@@ -28853,7 +28966,7 @@ function enterpriseAuthorityDeps(ctx: WorldReducerContext) {
     workshopStore: (spaceId: number, position?: PlayerPositionRow) =>
       serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore(position) ?? null,
     homesteadCollision: (spaceId: number) => {
-      const ground = collisionForSpace(ctx, spaceId, undefined, undefined, null);
+      const ground = collisionForSpace(ctx, spaceId, undefined, undefined, null, false, undefined, false, true);
       return traversalSolidGeometry(ground, waterCollisionForSpace(ctx, spaceId, null, undefined, ground));
     },
     calendarTick: () => cropCalendarTick(ctx),

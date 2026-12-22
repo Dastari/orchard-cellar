@@ -1929,6 +1929,28 @@ export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;
 export const VisibleWorldSpeech = __t.object("VisibleWorldSpeech", {});
 export type VisibleWorldSpeech = __Infer<typeof VisibleWorldSpeech>;
 
+export const VisitedMachine = __t.object("VisitedMachine", {});
+export type VisitedMachine = __Infer<typeof VisitedMachine>;
+
+export const VisitedMachineSnapshot = __t.object("VisitedMachineSnapshot", {
+  spaceId: __t.u16(),
+  id: __t.u32(),
+  stateJson: __t.string(),
+});
+export type VisitedMachineSnapshot = __Infer<typeof VisitedMachineSnapshot>;
+
+export const VisitedWorkshop = __t.object("VisitedWorkshop", {});
+export type VisitedWorkshop = __Infer<typeof VisitedWorkshop>;
+
+export const VisitedWorkshopSnapshot = __t.object("VisitedWorkshopSnapshot", {
+  spaceId: __t.u16(),
+  revision: __t.u32(),
+  automated: __t.bool(),
+  role: __t.string(),
+  layoutJson: __t.string(),
+});
+export type VisitedWorkshopSnapshot = __Infer<typeof VisitedWorkshopSnapshot>;
+
 export const WillowCart = __t.object("WillowCart", {
   id: __t.u8(),
   motion: __t.string(),
@@ -1972,6 +1994,12 @@ export const WorkshopSnapshot = __t.object("WorkshopSnapshot", {
   automated: __t.bool(),
 });
 export type WorkshopSnapshot = __Infer<typeof WorkshopSnapshot>;
+
+export const WorkshopStroke = __t.object("WorkshopStroke", {
+  account: __t.identity(),
+  freeAtMillis: __t.u64(),
+});
+export type WorkshopStroke = __Infer<typeof WorkshopStroke>;
 
 export const WorldAdminAudit = __t.object("WorldAdminAudit", {
   id: __t.u64(),

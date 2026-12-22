@@ -1,3 +1,4 @@
+import type { LoadedAsset } from '../../../assets.js';
 import type { UiFrameStyle } from '../../skin/frame-styles.js';
 import type { UiStatusState } from '../../skin/grounds.js';
 import type { UiBarKind, UiKitIconName } from '../parts.js';
@@ -29,10 +30,16 @@ export interface UiMachineGoods {
   /** The rim of a card in trouble. */ readonly rim?: 'needs' | 'trouble' | 'full';
 }
 export interface UiMachineBagItem { readonly itemKind: string; readonly count: number; readonly action?: string }
+/** A machine as it stands in the world, for one without a drawing of its own. */
+export interface UiMachineWorldPicture {
+  readonly asset: LoadedAsset; readonly animation: string;
+  /** Three in a row, for what is laid in lines: a belt or a shaft. */ readonly run?: 'level' | 'upright';
+}
 export interface UiMachineHero {
-  readonly art: UiMachineHeroArt; readonly state: string;
+  readonly art: UiMachineHeroArt | 'world'; readonly world?: UiMachineWorldPicture; readonly state: string;
   readonly room?: 'shop' | 'fire' | 'vault' | 'moon'; readonly lit?: boolean;
   /** What hangs over the fire. */ readonly food?: string;
+  /** What lies on it, in the middle. */ readonly load?: string;
   /** What a bench is making: its dark shape fills from below, 0 to 1. */
   readonly over?: { readonly itemKind: string; readonly part: number };
 }
@@ -71,8 +78,10 @@ export interface UiMachineModel {
   readonly goesTo?: readonly { readonly words: string; readonly warn?: boolean }[];
   readonly freeIn?: string; readonly freeOut?: string;
   readonly hero: UiMachineHero; readonly caption?: string;
+  /** What the player should know before they put anything in, for the arrangements that leave out the caption. */ readonly note?: string;
   readonly cards: readonly UiMachineCard[];
-  readonly controls: { readonly left: readonly UiMachineAction[]; readonly right: readonly UiMachineAction[] };
+  readonly controls: { readonly left: readonly UiMachineAction[]; readonly right: readonly UiMachineAction[];
+    /** The ones a phone shows, when the first and the last are not the ones that matter. */ readonly touch?: readonly UiMachineAction[] };
   /** Whether anything moves: the fire, the press, the arrows. */ readonly running: boolean;
   /** The fire of a hearth frame is out: its stones do not glow. */ readonly cold?: boolean;
 }
