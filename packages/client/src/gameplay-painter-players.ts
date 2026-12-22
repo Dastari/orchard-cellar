@@ -114,7 +114,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
     const terrainContactY = seated?.anchor.y ?? terrainContactWorldYForPlayer(footY);
     const playerProjection = projectionAt(x, terrainContactY);
-    renderedPlayerAnchors.set(id, { x, y: y - playerProjection });
+    renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection });
     const inView = worldPointVisible(x, y, visible);
     const inLightView = collectLights && !offline && player.actionKind !== 'sitting' && worldPointVisible(x, y, lightVisible);
     if (!inView && !inLightView) continue;
@@ -354,7 +354,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           );
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
-            renderedPlayerAnchors.set(id, { x, y: y - playerProjection, holding: anchors.holding,
+            renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, holding: anchors.holding,
               hand: project(anchors.hand), ...(anchors.tip ? { tip: project(anchors.tip) } : {}) });
           }
           if (snapshot.chests.find((chest) => chest.carriedBy?.toHexString() === id)) {

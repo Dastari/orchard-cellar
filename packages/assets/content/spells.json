@@ -69,8 +69,8 @@
     "budget": "single",
     "effect": "fire",
     "sounds": {
-      "release": "tool_swing",
-      "impact": "tool_clink"
+      "release": "spell_fire",
+      "impact": "spell_fire_hit"
     },
     "learn": {
       "primer": "item:aether_primer"
@@ -130,8 +130,8 @@
     "budget": "help",
     "effect": "kindle",
     "sounds": {
-      "release": "tool_swing",
-      "impact": "ui_confirm"
+      "release": "spell_fire",
+      "impact": "spell_kindle"
     },
     "learn": {
       "skill": "magic_fire_kindle"
@@ -186,7 +186,7 @@
     "budget": "single",
     "effect": "spark",
     "sounds": {
-      "release": "tool_clink"
+      "release": "spell_spark"
     },
     "learn": {
       "skill": "magic_storm_spark"
@@ -325,8 +325,7 @@
     "budget": "help",
     "effect": "quicken",
     "sounds": {
-      "release": "wind_gust",
-      "impact": "ui_confirm"
+      "impact": "spell_grow"
     },
     "learn": {
       "skill": "magic_rain_quicken"
@@ -381,8 +380,8 @@
     "budget": "single",
     "effect": "frost_shard",
     "sounds": {
-      "release": "tool_swing",
-      "impact": "tool_clink"
+      "release": "spell_frost",
+      "impact": "spell_frost_hit"
     },
     "learn": {
       "skill": "magic_rain_frost_shard"
@@ -488,7 +487,7 @@
     "budget": "heal",
     "effect": "mend",
     "sounds": {
-      "release": "ui_confirm"
+      "release": "spell_mend"
     },
     "learn": {
       "skill": "magic_wisp_mend"
