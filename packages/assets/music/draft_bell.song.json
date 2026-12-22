@@ -1,5 +1,12 @@
 {
- "markers": {"tonic": 2, "minor": true, "entryBar": 0, "phraseBars": 2, "closingStep": 38, "exit": "death"},
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "closingStep": 40,
+  "exit": "death"
+ },
  "name": "draft_bell",
  "bpm": 60,
  "beatsPerBar": 4,
@@ -176,15 +183,15 @@
   "toll2": {
    "steps": 16,
    "notes": [
-    [0, "D4", 4, 0.42],
-    [6, "F4", 4, 0.36]
+    [0, "D4", 3, 0.42],
+    [4, "D3", 4, 0.43],
+    [6, "A3", 4, 0.38],
+    [9, "F4", 7, 0.34]
    ]
   },
   "toll3": {
    "steps": 16,
-   "notes": [
-    [0, "E4", 3, 0.37]
-   ]
+   "notes": []
   },
   "bell1": {
    "steps": 16,
@@ -199,7 +206,8 @@
   "bell3": {
    "steps": 16,
    "notes": [
-    [6, "D2", 10, 0.52]
+    [2, "A4", 5, 0.28],
+    [8, "D2", 8, 0.58]
    ]
   }
  },

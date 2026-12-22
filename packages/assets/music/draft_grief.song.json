@@ -1,5 +1,12 @@
 {
- "markers": {"tonic": 2, "minor": true, "entryBar": 0, "phraseBars": 2, "closingStep": 38, "exit": "death"},
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "closingStep": 40,
+  "exit": "death"
+ },
  "name": "draft_grief",
  "bpm": 60,
  "beatsPerBar": 4,
@@ -163,25 +170,23 @@
   "alone2": {
    "steps": 16,
    "notes": [
-    [0, "F4", 6, 0.48, {
-      "vibratoCents": 6,  "endVolume": 0.59
-     }],
-    [7, "A4", 5, 0.42, {
-      "vibratoCents": 6,  "endVolume": 0.59
-     }],
-    [13, "F4", 3, 0.41, {
-      "vibratoCents": 6,  "endVolume": 0.59
+    [0, "F4", 3, 0.41],
+    [4, "D3", 1, 0.51],
+    [5, "A3", 2, 0.47],
+    [7, "D4", 2, 0.44],
+    [9, "F4", 7, 0.4, {
+      "vibratoCents": 8,  "endVolume": 0.57
      }]
    ]
   },
   "alone3": {
    "steps": 16,
    "notes": [
-    [1, "E4", 3, 0.36, {
-      "vibratoCents": 2,  "endVolume": 0.19
+    [2, "D5", 6, 0.36, {
+      "endVolume": 0.63
      }],
-    [6, "D3", 9, 0.64, {
-      "vibratoCents": 2,  "endVolume": 0.19
+    [8, "D3", 8, 0.67, {
+      "endVolume": 0.25
      }]
    ]
   }

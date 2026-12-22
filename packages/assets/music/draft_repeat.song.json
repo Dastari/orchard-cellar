@@ -1,5 +1,12 @@
 {
- "markers": {"tonic": 2, "minor": true, "entryBar": 0, "phraseBars": 2, "closingStep": 20, "exit": "death"},
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "closingStep": 20,
+  "exit": "death"
+ },
  "name": "draft_repeat",
  "bpm": 60,
  "beatsPerBar": 4,
@@ -150,15 +157,13 @@
   "brief1": {
    "steps": 16,
    "notes": [
-    [8, "F4", 3, 0.42],
-    [12, "E4", 3, 0.38]
+    [12, "A4", 4, 0.38]
    ]
   },
   "brief2": {
    "steps": 16,
    "notes": [
-    [4, "D3", 5, 0.51],
-    [4, "D2", 6, 0.47]
+    [4, "D2", 7, 0.63]
    ]
   }
  },
