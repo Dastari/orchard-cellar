@@ -15,12 +15,16 @@ export interface CaveTile {
   readonly tileY: number;
 }
 
-export type CaveCell = 0 | 1 | 2 | 3;
+export type CaveCell = 0 | 1 | 2 | 3 | 4;
 export const CAVE_ROCK = 0;
 export const CAVE_FLOOR = 1;
+/** Shallow streams and pools. Players wade through them. */
 export const CAVE_WATER = 2;
-/** Water with stepping stones or a bridge over it: drawn wet, walked dry. */
+/** Stepping stones or a bridge over a deep river. */
 export const CAVE_CROSSING = 3;
+/** A deep river on a lower level, with banks that drop to it. It blocks the
+ * way except at a crossing. */
+export const CAVE_RIVER = 4;
 
 export interface CaveChamber extends CaveTile {
   readonly radiusX: number;
@@ -38,7 +42,7 @@ export interface CaveSystem {
   readonly entrance: CaveTile;
   /** The entrance chamber is first. */
   readonly chambers: readonly CaveChamber[];
-  /** Where water leaves the rock, or null for a dry cave. */
+  /** Where the main water leaves the rock, or null for a dry cave. */
   readonly spring: CaveTile | null;
 }
 
@@ -53,14 +57,16 @@ interface Shape {
   readonly down: number;
   /** Extra tunnels, so that a cave has loops as well as dead ends. */
   readonly loops: number;
-  /** One cave in this many is dry. Zero means there is always a stream. */
+  /** One cave in this many is dry. Zero means there is always water. */
   readonly dryOneIn: number;
+  /** How many wet caves in twelve have a deep river as their main water. */
+  readonly riversInTwelve: number;
 }
 
 const SHAPES: Readonly<Record<CaveSystemSize, Shape>> = {
-  small: { columns: 26, rows: 22, across: 2, down: 2, loops: 0, dryOneIn: 2 },
-  medium: { columns: 42, rows: 36, across: 3, down: 3, loops: 2, dryOneIn: 5 },
-  large: { columns: 72, rows: 60, across: 5, down: 4, loops: 5, dryOneIn: 0 },
+  small: { columns: 26, rows: 22, across: 2, down: 2, loops: 0, dryOneIn: 2, riversInTwelve: 0 },
+  medium: { columns: 42, rows: 36, across: 3, down: 3, loops: 2, dryOneIn: 5, riversInTwelve: 3 },
+  large: { columns: 72, rows: 60, across: 5, down: 4, loops: 5, dryOneIn: 0, riversInTwelve: 7 },
 };
 
 /** Solid rock kept around the whole cave, in cells. */
@@ -87,6 +93,10 @@ class Draw {
   }
 }
 
+function cellWalkable(cell: number): boolean {
+  return cell === CAVE_FLOOR || cell === CAVE_WATER || cell === CAVE_CROSSING;
+}
+
 interface Room { x: number; y: number; radiusX: number; radiusY: number }
 
 const STEPS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
@@ -106,8 +116,7 @@ class Field {
     if (this.inside(x, y)) this.cells[y * this.columns + x] = cell;
   }
   walkable(x: number, y: number): boolean {
-    const cell = this.at(x, y);
-    return cell === CAVE_FLOOR || cell === CAVE_CROSSING;
+    return cellWalkable(this.at(x, y));
   }
 }
 
@@ -200,21 +209,22 @@ function joinRooms(field: Field, rooms: readonly Room[], loops: number, draw: Dr
 function tidy(field: Field): void {
   for (let y = MARGIN; y < field.rows - MARGIN; y += 1) for (let x = MARGIN; x < field.columns - MARGIN; x += 1) {
     if (field.at(x, y) !== CAVE_ROCK) continue;
-    if (STEPS.every(([dx, dy]) => field.at(x + dx, y + dy) !== CAVE_ROCK)) field.set(x, y, CAVE_FLOOR);
+    if (STEPS.some(([dx, dy]) => field.at(x + dx, y + dy) === CAVE_ROCK)) continue;
+    field.set(x, y, STEPS.some(([dx, dy]) => field.walkable(x + dx, y + dy)) ? CAVE_FLOOR : CAVE_RIVER);
   }
   for (let y = field.rows - MARGIN - 1; y >= MARGIN; y -= 1) for (let x = MARGIN; x < field.columns - MARGIN; x += 1) {
     if (field.at(x, y) === CAVE_ROCK || field.at(x, y - 1) !== CAVE_ROCK || field.at(x, y + 1) !== CAVE_ROCK) continue;
-    field.set(x, field.inside(x, y - 1) ? y - 1 : y + 1, field.at(x, y) === CAVE_WATER ? CAVE_WATER : CAVE_FLOOR);
+    const cell = field.at(x, y);
+    field.set(x, field.inside(x, y - 1) ? y - 1 : y + 1, cell === CAVE_WATER || cell === CAVE_RIVER ? cell : CAVE_FLOOR);
   }
 }
 
-/** A stream springs from the wall of the highest room and runs down the
- * screen, opening its own bed through rock and pooling in the rooms it meets. */
-function carveStream(field: Field, rooms: readonly Room[], draw: Draw): CaveTile | null {
-  const source = [...rooms].sort((a, b) => a.y - b.y || a.x - b.x)[0]!;
-  const goal = [...rooms].sort((a, b) => b.y - a.y || a.x - b.x)[0]!;
+/** Water springs from the wall of one room and runs down the screen to
+ * another, opening its own bed through rock. A river is two cells wide and
+ * ends in a lake; a stream ends in a pool, or where it meets the river. */
+function carveWater(field: Field, source: Room, goal: Room, cell: typeof CAVE_WATER | typeof CAVE_RIVER, draw: Draw): CaveTile | null {
   if (goal.y - source.y < 6) return null;
-  // Beside the middle of the room, so that the stream does not run over the
+  // Beside the middle of the room, so that the water does not run over the
   // tunnels that all meet in the centre.
   let x = source.x + (draw.between(0, 1) === 0 ? -1 : 1) * Math.max(1, source.radiusX - 2);
   let y = source.y;
@@ -224,7 +234,7 @@ function carveStream(field: Field, rooms: readonly Room[], draw: Draw): CaveTile
   const spring = { tileX: x, tileY: y };
   const bed: CaveTile[] = [];
   const goalX = goal.x + (x > goal.x ? 1 : -1) * Math.max(1, goal.radiusX - 2);
-  while (y <= goal.y) {
+  while (y <= goal.y && field.at(x, y) !== CAVE_RIVER) {
     bed.push({ tileX: x, tileY: y });
     const dx = goalX - x;
     const left = goal.y - y;
@@ -233,19 +243,35 @@ function carveStream(field: Field, rooms: readonly Room[], draw: Draw): CaveTile
     else if (field.inside(x, y + 1)) y += 1;
     else break;
   }
-  for (const cell of bed) {
-    // A bank on one side makes the stream a way through the rock as well.
-    for (const side of [1, -1]) if (field.at(cell.tileX + side, cell.tileY) === CAVE_ROCK && (side === 1 || cell.tileY % 5 === 0)) {
-      field.set(cell.tileX + side, cell.tileY, CAVE_FLOOR);
+  const width = cell === CAVE_RIVER ? 2 : 1;
+  for (const { tileX, tileY } of bed) {
+    // A bank on one side makes the water a way through the rock as well.
+    for (const side of [width, -1]) if (field.at(tileX + side, tileY) === CAVE_ROCK && (side === width || tileY % 5 === 0)) {
+      field.set(tileX + side, tileY, CAVE_FLOOR);
     }
   }
-  for (const cell of bed) field.set(cell.tileX, cell.tileY, CAVE_WATER);
+  for (const { tileX, tileY } of bed) for (let py = 0; py < width; py += 1) for (let px = 0; px < width; px += 1) {
+    if (field.at(tileX + px, tileY + py) !== CAVE_RIVER) field.set(tileX + px, tileY + py, cell);
+  }
   const last = bed[bed.length - 1]!;
-  for (let py = -1; py <= 1; py += 1) for (let px = -2; px <= 2; px += 1) {
-    if (Math.abs(px) + Math.abs(py) < 3 && field.at(last.tileX + px, last.tileY + py) === CAVE_FLOOR) {
-      field.set(last.tileX + px, last.tileY + py, CAVE_WATER);
+  for (let py = -width; py <= width; py += 1) for (let px = -width - 1; px <= width + 1; px += 1) {
+    if (Math.abs(px) + Math.abs(py) < width + 2 && field.at(last.tileX + px, last.tileY + py) === CAVE_FLOOR) {
+      field.set(last.tileX + px, last.tileY + py, cell);
     }
   }
+  return spring;
+}
+
+/** One stream, or a deep river with a shallow stream that runs beside or into
+ * it. Returns the spring of the main water. */
+function carveWaters(field: Field, rooms: readonly Room[], shape: Shape, draw: Draw): CaveTile | null {
+  if (shape.dryOneIn > 0 && draw.between(1, shape.dryOneIn) === 1) return null;
+  const down = [...rooms].sort((a, b) => a.y - b.y || a.x - b.x);
+  const lowest = [...rooms].sort((a, b) => b.y - a.y || a.x - b.x)[0]!;
+  if (draw.between(1, 12) > shape.riversInTwelve) return carveWater(field, down[0]!, lowest, CAVE_WATER, draw);
+  const spring = carveWater(field, down[0]!, lowest, CAVE_RIVER, draw);
+  const side = down.slice(1).sort((a, b) => Math.abs(b.x - down[0]!.x) - b.y - (Math.abs(a.x - down[0]!.x) - a.y))[0];
+  if (side !== undefined) carveWater(field, side, lowest, CAVE_WATER, draw);
   return spring;
 }
 
@@ -269,7 +295,7 @@ function distances(field: Field, start: CaveTile): Int32Array {
 }
 
 /** Open the shortest way from a cut-off part to the rest of the cave: through
- * rock where it can, over the water where it must. */
+ * rock where it can, over the river where it must. */
 function carveDryWay(field: Field, reach: Int32Array, from: CaveTile): void {
   const start = from.tileY * field.columns + from.tileX;
   const previous = new Int32Array(field.cells.length).fill(-1);
@@ -278,7 +304,7 @@ function carveDryWay(field: Field, reach: Int32Array, from: CaveTile): void {
   for (const index of queue) {
     if (reach[index] !== -1) {
       for (let cell = index; cell !== start; cell = previous[cell]!) {
-        if (field.cells[cell] === CAVE_WATER) field.cells[cell] = CAVE_CROSSING;
+        if (field.cells[cell] === CAVE_RIVER) field.cells[cell] = CAVE_CROSSING;
         else if (field.cells[cell] === CAVE_ROCK) field.cells[cell] = CAVE_FLOOR;
       }
       return;
@@ -293,10 +319,10 @@ function carveDryWay(field: Field, reach: Int32Array, from: CaveTile): void {
   }
 }
 
-/** Lay stones over the water until every dry part can be walked to. The
+/** Lay crossings over the river until every other part can be walked to. The
  * crossing nearest the entrance is laid first. A part that no straight
  * crossing reaches gets a tunnel, which is bridged like any other. */
-function bridgeStream(field: Field, start: CaveTile): void {
+function bridgeRiver(field: Field, start: CaveTile): void {
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const reach = distances(field, start);
     let best: { cells: CaveTile[]; cost: number } | null = null;
@@ -306,17 +332,17 @@ function bridgeStream(field: Field, start: CaveTile): void {
       for (const [dx, dy] of STEPS) {
         const cells: CaveTile[] = [];
         let cx = x + dx, cy = y + dy;
-        while (field.at(cx, cy) === CAVE_WATER && cells.length < 5) {
+        while (field.at(cx, cy) === CAVE_RIVER && cells.length < 5) {
           cells.push({ tileX: cx, tileY: cy });
           cx += dx; cy += dy;
         }
-        if (cells.length === 0 || field.at(cx, cy) !== CAVE_FLOOR || reach[cy * field.columns + cx] !== -1) continue;
+        if (cells.length === 0 || !field.walkable(cx, cy) || reach[cy * field.columns + cx] !== -1) continue;
         const cost = from + cells.length * 12;
         if (best === null || cost < best.cost) best = { cells, cost };
       }
     }
     if (best === null) {
-      const lost = field.cells.findIndex((cell, index) => cell === CAVE_FLOOR && reach[index] === -1);
+      const lost = field.cells.findIndex((cell, index) => cellWalkable(cell) && reach[index] === -1);
       if (lost < 0) return;
       carveDryWay(field, reach, { tileX: lost % field.columns, tileY: Math.floor(lost / field.columns) });
       continue;
@@ -333,7 +359,7 @@ function assemble(size: CaveSystemSize, seed: number): CaveSystem {
   rooms.forEach((room, index) => carveRoom(field, room, mix(seed ^ (index + 1))));
   joinRooms(field, rooms, shape.loops, draw);
   tidy(field);
-  const spring = shape.dryOneIn > 0 && draw.between(1, shape.dryOneIn) === 1 ? null : carveStream(field, rooms, draw);
+  const spring = carveWaters(field, rooms, shape, draw);
   tidy(field);
   // Players arrive at the lowest room, against its southern wall.
   const order = [...rooms].sort((a, b) => b.y - a.y || a.x - b.x);
@@ -342,7 +368,7 @@ function assemble(size: CaveSystemSize, seed: number): CaveSystem {
   field.set(first.x, first.y, CAVE_FLOOR);
   while (field.at(first.x, entranceY + 1) === CAVE_FLOOR) entranceY += 1;
   const start = { tileX: first.x, tileY: entranceY };
-  bridgeStream(field, start);
+  bridgeRiver(field, start);
   tidy(field);
   const reach = distances(field, start);
   const nearest = (room: Room): number => {
@@ -375,8 +401,7 @@ export function generateCaveSystem(size: CaveSystemSize, seed: number): CaveSyst
 
 export function caveTileWalkable(cave: CaveSystem, tileX: number, tileY: number): boolean {
   if (tileX < 0 || tileY < 0 || tileX >= cave.width || tileY >= cave.height) return false;
-  const cell = cave.tiles[tileY * cave.width + tileX];
-  return cell === CAVE_FLOOR || cell === CAVE_CROSSING;
+  return cellWalkable(cave.tiles[tileY * cave.width + tileX]!);
 }
 
 /** A natural cave joined to the starter cellar of a farm. Everything lies on

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAVE_RAISED_CLIFF_TILE_SET } from './cave-autotile.js';
 import {
-  CAVE_CROSSING, CAVE_FLOOR, CAVE_ROCK, CAVE_SYSTEM_SIZES, CAVE_WATER, caveTileWalkable, farmCaveCellAt,
+  CAVE_CROSSING, CAVE_RIVER, CAVE_ROCK, CAVE_SYSTEM_SIZES, CAVE_WATER, caveTileWalkable, farmCaveCellAt,
   generateCaveSystem, generateFarmCave, type CaveSystem, type FarmCave,
 } from './cave-systems.js';
 import { cellarExcavationFootprint } from './cellar-excavation.js';
@@ -29,10 +29,10 @@ function reachable(cave: CaveSystem): number {
 describe.each(CAVE_SYSTEM_SIZES)('%s natural caves', (size) => {
   const caves = SEEDS.map((seed) => generateCaveSystem(size, seed));
 
-  it('can be walked from the entrance to every dry tile', () => {
+  it('can be walked from the entrance to every tile but the deep river', () => {
     for (const cave of caves) {
       expect(caveTileWalkable(cave, cave.entrance.tileX, cave.entrance.tileY)).toBe(true);
-      expect(reachable(cave)).toBe(cave.tiles.filter((cell) => cell === CAVE_FLOOR || cell === CAVE_CROSSING).length);
+      expect(reachable(cave)).toBe(cave.tiles.filter((cell) => cell !== CAVE_ROCK && cell !== CAVE_RIVER).length);
       expect(cave.chambers[0]!.depth).toBeLessThan(12);
       expect(cave.chambers.length).toBeGreaterThanOrEqual(size === 'small' ? 3 : size === 'medium' ? 6 : 14);
     }
@@ -61,12 +61,29 @@ describe.each(CAVE_SYSTEM_SIZES)('%s natural caves', (size) => {
     }
   });
 
-  it('starts a stream at a rock face', () => {
+  it('starts its water at a rock face', () => {
     const wet = caves.filter((cave) => cave.spring !== null);
     expect(wet.length).toBeGreaterThan(caves.length / 4);
     for (const cave of wet) {
       expect(at(cave, cave.spring!.tileX, cave.spring!.tileY - 1)).toBe(CAVE_ROCK);
-      expect([CAVE_WATER, CAVE_CROSSING]).toContain(at(cave, cave.spring!.tileX, cave.spring!.tileY));
+      expect([CAVE_WATER, CAVE_RIVER, CAVE_CROSSING]).toContain(at(cave, cave.spring!.tileX, cave.spring!.tileY));
+    }
+  });
+
+  it('lets players wade streams and only blocks the way with deep rivers', () => {
+    const rivers = caves.filter((cave) => cave.tiles.includes(CAVE_RIVER));
+    const share = rivers.length / caves.length;
+    if (size === 'small') expect(share).toBe(0);
+    else expect(share).toBeGreaterThan(size === 'medium' ? 0.08 : 0.4);
+    expect(share).toBeLessThan(size === 'medium' ? 0.35 : 0.8);
+    expect(caves.some((cave) => cave.tiles.includes(CAVE_WATER))).toBe(true);
+    for (const cave of caves) {
+      const river = cave.tiles.includes(CAVE_RIVER);
+      if (!river) expect(cave.tiles.includes(CAVE_CROSSING)).toBe(false);
+      else if (size === 'large') expect(cave.tiles.includes(CAVE_CROSSING)).toBe(true);
+      const water = cave.tiles.indexOf(CAVE_WATER), deep = cave.tiles.indexOf(CAVE_RIVER);
+      if (water >= 0) expect(caveTileWalkable(cave, water % cave.width, Math.floor(water / cave.width))).toBe(true);
+      if (deep >= 0) expect(caveTileWalkable(cave, deep % cave.width, Math.floor(deep / cave.width))).toBe(false);
     }
   });
 
