@@ -14,6 +14,12 @@ export interface DelveGroundScene {
 }
 type Part = NonNullable<ReturnType<DelveGate['doorway']>>['gap'];
 
+/** What a room is called on the ribbon, and how its map is painted: solid ground around a plain floor. */
+export function delvePlace(theme: string): { readonly name: string; readonly floor: string; readonly rock: string } {
+  return theme === 'volcanic' ? { name: 'Caldera', floor: '#5c3a36', rock: '#140c10' } : theme === 'dungeon' ? { name: 'Crypt', floor: '#3a4066', rock: '#0c0e18' }
+    : { name: 'Cavern', floor: '#4e3a34', rock: '#120e12' };
+}
+
 /** The leader of the last room of an act, while it stands. */
 export function delveGuardian(snapshot: Pick<Snapshot, 'rogueRun' | 'npcs' | 'rogueEnemyProfiles'>): WorldNpc | undefined {
   return snapshot.rogueRun?.roomKind !== 'boss' ? undefined

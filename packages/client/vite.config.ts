@@ -134,6 +134,8 @@ export default defineConfig(({ command, mode }) => {
             { name: 'world-bindings', test: /packages\/world-bindings\/src\// },
             { name: 'simulation', test: /packages\/sim\/src\// },
             { name: 'client-network', test: /packages\/client\/src\/net\// },
+            // Fetched when a player comes near a delve (delve-gate.ts), never with the game.
+            { name: 'delve', includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/delve\// },
             {
               name: 'game-ui',
               test: /packages\/ui\/src\/(?!(?:assets|pixel-ui|sprite)\.ts$)/,

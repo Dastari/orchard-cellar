@@ -81,7 +81,7 @@ import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
-import { delveGroundItems, delveGuardian, delvePlanterItems, type DelveGroundScene } from './delve-ground.js';
+import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, type DelveGroundScene } from './delve-ground.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
 import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
@@ -1130,8 +1130,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   const firstTileX = Math.floor(centerTileX - columns / 2);
   const firstTileY = Math.floor(centerTileY - rows / 2);
   const coastPilot = sailing(snapshot) && sailingSkills(snapshot).pilot;
+  const delveRoom = activeSpaceDefinition.rogueRoom, delveMap = delveRoom === undefined ? null : delvePlace(delveRoom.theme);
   const cacheKey = [
-    activeSpaceDefinition.spaceId,
+    activeSpaceDefinition.spaceId, delveMap?.name,
     seed,
     version,
     centerTileX,
@@ -1154,7 +1155,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
-          cacheContext.fillStyle = hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && sight && !within(sight, x + 0.5, y + 0.5)
+          cacheContext.fillStyle = delveMap !== null ? (Math.min(x, y) < 0 || Math.max(x, y) >= activeSpaceDefinition.sizeTiles ? delveMap.rock : delveMap.floor) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && sight && !within(sight, x + 0.5, y + 0.5)
             ? explored.color(x, y) : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(
             Math.floor(column * pixelsPerTile),
@@ -6019,6 +6020,7 @@ function renderFrame(alpha = 1): void {
     }),
     zoneName: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       ? 'Overworld'
+      : activeSpaceDefinition.rogueRoom !== undefined ? delvePlace(activeSpaceDefinition.rogueRoom.theme).name
       : activeSpaceDefinition.name
         .split('_')
         .map((part) => part.length > 0 ? `${part[0]!.toUpperCase()}${part.slice(1)}` : part)

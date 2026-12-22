@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { expect, it, vi } from 'vitest';
-import { delveGroundItems, delveGuardian, delvePlanterItems, type DelveGroundScene } from './delve-ground.js';
+import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, type DelveGroundScene } from './delve-ground.js';
 
 const part = { canvas: createCanvas(8, 8) as unknown as HTMLCanvasElement, x: 4, y: 4 }, gate = { doorway: vi.fn(() => ({ gap: part, light: part })), guardianGround: vi.fn(() => part), actOf: () => 'cavern' as const, kindOf: () => 'shop' as const };
 const canvas = createCanvas(320, 320), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
@@ -26,3 +26,4 @@ it('marks the planter of whoever won more than once, for everybody to see', () =
   expect(items.map(item => item.tie)).toEqual(['delve-planter:1']);
   const draw = vi.spyOn(context, 'fillRect'); items[0]!.draw(); expect(draw).toHaveBeenCalledTimes(4); draw.mockRestore();
 });
+it('names the three parts of the Delve as its screens do', () => expect(['cave', 'volcanic', 'dungeon'].map(theme => delvePlace(theme).name)).toEqual(['Cavern', 'Caldera', 'Crypt']));

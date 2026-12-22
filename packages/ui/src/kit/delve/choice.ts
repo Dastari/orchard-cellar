@@ -187,7 +187,7 @@ export function traderScreen(model: DelveChoiceModel, state: DelveChoiceState, d
       const x = Math.round((W - 366) / 2), step = H >= 800 ? 186 : 180, foot = H >= 700 ? 68 : 50, top = Math.min(216, H - foot - 3 * step + (step - 178)), small = top < 166;
       backdrop(c, place); const spots = model.offers.map(offer => ({ x, y: top + offer.slot * step, w: 366, h: 178 })), looked = pointAt(c, hand, spots), right = x + 370;
       c.say(right, 12, 'The Cellar', { face: 'title', align: 'right', colour: '#ffeccb' }); c.say(right, 32, 'Trader', { face: 'title', align: 'right', colour: '#ffeccb' });
-      if (!small) { slab(c, x + 206, 70, 166, 50, { see: .8 }); says.forEach((line, n) => c.say(x + 289, 80 + n * 18, line, { align: 'center', colour: '#ffd9a0' })); }
+      if (!small) { slab(c, x + 198, 70, 182, 50, { see: .8 }); says.forEach((line, n) => c.say(x + 289, 80 + n * 18, line, { align: 'center', colour: '#ffd9a0' })); }
       purse(c, small ? x + 4 : x + 280, small ? 12 : 132, model.embers, { words: false });
       c.shade(0, H - foot, W, foot, .8); c.say(x + 2, H - foot + (foot >> 1) - 10, tapped(looked), { face: 'bold', colour: tone }); leave(x + 224, H - (foot + 46 >> 1), 142);
       cards(c, hand, { form: 'row', spots, rise: 0, beam: null, quiet: .3, bright: .5, chip: { x: x + 4, y: H - foot, s: 32, step: 8 } }, looked);
