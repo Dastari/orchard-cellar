@@ -51,7 +51,7 @@ function fixture() {
     player_statistic: { id: { find: (id: string) => statistics.get(id) ?? null } },
   } };
   const api = load({ ...sim, contentRegistry: () => registry,
-    clearRogueRoomRows: () => { cleaned++; },
+    clearRogueRoomRows: () => { cleaned++; }, takeDelveEssence: () => 0,
     teleportPlayer: (_ctx: unknown, row: { identity: typeof identity; facing: string }, spaceId: number) => positions.set(row.identity.toHexString(), { ...row, spaceId }),
     recordPlayerStatistic: (_ctx: unknown, id: typeof identity, kind: string, delta: bigint) => {
       const key = JSON.stringify([id.toHexString(), kind, '']);
