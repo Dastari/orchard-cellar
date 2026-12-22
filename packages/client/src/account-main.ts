@@ -35,6 +35,13 @@ const initialSearch = location.search;
 const oidcCallback = hasOidcCallback(initialSearch);
 const loggingOut = new URLSearchParams(initialSearch).has('logout');
 if (oidcCallback || loggingOut) history.replaceState(null, '', '/');
+// The sign-in code expires quickly, so spend it before any art loads: a hidden tab
+// can take a minute to fetch the UI kit (BUG-087). A failure is shown once the gateway exists.
+const callbackResult = oidcCallback && !loggingOut
+  ? completeOidcCallback(initialSearch).then(
+    (session) => ({ session, error: null }),
+    (error: unknown) => ({ session: null, error: error instanceof Error ? error.message : 'Login failed. Please try again.' }),
+  ) : null;
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
 if (canvasElement === null) throw new Error('Missing account canvas');
@@ -63,15 +70,8 @@ let authError: string | null = null;
 if (loggingOut) {
   authBusy = true;
   await signOutOidc();
-} else if (oidcCallback) {
-  authBusy = true;
-  try {
-    authSession = await completeOidcCallback(initialSearch);
-  } catch (error: unknown) {
-    authError = error instanceof Error ? error.message : 'Login failed. Please try again.';
-  } finally {
-    authBusy = false;
-  }
+} else if (callbackResult !== null) {
+  ({ session: authSession, error: authError } = await callbackResult);
 } else {
   authSession = await ensureOidcSession();
 }
