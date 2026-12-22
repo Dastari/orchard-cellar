@@ -23,7 +23,13 @@ function bench(screen: typeof DESKTOP, first: TradeBenchFacts) {
   open.push(window); window.update(first, screen);
   const node = (id: string) => window.root.entries().find((entry) => entry.element.id === id)?.element;
   const press = (id: string) => { const element = node(id)!; window.root.focus.set(element, 'keyboard'); window.root.key({ key: 'Enter' }); };
-  return { window, make, close, key, node, press };
+  const tap = (id: string) => {
+    const { x, y, width, height } = node(id)!.rect, by = window.root.zoom, point = { x: (x + width / 2) * by, y: (y + height / 2) * by }, pointerType = screen.touch ? 'touch' : 'mouse';
+    window.root.pointer({ type: 'move', point, button: 0, pointerId: 1, pointerType });
+    window.root.pointer({ type: 'down', point, button: 0, pointerId: 1, pointerType }); window.update(first, screen);
+    window.root.pointer({ type: 'up', point, button: 0, pointerId: 1, pointerType });
+  };
+  return { window, make, close, key, node, press, tap };
 }
 
 describe('what a trade bench offers', () => {
@@ -37,9 +43,9 @@ describe('what a trade bench offers', () => {
 
 describe('the bench window', () => {
   for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]] as const) it(`opens with something that can be made and makes it (${name})`, () => {
-    const { window, make, press, node } = bench(screen, facts(GOODS));
+    const { window, make, tap, node } = bench(screen, facts(GOODS));
     expect(window.active).toBe(true);
-    press('trade-bench.make');
+    tap('trade-bench.make');
     expect(make).toHaveBeenCalledOnce();
     const [id, pieces] = make.mock.calls[0]!;
     expect(pieces).toBe(1);

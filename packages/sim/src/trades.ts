@@ -101,7 +101,7 @@ export function makePiece(
   const placed = quickMoveItemStack({
     output: { id: 'output', capacity: 1, slots: [{ ...recipe.output }] },
     hotbar: { ...containers.hotbar, slots: slots.hotbar }, backpack: { ...containers.backpack, slots: slots.backpack },
-  }, { fromContainer: 'output', fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, content);
+  }, { fromContainer: 'output', fromIndex: 0, toContainers: ['backpack', 'hotbar'] }, content);
   if (!placed.ok) return { ok: false, code: placed.code === 'container_full' ? 'recipe_output_blocked' : placed.code };
   if (placed.movedQuantity !== recipe.output.quantity) return { ok: false, code: 'recipe_output_blocked' };
   return { ok: true, containers: { hotbar: placed.containers.hotbar!, backpack: placed.containers.backpack! } };

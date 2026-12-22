@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry } from '@orchard/sim';
 import type { PlayerContainerCell } from '@orchard/world-bindings/types';
@@ -21,6 +22,12 @@ describe('the anvil opens the trade bench', () => {
     expect(bench.step(registry, anvil, 'bench', close)).toBe(false);
     expect(bench.step(registry, anvil, null, close)).toBe(false);
     expect(close).toHaveBeenCalledOnce();
+  });
+  it('gets keys, pointer and wheel: each goes to the windows on a list', () => {
+    const main = readFileSync(new URL('../overworld-main.ts', import.meta.url), 'utf8');
+    for (const call of ['retainedUi.key(event', "retainedPointers.dispatch('move', event", "retainedPointers.dispatch('down', event", 'retainedUi.wheel(retainedWheel']) {
+      expect(main).toContain(`${call}, 'trade-bench')`);
+    }
   });
 });
 
