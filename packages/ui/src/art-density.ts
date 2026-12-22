@@ -77,6 +77,15 @@ export function chooseArtDensity(scale: number, available: readonly ArtDensity[]
   return denser === undefined ? { density: ascending.at(-1)!, smooth: false } : { density: denser, smooth: true };
 }
 
+/** The density for a surface painted once in native pixels and then shown through `context`: 2 where the page has
+ * detail and the surface is enlarged, else 1. Such a surface is kept per density and per `artDetailVersion`. */
+export function artSurfaceDensity(context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, image: CanvasImageSource): 1 | ArtDensity {
+  const levels = levelsOf(image);
+  if (levels === undefined || levels.length === 0) return 1;
+  const transform = context.getTransform();
+  return Math.hypot(transform.a, transform.b) <= 1.001 ? 1 : 2;
+}
+
 /** `context.drawImage` with a source rectangle in native pixels, using the denser copy of the page when it helps. */
 export function drawArt(
   context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, image: CanvasImageSource,
