@@ -98,6 +98,36 @@ interface SteadyElevationCache {
   southFacePixels: Uint8Array | null;
 }
 
+/** The Classic field with only the lights that stand still and do not flicker. */
+interface StillLights {
+  readonly lights: readonly QuantizedLight[];
+  readonly pixels: Uint8ClampedArray;
+}
+
+/** So many lights outside the still field may have stopped changing before it is solved again. */
+const STILL_LIGHT_SLACK = 2;
+
+/** Splits `lights` into the ones that `earlier` holds as well and the others. */
+function splitUnchangedLights(
+  lights: readonly QuantizedLight[],
+  earlier: readonly QuantizedLight[],
+): { unchanged: QuantizedLight[]; changed: QuantizedLight[] } {
+  const known = new Map<number, QuantizedLight[]>();
+  for (const light of earlier) {
+    const bucket = known.get(light.hash);
+    if (bucket === undefined) known.set(light.hash, [light]);
+    else bucket.push(light);
+  }
+  const unchanged: QuantizedLight[] = [], changed: QuantizedLight[] = [];
+  for (const light of lights) {
+    const bucket = known.get(light.hash);
+    const index = bucket === undefined ? -1 : bucket.findIndex((item) => quantizedLightEquals(item, light));
+    if (index < 0) changed.push(light);
+    else { bucket!.splice(index, 1); unchanged.push(light); }
+  }
+  return { unchanged, changed };
+}
+
 function quantizeLight(light: PointLight): QuantizedLight {
   const wx = Math.round(light.worldX * LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL);
   const wy = Math.round(light.worldY * LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL);
@@ -423,6 +453,8 @@ export class TileLightmap {
   private readonly receiverFaceRgbByElevation = new Map<number, Uint8ClampedArray>();
   private readonly lastLightsByElevation = new Map<number, QuantizedLight[]>();
   private readonly steadyByElevation = new Map<number, SteadyElevationCache>();
+  private stillLights: StillLights | null = null;
+  private lastClassicLights: readonly QuantizedLight[] | null = null;
   private readonly elevationReceiverRevisions = new Map<number, number>();
   private baseReceiverRevision = 0;
   private retainedReceiverFields = false;
@@ -465,7 +497,7 @@ export class TileLightmap {
     this.baseReceiverRevision = this.receiverRevisionValue;
     this.elevationReceiverRevisions.clear();
     this.lastLightsByElevation.clear();
-    this.steadyByElevation.clear();
+    this.steadyByElevation.clear(); this.stillLights = null; this.lastClassicLights = null;
     if (this.surfaces !== null) {
       this.surfaces.canvas.width = this.surfaces.canvas.height = 0;
       this.surfaces.haloCanvas.width = this.surfaces.haloCanvas.height = 0;
@@ -633,7 +665,7 @@ export class TileLightmap {
         this.baseReceiverRevision = this.receiverRevisionValue;
         this.elevationReceiverRevisions.clear();
         this.lastLightsByElevation.clear();
-        this.steadyByElevation.clear();
+        this.steadyByElevation.clear(); this.stillLights = null; this.lastClassicLights = null;
       }
       if (!retainReceiverFields) this.lightPixels.fill(0);
       this.haloPixels.fill(0);
@@ -714,7 +746,37 @@ export class TileLightmap {
         );
         this.floodTexelsVisitedValue += this.flood.lastVisitedTexels;
       };
-      for (const [elevation, elevationLights] of lightsByElevation) {
+      // Classic keeps one field for all levels. Lights meet there by a plain maximum,
+      // so the ones that stand still can be solved once and kept: a flickering kiln
+      // then costs one light, not every lamp of the village around it.
+      const classicLights = !retainReceiverFields && lightingModel === 'classic'
+        ? [...lightsByElevation.values()].flat() : null;
+      const lightClassic = (light: QuantizedLight): void => {
+        const rasterStartedAt = performance.now();
+        const layer = this.occlusionLayer(width, height, minTileX, minTileY, occlusionMap, light.elevation);
+        rasterizeMilliseconds += performance.now() - rasterStartedAt;
+        applyLight(this.lightPixels, null, light.source, layer, null, null);
+      };
+      if (classicLights !== null && this.lastClassicLights !== null) {
+        const solveStartedAt = performance.now(), rasterizedBefore = rasterizeMilliseconds;
+        const isStill = splitUnchangedLights(classicLights, this.lastClassicLights).unchanged
+          .filter((light) => light.profile === 0);
+        const kept = this.stillLights === null ? null : splitUnchangedLights(classicLights, this.stillLights.lights);
+        const loose = kept === null ? null : splitUnchangedLights(kept.changed, isStill).unchanged.length;
+        if (kept !== null && kept.unchanged.length === this.stillLights!.lights.length && loose! <= STILL_LIGHT_SLACK) {
+          this.lightPixels.set(this.stillLights!.pixels);
+          kept.changed.forEach(lightClassic);
+          usedSteadyCache = true;
+        } else if (isStill.length > STILL_LIGHT_SLACK) {
+          isStill.forEach(lightClassic);
+          this.stillLights = { lights: isStill, pixels: this.lightPixels.slice() };
+          splitUnchangedLights(classicLights, isStill).changed.forEach(lightClassic);
+          usedSteadyCache = true;
+        } else this.stillLights = null;
+        floodMilliseconds += performance.now() - solveStartedAt - (rasterizeMilliseconds - rasterizedBefore);
+      }
+      this.lastClassicLights = classicLights;
+      if (classicLights === null || !usedSteadyCache) for (const [elevation, elevationLights] of lightsByElevation) {
         const previousLights = fullReset ? undefined : this.lastLightsByElevation.get(elevation);
         const elevationUnchanged = retainReceiverFields
           && previousLights !== undefined
@@ -1241,7 +1303,7 @@ export class TileLightmap {
     this.occlusionLayers.clear();
     this.southFacePixelsByElevation.clear();
     this.receiverPixelsByElevation.clear(); this.receiverFaceRgbByElevation.clear();
-    this.lastLightsByElevation.clear(); this.steadyByElevation.clear();
+    this.lastLightsByElevation.clear(); this.steadyByElevation.clear(); this.stillLights = null; this.lastClassicLights = null;
     this.elevationReceiverRevisions.clear();
     this.baseReceiverRevision = ++this.receiverRevisionValue;
     this.image = new ImageData(this.pixels, width, height);
