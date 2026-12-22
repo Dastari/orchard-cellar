@@ -13,6 +13,14 @@ One heading per game version, newest first. Parallel branches that bumped to the
   - **Quicken Growth** (Rain, level 5) makes watered crops grow by a part of their time, each crop once a day.
   - **Frost Shard** (Rain, level 8) hits an enemy and slows it.
   - **Mend** (Light, level 4) gives you or a friend Health over six seconds.
+- Six more spells to learn in the skill window, for those who go further along the roads:
+  - **Flame Burst** (Fire, level 18) opens a ring of fire where you aim and burns up to four enemies.
+  - **Ember Storm** (Fire, level 28) lets burning stones fall. Each shows its shadow before it lands, and an enemy that has moved on is not hit.
+  - **Thunderclap** (Storm, level 18) throws back everyone close to you, fells those who are wet and shakes ripe fruit from the trees.
+  - **Chain Lightning** (Storm, level 22) runs through four enemies, farther if they are wet.
+  - **Root Snare** (Rain, level 12) holds up to three enemies where they stand.
+  - **Ward** (Light, level 8) takes the next blows for you or a friend, until it breaks.
+- Three spells are only in books, found on the island. The Standing Flame teaches **Flame Wall** and Of Black Clouds teaches **Thunderhead**; both lie in the hardest camps of Cinderwake. The First Light teaches **Daybreak**, which harms the undead all round you. It waits at the entrance for everyone who beats the Cellar Delve and does not know it yet.
 - Rain makes enemies wet: they stop burning, cold slows them more and a spark jumps farther to them. It also puts out open fires.
 - The Magic tree is now two landscapes: Fire, Storm and Rain in one, Light and Ways in the other. Three new passive skills: Focused Mind, Green Hands and Deep Well. The Tempo and Recovery skills cost one point instead of two; if you have them, the other point comes back.
 - Casters have poses of their own: they thrust the staff at an enemy and raise it to call something, and they look where they aim.
