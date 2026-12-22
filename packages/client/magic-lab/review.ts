@@ -82,6 +82,8 @@ export class Scene {
   private readonly anchors = new Map<string, MagicAnchor>();
   constructor(readonly place: Place, readonly actors: Actor[], readonly casts: readonly CastPlan[], readonly effects?: ReadonlyMap<string, SpellEffect>, readonly mode: LightMode = 'classic', readonly calm = false,
     readonly old?: (context: Context, rows: MagicCast[], tick: number, anchors: ReadonlyMap<string, MagicAnchor>, camera: { x: number; y: number; scale: number }) => PointLight[], readonly points?: readonly { x: number; y: number }[]) { this.stage = new SpellStage(effects); }
+  /** Whatever else belongs to the scene and has pictures and lights of its own, such as the doors of `TravelStage`. */
+  more?: { update(tick: number, view: { x: number; y: number; width: number; height: number }): void } & Pick<SpellStage, 'enqueue' | 'pushLights' | 'compose'>;
   /** Draws the picture of this tick. Ticks must rise. */
   draw(tick: number, view: { x: number; y: number; width: number; height: number }, scale = 2): Canvas {
     const { place, stage, anchors } = this, canvas = createCanvas(view.width * scale, view.height * scale), context = canvas.getContext('2d') as unknown as Context;
@@ -97,6 +99,7 @@ export class Scene {
         target: () => undefined, points: id => id === BigInt(this.casts[0]!.id) ? this.points : undefined });
       stage.pushLights(lights);
     }
+    if (this.more) { this.more.update(tick, view); this.more.pushLights(lights); }
     const dynamic = this.mode === 'dynamic', receive = (x: number, y: number, draw: () => void, face: 'flat' | 'south' = 'south'): void => { if (dynamic) this.world.drawReceiver(context, x, y, 0, face, draw); else draw(); };
     if (dynamic) {
       const sky = celestialLightingAtCalendar({ continuousDay: 30, clockHours: place.name === 'cave' ? 0 : 23, lunarProgress: .5, lunarIllumination: 1 });
@@ -116,6 +119,7 @@ export class Scene {
       context.globalAlpha = 1;
     }) }));
     if (!this.old) stage.enqueue(items, context, view.x, view.y, scale, 9999, receive);
+    this.more?.enqueue(items, context, view.x, view.y, scale, 9999, receive);
     items.sort((a, b) => Number(b.depthPhase === 'surface') - Number(a.depthPhase === 'surface') || a.footY - b.footY); for (const item of items) item.draw();
     if (this.old) lights.push(...this.old(context, rows, -1, anchors, camera));
     if (this.mode === 'basic') this.basic.composite(context, canvas.width, canvas.height, scale, view.x, view.y, place.ambient, lights);
@@ -125,6 +129,7 @@ export class Scene {
     }
     if (this.old) this.old(context, rows, tick, anchors, camera);
     else stage.compose(context, view.x, view.y, scale, place.ambient, this.mode !== 'basic');
+    this.more?.compose(context, view.x, view.y, scale, place.ambient, this.mode !== 'basic');
     removeCanvasDetail(context);
     return canvas;
   }
