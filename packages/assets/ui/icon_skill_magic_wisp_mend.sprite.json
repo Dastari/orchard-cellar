@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_wisp_mend",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "3301111100010193",
+        "3305111555510993",
+        "3310228888224993",
+        "3402666dd677a093",
+        "442699cdc77ae243",
+        "406699dd777bbe04",
+        "126666cdc7eea224",
+        "116666aabcbae214",
+        "1126677aaaae2214",
+        "4152777cbbe22f14",
+        "44807baaaa220f14",
+        "34880bab2220f844",
+        "3318f0ec220f5844",
+        "33118f0220885543",
+        "3001155555151533",
+        "0000115551100000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0e1738",
+    "1": "#122946",
+    "2": "#0f6090",
+    "3": "#070a1e",
+    "4": "#0c1d2e",
+    "5": "#163a53",
+    "6": "#a8fbec",
+    "7": "#4ce0dc",
+    "8": "#1e4a6a",
+    "9": "#ffffff",
+    "a": "#fff6c0",
+    "b": "#6a3c18",
+    "c": "#062048",
+    "d": "#0e4a7c",
+    "e": "#1a9ec0",
+    "f": "#25697f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_mend",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

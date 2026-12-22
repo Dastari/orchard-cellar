@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_storm_focused_mind",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000200220222000",
+        "2003055555500007",
+        "2205500990055027",
+        "0050999009990533",
+        "0009000dd0009003",
+        "720ff6dddd6ff08a",
+        "70116ece1ce6110a",
+        "0b116dc11cd611b0",
+        "bb1144ce1c4411bb",
+        "0b11644ec44611b0",
+        "3001164444611008",
+        "3000116006110a88",
+        "3228001111008aa7",
+        "7203aa8008a88377",
+        "2000238a43373302",
+        "0002203aa3377300"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0a0820",
+    "1": "#eaf0ff",
+    "2": "#2b2f5c",
+    "3": "#171a44",
+    "4": "#a8ccff",
+    "5": "#6c78c8",
+    "6": "#1c1c6c",
+    "7": "#32376c",
+    "8": "#282c6a",
+    "9": "#8a9cf0",
+    "a": "#3f468a",
+    "b": "#a8b6ea",
+    "c": "#0c0a34",
+    "d": "#4c68e0",
+    "e": "#6a90ff",
+    "f": "#8c9cd8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_storm_focused_mind",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

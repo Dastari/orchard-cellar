@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_rain_green_hands",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0055468665445500",
+        "44455688b8655400",
+        "4466886226884440",
+        "586b68822bb22455",
+        "456277b222227554",
+        "4460277222270444",
+        "48aa227bb277a050",
+        "50a3222887771105",
+        "00308c2cc7c80134",
+        "0130cddddddc0134",
+        "01311099990a0130",
+        "003111a00aa11e00",
+        "03311111a11113e0",
+        "9033311011133e09",
+        "990333303333e099",
+        "999c0f0000ffc999"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#07161e",
+    "1": "#c4c87a",
+    "2": "#d4f27c",
+    "3": "#7c9a58",
+    "4": "#0a3038",
+    "5": "#2d5843",
+    "6": "#125044",
+    "7": "#86d04c",
+    "8": "#33714c",
+    "9": "#6e3038",
+    "a": "#f0f0ac",
+    "b": "#07262e",
+    "c": "#1a0818",
+    "d": "#dc9c62",
+    "e": "#3c6a48",
+    "f": "#1c3a34"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_rain_green_hands",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

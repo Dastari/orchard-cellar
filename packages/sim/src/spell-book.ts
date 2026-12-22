@@ -1,6 +1,6 @@
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import type { ContentRegistry } from './content/registry.js';
-import { SPELL_NUMBERS, type SpellContentDefinition, type SpellNumber, type TrainedSpellNumber } from './content/spell-definition.js';
+import { SPELL_NUMBERS, type SpellContentDefinition, type SpellNumber, type SpellTraining, type TrainedSpellNumber } from './content/spell-definition.js';
 import { trainedSkillCapabilities } from './skill-effects.js';
 
 /** Slug of a `spell` row: `fire` for `spell:fire`. Saved with the character, so it never changes. */
@@ -65,9 +65,9 @@ export function trainedSpellNumbers(registry: ContentRegistry, ranks: Readonly<R
 }
 
 /** The spell whose training a capability is, and the number it changes first: what the skill window shows. */
-export function spellTrainedBy(book: SpellBook, capability: string): { readonly row: SpellContentDefinition; readonly number: TrainedSpellNumber } | null {
+export function spellTrainedBy(book: SpellBook, capability: string): { readonly row: SpellContentDefinition; readonly number: TrainedSpellNumber; readonly training: SpellTraining } | null {
   for (const row of book.spells.values()) for (const training of row.training) {
-    if (training.capability === capability) return { row, number: Object.keys(training.adds ?? training.percent ?? {})[0] as TrainedSpellNumber };
+    if (training.capability === capability) return { row, number: Object.keys(training.adds ?? training.percent ?? {})[0] as TrainedSpellNumber, training };
   }
   return null;
 }
