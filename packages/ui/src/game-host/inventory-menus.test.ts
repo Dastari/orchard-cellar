@@ -558,7 +558,7 @@ describe('production retained inventory authority bridge', () => {
 
 const processorCases = [
   {frame:'frame:furnace',adapter:'smelting',slots:3,input:'copper_ore',output:'copper_bar',outputIndex:2},
-  {frame:'frame:cooking',adapter:'campfire_cooking',slots:2,input:'raw_beef',output:'cooked_beef',outputIndex:1},
+  {frame:'frame:cooking',adapter:'campfire_cooking',slots:3,input:'raw_beef',output:'cooked_beef',outputIndex:1},
   {frame:'frame:press',adapter:'press',slots:3,input:'apple',output:'must',outputIndex:1},
   {frame:'frame:fermentation',adapter:'fermentation',slots:2,input:'must',output:'bottles',outputIndex:1},
 ] as const;
