@@ -4,7 +4,7 @@ import { SPELL_RAMPS } from './spell-effect-ramps.js';
 import type { SpellEffect, SpellRamp } from './spell-effects.js';
 
 /** The spells of the roads Fire, Storm, Rain and Light that come after the first three, and what spells leave on someone. */
-const { fire: FIRE, ember: EMBER, smoke: SMOKE, water: WATER, bolt: BOLT, ice: ICE, rime: RIME, scar: SCAR, mend: MEND, leaf: LEAF } = SPELL_RAMPS;
+const { fire: FIRE, water: WATER, bolt: BOLT, ice: ICE, rime: RIME, scar: SCAR, mend: MEND, leaf: LEAF } = SPELL_RAMPS;
 const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, ICE_LIGHT = [150, 216, 255] as const, MEND_LIGHT = [255, 236, 176] as const;
 /** A player's soles lie this far above the anchor that a spell is aimed at. */
 const SOLES = -8;
