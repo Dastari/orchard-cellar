@@ -48,6 +48,12 @@ export const KNOWN_FAILURES = [
   ['spell_not_learned', 'You have not learned this spell'],
   ['stale_cast', 'That was too slow. Try again'],
   ['tool_skill_required', 'More specialization ranks are required for this tool'],
+  ['descent_entrance_unavailable', 'Stand by the trapdoor and keep it clear'],
+  ['descent_capacity_reached', 'The Delve is full. Try again in a moment'],
+  ['descent_already_active', 'You are in the Delve already'],
+  ['descent_door_not_ready', 'The doors are still shut'],
+  ['descent_door_out_of_range', 'Go closer to the door'],
+  ['descent_inventory_locked', 'Your bag waits above until you leave the Delve'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
 ] as const satisfies FailureWording;
 
