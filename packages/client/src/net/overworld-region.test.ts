@@ -64,7 +64,7 @@ describe('overworld regional subscriptions', () => {
     const bounds = subscriptionChunkBounds(1, 1, { x: 9, y: 9 }, 32);
     expect(bounds).toEqual({ minX: 0, minY: 0, maxX: 1, maxY: 1 });
     expect(regionSubscriptionQueryCount(bounds, 65_534)).toBe(18);
-    expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(6);
+    expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(7);
   });
 
   it('Architecture/Netcode: does not churn a boundary crossing and return inside the deadband', () => {
@@ -113,7 +113,7 @@ describe('overworld regional subscriptions', () => {
     expect(source).toContain('connection.db.homestead.spaceId.find(row.spaceId)');
     expect(region).not.toContain('row.residenceSpaceId.eq(spaceId)');
     expect(region).toContain('rogueInstance');
-    expect(region).toContain('? [positions, playerJumps, projectiles, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]');
+    expect(region).toContain('? [positions, playerJumps, projectiles, magicCasts, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]');
     expect(region).toContain('rogueInstance ? [] : [portals, campfires, fishingCasts]');
     expect(region).toContain('core world streaming remains active');
     expect(region).toContain('private subscribeCellarExcavations');
