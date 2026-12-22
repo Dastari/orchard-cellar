@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** What can be looked at in the disposable world; each scene leaves pictures behind. */
@@ -65,6 +66,37 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     await gus.to(394, 404); await gus.light(21); await gus.settled(); await gus.key('Digit9'); await stage.sleep(700); await gus.shot('hearth-none'); await gus.lever('home', 'Gus', 60, 60); await stage.sleep(700);
     const from = gus.at(); await gus.key('Digit9'); await gus.film('hearth-go', [1000, 4000, 7000]);
     for (let at = 0; at < 60 && gus.at().spaceId === from.spaceId; at += 1) { await gus.shot(`hearth-leaves-${String(at).padStart(2, '0')}`); await stage.sleep(250); } await gus.film('hearth-comes', [0, 300, 600, 900, 1300, 1800, 2600, 4000]); console.log('hearth', JSON.stringify(from), JSON.stringify(gus.at()));
+  },
+  /** Three doors to three lands in one picture, and how long a picture takes. */
+  async three(stage) {
+    const middle = stage.stones.get('middle')!, all = await Promise.all(['Ada', 'Bob', 'Cid'].map(name => stage.join(`${name}${tag}`))); await Promise.all(all.map(one => one.look(3)));
+    for (const [at, one] of all.entries()) { await one.to(middle.tileX - 4 + at * 5, middle.tileY + 8); await one.light(21); } await Promise.all(all.map(one => one.settled()));
+    const pace = `new Promise(done => { let last = performance.now(), left = 90; const all = [], next = now => { all.push(now - last); last = now; if (--left > 0) requestAnimationFrame(next); else done(all.slice(5).sort((a, b) => a - b)[42].toFixed(1)); }; requestAnimationFrame(next); })`;
+    const before = await all[1]!.page.evaluate(pace); for (const [at, to] of ['ash', 'moss', 'half_buried'].entries()) await all[at]!.lever('door', to);
+    await all[1]!.until('three doors', `(() => { const s = window.__orchardOverworld.travelStatus(); return s.doors.filter(door => door.entrance && door.opened + 30 < s.tick).length === 3; })()`, 40_000);
+    await all[1]!.film('three', [0, 700, 1400]); console.log(`three: a picture every ${before} ms before, ${await all[1]!.page.evaluate(pace)} ms with three doors`);
+  },
+  /** Where the time of a picture goes with one, two and three doors, by night and by day. `TRAVEL_PROFILE=file` keeps a profile of the last. */
+  async cost(stage) {
+    const middle = stage.stones.get('middle')!, ada = await stage.join(`Ada${tag}`); await ada.look(3); await ada.to(middle.tileX + 1, middle.tileY + 8); await ada.light(21); await ada.settled(); await stage.sleep(3000);
+    const pace = async (): Promise<string> => ada.page.evaluate(`new Promise(done => { let last = performance.now(), left = 60; const all = [], next = now => { all.push(now - last); last = now; if (--left > 0) requestAnimationFrame(next); else { all.splice(0, 5); all.sort((a, b) => a - b); done(all[27].toFixed(1) + '/' + all[49].toFixed(1)); } }; requestAnimationFrame(next); })`);
+    // Times say little on a busy computer without a graphics card. What is asked of the canvas says more.
+    await ada.page.evaluate(`(() => { const sum = window.__asked = {}, note = (name, area) => { const one = sum[name] ??= [0, 0]; one[0] += 1; one[1] += area; }, wrap = (proto, name, area) => { const old = proto[name]; proto[name] = function (...all) { note(proto.constructor.name.replace('RenderingContext', '') + '.' + name, area(all, this)); return old.apply(this, all); }; };
+      const two = CanvasRenderingContext2D.prototype; wrap(two, 'drawImage', a => a.length === 9 ? a[7] * a[8] : a.length === 5 ? a[3] * a[4] : a[0].width * a[0].height); wrap(two, 'putImageData', a => a[0].width * a[0].height); wrap(two, 'getImageData', a => a[2] * a[3]); wrap(two, 'fillRect', a => a[2] * a[3]); wrap(two, 'fill', () => 0); wrap(two, 'createImageData', a => (a[0].width ?? a[0]) * (a[0].height ?? a[1]));
+      const gl = WebGL2RenderingContext.prototype; for (const name of ['texImage2D', 'texSubImage2D', 'readPixels', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) wrap(gl, name, a => name.startsWith('tex') ? (a.at(-1)?.width ?? 0) * (a.at(-1)?.height ?? 0) : 0); })()`);
+    const whole = await stage.browser.newBrowserCDPSession(), cpu = async (): Promise<string> => {
+      const spent = async (): Promise<Map<string, number>> => { const all = new Map<string, number>(); for (const { type, cpuTime } of (await whole.send('SystemInfo.getProcessInfo')).processInfo) if (type === 'renderer' || type === 'GPU') all.set(type, (all.get(type) ?? 0) + cpuTime); return all; };
+      const from = await spent(), frames: number = await ada.page.evaluate('new Promise(done => { const end = performance.now() + 5000; let n = 0; const next = now => { n += 1; if (now < end) requestAnimationFrame(next); else done(n); }; requestAnimationFrame(next); })'), to = await spent();
+      return `CPU per picture: ${[...to].map(([type, time]) => `${type} ${((time - (from.get(type) ?? 0)) * 1000 / frames).toFixed(1)}`).join(', ')} ms`;
+    };
+    const asked = async (): Promise<string> => ada.page.evaluate(`new Promise(done => { for (const key in window.__asked) delete window.__asked[key]; let left = 60; const next = () => { if (--left > 0) requestAnimationFrame(next); else done(Object.entries(window.__asked).map(([name, [calls, area]]) => name + ' ' + (calls / 60).toFixed(1) + 'x ' + (area / 60 / 1000).toFixed(0) + 'k').join(', ')); }; requestAnimationFrame(next); })`);
+    console.log(`night, no door: ${await pace()} ms (middle/slow); ${await cpu()}; ${await asked()}`);
+    for (const [at, to] of ['ash', 'moss', 'half_buried'].entries()) { await ada.to(middle.tileX - 4 + at * 5, middle.tileY + 8); await ada.lever('door', to); await stage.sleep(4000); console.log(`night, ${at + 1}: ${await pace()} ms; ${await cpu()}; ${await asked()}`); }
+    const file = process.env['TRAVEL_PROFILE']; if (file) {
+      const session = await ada.page.context().newCDPSession(ada.page); await session.send('Profiler.enable'); await session.send('Profiler.setSamplingInterval', { interval: 500 }); await session.send('Profiler.start'); await stage.sleep(4000);
+      const { profile } = await session.send('Profiler.stop'); await writeFile(file, JSON.stringify(profile));
+    }
+    await ada.light(12); await stage.sleep(1500); console.log(`day, ${await cpu()}; ${await ada.page.evaluate('window.__orchardOverworld.travelStatus().doors.filter(door => door.entrance).length')} doors: ${await pace()} ms`);
   },
   /** The whole Portal as a player has it: pressed on the hotbar, a stone chosen, three seconds, the door, two go through.
    * `TRAVEL_DOOR=stone,hour`. */
