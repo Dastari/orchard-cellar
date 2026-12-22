@@ -44,6 +44,7 @@
         {
           "id": "open",
           "verb": "use",
+          "reachTiles": 1.5,
           "conditions": [],
           "effects": [
             {
