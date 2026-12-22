@@ -24,8 +24,8 @@ export interface TravelHost {
   readonly root: HTMLElement;
   tell(message: string, good: boolean): void; fail(error: unknown): void;
   /** The game stops listening to keys that are held while a window opens. */ suspend(): void; resume(): void;
-  /** Paints the figure of somebody as it stands now, soles at the point given. */
-  figure(id: string, context: CanvasRenderingContext2D, solesX: number, solesY: number, scale: number): void;
+  /** Paints the figure of somebody as it stands now, soles at the point given; false while its clothes are still loading. */
+  figure(id: string, context: CanvasRenderingContext2D, solesX: number, solesY: number, scale: number): boolean | void;
 }
 export interface TravelView {
   readonly registry: ContentRegistry; readonly spaceId: number; readonly own: string | null; readonly tick: number;
@@ -35,6 +35,8 @@ export interface TravelView {
 const WAKING_TICKS = 22;
 /** The traveller begins to come apart this long before the journey, and is together again this long after it. */
 const GOING_TICKS = 12, COMING_TICKS = 15;
+/** A far land that takes longer than this gets the usual note. */
+const LONG_CROSSING_MS = 4_000;
 /** Blink is over in the time of two steps: the body where it was, the pictures left behind on the way, the body where it is. */
 const BLINK_GOING = 8, BLINK_COMING = 9, BLINK_GHOST = 12;
 /** From where on the land behind a door is fetched, so that nobody has to wait on the threshold. */
@@ -84,6 +86,7 @@ export class TravelClient {
   private frame = 0; private tick = 0; private spaceId = -1; private own: string | null = null;
   private pictures: HTMLImageElement | undefined;
   /** When this player last came out somewhere, in the browser's time; the screen clears from light. */ private cameAt = -1e9;
+  /** The journey whose far land is awaited now. */ private cross: { readonly id: bigint; readonly since: number } = { id: -1n, since: 0 };
   constructor(private readonly host: TravelHost) { this.window = new LodestoneWindowHost(host.root, () => this.farLands(), () => host.resume()); }
   get modal(): boolean { return this.window.isOpen; }
   closeWindow(): void { this.window.close(); }
@@ -248,6 +251,15 @@ export class TravelClient {
   }
   /** 1 when this player has just come out, falling to 0: the light that clears from the screen. */
   veil(now: number): number { const p = (now - this.cameAt) / 420; return p >= 1 || p < 0 ? 0 : (1 - p) ** 2; }
+  /** This player has gone and the far land is not all there yet: the light that closes over the last picture, 0 to 1.
+   * Undefined when no journey explains the wait, or when it lasts so long that a word is due. */
+  crossing(now: number, own: string | null): number | undefined {
+    for (const row of this.host.network.travelPassages()) if (row.coming && row.kind !== 'blink' && !this.passed.has(row.id) && row.owner.toHexString() === own) {
+      if (this.cross.id !== row.id) this.cross = { id: row.id, since: now };
+      const age = now - this.cross.since; return age > LONG_CROSSING_MS ? undefined : Math.min(1, age / 260);
+    }
+    return undefined;
+  }
 
   /** The stones themselves, as this player knows them, and the light of those that are awake. */
   *stones(view: Pick<TravelView, 'registry' | 'spaceId'>): Iterable<{ readonly id: string; readonly x: number; readonly y: number; readonly draw: (context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number) => void; readonly light: PointLight | null }> {

@@ -838,13 +838,17 @@ const travel = new TravelClient({ network, root: document.body,
   figure: (id, context, solesX, solesY, scale) => {
     const player = latestSnapshot.players.get(id), facing = (id === latestSnapshot.identityHex ? predicted?.facing : undefined) ?? (player?.facing as Direction | undefined) ?? 'down';
     const kind = player?.equippedKind ?? 'empty', look = dressedAppearance(latestSnapshot, id, latestSnapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, kind, true);
-    if (art !== null) drawOverworldAvatar(context, art, solesX, solesY + SOLES, facing, false, 0, 0, 0, scale, null, null, look, kind);
+    return art !== null && drawOverworldAvatar(context, art, solesX, solesY + SOLES, facing, false, 0, 0, 0, scale, null, null, look, kind) !== undefined;
   } });
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;
   // Full beside it, fainter with every step, silent from twenty tiles on.
   const gain = 1 - Math.hypot(x - at.x / FIXED_UNITS_PER_PIXEL, y - at.y / FIXED_UNITS_PER_PIXEL) / 340; if (gain > .05) void audio.playSfx(name, gain * gain).catch(() => undefined);
 };
+/** The light a traveller goes through. Deep, not white: at night a pale screen would blind. */
+function drawTravelVeil(context: CanvasRenderingContext2D, width: number, height: number, amount: number): void {
+  context.save(); context.globalAlpha = amount * .92; context.fillStyle = '#17545e'; context.fillRect(0, 0, width, height); context.restore();
+}
 function travelView(snapshot: OverworldView, tick: number): TravelView {
   const { registry } = snapshot.content;
   return { registry, spaceId: activeSpaceDefinition.spaceId, own: snapshot.identityHex, tick,
@@ -5127,7 +5131,9 @@ function renderFrame(alpha = 1): void {
         WORLD_GAP_GRACE_MS, terrainWait,
       );
       lastFramePresentation = gap.kind;
-      if (gap.kind === 'initial-loading') worldGate.loading(loadingStage);
+      const crossing = terrainWait === 'terrain' && (gap.kind === 'resyncing' || gap.kind === 'retained-world') ? travel.crossing(now, snapshot.identityHex) : undefined;
+      if (crossing !== undefined) { worldGate.close(); renderer.compositeWorld(); drawTravelVeil(renderer.beginUi(1), renderer.cssWidth, renderer.cssHeight, crossing); renderer.endUi(); }
+      else if (gap.kind === 'initial-loading') worldGate.loading(loadingStage);
       else if (gap.kind === 'recovery') worldGate.recovery(gap.state, network.recoveryWait);
       else if (gap.kind === 'resyncing') worldGate.note(gap.reason);
       else { worldGate.close(); renderer.compositeWorld(); }
@@ -6773,7 +6779,7 @@ function renderFrame(alpha = 1): void {
     uiContext.restore();
   }
   const veil = travel.veil(performance.now());
-  if (veil > 0) { uiContext.save(); uiContext.globalAlpha = veil * (reducedMotionPreference.matches ? .5 : .85); uiContext.fillStyle = '#d6f4f2'; uiContext.fillRect(0, 0, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale); uiContext.restore(); }
+  if (veil > 0) drawTravelVeil(uiContext, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale, veil);
   renderer.endUi();
   settleWorldArt(standInsBeforeFrame, performance.now());
   renderMetrics.recordStage('uiDraw', performance.now() - uiDrawStartedAt);

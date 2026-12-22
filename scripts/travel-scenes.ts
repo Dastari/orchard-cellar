@@ -32,4 +32,25 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     const moments = [500, 1500, 2400, 2700, 2900, 3100, 3300, 3500, 3800, 4200, 4800]; await Promise.all([cas.film('go', moments), dot.film('come', moments)]);
     await cas.key('KeyE'); await stage.sleep(700); await cas.shot('window-rest');
   },
+  /** A door from the Middle Stone's plain to another land: opened, one goes in, one looks on, a third waits at the far end.
+   * `TRAVEL_DOOR=stone,hour`. */
+  async door(stage) {
+    const [to = 'ash', hour = '22'] = (process.env['TRAVEL_DOOR'] ?? '').split(','), stone = stage.stones.get(to)!, middle = stage.stones.get('middle')!;
+    const [fay, gus, hal] = await Promise.all([stage.join(`Fay${tag}`), stage.join(`Gus${tag}`), stage.join(`Hal${tag}`)]); await Promise.all([fay, gus, hal].map(one => one.look(3)));
+    await fay.to(middle.tileX - 6, middle.tileY + 7); await gus.to(middle.tileX - 7, middle.tileY + 9); await hal.to(stone.tileX + 2, stone.tileY + 3); await Promise.all([fay, gus, hal].map(one => one.light(Number(hour))));
+    await fay.key('KeyD', 40); await stage.sleep(600); await fay.lever('door', to);
+    await Promise.all([gus.film(`door-${to}-open`, [100, 350, 600, 900, 1300, 2000]), hal.film(`door-${to}-far`, [600, 2000])]); await gus.shot(`door-${to}-stands`);
+    await fay.key('KeyE'); const steps = [80, 200, 320, 440, 560, 700, 850, 1000, 1200, 1500, 2000]; await Promise.all([fay.film(`door-${to}-own`, steps), gus.film(`door-${to}-seen`, steps), hal.film(`door-${to}-out`, steps)]);
+    await stage.sleep(19_000); await Promise.all([gus.film(`door-${to}-shut`, [0, 1500, 3000, 4000, 4500, 5000, 5400, 5800, 6300])]);
+  },
+  /** Three steps to the right and three down, seen by the one who goes and by somebody else. */
+  async blink(stage) {
+    const [ivy, jon] = await Promise.all([stage.join(`Ivy${tag}`), stage.join(`Jon${tag}`)]), middle = stage.stones.get('middle')!; await Promise.all([ivy.look(3), jon.look(3)]);
+    await ivy.to(middle.tileX - 12, middle.tileY + 8); await jon.to(middle.tileX - 10, middle.tileY + 11); await Promise.all([ivy.light(12), jon.light(22)]);
+    const moments = [40, 90, 140, 190, 240, 300, 380, 480, 700]; 
+    // Every picture of the next seconds: whether the land is held to be loaded, and whether anything covers the game.
+    await stage.sleep(2500); await ivy.page.evaluate(`(() => { const seen = globalThis.__seen = []; let last = ''; const look = () => { const o = window.__orchardOverworld, r = o.diagnostics().chunks.readiness, now = JSON.stringify([r?.ready, r?.reason, o.connectionStatus().presentation]); if (now !== last) { last = now; seen.push(Math.round(performance.now()) + ' ' + now); } requestAnimationFrame(look); }; look(); })()`);
+    for (const [name, x, y] of [['right', 5000 + 48 * 16, 5000], ['down', 5000, 5000 + 48 * 16]] as const) { await ivy.lever('blink', '', x, y); await Promise.all([ivy.film(`blink-${name}-own`, moments), jon.film(`blink-${name}-seen`, moments)]); await stage.sleep(900); }
+    console.log(await ivy.page.evaluate('globalThis.__seen.join(" | ")'));
+  },
 };

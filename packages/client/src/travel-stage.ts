@@ -1,4 +1,4 @@
-import { createPortalView, PORTAL_AFTER_TICKS, PORTAL_SIGN, PORTAL_SIZE, PortalArt, type PortalPicture, type PortalView } from '@orchard/engine/portal-art';
+import { createPortalView, PORTAL_AFTER_TICKS, PORTAL_MIDDLE, PORTAL_SIGN, PORTAL_SIZE, PortalArt, type PortalPicture, type PortalView } from '@orchard/engine/portal-art';
 import { createSpellView, SPELL_MOTE_BUDGET, SpellPainter, type SpellDepth, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
 import { portalEffect, type TravelEffect, type TravelLand } from '@orchard/engine/travel-effects';
@@ -23,8 +23,8 @@ export interface TravelShift {
   /** The anchor of the figure, as in the player row; its soles lie `SOLES` above. */ readonly x: number; readonly y: number;
   /** The door that is passed, whose skin answers, and its foot: the figure is drawn from one to the other. */ readonly door?: number; readonly doorX?: number; readonly doorY?: number;
   /** Once gone, the figure stays gone for this long, until the server has moved it. */ readonly stays?: number;
-  /** Paints the figure as it stands, soles at the point it is given. */
-  readonly draw: (context: CanvasRenderingContext2D, solesX: number, solesY: number, scale: number) => void;
+  /** Paints the figure as it stands, soles at the point it is given. False: its clothes are still on their way, ask again. */
+  readonly draw: (context: CanvasRenderingContext2D, solesX: number, solesY: number, scale: number) => boolean | void;
 }
 /** Light and dust in the air for something that has no body: a stone that wakes, a traveller who gathers, a passing. */
 export interface TravelAir {
@@ -41,9 +41,9 @@ export interface TravelSceneInput {
   readonly visible?: (x: number, y: number) => boolean;
 }
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-interface Door { used: boolean; seen: number; key: number; x: number; y: number; level: number; hidden: boolean; cast: boolean; glows: boolean; readonly art: PortalView; readonly air: SpellView; readonly items: readonly Mutable<WorldDepthItem>[] }
+interface Door { used: boolean; seen: number; key: number; x: number; y: number; level: number; hidden: boolean; cast: boolean; glows: boolean; readonly shine: Mutable<PointLight>; readonly art: PortalView; readonly air: SpellView; readonly items: readonly Mutable<WorldDepthItem>[] }
 interface Air { used: boolean; seen: number; key: string; hidden: boolean; own: boolean; y: number; level: number; readonly view: SpellView; readonly items: readonly Mutable<WorldDepthItem>[] }
-interface Shift { readonly what: TravelShift; figure: TravelFigure | undefined; readonly item: Mutable<WorldDepthItem>; x: number; y: number; lift: number; level: number }
+interface Shift { readonly what: TravelShift; figure: TravelFigure | undefined; dressed: boolean; asked: number; readonly item: Mutable<WorldDepthItem>; x: number; y: number; lift: number; level: number }
 /** A player's anchor lies this far below the soles. */
 export const SOLES = 8;
 export const MAX_DOORS = 8;
@@ -76,7 +76,7 @@ export class TravelStage {
   shift(what: TravelShift): void {
     // Who comes out at the far side is no longer on the way out of the near one.
     if (this.tick > what.start + what.ticks || this.shifts.has(what.id) && !(what.coming && !this.shifts.get(what.id)!.what.coming)) return;
-    const shift: Shift = { what, figure: undefined, x: what.x, y: what.y, lift: 0, level: 0, item: { footY: what.y, tie: `travel:${what.id}`, elevationLayer: 0, depthPhase: 'entity', draw: () => this.drawShift(shift) } };
+    const shift: Shift = { what, figure: undefined, dressed: false, asked: 0, x: what.x, y: what.y, lift: 0, level: 0, item: { footY: what.y, tie: `travel:${what.id}`, elevationLayer: 0, depthPhase: 'entity', draw: () => this.drawShift(shift) } };
     this.shifts.set(what.id, shift);
   }
   /** The journey broke off: the figure stands there again. */
@@ -176,6 +176,7 @@ export class TravelStage {
   private create(index: number): Door {
     const art = createPortalView(index), air = createSpellView(portalEffect('grass', 'grass', 600)), names = ['ground', 'behind', 'door', 'front'] as const;
     const door: Door = { used: false, seen: 0, key: -1, x: 0, y: 0, level: 0, hidden: false, cast: false, glows: false, art, air,
+      shine: { worldX: 0, worldY: 0, receiverDirectionWorldY: 0, radiusTiles: 3.4, color: SHINE, strengthPerMille: 0, intensityPerMille: 1500, profile: 'steady', elevationLayer: 0, open: true },
       items: names.map(name => ({ footY: 0, tie: `portal:${index}:${name}`, elevationLayer: 0, depthPhase: name === 'ground' ? 'surface' as const : 'entity' as const, draw: () => { if (name === 'door') this.drawDoor(door); else this.drawAir(door, name); } })) };
     return door;
   }
@@ -223,17 +224,27 @@ export class TravelStage {
   }
   private drawShift(shift: Shift): void {
     const context = this.context; if (context === null) return; const { what } = shift, density = worldDetailScale(context) > 1 ? 2 : 1;
-    if (shift.figure === undefined) { shift.figure = new TravelFigure(density); shift.figure.capture((target, scale) => what.draw(target, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, scale)); }
-    const p = Math.max(0, Math.min(1, (this.tick - what.start) / what.ticks)), canvas = shift.figure.paint(what.kind, what.coming ? 1 - p : p, what.side, what.down, what.warm); if (canvas === null) return;
+    // Somebody never seen before may still be without hair and clothes: until those are here, the figure stays light.
+    shift.figure ??= new TravelFigure(density);
+    if (!shift.dressed && this.frame >= shift.asked) { shift.asked = this.frame + 3; shift.figure.capture((target, scale) => { shift.dressed = what.draw(target, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, scale) !== false; }); }
+    const p = Math.max(0, Math.min(1, (this.tick - what.start) / what.ticks)), gone = what.coming ? 1 - p : p, canvas = shift.figure.paint(what.kind, shift.dressed ? gone : Math.max(.72, gone), what.side, what.down, what.warm); if (canvas === null) return;
     const paint = (): void => this.blit(canvas, shift.x, shift.y - SOLES - shift.lift, TRAVEL_FIGURE.footX, TRAVEL_FIGURE.footY, TRAVEL_FIGURE.width, TRAVEL_FIGURE.height);
     context.save(); context.imageSmoothingEnabled = false; if (this.receiver) this.receiver(shift.x, shift.y, paint, 'south'); else paint(); context.restore();
   }
-  pushLights(lights: PointLight[]): void { this.lights.pushTo(lights); }
+  pushLights(lights: PointLight[]): void {
+    this.lights.pushTo(lights);
+    // The door is lit by itself, also where its lamp hangs inside a cliff behind it.
+    for (const { used, hidden, art, air, level, shine } of this.doors) {
+      if (!used || hidden) continue; const { ground } = air.places, open = Math.min(1, (this.tick - art.opened) / 6, (art.closes + 6 - this.tick) / 8); if (open <= 0) continue;
+      shine.worldX = Math.round(ground.x); shine.worldY = Math.round(ground.y) - PORTAL_MIDDLE; shine.receiverDirectionWorldY = Math.round(ground.y) + 12; shine.strengthPerMille = Math.round(open * 20) * 50; shine.elevationLayer = level; lights.push(shine);
+    }
+  }
   compose(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, ambient: RgbColor, smooth: boolean): void {
     this.camera.x = cameraX; this.camera.y = cameraY; this.camera.scale = scale; this.lights.compose(context, this.camera, ambient, smooth);
   }
 }
 const lasts = (what: TravelShift): number => what.ticks + (what.stays ?? 0);
+const SHINE: RgbColor = { r: 226, g: 255, b: 250 };
 /** The hum lasts five seconds and begins again. */
 const HUM = 96;
 const BEATS = [100, 76, 56, 40, 28, 20];

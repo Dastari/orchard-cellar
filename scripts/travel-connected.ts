@@ -51,7 +51,7 @@ export class Traveller {
     await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`); await sleep(500);
   }
   /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. */
-  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested', kind = '', count = 0, slot = 0): Promise<void> {
+  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink', kind = '', count = 0, slot = 0): Promise<void> {
     const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
     if (!answer.ok) throw new Error(`lever ${what}: ${await answer.text()}`);
   }
@@ -64,7 +64,7 @@ export class Traveller {
   async shot(name: string): Promise<void> { await this.page.screenshot({ path: join(out, `${name}.png`) }); }
   async status(): Promise<any> { return this.page.evaluate('window.__orchardOverworld.travelStatus()'); }
   /** Wakes the stone beside this traveller and waits until it is awake. */
-async wakes(stone: string): Promise<void> {
+  async wakes(stone: string): Promise<void> {
     // A key that is pressed in the moment of an arrival can be lost, as for a player who then presses again.
     for (let presses = 1; ; presses += 1) { await this.key('KeyE'); await sleep(900); const { casts, stones } = await this.status(); if (casts.length > 0 || stones.includes(stone)) { if (presses > 1) console.log(`${this.name}: ${presses} presses`); break; } if (presses > 9) break; }
     await this.until(`wakes-${stone}`, `window.__orchardOverworld.travelStatus().stones.includes('${stone}')`); await sleep(400);
