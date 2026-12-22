@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { expect, it, vi } from 'vitest';
-import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, type DelveGroundScene } from './delve-ground.js';
+import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
 
 const part = { canvas: createCanvas(8, 8) as unknown as HTMLCanvasElement, x: 4, y: 4 }, gate = { doorway: vi.fn(() => ({ gap: part, light: part })), guardianGround: vi.fn(() => part), actOf: () => 'cavern' as const, kindOf: () => 'shop' as const };
 const canvas = createCanvas(320, 320), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
@@ -27,3 +27,8 @@ it('marks the planter of whoever won more than once, for everybody to see', () =
   const draw = vi.spyOn(context, 'fillRect'); items[0]!.draw(); expect(draw).toHaveBeenCalledTimes(4); draw.mockRestore();
 });
 it('names the three parts of the Delve as its screens do', () => expect(['cave', 'volcanic', 'dungeon'].map(theme => delvePlace(theme).name)).toEqual(['Cavern', 'Caldera', 'Crypt']));
+it('shades the rock above a room and nothing below its edge', () => {
+  const c = createCanvas(40, 40).getContext('2d'); c.fillStyle = '#ffffff'; c.fillRect(0, 0, 40, 40);
+  shadeAboveRoom(c as unknown as CanvasRenderingContext2D, { r: 100, g: 90, b: 80 }, -4, -5, 8, 2);
+  expect([[8, 9], [23, 0], [7, 9], [24, 0], [8, 10]].map(([x, y]) => c.getImageData(x!, y!, 1, 1).data[0])).toEqual([100, 100, 255, 255, 255]);
+});

@@ -81,7 +81,7 @@ import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
-import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, type DelveGroundScene } from './delve-ground.js';
+import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
 import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
@@ -1431,7 +1431,7 @@ const delve: DelveGate = new DelveGate({
   // The guardians have no body of their own yet: the bar shows the enemy that stands there.
   face: (c, x, y, s) => {
     const npc = delveGuardian(latestSnapshot);
-    if (npc !== undefined) drawNpcPortrait(c.context, art, { npcKind: npc.kind, variant: 0 }, { x, y, width: s, height: s }, 'head');
+    if (npc !== undefined) drawNpcPortrait(c.context, art, { npcKind: npc.kind, variant: 0 }, { x, y, width: s, height: s }, npc.kind.includes('slime') ? 'full' : 'head');
   },
 });
 /** A refusal as the screens of the Delve print it. */
@@ -5583,6 +5583,8 @@ function renderFrame(alpha = 1): void {
   } else if (!seasonalDynamic) {
     // Original one-pass lightmap: baked sprite shadows plus object illumination.
     lightmap.composite(context, cameraX, cameraY, scale);
+    // The camera shows the rock above a Delve room, where the lightmap of the room ends.
+    if (activeSpaceDefinition.rogueRoom !== undefined && cameraY < 0) shadeAboveRoom(context, frameAmbient, cameraX, cameraY, worldPixels, scale);
     renderMetrics.recordStage('lightingComposite', lightmap.compositeMs);
   }
   spellStage.compose(context, cameraX, cameraY, scale, frameAmbient, dynamicLighting);

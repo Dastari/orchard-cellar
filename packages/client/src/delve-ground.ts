@@ -54,6 +54,12 @@ export function delveGroundItems(gate: Pick<DelveGate, 'doorway' | 'guardianGrou
   return items;
 }
 
+/** Lays the light of a room without lamps over everything above its upper edge. */
+export function shadeAboveRoom(context: CanvasRenderingContext2D, light: { readonly r: number; readonly g: number; readonly b: number }, cameraX: number, cameraY: number, width: number, scale: number): void {
+  context.save(); context.globalCompositeOperation = 'multiply'; context.fillStyle = `rgb(${light.r} ${light.g} ${light.b})`;
+  context.fillRect(Math.round(-cameraX * scale), 0, width * scale, Math.round(-cameraY * scale)); context.restore();
+}
+
 const PLANTER = 'delver_memorial_planter', MARKS_IN_A_ROW = 5;
 /** One small gold stud on the urn for every win after the first. */
 export function delvePlanterItems(snapshot: Snapshot, scene: DelveGroundScene): WorldDepthItem[] {

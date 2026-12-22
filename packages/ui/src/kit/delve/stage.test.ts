@@ -3,6 +3,7 @@ import { GameUiRuntime } from '../../game-host/runtime.js';
 import { delveSettled, delveTestModel as M, delveTestRecord, delveTestRegistry, delveTestStage, type DelveTestStage, type DelveTestWindow } from '../lab/testing/delve.js';
 import { CALM_MS, GIVE_MS, REVEAL_MS, turningAt } from './choice.js';
 import { delveFall, delveTime, type DelveStageModel } from './stage.js';
+import { delveBestRoom } from './model.js';
 
 const SIZES = [[1280, 720], [390, 844], [844, 390]] as const, DESK: DelveTestWindow = { width: 1280, height: 720, touch: false };
 const run = M.run!, offers = [['lucky_strike', 90, 8], ['iron_heart', 233, 27], ['field_dressing', 275, 300]].map(([upgradeId, magnitudePermille, cost], slot) => ({ slot, upgradeId: String(upgradeId), rarity: 'rare', magnitudePermille: Number(magnitudePermille), cost: Number(cost) }));
@@ -135,3 +136,4 @@ it('says how long a run took and what felled the player in plain words', () => {
   expect([delveFall('', 0), delveFall('lava', 0), delveFall('Cave Archer', 1), delveFall('Ember Hound', 1), delveFall('Caldera Guardian', 0), delveFall('Caldera Guardian', 1)]).toEqual(['Your Health ran out.', 'The burning ground took the last of your Health.', 'A Cave Archer was too much for you.', 'An Ember Hound was too much for you.', 'The Caldera Guardian was too much for you.', 'The Caldera Guardian got up once more.']);
   expect(delveTestRegistry.upgrades.size).toBeGreaterThan(0);
 });
+it('knows that a winner has seen the last room', () => expect([delveBestRoom(0, undefined), delveBestRoom(0, 7), delveBestRoom(2, undefined), delveBestRoom(1, 5)]).toEqual([0, 7, 12, 12]));

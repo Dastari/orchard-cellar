@@ -54,3 +54,5 @@ export function delveSize(cssWidth: number, cssHeight: number, dpr: number): Del
   const density = Math.min(most, Math.max(1, Math.round(dpr - .01), Math.floor(roomy)));
   return { width: Math.round(w / density), height: Math.round(h / density), density, form };
 }
+/** The deepest room of a character. Whoever won before runs were written down has seen the last one. */
+export const delveBestRoom = (wins: number, written: number | undefined): number => wins > 0 ? 12 : written ?? 0;
