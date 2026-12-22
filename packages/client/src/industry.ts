@@ -8,6 +8,7 @@ import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import { footprint, type Command, type Works, type Tile } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
+import { accountHexOf } from './camp-session.js';
 import { playerLook, drawWorldResident } from './gameplay-residents.js';
 import type { OverworldConnection, OverworldView } from './net/overworld-connection.js';
 import {
@@ -327,7 +328,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
           works,
           selected,
           site: {
-            actor: id,
+            actor: accountHexOf(id),
             automated: workshop.automated,
             loaded: (s) => s === spaceId,
             claim: (p) => (inside(p) ? claim : null),

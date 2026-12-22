@@ -11,6 +11,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
+import { accountHexOf, campUrl, rememberPlaying, type CampArrival } from './camp-session.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
@@ -359,6 +360,12 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+function returnToCamp(arrival: CampArrival): void {
+  rememberPlaying(false);
+  saveGatewayHandoff(canvas);
+  location.assign(campUrl(arrival));
+}
+network.onSentToCamp = () => returnToCamp('elsewhere');
 const industry = industryHud(network, () => {
   // A held key or thumb stick must not keep the owner walking during payroll.
   retainedPointers.cancel();
@@ -975,8 +982,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     touchControls.setPreferences(preferences);
     writeTouchControlPreferences(localStorage, preferences);
   },
-  signOut: () => { location.assign('/?logout=1'); },
-  quitToTitle: () => { saveGatewayHandoff(canvas); location.assign('/?menu=1'); },
+  changeCharacter: () => returnToCamp('change'),
+  signOut: () => { rememberPlaying(false); location.assign('/?logout=1'); },
+  quitToTitle: () => { rememberPlaying(false); saveGatewayHandoff(canvas); location.assign('/?menu=1'); },
   startDelve: () => {
     portalTransitionStartedAtMs = performance.now();
     showResult(network.startRogueRun(), 'THE CELLAR SHIFTS BELOW YOU');
@@ -1306,7 +1314,7 @@ function onlinePlayersScope(): string {
 }
 function canManageOnlinePlayers(): boolean {
   return latestSnapshot.connected && latestSnapshot.identityHex !== null
-    && latestSnapshot.homesteads.get(activeSpaceDefinition.spaceId)?.owner.toHexString() === latestSnapshot.identityHex;
+    && latestSnapshot.homesteads.get(activeSpaceDefinition.spaceId)?.owner.toHexString() === accountHexOf(latestSnapshot.identityHex);
 }
 function updateOnlinePlayers(): void {
   const [width, height] = touchControlViewport();
@@ -1331,7 +1339,7 @@ function manageOnlinePlayer(request: OnlinePlayerManagementRequest): void {
     || request.scopeKey !== onlinePlayersScope() || request.expectedIdentityHex === latestSnapshot.identityHex) return;
   const profile = latestSnapshot.profiles.get(request.expectedIdentityHex);
   if (profile === undefined || !profile.online) return;
-  const member = [...latestSnapshot.homesteadMembers].find(row => row.guest.toHexString() === request.expectedIdentityHex);
+  const member = [...latestSnapshot.homesteadMembers].find(row => row.guest.toHexString() === accountHexOf(request.expectedIdentityHex));
   const currentRole = member !== undefined && isHomesteadMemberRole(member.role) ? member.role : null;
   if (currentRole !== request.expectedRole) return;
   const kick = request.intent === 'remove';
@@ -2836,7 +2844,7 @@ function onlinePlayerEntries(snapshot: OverworldView): readonly OnlinePlayerList
       displayName: profile.displayName,
       self: profile.identity.toHexString() === snapshot.identityHex,
       idleMinutes: onlinePlayerIdleMinutes(profile.lastActiveAtMicros),
-      homesteadRole: roles.get(profile.identity.toHexString()) ?? null,
+      homesteadRole: roles.get(accountHexOf(profile.identity.toHexString())) ?? null,
     }))
     .sort((left, right) => Number(right.self) - Number(left.self)
       || left.displayName.localeCompare(right.displayName));
@@ -3338,7 +3346,7 @@ function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | 
     const home = latestSnapshot.homesteads.get(activeSpaceDefinition.spaceId);
     if (home === undefined || home.spaceId !== activeSpaceDefinition.spaceId
       || latestSnapshot.identityHex === null
-      || home.owner.toHexString() !== latestSnapshot.identityHex) return null;
+      || home.owner.toHexString() !== accountHexOf(latestSnapshot.identityHex)) return null;
   }
   return targetInteractionTile();
 }
@@ -3957,7 +3965,7 @@ function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly open: boo
   if (predicted === null || snapshot.identityHex === null) return null;
   const home = snapshot.homesteads.get(activeSpaceDefinition.spaceId);
   if (home === undefined || home.spaceId !== activeSpaceDefinition.spaceId
-    || home.owner.toHexString() !== snapshot.identityHex) return null;
+    || home.owner.toHexString() !== accountHexOf(snapshot.identityHex)) return null;
   const point = tileInteractionPoint(HOMESTEAD_GATE_TILE.tileX, HOMESTEAD_GATE_TILE.tileY);
   const dx = point.x - predicted.position.x;
   const dy = point.y - predicted.position.y;
@@ -3971,9 +3979,9 @@ function canUseHomesteadBuildMode(snapshot: OverworldView): boolean {
       || (home.residenceSpaceId !== undefined && home.residenceSpaceId + 1 === activeSpaceDefinition.spaceId))
     : snapshot.homesteads.get(activeSpaceDefinition.spaceId);
   if (home === undefined) return false;
-  if (home.owner.toHexString() === snapshot.identityHex) return true;
+  if (home.owner.toHexString() === accountHexOf(snapshot.identityHex)) return true;
   const member = [...snapshot.homesteadMembers].find((row) => row.spaceId === home.spaceId
-    && row.guest.toHexString() === snapshot.identityHex);
+    && row.guest.toHexString() === accountHexOf(snapshot.identityHex));
   return member !== undefined && isHomesteadMemberRole(member.role)
     && homesteadRoleAtLeast(member.role, 'builder');
 }
@@ -4167,7 +4175,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   const cropSoil = crop === null ? undefined : snapshot.soil.get(crop.id);
   const cropDefinitionValue = cropDefinitionForSnapshot(snapshot, crop?.cropKind ?? '');
   if (crop !== null && cropSoil !== undefined && cropDefinitionValue !== null
-    && snapshot.identityHex !== null && crop.owner.toHexString() === snapshot.identityHex
+    && snapshot.identityHex !== null && crop.owner.toHexString() === accountHexOf(snapshot.identityHex)
     && cropGrowthAt(
       cropDefinitionValue,
       crop.growthTicks,
@@ -5818,7 +5826,7 @@ function renderFrame(alpha = 1): void {
     playerCount: onlinePlayers.length,
     onlinePlayersVisible,
     canManageHomestead: snapshot.identityHex !== null
-      && snapshot.homesteads.get(activeSpaceDefinition.spaceId)?.owner.toHexString() === snapshot.identityHex,
+      && snapshot.homesteads.get(activeSpaceDefinition.spaceId)?.owner.toHexString() === accountHexOf(snapshot.identityHex),
     dangerNotice: snapshot.rogueRun !== null || localAuthority === undefined ? null : hearthDangerNotice(resourceTargetPolicy, {
       spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED,
     }),
@@ -5997,7 +6005,7 @@ function renderFrame(alpha = 1): void {
     constructionStatus,
     constructionCanApply:constructionProposal!==null,constructionPending:constructionRequests.pending,
     residenceRank: furnishingHome?.residenceExpansionRank,
-    residenceOwner: furnishingHome?.owner.toHexString() === snapshot.identityHex,
+    residenceOwner: furnishingHome?.owner.toHexString() === accountHexOf(snapshot.identityHex),
     scope: `${snapshot.identityHex}:${network.sessionGeneration}:${activeSpaceDefinition.spaceId}`,
     furnishing: activeSpaceDefinition.generator === 'residence',
     canUndoMove: furnitureMoves.canUndo,
@@ -7358,7 +7366,7 @@ window.addEventListener('keydown', (event) => {
     }
     if (furniture !== null) {
       setToast(furniturePlacementRefusal(furniture.place,
-        [...snapshot.homesteads].some(home => home.owner.toHexString() === snapshot.identityHex)), 'info', 180);
+        [...snapshot.homesteads].some(home => home.owner.toHexString() === accountHexOf(snapshot.identityHex))), 'info', 180);
       event.preventDefault();
       return;
     }

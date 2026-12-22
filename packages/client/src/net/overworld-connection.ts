@@ -8,7 +8,7 @@ import { ensureHomesteadIslandPatch, loadedHomesteadIslandPatch, type HomesteadI
 import type { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-terrain-store';
 import { chunkWindowForView, chunkWindowPinBounds } from '@orchard/engine/chunk-terrain-window';
 import {
-  INPUT_REFRESH_STEPS, REMOTE_SNAPSHOT_CAPACITY, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
+  CAMP_NOTICE, INPUT_REFRESH_STEPS, REMOTE_SNAPSHOT_CAPACITY, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
   SURVIVAL_CHUNK_TILES, SURVIVAL_WORLD_SIZE, TILE_SIZE_FIXED, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
   collisionCellIndex, instanceSpaceRowFor,
   runtimeResourcePerception,
@@ -40,6 +40,8 @@ import {
   type LiveContentState,
 } from '../content/live-content.js';
 import { clientErrorReporter } from '../client-error-reporter.js';
+import { isOwnConnection, rememberOwnConnection } from '../camp-session.js';
+import { WORLD_DATABASE, WORLD_HOST, worldTokenKey } from './world-address.js';
 import { resourceDiscoveryQueries, resourceDiscoveryRadii } from './resource-discovery-queries.js';
 import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState } from './connection-recovery.js';
 import {
@@ -83,7 +85,6 @@ export {
 
 type PlayerQuestBaseline=StoredPlayerQuestBaseline & {readonly currentValue?:bigint};
 
-const DEFAULT_DATABASE = 'orchard-cellar-world';
 const SURVIVAL_CHUNK_COUNT = Math.ceil(SURVIVAL_WORLD_SIZE / SURVIVAL_CHUNK_TILES);
 const SURVIVAL_CHUNK_PIXELS = SURVIVAL_CHUNK_TILES * TILE_SIZE_PIXELS;
 const RADIUS_SETTLE_MS = 180;
@@ -615,6 +616,11 @@ export class OverworldConnection {
   private readonly recovery: ConnectionRecovery;
   private readonly connectionMonitorTimer: number;
   private accountSubject: string | null = null;
+  /** The signed-in account; `identity` is the character it plays. */
+  private account: Identity | null = null;
+  private sentToCamp = false;
+  /** Called once when this connection has no place in the world any more. */
+  onSentToCamp: (() => void) | undefined;
   private connectionGeneration = 0;
   get sessionGeneration(): number { return this.connectionGeneration; }
   private selfHydrated = false;
@@ -624,8 +630,8 @@ export class OverworldConnection {
   constructor(
     private readonly slot: string,
     private readonly onChanged: () => void,
-    private readonly host = import.meta.env['VITE_SPACETIMEDB_URI'] ?? location.origin,
-    private readonly database = import.meta.env['VITE_SPACETIMEDB_DATABASE'] ?? DEFAULT_DATABASE,
+    private readonly host = WORLD_HOST,
+    private readonly database = WORLD_DATABASE,
     latency = latencyFromSearch(location.search),
   ) {
     this.latency = latency;
@@ -694,18 +700,21 @@ export class OverworldConnection {
       }
       this.accountSubject = oidcSession.subject;
     }
-    const tokenKey = `orchard:world:${this.host}:${this.database}:${this.slot}:token`;
+    const tokenKey = worldTokenKey(this.host, this.database, this.slot);
     const localToken = localProfilesEnabled ? localStorage.getItem(tokenKey) ?? undefined : undefined;
     const savedToken = oidcSession?.idToken ?? localToken;
     this.connectionGeneration = generation;
     this.connection = DbConnection.builder().withUri(this.host).withDatabaseName(this.database).withToken(savedToken)
-      .onConnect(async (connection, identity, token) => {
+      .onConnect(async (connection, account, token) => {
         if (!this.recovery.isCurrent(generation)) { connection.disconnect(); return; }
-        if (this.identity !== null && !this.identity.isEqual(identity)) {
+        if (this.account !== null && !this.account.isEqual(account)) {
           this.recovery.fail(generation, 'authentication_identity_changed', true);
           return;
         }
         if (localProfilesEnabled && oidcSession === null && savedToken === undefined) localStorage.setItem(tokenKey, token);
+        rememberOwnConnection(connection.connectionId.toHexString());
+        // An account can have several characters: the world says which one this connection plays.
+        const played = this.playedCharacter(connection, account);
         try {
           // Inventory protocol 3 (Uncapped Storage steps 4 and 5): this client reads container cells and sends container +
           // u32 index, and names an equipment cell by its index; the world refuses a client that cannot.
@@ -719,8 +728,9 @@ export class OverworldConnection {
           connection.disconnect();
           return;
         }
+        const identity = await played;
         if (!this.recovery.isCurrent(generation)) { connection.disconnect(); return; }
-        this.connected = true; this.error = null; this.identity = identity;
+        this.connected = true; this.error = null; this.account = account; this.identity = identity;
         clientErrorReporter.attach({ reportClientError: async (report) => {
           if (!this.currentConnection(connection)) return;
           await connection.reducers.reportClientError({
@@ -760,6 +770,16 @@ export class OverworldConnection {
         // A world message these bindings cannot decode fails every retry the same way (SDK 2.19 never retries it).
         this.recovery.fail(generation, error?.message ?? this.error ?? 'disconnected', sdkConnectionFailureTerminal(error) ?? false);
       }).build();
+  }
+
+  private playedCharacter(connection: DbConnection, account: Identity): Promise<Identity> {
+    return new Promise((resolve) => {
+      const handle = connection.subscriptionBuilder().onApplied(() => {
+        const played = [...connection.db.ownCharacters.iter()].find((row) => row.played);
+        resolve(played?.identity ?? account);
+        if (handle.isActive()) handle.unsubscribe();
+      }).onError(() => { resolve(account); }).subscribe([tables.ownCharacters]);
+    });
   }
 
   private clearHeldInput(): void {
@@ -2668,7 +2688,11 @@ export class OverworldConnection {
     this.projectileCommits.push(row.id, { row, authorityTick });
   }
   private setConnectionNotice(connection: DbConnection, row: ConnectionNotice): void {
-    if (row.kind === 'motd' && row.connectionId.isEqual(connection.connectionId)) this.motd = row.body;
+    const own = row.connectionId.isEqual(connection.connectionId);
+    if (row.kind === 'motd' && own) this.motd = row.body;
+    // The account now plays on another device, or this connection may not enter the world: back to the camp.
+    const elsewhere = !own && row.kind === 'motd' && this.accountSubject !== null && !isOwnConnection(row.connectionId.toHexString());
+    if ((own && row.kind === CAMP_NOTICE || elsewhere) && !this.sentToCamp) { this.sentToCamp = true; this.onSentToCamp?.(); }
   }
   private hydrateGlobals(connection: DbConnection): void {
     this.incoming(connection, () => {
