@@ -72,7 +72,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     const look = skillTrackLook(track), ground = UI_FRAME_SPECS[look.frame].ground, states = new Map(tracks.map(of => [of, stateOf(of)])), state = states.get(track) ?? stateOf(track), lanes = skillLanesOf(track, nodes), ids = skillRoadIds(track, nodes);
     const chosen = chosenOf(state), split = ids.length > 1 || lanes.some(lane => lane.later), wanted = memory.lanes.get(track) ?? chosen?.lane ?? lanes[0]?.id, lane = split ? lanes.find(entry => entry.id === wanted) ?? lanes[0] ?? null : null, desk = mode() === 'desk';
     const id = lane ? skillRoadOfLane(track, lane.id, nodes) : ids[0] ?? null, gear = model.equipmentSkills;
-    return { model, nodes, tracks, states, track, look, ground, g: UI_GROUNDS[ground], state, plan: planOf(track), lanes, lane: desk ? null : lane, road: id ? roadOf(id) : null, chosen: upright() && !sheet ? null : chosen, artwork: options.artwork, moments,
+    return { model, nodes, tracks, states, track, look, ground, g: UI_GROUNDS[ground], state, plan: planOf(track), lanes, lane: desk ? null : lane, road: id ? roadOf(id) : null, chosen: upright() && !sheet ? null : chosen, skillIcons: options.artwork, moments,
       value: skill => { const node = nodes.find(entry => entry.id === skill); return node ? skillValueOf(node, { ranks: gear?.effective ?? state.ranks, nodes }) : null; },
       busy: learner.busy, notice, asking, affordable: model.balanceBronze >= state.respecCost, listed: memory.listed, more, sheet, query,
       priority: skill => !options.prioritize || skill.rank === 0 || (skill.node as { readonly gearBoostable?: boolean }).gearBoostable !== true ? null : model.skillPriority?.[0] === skill.id ? 'first' : 'later', do: actions };

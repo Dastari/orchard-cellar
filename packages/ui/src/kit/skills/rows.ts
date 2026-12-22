@@ -36,8 +36,8 @@ function paintRow(pen: SkillPen, view: SkillPageView, skill: SkillView, width: n
   pen.card(0, 0, width, h, locked ? 'sunk' : 'plank');
   if (state.hovered && !chosen) { pen.context.save(); pen.context.globalAlpha = state.pressed ? .16 : .08; pen.fill(2, 2, width - 4, h - 4, g.dark ? '#ffffff' : '#fffaf0'); pen.context.restore(); }
   if (chosen || state.focused || lit) { const ink = state.focused ? '#ffffff' : lit ? '#fff6c0' : '#ffcf5a'; for (const [inset, colour, thick] of [[0, '#1a0c10', 1], [1, ink, 2]] as const) { pen.fill(inset, inset, width - inset * 2, thick, colour); pen.fill(inset, h - inset - thick, width - inset * 2, thick, colour); pen.fill(inset, inset, thick, h - inset * 2, colour); pen.fill(width - inset - thick, inset, thick, h - inset * 2, colour); } }
-  pen.px(context => { if (big) paintSkillPlate(context, view.artwork?.[skill.id], 43, 42, { ...skill, kind: 'major' }, view.track, { below: false, seal: false });
-    else paintSkillPlate(context, view.artwork?.[skill.id], 32, 30, { ...skill, kind: skill.kind === 'cap' ? 'major' : skill.kind }, view.track, { small: true, below: false }); });
+  pen.px(context => { if (big) paintSkillPlate(context, view.skillIcons?.[skill.id], 43, 42, { ...skill, kind: 'major' }, view.track, { below: false, seal: false });
+    else paintSkillPlate(context, view.skillIcons?.[skill.id], 32, 30, { ...skill, kind: skill.kind === 'cap' ? 'major' : skill.kind }, view.track, { small: true, below: false }); });
   const pips = skillPipsWidth(skill), level = !big && skill.state === 'level' && skill.planned === 0, aside = level ? penWidth(`Level ${skill.level}`) + 20 : big && words || skill.state === 'before' && !big ? 0 : pips + 8;
   pen.text(tx, top, skill.node.name, { face: 'bold', colour: locked ? g.muted : g.text, room: right - tx - aside });
   if (level) { const text = `Level ${skill.level}`, x = right - penWidth(text); pen.px(context => paintSkillGlyph(context, 'lock', x - 13, top + 1, g.muted, g.dark ? '#1a1018' : '#e8cfa0')); pen.text(x, top, text, { colour: g.muted }); }

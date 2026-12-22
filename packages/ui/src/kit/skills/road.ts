@@ -15,7 +15,7 @@ import { skillLinkState, type SkillTrackState } from './state.js';
 export type SkillArtwork = Readonly<Record<string, LoadedAsset>> | undefined;
 export interface SkillRoadOptions {
   readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number;
-  readonly road: SkillRoad; readonly track: SkillTrackState; readonly chosen: string | null; readonly artwork: SkillArtwork; readonly moments: SkillMoments;
+  readonly road: SkillRoad; readonly track: SkillTrackState; readonly chosen: string | null; readonly skillIcons: SkillArtwork; readonly moments: SkillMoments;
   /** The colour of the ground, until the land has loaded. */ readonly face: string;
   readonly label: (id: string) => string; readonly press: (id: string) => void;
 }
@@ -32,7 +32,7 @@ function paintVeil(context: CanvasRenderingContext2D, road: SkillRoad, from: num
   context.restore();
 }
 function paintLand(context: CanvasRenderingContext2D, options: SkillRoadOptions, state: SkillTrackState): void {
-  const { road, artwork } = options, picture = skillPicture(`road-${road.id}`), me = standing(road, state.level);
+  const { road, skillIcons } = options, picture = skillPicture(`road-${road.id}`), me = standing(road, state.level);
   context.fillStyle = options.face; context.fillRect(0, 0, road.width, road.height);
   if (picture) context.drawImage(picture, 0, 0, 1196, 410, 0, 0, Math.max(1196, road.width), 410);
   if (me !== null) paintVeil(context, road, me, state.track === 'magic' ? '#080614' : '#100a14');
@@ -42,7 +42,7 @@ function paintLand(context: CanvasRenderingContext2D, options: SkillRoadOptions,
   for (const wanted of ['cold', 'next', 'lit'] as const) for (const { link, from, to, a, b } of links) if (skillLinkState(from, to) === wanted) {
     const art = skillLinkArt(road.link, wanted, to.lane ?? from.lane ?? '', [a.x, a.y], [b.x, b.y], link.bend); context.drawImage(art.image, art.x, art.y); }
   const views = [...road.places.values()].flatMap(place => { const view = state.skills.get(place.node.id); return view ? [{ place, view }] : []; });
-  for (const { place, view } of views) paintSkillPlate(context, artwork?.[view.id], place.x, place.y, view, state.track, { small: road.small });
+  for (const { place, view } of views) paintSkillPlate(context, skillIcons?.[view.id], place.x, place.y, view, state.track, { small: road.small });
   for (const { place, view } of views) { const box = skillNameBox(place.node.name, place.kind, road.small, place.x, place.y, place.side);
     box.lines.forEach((line, index) => drawArtText(context, line, place.x, box.y + index * skillNameLine(road.small), { face: skillNameFace(road.small), colour: skillLocked(view) ? '#cdc6d8' : '#fff4dc', rim: '#120a12', align: 'center' })); }
 }
@@ -52,7 +52,7 @@ const stateKey = (state: SkillTrackState) => [...state.skills.values()].map(skil
 function drawLand(context: CanvasRenderingContext2D, options: SkillRoadOptions, state: SkillTrackState): void {
   const { road } = options, transform = context.getTransform(), scale = Math.min(3, Math.hypot(transform.a, transform.b) || 1);
   if (typeof document === 'undefined') { paintLand(context, options, state); return; }
-  const loaded = skillPicture(`road-${road.id}`) !== null, icons = [...road.places.keys()].filter(id => options.artwork?.[id]).length;
+  const loaded = skillPicture(`road-${road.id}`) !== null, icons = [...road.places.keys()].filter(id => options.skillIcons?.[id]).length;
   const key = [road.id, road.width, [...road.places.values()].map(place => `${place.x},${place.y}`).join(), state.level, scale, artDetailVersion(), pixelTextKey(), loaded, icons, options.face, stateKey(state)].join(';');
   if (kept?.key !== key) {
     const canvas = document.createElement('canvas'); canvas.width = Math.ceil(road.width * scale); canvas.height = Math.ceil(road.height * scale);

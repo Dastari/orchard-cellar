@@ -293,7 +293,14 @@ window.magic = {
     if (!found) return undefined;
     tree.root.focus.set(found, "pointer");
     tree.root.arrange();
-    return found.clip;
+    const { x, y, width, height } = found.clip,
+      { zoom } = tree.root;
+    return {
+      x: x * zoom,
+      y: y * zoom,
+      width: width * zoom,
+      height: height * zoom,
+    };
   },
   state() {
     const progress = [...db.ownPlayerSkillTracks.iter()].find(

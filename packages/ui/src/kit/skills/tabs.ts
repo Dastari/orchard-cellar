@@ -16,7 +16,7 @@ export function trackTabs(view: SkillPageView, x: number, y: number, small: null
     const icon = small ? { x: 5, y: on ? 6 : 9 } : { x: 9, y: (on ? 0 : 3) + Math.round((h - 36) / 2) }, ink = on ? g.text : g.dark ? g.muted : '#4a2418', level = String(state.level);
     return { kind: 'spot', key: `skills.track.${track}`, x: left, y: y - 6, w, h: h + 8, label: tabLabel(track, state), group: 'skills.tracks', props: { selected: on }, press: () => view.do.track(track), paint: (place, { hovered, focused }) => paint(place, pen => pen.px(context => { context.translate(0, 6);
       paintSkillTab(context, 0, 0, w, h, !on && hovered ? mixColour(g.face, g.dark ? '#ffffff' : '#fff4d8', g.dark ? .08 : .2) : g.face, g.dark, on); if (on) { context.fillStyle = g.face; context.fillRect(1, h, w - 2, 2); }
-      paintArtBox(context, icon.x, icon.y, 36, 36, '#140a12', '#140a12', '#140a12'); paintSkillPicture(context, view.artwork?.[rootOf(view, track)], icon.x + 2, icon.y + 2, 32, on ? undefined : 'dim');
+      paintArtBox(context, icon.x, icon.y, 36, 36, '#140a12', '#140a12', '#140a12'); paintSkillPicture(context, view.skillIcons?.[rootOf(view, track)], icon.x + 2, icon.y + 2, 32, on ? undefined : 'dim');
       context.save(); context.scale(2, 2);
       if (small) { const middle = 44 + (w - 48) / 2; if (w >= 62) pen.text(middle, icon.y + 13, level, { face: 'bold', colour: on ? g.accent : ink, align: 'center' }); }
       else { pen.text(52, icon.y + 3, look.name, { face: 'bold', colour: ink }); pen.text(w - 11, icon.y + 3, level, { face: 'bold', colour: on ? g.accent : ink, align: 'right' }); pen.bar(52, icon.y + 21, w - 63, state.progress, 'power'); }

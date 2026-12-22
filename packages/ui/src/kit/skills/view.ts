@@ -24,7 +24,7 @@ export interface SkillPageView {
   readonly model: SkillTreeModel; readonly nodes: readonly SkillNodeDefinition[]; readonly tracks: readonly string[]; readonly states: ReadonlyMap<string, SkillTrackState>;
   readonly track: string; readonly look: SkillTrackLook; readonly ground: UiGround; readonly g: UiGroundInks; readonly state: SkillTrackState; readonly plan: SkillPlan;
   readonly lanes: readonly SkillLane[]; readonly lane: SkillLane | null; readonly road: SkillRoad | null; readonly chosen: SkillView | null;
-  readonly artwork: SkillArtwork; readonly moments: SkillMoments; readonly value: (id: string) => SkillValue | null;
+  readonly skillIcons: SkillArtwork; readonly moments: SkillMoments; readonly value: (id: string) => SkillValue | null;
   readonly busy: boolean; readonly notice: string | null; readonly asking: boolean; readonly affordable: boolean;
   readonly listed: boolean; readonly more: boolean; readonly sheet: boolean; readonly query: string;
   /** Null when worn things cannot raise this skill or the host has no say in it. */ readonly priority: (skill: SkillView) => 'first' | 'later' | null;
@@ -47,12 +47,12 @@ export function paintLaneIcon(pen: SkillPen, view: SkillPageView, lane: SkillLan
   pen.px(context => {
     paintArtBox(context, x, y, size, size, '#140a12', '#2a1a22', '#2a1a22');
     if (lane.later) { const trades = skillPicture('trades'); if (trades) { const cut = (32 - size + 2) / 2; context.drawImage(trades, lane.later.picture * 32 + cut, cut, 32 - cut * 2, 32 - cut * 2, x + 1, y + 1, size - 2, size - 2); } return; }
-    const first = view.nodes.find(node => node.track === view.track && !node.root && skillLaneOf(node) === lane.id); if (first) paintSkillPicture(context, view.artwork?.[first.id], x + 1, y + 1, size - 2, undefined, 34 - size);
+    const first = view.nodes.find(node => node.track === view.track && !node.root && skillLaneOf(node) === lane.id); if (first) paintSkillPicture(context, view.skillIcons?.[first.id], x + 1, y + 1, size - 2, undefined, 34 - size);
   });
 }
 /** The picture of a skill in a small dark box, with a badge for the points that wait on it. */
 export function paintSkillBox(pen: SkillPen, view: SkillPageView, id: string, x: number, y: number, size: number, badge?: string): void {
-  pen.px(context => { paintArtBox(context, x, y, size, size, '#1a0c10', '#140a12', '#140a12'); paintSkillPicture(context, view.artwork?.[id], x + (size - 32) / 2, y + (size - 32) / 2, 32);
+  pen.px(context => { paintArtBox(context, x, y, size, size, '#1a0c10', '#140a12', '#140a12'); paintSkillPicture(context, view.skillIcons?.[id], x + (size - 32) / 2, y + (size - 32) / 2, 32);
     if (badge) { paintArtBox(context, x + size - 16, y - 6, 24, 16, '#0a2028', '#1f7a45', '#a8e56c'); drawArtText(context, badge, x + size - 4, y - 2, { colour: '#ffffff', align: 'center' }); } });
 }
 /** Wraps the smallest letters, which the kit's own wrapping does not know. */
