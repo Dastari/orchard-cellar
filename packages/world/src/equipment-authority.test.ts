@@ -54,7 +54,7 @@ function fixture(ranks:Record<string,number>={}) {
   const stats=table({...sim.BASE_ATTRIBUTES,...sim.createFullVitalState(sim.resolveStats(sim.BASE_ATTRIBUTES),100n),lastSwingTick:0n});
   const position=table({identity:sender,x:sim.TILE_SIZE_FIXED*3,y:sim.TILE_SIZE_FIXED*3,facing:'down',spaceId:0,equippedKind:'hearth_rare_shield',equippedLit:true,actionKind:'none',actionStartedTick:0n});
   const protocol=table({identity:sender,version:CURRENT_PROTOCOL});
-  const state={run:false,mounted:false,stale:false,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
+  const state={run:false,mounted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
   const defenseInputs=new Map<string,{connectionId:{toHexString:()=>string};sequence:bigint}>();
   const defenseInputIndex={find:(id:{toHexString:()=>string})=>defenseInputs.get(id.toHexString())??null,
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
@@ -77,7 +77,7 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','brokenGuardTicks','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit',
+    'setInput','brokenGuardTicks','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
@@ -95,6 +95,7 @@ function fixture(ranks:Record<string,number>={}) {
       hasTag:(kind:string,tag:string)=>sim.runtimeItemHasTag(sim.bootstrapContentRegistry(),kind,tag)}),
     playerInventoryCursor:()=>null,parseDirection:(value:string)=>value,isUniqueQuestItemKind:()=>false,
     dropWorldItemStack:(_ctx:unknown,drop:Record<string,unknown>)=>state.drops.push(drop),
+    throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
     chunkAt:()=>0,wearInventoryTool:()=>{},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY,
   });
   return {ctx,api,state,inventory,stats,bow,position,survival,input,clock,protocol,modifiers};
@@ -277,6 +278,12 @@ describe('authoritative player defenses',()=>{
     expect(()=>request(f,'dodge',2n)).toThrow('combat_recovery');
     expect(()=>f.api.applyBowBeginLifecycle(f.ctx)).toThrow('combat_recovery');
     f.clock.authorityTick=115n; expect(()=>request(f,'dodge',2n)).not.toThrow();
+  });
+  it('lets a ward take what armour and shield leave of a hit',()=>{
+    const f=fixture(),hit=()=>f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,101n,f.position.identity.find()!,1000).damageCenti;
+    const bare=hit(); expect(bare).toBeGreaterThan(300);
+    f.state.ward=300; expect(hit()).toBe(bare-300);
+    f.state.ward=5000; expect(hit()).toBe(0);
   });
   it.each(['wall','plane','missed_tick'])('cancels dodge motion on %s without refund or cooldown removal',reason=>{
     const f=fixture(); request(f,'dodge');

@@ -5,7 +5,7 @@ import * as sim from '@orchard/sim';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 function load(dependencies: Record<string, unknown>) {
-  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'finishRogueRun'];
+  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'dropDelveBook', 'finishRogueRun'];
   const text = names.map(name => source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)).join('\n');
   const code = ts.transpileModule(text + `\nreturn {${names.join(',')}};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
@@ -30,6 +30,7 @@ function fixture() {
   const positions = new Map([identity, partner].map(id => [id.toHexString(), { identity: id, facing: 'down', spaceId: 50000 }]));
   const stats = new Map<string, Row>([identity, partner].map(id => [id.toHexString(), { identity: id, healthCenti: 99000 }]));
   const survival = new Map<string, Row>([identity, partner].map(id => [id.toHexString(), { identity: id, hungerCenti: 9900 }]));
+  const known = new Set<string>(), dropped: Row[] = [];
   let cleaned = 0;
   const ctx = { sender: identity, db: {
     world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
@@ -52,13 +53,15 @@ function fixture() {
   } };
   const api = load({ ...sim, contentRegistry: () => registry,
     clearRogueRoomRows: () => { cleaned++; },
+    spellRow: (_db: unknown, id: typeof identity, spell: string) => known.has(`${id.toHexString()}:${spell}`) ? { learned: true } : null,
+    dropWorldItemStack: (_ctx: unknown, row: Row) => { dropped.push(row); },
     teleportPlayer: (_ctx: unknown, row: { identity: typeof identity; facing: string }, spaceId: number) => positions.set(row.identity.toHexString(), { ...row, spaceId }),
     recordPlayerStatistic: (_ctx: unknown, id: typeof identity, kind: string, delta: bigint) => {
       const key = JSON.stringify([id.toHexString(), kind, '']);
       statistics.set(key, { value: (statistics.get(key)?.value ?? 0n) + delta });
     },
   });
-  return { run, receipt, knowledge, statistics, members, upgrades, stats, survival, positions,
+  return { known, dropped, run, receipt, knowledge, statistics, members, upgrades, stats, survival, positions,
     get cleaned() { return cleaned; },
     finish: (patch = {}) => api.finishRogueRun(ctx, { ...run, ...patch }),
     reconnect: () => api.syncDelveCompletionKeepsake(ctx, identity, 200n),
@@ -104,6 +107,12 @@ describe('Delve completion return-home reward', () => {
     const f = fixture(); f.finish(); f.newRun(); f.finish();
     expect(f.stat('delves_completed')).toBe(2n); expect(f.stat('recipes_learned')).toBe(1n);
     expect(f.knowledge.size).toBe(2); expect(f.receipt.get('player:delve.completed')?.flag).toBe('delve.completed:2');
+  });
+  it('leaves the book of Daybreak at the entrance for every winner who does not know the spell', () => {
+    const f = fixture(); f.known.add('partner:daybreak'); f.finish();
+    expect(f.dropped).toEqual([{ spaceId: 0, x: 5, y: 6, itemKind: 'daybreak_book', quantity: 1, durability: 0, droppedAtTick: 100n, reservedFor: expect.objectContaining({}) }]);
+    expect((f.dropped[0]!.reservedFor as { toHexString(): string }).toHexString()).toBe('player');
+    const lost = fixture(); Object.assign(lost.run, { phase: 'combat' }); lost.finish(); expect(lost.dropped).toEqual([]);
   });
   it('does not trust a complete caller snapshot for death, abandonment, early rooms or non-guardian endings', () => {
     for (const patch of [{ phase: 'combat' }, { phase: 'reward' }, { phase: 'doors' }, { roomNumber: 3 }, { roomKind: 'treasure' }]) {

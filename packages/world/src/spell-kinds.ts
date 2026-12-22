@@ -7,8 +7,9 @@ import { distance, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import { sameAccount } from './account-characters.js';
 import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
+import { burst, douseWalls, snare, storm, wall, ward } from './spell-fields.js';
 import { npcSubject, objectSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
-import { enemiesNear, enemyAllowed, friendOf, strikeEnemy, type Refusal } from './spell-targets.js';
+import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, strikeEnemy, WET, type Refusal } from './spell-targets.js';
 
 export type SpellCast = NonNullable<ReturnType<Context['db']['magic_cast']['id']['find']>>;
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
@@ -51,15 +52,6 @@ export interface SpellBehaviour {
 }
 
 const aimOf = (cast: SpellCast): Point => ({ x: cast.aimX, y: cast.aimY });
-
-/** The one hit with the caster's Intelligence at the release. */
-const hitCenti = ({ ctx, s, tick, cast, numbers }: SpellMoment) => numbers.damageCenti + numbers.damagePerIntCenti
-  * (numbers.damagePerIntCenti ? s.resolvedStatsForRow(ctx, s.advancePlayerStats(ctx, cast.owner, tick), cast.owner, tick).attributes.int : 0);
-
-/** Water on an enemy: it burns no more, cold slows it further and a spark jumps twice as far to it. */
-export const WET = { ticks: 200n, slowPercent: 30, reach: 2 } as const;
-export const isWet = ({ ctx, s, cast, tick }: SpellMoment, npcId: bigint): boolean =>
-  spellState(ctx.db, npcSubject(npcId), 'wet', tick) !== null || s.rainFallsIn(ctx, cast.spaceId);
 
 const bolt: SpellBehaviour = {
   release: moment => ({ stayTicks: moment.numbers.burns * moment.numbers.burnEveryTicks + 2, power: hitCenti(moment) }),
@@ -151,6 +143,7 @@ const rain: SpellBehaviour = {
     if (tick !== cast.impact) return;
     const wide = cast.cells === WIDE_RAIN, radius = wide ? 2 : 1, mask = water(moment, radius, true);
     douseFires(moment, aimOf(cast), radius, true);
+    douseWalls(moment, aimOf(cast), radius * T + T / 2);
     for (const npc of rainedOn(moment, radius)) setSpellState(ctx.db, {
       subject: npcSubject(npc.id), kind: 'wet', spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: tick + WET.ticks,
     });
@@ -279,4 +272,6 @@ const growth: SpellBehaviour = {
 };
 
 /** One behaviour for each kind in `SPELL_KINDS`. */
-export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = { bolt, rain, light, kindle, mend, arc, growth };
+export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
+  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm,
+};

@@ -26,6 +26,16 @@ export const SPELL_KINDS = {
   arc: ['damageCenti', 'jumpCenti', 'targets', 'radiusTiles'],
   /** Lets crops on wet soil grow one stage. */
   growth: ['targets', 'radiusTiles'],
+  /** Strikes everyone in a ring at once. */
+  burst: ['damageCenti', 'targets', 'reachPixels'],
+  /** Keeps enemies in a ring where they stand. */
+  snare: ['holdTicks', 'targets', 'reachPixels'],
+  /** Takes the next blows on a player. */
+  ward: ['healCenti', 'durationTicks'],
+  /** Stands in a line across the way and burns who is in it. */
+  wall: ['damageCenti', 'durationTicks', 'strikeEveryTicks', 'strikesPerTarget', 'targets'],
+  /** Strikes one place after another inside a ring; each is announced before it falls. */
+  storm: ['damageCenti', 'targets', 'strikesPerTarget', 'strikeEveryTicks', 'warnTicks', 'reachPixels'],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 
@@ -38,11 +48,17 @@ export const SPELL_NUMBERS = [
   /** How long an enemy is held. */ 'holdTicks',
   /** How long an enemy is slowed, and by how much. */ 'slowTicks', 'slowPercent',
   /** How long a fire burns on this. A Plank gives 3000, a Wood 6000. */ 'fuelTicks',
-  /** At most this many enemies, friends or crops, and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
+  /** At most this many enemies, friends or crops (for a storm: this many strikes), and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
   /** 1: fruit trees too. */ 'fruitTrees',
   /** Time between two blows, of a servant or of a standing spell. */ 'strikeEveryTicks',
+  /** From the sign of a strike to the strike. */ 'warnTicks',
+  /** How far an enemy is pushed, and how long a wet one lies on the ground. */ 'pushTiles', 'fallTicks',
+  /** 1: hurts only the undead. */ 'undeadOnly',
+  /** 1: shakes ripe fruit from the trees in the ring. */ 'shakesFruit',
+  /** 1: lights torches and fires in the ring. */ 'lightsFires',
   /** World pixels a tick. */ 'speed',
   /** Tiles round the middle one; for an arc, how far it jumps. */ 'radiusTiles',
+  /** World pixels round the middle, for a ring. */ 'reachPixels',
   /** How long it stays. */ 'durationTicks',
 ] as const;
 export type SpellNumber = typeof SPELL_NUMBERS[number];

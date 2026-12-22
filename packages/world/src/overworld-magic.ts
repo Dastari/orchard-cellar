@@ -4,7 +4,7 @@ import {
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
-import { ensureLearnedSpells, learnSpells, spellRow, startCooldown } from './character-spells.js';
+import { ensureLearnedSpells, FIRST_PRIMER, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 import { SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
 import { endSpellStates } from './spell-state.js';
@@ -210,10 +210,10 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     if (!slot || !taught) throw new SenderError('Hold a primer to read it');
     ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
     if (taught.every(spell => spellRow(ctx.db, owner, spell)?.learned)) throw new SenderError('You already know these spells');
+    if (slot.itemKind === FIRST_PRIMER) book.learned = true;
     // The primer goes first, so the cell it held can take a spell.
     consume(ctx, s, slot);
     learnSpells(ctx.db, owner, taught);
-    book.learned = true;
   } else {
     // 'scroll' reads the selected scroll. A spell id casts a learned spell with a carried staff or wand.
     const spell: Spell | undefined = scroll ? spells.scrolls.get(slot?.quantity ? slot.itemKind : '') : request;

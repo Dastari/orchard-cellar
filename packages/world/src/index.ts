@@ -34,10 +34,10 @@ import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
-  character_spell, ensureLearnedSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellSlotRestrictions,
+  character_spell, ensureLearnedSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellSlotRestrictions, spellRow,
 } from './character-spells.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
-import { enemyPace, enemySteps, spell_state } from './spell-state.js';
+import { enemyHeld, enemyPace, enemySteps, spell_state, throughWard } from './spell-state.js';
 import {
   Railway,
   allowed as railAllowed,
@@ -4813,6 +4813,15 @@ function recordDelveCompletion(
   syncDelveCompletionKeepsake(ctx, identity, authorityTick);
 }
 
+/** The book of the Delve waits at the entrance for a winner who does not know its spell. The bag stays as it was. */
+function dropDelveBook(ctx: WorldReducerContext, member: { readonly identity: WorldReducerContext['sender']; readonly returnSpaceId: number; readonly returnX: number; readonly returnY: number }, tick: bigint): void {
+  const { loots } = contentRegistry(ctx), lootId = 'loot:delve_victory';
+  if (!loots.has(lootId) || loots.get(lootId)!.retired || spellRow(ctx.db, member.identity, 'daybreak')?.learned) return;
+  for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: [lootId, member.identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+    spaceId: member.returnSpaceId, x: member.returnX, y: member.returnY, itemKind, quantity,
+    durability: 0, droppedAtTick: tick, reservedFor: member.identity,
+  });
+}
 function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow): void {
   // The stored run, not a stale caller snapshot, controls reward and cleanup.
   const stored = ctx.db.rogue_run.id.find(run.id);
@@ -4831,6 +4840,7 @@ function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow): void {
     if (position !== null) teleportPlayer(
       ctx, position, member.returnSpaceId, member.returnX, member.returnY,
     );
+    if (victorious) dropDelveBook(ctx, member, authorityTick);
     const restoredPosition = ctx.db.player_position.identity.find(member.identity);
     if (restoredPosition !== null && restoredPosition.facing !== member.returnFacing) {
       ctx.db.player_position.identity.update({ ...restoredPosition, facing: member.returnFacing });
@@ -19882,7 +19892,13 @@ function stepPlayerDefense(ctx: WorldReducerContext, position: PlayerPositionRow
     moving: !blocked, actionKind: blocked ? 'none' : 'dodge', actionStartedTick: state.startedTick, authorityTick: tick };
 }
 
+/** A shield, armour and dodging come first; a ward takes what is left. */
 function resolveDefendedPlayerHit(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint,
+  source: {x: number; y: number}, rawDamageCenti: number): {damageCenti: number; vigourCenti: number} {
+  const hit = resolveUnwardedPlayerHit(ctx, identity, tick, source, rawDamageCenti);
+  return { ...hit, damageCenti: throughWard(ctx.db, identity, hit.damageCenti, tick) };
+}
+function resolveUnwardedPlayerHit(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint,
   source: {x: number; y: number}, rawDamageCenti: number): {damageCenti: number; vigourCenti: number} {
   const stats = advancePlayerStats(ctx, identity, tick);
   const state = ctx.db.player_combat_state.identity.find(identity);
@@ -24187,6 +24203,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         if(target===undefined||!outdoorHostileSegment(policy,npc!,target))ctx.db.enemy_attack.npcId.delete(npc!.id);
         else if(stepCommittedRogueAttack(ctx,npc!,attack,tick,actorCollision,{players,policy,definition}))continue;
       }
+      if(enemyHeld(ctx.db,npc!.id,tick))continue;
       const target=reachable.slice().sort((a,b)=>(a.x-npc!.x)**2+(a.y-npc!.y)**2-((b.x-npc!.x)**2+(b.y-npc!.y)**2))[0];
       if(target===undefined)continue;
       const authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind);
@@ -24704,6 +24721,7 @@ function stepRogueEnemy(
   }
   const committed=ctx.db.enemy_attack.npcId.find(npc.id);
   if(committed!==null && stepCommittedRogueAttack(ctx,npc,committed,authorityTick,collision))return;
+  if (enemyHeld(ctx.db, npc.id, authorityTick)) return;
   if (run.phase !== 'combat') {
     if (npc.moving || npc.wanderDirection !== 'idle') updateWorldNpc(ctx, {
       ...npc, moving: false, wanderDirection: 'idle', authorityTick,
@@ -24791,6 +24809,52 @@ function interruptEnemyAttack(ctx: WorldReducerContext, npcId: bigint, tick: big
   if (outdoor !== null
     && runtimeHearthEnemyDefinition(contentRegistry(ctx), outdoor.enemyKind)?.behavior.engine === 'warden') return;
   ctx.db.enemy_attack.npcId.update({ ...attack, startedTick: tick, lastProcessedTick: tick, tellTicks: 0, activeTicks: 0 });
+}
+
+const isWarden = (ctx: WorldReducerContext, npcId: bigint): boolean => {
+  const outdoor = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
+  return outdoor !== null && runtimeHearthEnemyDefinition(contentRegistry(ctx), outdoor.enemyKind)?.behavior.engine === 'warden';
+};
+/** Magic makes an enemy stand; a warden is too strong for it. */
+function haltEnemy(ctx: WorldReducerContext, npcId: bigint, tick: bigint): boolean {
+  const npc = ctx.db.world_npc.id.find(npcId);
+  if (npc === null || npc.health === 0 || isWarden(ctx, npcId)) return false;
+  interruptEnemyAttack(ctx, npcId, tick);
+  if (npc.moving) updateWorldNpc(ctx, { ...npc, moving: false, authorityTick: tick });
+  return true;
+}
+/** Pushes an enemy away from a point, as far as walls, water and the edge of its camp allow. */
+function pushEnemy(ctx: WorldReducerContext, npcId: bigint, from: { x: number; y: number }, tiles: number, tick: bigint): void {
+  if (!haltEnemy(ctx, npcId, tick)) return;
+  const npc = ctx.db.world_npc.id.find(npcId)!, registry = contentRegistry(ctx), profile = ctx.db.outdoor_enemy_profile.npcId.find(npcId);
+  const camp = profile === null ? null : runtimeHearthEncounterDefinition(registry, profile.encounterId), policy = liveIslandCombatPolicy(ctx);
+  if (profile !== null && (camp === null || policy === undefined)) return;
+  const ground = profile === null ? collisionForSpace(ctx, npc.spaceId) : outdoorCollisionMap(ctx);
+  const collision = runtimeActorCollision(registry, ground, npcTraversalActor(ctx, npc), tick,
+    traversalSolidGeometry(ground, waterCollisionForSpace(ctx, npc.spaceId)));
+  const dx = npc.x - from.x, dy = npc.y - from.y, length = Math.hypot(dx, dy) || 1;
+  for (let part = 4; part > 0; part -= 1) {
+    const reach = tiles * TILE_SIZE_FIXED * part / 4;
+    const to = { x: npc.x + Math.round(dx / length * reach), y: npc.y + Math.round((dy || Number(dx === 0)) / length * reach) };
+    if (camp === null ? positionCollides(to, collision) || combatSegmentObstructed(npc, to, collision)
+      : !outdoorMovementAllowed(policy!, camp, npc, to, collision)) continue;
+    updateWorldNpc(ctx, { ...npc, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick: tick });
+    return;
+  }
+}
+/** Ripe fruit falls beside the tree, for the caster first. */
+function shakeFruit(ctx: WorldReducerContext, player: PlayerPositionRow, tree: WorldResourceRow, tick: bigint): boolean {
+  const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
+  if (harvest === undefined || orchardFruitStatus(tree, tick) !== 'ok') return false;
+  if (homesteadForSpace(ctx, tree.spaceId) ? !mutableFarmTileAuthorized(ctx, player, tree.tileX, tree.tileY)
+    : isAuthoredHearthResourceSiteId(registry, tree.id)) return false;
+  ctx.db.world_resource.id.update({ ...tree, fruitReadyAtTick: tick + BigInt(harvest.cooldownTicks), activationOrdinal: (tree.activationOrdinal + 1) >>> 0 });
+  applyLootDropsBehaviour(ctx, [{ itemKind: harvest.item.slice('item:'.length),
+    quantity: graftedFruitQuantity(harvest.quantity, farmingSkillEffects(registry, playerSkillRanks(ctx, player.identity))) }], {
+    x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + 6 * FIXED_UNITS_PER_PIXEL, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 3 * FIXED_UNITS_PER_PIXEL,
+    spaceId: tree.spaceId, authorityTick: tick, recipient: player.identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
+  }, lootAuthorityDependencies);
+  return true;
 }
 
 const TOOL_SWING_RESISTANCE = new Set([
@@ -28387,7 +28451,7 @@ const magicServices = {
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, rogueRunForIdentity, damageRogueEnemy, combatRecovery,
-  settleProcessorPlaceable, isAuthoredLandmarkPlaceable,
+  settleProcessorPlaceable, isAuthoredLandmarkPlaceable, haltEnemy, pushEnemy, shakeFruit,
   /** Real rain, where no roof keeps it off. */
   rainFallsIn(ctx: WorldReducerContext, spaceId: number): boolean {
     const environment = ctx.db.world_environment.id.find(0), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
