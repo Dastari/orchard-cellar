@@ -55,9 +55,11 @@ it('fetches only the requested zone, shares decodes and retries failed requests'
 
 it('accounts for every audio asset and every referenced zone', () => {
   const manifest = JSON.parse(readFileSync(new URL('samples.json', music), 'utf8')) as Record<string, string>[];
+  const recordings = JSON.parse(readFileSync(new URL('sfx/recordings/rights.json', assets), 'utf8')) as Record<string, string>[];
   const files = readdirSync(assets, { recursive: true, encoding: 'utf8' }).filter(file => !file.startsWith('generated/') && /\.(mp3|wav|ogg|flac|m4a|opus|aac)$/iu.test(file));
-  expect(files.sort()).toEqual(manifest.map(row => 'music/' + row['file']).sort());
-  for (const row of manifest) {
+  expect(files.sort()).toEqual(manifest.map(row => 'music/' + row['file'])
+    .concat(recordings.map(row => 'sfx/recordings/' + row['file'])).sort());
+  for (const row of [...manifest, ...recordings]) {
     for (const field of ['file', 'source', 'author', 'licenceUrl', 'checked', 'changes']) expect(row[field]).toBeTruthy();
     expect(row['licence']).toBe('CC0-1.0');
   }

@@ -1,69 +1,23 @@
 ---
 name: game-music
-description: Compose music (*.song.json tracker files) and sound effects (*.sfx.json synth params) for Orchard & Cellar. Use for any audio work — songs, stings, SFX, ambience beds, mixing, or the Web Audio sequencer/synth code. Keeps the calm-farm sound cohesive.
+description: Compose, validate and audition Orchard & Cellar tracker songs, sample instruments, effects and ambience.
 ---
 
-# Music & SFX Authoring — Orchard & Cellar
+# Music and sound
 
-Binding spec: [wiki: Systems/Audio & Music](https://wiki.orchard.dastari.net/Systems/Audio%20%26%20Music). Audio is text: tracker songs and synth
-parameter files rendered at runtime via Web Audio. Music is **tracker songs only**
-(owner decision 2026-09-23) — never add recorded/streamed music files. Target feel: calm, warm,
-pastoral — Stardew spring themes, A Short Hike. Never harsh, never urgent.
+Read [[Systems/Audio & Music]], [[Systems/Audio Inventory and Tracker Audition]], [[Decisions/Audio Sample Tracker]] and [[Decisions/Audio Recorded Effects]] in the Orchard wiki. The owner changed the rules on 23 December 2026. The musical direction and combat transitions have listening approval. New pieces, instrument changes and recorded effects need their own listening review.
 
-## Composition rules (songs)
+## Score
 
-- **Patch set is closed**: flute, pad, pluck, bass, bells, strings, accordion,
-  woodblock, shaker (defined in `packages/engine/src/audio/patches.ts`). Compose only
-  with these. New patch = design change on the wiki page
-  plus a row in the wiki [Decision Log](https://wiki.orchard.dastari.net/Decisions/Decision%20Log).
-- Song format and every instrument parameter (oscillator layers, filter envelope,
-  ADSR, vibrato, velocity, pan, reverb/chorus/echo sends, per-channel `instrument`
-  overrides, `[step, note, length, velocity]` notes) are documented in
-  [wiki: Systems/Audio & Music](https://wiki.orchard.dastari.net/Systems/Audio%20%26%20Music) (Song format, Instrument parameters). Shape phrases with velocity (peak note ~0.9,
-  phrase ending ~0.7) rather than extra notes.
-- Tempo 72–96 BPM, swing 0–0.12. Modes: major, lydian, mixolydian; dorian allowed
-  for night/cellar. Avoid minor keys except transient color.
-- **Quote the signature motif** (the 4–8 note phrase defined by `theme_title`) in
-  every seasonal theme — it's what makes the soundtrack one work. Write the motif
-  first if `theme_title` doesn't exist yet.
-- Space is the instrument: rests between phrases; melody density low (a note every
-  1–2 beats, not streams of 16ths). **No drones or beds** (owner, 2026-09-23): no
-  sustained pad chords, no held bass — harmony comes from soft broken chords, short
-  plucked bass roots and occasional string swells. Silence between pieces is part of
-  the design (Minecraft-like).
-- Song `kind`: `theme` 48/64/96 bars; `piece` 8–96 bars (usually 16) played once by
-  the director; `combat` 4–32-bar loops; `sting` 1–8 bars, `"loop": false`.
-- To make music play in the game, add the song as a cue in
-  `packages/assets/music/audio-assignment.json` (the music director's context rules:
-  zone, time, weather, biome, combat, mood tags — [wiki: Systems/Audio & Music](https://wiki.orchard.dastari.net/Systems/Audio%20%26%20Music), Music director).
-- Structure per season: same motif, different arrangement — Spring = flute lead +
-  bells; Summer = accordion + shaker warmth; Autumn = pluck-forward, busier;
-  Winter = sparse pads + bells, half-time feel.
+- Compose original music. Keep the orchard_home motif from theme_title as a thread. Treat references as mood only. Never put reference material or its derivatives in the project, wiki or reviews. When MIDI is supplied, check interval and relative rhythm overlap locally for each part and rewrite runs over five notes.
+- Write *.song.json patterns and channel order lists. The game plays notes through its own sequencer. Never stream a whole recorded piece. Use the optional sample field for recorded instruments. The synth patch still supplies timing and mix defaults. See sample-bank.ts for names, roots, envelopes and loop points.
+- Use the fifth note field for sample effects. The wiki documents delay, retrigger, slideCents, vibratoCents and endVolume. Keep tempo and intensity events in ascending step order. Intensity changes land on beats. Keep area and battle layers on one harmonic grid. Do not reset the transport at an encounter.
+- Lead with soft piano and strings. Leave long irregular silences between pieces and space inside phrases. Avoid continuous drones. Ordinary starting tempo is 72–96 BPM. Combat, boss and dark writing may use other tempi and urgent dynamics. Use kind combat or character dark, combat or boss. For fear, try broken motif fragments, unsettled harmony, sparse high strings and silence. Avoid jump scares. Guardians need individual character and a shared theme.
+- Leave drafts out of live assignment rules until reviewed. Use Studio Audio Preview and the offline game renderer to audition. Keep voices and downloads small. Measure actual decoded bytes, peaks, loudness, loop seams, collisions, density and transition timing. Run npm run music:render -- <song> --stems and npm run assets:validate plus focused single-worker tests. Adjust after checking stems. Human ears must judge timbre, musical balance and fatigue.
 
-## Verification (do not skip)
+## Effects and rights
 
-After writing a song, actually listen: Studio → Author → Audio Preview
-(`/author/audio`) lists and plays every song/sfx through the game bus (the
-`npm run assets:preview` audio tab embeds the same player). Then run
-`npm run music:render -- <song> --stems` (add `--passes=2` for the loop seam): it
-renders WAVs to `output/music-renders/` (never commit them) and reports peak/RMS,
-per-channel levels and clipping. Check: no clipping, no dissonant collisions between
-channels, melody audible over pad (pad/bass ~6–8 dB under the lead), loop seam
-inaudible. Iterate at least once —
-first drafts of generated music are always too busy; the fix is nearly always
-*deleting notes*.
-
-## SFX rules
-
-- Author `*.sfx.json` params for the in-repo ZzFX-style synth. Every SFX declares
-  jitter ranges (pitch ±3–8%, decay ±10%) so repeats don't machine-gun.
-- Character: soft attacks for UI, woody/organic for world (press creaks, cask
-  bubbles), marimba-like for errors — never a harsh buzzer.
-- Mix: SFX bus −6 dB under music; footsteps −18 dB; everything through the soft
-  limiter. Respect the 100 ms feedback rule from [wiki: UI/Style Guide](https://wiki.orchard.dastari.net/UI/Style%20Guide).
-
-## Ambience beds
-
-Sparse random-scheduled events (bird chirps every 4–12 s, wind gusts) over filtered
-noise, keyed to season/time/weather. Build variation through scheduling randomness,
-not more assets.
+- Prefer real recordings from a consistent library. Use synthesis for gaps and keep existing *.sfx.json support. No gore. Vary takes, pitch and gain. Use one content-driven event path with priorities, attenuation, occlusion and limits. Keep footfalls and interfaces gentle.
+- Schedule sparse local details. The ambience work must include owls, crickets, cave drips and rain on leaves, roofs and water alongside existing birds and gusts.
+- Verify the source page for every file. Prefer CC0 or public domain. Only use CC BY where necessary, with visible game credit. Reject NC, ND, personal-only, ripped, ambiguous and unknown AI sources. Skip sign-ups. Isolate each download and never execute it. Keep raw material out of Git.
+- Match levels and room, trim and fade, check loops. Keep only processed browser-compatible samples and machine-readable source URL, author, licence, checked date and changes. Update music/samples.json or sfx/recordings/rights.json and keep the asset coverage test green.

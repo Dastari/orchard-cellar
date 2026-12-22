@@ -214,5 +214,769 @@
     "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
     "checked": "2026-12-23",
     "changes": "Trim, mono, high-pass, level, 24 kHz, 250 ms loop crossfade, PCM16"
+  },
+  {
+    "file": "grand_48_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_C3_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_48.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_C3_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_60_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_C4_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_60.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_C4_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_72_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_C5_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_72.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_C5_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_52_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_E3_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_52.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_E3_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_64_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_E4_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_64.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_E4_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_76_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_E5_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_76.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_E5_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_44_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%232_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_44.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%232_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_56_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%233_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_56.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%233_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_68_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%234_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_68.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%234_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_80_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%235_vl2_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "grand_80.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Steinway%20B/Sus/JHPiano_Sus_Close_G%235_vl3_rr1.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Softened hammer attack and treble, tail fade."
+  },
+  {
+    "file": "violas_48.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_C2_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violas_55.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_G2_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violas_62.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violas_69.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_A3_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violas_76.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/susvib/ViolaEns_susvib_E4_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violins_55.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_G2_v1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violins_62.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_D3_v1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violins_69.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_A3_v1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violins_76.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_E4_v1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "violins_83.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/susVib/VlnEns_susVib_B4_v1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "shortViolas_48.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/spic/Violas_spic_C2_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolas_55.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/spic/Violas_spic_G2_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolas_62.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/spic/Violas_spic_D3_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolas_69.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/spic/Violas_spic_A3_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolas_76.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Viola%20Section/spic/Violas_spic_E4_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolins_55.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Spic/VlnEns_Spic_G2_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolins_62.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Spic/VlnEns_Spic_D3_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolins_69.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Spic/VlnEns_Spic_A3_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolins_76.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Spic/VlnEns_Spic_E4_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "shortViolins_83.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Violin%20Section/Spic/VlnEns_Spic_B4_v1_rr1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "basses_34.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusNV/BKCtbss_SusNV_A%230_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusVib/BKCtbss_SusVib_A%230_v1_rr1.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. 320 ms loop crossfade."
+  },
+  {
+    "file": "basses_38.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusNV/BKCtbss_SusNV_D1_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusVib/BKCtbss_SusVib_D1_v1_rr1.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. 320 ms loop crossfade."
+  },
+  {
+    "file": "basses_42.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusNV/BKCtbss_SusNV_F%231_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusVib/BKCtbss_SusVib_F%231_v1_rr1.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. 320 ms loop crossfade."
+  },
+  {
+    "file": "basses_45.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusNV/BKCtbss_SusNV_A1_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusVib/BKCtbss_SusVib_A1_v1_rr1.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. 320 ms loop crossfade."
+  },
+  {
+    "file": "basses_49.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusNV/BKCtbss_SusNV_C%232_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusVib/BKCtbss_SusVib_C%232_v1_rr1.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. 320 ms loop crossfade."
+  },
+  {
+    "file": "basses_52.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusNV/BKCtbss_SusNV_E2_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/SusVib/BKCtbss_SusVib_E2_v1_rr1.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. 320 ms loop crossfade."
+  },
+  {
+    "file": "shortBasses_34.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_A%230_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_A%230_v1_rr2.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. Tail fade."
+  },
+  {
+    "file": "shortBasses_38.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_D1_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_D1_v1_rr2.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. Tail fade."
+  },
+  {
+    "file": "shortBasses_42.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_F%231_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_F%231_v1_rr2.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. Tail fade."
+  },
+  {
+    "file": "shortBasses_45.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_A1_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_A1_v1_rr2.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. Tail fade."
+  },
+  {
+    "file": "shortBasses_49.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_C%232_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_C%232_v1_rr2.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. Tail fade."
+  },
+  {
+    "file": "shortBasses_52.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_E2_v1_rr1.wav",
+    "additionalSources": [
+      "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Spic/BKCtbss_Spic_E2_v1_rr2.wav"
+    ],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Layer two independent performances. Tail fade."
+  },
+  {
+    "file": "harp_45.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_A2_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_48.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_C3_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_52.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_E3_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_55.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_G3_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_59.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_B3_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_62.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_D4_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_65.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_F4_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_69.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_A4_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_72.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_C5_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "harp_76.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Harp/KSHarp_E5_mf.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
+  },
+  {
+    "file": "horn_36.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Brass/F%20Horn/sus/MOHorn_sus_C1_v2_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "horn_43.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Brass/F%20Horn/sus/MOHorn_sus_G1_v2_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "horn_50.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Brass/F%20Horn/sus/MOHorn_sus_D2_v2_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "horn_53.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Brass/F%20Horn/sus/MOHorn_sus_F2_v2_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "horn_57.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Brass/F%20Horn/sus/MOHorn_sus_A2_v2_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "horn_60.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Brass/F%20Horn/sus/MOHorn_sus_C3_v2_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "cellos_43.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_G1_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "cellos_50.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_D2_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "cellos_57.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_A2_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "cellos_64.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E3_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "cellos_71.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_B3_v1_1.wav",
+    "additionalSources": [],
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. 320 ms loop crossfade."
+  },
+  {
+    "file": "drum_40.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bass%20Drum%201/BDrumNew_hit_v2_rr1_Sum.wav",
+    "additionalSources": [],
+    "author": "Versilian Studios, VCSL",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Stereo 44.1 kHz, trim, high-pass, level, MP3 160 kbps. Tail fade."
   }
 ]

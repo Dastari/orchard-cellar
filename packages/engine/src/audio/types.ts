@@ -123,7 +123,9 @@ export interface RowEffects {
   readonly endVolume?: number;
 }
 
-export type SampleName = 'upright' | 'cello' | 'spiccato' | 'timpani';
+export type SampleName = 'upright' | 'cello' | 'spiccato' | 'timpani'
+  | 'grand' | 'violins' | 'violas' | 'cellos' | 'basses' | 'shortViolins' | 'shortViolas'
+  | 'shortBasses' | 'harp' | 'horn' | 'drum';
 export type SongNote = readonly [step: number, note: string, length: number, velocity?: number, effects?: RowEffects];
 
 export interface SongPattern {
@@ -157,6 +159,7 @@ export interface SongFx {
 }
 
 export interface SongSource {
+  readonly character?: 'dark' | 'boss' | 'combat';
   readonly tempo?: readonly (readonly [step: number, bpm: number])[];
   /** Optional conductor track for auditions. Live games can drive the same deck gains. */
   readonly intensity?: readonly (readonly [step: number, level: number])[];

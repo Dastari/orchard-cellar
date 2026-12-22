@@ -49,7 +49,9 @@ function validateSongs(songs: readonly unknown[], errors: string[]): void {
     const name = value['name'];
     try { compileSong(value as unknown as SongSource); }
     catch (error) { errors.push(name + ' tracker: ' + String(error)); }
-    if (typeof value['bpm'] !== 'number' || value['bpm'] < 72 || value['bpm'] > 96) errors.push(`${name}: bpm must be 72-96`);
+    const dramatic = value['kind'] === 'combat' || ['dark', 'boss', 'combat'].includes(String(value['character']));
+    const [low, high] = dramatic ? [20, 400] as const : [72, 96] as const;
+    if (typeof value['bpm'] !== 'number' || value['bpm'] < low || value['bpm'] > high) errors.push(`${name}: bpm must be ${low}-${high}`);
     if (typeof value['swing'] !== 'number' || value['swing'] < 0 || value['swing'] > 0.12) errors.push(`${name}: swing must be 0-0.12`);
     const kind = value['kind'] ?? 'theme';
     const bars = value['loopBars'];

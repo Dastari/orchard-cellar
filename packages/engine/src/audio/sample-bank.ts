@@ -9,6 +9,17 @@ interface Instrument {
 }
 
 const instruments: Record<SampleName, Instrument> = {
+  grand: { roots: [44, 48, 52, 56, 60, 64, 68, 72, 76, 80], attack: 0.008, release: 0.8 },
+  violins: { roots: [55, 62, 69, 76, 83], attack: 0.16, release: 0.5, loop: [1, 2] },
+  violas: { roots: [48, 55, 62, 69, 76], attack: 0.15, release: 0.5, loop: [1, 2] },
+  cellos: { roots: [43, 50, 57, 64, 71], attack: 0.15, release: 0.5, loop: [1, 2] },
+  basses: { roots: [34, 38, 42, 45, 49, 52], attack: 0.14, release: 0.46, loop: [1, 2] },
+  shortViolins: { roots: [55, 62, 69, 76, 83], attack: 0.003, release: 0.15 },
+  shortViolas: { roots: [48, 55, 62, 69, 76], attack: 0.003, release: 0.15 },
+  shortBasses: { roots: [34, 38, 42, 45, 49, 52], attack: 0.004, release: 0.16 },
+  harp: { roots: [45, 48, 52, 55, 59, 62, 65, 69, 72, 76], attack: 0.004, release: 0.9 },
+  horn: { roots: [36, 43, 50, 53, 57, 60], attack: 0.09, release: 0.32, loop: [1, 2] },
+  drum: { roots: [40], attack: 0.003, release: 0.65 },
   upright: { roots: [43, 48, 55, 60, 67, 72, 79], attack: 0.004, release: 0.65 },
   cello: { roots: [43, 50, 57, 64, 71], attack: 0.18, release: 0.46, loop: [0.8, 1.8] },
   spiccato: { roots: [36, 43, 50, 57], attack: 0.003, release: 0.12 },
@@ -19,8 +30,8 @@ export function sampleZone(name: SampleName, midi: number, velocity: number) {
   if (!Object.hasOwn(instruments, name)) throw new Error('Unknown sample instrument ' + name);
   const instrument = instruments[name];
   const root = instrument.roots.reduce((a, b) => Math.abs(midi - a) <= Math.abs(midi - b) ? a : b);
-  const layer = name === 'upright' && velocity < 0.7 ? '_soft' : '';
-  return { instrument, root, file: name + '_' + root + layer + (instrument.loop ? '.wav' : '.mp3') };
+  const layer = (name === 'upright' || name === 'grand') && velocity < 0.7 ? '_soft' : '';
+  return { instrument, root, file: name + '_' + root + layer + (name === 'cello' ? '.wav' : '.mp3') };
 }
 
 /** One cache per mixer. Resolve velocity zones before humanisation so playback never needs I/O. */
