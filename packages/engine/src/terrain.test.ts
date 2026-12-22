@@ -358,7 +358,7 @@ describe("shared client terrain array", () => {
         Number(survivalTerrainBlocksTraversalAt(terrain.seed, tileX, tileY, "ground")),
       );
     }
-  }, 20_000);
+  });
 
   it("selects authored beach corners, edges, and centers from adjacent water", () => {
     const terrain = terrainFixture(3, 3, 1);
@@ -710,7 +710,7 @@ describe("shared client terrain array", () => {
       expect(plan?.edgeRole).toBe(edgeRole);
       expect(plan?.edgeSeamUnderlayFrame).toBeUndefined();
     }
-  }, 20_000);
+  });
 
   it("matches the fixed live-island resolver-plan golden", () => {
     const terrain = terrainForWorld(0x4f434852, 16);

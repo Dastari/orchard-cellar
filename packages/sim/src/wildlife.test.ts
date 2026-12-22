@@ -258,7 +258,7 @@ describe('activated wildlife lifecycle', () => {
 
     expect(WILDLIFE_DEFINITIONS.butterfly.sleepsAtNight).toBe(false);
     expect(wildlifeSleepingAtTick('butterfly', 0n)).toBe(false);
-  }, 15_000);
+  });
 
   it('supports diagonal travel and preserves a quiet rest until the next decision', () => {
     const collision = islandCollision();
