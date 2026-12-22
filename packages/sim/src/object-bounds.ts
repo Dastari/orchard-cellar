@@ -1,0 +1,233 @@
+/** Where drawn objects stand on the ground.
+ *
+ * `packages/assets/content/object-bounds.json` states, for each drawing, the
+ * foot boxes that stop an actor and the foot line at which an actor changes
+ * from behind the object to in front of it. The server, the client's
+ * prediction, the published map chunks and Studio all build their obstacles
+ * with the functions here, so they cannot disagree about where a barrel is.
+ *
+ * An object without an entry keeps its former collision: the prefab's
+ * quarter-tile cells, or whole tiles for a placed object. `npm run
+ * bounds:check` fails when a solid object has no entry. */
+import boundsJson from '../../assets/content/object-bounds.json' with { type: 'json' };
+import type { ContentRegistry } from './content/registry.js';
+import { runtimeObjectFootprintTiles } from './content/object-capabilities.js';
+import { runtimeSpaceSurfaceObstacle, type RuntimeSpaceSurfaceReference } from './content/runtime.js';
+import { MARLOW_TENT_BOOKSHELF_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE } from './spaces.js';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionObstacle } from './state.js';
+import {
+  connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex,
+  mapObjectConnectionMasks, type ConnectedObjectCell, type MapObjectConnectionRecords,
+} from './connected-objects.js';
+import {
+  FENCE_JOIN_EAST, FENCE_JOIN_NORTH, FENCE_JOIN_WEST, fenceJoinMask, placeableObjectDefinition, runtimePlaceableBlocksMovement,
+} from './crafting.js';
+import type { MapLandmarkInstance, MapObjectInstance } from './map-document-v3.js';
+import type { MapPrefabDocumentV2 } from './map-prefab.js';
+import { mapObjectCollisionCells, mapObjectPrefab } from './map-object-records.js';
+
+/** Pixels from the anchor: x from the tile's middle, y from its foot line; right and bottom are exclusive. */
+export type FootBox = readonly [left: number, top: number, right: number, bottom: number];
+export type UseSpan = readonly [side: 'north' | 'east' | 'south' | 'west', from: number, to: number];
+export interface ObjectBounds {
+  /** Foot line at which actors change from behind to in front, from the anchor's foot line. */
+  readonly line: number;
+  readonly feet: readonly FootBox[];
+  /** Lies on the ground: it blocks, but actors are always drawn over it. */
+  readonly flat?: boolean;
+  /** Stops actors even where the map prefab carries no collision cells. */
+  readonly solid?: boolean;
+  /** Spans a player must be able to stand against. */
+  readonly use?: readonly UseSpan[];
+}
+/** A fence or hedge: one box along the row, one post, and an arm towards the north neighbour. */
+export interface JoinBounds {
+  readonly rail: readonly [top: number, bottom: number];
+  readonly post: readonly [left: number, right: number];
+  /** The drawing fills the whole tile width as soon as it joins east or west. */
+  readonly wholeRail?: boolean;
+  readonly solid?: boolean;
+}
+const table = boundsJson as unknown as {
+  readonly objects: Readonly<Record<string, ObjectBounds>>;
+  readonly joins: Readonly<Record<string, JoinBounds>>;
+  readonly kinds: Readonly<Record<string, string>>;
+};
+export const OBJECT_BOUNDS = table.objects;
+export const JOIN_BOUNDS = table.joins;
+/** Older rows name a kind instead of a drawing. */
+export const OBJECT_BOUNDS_KINDS = table.kinds;
+const own = <T>(record: Readonly<Record<string, T>>, key: string): T | null => (Object.hasOwn(record, key) ? record[key]! : null);
+export const objectBounds = (assetName: string): ObjectBounds | null => own(OBJECT_BOUNDS, assetName);
+export function objectBoundsForKind(kind: string): ObjectBounds | null {
+  const asset = own(OBJECT_BOUNDS_KINDS, kind);
+  return asset === null ? null : objectBounds(asset);
+}
+
+/** The foot boxes of one fence or hedge piece. The rail and the post reach the
+ * tile's south edge, so only a north neighbour needs an arm; joined pieces
+ * touch without a slit. The rail is 11 deep, which leaves less than a player's
+ * six pixels between it and anything solid in the tile to the north. */
+export function joinFeet(family: string, mask: number): readonly FootBox[] | null {
+  const join = own(JOIN_BOUNDS, family);
+  if (join === null) return null;
+  const [top, bottom] = join.rail, east = (mask & FENCE_JOIN_EAST) !== 0, west = (mask & FENCE_JOIN_WEST) !== 0;
+  const whole = join.wholeRail === true && (east || west);
+  const rail: FootBox = [west || whole ? -8 : join.post[0], top, east || whole ? 8 : join.post[1], bottom];
+  return (mask & FENCE_JOIN_NORTH) === 0 ? [rail] : [rail, [join.post[0], -16, join.post[1], top]];
+}
+
+/** Boxes of an object whose anchor is the bottom middle of a tile. They stay
+ * whole: an actor caught inside one must be able to walk out of it, and a seam
+ * between two boxes would hold them. A published chunk keeps a box with its
+ * top-left tile, as it does for a landmark's. */
+export function footObstacles(feet: readonly FootBox[], tileX: number, tileY: number): readonly CollisionObstacle[] {
+  const originX = tileX * 16 + 8, originY = (tileY + 1) * 16;
+  return feet.map(([left, top, right, bottom]) => ({
+    left: (originX + left) * FIXED_UNITS_PER_PIXEL, top: (originY + top) * FIXED_UNITS_PER_PIXEL,
+    right: (originX + right) * FIXED_UNITS_PER_PIXEL - 1, bottom: (originY + bottom) * FIXED_UNITS_PER_PIXEL - 1,
+  }));
+}
+export function tileObstacle(tileX: number, tileY: number): CollisionObstacle {
+  return { left: tileX * TILE_SIZE_FIXED, top: tileY * TILE_SIZE_FIXED, right: (tileX + 1) * TILE_SIZE_FIXED - 1, bottom: (tileY + 1) * TILE_SIZE_FIXED - 1 };
+}
+
+const transformed = ([left, top, right, bottom]: FootBox, quarterTurns: number, flipX: boolean, scale: number): FootBox => {
+  let box: FootBox = [left * scale, top * scale, right * scale, bottom * scale];
+  if (flipX) box = [-box[2], box[1], -box[0], box[3]];
+  for (let turn = 0; turn < quarterTurns; turn += 1) box = [-box[3], box[0], -box[1], box[2]];
+  return box;
+};
+
+/** The feet of a map prefab whose drawings all have an entry, or null to keep its cells. */
+function prefabFeet(prefab: MapPrefabDocumentV2, object: MapObjectInstance, solid: boolean): readonly FootBox[] | null {
+  const feet: FootBox[] = [];
+  for (const placement of prefab.placements) {
+    const bounds = objectBounds(placement.assetName);
+    if (bounds === null) return null;
+    if (!solid && bounds.solid !== true) continue;
+    const x = (placement.tileX - prefab.pivot.tileX) * 16, y = (placement.tileY - prefab.pivot.tileY) * 16;
+    for (const foot of bounds.feet) {
+      const [left, top, right, bottom] = transformed(foot, placement.quarterTurns, placement.flipX, 1);
+      feet.push(transformed([left + x, top + y, right + x, bottom + y], object.quarterTurns, object.flipX, object.scale ?? 1));
+    }
+  }
+  return feet;
+}
+const QUARTER = TILE_SIZE_FIXED / 4;
+/** What one enabled map object blocks on the ground, in the order every producer lists it. */
+export function mapObjectCollisionObstacles(document: MapObjectConnectionRecords, object: MapObjectInstance): readonly CollisionObstacle[] {
+  const prefab = object.enabled ? mapObjectPrefab(document, object) : null;
+  if (prefab === null) return [];
+  const solid = prefab.cells.some(cell => cell.collisionMask !== 0);
+  // Ground stamps are surfaces: they block only where their author drew cells.
+  if (!solid && object.layer === 'ground') return [];
+  const joined = mapObjectConnectionMasks(document).get(object.id);
+  if (joined !== undefined) {
+    const feet = joinFeet(joined.family, joined.mask);
+    if (feet !== null) return solid || JOIN_BOUNDS[joined.family]!.solid === true ? footObstacles(feet, object.tileX, object.tileY) : [];
+  }
+  const feet = prefabFeet(prefab, object, solid);
+  if (feet !== null) return footObstacles(feet, object.tileX, object.tileY);
+  return mapObjectCollisionCells(document, object).flatMap(cell => {
+    const obstacles: CollisionObstacle[] = [];
+    for (let bit = 0; bit < 16; bit += 1) {
+      if ((cell.collisionMask & (1 << bit)) === 0) continue;
+      const left = cell.tileX * TILE_SIZE_FIXED + (bit % 4) * QUARTER, top = cell.tileY * TILE_SIZE_FIXED + Math.floor(bit / 4) * QUARTER;
+      obstacles.push({ left, top, right: left + QUARTER - 1, bottom: top + QUARTER - 1 });
+    }
+    return obstacles;
+  });
+}
+
+/** What one map landmark blocks on the ground, or null when its kind has no entry of its own. */
+export function mapLandmarkFeetObstacles(
+  landmarks: readonly MapLandmarkInstance[], landmark: MapLandmarkInstance,
+): readonly CollisionObstacle[] | null {
+  if (landmark.kind === 'farm_fence') return footObstacles(joinFeet('wood_fence', landmarkFenceMask(landmarks, landmark))!, landmark.tileX, landmark.tileY);
+  const bounds = objectBoundsForKind(landmark.kind);
+  return bounds === null ? null : footObstacles(bounds.feet.map(foot => transformed(foot, landmark.quarterTurns, landmark.flipX, landmark.scale ?? 1)), landmark.tileX, landmark.tileY);
+}
+const landmarkFences = new WeakMap<readonly MapLandmarkInstance[], ReadonlySet<string>>();
+function landmarkFenceMask(landmarks: readonly MapLandmarkInstance[], landmark: MapLandmarkInstance): number {
+  let fences = landmarkFences.get(landmarks);
+  if (fences === undefined) {
+    fences = new Set(landmarks.filter(row => row.enabled && (row.kind === 'farm_fence' || row.kind === 'farm_gate')).map(row => `${row.tileX}:${row.tileY}`));
+    landmarkFences.set(landmarks, fences);
+  }
+  return fenceJoinMask(landmark.tileX, landmark.tileY, (x, y) => fences.has(`${x}:${y}`));
+}
+
+export interface PlacedObjectRow {
+  readonly kind: string; readonly definitionId?: string;
+  readonly tileX: number; readonly tileY: number;
+  readonly open: boolean; readonly lit?: boolean; readonly stateJson?: string;
+}
+/** What each placed object blocks. Pass every placed object that is standing in
+ * the space: a fence takes its shape from the pieces beside it, as its drawing does. */
+export function placedObjectObstacles(registry: ContentRegistry, rows: readonly PlacedObjectRow[]): readonly (readonly CollisionObstacle[])[] {
+  const catalogue = connectedObjectCatalogue(registry.tilesets);
+  const cells = new Map<PlacedObjectRow, ConnectedObjectCell>();
+  const definitions = rows.map(row => {
+    const definition = placeableObjectDefinition(registry, row), family = connectedObjectDefinitionFamily(definition, catalogue);
+    if (definition !== null && family !== null) cells.set(row, { tileX: row.tileX, tileY: row.tileY, elevation: 0, space: 0, family, definition });
+    return definition;
+  });
+  let mask: ReturnType<typeof connectedObjectIndex> | undefined;
+  return rows.map((row, index) => {
+    if (!runtimePlaceableBlocksMovement(registry, row)) return [];
+    const cell = cells.get(row);
+    if (cell !== undefined) {
+      mask ??= connectedObjectIndex([...cells.values()], catalogue);
+      // A gate is drawn across its whole tile whatever stands beside it.
+      const gate = definitions[index]!.components.sprite?.fenceJoin !== true;
+      const feet = joinFeet(cell.family, mask(cell) | (gate ? FENCE_JOIN_EAST | FENCE_JOIN_WEST : 0));
+      if (feet !== null) return footObstacles(feet, row.tileX, row.tileY);
+    }
+    const asset = definitions[index]?.components.sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
+    if (bounds !== null) return footObstacles(bounds.feet, row.tileX, row.tileY);
+    // Unavailable content stays solid rather than opening a passage.
+    if (definitions[index] === null) return [tileObstacle(row.tileX, row.tileY)];
+    return runtimeObjectFootprintTiles(registry, row).map(tile => tileObstacle(tile.tileX, tile.tileY));
+  });
+}
+/** A chest row or a combat target: one drawing on one tile. */
+export function standingObjectObstacles(assetName: string | undefined, tileX: number, tileY: number): readonly CollisionObstacle[] {
+  const bounds = assetName === undefined ? null : objectBounds(assetName);
+  return bounds === null ? [tileObstacle(tileX, tileY)] : footObstacles(bounds.feet, tileX, tileY);
+}
+export const CHEST_ASSET = 'prop_cf_chest';
+
+/** Fence pieces all join: the homestead's boundary, whose gate is its southern exit. */
+export function boundaryObstacles(
+  tiles: readonly { readonly tileX: number; readonly tileY: number; readonly kind: 'fence' | 'gate' }[], gateOpen: boolean,
+): readonly CollisionObstacle[] {
+  const keys = new Set(tiles.map(tile => `${tile.tileX}:${tile.tileY}`));
+  return tiles.flatMap(tile => tile.kind === 'gate' && gateOpen ? []
+    : footObstacles(joinFeet('wood_fence', fenceJoinMask(tile.tileX, tile.tileY, (x, y) => keys.has(`${x}:${y}`)))!, tile.tileX, tile.tileY));
+}
+/** The tent's ground area; `homesteadTentFootprint` stays the area a tent reserves. */
+export function homesteadTentObstacles(anchorX: number, anchorY: number, large: boolean): readonly CollisionObstacle[] {
+  return footObstacles(objectBoundsForKind(large ? 'homestead_tent_large' : 'homestead_tent_marker')!.feet, anchorX, anchorY);
+}
+/** The bed and bookshelf every residence and Marlow's tent are built with. */
+export function interiorFixtureObstacles(generator: string): readonly CollisionObstacle[] {
+  if (generator !== 'residence' && generator !== 'marlow_tent') return [];
+  const shelf = generator === 'marlow_tent' ? MARLOW_TENT_BOOKSHELF_TILE : RESIDENCE_BOOKSHELF_TILE;
+  return [
+    ...fixtureObstacles('residence_bed', RESIDENCE_BED_TILE.tileX, RESIDENCE_BED_TILE.tileY)!,
+    ...fixtureObstacles('residence_bookshelf', shelf.tileX, shelf.tileY)!,
+  ];
+}
+/** A table that holds items for everybody, such as the one in Marlow's tent. */
+export function spaceSurfaceObstacles(registry: ContentRegistry, row: RuntimeSpaceSurfaceReference & { readonly kind: string }): readonly CollisionObstacle[] {
+  const whole = runtimeSpaceSurfaceObstacle(registry, row);
+  if (whole === null) return [];
+  const bounds = objectBoundsForKind(row.kind);
+  return bounds === null ? [whole] : footObstacles(bounds.feet, row.tileX, row.tileY);
+}
+/** Fixed room pieces, whose foot line is the top edge of their tile. */
+export function fixtureObstacles(assetOrKind: string | undefined, tileX: number, tileY: number): readonly CollisionObstacle[] | null {
+  const bounds = assetOrKind === undefined ? null : objectBoundsForKind(assetOrKind) ?? objectBounds(assetOrKind);
+  return bounds === null ? null : footObstacles(bounds.feet, tileX, tileY - 1);
+}

@@ -5,10 +5,10 @@
  * or the game client.
  */
 import {
-  activeSpaceGroundWalkableTiles, activeSurvivalLandmarks, cellFlagsWhere, CombatRegionPolicy, compileMapDocument,
+  activeSpaceGroundWalkableTiles, activeSurvivalLandmarks, authoredMapObstacles, cellFlagsWhere, CombatRegionPolicy, compileMapDocument,
   compiledMapTerrainPlaneCollisionBytes, createLiveIslandMapDocument, generateSurvivalDecorations, generateSurvivalLandmarkDecorations,
-  generateSurvivalProceduralDecorations, generateSurvivalResources, MAP_PREFAB_COLLISION_RESOLUTION,
-  mapDocumentUsesSurvivalIslandBase, mapLandmarkCollisionObstacle, mapObjectCollisionCells, mapTraversalChannels, parseMapDocumentV3,
+  generateSurvivalProceduralDecorations, generateSurvivalResources,
+  mapDocumentUsesSurvivalIslandBase, mapTraversalChannels, parseMapDocumentV3,
   resolvedMapBiomeAt, runtimeTilesetResolver, runtimeTraversalPolicy, survivalBiomeAllowsHorseJump, survivalDecorationObstacle,
   SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_SIZE, SURVIVAL_WORLD_VERSION, terrainDocumentForMapV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
   type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry, type GeneratedSurvivalResource, type MapDocumentV3,
@@ -39,25 +39,7 @@ export function authoredMapCollisionObstacles(
   medium: 'ground' | 'water',
   registry: ContentRegistry,
 ): readonly CollisionObstacle[] {
-  const subCellSize = TILE_SIZE_FIXED / MAP_PREFAB_COLLISION_RESOLUTION;
-  const obstacles: CollisionObstacle[] = [];
-  for (const object of medium === 'ground' ? document.objects : []) {
-    for (const cell of mapObjectCollisionCells(document, object)) {
-      for (let bit = 0; bit < MAP_PREFAB_COLLISION_RESOLUTION ** 2; bit += 1) {
-        if ((cell.collisionMask & (1 << bit)) === 0) continue;
-        const column = bit % MAP_PREFAB_COLLISION_RESOLUTION;
-        const row = Math.floor(bit / MAP_PREFAB_COLLISION_RESOLUTION);
-        const left = cell.tileX * TILE_SIZE_FIXED + column * subCellSize;
-        const top = cell.tileY * TILE_SIZE_FIXED + row * subCellSize;
-        obstacles.push({ left, top, right: left + subCellSize - 1, bottom: top + subCellSize - 1 });
-      }
-    }
-  }
-  for (const landmark of document.landmarks) {
-    const obstacle = mapLandmarkCollisionObstacle(landmark, medium, registry);
-    if (obstacle !== null) obstacles.push(obstacle);
-  }
-  return obstacles;
+  return authoredMapObstacles(document, medium, registry).map(({ obstacle }) => obstacle);
 }
 
 export function suppressedGeneratedDecorationObstacleKeys(

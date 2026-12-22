@@ -17,6 +17,7 @@ import {
   terrainWalkingStepAllowed,
   runtimeVigourDefinition,
   runtimeResourceDefinition,
+  placedObjectObstacles,
   runtimeResourceObstacle,
   runtimeToolDefinition,
 } from '@orchard/sim';
@@ -385,21 +386,19 @@ describe('overworld authority rules', () => {
     expect(live.obstacles).toHaveLength((depleted.obstacles?.length ?? 0) + 1);
   });
 
-  it('Systems/Crafting: blocks closed placeables but lets open gates and standing lights pass', () => {
+  it('Systems/Crafting: blocks closed placeables but lets open gates pass and stands lights on their post', () => {
     const collision = createAuthoritySurvivalCollisionMap(contentRegistry, [], [], 'ground', [
-      { tileX: 20, tileY: 20, blocksMovement: true },
-      { tileX: 21, tileY: 20, blocksMovement: false },
-      { tileX: 22, tileY: 20, blocksMovement: false },
+      ...[{ kind: 'barrel', open: false }, { kind: 'fence_gate', open: true }, { kind: 'standing_torch', open: false }]
+        .map((row, index) => ({ ...row, definitionId: `object:${row.kind}`, tileX: 20 + index * 2, tileY: 20,
+          stateJson: row.kind === 'fence_gate' ? '{"open":true}' : '{}' }))
+        .map((row, index, rows) => ({ ...row, obstacles: placedObjectObstacles(contentRegistry, rows)[index]! })),
     ]);
-    const dynamic = collision.obstacles?.filter((obstacle) => obstacle.top === 20 * TILE_SIZE_FIXED) ?? [];
-    expect(dynamic).toContainEqual({
-      left: 20 * TILE_SIZE_FIXED,
-      top: 20 * TILE_SIZE_FIXED,
-      right: 21 * TILE_SIZE_FIXED - 1,
-      bottom: 21 * TILE_SIZE_FIXED - 1,
-    });
-    expect(dynamic.some((obstacle) => obstacle.left === 21 * TILE_SIZE_FIXED)).toBe(false);
-    expect(dynamic.some((obstacle) => obstacle.left === 22 * TILE_SIZE_FIXED)).toBe(false);
+    const within = (tileX: number) => collision.obstacles?.filter((obstacle) => Math.floor(obstacle.left / TILE_SIZE_FIXED) === tileX
+      && Math.floor(obstacle.top / TILE_SIZE_FIXED) === 20) ?? [];
+    // The barrel blocks its drawn foot, 12 pixels wide, and the torch only its post; the open gate blocks nothing.
+    expect(within(20)).toEqual([{ left: 322 * 16, top: 324 * 16, right: 334 * 16 - 1, bottom: 336 * 16 - 1 }]);
+    expect(within(22)).toEqual([]);
+    expect(within(24)).toEqual([{ left: 389 * 16, top: 324 * 16, right: 395 * 16 - 1, bottom: 332 * 16 - 1 }]);
   });
 
   it('keeps topside water solid until the published chunks serve (S3-final fail safe)', () => {
