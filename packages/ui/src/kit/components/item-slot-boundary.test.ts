@@ -63,15 +63,13 @@ const ALLOWLIST: Readonly<Record<string, Counts>> = {
   // Expedition Rewards window, legacy drawItem rows (S7).
   'ui/src/outdoor-rewards.ts': { 'item-painter': 2 },
   // drawItemIcon and the legacy window painters (S5, S9). The held stack and spread corners moved to the kit (S3).
-  'ui/src/overworld-ui.ts': { 'slot-internals': 10, 'item-painter': 11, 'item-art-lookup': 2, 'item-art-pixels': 2 },
+  'ui/src/overworld-ui.ts': { 'slot-internals': 9, 'item-painter': 11, 'item-art-lookup': 2, 'item-art-pixels': 2 },
   // The legacy second slot painter, drawUiInventorySlot* (S9).
   'ui/src/design-system/inventory.ts': { 'slot-internals': 5, 'item-painter': 2, 'item-art-lookup': 1, 'item-art-pixels': 2 },
   // HUD hotbar renderContent and the main-hand disc (S5).
   'ui/src/game-host/hud.ts': { 'item-painter': 3 },
   // Page-row icon well (unused by callers) (S8, uiSlotFace).
   'ui/src/kit/components/character-book.ts': { 'item-icon-asset': 3, 'item-art-pixels': 1 },
-  // Station emblem (uiItemImage) and machine art lookup (S1, S8).
-  'ui/src/kit/components/content-frame.ts': { 'slot-internals': 2, 'item-art-lookup': 1 },
   // Gateway logo board draws the cask item art (found by this scan; S6, uiSlot well).
   'ui/src/kit/components/gateway-game.ts': { 'slot-internals': 3, 'item-art-pixels': 4 },
   // Item tooltip icon well (S6).
@@ -80,15 +78,11 @@ const ALLOWLIST: Readonly<Record<string, Counts>> = {
   'ui/src/kit/components/merchant.ts': { 'slot-internals': 2, 'item-art-lookup': 1, 'item-art-pixels': 1 },
   // Recipe list rows and ingredients (S6).
   'ui/src/kit/components/recipe-book.ts': { 'slot-internals': 3, 'item-art-lookup': 2, 'item-art-pixels': 4 },
-  // Skill graph nodes draw skill art from the item art map (S8, uiSlotFace).
-  'ui/src/kit/components/skill-graph.ts': { 'item-art-lookup': 1, 'item-art-pixels': 1 },
-  // Skill emblem passes a skill id as an item (S8).
-  'ui/src/kit/components/skills.ts': { 'item-art-lookup': 1 },
   // Trade builds its own missing-art fallback for its slots (found by this scan; UiSlotArt owns the fallback, S6).
   'ui/src/kit/components/trade.ts': { 'item-art-lookup': 3 },
-  // Lab design sheets: station emblem (uiItemImage) and item art resolved through assets.get(...iconKey); the one
+  // Lab design sheets: item art resolved through assets.get(...iconKey); the one
   // drawImage is an NPC portrait, counted because the file resolves item art (S6, S8).
-  'ui/src/kit/lab/design-sheets.ts': { 'slot-internals': 2, 'item-icon-asset': 2, 'item-art-pixels': 1 },
+  'ui/src/kit/lab/design-sheets.ts': { 'item-icon-asset': 2, 'item-art-pixels': 1 },
   // Studio definition preview and reference pickers show item icons through the asset preview (S10).
   'studio/src/shell/definition-preview.ts': { 'item-icon-asset': 1 },
   // Studio Operate inventory builds its own artwork map for a kit grid (S10).

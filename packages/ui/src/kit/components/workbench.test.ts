@@ -139,7 +139,7 @@ it('shares navigation geometry, selection and keyboard actions with standalone l
   const ordinary = normal.entries().find(({ element }) => element.id === 'workbench.nav.lab')!.element;
   const standalone = lab.entries().find(({ element }) => element.id === 'workbench.nav.lab')!.element;
   expect(standalone.rect).toEqual({ ...ordinary.rect, y: ordinary.rect.y + 32 });
-  expect(standalone.props['tone']).toBe('success'); expect(standalone.label).toBe('UI Lab');
+  expect(standalone.props['tone']).toBe('warning'); expect(standalone.label).toBe('UI Lab');
   lab.focus.set(standalone); lab.key({ key: 'Enter' }); expect(navigate).toHaveBeenCalledOnce();
   normal.dispose(); lab.dispose();
 });

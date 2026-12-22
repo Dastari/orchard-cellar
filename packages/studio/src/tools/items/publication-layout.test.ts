@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ui, uiFixed, UiRoot, type UiElement } from '@orchard/ui/studio';
+import * as pixelUi from '../../../../ui/src/pixel-ui.js';
 import type { StudioCanvasToolContext } from '../../shell/canvas-tool.js';
 import { StudioShellController } from '../../shell/controller.js';
 import { buildItemsCanvasTool } from './canvas.js';
@@ -46,10 +47,9 @@ describe('actual Items publication layout (BUG-081)', () => {
           expect(element.clip, suffix).toEqual(element.rect);
           expect(element.rect.y + element.rect.height, suffix).toBeLessThanOrEqual(height! / 2);
         }
-        // Pixel font advance is six pixels, with six more on each button edge.
-        expect(control('new-item').rect.height).toBeGreaterThanOrEqual(22);
-        expect(control('new-item').rect.width).toBeGreaterThanOrEqual(42);
-        expect(control('new-recipe').rect.width).toBeGreaterThanOrEqual(54);
+        // The buttons are compact and hold their whole words.
+        expect(control('new-item').rect.height).toBeGreaterThanOrEqual(18);
+        for (const suffix of ['new-item', 'new-recipe']) expect(control(suffix).rect.width).toBeGreaterThan(pixelUi.measurePixelText(control(suffix).label ?? '', 1, 'bold'));
         expect(control('browser-table').rect.height).toBeGreaterThanOrEqual(48);
         expect(control('browser-table:rows').clip.height).toBeGreaterThan(0);
       } finally { root.dispose(); }

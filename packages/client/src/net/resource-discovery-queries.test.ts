@@ -111,6 +111,7 @@ describe('resource-only discovery subscriptions', () => {
         return entry;
       };
       let onConnect: Callback = () => undefined;
+      let askedCharacter = false;
       const connection = {
         db: new Proxy({}, { get: (_target, key) => table(String(key)) }),
         reducers: {
@@ -135,7 +136,9 @@ describe('resource-only discovery subscriptions', () => {
                 isActive: () => handle.active && !handle.closed,
                 unsubscribe: () => { if (!handle.active) throw new Error('early unsubscribe'); handle.closed = true; },
               };
-              handles.push(handle);
+              // The first question is which character this connection plays. It is answered at once: the account's first one.
+              if (askedCharacter) handles.push(handle);
+              else { askedCharacter = true; void Promise.resolve().then(handle.apply); }
               return handle;
             },
           };

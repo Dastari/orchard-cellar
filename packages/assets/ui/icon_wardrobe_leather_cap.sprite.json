@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_leather_cap",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        ".....102301.....",
+        "...1145667711...",
+        "..144558877791..",
+        "..145558877991..",
+        ".a666666666666a.",
+        "abbbbbbbcccdddda",
+        "adbbbbbbcccdddda",
+        "16dddbbbcccddd61",
+        "15666eeddeed6691",
+        "15555eeeeee99991",
+        "15655baaaa199691",
+        "16f6b1....1d6g61",
+        "1766b1....1d6691",
+        ".1771......1991.",
+        "..11........11.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#1e0b16",
+    "2": "#d0a37c",
+    "3": "#7a4a3c",
+    "4": "#e59f68",
+    "5": "#c97345",
+    "6": "#2a0f1a",
+    "7": "#a04c36",
+    "8": "#4c1d22",
+    "9": "#73302a",
+    "a": "#332c3e",
+    "b": "#ffffff",
+    "c": "#f3eee0",
+    "d": "#ddd6c9",
+    "e": "#574e60",
+    "f": "#fffbcc",
+    "g": "#d4ac40"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leather_cap.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leather_cap.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

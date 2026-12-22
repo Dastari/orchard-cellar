@@ -119,6 +119,8 @@ export class UiInventoryController {
     const action = this.model.pointerDown(ref, button, { shift }); this.onAction?.(action);
     if (this.model.dragging) { const released = this.model.pointerUp(ref, { shift }); this.onAction?.(released); } this.refresh();
   }
+  /** Moves one stack to the other side, as Shift-click does: what a window's Load and Collect buttons ask for. */
+  quickMove(ref: UiInventorySlotRef): void { this.activate(ref, 0, true); }
   cancel(): void { this.ownerPointerId = null; this.model.cancel(); this.refresh(); }
   dispose(): void { this.ownerPointerId = null; this.model.cancel(); this.slots.clear(); this.listeners.clear(); this.refusals.clear(); }
 }

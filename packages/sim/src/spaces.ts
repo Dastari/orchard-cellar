@@ -83,15 +83,6 @@ export const RESIDENCE_BED_TILE = { tileX: 5, tileY: 6 } as const;
 export const RESIDENCE_BOOKSHELF_TILE = { tileX: 10, tileY: 5 } as const;
 export const MARLOW_TENT_BOOKSHELF_TILE = { tileX: 7, tileY: 5 } as const;
 
-/** Grid cells occupied by the solid lower footprint of authored interior furniture. */
-export function interiorFurnitureBlockingTiles(generator: SpaceGenerator): readonly { tileX: number; tileY: number }[] {
-  if (generator !== 'residence' && generator !== 'marlow_tent') return [];
-  const bookshelf = generator === 'marlow_tent' ? MARLOW_TENT_BOOKSHELF_TILE : RESIDENCE_BOOKSHELF_TILE;
-  return [
-    ...[-1, 0, 1].map((offset) => ({ tileX: RESIDENCE_BED_TILE.tileX + offset, tileY: RESIDENCE_BED_TILE.tileY - 1 })),
-    ...[-1, 0, 1].map((offset) => ({ tileX: bookshelf.tileX + offset, tileY: bookshelf.tileY - 1 })),
-  ];
-}
 /** The cellar is one 1024×1024-tile underground field. The initial rooms
  * occupy only its centre; progression controls how much rock may be dug. */
 export const CELLAR_SIZE_TILES = 1_024;

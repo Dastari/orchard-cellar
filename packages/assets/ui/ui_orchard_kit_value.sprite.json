@@ -1,0 +1,59 @@
+{
+  "name": "ui_orchard_kit_value",
+  "category": "ui",
+  "size": [
+    12,
+    14
+  ],
+  "anchor": [
+    6,
+    7
+  ],
+  "frames": {
+    "base": [
+      [
+        "..00000000..",
+        ".1111111111.",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        "022222222222",
+        ".2222222222."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#150b12",
+    "1": "#1c1016",
+    "2": "#2c1b1e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "ui_orchard_kit_value.png",
+  "sourcePath": "art/custom/ui-kit/ui_orchard_kit_value.png",
+  "slice": [
+    3,
+    3,
+    3,
+    3
+  ],
+  "uiSizing": "nine_slice",
+  "approved": true,
+  "tags": [
+    "ui.panel",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

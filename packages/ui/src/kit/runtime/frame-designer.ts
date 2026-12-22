@@ -10,6 +10,7 @@ import {
 import type { UiSize } from '../../geometry.js';
 import { UiRoot } from './root.js';
 import { inspectUiElements, type UiElementInspection } from './element.js';
+import type { UiStationFrameElement } from '../components/machine/station-frame.js';
 import { uiContentFrame } from '../components/content-frame.js';
 
 export type UiFrameDesignerAccess = 'anonymous' | 'read_only' | 'write';
@@ -66,8 +67,11 @@ function replaceFrame(
 
 function previewKit(definition: FrameContentDefinition, viewport: UiSize, definitions: readonly SupportedContentDefinition[]): readonly UiElementInspection[] {
   const root = new UiRoot({ scale: 1 }); root.resize(viewport.width, viewport.height);
-  root.mount(uiContentFrame({ definition, aliases: { entity: 'fixture:entity', backpack: 'fixture:backpack', hotbar: 'fixture:hotbar', equipment: 'fixture:equipment', crafting: 'fixture:crafting', merchant: 'fixture:merchant' }, registry: registryView(definitions) }));
-  root.arrange(); const entries = inspectUiElements(root.tree); root.dispose(); return entries;
+  const frame = uiContentFrame({ definition, aliases: { entity: 'fixture:entity', backpack: 'fixture:backpack', hotbar: 'fixture:hotbar', equipment: 'fixture:equipment', crafting: 'fixture:crafting', merchant: 'fixture:merchant' }, registry: registryView(definitions),
+    // Where the backpack does not fit beside a machine the game opens it over the window; the designer inspects it there.
+    bagOpen: viewport.width >= 200 });
+  if ('setStationViewport' in frame) (frame as UiStationFrameElement).setStationViewport(viewport.width, viewport.height, false);
+  root.mount(frame); root.arrange(); const entries = inspectUiElements(root.tree); root.dispose(); return entries;
 }
 
 export class UiFrameDesignerModel {

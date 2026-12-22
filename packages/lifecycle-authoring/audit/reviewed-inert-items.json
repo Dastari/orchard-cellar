@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 547,
-    "lifecycleRevision": 23,
-    "lifecycleBundleSha256": "cdae629315d7b742d483dd4ea156393ac993cb271734bbdd154fcff35a892f75",
-    "authoredCallbackCount": 162,
-    "inertItemCount": 143,
+    "bootstrapItemCount": 671,
+    "lifecycleRevision": 24,
+    "lifecycleBundleSha256": "d77ae7d87ca77accb16b7082af67bc863ef36447374d8b9b5ebd55199bbc3741",
+    "authoredCallbackCount": 223,
+    "inertItemCount": 206,
     "dataGraphItemCount": 138,
     "transactionItemCount": 104
   },
   "reattestation": {
-    "date": "2026-12-21",
-    "note": "The Pocket Compass is a crafting input. The Field Map opens local exploration memory. Neither item invokes a world action."
+    "date": "2026-12-23",
+    "note": "The gear of the wardrobe: held pieces use the callbacks of their kind (sword, bow, axe, pickaxe, hoe, shovel, can, rod, lantern, wand); worn pieces and quivers act only by being worn."
   },
   "groups": [
     {
@@ -228,9 +228,11 @@
       "itemIds": [
         "item:animal_fat",
         "item:arcane_essence",
+        "item:beam",
         "item:beeswax",
         "item:bone",
         "item:chitin",
+        "item:cut_stone",
         "item:ember_essence",
         "item:feather",
         "item:pond_slime",
@@ -260,6 +262,85 @@
       "reason": "Opens the client map without changing inventory or world state.",
       "itemIds": [
         "item:field_map"
+      ]
+    },
+    {
+      "classification": "workshop_machine",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "A machine is placed and taken down in the workshop's build menu, which pays with the item. Using it from the hand does nothing.",
+      "itemIds": [
+        "item:crusher",
+        "item:sawmill"
+      ]
+    },
+    {
+      "classification": "wardrobe_equipment_passives",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [
+        "component:equip"
+      ],
+      "reason": "Armour, clothes, cloaks and quivers act only by being worn.",
+      "itemIds": [
+        "item:bandana",
+        "item:bobble_hat",
+        "item:breeches",
+        "item:brigandine",
+        "item:bronze_mail",
+        "item:chef_jacket",
+        "item:chefs_hat",
+        "item:clogs",
+        "item:cloth_hood",
+        "item:cook_apron",
+        "item:cooks_headscarf",
+        "item:crown",
+        "item:dungarees",
+        "item:felt_cap",
+        "item:fingerless_gloves",
+        "item:flannel",
+        "item:flower_garland",
+        "item:fur_boots",
+        "item:gauntlets",
+        "item:greathelm",
+        "item:greaves",
+        "item:gumboots",
+        "item:hooded_cloak",
+        "item:iron_cuirass",
+        "item:kettle_hat",
+        "item:kilt",
+        "item:leather_bracers",
+        "item:leather_cap",
+        "item:leather_leggings",
+        "item:linen_tunic",
+        "item:long_robe",
+        "item:long_skirt",
+        "item:mail_chausses",
+        "item:mail_coif",
+        "item:mail_mittens",
+        "item:miners_helmet",
+        "item:overalls",
+        "item:quiver_basket",
+        "item:quiver_bolts",
+        "item:quiver_hunter",
+        "item:ragged_mantle",
+        "item:riding_boots",
+        "item:sabatons",
+        "item:sallet",
+        "item:sandals",
+        "item:short_cape",
+        "item:smith_apron",
+        "item:soft_shoes",
+        "item:steel_cuirass",
+        "item:straw_hat",
+        "item:studded_jerkin",
+        "item:tricorn",
+        "item:trousers",
+        "item:vest",
+        "item:wizard_hat",
+        "item:work_boots",
+        "item:work_gloves",
+        "item:wrap_coat",
+        "item:wrist_wraps"
       ]
     }
   ]

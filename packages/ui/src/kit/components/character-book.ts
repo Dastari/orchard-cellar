@@ -1,5 +1,4 @@
 import { drawArt } from '../../art-density.js';
-import type { SkillNodeDefinition } from '@orchard/sim';
 import { containsPoint } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import type { LoadedAsset } from '../../assets.js';
@@ -8,14 +7,12 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
 import { paintUiSkin } from './art.js';
 import { uiFlex } from './layout.js';
-import { uiText, uiTextLines } from './text.js';
-import { uiButton } from './button.js';
-import { uiSlot, type UiSlotOptions } from './inventory.js';
-import { uiSkillGraph } from './skill-graph.js';
+import { uiTextLines } from './text.js';
+import { UI_BAR_HEIGHT, paintUiBar, paintUiCheck, paintUiHeadingRule, paintUiRowWash, uiHeading, type UiBarKind, type UiKitIconName } from './parts.js';
 import { uiBookWindow, type UiBookWindowElement } from './book-window.js';
 
-/** Book inks: dark plum body, warm muted brown, and success/danger for gains and shortfalls. */
-const INK = '#3f2832', MUTED = '#9e5f45', GOOD = '#265c42', BAD = '#9e2835';
+/** Book inks: dark plum body, muted brown, and success/danger for gains and shortfalls. */
+const INK = '#3f2832', MUTED = '#7a4632', GOOD = '#22593e', BAD = '#9e2835';
 
 /** A chapter's page heading in the reading font, with a carved rule beneath. */
 export function uiPageHeading(title: string, caption?: string, options: { readonly rule?: boolean } = {}): UiElement {
@@ -25,39 +22,40 @@ export function uiPageHeading(title: string, caption?: string, options: { readon
       const width = measurePixelText(title, 1, art.pixel.headerFont);
       drawPixelText(context, art.pixel, title, r.x + Math.floor((r.width - width) / 2), r.y, { font: 'header', color: INK });
       if (caption) { const w = measurePixelText(caption, 1, art.pixel.font); drawPixelText(context, art.pixel, caption, r.x + Math.floor((r.width - w) / 2), r.y + 17, { color: MUTED }); }
-      if (options.rule !== false) { context.fillStyle = '#e4a672'; context.fillRect(r.x + 8, r.y + r.height - 2, r.width - 16, 1); }
+      if (options.rule !== false) { paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16); }
     } });
 }
-/** Small caps section label used on book pages. */
-export function uiPageLabel(text: string): UiElement { return uiText(text, { role: 'label', layout: { alignSelf: 'stretch' } }); }
+/** Heading of a section on a book page: its symbol, its name and a rule. */
+export function uiPageLabel(text: string, icon?: UiKitIconName, right?: string): UiElement { return uiHeading(text, { icon, right }); }
 
 /** Label on the left, value on the right, joined by a dotted leader; optional delta in gain/loss ink. */
-export function uiLedgerRow(label: string, value: string, options: { readonly delta?: number; readonly muted?: boolean; readonly tooltip?: string } = {}): UiElement {
+export function uiLedgerRow(label: string, value: string, options: { readonly delta?: number; readonly muted?: boolean; readonly tooltip?: string;
+  /** Light inks, for a row that lies on a dark frame. */
+  readonly onDark?: boolean } = {}): UiElement {
+  const ink = options.onDark ? '#f4f1e8' : INK, muted = options.onDark ? '#a9a3b8' : MUTED, dots = options.onDark ? '#6f689a' : '#c08a5c';
   return new UiElement({ kind: 'ledger-row', label: options.tooltip ?? `${label} ${value}`, focusable: Boolean(options.tooltip), style: { height: uiFixed(11), shrink: 0, alignSelf: 'stretch' },
     paint(element, { context, art, focused, hovered }) {
       if (!art) return; const r = element.rect, font = art.pixel.font;
-      if (hovered || focused) { context.fillStyle = 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x - 2, r.y - 1, r.width + 4, r.height); }
+      paintUiRowWash(context, { x: r.x - 2, y: r.y - 1, width: r.width + 4, height: r.height }, { hovered, focused });
       const delta = options.delta ? `${options.delta > 0 ? '+' : ''}${options.delta}` : '';
       const valueWidth = measurePixelText(value, 1, font), deltaWidth = delta ? measurePixelText(delta, 1, font) + 4 : 0;
       const text = fitPixelText(label, r.width - valueWidth - deltaWidth - 8, 1, font), textWidth = measurePixelText(text, 1, font);
-      drawPixelText(context, art.pixel, text, r.x, r.y + 1, { color: options.muted ? MUTED : INK });
-      context.fillStyle = '#e4a672'; for (let x = r.x + textWidth + 3; x < r.x + r.width - valueWidth - deltaWidth - 3; x += 3) context.fillRect(x, r.y + 7, 1, 1);
+      drawPixelText(context, art.pixel, text, r.x, r.y + 1, { color: options.muted ? muted : ink });
+      context.fillStyle = dots; for (let x = r.x + textWidth + 3; x < r.x + r.width - valueWidth - deltaWidth - 3; x += 3) context.fillRect(x, r.y + 7, 1, 1);
       if (delta) drawPixelText(context, art.pixel, delta, r.x + r.width - valueWidth - deltaWidth + 0, r.y + 1, { color: options.delta! > 0 ? GOOD : BAD });
-      drawPixelText(context, art.pixel, value, r.x + r.width - valueWidth, r.y + 1, { color: INK });
+      drawPixelText(context, art.pixel, value, r.x + r.width - valueWidth, r.y + 1, { color: ink });
     } });
 }
 
-/** Labelled bar in the pack's meter colours: name, current/max and a thin track. */
+const BOOK_BARS: Readonly<Record<'red' | 'blue' | 'green' | 'gold', UiBarKind>> = { red: 'heat', blue: 'water', green: 'work', gold: 'power' };
+/** Labelled bar: name, current/max and the kit's bar. */
 export function uiBookBar(label: string, current: number, maximum: number, colour: 'red' | 'blue' | 'green' | 'gold', right?: string): UiElement {
-  const fills = { red: '#e43b44', blue: '#0095e9', green: '#63c74d', gold: '#feae34' } as const;
   return new UiElement({ kind: 'book-bar', label: `${label} ${right ?? `${current}/${maximum}`}`, style: { height: uiFixed(15), shrink: 0, alignSelf: 'stretch' },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect, text = right ?? `${current}/${maximum}`;
       drawPixelText(context, art.pixel, label, r.x, r.y, { color: INK });
       drawPixelText(context, art.pixel, text, r.x + r.width - measurePixelText(text, 1, art.pixel.font), r.y, { color: MUTED });
-      context.fillStyle = INK; context.fillRect(r.x, r.y + 10, r.width, 4);
-      context.fillStyle = '#743f39'; context.fillRect(r.x + 1, r.y + 11, r.width - 2, 2);
-      context.fillStyle = fills[colour]; context.fillRect(r.x + 1, r.y + 11, Math.round((r.width - 2) * Math.max(0, Math.min(1, current / Math.max(1, maximum)))), 2);
+      paintUiBar(context, art, { x: r.x, y: r.y + 10, width: r.width, height: UI_BAR_HEIGHT }, current / Math.max(1, maximum), BOOK_BARS[colour]);
     } });
 }
 
@@ -81,9 +79,8 @@ export function uiPageRow(options: { readonly id?: string; readonly label: strin
     paint(element, { context, art, hovered, focused }) {
       if (!art) return; const r = element.rect;
       const current = selected(); if (element.props['selected'] !== current) element.setProps({ selected: current }, false);
-      if (current || hovered || focused) { context.fillStyle = current ? '#e4a672' : 'rgba(228, 166, 114, 0.45)'; context.fillRect(r.x, r.y, r.width, r.height); }
-      if (focused) { context.fillStyle = '#fff6e0'; context.fillRect(r.x, r.y + r.height - 1, r.width, 1); }
-      let x = r.x + 2;
+      paintUiRowWash(context, r, { selected: current, hovered, focused });
+      let x = r.x + 4;
       const icon = options.icon?.();
       if (icon) { const frame = selectAtlasFrame(icon.asset.metadata, icon.animation ?? 'base', 0) ?? selectAtlasFrame(icon.asset.metadata, 'base', 0); if (frame) { const f = Math.min(1, 16 / frame.width, 16 / frame.height); drawArt(context, icon.asset.image, frame.x, frame.y, frame.width, frame.height, x, r.y + Math.floor((16 - frame.height * f) / 2), Math.round(frame.width * f), Math.round(frame.height * f)); } x += 18; }
       else if (options.glyph) { paintUiSkin(context, art.skin.icon, options.glyph, { x, y: r.y, width: 16, height: 16 }); x += 18; }
@@ -101,15 +98,12 @@ export function uiPageRow(options: { readonly id?: string; readonly label: strin
 
 /** A live book bar: label, right-hand text and fill fraction are read at paint time; the element's label is `label()`. */
 export function uiLiveBookBar(options: { readonly id?: string; readonly label: () => string; readonly right: () => string; readonly fraction: () => number; readonly colour: 'red' | 'blue' | 'green' | 'gold' }): UiElement {
-  const fills = { red: '#e43b44', blue: '#0095e9', green: '#63c74d', gold: '#feae34' } as const;
   return new UiElement({ id: options.id, kind: 'book-bar', label: options.label(), style: { height: uiFixed(15), shrink: 0, alignSelf: 'stretch' },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect, label = options.label(), text = options.right(); element.label = label;
       drawPixelText(context, art.pixel, fitPixelText(label, r.width - measurePixelText(text, 1, art.pixel.font) - 6, 1, art.pixel.font), r.x, r.y, { color: INK });
       drawPixelText(context, art.pixel, text, r.x + r.width - measurePixelText(text, 1, art.pixel.font), r.y, { color: MUTED });
-      context.fillStyle = INK; context.fillRect(r.x, r.y + 10, r.width, 4);
-      context.fillStyle = '#743f39'; context.fillRect(r.x + 1, r.y + 11, r.width - 2, 2);
-      context.fillStyle = fills[options.colour]; context.fillRect(r.x + 1, r.y + 11, Math.round((r.width - 2) * Math.max(0, Math.min(1, options.fraction()))), 2);
+      paintUiBar(context, art, { x: r.x, y: r.y + 10, width: r.width, height: UI_BAR_HEIGHT }, options.fraction(), BOOK_BARS[options.colour]);
     } });
 }
 
@@ -118,41 +112,11 @@ export function uiObjective(label: string, progress: string, complete: boolean):
   return new UiElement({ kind: 'objective', label: `${label} ${progress}`, style: { height: uiFixed(12), shrink: 0, alignSelf: 'stretch' },
     paint(element, { context, art }) {
       if (!art) return; const r = element.rect, font = art.pixel.font;
-      context.fillStyle = INK; context.fillRect(r.x, r.y + 1, 8, 8); context.fillStyle = '#f6ca9f'; context.fillRect(r.x + 1, r.y + 2, 6, 6);
-      if (complete) { context.fillStyle = GOOD; for (const [x, y] of [[1, 4], [2, 5], [3, 6], [4, 5], [5, 4], [6, 3], [7, 2]] as const) context.fillRect(r.x + x, r.y + y, 1, 2); }
+      paintUiCheck(context, art, r.x, r.y - 1, complete);
       const progressWidth = measurePixelText(progress, 1, font);
-      drawPixelText(context, art.pixel, fitPixelText(label, r.width - progressWidth - 16, 1, font), r.x + 12, r.y + 2, { color: complete ? MUTED : INK });
+      drawPixelText(context, art.pixel, fitPixelText(label, r.width - progressWidth - 20, 1, font), r.x + 15, r.y + 2, { color: complete ? MUTED : INK });
       drawPixelText(context, art.pixel, progress, r.x + r.width - progressWidth, r.y + 2, { color: complete ? GOOD : MUTED });
     } });
-}
-
-/** Skills chapter, right leaf: the authored graph for one track inside the page. */
-export function uiSkillPage(options: { readonly nodes: readonly SkillNodeDefinition[]; readonly ranks: Readonly<Record<string, number>>; readonly selected: string | null;
-  readonly artwork?: Readonly<Record<string, LoadedAsset>>; readonly onSelect: (id: string) => void }): UiElement {
-  return uiSkillGraph({ nodes: options.nodes, ranks: options.ranks, selected: options.selected, artwork: options.artwork, onSelect: options.onSelect, layout: { width: 'grow', height: 'grow' } });
-}
-
-/** Skill detail block for the left leaf: icon slot, name, rank pips, description and Learn. */
-export function uiSkillDetail(options: { readonly node: SkillNodeDefinition; readonly rank: number; readonly icon?: UiSlotOptions['icon']; readonly asset?: LoadedAsset; readonly canLearn: boolean; readonly onLearn: () => void }): UiElement {
-  const pips = new UiElement({ kind: 'rank-pips', label: `Rank ${options.rank} of ${options.node.maxRank}`, style: { height: uiFixed(6), width: uiFixed(Math.max(1, options.node.maxRank) * 6), shrink: 0 },
-    paint(element, { context }) {
-      for (let index = 0; index < options.node.maxRank; index++) {
-        const x = element.rect.x + index * 6; context.fillStyle = INK; context.fillRect(x, element.rect.y, 5, 5);
-        context.fillStyle = index < options.rank ? '#feae34' : '#f6ca9f'; context.fillRect(x + 1, element.rect.y + 1, 3, 3);
-      }
-    } });
-  const artwork = options.asset ? { [options.node.id]: options.asset } : undefined;
-  return uiFlex({ direction: 'column', gap: 4, alignSelf: 'stretch' }, [
-    uiFlex({ direction: 'row', gap: 6, align: 'center' }, [
-      uiSlot({ label: options.node.name, stack: options.asset ? { itemKind: options.node.id, quantity: 1 } : null, artwork }),
-      uiFlex({ direction: 'column', gap: 2 }, [uiText(options.node.name, { wrap: true, maxLines: 2, layout: { width: uiFixed(150) } }), pips]),
-    ]),
-    uiText(options.node.description, { wrap: true, maxLines: 5, layout: { alignSelf: 'stretch' } }),
-    uiFlex({ direction: 'row', align: 'center', gap: 6, alignSelf: 'stretch' }, [
-      uiText(`Cost ${options.node.pointCost} point${options.node.pointCost === 1 ? '' : 's'}`, { layout: { grow: 1 } }),
-      uiButton({ id: 'skills.learn', label: options.rank >= options.node.maxRank ? 'Mastered' : 'Learn', tone: 'success', disabled: !options.canLearn, onPress: options.onLearn }),
-    ]),
-  ]);
 }
 
 /** The player's book: one set of chapter tabs shared by the character, skills, quests and records hosts. */

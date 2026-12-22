@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_lantern_paper",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......000......",
+        "......01230.....",
+        ".....0200040....",
+        "....010...05....",
+        "....030..5565...",
+        "...010..788887..",
+        "...030.799aaa97.",
+        "...10..7abbbbcc7",
+        "..020..7bbdddb97",
+        "..020..7abddbcc7",
+        ".010...79cbbb97.",
+        ".030....788887..",
+        ".030.....5ef5...",
+        "020.......565...",
+        "000.......565...",
+        "..........55...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1f10",
+    "1": "#f3e384",
+    "2": "#7f6420",
+    "3": "#b39630",
+    "4": "#dcc24e",
+    "5": "#3a1018",
+    "6": "#f99c1c",
+    "7": "#2c081c",
+    "8": "#420c26",
+    "9": "#b52a36",
+    "a": "#f56c55",
+    "b": "#ffc825",
+    "c": "#dc4a42",
+    "d": "#fff1a0",
+    "e": "#fff0a0",
+    "f": "#5a1a1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_lantern_paper.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_lantern_paper.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

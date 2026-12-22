@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_leather_knife",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...........000..",
+        ".........001230.",
+        "........021130..",
+        ".......0211340..",
+        "......0211340...",
+        "......011340....",
+        ".....521340.....",
+        "....566340......",
+        "....56785.......",
+        "...56785........",
+        "..56785.........",
+        ".56985..........",
+        "..585...........",
+        "..55............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#e6a745",
+    "2": "#fbe08c",
+    "3": "#c57a2b",
+    "4": "#965022",
+    "5": "#240e1c",
+    "6": "#d17f49",
+    "7": "#a95838",
+    "8": "#7c372c",
+    "9": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leather_knife.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leather_knife.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

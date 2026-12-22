@@ -1,7 +1,7 @@
 import { containsPoint } from '../../geometry.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UiElement } from '../runtime/element.js';
-import { UI_TONE_FACES, resolveUiTextContrast } from '../skin/contrast.js';
+import { UI_TONE_FILLS, resolveUiTextContrast } from '../skin/contrast.js';
 import { uiElementTone } from './art.js';
 import { uiIcon, type UiIconSource } from './media.js';
 import { uiText } from './text.js';
@@ -78,7 +78,7 @@ export function uiLayerRow(options: UiLayerRowOptions): UiElement {
     paint(element, { context }) {
       if (!selected) return;
       const r = element.rect;
-      context.fillStyle = UI_TONE_FACES.success.frame.face; context.fillRect(r.x, r.y, r.width, r.height);
+      context.fillStyle = UI_TONE_FILLS.success; context.fillRect(r.x, r.y, r.width, r.height);
     },
     children,
   });

@@ -1,4 +1,3 @@
-import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry, contentDefinitionRowsHash } from '@orchard/sim';
 import {
@@ -10,6 +9,9 @@ import {
   type ContentChangeSetInput,
   type StoredContentDefinition,
 } from './contracts.js';
+
+/** Main-thread processor time: a busy machine cannot spend this budget for us, as it can with a wall clock. */
+const cpuMs = (): number => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1_000; };
 
 function storedBootstrap(): readonly StoredContentDefinition[] {
   return bootstrapContentRows().map((row) => ({
@@ -176,15 +178,14 @@ describe('content publication contracts', () => {
       const id = `item:${slug}`;
       return { id, kind: 'item', json: JSON.stringify({ ...source, id, displayName: `Load Fixture ${index}` }) };
     });
-    const startedAt = performance.now();
+    const startedAt = cpuMs();
     const plan = planContentPublication(base, 2n, input({
       clientMutationId: 'studio-load-500',
       upserts: JSON.stringify(upserts),
     }));
-    const elapsedMs = performance.now() - startedAt;
+    const elapsedMs = cpuMs() - startedAt;
     expect(plan.definitionCount).toBe(base.length + 500);
-    // Keep the test tolerant of shared CI load while still detecting an
-    // accidentally quadratic or unbounded publication planner.
+    // Detects an accidentally quadratic or unbounded publication planner.
     expect(elapsedMs).toBeLessThan(1_000);
   });
 });

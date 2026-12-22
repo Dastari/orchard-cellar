@@ -1,0 +1,60 @@
+{
+  "name": "icon_wardrobe_bow_long",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000............",
+        "0012000.........",
+        "..03032200......",
+        "....1000420.....",
+        ".....1..0450....",
+        "......1..0650...",
+        ".......1..0440..",
+        "........1..040..",
+        ".........1..40..",
+        "..........1.040.",
+        "...........1040.",
+        "............100.",
+        ".............230",
+        ".............010",
+        "..............70",
+        "..............0."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#ffffff",
+    "2": "#f0d093",
+    "3": "#b3804f",
+    "4": "#d9ac6d",
+    "5": "#f3eee0",
+    "6": "#8a8088",
+    "7": "#94b2d2"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bow_long.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bow_long.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

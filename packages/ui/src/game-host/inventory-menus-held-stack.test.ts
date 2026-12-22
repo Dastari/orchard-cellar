@@ -231,6 +231,9 @@ describe('every kit drop verdict is the authority\'s click outcome (S3 review)',
         const model = (f.ui as unknown as { model: OverworldUiModel }).model, containers = authorityContainers(model, model.activeFrameId);
         const policy = itemPolicyResolver(registry);
         f.root.arrange();
+        // On this small screen a machine window has its backpack behind a button.
+        const bag = f.root.entries().find(({ element }) => element.kind === 'button' && element.label === 'Backpack')?.element;
+        if (bag) { f.root.focus.set(bag, 'keyboard'); f.root.key({ key: 'Enter' }); f.root.arrange(); }
         const bound = f.root.entries().flatMap(({ element }) => { const ref = element.props['binding'] as { container: string; index: number } | undefined; return ref ? [{ element, ref }] : []; });
         expect(bound.length).toBeGreaterThan(10);
         let refusals = 0;
@@ -354,10 +357,10 @@ describe('a 256-slot chest and stash (Uncapped Storage step 3)', () => {
 });
 
 // Uncapped Storage step 5 (wiki Roadmap/Uncapped Storage): the barrel's contents pane scrolls like a chest's once the
-// barrel holds more cells than its authored 5 x 2, whether the frame lists its slots or binds the whole container, and
-// keeps its sort glyph and restrictions. At today's 8 cells it is the same plain grid as before.
+// barrel holds more cells than the nine its machine window draws, whether the frame lists its slots or binds the whole container, and
+// keeps its sort button and restrictions. At today's 8 cells every place is drawn, three in a row.
 describe('a barrel that outgrows its window (Uncapped Storage step 5)', () => {
-  const COLUMNS = 5, ROWS = 2;
+  const COLUMNS = 3, ROWS = 3;
   /** The registry with the barrel holding `capacity` cells, its contents pane listing them or bound to them all. */
   function barrel(capacity: number, bind: 'listed' | 'all') {
     const frames = new Map(registry.frames), objects = new Map(registry.objects);
@@ -394,8 +397,8 @@ describe('a barrel that outgrows its window (Uncapped Storage step 5)', () => {
         const containers: Record<string, ContainerSnapshot> = { placeable: { id: 'placeable', capacity, restrictions,
           slots: Array.from({ length: capacity }, (_, index) => { const item = stored.get(index); return item ? { itemKind: item.itemKind, quantity: item.quantity } : null; }) } };
         f.root.arrange();
-        // The sort glyph stays beside the pane, and the pane shows the authored two rows over a range covering every row.
-        expect(f.root.entries().some(({ element }) => element.id === 'frame:barrel.pane.contents.sort')).toBe(true);
+        // The sort button stays, and the list shows three rows over a range covering every row.
+        expect(f.root.entries().some(({ element }) => element.kind === 'button' && element.label === 'Sort')).toBe(true);
         const scroll = area(f.root)!;
         expect(scroll, 'barrel scroll area').toBeDefined();
         expect(scroll.rect.height).toBe(ROWS * 33 - 2);
@@ -437,7 +440,7 @@ describe('a barrel that outgrows its window (Uncapped Storage step 5)', () => {
     } finally { f.dispose(); }
   });
 
-  it.each(['listed', 'all'] as const)('at today\'s 8 cells (bound %s) stays the plain 5 x 2 grid, every cell drawn', async bind => {
+  it.each(['listed', 'all'] as const)('at today\'s 8 cells (bound %s) draws every cell, three in a row', async bind => {
     const f = await fixture('content', { activeFrameId: 'frame:barrel', contentRegistry: bind === 'all' ? barrel(8, 'all') : registry,
       activeFrameState: { sealed: false }, openPlaceableInventory: [{ index: 0, itemKind: 'apple', quantity: 4 }], openEntityCapacity: 8 });
     try {
@@ -446,9 +449,7 @@ describe('a barrel that outgrows its window (Uncapped Storage step 5)', () => {
       const bound = placeable(f.root);
       expect(bound.map(({ ref }) => ref.index).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
       expect(bound.every(({ element }) => element.visible)).toBe(true);
-      const grid = f.root.entries().find(({ element }) => element.id === 'frame:barrel.pane.contents')!.element;
-      expect(grid.kind).not.toBe('inventory-panel');
-      expect(grid.props['columns']).toBe(COLUMNS);
+      expect(new Set(bound.map(({ element }) => element.rect.x)).size).toBe(COLUMNS);
     } finally { f.dispose(); }
   });
 });

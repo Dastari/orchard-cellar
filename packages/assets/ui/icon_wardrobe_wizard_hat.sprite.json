@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_wizard_hat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........0....",
+        ".........00100..",
+        "........0234440.",
+        ".......02145000.",
+        "......021450..0.",
+        ".....0213330....",
+        ".....0214450....",
+        "....02114450....",
+        "....02114450....",
+        "....03333330....",
+        "..006678879a00..",
+        ".0136677779a350.",
+        "0111133bb33cc550",
+        "0002242334444000",
+        "...0000000000...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#10163a",
+    "1": "#8fd2fa",
+    "2": "#d6f3ff",
+    "3": "#16204e",
+    "4": "#4a9fe2",
+    "5": "#2b70bf",
+    "6": "#d0a0ec",
+    "7": "#2a1448",
+    "8": "#fff0a0",
+    "9": "#a068cc",
+    "a": "#7341a4",
+    "b": "#f99c1c",
+    "c": "#214488"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wizard_hat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wizard_hat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

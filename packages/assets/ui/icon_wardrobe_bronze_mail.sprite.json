@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_bronze_mail",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00000000....",
+        "..112333444211..",
+        "..152236642221..",
+        "..152527825221..",
+        ".19a2a2882a2b21.",
+        ".1a259a2255a2a1.",
+        ".1a2599992522b1.",
+        ".19222222222221.",
+        "19a23367c6442a91",
+        "1dd2222222222331",
+        "11369a9b5ba26e11",
+        "..199995955aa1..",
+        "..1f5999925aa1..",
+        "..111111111111..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#241016",
+    "2": "#33171c",
+    "3": "#a04c36",
+    "4": "#73302a",
+    "5": "#c57a2b",
+    "6": "#2a0f1a",
+    "7": "#fffbcc",
+    "8": "#d4ac40",
+    "9": "#e6a745",
+    "a": "#965022",
+    "b": "#63301f",
+    "c": "#a87a2a",
+    "d": "#c97345",
+    "e": "#4c1d22",
+    "f": "#fbe08c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bronze_mail.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bronze_mail.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

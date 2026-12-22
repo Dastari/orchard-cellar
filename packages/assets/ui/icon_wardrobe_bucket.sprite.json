@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_bucket",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "......0120......",
+        ".....010010.....",
+        "....010..010....",
+        "...3403333143...",
+        "...3566778853...",
+        "...3977777793...",
+        "...3666998883...",
+        "...abccdeccfa...",
+        "...3555555553...",
+        "...36ghgh8hh3...",
+        "...36ghgh8hh3...",
+        "...abdddeeffa...",
+        "....35555553....",
+        "....3ghgh8h3....",
+        "....33333333...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3c1e14",
+    "1": "#ffe67e",
+    "2": "#96601c",
+    "3": "#240e1c",
+    "4": "#5a3012",
+    "5": "#2f1220",
+    "6": "#f0ac68",
+    "7": "#35a6e0",
+    "8": "#a95838",
+    "9": "#6cccf0",
+    "a": "#120f1f",
+    "b": "#eef0ee",
+    "c": "#1b1a2e",
+    "d": "#bfc4cb",
+    "e": "#8b91a1",
+    "f": "#5c6179",
+    "g": "#d17f49",
+    "h": "#54222a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bucket.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bucket.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

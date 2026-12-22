@@ -4,7 +4,6 @@ import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registr
 import { rogueUpgradeDefinition } from '@orchard/sim/roguelike';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { UI_TONE_FACES } from '../skin/contrast.js';
 import { uiFrame } from './frame.js';
 import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
@@ -65,7 +64,7 @@ export function uiDelveRewards(options: UiDelveRewardsOptions) {
   const leave = (): void => { if (!model.pending && model.run.phase === 'reward' && model.run.roomKind === 'shop') options.onLeaveShop(); };
   const skip = uiButton({ id: 'delve.leave', label: 'Leave shop', tone: 'primary', onPress: leave });
   const close = uiWindowClose({ id: 'delve.close', label: 'Leave shop', onPress: leave });
-  const frame = uiWindow({ id: 'delve.rewards.frame', title: 'The Cellar Trader', closeControl: close,
+  const frame = uiWindow({ id: 'delve.rewards.frame', title: 'The Cellar Trader', frame: 'arcane', closeControl: close,
     layout: { direction: 'column', gap: 6, align: 'center' }, children: [
       uiFlex({ direction: 'row', gap: 12, alignSelf: 'stretch' }, [progress, currency]), notice, cards, skip,
     ] });
@@ -108,7 +107,7 @@ export function uiDelveRewards(options: UiDelveRewardsOptions) {
       return { min: { width: 0, height: 0 }, preferred: available };
     },
     paint(element, { context }) {
-      context.globalAlpha = .65; context.fillStyle = UI_TONE_FACES.muted.button_disabled.face;
+      context.globalAlpha = .65; context.fillStyle = '#150b12';
       const rect = element.rect; context.fillRect(rect.x, rect.y, rect.width, rect.height);
     },
   });

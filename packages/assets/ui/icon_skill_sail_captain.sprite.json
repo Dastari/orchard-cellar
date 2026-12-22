@@ -1,0 +1,83 @@
+{
+  "name": "icon_skill_sail_captain",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000001111000000",
+        "0000001233144000",
+        "4441451111111000",
+        "4441116666666644",
+        "4716616222212314",
+        "4411218883311117",
+        "7711166666699927",
+        "AA69919999213231",
+        "AA6331833238111A",
+        "AA11111111199911",
+        "11B11CC11C1111D1",
+        "BDDDDDDDDDDDEEE1",
+        "BBFFFFFFFFFFFFGB",
+        "HIJJIHHKKKHHG6LG",
+        "MM6GIIIIJIIIILG6",
+        "MNGNNNIMMMINNNNG"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a2150",
+    "1": "#1a0818",
+    "2": "#f45e48",
+    "3": "#d03038",
+    "4": "#38397a",
+    "5": "#ffd392",
+    "6": "#ffffff",
+    "7": "#6c5290",
+    "8": "#981c36",
+    "9": "#ffa27a",
+    "A": "#b26f8c",
+    "B": "#ea9a7a",
+    "C": "#fff3c8",
+    "D": "#f4c07a",
+    "E": "#aa5e34",
+    "F": "#ecc058",
+    "G": "#0c2648",
+    "H": "#040a1a",
+    "I": "#1f6e9c",
+    "J": "#9ce4e0",
+    "K": "#4c2024",
+    "L": "#88c4e0",
+    "M": "#3fa6c2",
+    "N": "#134470"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    96,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.sail_captain",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

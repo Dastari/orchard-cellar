@@ -39,7 +39,7 @@ export function equipmentDescriptionLines(
 ): readonly string[] | null {
   const item=registry.items.get(`item:${itemKind}`);
   if (item===undefined || item.retired===true || (item.combat===undefined && item.tool?.swing===undefined && !item.tags.includes('item.armor')
-    && !item.tags.includes('item.shield') && item.equip?.slot!=='neck')) return null;
+    && !item.tags.includes('item.shield') && item.equip?.slot!=='neck' && item.equip?.itemLevel===undefined)) return null;
   const content=itemContainerContentResolver(registry);
   const slot=EQUIPMENT_SLOTS.find(slot=>activeEquipmentSlotAccepts(slot.index,itemKind,content));
   if (slot===undefined) return null;
@@ -53,11 +53,13 @@ export function equipmentDescriptionLines(
   const before=compileEquipmentLoadout({registry,inventory,selectedSlot:previewSelected,trainedRanks,skillPriority});
   const after=compileEquipmentLoadout({registry,inventory:previewInventory,selectedSlot:previewSelected,trainedRanks,skillPriority});
   const lines=[item.displayName,`${sentenceCase(item.quality)} / ${slot.label}`];
+  if (item.equip?.itemLevel!==undefined) lines.push(`Item level ${item.equip.itemLevel}`);
   if (item.combat!==undefined) {
     const old=previousItem?.combat;
     const change=old?.attackKind===item.combat.attackKind?` (current ${old.baseDamageCenti/100})`:'';
     lines.push(`Base damage ${item.combat.baseDamageCenti/100}${change}`);
     lines.push('Bonuses apply when equipped and selected');
+    if (item.ranged !== undefined) lines.push(`Shoots ${(registry.items.get(item.ranged.ammunition)?.displayName ?? 'Arrow').toLowerCase()}s from your bags`);
   }
   lines.push(...(item.modifiers??[]).map(equipmentModifierLabel));
   if (item.tool?.swing !== undefined) {
@@ -80,6 +82,5 @@ export function equipmentDescriptionLines(
     }
   }
   if (previousItem!==undefined && previousItem.id!==item.id) lines.push(`Replaces ${previousItem.displayName}`);
-  if (item.tags.includes('item.armor')) lines.push('Appearance: standard outfit');
   return lines;
 }

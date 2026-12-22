@@ -3,7 +3,7 @@
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, SKILL_NODE_DEFINITIONS, itemDefinition } from '@orchard/sim';
 import { uiBookWindow, type UiBookChapter } from '../components/book-window.js';
 import { skillWindowRect } from '../../skill-tree-ui.js';
-import { uiGameBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow, uiSkillDetail, uiSkillPage } from '../components/character-book.js';
+import { uiGameBookPage, uiBookBar, uiLedgerRow, uiObjective, uiPageHeading, uiPageLabel, uiPageRow } from '../components/character-book.js';
 import type { UiFactory } from '../components/index.js';
 import type { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
@@ -14,28 +14,34 @@ import { uiInventoryPanel } from '../components/inventory-panel.js';
 import { uiViewport } from '../components/viewport.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';
 import { uiRecipeBook, type UiRecipeBookEntry } from '../components/recipe-book.js';
-import { uiSlot, uiItemImage } from '../components/inventory.js';
+import { uiSlot } from '../components/inventory.js';
 import { uiGlyph, uiGlyphButton } from '../components/window.js';
-import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from '../components/station.js';
 import { uiHintPanel } from '../components/tooltip.js';
 import { uiItemTooltip } from '../components/item-tooltip.js';
-import { uiChoiceButton, uiDialogueBody, uiMenuTab, uiMuteButton, uiSettingRow } from '../components/social.js';
+import { uiChoiceButton, uiDialogueBody } from '../components/social.js';
 import { uiTouchAction, uiTouchPad } from '../components/touch-game.js';
 import { uiGameLogo, uiHeroButton, uiLoadingBar, uiTextLink, uiTitleBackdrop } from '../components/gateway-game.js';
 import { uiChatPanel, uiNameplate, uiNotice, uiToastCard, uiWorldHover } from '../components/feedback-game.js';
 import { uiMerchant } from '../components/merchant.js';
 import { uiCurrency } from '../components/currency.js';
-import { uiSwitch } from '../components/forms.js';
+import { uiSettings } from '../components/settings.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
 import { uiLabGameOptions } from './game-mock.js';
+import { UI_LAB_WORKS } from './machine-works.js';
+import { UI_MACHINE_SAMPLES, uiLabMachine, uiLabMachineSheet, uiMachineSample, uiLabStation } from './machine-samples.js';
 
 export const DESIGN_VIEWPORTS = {
   desktop: { width: 960, height: 540, pixel: 2 },
   laptop: { width: 683, height: 384, pixel: 2 },
+  sheet: { width: 960, height: 980, pixel: 2 },
+  low: { width: 480, height: 270, pixel: 2 },
   phone: { width: 390, height: 797, pixel: 2 },
   'phone-landscape': { width: 844, height: 390, pixel: 2 },
+  // Machine windows on a phone: the game draws them at twice the size, so a phone is half as wide in their pixels.
+  'phone-window': { width: 195, height: 398, pixel: 4 },
+  'phone-window-landscape': { width: 422, height: 195, pixel: 4 },
 } as const;
 export type DesignSheetViewport = keyof typeof DESIGN_VIEWPORTS;
 export interface DesignSheet {
@@ -44,7 +50,7 @@ export interface DesignSheet {
   build(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement;
 }
 
-const APPEARANCE = { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' } as const;
+const APPEARANCE = { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' } as const;
 const centred = (ui: UiFactory, child: UiElement) => ui.flex({ width: 'grow', height: 'grow', justify: 'center', align: 'center' }, [child]);
 const section = (ui: UiFactory, label: string, children: readonly UiElement[]) => ui.flex({ direction: 'column', gap: 4, shrink: 0 }, [ui.text(label, { role: 'label' }), ...children]);
 
@@ -115,36 +121,6 @@ function artworkFor(mocks: UiLabMocks, kinds: readonly string[]) {
   for (const kind of kinds) Object.defineProperty(artwork, kind, { enumerable: true, get: art(mocks, kind) });
   return artwork;
 }
-interface StationSpec {
-  readonly id: string; readonly title: string; readonly itemKind: string; readonly mood: UiStationMood;
-  readonly idle: string; readonly running?: string; readonly active: boolean;
-  readonly inputs: readonly (readonly [string, string | null, number])[]; readonly outputs: readonly (readonly [string, string | null, number])[];
-  readonly progress: number; readonly status: string; readonly actions?: readonly string[];
-}
-const STATIONS: readonly StationSpec[] = [
-  { id: 'furnace', title: 'FURNACE', itemKind: 'furnace', mood: 'forge', idle: 'off', running: 'burn', active: true,
-    inputs: [['ORE', 'iron_ore', 6], ['FUEL', 'wood', 3]], outputs: [['BARS', 'iron_bar', 2]], progress: .6, status: 'Smelting: 0:12 left' },
-  { id: 'cooking', title: 'COOKING FIRE', itemKind: 'cooking_fire', mood: 'hearth', idle: 'off', running: 'burn', active: true,
-    inputs: [['RAW', 'raw_beef', 4]], outputs: [['COOKED', 'cooked_beef', 2]], progress: .35, status: 'Cooking: 0:20 left', actions: ['Collect', 'Cancel'] },
-  { id: 'press', title: 'FRUIT PRESS', itemKind: 'fruit_press', mood: 'orchard', idle: 'base', active: false,
-    inputs: [['FRUIT', 'apple', 4]], outputs: [['MUST', 'must', 2], ['POMACE', 'pomace', 2]], progress: 0, status: 'Add 3 fruit of one kind' },
-  { id: 'fermentation', title: 'FERMENTATION CASK', itemKind: 'fermentation_cask', mood: 'cellar', idle: 'base', active: false,
-    inputs: [['MUST', 'must', 6]], outputs: [['BOTTLES', 'bottles', 2]], progress: .8, status: 'Fermenting: 2 days left' },
-  { id: 'barrel', title: 'PRESERVING BARREL', itemKind: 'barrel', mood: 'pantry', idle: 'closed', active: false,
-    inputs: [['CROPS', 'beetroot', 8]], outputs: [], progress: 0, status: 'Raw crops, 4+ of one kind', actions: ['Seal barrel'] },
-];
-function stationWindow(ui: UiFactory, mocks: UiLabMocks, spec: StationSpec): UiElement {
-  const artwork = artworkFor(mocks, [spec.itemKind, ...spec.inputs.flatMap(([, kind]) => kind ? [kind] : []), ...spec.outputs.flatMap(([, kind]) => kind ? [kind] : [])]);
-  const slot = ([label, kind, quantity]: readonly [string, string | null, number]) => uiStationSlot(label, uiSlot({ label, stack: kind ? { itemKind: kind, quantity } : null, artwork, onPress: () => {} }));
-  const station = uiStationLayout({ emblem: uiItemImage({ itemKind: spec.itemKind, artwork, size: 24 }),
-    inputs: spec.inputs.map(slot), outputs: spec.outputs.map(slot), progress: spec.progress, status: spec.status,
-    machine: uiStationMachine({ label: spec.title, asset: art(mocks, spec.itemKind), idle: spec.idle, running: spec.running, active: () => spec.active, mood: spec.mood }),
-    actions: spec.actions?.map((label, index) => ui.button({ label, tone: index === 0 ? 'success' : 'primary', size: 'md', onPress: () => {} })),
-  });
-  return uiWindow({ id: `design.${spec.id}`, title: spec.title, onClose: () => {},
-    layout: { direction: 'row', gap: 16, align: 'center' }, children: [station, backpack(ui, mocks)], footer: hotbar(mocks) });
-}
-
 const QUESTS: readonly UiHudQuest[] = [
   { id: 'cellar', title: 'From Orchard to Cellar', objectives: [{ label: 'Press 3 fruit in a press', progress: '0/3', complete: false }, { label: 'Age 1 bottle in a cask', progress: '0/1', complete: false }, { label: 'Sell 1 bottle to Marlow', progress: '0/1', complete: false }] },
   { id: 'tools', title: 'Tools of the Trade', objectives: [{ label: 'Craft a stone axe', progress: '1/1', complete: true }] },
@@ -197,9 +173,6 @@ function tooltipSheet(ui: UiFactory, mocks: UiLabMocks): UiElement {
 function characterBook(ui: UiFactory, mocks: UiLabMocks, chapter: string, viewport: DesignSheetViewport): UiElement {
   const { controller, artwork, containers } = uiLabInventory(mocks);
   containers['equipment'] = { ...containers['equipment']!, slots: EQUIPMENT_SLOTS.map(slot => slot.id === 'watch' ? { itemKind: 'watch', quantity: 1 } : slot.id === 'head' ? { itemKind: 'helm', quantity: 1 } : slot.id === 'main_hand' ? { itemKind: 'axe', quantity: 1 } : null) };
-  const skillArt = Object.fromEntries(SKILL_NODE_DEFINITIONS.flatMap(node => { const asset = mocks.assets?.get(node.iconAsset); return asset ? [[node.id, asset]] : []; }));
-  const farming = SKILL_NODE_DEFINITIONS.filter(node => node.track === 'farming'), ranks = { farming_root: 1, green_thumb: 3, farmcraft: 2, tender_hand: 1 };
-  const selectedNode = farming.find(node => node.id === 'green_thumb')!;
   const portrait = uiViewport({ label: 'Character preview', render: (context, bounds) => paintUiCharacterPortrait(context, APPEARANCE, 'down', bounds, name => mocks.assets?.get(name)) });
   const chapters: UiBookChapter[] = [
     { id: 'character', label: 'Character', icon: 'chapter.character', hotkey: 'P',
@@ -213,11 +186,6 @@ function characterBook(ui: UiFactory, mocks: UiLabMocks, chapter: string, viewpo
         uiPageLabel('VITALS'), uiBookBar('Health', 82, 100, 'red'), uiBookBar('Mana', 55, 100, 'blue'), uiBookBar('Vigour', 90, 100, 'green'),
         uiPageLabel('PROFESSIONS'), uiBookBar('Farming', 1200, 1800, 'gold', 'Lv 12'), uiBookBar('Explorer', 300, 900, 'gold', 'Lv 4'), uiBookBar('Combat', 40, 400, 'gold', 'Lv 2'),
       ]) },
-    { id: 'skills', label: 'Skills', icon: 'chapter.skills', hotkey: 'K',
-      left: () => ui.flex({ direction: 'column', gap: 4, alignSelf: 'stretch' }, [uiPageHeading('Farming', 'Lv 12, 3 points'),
-        uiPageRow({ label: 'Farming', note: 'Lv 12', glyph: 'chapter.skills', selected: true, onPress: () => {} }), uiPageRow({ label: 'Explorer', note: 'Lv 4', glyph: 'chapter.skills', onPress: () => {} }), uiPageRow({ label: 'Combat', note: 'Lv 2', glyph: 'chapter.skills', onPress: () => {} }),
-        uiPageLabel('SELECTED'), uiSkillDetail({ node: selectedNode, rank: 3, asset: skillArt[selectedNode.id], canLearn: true, onLearn: () => {} })]),
-      right: () => uiSkillPage({ nodes: farming, ranks, selected: selectedNode.id, artwork: skillArt, onSelect: () => {} }) },
     { id: 'quests', label: 'Quests', icon: 'chapter.quests', hotkey: 'L',
       left: () => ui.flex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [uiPageHeading('Quests'), uiPageLabel('ACTIVE'),
         uiPageRow({ label: 'From Orchard to Cellar', note: '0/3', glyph: 'chapter.quests', selected: true, onPress: () => {} }), uiPageRow({ label: 'A Home of Your Own', note: '1/4', glyph: 'chapter.quests', onPress: () => {} }), uiPageRow({ label: 'The Lost Lantern', note: '0/1', glyph: 'chapter.quests', onPress: () => {} }),
@@ -286,23 +254,13 @@ function chestWindow(ui: UiFactory, mocks: UiLabMocks): UiElement {
 }
 function gameMenu(): UiElement {
   const items = [['Resume', 'success'], ['Character', 'primary'], ['Settings', 'primary'], ['Help', 'primary'], ['Fullscreen', 'primary'], ['Check for update', 'primary'], ['Sign out', 'danger'], ['Quit to title', 'danger']] as const;
-  return uiWindow({ id: 'design.menu', title: 'MENU', onClose: () => {}, layout: { direction: 'column', gap: 2, width: uiFixed(150) },
+  return uiWindow({ id: 'design.menu', title: 'Menu', onClose: () => {}, layout: { direction: 'column', gap: 2, width: uiFixed(150) },
     children: items.map(([label, tone]) => uiChoiceButton({ label, tone, onPress: () => {} })) });
 }
-const SETTINGS_TABS = [['Gameplay', 'play'], ['Controls', 'key_a'], ['Video', 'square'], ['Audio', 'star'], ['Interface', 'pointer'], ['Access', 'heart']] as const;
-function settingsWindow(ui: UiFactory, page: 'Audio' | 'Gameplay'): UiElement {
-  const audioRow = (label: string, kind: 'sound' | 'music', value: number) => ui.flex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch' }, [
-    uiMuteButton({ label, kind, muted: value === 0, onToggle: () => {} }), ui.text(label, { layout: { width: uiFixed(56) } }),
-    ui.slider({ label, value: value * 100, layout: { width: uiFixed(96), height: uiFixed(26) } }), ui.text(`${Math.round(value * 100)}%`, { align: 'right', layout: { width: uiFixed(26) } })]);
-  const toggle = (label: string, value: boolean, hint?: string) => uiSettingRow(label, uiSwitch({ label, value, bare: true, coloured: true }), hint);
-  const content = page === 'Audio'
-    ? [audioRow('Master', 'sound', .8), audioRow('Music', 'music', .7), audioRow('Effects', 'sound', 0), toggle('Music in background', true), toggle('Sounds in background', false)]
-    : [toggle('Player nameplates', true, 'Same as pressing N'), toggle('Show tutorial hints', true), toggle('Confirm rare item drops', true), toggle('Auto-sort pickups', false), toggle('Hold to harvest', false)];
-  const panel = ui.frame({ style: 'parchment_plain', padding: 8, layout: { direction: 'column', gap: 4, width: uiFixed(236), height: uiFixed(180) },
-    children: [uiPageHeading(page, undefined, { rule: false }), ...content] });
-  const tabs = ui.flex({ direction: 'column', gap: 2 }, [...SETTINGS_TABS.map(([label, glyph]) => uiMenuTab({ label, glyph, active: label === page, onPress: () => {} })),
-    ui.flex({ height: uiFixed(8) }, []), uiMenuTab({ label: 'Back', glyph: 'back', active: false, onPress: () => {} })]);
-  return uiWindow({ id: 'design.settings', title: 'SETTINGS', onClose: () => {}, layout: { direction: 'row', gap: 8, align: 'start' }, children: [tabs, panel] });
+/** The game's own settings window. */
+function settingsWindow(tab: 'audio' | 'gameplay', touch: boolean): UiElement {
+  return uiSettings({ tab, model: { touchControls: touch, audioVolumes: { master: .8, music: .7, sfx: 0 }, audioBackground: { music: true, sounds: false }, nameplatesVisible: true },
+    onVolume: () => {}, onMute: () => {}, onBackground: () => {}, onNameplates: () => {}, onLighting: () => {}, onBack: () => {} });
 }
 function feedbackSheet(ui: UiFactory): UiElement {
   return ui.flex({ width: 'grow', height: 'grow', direction: 'row', gap: 24, justify: 'center', align: 'center' }, [
@@ -408,7 +366,7 @@ function helpBook(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewpor
 
 function skillWindow(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
   const { width, height } = DESIGN_VIEWPORTS[viewport];
-  const bounds = skillWindowRect(width, height);
+  const bounds = skillWindowRect(width, height, viewport !== 'desktop');
   const artwork = Object.fromEntries(SKILL_NODE_DEFINITIONS.flatMap(node => {
     const asset = mocks.assets?.get(node.iconAsset);
     return asset ? [[node.id, asset]] : [];
@@ -466,7 +424,38 @@ function gameCrafting(ui: UiFactory, mocks: UiLabMocks, open: boolean): UiElemen
   return centred(ui, surface);
 }
 
+const CHAT_LINES: readonly (readonly [string, string])[] = [
+  ['[System] Welcome to the Overworld.', '#a9ef9d'], ['[General] Mara: The apples are ready!', '#fff1cf'], ['[General] Toby: I will bring a basket.', '#fff1cf'],
+  ['[Trade] Wren: Selling iron bars, 40 bronze each', '#fff1cf'], ['[From Toby] Meet me at the orchard before the sun goes down.', '#ef9dea'], ['[General] Mara: The press is free now', '#fff1cf'],
+];
+/** The game's own chat, open, in the corner and at the size the client gives it. */
+function chatSheet(ui: UiFactory, viewport: DesignSheetViewport, draft: string, suggestions = false, open = true): UiElement {
+  const { width, height } = DESIGN_VIEWPORTS[viewport], phone = viewport === 'phone';
+  const chat = ui.chat({ model: { open, collapsed: false, unread: false, hovered: false, touch: phone, blocked: false,
+    lines: CHAT_LINES.map(([text, color], index) => ({ id: String(index), text, color, arrivedAt: 0 })),
+    suggestions: suggestions ? [{ label: '/whisper Mara', completion: '/whisper Mara ' }, { label: '/who', completion: '/who' }] : [], suggestionIndex: 0 },
+  onSubmit: () => {}, onChange: () => {}, onToggle: () => {}, onSuggestionIndex: () => {}, onComplete: () => {}, onMove: () => {}, onMoveEnd: () => {} });
+  chat.editor.setValue(draft);
+  const wide = Math.min(330, Math.max(210, Math.floor(width * .43)));
+  chat.setStyle({ position: 'absolute', inset: { left: uiFixed(5), top: uiFixed(phone ? 360 : height - 238) }, width: uiFixed(wide), height: uiFixed(154) });
+  return ui.stack({ width: 'grow', height: 'grow' }, [chat]);
+}
+/** Bars, menu, toast and popover at the size and on the ground they have in the game. */
+function barsAndMenus(ui: UiFactory, viewport: DesignSheetViewport): UiElement {
+  const bar = (label: string, value: number, variant: 'pill' | 'thin' | 'segmented' | 'resource', tone: 'success' | 'danger' | 'info' | 'warning') => ui.flex({ direction: 'row', gap: 6, align: 'center' }, [
+    ui.text(label, { layout: { width: uiFixed(64) } }), ui.meter({ label, variant, value, tone, layout: { width: uiFixed(96) } })]);
+  const bars = uiWindow({ title: 'Progress', layout: { direction: 'column', gap: 6 }, onClose: () => {}, children: [
+    bar('Smelting', .6, 'pill', 'success'), bar('Fuel', .4, 'pill', 'warning'), bar('Water', .7, 'pill', 'info'), bar('Quest', .4, 'thin', 'success'), bar('Shift', .8, 'segmented', 'info'), bar('Health', .3, 'resource', 'danger')] });
+  const menu = ui.menu({ anchor: () => viewport === 'phone' ? { x: 40, y: 330, width: 1, height: 1 } : { x: 560, y: 130, width: 1, height: 1 }, width: uiFixed(120), open: true,
+    items: [{ id: 'split', label: 'Split stack' }, { id: 'move', label: 'Move to chest' }, { id: 'wear', label: 'Wear', disabled: true }, { id: 'drop', label: 'Drop', tone: 'danger' }] });
+  const toast = ui.toast({ message: 'Orchard saved.', tone: 'info', action: { id: 'undo', label: 'Undo' } }); toast.open();
+  return ui.stack({ width: 'grow', height: 'grow' }, [ui.flex({ direction: 'row', position: 'absolute', inset: { left: uiFixed(viewport === 'phone' ? 40 : 240), top: uiFixed(120) } }, [bars]), menu, toast]);
+}
 export const DESIGN_SHEETS: readonly DesignSheet[] = [
+  { id: 'chat-open', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, 'I will bring two baskets') },
+  { id: 'chat-closed', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, '', false, false) },
+  { id: 'chat-command', viewports: ['desktop'], build: (ui, _mocks, viewport) => chatSheet(ui, viewport, '/w', true) },
+  { id: 'bars-menus', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => barsAndMenus(ui, viewport) },
   { id: 'book-skills', viewports: ['desktop', 'phone', 'phone-landscape'], build: skillWindow },
   ...['character', 'quests', 'statistics'].map((chapter): DesignSheet => ({ id: `book-${chapter}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => characterBook(ui, mocks, chapter, viewport) })),
   { id: 'dialogue', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, dialogueWindow(mocks)) },
@@ -476,8 +465,8 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'trade', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, tradeWindow(ui, mocks)) },
   { id: 'chest', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, chestWindow(ui, mocks)) },
   { id: 'game-menu', viewports: ['desktop'], build: ui => centred(ui, gameMenu()) },
-  { id: 'settings-audio', viewports: ['desktop', 'phone'], build: ui => centred(ui, settingsWindow(ui, 'Audio')) },
-  { id: 'settings-gameplay', viewports: ['desktop'], build: ui => centred(ui, settingsWindow(ui, 'Gameplay')) },
+  { id: 'settings-audio', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => centred(ui, settingsWindow('audio', viewport === 'phone')) },
+  { id: 'settings-gameplay', viewports: ['desktop', 'phone'], build: (ui, _mocks, viewport) => centred(ui, settingsWindow('gameplay', viewport === 'phone')) },
   { id: 'feedback', viewports: ['desktop'], build: ui => feedbackSheet(ui) },
   ...(['signed-out', 'welcome', 'loading', 'error', 'name'] as const).map((state): DesignSheet => ({ id: `title-${state}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => titleScreen(ui, mocks, state, viewport) })),
   { id: 'b4-gateway', viewports: ['desktop'], build: ui => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [gatewayWindow(ui, 'signed-out'), gatewayWindow(ui, 'error')])) },
@@ -495,6 +484,14 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'inventory', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, inventoryWindow(ui, mocks)) },
   { id: 'crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, false)) },
   { id: 'crafting-book-dialog', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => centred(ui, ui.flex({ direction: viewport === 'phone' ? 'column' : 'row', gap: 8, align: 'center' }, [recipeBook(mocks, true), craftingWindow(ui, mocks, true)])) },
-  ...STATIONS.map((spec): DesignSheet => ({ id: `station-${spec.id}`, viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, stationWindow(ui, mocks, spec)) })),
+  ...Object.keys(UI_MACHINE_SAMPLES).flatMap((machine): DesignSheet[] => { const powered = machine in UI_LAB_WORKS; return [
+    { id: `machine-${machine}`, viewports: ['desktop'], build: (ui, mocks) => centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { bag: !powered })) },
+    { id: `machine-${machine}-phone`, viewports: ['phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => { const vp = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { arrangement: viewport === 'phone-window' ? 'phone' : 'wide', room: vp })); } },
+    { id: `machine-${machine}-states`, viewports: ['sheet'], build: (_ui, mocks) => uiLabMachineSheet(mocks, Object.keys(UI_MACHINE_SAMPLES[machine as keyof typeof UI_MACHINE_SAMPLES]).slice(1).map(state => [machine, state])) }]; }),
+// The stations as the game opens them, on every screen the drawn layouts have to answer for.
+  ...['furnace', 'campfire', 'cooking-fire', 'press', 'cask', 'barrel', 'workbench'].flatMap((machine): DesignSheet[] => { const live = (viewport: DesignSheetViewport, mocks: UiLabMocks, open?: 'bag' | 'book') => { const { width, height } = DESIGN_VIEWPORTS[viewport];
+      return uiLabStation(mocks, uiMachineSample(machine), { width: width - 4, height: height - 4, touch: viewport.startsWith('phone') }, open); }; return [
+    { id: `live-${machine}`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks)) },
+    { id: `live-${machine}-open`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks, machine === 'workbench' ? 'book' : 'bag')) }]; }),
   { id: 'crafting-book-expanded', viewports: ['desktop'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, true, recipeBook(mocks, false))) },
 ];

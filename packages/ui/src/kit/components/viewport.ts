@@ -1,4 +1,4 @@
-import { UI_TONE_FACES } from '../skin/contrast.js';
+import { UI_TONE_FILLS } from '../skin/contrast.js';
 import type { UiRect } from '../../geometry.js';
 import type { UiStyle } from '../layout/box.js';
 import { UiElement } from '../runtime/element.js';
@@ -19,7 +19,7 @@ export function uiViewport(options: UiViewportOptions): UiElement {
       if (options.background === 'checkerboard') {
         const r = element.rect;
         for (let y = r.y + Math.max(0, Math.floor((element.clip.y - r.y) / 16)) * 16; y < Math.min(r.y + r.height, element.clip.y + element.clip.height); y += 16) for (let x = r.x + Math.max(0, Math.floor((element.clip.x - r.x) / 16)) * 16; x < Math.min(r.x + r.width, element.clip.x + element.clip.width); x += 16) {
-          context.fillStyle = ((x - r.x) / 16 + (y - r.y) / 16) % 2 ? UI_TONE_FACES.muted.frame.face : UI_TONE_FACES.neutral.frame.face;
+          context.fillStyle = ((x - r.x) / 16 + (y - r.y) / 16) % 2 ? UI_TONE_FILLS.muted : UI_TONE_FILLS.neutral;
           context.fillRect(x, y, Math.min(16, r.x + r.width - x), Math.min(16, r.y + r.height - y));
         }
       }

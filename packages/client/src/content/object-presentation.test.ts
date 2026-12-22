@@ -47,6 +47,16 @@ const loadedAsset = {
 } as unknown as LoadedAsset;
 
 describe('live object presentation cache', () => {
+  it('shows fire in a furnace only while it works, whatever its stored lit says', () => {
+    const content = new LiveContentRegistry('furnace', null).state;
+    const cache = new LiveObjectPresentationCache(() => {}, async () => loadedAsset);
+    const row = { id: 3n, kind: 'furnace', definitionId: 'object:furnace', open: false, lit: true, stateJson: '{"lit":true}' };
+    expect(cache.resolve(content, { ...row, smeltStartTick: undefined })).toMatchObject({ state: { lit: false }, sprite: { animation: 'off' } });
+    expect(cache.resolve(content, { ...row, smeltStartTick: 40n })).toMatchObject({ state: { lit: true }, sprite: { animation: 'burn' } });
+    // A campfire keeps its light: fuel is only for cooking.
+    expect(cache.resolve(content, { ...row, kind: 'campfire', definitionId: 'object:campfire', smeltStartTick: undefined }).state.lit).toBe(true);
+  });
+
   it('accepts reserved furniture support metadata without exposing it as authored state', () => {
     const content = new LiveContentRegistry('furniture', null).state;
     const cache = new LiveObjectPresentationCache(() => {}, async () => loadedAsset);

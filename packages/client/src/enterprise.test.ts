@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { command as workshopCommand, createWorks, type Site, type Works } from '@orchard/sim/automation';
+import { bootstrapMachineCatalogue, command as workshopCommand, createWorks, emptyMachine, type Site, type Works } from '@orchard/sim/automation';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '@orchard/sim/time';
 import { UiRoot } from '@orchard/ui/game';
@@ -41,6 +41,7 @@ describe('client workshop enterprise controller and native UI round-trip', () =>
     const site: Site = {
       actor: owner,
       automated: true,
+      machines: bootstrapMachineCatalogue(),
       loaded: (id) => id === spaceId,
       claim: (t) => (t.spaceId === spaceId ? claim : null),
       terrain: () => 'floor',
@@ -106,6 +107,7 @@ describe('client workshop enterprise controller and native UI round-trip', () =>
         const cmd = parseEnterpriseCommand(json);
         const res = applyEnterpriseCommand(state, cmd, {
           actor: owner,
+          machines: bootstrapMachineCatalogue(),
           tick,
           walletBronze,
           works,
@@ -217,22 +219,7 @@ describe('client workshop enterprise controller and native UI round-trip', () =>
     const worksWithMill: Works = {
       ...works,
       machines: [
-        {
-          id: 1,
-          kind: 'hand_mill',
-          spaceId: 10000,
-          tileX: 3,
-          tileY: 3,
-          direction: 'east',
-          enabled: true,
-          status: 'idle',
-          progress: 0,
-          power: 0,
-          steam: 0,
-          cursor: 0,
-          input: [],
-          output: [],
-        },
+        { ...emptyMachine({ id: 1, kind: 'hand_mill', spaceId: 10000, tileX: 3, tileY: 3, direction: 'east' }) },
       ],
     };
     const fundedState = { ...state, operatingBronze: 40 };
@@ -316,23 +303,9 @@ describe('client workshop enterprise controller and native UI round-trip', () =>
       const works: Works = {
         owner,
         revision: 2,
+        tick: 0,
         machines: [
-          {
-            id: 1,
-            kind: 'hand_mill',
-            spaceId,
-            tileX: 3,
-            tileY: 3,
-            direction: 'east',
-            enabled: true,
-            status: 'idle',
-            progress: 0,
-            power: 0,
-            steam: 0,
-            cursor: 0,
-            input: [{ kind: 'wood', count: 2 }],
-            output: [],
-          },
+          { ...emptyMachine({ id: 1, kind: 'hand_mill', spaceId, tileX: 3, tileY: 3, direction: 'east' }), input: [{ kind: 'wood', count: 2 }] },
         ],
       };
       let state = createEnterprise(owner, spaceId, { tick: 100 });
@@ -406,6 +379,7 @@ describe('client workshop enterprise controller and native UI round-trip', () =>
       const cmd = parseEnterpriseCommand(pendingResolvers[0]!.json);
       const applied = applyEnterpriseCommand(state, cmd, {
         actor: owner,
+        machines: bootstrapMachineCatalogue(),
         tick,
         walletBronze,
         works,

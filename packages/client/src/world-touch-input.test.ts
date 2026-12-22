@@ -2,7 +2,7 @@ import { GameUiRuntime } from '../../ui/src/game-host/runtime.js';
 import type { UiKitArt } from '../../ui/src/kit/components/art.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TouchControls, touchControlLayout } from '@orchard/ui';
-import { WorldTouchInput, WORLD_TOUCH_HOLD_MS } from './world-touch-input.js';
+import { WorldTouchInput, WORLD_TOUCH_ARMED_HOLD_MS, WORLD_TOUCH_HOLD_MS } from './world-touch-input.js';
 
 const point = (pointerId: number, x: number, y = 200) => ({ pointerId, x, y });
 function harness() {
@@ -101,6 +101,20 @@ describe('world touch gesture ownership', () => {
     input.reset();
     expect(callbacks.releaseHold).toHaveBeenCalledTimes(1);
     expect(input.ownsPointer(2)).toBe(false);
+  });
+
+  it('lets a slow tap reach an armed target, and drops a long hold', () => {
+    const { input, callbacks } = harness(), armed = vi.fn();
+    input.pointerDown(point(1, 100), armed);
+    vi.advanceTimersByTime(WORLD_TOUCH_ARMED_HOLD_MS - 1);
+    input.pointerUp(point(1, 100));
+    expect(armed).toHaveBeenCalledOnce();
+    input.pointerDown(point(2, 100), armed);
+    vi.advanceTimersByTime(WORLD_TOUCH_ARMED_HOLD_MS);
+    input.pointerUp(point(2, 100));
+    expect(armed).toHaveBeenCalledOnce();
+    expect(callbacks.hold).not.toHaveBeenCalled();
+    expect(callbacks.tap).not.toHaveBeenCalled();
   });
 
   it('does not dispatch a deferred tap or hold after another touch opens chat or a modal, without waiting for a frame', () => {

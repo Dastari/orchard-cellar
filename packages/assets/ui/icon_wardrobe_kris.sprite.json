@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_kris",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...........000..",
+        "..........0120..",
+        "..........020...",
+        ".......000120...",
+        "......0133320...",
+        "...000013000....",
+        "...0441130......",
+        "....561220......",
+        "....78900.......",
+        "...7a75.........",
+        "..7a7...........",
+        "..7b7...........",
+        "..7b7...........",
+        "..77............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#d8e5f0",
+    "2": "#abbcd6",
+    "3": "#4d5482",
+    "4": "#ffffff",
+    "5": "#3a1018",
+    "6": "#fff0a0",
+    "7": "#160916",
+    "8": "#f99c1c",
+    "9": "#5a1a1c",
+    "a": "#995a44",
+    "b": "#763f38"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_kris.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_kris.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

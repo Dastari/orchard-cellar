@@ -1,0 +1,88 @@
+{
+  "name": "item_crusher",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......2222......",
+        ".002200fb002200.",
+        "0mf5464fb4645bx0",
+        "0if54i4fb4i45bi0",
+        ".025203jj302520.",
+        "..2j233lk332j2..",
+        ".3luk317713luk3.",
+        ".17773155137771.",
+        ".1f5b11aa1155b1.",
+        ".1haq11aa11aaq1.",
+        ".gnhhee11nghee1.",
+        "gnsr9ewo9srceop.",
+        "g949mccc999mc4cp",
+        "8td46666666v4dd8",
+        "8td0000000000dd8",
+        ".88..........88."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#2a0d1c",
+    "2": "#15152b",
+    "3": "#3a1018",
+    "4": "#1e0d1c",
+    "5": "#7f98c0",
+    "6": "#763f38",
+    "7": "#5a1a1c",
+    "8": "#120f1f",
+    "9": "#241a33",
+    "a": "#dd7a42",
+    "b": "#53679a",
+    "c": "#5c1a1c",
+    "d": "#44475f",
+    "e": "#fff6d8",
+    "f": "#ffffff",
+    "g": "#180f22",
+    "h": "#3d1426",
+    "i": "#381a28",
+    "j": "#1d2140",
+    "k": "#f99c1c",
+    "l": "#ffcb3a",
+    "m": "#bd7d58",
+    "n": "#e8dcc8",
+    "o": "#d65a10",
+    "p": "#3e1018",
+    "q": "#b04a30",
+    "r": "#58475f",
+    "s": "#a08c8e",
+    "t": "#8b91a1",
+    "u": "#fffbe0",
+    "v": "#552a30",
+    "w": "#ffb53c",
+    "x": "#62677f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_crusher.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crusher.hd2.png"
+}

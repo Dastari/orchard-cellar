@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_straw_hat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "......0000......",
+        ".....0121200....",
+        "....01111330....",
+        "....021122440...",
+        "...0511123360...",
+        "...7662322687...",
+        "...799666aa58b..",
+        ".00699cccd82e60.",
+        "0216666666666220",
+        "0212121661223240",
+        ".01111111112220.",
+        "..000055510000..",
+        "......0000......",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3c1e14",
+    "1": "#ffe67e",
+    "2": "#f0c446",
+    "3": "#cc9428",
+    "4": "#96601c",
+    "5": "#fff8c4",
+    "6": "#5a3012",
+    "7": "#2c081c",
+    "8": "#574e60",
+    "9": "#f56c55",
+    "a": "#ffffff",
+    "b": "#332c3e",
+    "c": "#dc4a42",
+    "d": "#420c26",
+    "e": "#f3eee0"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_straw_hat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_straw_hat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

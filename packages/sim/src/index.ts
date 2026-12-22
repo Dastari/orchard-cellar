@@ -73,6 +73,9 @@ export * from './terrain-elevation.js';
 export * from './terrain-placement.js';
 export * from './map-document.js';
 export * from './map-document-v3.js';
+export * from './object-bounds.js';
+export * from './standing-room.js';
+export * from './authored-map-obstacles.js';
 export * from './map-document-delta.js';
 export * from './map-scatter.js';
 export * from './map-editing.js';
@@ -150,6 +153,8 @@ export * from './equipment-loadout.js';
 export * from './combat-actions.js';
 export * from './combat-skills.js';
 export * from './explorer-skills.js';
+export * from './sailing-skills.js';
+export * from './industry-skills.js';
 
 export * from "./outdoor-encounters.js";
 
@@ -224,6 +229,7 @@ export * from './traversal.js';
 export * from './traversal-medium.js';
 export * from './content/world-rules-definition.js';
 export * from './content/gear-definition.js';
+export * from './content/machine-definition.js';
 export * from './content/gear-catalogue.js';
 export * from './item-gear.js';
 export * from './content/runtime-traversal.js';

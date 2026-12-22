@@ -223,7 +223,7 @@ export class ChatOverlay {
     this.editor = new CanvasTextEditor({ maxLength: 240, onChange: () => this.changed() });
     this.view = uiChat({ model: this.presentation(), editor: this.editor,
       onSubmit: body => this.submit(body), onChange: () => this.changed(),
-      onToggle: () => this.setCollapsed(!this.collapsedValue), onOpen: () => this.open(), onDismiss: () => this.dismiss(),
+      onToggle: () => this.toggle(), onOpen: () => this.open(), onDismiss: () => this.dismiss(),
       onSuggestionIndex: index => { this.suggestionIndex = index; this.sync(); },
       onComplete: index => this.complete(index),
       onHover: hovered => { if (this.hovered !== hovered) { this.hovered = hovered && this.active; this.sync(); } },
@@ -274,6 +274,10 @@ export class ChatOverlay {
   }
   /** Called by the coordinator for the shared native editor's blur event. */
   blurInput(): void { if (this.model.touchControls !== true) this.dismiss(); }
+  /** A phone has no Enter key to start typing, and faded lines take no taps: there the icon opens chat, and puts it away again. */
+  private toggle(): void {
+    if (this.model.touchControls === true && !this.openValue) this.open(); else this.setCollapsed(!this.collapsedValue);
+  }
   private setCollapsed(value: boolean): void {
     if (value === this.collapsedValue) return;
     if (value) this.dismiss();

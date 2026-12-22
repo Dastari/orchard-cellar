@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
-import { createWorks, type Site } from '@orchard/sim/automation';
+import { bootstrapMachineCatalogue, createWorks, emptyMachine, type Site } from '@orchard/sim/automation';
 import { buildBelts, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import { Railway, allowed, type RailWorld } from '@orchard/sim/railway';
-import { loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
+import { caughtUp, loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
 
 const spaceId = 10002;
 const tile = (tileX: number, tileY = 10) => ({ spaceId, tileX, tileY });
@@ -12,6 +12,7 @@ const claim = { owner: 'owner', type: 'mine' as const, id: 'cellar' };
 const site: Site = {
   actor: claim.owner,
   automated: true,
+  machines: bootstrapMachineCatalogue(),
   reachable: () => true,
   loaded: (s) => s === spaceId,
   claim: () => claim,
@@ -83,31 +84,22 @@ it.each([32, 31, 28])('resumes scheduled freight with %i units already in the de
   ).toBe(true);
   expect(rail.drive('owner', 'local', 'go')).toBe(true);
   const machine = (id: number, kind: 'loader' | 'bin', x: number, count: number) => ({
-    ...tile(x, 11),
-    id,
-    kind,
-    direction: 'north' as const,
-    enabled: true,
+    ...emptyMachine({ ...tile(x, 11), id, kind, direction: 'north' }),
     input: [{ kind: 'plank', count }],
-    output: [],
-    power: 0,
-    progress: 0,
-    cursor: 0,
-    steam: 0,
-    status: 'idle' as const,
   });
   const store: WorkshopStore = {
     claim,
     spaceId,
     site,
+    machines: site.machines,
     tick: 1n,
     row: workshopRow(
       {
         owner: 'owner',
         revision: 2,
+        tick: 1,
         machines: [machine(1, 'loader', 3, 4), machine(2, 'bin', 7, initial)],
       },
-      1n,
       '',
       true,
     ),
@@ -118,7 +110,7 @@ it.each([32, 31, 28])('resumes scheduled freight with %i units already in the de
   const db = network(rail);
   const step = callback(section('function stepRailways(') + '\nreturn stepRailways;', {
     railAllowed: allowed,
-    loadWorkshop,
+    loadWorkshop, caughtUp,
     workshopRow,
     serviceFreightStops,
     syncRailSeats: () => {},
@@ -227,8 +219,8 @@ it('charges the exact bent run only after the last underground obstruction clear
   const result = buildBelts(works, 0, bag, site, run, () => null);
   if (!result.ok) throw Error(result.reason);
   expect(result.inventory.slots[0]?.quantity).toBe(1);
-  const row = workshopRow(result.works, 1n, '');
-  const saved = loadWorkshop({ claim, spaceId, row });
+  const row = workshopRow(result.works, '');
+  const saved = loadWorkshop({ claim, spaceId, row, machines: site.machines, tick: 1n });
   expect(saved.machines.map((m) => [m.tileX, m.tileY, m.kind, m.direction])).toEqual([
     [1, 10, 'belt_straight', 'east'],
     [2, 10, 'belt_straight', 'east'],

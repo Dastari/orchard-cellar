@@ -11,7 +11,7 @@ same pixels with an exact source palette.
   - **Derived (licensed Kenmi):** backpack, head, watch, body, off hand, feet and
     main hand are Kenmi's brown equipment tiles (`ui_cf_kit_equipment_brown`) with
     their backing removed and recoloured to one flat ink.
-  - **Project-authored:** legs, neck and hands, drawn to match them.
+  - **Project-authored:** legs, neck, hands and cloak, drawn to match them.
   - Ink `#cc885f`, the slot face blended with its shadow.
 - `ui_orchard_glyphs.png`: search, sort, next/previous page, plus/minus and a
   small red cross for book tabs are **project-authored**; the hammer HUD glyph is

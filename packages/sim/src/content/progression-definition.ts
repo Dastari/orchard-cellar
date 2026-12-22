@@ -21,6 +21,9 @@ export const EXPERIENCE_ACTIVITIES = [
   'discover_region',
   'gather_honeycomb',
   'animal_produce',
+  'build_machine',
+  'discover_coast',
+  'deliver_cargo',
 ] as const;
 export type ExperienceActivity = typeof EXPERIENCE_ACTIVITIES[number];
 /** Activities added after the first release: stored progression rows that predate them parse with these awards. */
@@ -28,6 +31,9 @@ const LATER_AWARDS: Partial<Record<ExperienceActivity, ExperienceAward>> = {
   discover_region: { base: 10, perUnit: 0 },
   gather_honeycomb: { base: 5, perUnit: 2 },
   animal_produce: { base: 4, perUnit: 2 },
+  build_machine: { base: 100, perUnit: 0 },
+  discover_coast: { base: 10, perUnit: 0 },
+  deliver_cargo: { base: 40, perUnit: 10 },
 };
 export interface ExperienceAward {
   /** XP per completed activity, integer 0..1,000,000. */

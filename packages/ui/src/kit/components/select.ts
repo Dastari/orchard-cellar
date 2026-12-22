@@ -3,12 +3,23 @@ import { UiElement, type UiElementKey } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone, UiControlSize } from '../tokens.js';
 import { uiFlex } from './layout.js';
-import { uiButton } from './button.js';
+import { drawPixelText, fitPixelText } from '../../pixel-ui.js';
+import { paintUiSkin } from './art.js';
+import { paintUiKitIcon } from './parts.js';
+import { uiButton, type UiButtonFace } from './button.js';
 import { uiText } from './text.js';
 import { uiInput } from './input.js';
-import { uiIcon } from './media.js';
 import { uiList } from './collections.js';
 import { uiPopover } from './overlays.js';
+/** A choice reads as a field: its value on amber, with the arrow that opens the list. */
+const selectFace: UiButtonFace = (element, { context, art, hovered, focused, disabled }) => {
+  const height = Math.min(element.rect.height, 18), r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - height) / 2), height };
+  paintUiSkin(context, art.skin.frame, 'thin', r);
+  const ink = disabled ? '#7a4632' : '#3f2832', middle = r.y + Math.floor((height - 2) / 2);
+  drawPixelText(context, art.pixel, fitPixelText(String(element.props['label']), Math.max(0, r.width - 24), 1, 'body'), r.x + 7, middle - 3, { color: ink });
+  paintUiKitIcon(context, art, 'down', r.x + r.width - 16, middle - 5, disabled ? ink : hovered || focused ? '#96400f' : '#7a4632');
+  if (focused) { context.fillStyle = '#96400f'; context.fillRect(r.x + 7, middle + 5, Math.max(0, r.width - 26), 1); }
+};
 export interface UiSelectOption { readonly value: string; readonly label: string; readonly group?: string; readonly disabled?: boolean }
 export interface UiSelectOptions {
   readonly touch?: boolean;
@@ -19,11 +30,11 @@ export function uiSelect(options: UiSelectOptions): UiElement {
   let search = '', typed = -Infinity;
   const label = (value: string | undefined) => options.options.find(item => item.value === value)?.label ?? options.placeholder ?? 'Select...';
   const choose = (item: UiSelectOption) => { if (item.disabled) return; control.setProps({ value: item.value, label: item.label }); options.onChange?.(item.value); popup.close(); };
-  const rowHeight = options.touch ? 36 : 24;
+  const rowHeight = options.touch ? 36 : 18;
   const list = uiList({ label: `${options.label} options`, items: options.options, rowHeight: uiFixed(rowHeight), key: item => item.value, layout: { height: uiFixed(Math.max(rowHeight, Math.min(144, options.options.length * rowHeight))) },
     render: item => uiText(`${item.group ? `${item.group}: ` : ''}${item.label}${item.disabled ? ' (unavailable)' : ''}`, { overflow: 'ellipsis' }), onSelect: (_keys, item) => choose(item) });
   const open = () => { list.setProps({ active: Math.max(0, options.options.findIndex(item => item.value === control.props['value'])) }); popup.open(control); };
-  const base = uiButton({ id: options.id, label: label(options.value), tone: options.tone, size: options.size, disabled: options.disabled, trailing: uiIcon({ lucide: 'chevronDown' }), layout: { width: 'grow', ...(options.touch ? { height: uiFixed(rowHeight) } : {}), ...options.layout }, onPress: () => { if (popup.visible) popup.close(); else open(); } });
+  const base = uiButton({ id: options.id, label: label(options.value), tone: options.tone, size: options.size, disabled: options.disabled, face: selectFace, layout: { width: 'grow', ...(options.touch ? { height: uiFixed(rowHeight) } : {}), ...options.layout }, onPress: () => { if (popup.visible) popup.close(); else open(); } });
   const control = new UiElement({ ...base.hooks, kind: 'select', props: { ...base.props, selectionControl: true, value: options.value }, children: [...base.children], onKey(event, element) {
     if (['ArrowDown','ArrowUp','Home','End','PageDown','PageUp'].includes(event.key)) { if (!popup.visible) open(); else list.hooks.onKey?.(event, list); return true; }
     if (popup.visible && event.key === 'Enter') return list.hooks.onKey?.(event, list) ?? false;

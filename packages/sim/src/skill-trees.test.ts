@@ -90,8 +90,20 @@ describe('Systems/Progression & Skills: skill graph registry', () => {
 
   it('never takes a point for a planned skill, even with everything else met', () => {
     const everything = Object.fromEntries(SKILL_NODE_DEFINITIONS.map(({ id }) => [id, 1]));
-    // Every shipped skill works. A later one must still wait for its effect.
-    expect(SKILL_NODE_DEFINITIONS.filter((node) => node.root !== true && !skillNodeIsImplemented(node))).toEqual([]);
+    // Skills whose subject the game does not have yet. Take one out of this list when its machine or weather arrives.
+    const later = {
+      ind_oil: 'machine oil', ind_night: 'machine oil', ind_joints: 'pumps and pipes', ind_pattern: 'the assembler',
+      ind_foundry: 'alloys', ind_still: 'the still', sail_caulker: 'hull damage', sail_headwind: 'wind that slows boats',
+      sail_storm: 'storms that push boats', sail_paddle: 'the steamboat', sail_deep: 'deep water that slows the sloop',
+      sail_captain: 'the expedition ship',
+    };
+    expect(SKILL_NODE_DEFINITIONS.filter((node) => node.root !== true && !skillNodeIsImplemented(node)).map(({ id }) => id).sort())
+      .toEqual(Object.keys(later).sort());
+    for (const id of Object.keys(later)) {
+      expect(skillPurchaseRejection(id, {
+        experience: skillExperienceForLevel(50), spentPoints: 0, bonusPoints: 99, ranks: everything,
+      }), id).toBe('skill_not_available');
+    }
     for (const id of PLANNED) {
       expect(skillPurchaseRejectionForNodes(WITH_PLANNED_NODES, id, {
         experience: skillExperienceForLevel(50), spentPoints: 0, bonusPoints: 99, ranks: everything,

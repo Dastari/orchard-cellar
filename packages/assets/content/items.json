@@ -204,6 +204,52 @@
     }
   },
   {
+    "id": "item:arming_sword",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Arming Sword",
+    "icon": {
+      "asset": "icon_wardrobe_arming_sword"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1580
+    },
+    "economy": {
+      "buy": null,
+      "sell": 308
+    },
+    "durability": {
+      "max": 260,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 10,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
     "id": "item:arrow",
     "kind": "item",
     "schemaVersion": 1,
@@ -227,13 +273,14 @@
     "schemaVersion": 1,
     "displayName": "Ash Staff",
     "icon": {
-      "asset": "item_cf_wood"
+      "asset": "icon_wardrobe_ash_staff"
     },
     "maxStack": 1,
     "tags": [
       "item.crafted",
       "gear.hand",
-      "item.weapon"
+      "item.weapon",
+      "magic.staff"
     ],
     "economy": {
       "buy": null,
@@ -263,13 +310,14 @@
     "schemaVersion": 1,
     "displayName": "Ash Wand",
     "icon": {
-      "asset": "item_cf_stick"
+      "asset": "icon_wardrobe_ash_wand"
     },
     "maxStack": 1,
     "tags": [
       "item.crafted",
       "gear.hand",
-      "item.weapon"
+      "item.weapon",
+      "magic.wand"
     ],
     "economy": {
       "buy": null,
@@ -355,6 +403,59 @@
     }
   },
   {
+    "id": "item:axe_moon",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Axe",
+    "icon": {
+      "asset": "icon_wardrobe_axe_moon"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "modifiers": [
+      {
+        "id": "axe_moon.tireless",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -660,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 579
+    },
+    "durability": {
+      "max": 650,
+      "repairMaterial": "item:silver_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4500,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "specialization": "woodcutting",
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90,
+        "baseDamageCenti": 800
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 22,
+      "avatarAction": "swing_axe"
+    }
+  },
+  {
     "id": "item:backpack",
     "kind": "item",
     "schemaVersion": 1,
@@ -375,6 +476,37 @@
     "equip": {
       "slot": "back",
       "inventoryCapacity": 20
+    }
+  },
+  {
+    "id": "item:bandana",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bandana",
+    "icon": {
+      "asset": "icon_wardrobe_bandana"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "bandana.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 51
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 1
     }
   },
   {
@@ -434,6 +566,72 @@
     "economy": {
       "buy": null,
       "sell": 8
+    }
+  },
+  {
+    "id": "item:beam",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Beam",
+    "icon": {
+      "asset": "item_beam"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:bearded_axe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bearded Axe",
+    "icon": {
+      "asset": "icon_wardrobe_bearded_axe"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1780
+    },
+    "economy": {
+      "buy": null,
+      "sell": 457
+    },
+    "durability": {
+      "max": 284,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4100,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 110
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 12,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -597,6 +795,37 @@
     }
   },
   {
+    "id": "item:bobble_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bobble Hat",
+    "icon": {
+      "asset": "icon_wardrobe_bobble_hat"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "bobble_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 9
+    }
+  },
+  {
     "id": "item:bone",
     "kind": "item",
     "schemaVersion": 1,
@@ -701,6 +930,248 @@
     }
   },
   {
+    "id": "item:bow_horn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Horn Bow",
+    "icon": {
+      "asset": "icon_wardrobe_bow_horn"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1540
+    },
+    "modifiers": [
+      {
+        "id": "bow_horn.deadeye",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 480,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 182
+    },
+    "durability": {
+      "max": 428,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2900,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 24,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:bow_long",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Bow",
+    "icon": {
+      "asset": "icon_wardrobe_bow_long"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1520
+    },
+    "economy": {
+      "buy": null,
+      "sell": 25
+    },
+    "durability": {
+      "max": 308,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3300,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 14,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:bow_short",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Short Bow",
+    "icon": {
+      "asset": "icon_wardrobe_bow_short"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1300
+    },
+    "economy": {
+      "buy": null,
+      "sell": 21
+    },
+    "durability": {
+      "max": 200,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2900,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 5,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:bow_vine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vine Bow",
+    "icon": {
+      "asset": "icon_wardrobe_bow_vine"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1700
+    },
+    "modifiers": [
+      {
+        "id": "bow_vine.deadeye",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 720,
+        "source": "equipment"
+      },
+      {
+        "id": "bow_vine.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 262
+    },
+    "durability": {
+      "max": 572,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2700,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 36,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:breeches",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Breeches",
+    "icon": {
+      "asset": "icon_wardrobe_breeches"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "breeches.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 102
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 12
+    }
+  },
+  {
     "id": "item:brick",
     "kind": "item",
     "schemaVersion": 1,
@@ -717,6 +1188,83 @@
     "economy": {
       "buy": null,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:brigandine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brigandine",
+    "icon": {
+      "asset": "icon_wardrobe_brigandine"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "brigandine.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 25,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 528
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 15
+    }
+  },
+  {
+    "id": "item:broadsword",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Broadsword",
+    "icon": {
+      "asset": "icon_wardrobe_broadsword"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1710
+    },
+    "economy": {
+      "buy": null,
+      "sell": 616
+    },
+    "durability": {
+      "max": 344,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 17,
+      "avatarAction": "swing_sword"
     }
   },
   {
@@ -740,6 +1288,122 @@
     "economy": {
       "buy": null,
       "sell": 200
+    }
+  },
+  {
+    "id": "item:bronze_mail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bronze Scale Hauberk",
+    "icon": {
+      "asset": "icon_wardrobe_bronze_mail"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "bronze_mail.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 31,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 713
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 6
+    }
+  },
+  {
+    "id": "item:broom",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Broom",
+    "icon": {
+      "asset": "icon_wardrobe_broom"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1210
+    },
+    "economy": {
+      "buy": null,
+      "sell": 7
+    },
+    "durability": {
+      "max": 152,
+      "repairMaterial": "item:plank",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 448,
+        "arcDegrees": 60
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 1,
+      "avatarAction": "swing_hoe"
+    }
+  },
+  {
+    "id": "item:bucket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden Bucket",
+    "icon": {
+      "asset": "icon_wardrobe_bucket"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand",
+      "tool.farming.water"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    },
+    "durability": {
+      "max": 80,
+      "repairMaterial": "item:leather",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 900,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 1,
+      "avatarAction": "water"
     }
   },
   {
@@ -884,6 +1548,45 @@
     "economy": {
       "buy": null,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:can_copper",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Watering Can",
+    "icon": {
+      "asset": "icon_wardrobe_can_copper"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand",
+      "tool.farming.water"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 312
+    },
+    "durability": {
+      "max": 320,
+      "repairMaterial": "item:copper_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 700,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 6,
+      "avatarAction": "water"
     }
   },
   {
@@ -1053,6 +1756,68 @@
     }
   },
   {
+    "id": "item:chef_jacket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chef's Jacket",
+    "icon": {
+      "asset": "icon_wardrobe_chef_jacket"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "chef_jacket.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 158
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 11
+    }
+  },
+  {
+    "id": "item:chefs_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chef's Hat",
+    "icon": {
+      "asset": "icon_wardrobe_chefs_hat"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "chefs_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 147
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 6
+    }
+  },
+  {
     "id": "item:cherry",
     "kind": "item",
     "schemaVersion": 1,
@@ -1198,6 +1963,114 @@
     }
   },
   {
+    "id": "item:clogs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Clogs",
+    "icon": {
+      "asset": "icon_wardrobe_clogs"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "clogs.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 3
+    }
+  },
+  {
+    "id": "item:cloth_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cloth Hood",
+    "icon": {
+      "asset": "icon_wardrobe_cloth_hood"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "cloth_hood.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 78
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 13
+    }
+  },
+  {
+    "id": "item:club",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Club",
+    "icon": {
+      "asset": "icon_wardrobe_club"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1150
+    },
+    "economy": {
+      "buy": null,
+      "sell": 4
+    },
+    "durability": {
+      "max": 164,
+      "repairMaterial": "item:plank",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3300,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 2,
+      "avatarAction": "swing_axe"
+    }
+  },
+  {
     "id": "item:coal",
     "kind": "item",
     "schemaVersion": 1,
@@ -1252,6 +2125,37 @@
     "economy": {
       "buy": null,
       "sell": 4
+    }
+  },
+  {
+    "id": "item:cook_apron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cook's Apron",
+    "icon": {
+      "asset": "icon_wardrobe_cook_apron"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "cook_apron.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 147
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 5
     }
   },
   {
@@ -1609,6 +2513,37 @@
     "economy": {
       "buy": null,
       "sell": 24
+    }
+  },
+  {
+    "id": "item:cooks_headscarf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cook's Headscarf",
+    "icon": {
+      "asset": "icon_wardrobe_cooks_headscarf"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "cooks_headscarf.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 73
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 4
     }
   },
   {
@@ -2053,6 +2988,229 @@
     }
   },
   {
+    "id": "item:crescent_axe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crescent Axe",
+    "icon": {
+      "asset": "icon_wardrobe_crescent_axe"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 2480
+    },
+    "modifiers": [
+      {
+        "id": "crescent_axe.brutal",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 440,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 580
+    },
+    "durability": {
+      "max": 404,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 5400,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 448,
+        "arcDegrees": 130
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 22,
+      "avatarAction": "swing_pickaxe"
+    }
+  },
+  {
+    "id": "item:crossbow_heavy",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Heavy Crossbow",
+    "icon": {
+      "asset": "icon_wardrobe_crossbow_heavy"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1960
+    },
+    "modifiers": [
+      {
+        "id": "crossbow_heavy.deadeye",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 520,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 616
+    },
+    "durability": {
+      "max": 452,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3400,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 10
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 26,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:crossbow_light",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Light Crossbow",
+    "icon": {
+      "asset": "icon_wardrobe_crossbow_light"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1570
+    },
+    "economy": {
+      "buy": null,
+      "sell": 310
+    },
+    "durability": {
+      "max": 320,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2800,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 15,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:crown",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crown",
+    "icon": {
+      "asset": "icon_wardrobe_crown"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "crown.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "crown.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "crown.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2768
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 28
+    }
+  },
+  {
+    "id": "item:crusher",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Powered Crusher",
+    "icon": {
+      "asset": "item_crusher"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.machine",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:cucumber",
     "kind": "item",
     "schemaVersion": 1,
@@ -2219,6 +3377,26 @@
     }
   },
   {
+    "id": "item:cut_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cut Stone",
+    "icon": {
+      "asset": "item_cut_stone"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.stone",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
     "id": "item:cut_topaz",
     "kind": "item",
     "schemaVersion": 1,
@@ -2258,6 +3436,129 @@
     "economy": {
       "buy": null,
       "sell": 0
+    }
+  },
+  {
+    "id": "item:dirk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bronze Dirk",
+    "icon": {
+      "asset": "icon_wardrobe_dirk"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1050
+    },
+    "economy": {
+      "buy": null,
+      "sell": 175
+    },
+    "durability": {
+      "max": 176,
+      "repairMaterial": "item:bronze_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2600,
+      "minimumSwingTicks": 5
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 5,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 70
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 3,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:double_axe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Axe",
+    "icon": {
+      "asset": "icon_wardrobe_double_axe"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 2400
+    },
+    "economy": {
+      "buy": null,
+      "sell": 604
+    },
+    "durability": {
+      "max": 368,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 5400,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 448,
+        "arcDegrees": 130
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 19,
+      "avatarAction": "swing_pickaxe"
+    }
+  },
+  {
+    "id": "item:dungarees",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Patched Dungarees",
+    "icon": {
+      "asset": "icon_wardrobe_dungarees"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "dungarees.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 80
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 7
     }
   },
   {
@@ -2380,6 +3681,37 @@
     }
   },
   {
+    "id": "item:felt_cap",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Felt Cap",
+    "icon": {
+      "asset": "icon_wardrobe_felt_cap"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "felt_cap.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 8
+    }
+  },
+  {
     "id": "item:fence",
     "kind": "item",
     "schemaVersion": 1,
@@ -2476,6 +3808,37 @@
     }
   },
   {
+    "id": "item:fingerless_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fingerless Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_fingerless_gloves"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "fingerless_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 35
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 3
+    }
+  },
+  {
     "id": "item:fishing_handbook",
     "kind": "item",
     "schemaVersion": 1,
@@ -2552,6 +3915,177 @@
     }
   },
   {
+    "id": "item:flamberge",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flamberge",
+    "icon": {
+      "asset": "icon_wardrobe_flamberge"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 2630
+    },
+    "modifiers": [
+      {
+        "id": "flamberge.brutal",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 560,
+        "source": "equipment"
+      },
+      {
+        "id": "flamberge.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 872
+    },
+    "durability": {
+      "max": 476,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 5400,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 448,
+        "arcDegrees": 130
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 28,
+      "avatarAction": "swing_pickaxe"
+    }
+  },
+  {
+    "id": "item:flanged_mace",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flanged Mace",
+    "icon": {
+      "asset": "icon_wardrobe_flanged_mace"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1790
+    },
+    "economy": {
+      "buy": null,
+      "sell": 443
+    },
+    "durability": {
+      "max": 272,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4200,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 11,
+      "avatarAction": "swing_axe"
+    }
+  },
+  {
+    "id": "item:flannel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flannel with Braces",
+    "icon": {
+      "asset": "icon_wardrobe_flannel"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "flannel.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 129
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:flower_garland",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flower Garland",
+    "icon": {
+      "asset": "icon_wardrobe_flower_garland"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "flower_garland.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 36
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 2
+    }
+  },
+  {
     "id": "item:fruit_press",
     "kind": "item",
     "schemaVersion": 1,
@@ -2571,6 +4105,83 @@
     "economy": {
       "buy": null,
       "sell": 152
+    }
+  },
+  {
+    "id": "item:frying_pan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Frying Pan",
+    "icon": {
+      "asset": "icon_wardrobe_frying_pan"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1240
+    },
+    "economy": {
+      "buy": null,
+      "sell": 442
+    },
+    "durability": {
+      "max": 236,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3300,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 8,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:fur_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur Boots",
+    "icon": {
+      "asset": "icon_wardrobe_fur_boots"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "fur_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 12
     }
   },
   {
@@ -8334,6 +9945,37 @@
     }
   },
   {
+    "id": "item:gauntlets",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steel Gauntlets",
+    "icon": {
+      "asset": "icon_wardrobe_gauntlets"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "gauntlets.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 14,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 329
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 18
+    }
+  },
+  {
     "id": "item:glass_pane",
     "kind": "item",
     "schemaVersion": 1,
@@ -8794,6 +10436,76 @@
     }
   },
   {
+    "id": "item:greathelm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greathelm",
+    "icon": {
+      "asset": "icon_wardrobe_greathelm"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "greathelm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 20,
+        "source": "equipment"
+      },
+      {
+        "id": "greathelm.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1052
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 24
+    }
+  },
+  {
+    "id": "item:greaves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steel Greaves",
+    "icon": {
+      "asset": "icon_wardrobe_greaves"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "greaves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 23,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 916
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 19
+    }
+  },
+  {
     "id": "item:green_pepper",
     "kind": "item",
     "schemaVersion": 1,
@@ -8918,6 +10630,83 @@
     }
   },
   {
+    "id": "item:gumboots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Gumboots",
+    "icon": {
+      "asset": "icon_wardrobe_gumboots"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "gumboots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 11,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 7
+    }
+  },
+  {
+    "id": "item:halberd",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Halberd",
+    "icon": {
+      "asset": "icon_wardrobe_halberd"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 2530
+    },
+    "economy": {
+      "buy": null,
+      "sell": 617
+    },
+    "durability": {
+      "max": 428,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 5400,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 448,
+        "arcDegrees": 130
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 24,
+      "avatarAction": "swing_pickaxe"
+    }
+  },
+  {
     "id": "item:hammer",
     "kind": "item",
     "schemaVersion": 1,
@@ -8950,6 +10739,49 @@
     },
     "equip": {
       "slot": "hand"
+    }
+  },
+  {
+    "id": "item:hatchet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Hatchet",
+    "icon": {
+      "asset": "icon_wardrobe_hatchet"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 208
+    },
+    "durability": {
+      "max": 220,
+      "repairMaterial": "item:copper_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4750,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "specialization": "woodcutting",
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90,
+        "baseDamageCenti": 800
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 3,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -12262,6 +14094,94 @@
     }
   },
   {
+    "id": "item:hoe_claw",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Claw Hoe",
+    "icon": {
+      "asset": "icon_wardrobe_hoe_claw"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand",
+      "tool.farming.cultivate"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 443
+    },
+    "durability": {
+      "max": 700,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 500,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 8,
+      "avatarAction": "swing_hoe"
+    }
+  },
+  {
+    "id": "item:hoe_swan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Swan Hoe",
+    "icon": {
+      "asset": "icon_wardrobe_hoe_swan"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand",
+      "tool.farming.cultivate"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 338
+    },
+    "durability": {
+      "max": 1080,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 450,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 16,
+      "avatarAction": "swing_hoe"
+    }
+  },
+  {
     "id": "item:homestead_deed",
     "kind": "item",
     "schemaVersion": 1,
@@ -12350,6 +14270,45 @@
     ]
   },
   {
+    "id": "item:hooded_cloak",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hooded Cloak",
+    "icon": {
+      "asset": "icon_wardrobe_hooded_cloak"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "hooded_cloak.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "hooded_cloak.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -540,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 151
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 18
+    }
+  },
+  {
     "id": "item:hot_pepper",
     "kind": "item",
     "schemaVersion": 1,
@@ -12429,6 +14388,52 @@
     "economy": {
       "buy": 28,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:hunting_spear",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hunting Spear",
+    "icon": {
+      "asset": "icon_wardrobe_hunting_spear"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1510
+    },
+    "economy": {
+      "buy": null,
+      "sell": 161
+    },
+    "durability": {
+      "max": 212,
+      "repairMaterial": "item:bronze_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 512,
+        "arcDegrees": 45
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 6,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -12557,6 +14562,37 @@
     "equip": {
       "slot": "hand",
       "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:iron_cuirass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Iron Cuirass",
+    "icon": {
+      "asset": "icon_wardrobe_iron_cuirass"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "iron_cuirass.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 34,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 920
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 12
     }
   },
   {
@@ -12808,6 +14844,170 @@
     ]
   },
   {
+    "id": "item:kettle_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kettle Hat",
+    "icon": {
+      "asset": "icon_wardrobe_kettle_hat"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "kettle_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 456
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:kilt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kilt",
+    "icon": {
+      "asset": "icon_wardrobe_kilt"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "kilt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 86
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:kris",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Kris",
+    "icon": {
+      "asset": "icon_wardrobe_kris"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1340
+    },
+    "modifiers": [
+      {
+        "id": "kris.crit",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 260,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 455
+    },
+    "durability": {
+      "max": 452,
+      "repairMaterial": "item:silver_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2600,
+      "minimumSwingTicks": 5
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 5,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 70
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 26,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:ladle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ladle",
+    "icon": {
+      "asset": "icon_wardrobe_ladle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1130
+    },
+    "economy": {
+      "buy": null,
+      "sell": 2
+    },
+    "durability": {
+      "max": 152,
+      "repairMaterial": "item:plank",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3300,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 1,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
     "id": "item:lantern",
     "kind": "item",
     "schemaVersion": 1,
@@ -12845,6 +15045,90 @@
     }
   },
   {
+    "id": "item:lantern_paper",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Paper Lantern",
+    "icon": {
+      "asset": "icon_wardrobe_lantern_paper"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "item.equipment",
+      "gear.off_hand",
+      "emits.light"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1
+    },
+    "light": {
+      "color": [
+        255,
+        196,
+        120
+      ],
+      "radiusTiles": 4,
+      "profile": "steady",
+      "offsetY": -6
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:leaf_blade",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leaf Blade",
+    "icon": {
+      "asset": "icon_wardrobe_leaf_blade"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1650
+    },
+    "economy": {
+      "buy": null,
+      "sell": 615
+    },
+    "durability": {
+      "max": 308,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 14,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
     "id": "item:leather",
     "kind": "item",
     "schemaVersion": 1,
@@ -12860,6 +15144,145 @@
     "economy": {
       "buy": null,
       "sell": 18
+    }
+  },
+  {
+    "id": "item:leather_bracers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leather Bracers",
+    "icon": {
+      "asset": "icon_wardrobe_leather_bracers"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "leather_bracers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 32
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 4
+    }
+  },
+  {
+    "id": "item:leather_cap",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leather Cap",
+    "icon": {
+      "asset": "icon_wardrobe_leather_cap"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "leather_cap.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 11,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 56
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:leather_knife",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leather Knife",
+    "icon": {
+      "asset": "icon_wardrobe_leather_knife"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1070
+    },
+    "economy": {
+      "buy": null,
+      "sell": 160
+    },
+    "durability": {
+      "max": 200,
+      "repairMaterial": "item:bronze_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2600,
+      "minimumSwingTicks": 5
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 5,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 70
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 5,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:leather_leggings",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leather Leggings",
+    "icon": {
+      "asset": "icon_wardrobe_leather_leggings"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "leather_leggings.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 14,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 92
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 10
     }
   },
   {
@@ -12965,6 +15388,207 @@
     }
   },
   {
+    "id": "item:linen_tunic",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Linen Tunic",
+    "icon": {
+      "asset": "icon_wardrobe_linen_tunic"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "linen_tunic.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 96
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 3
+    }
+  },
+  {
+    "id": "item:long_robe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Robe",
+    "icon": {
+      "asset": "icon_wardrobe_long_robe"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "long_robe.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      },
+      {
+        "id": "long_robe.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1040,
+        "source": "equipment"
+      },
+      {
+        "id": "long_robe.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 312
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 26
+    }
+  },
+  {
+    "id": "item:long_skirt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Skirt",
+    "icon": {
+      "asset": "icon_wardrobe_long_skirt"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "long_skirt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 92
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:mail_chausses",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mail Chausses",
+    "icon": {
+      "asset": "icon_wardrobe_mail_chausses"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "mail_chausses.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 22,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 190
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 13
+    }
+  },
+  {
+    "id": "item:mail_coif",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mail Coif",
+    "icon": {
+      "asset": "icon_wardrobe_mail_coif"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "mail_coif.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 17,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 142
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 13
+    }
+  },
+  {
+    "id": "item:mail_mittens",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mail Mittens",
+    "icon": {
+      "asset": "icon_wardrobe_mail_mittens"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "mail_mittens.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 12
+    }
+  },
+  {
     "id": "item:marlow_book",
     "kind": "item",
     "schemaVersion": 1,
@@ -13051,6 +15675,83 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:miners_helmet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Miner's Helmet",
+    "icon": {
+      "asset": "icon_wardrobe_miners_helmet"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "miners_helmet.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 341
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:morning_star",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Morning Star",
+    "icon": {
+      "asset": "icon_wardrobe_morning_star"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1990
+    },
+    "economy": {
+      "buy": null,
+      "sell": 476
+    },
+    "durability": {
+      "max": 392,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4200,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 21,
+      "avatarAction": "swing_axe"
+    }
   },
   {
     "id": "item:must",
@@ -13253,6 +15954,37 @@
     ]
   },
   {
+    "id": "item:overalls",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Overalls",
+    "icon": {
+      "asset": "icon_wardrobe_overalls"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "overalls.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 107
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 7
+    }
+  },
+  {
     "id": "item:pantry_lunch",
     "kind": "item",
     "schemaVersion": 1,
@@ -13353,6 +16085,52 @@
     "economy": {
       "buy": null,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:parrying_dagger",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Parrying Dagger",
+    "icon": {
+      "asset": "icon_wardrobe_parrying_dagger"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1180
+    },
+    "economy": {
+      "buy": null,
+      "sell": 321
+    },
+    "durability": {
+      "max": 296,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2600,
+      "minimumSwingTicks": 5
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 5,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 70
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 13,
+      "avatarAction": "swing_sword"
     }
   },
   {
@@ -13592,6 +16370,130 @@
     }
   },
   {
+    "id": "item:pick_smith",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smith's Pick",
+    "icon": {
+      "asset": "icon_wardrobe_pick_smith"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 457
+    },
+    "durability": {
+      "max": 980,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4750,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "specialization": "mining",
+      "tier": 3,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 256,
+        "arcDegrees": 45,
+        "baseDamageCenti": 900
+      },
+      "mineableResources": [
+        "rock_large",
+        "ore_iron",
+        "ore_copper",
+        "ore_gold",
+        "ore_emerald",
+        "ore_sapphire",
+        "ore_topaz",
+        "ore_ruby",
+        "ore_amethyst",
+        "rock_basalt",
+        "ore_cinder",
+        "ore_emberglass"
+      ]
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 8,
+      "avatarAction": "swing_pickaxe"
+    }
+  },
+  {
+    "id": "item:pick_sun",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sun Pick",
+    "icon": {
+      "asset": "icon_wardrobe_pick_sun"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "modifiers": [
+      {
+        "id": "pick_sun.tireless",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -660,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 583
+    },
+    "durability": {
+      "max": 1950,
+      "repairMaterial": "item:silver_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4500,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "specialization": "mining",
+      "tier": 3,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 256,
+        "arcDegrees": 45,
+        "baseDamageCenti": 900
+      },
+      "mineableResources": [
+        "rock_large",
+        "ore_iron",
+        "ore_copper",
+        "ore_gold",
+        "ore_emerald",
+        "ore_sapphire",
+        "ore_topaz",
+        "ore_ruby",
+        "ore_amethyst",
+        "rock_basalt",
+        "ore_cinder",
+        "ore_emberglass"
+      ]
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 22,
+      "avatarAction": "swing_pickaxe"
+    }
+  },
+  {
     "id": "item:pickaxe",
     "kind": "item",
     "schemaVersion": 1,
@@ -13640,6 +16542,52 @@
       "slot": "hand",
       "avatarAction": "swing_pickaxe",
       "avatarActionAsset": "tool_wood_pickaxe"
+    }
+  },
+  {
+    "id": "item:pitchfork",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pitchfork",
+    "icon": {
+      "asset": "icon_wardrobe_pitchfork"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1270
+    },
+    "economy": {
+      "buy": null,
+      "sell": 321
+    },
+    "durability": {
+      "max": 200,
+      "repairMaterial": "item:bronze_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 448,
+        "arcDegrees": 60
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 5,
+      "avatarAction": "swing_hoe"
     }
   },
   {
@@ -15320,6 +18268,194 @@
     }
   },
   {
+    "id": "item:quiver_basket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Basket Quiver",
+    "icon": {
+      "asset": "icon_wardrobe_quiver_basket"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.quiver",
+      "gear.off_hand"
+    ],
+    "modifiers": [
+      {
+        "id": "quiver_basket.power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 90,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 32
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 4
+    }
+  },
+  {
+    "id": "item:quiver_bolts",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bolt Quiver",
+    "icon": {
+      "asset": "icon_wardrobe_quiver_bolts"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.quiver",
+      "gear.off_hand"
+    ],
+    "modifiers": [
+      {
+        "id": "quiver_bolts.power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 270,
+        "source": "equipment"
+      },
+      {
+        "id": "quiver_bolts.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 372
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:quiver_hunter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hunter's Quiver",
+    "icon": {
+      "asset": "icon_wardrobe_quiver_hunter"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.quiver",
+      "gear.off_hand"
+    ],
+    "modifiers": [
+      {
+        "id": "quiver_hunter.power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 190,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 233
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 14
+    }
+  },
+  {
+    "id": "item:ragged_mantle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ragged Mantle",
+    "icon": {
+      "asset": "icon_wardrobe_ragged_mantle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "ragged_mantle.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 107
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 6
+    }
+  },
+  {
+    "id": "item:rapier",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rapier",
+    "icon": {
+      "asset": "icon_wardrobe_rapier"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1720
+    },
+    "modifiers": [
+      {
+        "id": "rapier.crit",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 180,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 351
+    },
+    "durability": {
+      "max": 356,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 512,
+        "arcDegrees": 45
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 18,
+      "avatarAction": "swing_axe"
+    }
+  },
+  {
     "id": "item:raw_beef",
     "kind": "item",
     "schemaVersion": 1,
@@ -15434,6 +18570,52 @@
     }
   },
   {
+    "id": "item:recurve_bow",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Recurve Bow",
+    "icon": {
+      "asset": "icon_wardrobe_recurve_bow"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1490
+    },
+    "economy": {
+      "buy": null,
+      "sell": 67
+    },
+    "durability": {
+      "max": 380,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2900,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 20,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
     "id": "item:red_pepper",
     "kind": "item",
     "schemaVersion": 1,
@@ -15516,6 +18698,83 @@
     }
   },
   {
+    "id": "item:riding_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Riding Boots",
+    "icon": {
+      "asset": "icon_wardrobe_riding_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "riding_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "riding_boots.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -480,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 252
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 16
+    }
+  },
+  {
+    "id": "item:rod_reel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Reel Rod",
+    "icon": {
+      "asset": "icon_wardrobe_rod_reel"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 162
+    },
+    "durability": {
+      "max": 480,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 500,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "specialization": "fishing",
+      "tier": 0,
+      "reachTiles": 3,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 14,
+      "avatarAction": "fish_cast"
+    }
+  },
+  {
     "id": "item:rope",
     "kind": "item",
     "schemaVersion": 1,
@@ -15595,6 +18854,114 @@
     }
   },
   {
+    "id": "item:sabatons",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steel Sabatons",
+    "icon": {
+      "asset": "icon_wardrobe_sabatons"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "sabatons.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 19,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 616
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 19
+    }
+  },
+  {
+    "id": "item:sabre",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sabre",
+    "icon": {
+      "asset": "icon_wardrobe_sabre"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1690
+    },
+    "economy": {
+      "buy": null,
+      "sell": 316
+    },
+    "durability": {
+      "max": 332,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 16,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:sallet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steel Sallet",
+    "icon": {
+      "asset": "icon_wardrobe_sallet"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "sallet.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 18,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 766
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 18
+    }
+  },
+  {
     "id": "item:salt",
     "kind": "item",
     "schemaVersion": 1,
@@ -15631,6 +18998,37 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:sandals",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sandals",
+    "icon": {
+      "asset": "icon_wardrobe_sandals"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "sandals.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 41
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 2
     }
   },
   {
@@ -15694,6 +19092,25 @@
     }
   },
   {
+    "id": "item:sawmill",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Powered Sawmill",
+    "icon": {
+      "asset": "item_sawmill"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.crafted",
+      "item.machine",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    }
+  },
+  {
     "id": "item:scale",
     "kind": "item",
     "schemaVersion": 1,
@@ -15712,6 +19129,52 @@
     "economy": {
       "buy": null,
       "sell": 14
+    }
+  },
+  {
+    "id": "item:scythe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scythe",
+    "icon": {
+      "asset": "icon_wardrobe_scythe"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1940
+    },
+    "economy": {
+      "buy": null,
+      "sell": 296
+    },
+    "durability": {
+      "max": 284,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 5400,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 448,
+        "arcDegrees": 130
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 12,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -15774,6 +19237,83 @@
     }
   },
   {
+    "id": "item:short_cape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Short Cape",
+    "icon": {
+      "asset": "icon_wardrobe_short_cape"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "short_cape.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 73
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:short_sword",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bronze Short Sword",
+    "icon": {
+      "asset": "icon_wardrobe_short_sword"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1490
+    },
+    "economy": {
+      "buy": null,
+      "sell": 334
+    },
+    "durability": {
+      "max": 200,
+      "repairMaterial": "item:bronze_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 5,
+      "avatarAction": "swing_sword"
+    }
+  },
+  {
     "id": "item:shovel",
     "kind": "item",
     "schemaVersion": 1,
@@ -15815,6 +19355,96 @@
       "slot": "hand",
       "avatarAction": "swing_hoe",
       "avatarActionAsset": "tool_wood_hoe"
+    }
+  },
+  {
+    "id": "item:shovel_round",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Shovel",
+    "icon": {
+      "asset": "icon_wardrobe_shovel_round"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand",
+      "tool.dig"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 310
+    },
+    "durability": {
+      "max": 860,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 1150,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "specialization": "mining",
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 8,
+      "avatarAction": "swing_hoe"
+    }
+  },
+  {
+    "id": "item:sickle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sickle",
+    "icon": {
+      "asset": "icon_wardrobe_sickle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1180
+    },
+    "economy": {
+      "buy": null,
+      "sell": 175
+    },
+    "durability": {
+      "max": 188,
+      "repairMaterial": "item:bronze_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3300,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 4,
+      "avatarAction": "swing_sword"
     }
   },
   {
@@ -16256,6 +19886,213 @@
     }
   },
   {
+    "id": "item:sling",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sling",
+    "icon": {
+      "asset": "icon_wardrobe_sling"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 940
+    },
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "durability": {
+      "max": 164,
+      "repairMaterial": "item:leather",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2200,
+      "minimumSwingTicks": 5
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 5
+    },
+    "ranged": {
+      "ammunition": "item:pebble",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 2,
+      "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:smith_apron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smith's Apron",
+    "icon": {
+      "asset": "icon_wardrobe_smith_apron"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "smith_apron.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 23,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 113
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:soft_shoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Soft Shoes",
+    "icon": {
+      "asset": "icon_wardrobe_soft_shoes"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "soft_shoes.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 57
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:spade_tulip",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tulip Spade",
+    "icon": {
+      "asset": "icon_wardrobe_spade_tulip"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand",
+      "tool.dig"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 452
+    },
+    "durability": {
+      "max": 1320,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 1100,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "specialization": "mining",
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 90,
+        "baseDamageCenti": 400
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 16,
+      "avatarAction": "swing_hoe"
+    }
+  },
+  {
+    "id": "item:spell_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spell Book",
+    "icon": {
+      "asset": "icon_wardrobe_spell_book"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.wand"
+    ],
+    "modifiers": [
+      {
+        "id": "spell_book.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 400,
+        "source": "equipment"
+      },
+      {
+        "id": "spell_book.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 211
+    },
+    "durability": {
+      "max": 380,
+      "repairMaterial": "item:leather",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 20
+    }
+  },
+  {
     "id": "item:spider_silk",
     "kind": "item",
     "schemaVersion": 1,
@@ -16301,6 +20138,287 @@
     }
   },
   {
+    "id": "item:staff_crook",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shepherd's Crook",
+    "icon": {
+      "asset": "icon_wardrobe_staff_crook"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_crook.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 325,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    },
+    "durability": {
+      "max": 248,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:staff_crystal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Staff",
+    "icon": {
+      "asset": "icon_wardrobe_staff_crystal"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_crystal.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_crystal.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_crystal.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 553
+    },
+    "durability": {
+      "max": 572,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 36
+    }
+  },
+  {
+    "id": "item:staff_orb",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Orb Staff",
+    "icon": {
+      "asset": "icon_wardrobe_staff_orb"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_orb.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 650,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_orb.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 195
+    },
+    "durability": {
+      "max": 404,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:staff_ringed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ringed Staff",
+    "icon": {
+      "asset": "icon_wardrobe_staff_ringed"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_ringed.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 525,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_ringed.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 459
+    },
+    "durability": {
+      "max": 344,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 17
+    }
+  },
+  {
+    "id": "item:staff_winged",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Winged Staff",
+    "icon": {
+      "asset": "icon_wardrobe_staff_winged"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.staff"
+    ],
+    "modifiers": [
+      {
+        "id": "staff_winged.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 950,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_winged.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "staff_winged.ages",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 68,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 432
+    },
+    "durability": {
+      "max": 548,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 34
+    }
+  },
+  {
     "id": "item:standing_torch",
     "kind": "item",
     "schemaVersion": 1,
@@ -16318,6 +20436,49 @@
     "economy": {
       "buy": 60,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:steel_axe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steel Axe",
+    "icon": {
+      "asset": "icon_wardrobe_steel_axe"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 467
+    },
+    "durability": {
+      "max": 1200,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4500,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "specialization": "woodcutting",
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90,
+        "baseDamageCenti": 800
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 18,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -16344,6 +20505,37 @@
     }
   },
   {
+    "id": "item:steel_cuirass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steel Breastplate",
+    "icon": {
+      "asset": "icon_wardrobe_steel_cuirass"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "steel_cuirass.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 38,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 948
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 20
+    }
+  },
+  {
     "id": "item:stick",
     "kind": "item",
     "schemaVersion": 1,
@@ -16360,6 +20552,52 @@
     "economy": {
       "buy": 2,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:stiletto",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stiletto",
+    "icon": {
+      "asset": "icon_wardrobe_stiletto"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1220
+    },
+    "economy": {
+      "buy": null,
+      "sell": 164
+    },
+    "durability": {
+      "max": 332,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2600,
+      "minimumSwingTicks": 5
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 5,
+      "swing": {
+        "rangeFixed": 320,
+        "arcDegrees": 70
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 16,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -16628,6 +20866,37 @@
     }
   },
   {
+    "id": "item:straw_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Straw Hat",
+    "icon": {
+      "asset": "icon_wardrobe_straw_hat"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "straw_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 39
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 4
+    }
+  },
+  {
     "id": "item:strawberry",
     "kind": "item",
     "schemaVersion": 1,
@@ -16712,6 +20981,37 @@
     "economy": {
       "buy": null,
       "sell": 8
+    }
+  },
+  {
+    "id": "item:studded_jerkin",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Studded Jerkin",
+    "icon": {
+      "asset": "icon_wardrobe_studded_jerkin"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "studded_jerkin.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 23,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 89
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 11
     }
   },
   {
@@ -16855,6 +21155,52 @@
     "economy": {
       "buy": 160,
       "sell": 60
+    }
+  },
+  {
+    "id": "item:tomahawk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tomahawk",
+    "icon": {
+      "asset": "icon_wardrobe_tomahawk"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1700
+    },
+    "economy": {
+      "buy": null,
+      "sell": 149
+    },
+    "durability": {
+      "max": 236,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4100,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 110
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 8,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -17037,6 +21383,44 @@
     }
   },
   {
+    "id": "item:torch_cage",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cage Torch",
+    "icon": {
+      "asset": "icon_wardrobe_torch_cage"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "item.equipment",
+      "gear.off_hand",
+      "emits.light"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 442
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1
+    },
+    "light": {
+      "color": [
+        255,
+        196,
+        120
+      ],
+      "radiusTiles": 4,
+      "profile": "flicker",
+      "offsetY": -6
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 9
+    }
+  },
+  {
     "id": "item:travellers_pack",
     "kind": "item",
     "schemaVersion": 1,
@@ -17058,6 +21442,122 @@
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32
+    }
+  },
+  {
+    "id": "item:tricorn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tricorn",
+    "icon": {
+      "asset": "icon_wardrobe_tricorn"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "tricorn.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "tricorn.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 187
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 17
+    }
+  },
+  {
+    "id": "item:trident",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trident",
+    "icon": {
+      "asset": "icon_wardrobe_trident"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1620
+    },
+    "economy": {
+      "buy": null,
+      "sell": 442
+    },
+    "durability": {
+      "max": 284,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3600,
+      "minimumSwingTicks": 7
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 7,
+      "swing": {
+        "rangeFixed": 512,
+        "arcDegrees": 45
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 12,
+      "avatarAction": "swing_axe"
+    }
+  },
+  {
+    "id": "item:trousers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_trousers"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "trousers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 112
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 3
     }
   },
   {
@@ -17159,6 +21659,294 @@
     "economy": {
       "buy": 18,
       "sell": 4
+    }
+  },
+  {
+    "id": "item:vest",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sleeveless Vest",
+    "icon": {
+      "asset": "icon_wardrobe_vest"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "vest.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 59
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:wand_bone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bone Wand",
+    "icon": {
+      "asset": "icon_wardrobe_wand_bone"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.wand"
+    ],
+    "modifiers": [
+      {
+        "id": "wand_bone.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 220,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    },
+    "durability": {
+      "max": 236,
+      "repairMaterial": "item:bone",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:wand_crystal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Wand",
+    "icon": {
+      "asset": "icon_wardrobe_wand_crystal"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.wand"
+    ],
+    "modifiers": [
+      {
+        "id": "wand_crystal.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 370,
+        "source": "equipment"
+      },
+      {
+        "id": "wand_crystal.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 172
+    },
+    "durability": {
+      "max": 356,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 18
+    }
+  },
+  {
+    "id": "item:wand_spiral",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spiral Wand",
+    "icon": {
+      "asset": "icon_wardrobe_wand_spiral"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.wand"
+    ],
+    "modifiers": [
+      {
+        "id": "wand_spiral.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 280,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 115
+    },
+    "durability": {
+      "max": 284,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 12
+    }
+  },
+  {
+    "id": "item:wand_star",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Star Wand",
+    "icon": {
+      "asset": "icon_wardrobe_wand_star"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "gear.hand",
+      "item.weapon",
+      "magic.wand"
+    ],
+    "modifiers": [
+      {
+        "id": "wand_star.mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 550,
+        "source": "equipment"
+      },
+      {
+        "id": "wand_star.ages",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 60,
+        "source": "equipment"
+      },
+      {
+        "id": "wand_star.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 448
+    },
+    "durability": {
+      "max": 500,
+      "repairMaterial": "item:wood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 0,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 30
+    }
+  },
+  {
+    "id": "item:war_hammer",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "War Hammer",
+    "icon": {
+      "asset": "icon_wardrobe_war_hammer"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 1970
+    },
+    "economy": {
+      "buy": null,
+      "sell": 753
+    },
+    "durability": {
+      "max": 380,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 4200,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 20,
+      "avatarAction": "swing_axe"
     }
   },
   {
@@ -17367,6 +22155,45 @@
     }
   },
   {
+    "id": "item:wizard_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wizard's Hat",
+    "icon": {
+      "asset": "icon_wardrobe_wizard_hat"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "wizard_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      },
+      {
+        "id": "wizard_hat.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 244
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 24
+    }
+  },
+  {
     "id": "item:wood",
     "kind": "item",
     "schemaVersion": 1,
@@ -17472,6 +22299,68 @@
     }
   },
   {
+    "id": "item:work_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Work Boots",
+    "icon": {
+      "asset": "icon_wardrobe_work_boots"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "work_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 11,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 59
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:work_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Work Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_work_gloves"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "work_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 8
+    }
+  },
+  {
     "id": "item:workbench",
     "kind": "item",
     "schemaVersion": 1,
@@ -17488,6 +22377,68 @@
     "economy": {
       "buy": 120,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:wrap_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fur-Collar Coat",
+    "icon": {
+      "asset": "icon_wardrobe_wrap_coat"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "wrap_coat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 14,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 105
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 15
+    }
+  },
+  {
+    "id": "item:wrist_wraps",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wrist Wraps",
+    "icon": {
+      "asset": "icon_wardrobe_wrist_wraps"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "wrist_wraps.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 1
     }
   },
   {

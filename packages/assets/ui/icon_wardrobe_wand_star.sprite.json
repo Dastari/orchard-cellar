@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_wand_star",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........0......",
+        ".........10..00.",
+        ".........020010.",
+        ".........01210..",
+        ".......0021120..",
+        ".......00111220.",
+        ".....33454210000",
+        "....34664600....",
+        "....33784600....",
+        ".....78743......",
+        "....78733.......",
+        "...797.3........",
+        "..797...........",
+        "00a7............",
+        "020.............",
+        ".00............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1610",
+    "1": "#fff2a0",
+    "2": "#fbb01e",
+    "3": "#441038",
+    "4": "#ffc8dc",
+    "5": "#6a1a50",
+    "6": "#d8569a",
+    "7": "#1e1828",
+    "8": "#eee8d8",
+    "9": "#978f98",
+    "a": "#ffd84f"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wand_star.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wand_star.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -2292,6 +2292,19 @@ export function overworldPlaceableVisualScale(kind: string): number {
 
 /** A tiny palette-matched arrow is rotated around its shaft so aiming is not
  * artificially limited to the character sheet's eight directional poses. */
+/** The stone of a sling: round, so it has no direction. */
+export function drawOverworldStone(
+  context: CanvasRenderingContext2D, x: number, y: number, cameraX: number, cameraY: number, zoom: number,
+): void {
+  const previousFillStyle = context.fillStyle, left = Math.round((x - cameraX) * zoom), top = Math.round((y - cameraY) * zoom);
+  const block = (color: string, dx: number, dy: number, width: number, height: number): void => {
+    context.fillStyle = color; context.fillRect(left + dx * zoom, top + dy * zoom, width * zoom, height * zoom);
+  };
+  block('#2c1b26', -1, -2, 3, 5); block('#2c1b26', -2, -1, 5, 3);
+  block('#8b9bb4', -1, -1, 3, 3); block('#c0cbdc', -1, -1, 2, 1); block('#5a6988', 0, 1, 2, 1);
+  context.fillStyle = previousFillStyle;
+}
+
 export function drawOverworldArrow(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -3468,10 +3481,12 @@ function rogueEnemyVisual(
           : directional ? `idle_${cardinal}` : 'idle';
   const animation = availableAnimation(asset, preferred);
   const fps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
+  const frameIndex = Math.floor(animationFrame * fps / 8);
   return {
     asset,
     animation,
-    frameIndex: Math.floor(animationFrame * fps / 8),
+    // An enemy falls once and stays down: its body can lie there until the camp comes back.
+    frameIndex: defeated ? Math.min(frameIndex, Math.max(0, asset.metadata.animations[animation]!.length - 1)) : frameIndex,
     flip: facing.includes('left'),
   };
 }

@@ -8,6 +8,9 @@ export const RECIPE_PLACE_FAILURES: FailureWording = [['container_full', 'No roo
 // At the anvil a wrong tool means an undamaged one, so it keeps its specific wording.
 export const ANVIL_FAILURES: FailureWording = [['wrong_tool', 'Select a damaged tool']];
 
+/** A bow runs out of arrows, a sling out of pebbles. */
+export const ammunitionFailures = (ammunition: string): FailureWording => [['out_of_arrows', `No ${ammunition.toLowerCase()}s left`]];
+
 export const KNOWN_FAILURES = [
   ['inventory_full', 'Not enough inventory space'],
   ['container_full', 'Not enough inventory space'],
@@ -17,6 +20,7 @@ export const KNOWN_FAILURES = [
   // Every slot rule (allow and deny lists, item types, take-only outputs) refuses with this one code.
   ['slot_rejects_item', "That item doesn't go in that slot"],
   ['recipe_inputs_missing', "The grid doesn't match the recipe"],
+  ['recipe_output_blocked', 'Put down what you hold, or make room in your bag'],
   ['recipe_not_found', 'That recipe is not available'],
   ['item_reserved', 'That drop is reserved for its miner'],
   ['mining_claimed_by_other_party', 'Another miner or party is working this node'],
@@ -30,16 +34,19 @@ export const KNOWN_FAILURES = [
   ['tool_broken', 'This tool is broken'],
   ['out_of_arrows', 'No arrows left'],
   ['backpack_in_use', 'Empty the extra pack slots before unequipping it'],
-  ['stable_hand_required', 'Learn Stable Hand in Animal Husbandry'],
-  ['steeplechase_required', 'Learn Steeplechase in Explorer'],
-  ['surefooted_required', 'Learn Surefooted or Cliff Climber in Explorer'],
+  ['stable_hand_required', 'Learn Stable Hand in Farming first'],
+  ['steeplechase_required', 'Learn Steeplechase in Journeyman first'],
+  ['surefooted_required', 'Learn Surefooted or Cliff Climber in Journeyman first'],
   ['jump_no_safe_landing', 'No safe jump landing'],
   ['jump_cooldown', 'Still landing'],
   ['honeycomb_not_ready', 'No honeycomb yet. The bees are still filling the combs.'],
   ['animal_not_ready', 'This animal has nothing to give yet. Come back tomorrow.'],
   ['animal_following_other', 'This animal is following someone else'],
-  ['beekeeping_required', 'Learn Beekeeping in Animal Husbandry first'],
+  ['beekeeping_required', 'Learn Beekeeping in Farming first'],
   ['animal_skill_required', 'Learn Animal Friend or Herd Keeper first'],
+  ['no_room_for_item', 'No free space for the item in that slot'],
+  ['spell_not_learned', 'You have not learned this spell'],
+  ['stale_cast', 'That was too slow. Try again'],
   ['tool_skill_required', 'More specialization ranks are required for this tool'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
 ] as const satisfies FailureWording;

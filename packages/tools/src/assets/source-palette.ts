@@ -3,6 +3,8 @@ import type { AssetSource } from './types.js';
 
 const APPROVED_SOURCE_ROOTS = [
   'art/custom',
+  // Our own drawings: the native copy is made from the detail art beside it.
+  'packages/assets/detail',
   'references/art/orchard-originals/tools',
   'references/art/kenmi/cute-fantasy',
   'references/art/clockwork-raven',

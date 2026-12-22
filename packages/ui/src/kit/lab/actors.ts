@@ -26,7 +26,7 @@ export function uiActorLibrary(options: UiLabActorOptions): UiElement {
     const actors = entries(), actor = actors[selected];
     library.setProps({ selectedActor: actor?.id ?? '', actorKind: kind, actorPage: page }, false);
     const children: UiElement[] = [ui.flex({ direction: 'row', gap: 4, wrap: true }, (['all', 'npc', 'faction', 'enemy', 'effect'] as const).map(filter =>
-      ui.button({ label: filter, tone: filter === kind ? 'success' : 'neutral', size: 'sm', onPress: () => { kind = filter; selected = 0; page = 0; rebuild(); options.activate(filter); } }))),
+      ui.button({ label: filter, tone: filter === kind ? 'warning' : 'muted', size: 'sm', onPress: () => { kind = filter; selected = 0; page = 0; rebuild(); options.activate(filter); } }))),
     ui.flex({ direction: 'row', gap: 4 }, [
       ui.button({ label: 'Previous', size: 'sm', disabled: page === 0, onPress: () => { page--; selected = page * 30; rebuild(); } }),
       ui.text(`Page ${page + 1}/${Math.max(1, Math.ceil(actors.length / 30))}`),
@@ -34,7 +34,7 @@ export function uiActorLibrary(options: UiLabActorOptions): UiElement {
     ]),
     ui.flex({ direction: 'row', gap: 8, height: 'grow' }, [
       ui.scrollArea({ width: uiFixed(220), gap: 4 }, [ui.grid({ columns: 3, gap: 4, rowHeight: uiFixed(76) }, actors.slice(page * 30, (page + 1) * 30).map((entry, index) =>
-        ui.flex({ gap: 2 }, [preview(entry.asset, entry.animations[0] ?? 'idle'), ui.button({ label: entry.label, size: 'sm', tone: page * 30 + index === selected ? 'success' : 'neutral', onPress: () => { selected = page * 30 + index; rebuild(); options.activate(entry.id); } })])))]),
+        ui.flex({ gap: 2 }, [preview(entry.asset, entry.animations[0] ?? 'idle'), ui.button({ label: entry.label, size: 'sm', tone: page * 30 + index === selected ? 'warning' : 'muted', onPress: () => { selected = page * 30 + index; rebuild(); options.activate(entry.id); } })])))]),
       ui.scrollArea({ width: 'grow', gap: 8 }, actor ? [ui.text(actor.label, { role: 'header' }),
         ui.grid({ columns: 'auto', minColumnWidth: uiFixed(72), gap: 4, rowHeight: uiFixed(80) }, actor.animations.map(animation => ui.flex({ gap: 2 }, [preview(actor.asset, animation), ui.text(animation)]))),
         ...actor.companions.map(name => ui.flex({ gap: 4 }, [ui.text(name), preview(name, options.assets.get(name) ? Object.keys(options.assets.get(name)!.metadata.animations)[0] ?? 'idle' : 'idle')])),

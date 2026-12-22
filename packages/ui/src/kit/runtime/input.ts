@@ -33,7 +33,35 @@ export class UiInput {
     for (let current = node; current; current = current.parent ?? undefined) if (current.props['singlePointer']) return current;
     return null;
   }
-  pointer(event: UiRootPointer): boolean {
+  /** Finger room in this root's units: a compact control answers a touch this wide around its middle. */
+  touchReach = 44;
+  private touchShift = new Map<number, UiPoint>();
+  /** The nearest control whose finger room holds a touch that met no control itself. Only on a surface that takes
+   * pointers anyway: the clear room of the HUD belongs to the world and to the surfaces under it. */
+  private touchTarget(point: UiPoint): UiPoint | null {
+    const hits = this.hits(point); if (!hits.length || hits.some(node => node.focusable)) return null;
+    // A finger inside a scroll area only means what is in it: a swipe beside the tabs must scroll, not press a tab.
+    const area = hits.find(node => node.style.overflow?.startsWith('scroll'));
+    const entries = this.entries(), modal = uiTopModal(entries); if (!modal && !hits.some(node => node.pointerMode === 'capture')) return null;
+    let best = Infinity, shift: UiPoint | null = null;
+    for (const { element: node } of entries) {
+      if (!node.focusable || !uiElementEnabled(node) || modal && !node.isDescendantOf(modal) || area && !node.isDescendantOf(area)) continue;
+      const r = node.clip; if (r.width <= 0 || r.height <= 0 || r.width * r.height > this.touchReach * this.touchReach * 4) continue;
+      const x = Math.max(r.x + 1, Math.min(r.x + r.width - 1, point.x)), y = Math.max(r.y + 1, Math.min(r.y + r.height - 1, point.y));
+      const dx = Math.abs(point.x - x), dy = Math.abs(point.y - y);
+      if (dx > Math.max(0, (this.touchReach - r.width) / 2) + 1 || dy > Math.max(0, (this.touchReach - r.height) / 2) + 1) continue;
+      const far = dx * dx + dy * dy; if (far < best) { best = far; shift = { x: x - point.x, y: y - point.y }; }
+    }
+    return shift;
+  }
+  pointer(raw: UiRootPointer): boolean {
+    let event = raw;
+    if (raw.pointerType === 'touch') {
+      if (raw.type === 'down') { const shift = this.touchTarget(raw.point); if (shift) this.touchShift.set(raw.pointerId, shift); else this.touchShift.delete(raw.pointerId); }
+      const shift = this.touchShift.get(raw.pointerId);
+      if (shift) event = { ...raw, point: { x: raw.point.x + shift.x, y: raw.point.y + shift.y } };
+      if (raw.type === 'up' || raw.type === 'cancel') this.touchShift.delete(raw.pointerId);
+    }
     // A replaced/hidden nonmodal scope owns its old tails, never its replacement.
     for (const [pointerId, scope] of this.pointerOwners) if (!this.allowed(scope) || !scope.props['singlePointer']) {
       this.pointerOwners.delete(pointerId); this.cancelledTails.add(pointerId);

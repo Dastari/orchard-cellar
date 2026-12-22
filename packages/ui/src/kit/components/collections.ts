@@ -1,12 +1,14 @@
 import { paintUiScrollbar } from './scroll-art.js';
-import { paintUiSkin } from './art.js';
+import { paintUiSkin, uiElementGround } from './art.js';
 import { UiElement, type UiElementKey } from '../runtime/element.js';
 import { uiFixed, uiPaddingInsets, type UiStyle, type UiDimension } from '../layout/box.js';
 import { scrollUiElement } from '../layout/scroll.js';
 import { UI_SIZE_METRICS, UI_TABLE_DEFAULTS, type UiControlSize, type UiTone } from '../tokens.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
-import { uiButton } from './button.js';
+import { uiButton, type UiButtonFace } from './button.js';
+import { UI_GROUNDS } from '../skin/grounds.js';
+import { UI_TAB_HEIGHT, paintUiTab, paintUiTabLine, uiTabWidth, type UiKitIconName } from './parts.js';
 import { uiIcon } from './media.js';
 export interface UiListOptions<T> {
   readonly id?: string; readonly kind?: 'list' | 'tree'; readonly label: string; readonly items: readonly T[]; readonly key: (item: T) => string;
@@ -87,17 +89,28 @@ export function uiList<T>(options: UiListOptions<T>): UiElement {
   });
   list.scroll.y = Math.max(0, options.initialScrollY ?? 0); rebuild(list); return list;
 }
-export interface UiTab { readonly id: string; readonly label: string; readonly badge?: number | string; readonly disabled?: boolean; readonly content: UiElement }
+/** The face of a folder tab for `uiButton({ face })`: the chosen one joins its page. */
+export function uiTabFace(chosen: () => boolean, icon?: UiKitIconName): UiButtonFace {
+  return (element, { context, art, hovered, focused, disabled }) => paintUiTab(context, art, element.rect, { label: String(element.props['label'] ?? ''), icon }, chosen(), uiElementGround(element) ?? UI_GROUNDS.paper, { hovered, focused, disabled });
+}
+/** The row that tabs stand on, with the page's edge under them. It scrolls sideways when they do not fit. */
+export function uiTabStrip(layout: UiStyle = {}, tabs: readonly UiElement[] = []): UiElement {
+  const strip = uiScrollArea({ direction: 'row', overflow: 'scroll-x', width: 'grow', height: uiFixed(UI_TAB_HEIGHT), gap: 0, shrink: 0, padding: { left: 4, right: 4 }, ...layout }, tabs);
+  return new UiElement({ ...strip.hooks, kind: 'tab-strip', props: { ...strip.props, scrollbarVisible: false }, children: [...strip.children], paintOverlay: undefined,
+    paint(element, { context, art }) { if (art && !art.missingArt) paintUiTabLine(context, element.rect, uiElementGround(element) ?? UI_GROUNDS.paper); } });
+}
+export interface UiTab { readonly id: string; readonly label: string; readonly icon?: UiKitIconName; readonly badge?: number | string; readonly disabled?: boolean; readonly content: UiElement }
 export interface UiTabsElement extends UiElement { selectTab(id: string): void }
 export function uiTabs(options: { readonly id?: string; readonly label: string; readonly tabs: readonly UiTab[]; readonly value?: string; readonly tone?: UiTone; readonly layout?: UiStyle; readonly onChange?: (id: string) => void }): UiTabsElement {
   const selected = options.value ?? options.tabs.find(tab => !tab.disabled)?.id;
   const group = uiFlex({ id: options.id, label: options.label, width: 'grow', height: 'grow', gap: 4, ...options.layout });
-  const strip = uiScrollArea({ direction: 'row', overflow: 'scroll-x', width: 'grow', height: uiFixed(28), gap: 4, shrink: 0 });
+  const strip = uiTabStrip();
   const body = uiFlex({ width: 'grow', height: 'grow' }); group.append(strip).append(body); group.setProps({ value: selected });
-  const select = (id: string) => { if (!options.tabs.some(tab => tab.id === id && !tab.disabled)) return; group.setProps({ value: id }, false); for (const tab of options.tabs) tab.content.setStyle({ visible: tab.id === id }); for (const [index, button] of strip.children.entries()) button.setProps({ tone: options.tabs[index]!.id === id ? options.tone ?? 'primary' : 'neutral' }, false); options.onChange?.(id); };
+  const select = (id: string) => { if (!options.tabs.some(tab => tab.id === id && !tab.disabled)) return; group.setProps({ value: id }, false); for (const tab of options.tabs) tab.content.setStyle({ visible: tab.id === id }); strip.invalidate(); options.onChange?.(id); };
   for (const tab of options.tabs) {
     tab.content.setStyle({ visible: tab.id === selected }); body.append(tab.content);
-    const base = uiButton({ id: `${group.id}:tab:${tab.id}`, label: `${tab.label}${tab.badge === undefined ? '' : ` (${tab.badge})`}`, tone: tab.id === selected ? options.tone ?? 'primary' : 'neutral', disabled: tab.disabled, onPress: () => select(tab.id) });
+    const label = `${tab.label}${tab.badge === undefined ? '' : ` (${tab.badge})`}`;
+    const base = uiButton({ id: `${group.id}:tab:${tab.id}`, label, disabled: tab.disabled, onPress: () => select(tab.id), layout: { width: uiFixed(uiTabWidth({ label, icon: tab.icon })), height: uiFixed(UI_TAB_HEIGHT), shrink: 0 }, face: uiTabFace(() => group.props['value'] === tab.id, tab.icon) });
     strip.append(new UiElement({ ...base.hooks, kind: 'tab', focusGroup: strip.id, onFocus(focused) { if (focused && group.props['value'] !== tab.id) select(tab.id); } }));
   }
   return Object.assign(group, { selectTab: select });

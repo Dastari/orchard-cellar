@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_sabre",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..........000000",
+        ".........012300.",
+        ".......001400...",
+        "......01200.....",
+        ".....0140.......",
+        "..550140........",
+        ".566770.........",
+        "56557855........",
+        "55.9a985........",
+        "589a9.55........",
+        ".565............",
+        "..85............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#c9def0",
+    "3": "#94b2d2",
+    "4": "#3a4a78",
+    "5": "#3a1018",
+    "6": "#fff0a0",
+    "7": "#5a1a1c",
+    "8": "#f99c1c",
+    "9": "#0b0913",
+    "a": "#262230"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sabre.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sabre.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

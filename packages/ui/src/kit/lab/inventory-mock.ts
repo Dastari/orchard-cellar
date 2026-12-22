@@ -29,7 +29,11 @@ export function uiLabInventory(mock: UiLabMocks, status?: UiElement, empty = fal
     slots: container.slots.map((stack, index) => stack && !container.restrictions?.[index]?.readOnly && !slotAcceptsItem(container, index, stack.itemKind) ? null : stack) };
   const model = new UiInventoryInteractionModel(containers, null, { backpack: ['entity'], entity: ['backpack'], equipment: ['backpack'], hotbar: ['backpack'] });
   const controller = new UiInventoryController(model, result => { status?.setProps({ text: result.status }); mock.activate(result.status); });
+  return { model, controller, artwork: uiLabItemArtwork(mock, UI_LAB_ITEM_KINDS), containers };
+}
+/** Item art for the lab's slots; each picture is asked for when the lab first needs it. */
+export function uiLabItemArtwork(mock: UiLabMocks, kinds: readonly string[]): Record<string, LoadedAsset> {
   const artwork: Record<string, LoadedAsset> = {};
-  for (const kind of UI_LAB_ITEM_KINDS) { const name = itemDefinition(kind)?.iconKey; if (!name) continue; mock.requestAsset?.(name); Object.defineProperty(artwork, kind, { enumerable: true, get: () => mock.assets?.get(name) }); }
-  return { model, controller, artwork, containers };
+  for (const kind of kinds) { const name = itemDefinition(kind)?.iconKey; if (!name) continue; mock.requestAsset?.(name); Object.defineProperty(artwork, kind, { enumerable: true, get: () => mock.assets?.get(name) }); }
+  return artwork;
 }

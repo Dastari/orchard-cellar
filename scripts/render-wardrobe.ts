@@ -8,11 +8,11 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { boatRiderLayerMaximumRows, drawOverworldAvatar, horseFrameForDirection, drawPlayerHeadPortrait, drawPlayerPaperDoll, type ActionVisual, type OverworldArt } from '@orchard/engine/overworld-art';
-import { FIGURE_SIZE, lookSheets, wardrobeArt, wardrobeFigures, type Wardrobe, type WardrobeLook, type WornChoice, type WornSlot } from '@orchard/ui/wardrobe';
+import { FIGURE_SIZE, heldItemLook, lookSheets, quiverItemLook, wardrobeArt, wardrobeFigures, type Wardrobe, type WardrobeLook, type WornChoice, type WornSlot, wornItemLook } from '@orchard/ui/wardrobe';
 import { drawArt, repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import { installCanvasDetail, removeCanvasDetail, worldDetailScale } from '@orchard/engine/world-detail';
 import { withPlayerArt } from '@orchard/engine/player-figure';
-import type { Direction } from '@orchard/sim';
+import { bootstrapContentRegistry, type Direction } from '@orchard/sim';
 
 // The page's own wardrobe, but with files from the repository and without the pace of its download queue.
 Object.assign(wardrobeArt, { source: await repositoryWardrobe() });
@@ -93,4 +93,10 @@ await board('all-tones-and-hair.png', 10, Object.keys(wardrobe.hair).map((_, ind
   return [detail(look, 'idle_down', 0), detail(look, 'idle_right', 0), detail(look, 'idle_up', 0), detail({ ...look, worn: { head: { piece: 'head_straw_hat' } } }, 'idle_down', 0), detail({ ...look, worn: { head: { piece: 'head_cloth_hood' } } }, 'idle_down', 0)]; }), 4, 44);
 await board('portraits-and-paper-dolls.png', 10, people.slice(0, 20).flatMap((look, index): Paint[] => [async (context, x, y, zoom) => { await ready(look); drawPlayerHeadPortrait(context, {} as OverworldArt, appearance(look), { x: (x - 20) * zoom, y: (y - 44) * zoom, width: 40 * zoom, height: 40 * zoom }); },
   async (context, x, y, zoom) => { await ready(look); drawPlayerPaperDoll(context, {} as OverworldArt, appearance(look), faces[index % 4]!, { x: (x - 16) * zoom, y: (y - 44) * zoom, width: 32 * zoom, height: 44 * zoom }); }]), 4);
+// Every item with an item level, on people who took the next one of each slot: what a player can make and wear.
+const gear = [...bootstrapContentRegistry().items.values()].flatMap(({ id, equip }) => equip?.itemLevel === undefined ? [] : [id.slice('item:'.length)]);
+const pieces = Map.groupBy(gear.flatMap(kind => { const piece = wornItemLook(kind); return piece ? [piece] : []; }), ([slot]) => slot), hands = gear.filter(kind => heldItemLook(kind)), quivers = gear.filter(kind => quiverItemLook(kind));
+const dressed = hands.map((kind, index): WardrobeLook => ({ ...person(index), worn: Object.fromEntries([...pieces].flatMap(([slot, list]) => slot === 'cloak' && index % 2 ? [] : [list[index % list.length]!])),
+  held: heldItemLook(kind)!, ...(/bow|sling/.test(kind) ? { quiver: quiverItemLook(quivers[index % quivers.length]!)! } : {}) }));
+await board('gear-items.png', 16, dressed.map((look, index) => detail(look, `${wardrobe.sheets.get(wardrobe.held[look.held!.design]!.sheet)!.groups.has('hold_idle_down') ? 'hold_idle' : 'idle'}_${index % 5 === 4 ? 'right' : 'down'}`, 0)), 5, 40);
 console.log(`Proof pictures are in ${output.pathname}`);

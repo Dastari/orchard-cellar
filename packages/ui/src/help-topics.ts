@@ -14,12 +14,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Movement', touchEntries: [
     'Drag the thumb pad to move. Lift to stop.',
     'Pinch the world with two fingers to zoom.',
-    'Tap a hotbar slot to select an item.',
+    'Tap a hotbar slot to select an item or use a spell.',
     'Tap the gear, then Settings to swap sides or raise the controls.',
   ], entries: [
     'WASD or arrows: move in eight directions. On touch devices, drag the left thumb pad.',
     'Hold Shift while moving to sprint. Sprinting spends Vigour; pause to recover when you run low.',
-    '1-0: select a hotbar slot; 0 is the tenth slot.',
+    '1-0: select the item or use the spell on that hotbar slot; 0 is the tenth slot.',
     '- / + or the world mouse wheel: change world zoom. Shift - / + changes interface scale.',
     'Use Settings to adjust sound, display and touch controls. The menu offers full screen on supported browsers.',
   ] },
@@ -49,7 +49,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Stone-tinted players with a pulsing lightning nameplate are offline and cannot interact.',
   ] },
   { title: 'Chat and commands', touchEntries: [
-    'Tap the speech bubble to show or hide chat. Green means unread messages.',
+    'Tap the speech bubble to read and write, and again to put chat away. Green means unread messages.',
     'Type a message for general chat. Start with /say for nearby speech or /shout to reach farther.',
     'Use /w followed by a name and message to whisper. Use /r to reply.',
   ], entries: [
@@ -252,12 +252,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'A knockout inside a delve ends the run instead, and restores the vitals you had when you entered.',
   ] },
   { title: 'Skills and equipment', touchEntries: [
-    'Tap the gear, then Skills. Choose Farming, Explorer, Combat or Magic.',
+    'Tap the gear, then Skills. Choose Combat, Magic, Farming, Journeyman or Industry.',
     'Tap a skill in the tree or tap List to browse by name.',
     'Swipe up in the details to check the cost and requirements. Tap Learn to spend points.',
     'Tap your portrait to check gear and attributes.',
   ], entries: [
-    'Farming, Explorer, Combat and Magic each have their own levels and skill points.',
+    'Combat, Magic, Farming, Journeyman and Industry each have their own levels and skill points.',
     'K opens Skills. Choose a track and read a node\'s effects, prerequisites and cost before learning a rank.',
     'P opens Character for appearance, equipment, attributes, vitals and experience. Equip gear only in its matching slot.',
     'Skills and equipment can improve gathering, travel, combat and estate work. Read any preview labels rather than assuming an unavailable effect is active.',
@@ -275,16 +275,20 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Read enemy movement and attack warnings, avoid getting surrounded and recover between fights.',
   ] },
   { title: 'Magic', entries: [
-    'Select Spark of Aether · Primer and choose Read primer to learn three spells.',
-    'Select an Ash Wand or Ash Staff to show your spells.',
-    'Choose Firebolt, then target an enemy. For Summon Rain, target dry crops.',
-    'Wisp Light needs no target. Choose Cancel to interrupt a charge.',
-    'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a focus. Practice has daily limits.',
+    'Select Spark of Aether · Primer on the hotbar and press F to read it. You learn three spells, and each takes a free hotbar slot.',
+    'Press the number of a spell, or click its slot. For Firebolt, click an enemy; for Summon Rain, click dry crops. Wisp Light is cast at once. Magic only works outdoors.',
+    'Press the slot again to cancel a spell. The item you have selected stays selected.',
+    'Casting needs an Ash Wand or Ash Staff in your main hand, hotbar or bag. You draw it by yourself; a staff also needs an empty off hand.',
+    'In the inventory, drag spells between hotbar slots like items. Drag one outside the window to take it off; it stays under Spells. Hover a spell and press 1-0 to place it, or Q to take it off.',
+    'A blue slot means too little Mana. A crossed slot means no staff or wand.',
+    'Press F to read a Wisp Light Scroll. It works once and needs no staff, wand or training.',
+    'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice has daily limits.',
   ], touchEntries: [
-    'Select Spark of Aether · Primer on the hotbar. Tap Read primer.',
-    'Select an Ash Wand or Ash Staff. Tap Firebolt, then an enemy. Tap Summon Rain, then dry crops.',
-    'Tap Wisp Light for light or Cancel to stop charging.',
-    'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a focus. Practice has daily limits.',
+    'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
+    'Tap Firebolt, then an enemy. Tap Summon Rain, then dry crops. Wisp Light is cast at once. Tap the slot again to cancel.',
+    'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
+    'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand. Magic only works outdoors.',
+    'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
   ] },
   { title: 'Delves', entries: [
     'A Delve is a private run entered through its travel prompt. Confirm when you are ready, then clear rooms, choose a boon and pick the next door.',

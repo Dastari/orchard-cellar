@@ -376,7 +376,8 @@
         "connects": [
           "trailblazer",
           "measured_stride",
-          "keen_senses"
+          "keen_senses",
+          "sail_legs"
         ],
         "maxRank": 0,
         "pointCost": 0,
@@ -606,7 +607,7 @@
         "iconAsset": "icon_skill_field_notes",
         "track": "explorer",
         "name": "Field Notes",
-        "description": "Setting foot in a new part of the island gives 20% more Explorer experience per rank.",
+        "description": "Setting foot in a new part of the island gives 20% more Journeyman experience per rank.",
         "position": [
           154,
           24
@@ -716,6 +717,238 @@
         "capabilities": [
           "explorer_deep_pockets"
         ]
+      },
+      {
+        "id": "sail_legs",
+        "iconAsset": "icon_skill_sail_legs",
+        "track": "explorer",
+        "name": "Sea Legs",
+        "description": "Every boat sails 5% faster per rank.",
+        "position": [
+          0,
+          110
+        ],
+        "connects": [
+          "explorer_root",
+          "sail_trim",
+          "sail_caulker",
+          "sail_pilot"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 4,
+        "specialization": "sailing",
+        "implemented": true,
+        "capabilities": [
+          "sailing_legs"
+        ]
+      },
+      {
+        "id": "sail_trim",
+        "iconAsset": "icon_skill_sail_trim",
+        "track": "explorer",
+        "name": "Sail Trim",
+        "description": "Wind from the side makes an Orchard Sloop 4% faster per rank.",
+        "position": [
+          -90,
+          170
+        ],
+        "connects": [
+          "sail_legs",
+          "sail_headwind"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 6,
+        "specialization": "sailing",
+        "implemented": true,
+        "capabilities": [
+          "sailing_trim"
+        ]
+      },
+      {
+        "id": "sail_caulker",
+        "iconAsset": "icon_skill_sail_caulker",
+        "track": "explorer",
+        "name": "Caulker",
+        "description": "Rocks and waves hurt your hull 10% less per rank.",
+        "position": [
+          90,
+          170
+        ],
+        "connects": [
+          "sail_legs",
+          "sail_stowage"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 6,
+        "specialization": "sailing"
+      },
+      {
+        "id": "sail_pilot",
+        "iconAsset": "icon_skill_sail_pilot",
+        "track": "explorer",
+        "name": "Coast Pilot",
+        "description": "While you sail, your small map shows shallows and reefs within 40 tiles.",
+        "position": [
+          0,
+          200
+        ],
+        "connects": [
+          "sail_legs",
+          "sail_lantern"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 8,
+        "specialization": "sailing",
+        "implemented": true,
+        "capabilities": [
+          "sailing_pilot"
+        ]
+      },
+      {
+        "id": "sail_stowage",
+        "iconAsset": "icon_skill_sail_stowage",
+        "track": "explorer",
+        "name": "Stowage",
+        "description": "The holds of your boats take 2 more stacks per rank.",
+        "position": [
+          170,
+          230
+        ],
+        "connects": [
+          "sail_caulker",
+          "sail_paddle"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "specialization": "sailing",
+        "implemented": true,
+        "capabilities": [
+          "sailing_stowage"
+        ]
+      },
+      {
+        "id": "sail_lantern",
+        "iconAsset": "icon_skill_sail_lantern",
+        "track": "explorer",
+        "name": "Lantern Watch",
+        "description": "A light you carry shines 2 tiles farther over the water per rank while you sail.",
+        "position": [
+          0,
+          290
+        ],
+        "connects": [
+          "sail_pilot",
+          "sail_deep"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 10,
+        "specialization": "sailing",
+        "implemented": true,
+        "capabilities": [
+          "sailing_lantern"
+        ]
+      },
+      {
+        "id": "sail_headwind",
+        "iconAsset": "icon_skill_sail_headwind",
+        "track": "explorer",
+        "name": "Close to the Wind",
+        "description": "Against the wind you keep half your speed, not a quarter.",
+        "position": [
+          -170,
+          230
+        ],
+        "connects": [
+          "sail_trim",
+          "sail_storm"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "specialization": "sailing"
+      },
+      {
+        "id": "sail_paddle",
+        "iconAsset": "icon_skill_sail_paddle",
+        "track": "explorer",
+        "name": "Paddle Hand",
+        "description": "The steamboat burns 5% less coal per rank.",
+        "position": [
+          170,
+          330
+        ],
+        "connects": [
+          "sail_stowage",
+          "sail_deep"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 15,
+        "specialization": "sailing"
+      },
+      {
+        "id": "sail_storm",
+        "iconAsset": "icon_skill_sail_storm",
+        "track": "explorer",
+        "name": "Storm Helm",
+        "description": "Storms no longer push your boat off its course.",
+        "position": [
+          -170,
+          330
+        ],
+        "connects": [
+          "sail_headwind",
+          "sail_captain"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 15,
+        "specialization": "sailing"
+      },
+      {
+        "id": "sail_deep",
+        "iconAsset": "icon_skill_sail_deep",
+        "track": "explorer",
+        "name": "Deep Keel",
+        "description": "The cargo sloop keeps its full speed on deep water.",
+        "position": [
+          80,
+          370
+        ],
+        "connects": [
+          "sail_paddle",
+          "sail_lantern",
+          "sail_captain"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 18,
+        "specialization": "sailing"
+      },
+      {
+        "id": "sail_captain",
+        "iconAsset": "icon_skill_sail_captain",
+        "track": "explorer",
+        "name": "Expedition Captain",
+        "description": "The expedition ship uses a third less food and water.",
+        "position": [
+          -60,
+          410
+        ],
+        "connects": [
+          "sail_storm",
+          "sail_deep"
+        ],
+        "maxRank": 1,
+        "pointCost": 4,
+        "requiresLevel": 24,
+        "specialization": "sailing"
       }
     ]
   },
@@ -1353,7 +1586,7 @@
         "iconAsset": "icon_skill_animal_bond",
         "track": "farming",
         "name": "Animal Bond",
-        "description": "Begin calming, caring for, and training farm animals.",
+        "description": "The first step in caring for animals. It opens Stable Hand and Beekeeping.",
         "position": [
           80,
           -160
@@ -1635,6 +1868,447 @@
         ],
         "capabilities": [
           "farming_orchard_seed_saver"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "skill_tree:industry",
+    "kind": "skill_tree",
+    "schemaVersion": 1,
+    "track": "industry",
+    "levelCap": 50,
+    "nodes": [
+      {
+        "id": "industry_root",
+        "iconAsset": "icon_skill_industry_root",
+        "track": "industry",
+        "name": "First Gear",
+        "description": "Every machine can be turned by hand. The rest is practice.",
+        "position": [
+          0,
+          0
+        ],
+        "connects": [
+          "ind_belt",
+          "ind_crank",
+          "ind_wind",
+          "ind_stoker"
+        ],
+        "maxRank": 0,
+        "pointCost": 0,
+        "root": true,
+        "implemented": true
+      },
+      {
+        "id": "ind_belt",
+        "iconAsset": "icon_skill_ind_belt",
+        "track": "industry",
+        "name": "Belt Layer",
+        "description": "Conveyors carry 5% more goods a minute per rank.",
+        "position": [
+          81,
+          -129
+        ],
+        "connects": [
+          "industry_root",
+          "ind_flow"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "rail",
+        "implemented": true,
+        "capabilities": [
+          "industry_belt"
+        ]
+      },
+      {
+        "id": "ind_crank",
+        "iconAsset": "icon_skill_ind_crank",
+        "track": "industry",
+        "name": "Crank Arm",
+        "description": "Hand machines and the Fruit Press work 4% faster per rank.",
+        "position": [
+          89,
+          -53
+        ],
+        "connects": [
+          "industry_root",
+          "ind_eye"
+        ],
+        "maxRank": 5,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "works",
+        "implemented": true,
+        "capabilities": [
+          "industry_crank"
+        ]
+      },
+      {
+        "id": "ind_wind",
+        "iconAsset": "icon_skill_ind_wind",
+        "track": "industry",
+        "name": "Wind and Water",
+        "description": "Waterwheels give 5% more turning power per rank.",
+        "position": [
+          148,
+          53
+        ],
+        "connects": [
+          "industry_root",
+          "ind_steam",
+          "ind_cooper"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "power",
+        "implemented": true,
+        "capabilities": [
+          "industry_wind"
+        ]
+      },
+      {
+        "id": "ind_stoker",
+        "iconAsset": "icon_skill_ind_stoker",
+        "track": "industry",
+        "name": "Thrifty Stoker",
+        "description": "Fuel burns 4% longer per rank.",
+        "position": [
+          74,
+          149
+        ],
+        "connects": [
+          "industry_root",
+          "ind_bellows"
+        ],
+        "maxRank": 5,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "fire",
+        "implemented": true,
+        "capabilities": [
+          "industry_stoker"
+        ]
+      },
+      {
+        "id": "ind_eye",
+        "iconAsset": "icon_skill_ind_eye",
+        "track": "industry",
+        "name": "Workshop Eye",
+        "description": "See the speed, the queue and the idle time of a workshop machine without opening it.",
+        "position": [
+          210,
+          -63
+        ],
+        "connects": [
+          "ind_crank",
+          "ind_oil"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 4,
+        "specialization": "works",
+        "implemented": true,
+        "capabilities": [
+          "industry_eye"
+        ]
+      },
+      {
+        "id": "ind_bellows",
+        "iconAsset": "icon_skill_ind_bellows",
+        "track": "industry",
+        "name": "Bellows",
+        "description": "Furnaces work 4% faster per rank.",
+        "position": [
+          297,
+          150
+        ],
+        "connects": [
+          "ind_stoker",
+          "ind_pour"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 4,
+        "specialization": "fire",
+        "implemented": true,
+        "capabilities": [
+          "industry_bellows"
+        ]
+      },
+      {
+        "id": "ind_cooper",
+        "iconAsset": "icon_skill_ind_cooper",
+        "track": "industry",
+        "name": "Cooper",
+        "description": "Your barrels hold 10% more per rank.",
+        "position": [
+          288,
+          -19
+        ],
+        "connects": [
+          "ind_wind",
+          "ind_joints"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 4,
+        "specialization": "liquids",
+        "implemented": true,
+        "capabilities": [
+          "industry_cooper"
+        ]
+      },
+      {
+        "id": "ind_flow",
+        "iconAsset": "icon_skill_ind_flow",
+        "track": "industry",
+        "name": "Flow Reader",
+        "description": "Belts show what they carry in a minute, and shafts the turning power on them.",
+        "position": [
+          336,
+          -141
+        ],
+        "connects": [
+          "ind_belt",
+          "ind_timetable"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 7,
+        "specialization": "rail",
+        "implemented": true,
+        "capabilities": [
+          "industry_flow"
+        ]
+      },
+      {
+        "id": "ind_oil",
+        "iconAsset": "icon_skill_ind_oil",
+        "track": "industry",
+        "name": "Good Oil",
+        "description": "One can of machine oil lasts 15% longer per rank.",
+        "position": [
+          415,
+          -55
+        ],
+        "connects": [
+          "ind_eye",
+          "ind_gears"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 7,
+        "specialization": "works"
+      },
+      {
+        "id": "ind_steam",
+        "iconAsset": "icon_skill_ind_steam",
+        "track": "industry",
+        "name": "Full Steam",
+        "description": "A boiler puts steam by while it burns: up to 2 minutes of it for when the fire is out.",
+        "position": [
+          420,
+          78
+        ],
+        "connects": [
+          "ind_wind",
+          "ind_night"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 7,
+        "specialization": "power",
+        "implemented": true,
+        "capabilities": [
+          "industry_steam"
+        ]
+      },
+      {
+        "id": "ind_pour",
+        "iconAsset": "icon_skill_ind_pour",
+        "track": "industry",
+        "name": "Clean Pour",
+        "description": "Each bar has a 3% chance per rank to cost no ore.",
+        "position": [
+          518,
+          135
+        ],
+        "connects": [
+          "ind_bellows",
+          "ind_foundry"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 10,
+        "specialization": "fire",
+        "implemented": true,
+        "capabilities": [
+          "industry_pour"
+        ]
+      },
+      {
+        "id": "ind_joints",
+        "iconAsset": "icon_skill_ind_joints",
+        "track": "industry",
+        "name": "Tight Joints",
+        "description": "Pumps move 5% more per rank for the same power.",
+        "position": [
+          507,
+          30
+        ],
+        "connects": [
+          "ind_cooper",
+          "ind_still"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 10,
+        "specialization": "liquids"
+      },
+      {
+        "id": "ind_gears",
+        "iconAsset": "icon_skill_ind_gears",
+        "track": "industry",
+        "name": "Gear Train",
+        "description": "Machines need 4% less turning power per rank.",
+        "position": [
+          582,
+          -59
+        ],
+        "connects": [
+          "ind_oil",
+          "ind_engineer"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 12,
+        "specialization": "works",
+        "implemented": true,
+        "capabilities": [
+          "industry_gears"
+        ]
+      },
+      {
+        "id": "ind_timetable",
+        "iconAsset": "icon_skill_ind_timetable",
+        "track": "industry",
+        "name": "Timetable",
+        "description": "Trains load and unload two stacks per wagon at each stop on your land, not one.",
+        "position": [
+          656,
+          -130
+        ],
+        "connects": [
+          "ind_flow",
+          "ind_pattern"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "specialization": "rail",
+        "implemented": true,
+        "capabilities": [
+          "industry_timetable"
+        ]
+      },
+      {
+        "id": "ind_pattern",
+        "iconAsset": "icon_skill_ind_pattern",
+        "track": "industry",
+        "name": "Pattern Memory",
+        "description": "An assembler keeps three pattern cards and changes between them at once.",
+        "position": [
+          802,
+          -131
+        ],
+        "connects": [
+          "ind_timetable",
+          "ind_engineer"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 15,
+        "specialization": "works"
+      },
+      {
+        "id": "ind_foundry",
+        "iconAsset": "icon_skill_ind_foundry",
+        "track": "industry",
+        "name": "Foundry Master",
+        "description": "Every tenth pour of an alloy gives one more bar.",
+        "position": [
+          736,
+          140
+        ],
+        "connects": [
+          "ind_pour"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 15,
+        "specialization": "fire"
+      },
+      {
+        "id": "ind_night",
+        "iconAsset": "icon_skill_ind_night",
+        "track": "industry",
+        "name": "Night Shift",
+        "description": "Machines you leave running need no oil while you are away.",
+        "position": [
+          962,
+          127
+        ],
+        "connects": [
+          "ind_steam"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 18,
+        "specialization": "power"
+      },
+      {
+        "id": "ind_still",
+        "iconAsset": "icon_skill_ind_still",
+        "track": "industry",
+        "name": "Second Run",
+        "description": "Every eighth flask from a still is free.",
+        "position": [
+          859,
+          -16
+        ],
+        "connects": [
+          "ind_joints"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 18,
+        "specialization": "liquids"
+      },
+      {
+        "id": "ind_engineer",
+        "iconAsset": "icon_skill_ind_engineer",
+        "track": "industry",
+        "name": "Master Engineer",
+        "description": "Once a day, one workshop machine of your choice runs at double speed for 10 minutes.",
+        "position": [
+          1058,
+          -125
+        ],
+        "connects": [
+          "ind_gears",
+          "ind_pattern"
+        ],
+        "maxRank": 1,
+        "pointCost": 4,
+        "requiresLevel": 22,
+        "specialization": "works",
+        "implemented": true,
+        "capabilities": [
+          "industry_engineer"
         ]
       }
     ]

@@ -177,7 +177,7 @@ it('fails closed for missing or retired live quests in every quest state', () =>
         id: 'turn_in', label: 'Turn in', nextNodeId: null,
         quest: { questId: 'marlow_important_book', requires: 'complete' as const, action: 'turn_in' as const },
     };
-    expect(dialogueChoiceRewardTooltip(turnIn, activeQuestRegistry)).toBe('Rewards: 1 gold / 100 Explorer XP / marlow book ×1');
+    expect(dialogueChoiceRewardTooltip(turnIn, activeQuestRegistry)).toBe('Rewards: 1 gold / 100 Journeyman XP / marlow book ×1');
 });
 it('preserves authoritative quest prerequisites, states and complete reward tooltips', () => {
     const definition = dialogueDefinition('tool_merchant')!;
@@ -189,7 +189,7 @@ it('preserves authoritative quest prerequisites, states and complete reward tool
     const choice = { id: 'complete', label: 'Deliver', nextNodeId: null, quest: { questId: 'marlow_important_book', requires: 'complete' as const, action: 'turn_in' as const } };
     expect(dialogueChoiceIsAvailable(choice, [{ questId: 'marlow_important_book', state: 'active' }], registry)).toBe(false);
     expect(dialogueChoiceIsAvailable(choice, [{ questId: 'marlow_important_book', state: 'complete' }], registry)).toBe(true);
-    expect(dialogueChoiceRewardTooltip(choice, registry)).toBe("Rewards: 1 gold / 100 Explorer XP / Marlow's Book ×1");
+    expect(dialogueChoiceRewardTooltip(choice, registry)).toBe("Rewards: 1 gold / 100 Journeyman XP / Marlow's Book ×1");
 });
 it.each(['dialogue', 'buy', 'sell', 'empty', 'furniture', 'seals', 'orders'] as const)('draws %s in the new letters at compact/wide scales1/2/3 and DPR1/1.25', state => {
     for (const width of [320, 640])

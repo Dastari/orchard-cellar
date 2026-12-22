@@ -5,6 +5,7 @@ import type {ContentRegistry} from './content/registry.js';
 import {hearthFurnitureCells,hearthFurnitureObstacle,type HearthFurniturePlacement} from './hearth-furniture-placement.js';
 import {hearthFurnitureShapeForPlaceable} from './hearth-furniture-state.js';
 import {positionCollides} from './movement.js';
+import {fixtureObstacles} from './object-bounds.js';
 import {FIXED_UNITS_PER_PIXEL,type CollisionMap} from './state.js';
 
 export type HearthInteriorKind='inn'|'general-store'|'carpenter'|'furnisher'|'smith'|'guild'|'garden-cottage'|'orchard-cottage'|'barn'|'greenhouse';
@@ -156,6 +157,8 @@ export function hearthInteriorFurnitureObstacles(registryOrInterior:ContentRegis
   return interior.furniture.flatMap(item=>{
     const placement=placements.get(item.id);
     if(placement){const obstacle=hearthFurnitureObstacle(placement);return obstacle?[obstacle]:[];}
+    const feet=fixtureObstacles(item.kind,item.tileX,item.tileY);
+    if(feet!==null)return feet;
     const x=item.tileX*16+8,y=item.tileY*16;
     return [{left:(x-item.halfWidth)*FIXED_UNITS_PER_PIXEL,right:(x+item.halfWidth)*FIXED_UNITS_PER_PIXEL-1,
       top:(y-item.depth)*FIXED_UNITS_PER_PIXEL,bottom:y*FIXED_UNITS_PER_PIXEL-1}];

@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_staff_crook",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..........0000..",
+        ".........012230.",
+        "........4200030.",
+        ".......454...020",
+        "......0674...020",
+        ".....0128499020.",
+        "....a1244.9b90..",
+        "...ac044...99...",
+        "..aca...........",
+        ".0da............",
+        "010.............",
+        ".0..............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#f0d093",
+    "2": "#b3804f",
+    "3": "#d9ac6d",
+    "4": "#2c081c",
+    "5": "#ffa184",
+    "6": "#4d2a2a",
+    "7": "#b52a36",
+    "8": "#420c26",
+    "9": "#2c1a18",
+    "a": "#1e0b16",
+    "b": "#fffbcc",
+    "c": "#c97345",
+    "d": "#4c1d22"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_staff_crook.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_staff_crook.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

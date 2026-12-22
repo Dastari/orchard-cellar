@@ -1,5 +1,5 @@
 import { EQUIPMENT_SLOTS } from '@orchard/sim';
-import { heldItemLook, personLook, wornItemLook, type StoredAppearance, type WardrobeLook } from '@orchard/ui/wardrobe';
+import { heldItemLook, personLook, quiverItemLook, wornItemLook, type StoredAppearance, type WardrobeLook } from '@orchard/ui/wardrobe';
 import type { OverworldView } from './net/overworld-connection.js';
 
 /** Kinds that another player's row may name. The world sends at most one per visible slot. */
@@ -13,7 +13,8 @@ function wornKinds(snapshot: WardrobeSnapshot, id: string, visibleGear: string |
 }
 /** A stored appearance with everything the player wears and holds. */
 export function dressedAppearance<T extends StoredAppearance>(snapshot: WardrobeSnapshot, id: string, stored: T, held = 'empty', lit = true): T & { readonly wardrobe: WardrobeLook } {
-  const worn = Object.fromEntries(wornKinds(snapshot, id, (stored as { visibleGear?: string }).visibleGear).flatMap(kind => { const look = wornItemLook(kind); return look ? [look] : []; }));
-  const design = heldItemLook(held);
-  return { ...stored, wardrobe: { ...personLook(stored), worn, ...(design ? { held: { ...design, lit } } : {}) } };
+  const kinds = wornKinds(snapshot, id, (stored as { visibleGear?: string }).visibleGear);
+  const worn = Object.fromEntries(kinds.flatMap(kind => { const look = wornItemLook(kind); return look ? [look] : []; }));
+  const design = heldItemLook(held), quiver = kinds.map(quiverItemLook).find(look => look !== undefined);
+  return { ...stored, wardrobe: { ...personLook(stored), worn, ...(quiver ? { quiver } : {}), ...(design ? { held: { ...design, lit } } : {}) } };
 }

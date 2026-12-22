@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_studded_jerkin",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00011000....",
+        ".00023455462000.",
+        "0377236448729970",
+        "03a7b37446779cc0",
+        "0666d32dd27d8880",
+        ".000b32dd277000.",
+        "...0b32dd2770...",
+        "...e222fg222e...",
+        "...0hhdggdhh0...",
+        "..00222gg22200..",
+        "..0777700ii990..",
+        "..0777700ii990..",
+        ".06a770..0666h0.",
+        ".000060..0h0000.",
+        ".....0....0....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#0a2430",
+    "2": "#3a1520",
+    "3": "#e99d52",
+    "4": "#0c3b40",
+    "5": "#3cb64a",
+    "6": "#7a4a3c",
+    "7": "#cc7638",
+    "8": "#593030",
+    "9": "#9c4a2e",
+    "a": "#d0a37c",
+    "b": "#f9c680",
+    "c": "#a26c50",
+    "d": "#1f0e1c",
+    "e": "#160916",
+    "f": "#fbe08c",
+    "g": "#c57a2b",
+    "h": "#3b1b28",
+    "i": "#6b2c26"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_studded_jerkin.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_studded_jerkin.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

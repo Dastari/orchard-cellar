@@ -8,7 +8,6 @@ import {
   cellarLadderApproachClear,
   cellarLadderPortal,
   cellarPlayableTile,
-  interiorFurnitureBlockingTiles,
   spaceReceivesRain,
   starterCellarTerrainTransitions,
   TOPSIDE_SPACE_ID,
@@ -51,14 +50,6 @@ describe('World/Spaces & Interiors: space registry', () => {
       environment: 'underground',
       rogueRoom: { seed: 17, roomNumber: 4, roomKind: 'combat', theme: 'volcanic' },
     });
-  });
-
-  it('blocks the lower footprint of beds and bookcases in interiors', () => {
-    expect(interiorFurnitureBlockingTiles('marlow_tent')).toEqual([
-      { tileX: 4, tileY: 5 }, { tileX: 5, tileY: 5 }, { tileX: 6, tileY: 5 },
-      { tileX: 6, tileY: 4 }, { tileX: 7, tileY: 4 }, { tileX: 8, tileY: 4 },
-    ]);
-    expect(interiorFurnitureBlockingTiles('island')).toEqual([]);
   });
 
   it('leaves the cellar crossing to its portal and wall ladder without generating a floor manhole', () => {

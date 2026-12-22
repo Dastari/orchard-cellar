@@ -43,6 +43,7 @@ describe('explorer skill presentation', () => {
   });
   it('announces a discovery once, not the total on connecting or a quest reward', () => {
     const watch = new DiscoveryWatch();
-    expect([undefined, 40n, 52n, 52n, 152n, 164n].map(value => watch.observe(value, 12n))).toEqual([false, false, true, false, false, true]);
+    expect([undefined, 40n, 52n, 52n, 152n, 164n, 188n].map(value => watch.observe(value, [12n, 24n])))
+      .toEqual([null, null, 12n, null, null, 12n, 24n]);
   });
 });

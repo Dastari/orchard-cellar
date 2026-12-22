@@ -8,6 +8,16 @@ import { uiFixed } from '../layout/box.js';
 import { UiLabCamera } from './camera.js';
 import { furnaceSpecimen } from './specimens/furnace.js';
 import { uiTestAsset, uiTestArt } from './testing/art.js';
+/**
+ * Middle cost of one run in main-thread processor time, which a busy machine cannot spend for us as it can a
+ * wall clock. Linux counts that time in steps of about 1 ms, so every sample times `batch` runs together.
+ */
+const medianCpuMs = (rounds: number, batch: number, work: () => void): number => Array.from({ length: rounds }, () => {
+  const before = process.threadCpuUsage();
+  for (let run = 0; run < batch; run++) work();
+  const { user, system } = process.threadCpuUsage(before);
+  return (user + system) / 1_000 / batch;
+}).sort((a, b) => a - b)[Math.floor(rounds / 2)]!;
 let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); }); afterAll(() => vi.unstubAllGlobals());
 it('remeasures furnace columns after allocation and repacks slots at three widths and scales', () => {
@@ -30,8 +40,8 @@ it('paints the registered inventory window under 4ms at 2x', () => {
   const root = new UiRoot({ art, scale: 2 }); root.resize(720, 520); root.mount(furnaceSpecimen.build(ui, {}, { activate() {} }));
   const canvas = createCanvas(720, 520), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
   for (let i = 0; i < 8; i++) root.draw(context, 0);
-  const samples = Array.from({ length: 21 }, () => { const start = performance.now(); root.draw(context, 0); return performance.now() - start; }).sort((a, b) => a - b);
-  console.info(`Inventory paint at 2x: ${samples[10]!.toFixed(3)}ms`); expect(samples[10]).toBeLessThan(4); root.dispose();
+  const paintMs = medianCpuMs(5, 20, () => root.draw(context, 0));
+  console.info(`Inventory paint at 2x: ${paintMs.toFixed(3)}ms`); expect(paintMs).toBeLessThan(4); root.dispose();
 });
 it('keeps camera anchoring and bounded pan independent of UI scale', () => {
   const camera = new UiLabCamera(); camera.viewport = { x: 64, y: 64, width: 900, height: 700 }; camera.x = 1000; camera.y = 1000;

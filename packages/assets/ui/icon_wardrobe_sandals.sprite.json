@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_sandals",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....0...........",
+        "...0100.........",
+        "..02310...000...",
+        ".0234350.02160..",
+        ".7338337023350..",
+        ".7944aa70338330.",
+        ".73383077b44aa7.",
+        "..03430.7338337.",
+        "..03b37..03a30..",
+        ".7938c87.03a30..",
+        ".7948d87703837..",
+        "..03330.78d8a7..",
+        "..02150..03330..",
+        "...000...02160..",
+        ".........0010...",
+        "...........0...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#cc7638",
+    "2": "#e99d52",
+    "3": "#3a1520",
+    "4": "#a04c36",
+    "5": "#9c4a2e",
+    "6": "#6b2c26",
+    "7": "#1e0b16",
+    "8": "#2a0f1a",
+    "9": "#e59f68",
+    "a": "#73302a",
+    "b": "#c97345",
+    "c": "#fffbcc",
+    "d": "#4c1d22"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sandals.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sandals.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

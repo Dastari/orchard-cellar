@@ -5,6 +5,7 @@ import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
 import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex } from '@orchard/sim';
 import { drawConnectedObject } from '@orchard/engine/connected-objects';
 import {
+  FIXED_UNITS_PER_PIXEL,
   TILE_SIZE_PIXELS,
   authoredMapContentPainterTie,
   isBreakableRockKind,
@@ -13,8 +14,10 @@ import {
   isMineableOreKind,
   isWildlifeSpecies,
   mapLandmarkDecoration,
+  mapObjectCollisionObstacles,
   treeGrowthStageName,
   runtimeResourceDefinition,
+  type CollisionObstacle,
   type ContentRegistry,
   type MiningNodeClass,
   type MapDocumentV3,
@@ -297,9 +300,11 @@ function drawMapEditorSelectionFootprint(
   terrain: TerrainArray,
   viewport: UiRect,
   camera: { readonly x: number; readonly y: number; readonly zoom: number },
+  obstacles: readonly CollisionObstacle[],
 ): void {
   const rects = mapEditorSelectionFootprintRects(cells, terrain, viewport, camera);
   if (rects.length === 0) return;
+  const projection = terrainProjectedDepthForElevation(terrain, cells[0]!.elevation);
   context.save();
   context.fillStyle = `${STUDIO_SKIN_TOKENS.amber}30`;
   for (const { tile } of rects) {
@@ -307,11 +312,12 @@ function drawMapEditorSelectionFootprint(
       Math.max(1, Math.round(tile.width)), Math.max(1, Math.round(tile.height)));
   }
   context.fillStyle = `${STUDIO_SKIN_TOKENS.danger}70`;
-  for (const { collision } of rects) {
-    for (const quarter of collision) {
-      context.fillRect(Math.round(quarter.x), Math.round(quarter.y),
-        Math.max(1, Math.ceil(quarter.width)), Math.max(1, Math.ceil(quarter.height)));
-    }
+  // Red is what stops an actor in the game, not the prefab's coarse cells.
+  for (const box of obstacles) {
+    context.fillRect(Math.round(viewport.x + (box.left / FIXED_UNITS_PER_PIXEL - camera.x) * camera.zoom),
+      Math.round(viewport.y + (box.top / FIXED_UNITS_PER_PIXEL - projection - camera.y) * camera.zoom),
+      Math.max(1, Math.ceil((box.right + 1 - box.left) / FIXED_UNITS_PER_PIXEL * camera.zoom)),
+      Math.max(1, Math.ceil((box.bottom + 1 - box.top) / FIXED_UNITS_PER_PIXEL * camera.zoom)));
   }
   for (const [color, width] of [
     [STUDIO_SKIN_TOKENS.woodDark, 4],
@@ -817,7 +823,8 @@ export class MapEditorRenderer {
     if(wantsObjectSprites&&terrain!==null)this.drawSelectedSilhouette(context,model,interaction,terrain,viewport,camera,document);
     if (selectedObjects.size > 1 && terrain !== null) {
       for (const object of document.objects) if (selectedObjects.has(object.id) && model.isLayerVisible(object.layer)) {
-        drawMapEditorSelectionFootprint(context, visibleMapSelectionFootprint(mapEditorAuthoredObjectFootprint(document, object), range), terrain, viewport, camera);
+        drawMapEditorSelectionFootprint(context, visibleMapSelectionFootprint(mapEditorAuthoredObjectFootprint(document, object), range), terrain, viewport, camera,
+          mapObjectCollisionObstacles(document, { ...object, enabled: true }));
       }
     }
     if (dragDestination !== null) {
@@ -836,6 +843,7 @@ export class MapEditorRenderer {
           terrain,
           viewport,
           camera,
+          mapObjectCollisionObstacles(document, { ...draggedObject, enabled: true, tileX: dragDestination.tileX, tileY: dragDestination.tileY }),
         );
       } else {
         const x = viewport.x + (dragDestination.tileX * TILE_SIZE_PIXELS - camera.x) * camera.zoom;

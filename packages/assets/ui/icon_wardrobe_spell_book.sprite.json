@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_spell_book",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00..........",
+        "...011000000....",
+        "...0122222340...",
+        "...01222222356..",
+        "...01222322256..",
+        "...01227322256..",
+        "...01277832359..",
+        "..011238833aa9..",
+        "..01123832236...",
+        "..01222322216...",
+        "..01222222256...",
+        "..01111223b56...",
+        "...6555555556...",
+        "....cdc6666e6...",
+        "....ccc....6....",
+        "......c........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#593030",
+    "2": "#7a4a3c",
+    "3": "#1f0e1c",
+    "4": "#fff0a0",
+    "5": "#574e60",
+    "6": "#332c3e",
+    "7": "#f0d6ff",
+    "8": "#a35bec",
+    "9": "#3a1018",
+    "a": "#ffcb3a",
+    "b": "#f99c1c",
+    "c": "#1c0b38",
+    "d": "#2a1150",
+    "e": "#ddd6c9"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_spell_book.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_spell_book.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

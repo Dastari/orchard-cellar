@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_ladle",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "............00..",
+        "...........0123.",
+        "..........04453.",
+        ".........064273.",
+        "........0665773.",
+        ".......35557773.",
+        ".......3857733..",
+        ".......32333....",
+        "......383.......",
+        "....9953........",
+        "...9aa9.........",
+        "..9ab9..........",
+        ".39c9...........",
+        ".3593...........",
+        ".3273...........",
+        "..33............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3e200f",
+    "1": "#ffffff",
+    "2": "#94b2d2",
+    "3": "#15152b",
+    "4": "#f8c84a",
+    "5": "#1d2140",
+    "6": "#fff08c",
+    "7": "#5f7fae",
+    "8": "#c9def0",
+    "9": "#260a18",
+    "a": "#df7d4c",
+    "b": "#bf5238",
+    "c": "#963530"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ladle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ladle.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

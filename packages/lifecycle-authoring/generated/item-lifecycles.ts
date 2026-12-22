@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "cdae629315d7b742d483dd4ea156393ac993cb271734bbdd154fcff35a892f75" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "d77ae7d87ca77accb16b7082af67bc863ef36447374d8b9b5ebd55199bbc3741" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -50,6 +50,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       if (targetTile === undefined) context.block('farm_tile_required');
       else context.emit({ plantSeed: targetTile });
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:arming_sword",
+    id: "item:arming_sword.on_use",
+    prompt: "USE ARMING SWORD",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -130,6 +158,35 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:axe_moon",
+    id: "item:axe_moon.world_tool",
+    prompt: "USE MOON AXE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else if (context.event.type === 'useWith') {
+        const target = context.snapshot.target;
+        if (target === undefined || !('entityType' in target)) context.pass();
+        else if (target.definitionId === 'object:anvil') {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        } else if (target.definitionId === 'object:chest') {
+          context.emit({ worldTool: { action: 'target' } });
+        } else context.emit({ worldTool: { action: 'target' } });
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:barn",
     id: "item:barn.place",
     prompt: "PLACE BARN",
@@ -161,6 +218,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           context.item.consume();
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bearded_axe",
+    id: "item:bearded_axe.on_use",
+    prompt: "USE BEARDED AXE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -278,6 +363,244 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       } else context.pass();
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bow_horn",
+    id: "item:bow_horn.on_use",
+    prompt: "USE HORN BOW",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bow_long",
+    id: "item:bow_long.on_use",
+    prompt: "USE LONG BOW",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bow_short",
+    id: "item:bow_short.on_use",
+    prompt: "USE SHORT BOW",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bow_vine",
+    id: "item:bow_vine.on_use",
+    prompt: "USE VINE BOW",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:broadsword",
+    id: "item:broadsword.on_use",
+    prompt: "USE BROADSWORD",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:broom",
+    id: "item:broom.on_use",
+    prompt: "USE BROOM",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bucket",
+    id: "item:bucket.on_use",
+    prompt: "WATER",
+    triggers: ["useWith","place"] as const,
+    run(context) {
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('farm_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
   defineItemOnUse({
     itemId: "item:cabbage",
     id: "item:cabbage.on_use",
@@ -341,6 +664,36 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           context.item.consume();
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:can_copper",
+    id: "item:can_copper.on_use",
+    prompt: "WATER",
+    triggers: ["useWith","place"] as const,
+    run(context) {
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('farm_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   defineItemOnUse({
@@ -435,6 +788,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           context.item.consume();
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:club",
+    id: "item:club.on_use",
+    prompt: "USE CLUB",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -801,6 +1182,110 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       context.item.consume();
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:crescent_axe",
+    id: "item:crescent_axe.on_use",
+    prompt: "USE CRESCENT AXE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:crossbow_heavy",
+    id: "item:crossbow_heavy.on_use",
+    prompt: "USE HEAVY CROSSBOW",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:crossbow_light",
+    id: "item:crossbow_light.on_use",
+    prompt: "USE LIGHT CROSSBOW",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
   defineItemOnUse({
     itemId: "item:cucumber",
     id: "item:cucumber.on_use",
@@ -830,6 +1315,62 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       if (targetTile === undefined) context.block('farm_tile_required');
       else context.emit({ plantSeed: targetTile });
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:dirk",
+    id: "item:dirk.on_use",
+    prompt: "USE BRONZE DIRK",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:double_axe",
+    id: "item:double_axe.on_use",
+    prompt: "USE DOUBLE AXE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -930,6 +1471,62 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:flamberge",
+    id: "item:flamberge.on_use",
+    prompt: "USE FLAMBERGE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:flanged_mace",
+    id: "item:flanged_mace.on_use",
+    prompt: "USE FLANGED MACE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:fruit_press",
     id: "item:fruit_press.place",
     prompt: "PLACE FRUIT PRESS",
@@ -944,6 +1541,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           context.item.consume();
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:frying_pan",
+    id: "item:frying_pan.on_use",
+    prompt: "USE FRYING PAN",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -1263,6 +1888,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:halberd",
+    id: "item:halberd.on_use",
+    prompt: "USE HALBERD",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:hammer",
     id: "item:hammer.repair_at_anvil",
     prompt: "REPAIR IRON HAMMER (5 COPPER)",
@@ -1284,6 +1937,35 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:hatchet",
+    id: "item:hatchet.world_tool",
+    prompt: "USE COPPER HATCHET",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else if (context.event.type === 'useWith') {
+        const target = context.snapshot.target;
+        if (target === undefined || !('entityType' in target)) context.pass();
+        else if (target.definitionId === 'object:anvil') {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        } else if (target.definitionId === 'object:chest') {
+          context.emit({ worldTool: { action: 'target' } });
+        } else context.emit({ worldTool: { action: 'target' } });
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -1650,6 +2332,72 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:hoe_claw",
+    id: "item:hoe_claw.on_use",
+    prompt: "USE CLAW HOE",
+    triggers: ["secondary","useWith","place"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else {
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('farm_tile_required');
+        else context.emit({ farmTool: { action: context.event.actionId === 'restore' ? 'restore' : 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:hoe_swan",
+    id: "item:hoe_swan.on_use",
+    prompt: "USE SWAN HOE",
+    triggers: ["secondary","useWith","place"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else {
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('farm_tile_required');
+        else context.emit({ farmTool: { action: context.event.actionId === 'restore' ? 'restore' : 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:homestead_deed",
     id: "item:homestead_deed.place",
     prompt: "ESTABLISH HOMESTEAD",
@@ -1714,6 +2462,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       if (targetTile === undefined) context.block('farm_tile_required');
       else context.emit({ plantSeed: targetTile });
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:hunting_spear",
+    id: "item:hunting_spear.on_use",
+    prompt: "USE HUNTING SPEAR",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -1890,6 +2666,62 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:kris",
+    id: "item:kris.on_use",
+    prompt: "USE SILVER KRIS",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:ladle",
+    id: "item:ladle.on_use",
+    prompt: "USE LADLE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:lantern",
     id: "item:lantern.equipment_use",
     prompt: "TOGGLE LANTERN",
@@ -1898,6 +2730,73 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       const lit = context.item.snapshot.state?.lit !== false;
       context.emit({ toggleState: 'lit' });
       context.emit({ setLight: { enabled: !lit } });
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:lantern_paper",
+    id: "item:lantern_paper.equipment_use",
+    prompt: "TOGGLE PAPER LANTERN",
+    triggers: ["equipmentUse","worldItemUse"] as const,
+    run(context) {
+      const lit = context.item.snapshot.state?.lit !== false;
+      context.emit({ toggleState: 'lit' });
+      context.emit({ setLight: { enabled: !lit } });
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:leaf_blade",
+    id: "item:leaf_blade.on_use",
+    prompt: "USE LEAF BLADE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:leather_knife",
+    id: "item:leather_knife.on_use",
+    prompt: "USE LEATHER KNIFE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   defineItemOnUse({
@@ -1941,6 +2840,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (!context.player.findRecipe(recipe)) context.player.giveRecipe(recipe);
       }
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:morning_star",
+    id: "item:morning_star.on_use",
+    prompt: "USE MORNING STAR",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   defineItemOnUse({
@@ -2014,6 +2941,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         context.player.restoreHunger(restored);
         context.emit({ statistic: { kind: 'food_eaten', subject: context.item.snapshot.kind } });
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:parrying_dagger",
+    id: "item:parrying_dagger.on_use",
+    prompt: "USE PARRYING DAGGER",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   defineItemOnUse({
@@ -2110,6 +3065,68 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:pick_smith",
+    id: "item:pick_smith.world_tool",
+    prompt: "USE SMITH'S PICK",
+    triggers: ["secondary","useWith","useAt"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else if (context.event.type === 'useAt') {
+        const targetTile = context.tile;
+        if (context.event.actionId !== 'dig_cellar' || targetTile === undefined) context.pass();
+        else context.emit({ worldTool: { action: 'digCellar', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        const target = context.snapshot.target;
+        if (target === undefined || !('entityType' in target)) context.pass();
+        else if (target.definitionId === 'object:anvil') {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        } else context.emit({ worldTool: { action: 'target' } });
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:pick_sun",
+    id: "item:pick_sun.world_tool",
+    prompt: "USE SUN PICK",
+    triggers: ["secondary","useWith","useAt"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else if (context.event.type === 'useAt') {
+        const targetTile = context.tile;
+        if (context.event.actionId !== 'dig_cellar' || targetTile === undefined) context.pass();
+        else context.emit({ worldTool: { action: 'digCellar', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        const target = context.snapshot.target;
+        if (target === undefined || !('entityType' in target)) context.pass();
+        else if (target.definitionId === 'object:anvil') {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        } else context.emit({ worldTool: { action: 'target' } });
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:pickaxe",
     id: "item:pickaxe.world_tool",
     prompt: "USE PICKAXE",
@@ -2137,6 +3154,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
         } else context.emit({ worldTool: { action: 'target' } });
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:pitchfork",
+    id: "item:pitchfork.on_use",
+    prompt: "USE PITCHFORK",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
       } else context.pass();
     },
   }),
@@ -2532,6 +3577,72 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       context.item.consume();
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:rapier",
+    id: "item:rapier.on_use",
+    prompt: "USE RAPIER",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:recurve_bow",
+    id: "item:recurve_bow.on_use",
+    prompt: "USE RECURVE BOW",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
   defineItemOnUse({
     itemId: "item:red_pepper",
     id: "item:red_pepper.on_use",
@@ -2564,6 +3675,96 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:rod_reel",
+    id: "item:rod_reel.on_use",
+    prompt: "FISH",
+    triggers: ["useWith","useAt"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        const target = context.snapshot.target;
+        if (target === undefined || !('entityType' in target)
+          || target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'useAt') {
+        if (context.event.actionId === 'cast') {
+          const targetTile = context.tile;
+          if (targetTile === undefined) context.block('fishing_requires_water');
+          else context.emit({ fishing: { action: 'cast', poolId: context.event.targetId, at: targetTile } });
+        } else if (context.event.actionId === 'reel') context.emit({ fishing: { action: 'reel' } });
+        else context.pass();
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:sabre",
+    id: "item:sabre.on_use",
+    prompt: "USE SABRE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:scythe",
+    id: "item:scythe.on_use",
+    prompt: "USE SCYTHE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:shed",
     id: "item:shed.place",
     prompt: "PLACE ESTATE SHED",
@@ -2581,6 +3782,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:short_sword",
+    id: "item:short_sword.on_use",
+    prompt: "USE BRONZE SHORT SWORD",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:shovel",
     id: "item:shovel.on_use",
     prompt: "USE SHOVEL",
@@ -2590,6 +3819,64 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         const targetTile = context.tile;
         if (targetTile === undefined) context.block('dig_tile_required');
         else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:shovel_round",
+    id: "item:shovel_round.on_use",
+    prompt: "USE ROUND SHOVEL",
+    triggers: ["useWith","place"] as const,
+    run(context) {
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:sickle",
+    id: "item:sickle.on_use",
+    prompt: "USE SICKLE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
       } else if (context.event.type === 'useWith') {
         if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
           || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
@@ -2834,6 +4121,98 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:sling",
+    id: "item:sling.on_use",
+    prompt: "USE SLING",
+    triggers: ["useWith","aimedUse"] as const,
+    run(context) {
+      if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else if (context.event.type === 'aimedUse') {
+        if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });
+        else if (context.event.phase === 'cancel') {
+          context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });
+        } else {
+          context.emit({ bowAction: {
+            phase: 'fire',
+            aimX: context.event.aimX,
+            aimY: context.event.aimY,
+            chargeMs: context.event.chargeMs,
+          } });
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:spade_tulip",
+    id: "item:spade_tulip.on_use",
+    prompt: "USE TULIP SPADE",
+    triggers: ["useWith","place"] as const,
+    run(context) {
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:spell_book",
+    id: "item:spell_book.repair_at_anvil",
+    prompt: "REPAIR SPELL BOOK",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:sprinkler",
     id: "item:sprinkler.place",
     prompt: "PLACE SPRINKLER",
@@ -2846,6 +4225,126 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         else {
           context.emit({ spawnObject: { definitionId: 'object:sprinkler', at: targetTile } });
           context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:staff_crook",
+    id: "item:staff_crook.repair_at_anvil",
+    prompt: "REPAIR SHEPHERD'S CROOK",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:staff_crystal",
+    id: "item:staff_crystal.repair_at_anvil",
+    prompt: "REPAIR CRYSTAL STAFF",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:staff_orb",
+    id: "item:staff_orb.repair_at_anvil",
+    prompt: "REPAIR ORB STAFF",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:staff_ringed",
+    id: "item:staff_ringed.repair_at_anvil",
+    prompt: "REPAIR RINGED STAFF",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:staff_winged",
+    id: "item:staff_winged.repair_at_anvil",
+    prompt: "REPAIR WINGED STAFF",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
         }
       }
     },
@@ -2865,6 +4364,63 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           context.item.consume();
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:steel_axe",
+    id: "item:steel_axe.world_tool",
+    prompt: "USE STEEL AXE",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else if (context.event.type === 'useWith') {
+        const target = context.snapshot.target;
+        if (target === undefined || !('entityType' in target)) context.pass();
+        else if (target.definitionId === 'object:anvil') {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        } else if (target.definitionId === 'object:chest') {
+          context.emit({ worldTool: { action: 'target' } });
+        } else context.emit({ worldTool: { action: 'target' } });
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:stiletto",
+    id: "item:stiletto.on_use",
+    prompt: "USE STILETTO",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -3089,6 +4645,34 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       } else context.pass();
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:tomahawk",
+    id: "item:tomahawk.on_use",
+    prompt: "USE TOMAHAWK",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
   defineItemOnUse({
     itemId: "item:tomato",
     id: "item:tomato.on_use",
@@ -3131,6 +4715,45 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       context.emit({ setLight: { enabled: !lit } });
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:torch_cage",
+    id: "item:torch_cage.equipment_use",
+    prompt: "TOGGLE CAGE TORCH",
+    triggers: ["equipmentUse","worldItemUse"] as const,
+    run(context) {
+      const lit = context.item.snapshot.state?.lit !== false;
+      context.emit({ toggleState: 'lit' });
+      context.emit({ setLight: { enabled: !lit } });
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:trident",
+    id: "item:trident.on_use",
+    prompt: "USE TRIDENT",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
+    },
+  }),
   defineItemOnUse({
     itemId: "item:turnip",
     id: "item:turnip.on_use",
@@ -3160,6 +4783,130 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       if (targetTile === undefined) context.block('farm_tile_required');
       else context.emit({ plantSeed: targetTile });
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:wand_bone",
+    id: "item:wand_bone.repair_at_anvil",
+    prompt: "REPAIR BONE WAND",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:wand_crystal",
+    id: "item:wand_crystal.repair_at_anvil",
+    prompt: "REPAIR CRYSTAL WAND",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:wand_spiral",
+    id: "item:wand_spiral.repair_at_anvil",
+    prompt: "REPAIR SPIRAL WAND",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:wand_star",
+    id: "item:wand_star.repair_at_anvil",
+    prompt: "REPAIR STAR WAND",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:war_hammer",
+    id: "item:war_hammer.on_use",
+    prompt: "USE WAR HAMMER",
+    triggers: ["secondary","useWith"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') {
+        context.emit({ worldTool: { action: 'swing' } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+        else {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -3317,27 +5064,39 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:anvil","event":"onUse","id":"item:anvil.place","prompt":"PLACE ANVIL","triggers":["place"]}),
   Object.freeze({"itemId":"item:apple","event":"onUse","id":"item:apple.on_use","prompt":"EAT APPLE","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:apple_seed","event":"onUse","id":"item.apple-seed.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:arming_sword","event":"onUse","id":"item:arming_sword.on_use","prompt":"USE ARMING SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:ash_staff","event":"onUse","id":"item:ash_staff.repair_at_anvil","prompt":"REPAIR ASH STAFF","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:ash_wand","event":"onUse","id":"item:ash_wand.repair_at_anvil","prompt":"REPAIR ASH WAND","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:axe","event":"onUse","id":"item:axe.world_tool","prompt":"USE AXE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:axe_moon","event":"onUse","id":"item:axe_moon.world_tool","prompt":"USE MOON AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:barn","event":"onUse","id":"item:barn.place","prompt":"PLACE BARN","triggers":["place"]}),
   Object.freeze({"itemId":"item:barrel","event":"onUse","id":"item:barrel.place","prompt":"PLACE BARREL","triggers":["place"]}),
+  Object.freeze({"itemId":"item:bearded_axe","event":"onUse","id":"item:bearded_axe.on_use","prompt":"USE BEARDED AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:beehive","event":"onUse","id":"item:beehive.place","prompt":"PLACE BEEHIVE","triggers":["place"]}),
   Object.freeze({"itemId":"item:beetroot","event":"onUse","id":"item:beetroot.on_use","prompt":"EAT BEETROOT","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:beetroot_seeds","event":"onUse","id":"item.beetroot-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:boat","event":"onUse","id":"item:boat.place","prompt":"LAUNCH BOAT","triggers":["place"]}),
   Object.freeze({"itemId":"item:bob_fast_strawberry_seeds","event":"onUse","id":"item.bob-fast-strawberry-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:bow","event":"onUse","id":"item:bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:bow_horn","event":"onUse","id":"item:bow_horn.on_use","prompt":"USE HORN BOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:bow_long","event":"onUse","id":"item:bow_long.on_use","prompt":"USE LONG BOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:bow_short","event":"onUse","id":"item:bow_short.on_use","prompt":"USE SHORT BOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:bow_vine","event":"onUse","id":"item:bow_vine.on_use","prompt":"USE VINE BOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:broadsword","event":"onUse","id":"item:broadsword.on_use","prompt":"USE BROADSWORD","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:broom","event":"onUse","id":"item:broom.on_use","prompt":"USE BROOM","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:bucket","event":"onUse","id":"item:bucket.on_use","prompt":"WATER","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:cabbage","event":"onUse","id":"item:cabbage.on_use","prompt":"EAT CABBAGE","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cabbage_seeds","event":"onUse","id":"item.cabbage-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:camp_cooking_fire","event":"onUse","id":"item:camp_cooking_fire.place","prompt":"PLACE CAMP COOKING FIRE","triggers":["place"]}),
   Object.freeze({"itemId":"item:campfire","event":"onUse","id":"item:campfire.place","prompt":"PLACE CAMPFIRE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:can_copper","event":"onUse","id":"item:can_copper.on_use","prompt":"WATER","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:carrot","event":"onUse","id":"item:carrot.on_use","prompt":"EAT CARROT","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:carrot_seeds","event":"onUse","id":"item.carrot-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:cellar_supper","event":"onUse","id":"item:cellar_supper.on_use","prompt":"EAT CELLAR SUPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cherry","event":"onUse","id":"item:cherry.on_use","prompt":"EAT CHERRIES","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cherry_seed","event":"onUse","id":"item.cherry-seed.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:chest","event":"onUse","id":"item:chest.place","prompt":"PLACE CHEST","triggers":["place"]}),
+  Object.freeze({"itemId":"item:club","event":"onUse","id":"item:club.on_use","prompt":"USE CLUB","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:compost","event":"onUse","id":"item:compost.on_use","prompt":"COMPOST CROP (+25% GROWTH, ONCE PER PLANTING)","triggers":["place"]}),
   Object.freeze({"itemId":"item:cooked_beef","event":"onUse","id":"item:cooked_beef.on_use","prompt":"EAT COOKED BEEF","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cooked_chicken","event":"onUse","id":"item:cooked_chicken.on_use","prompt":"EAT ROAST CHICKEN","triggers":["secondary"]}),
@@ -3354,14 +5113,22 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:copper_sword","event":"onUse","id":"item:copper_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:corn","event":"onUse","id":"item:corn.on_use","prompt":"EAT CORN","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:corn_seeds","event":"onUse","id":"item.corn-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:crescent_axe","event":"onUse","id":"item:crescent_axe.on_use","prompt":"USE CRESCENT AXE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:crossbow_heavy","event":"onUse","id":"item:crossbow_heavy.on_use","prompt":"USE HEAVY CROSSBOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:crossbow_light","event":"onUse","id":"item:crossbow_light.on_use","prompt":"USE LIGHT CROSSBOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:cucumber","event":"onUse","id":"item:cucumber.on_use","prompt":"EAT CUCUMBER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cucumber_seeds","event":"onUse","id":"item.cucumber-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:dirk","event":"onUse","id":"item:dirk.on_use","prompt":"USE BRONZE DIRK","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:double_axe","event":"onUse","id":"item:double_axe.on_use","prompt":"USE DOUBLE AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:fence","event":"onUse","id":"item:fence.place","prompt":"PLACE FENCE","triggers":["place"]}),
   Object.freeze({"itemId":"item:fence_gate","event":"onUse","id":"item:fence_gate.place","prompt":"PLACE FENCE GATE","triggers":["place"]}),
   Object.freeze({"itemId":"item:fermentation_cask","event":"onUse","id":"item:fermentation_cask.place","prompt":"PLACE FERMENTATION CASK","triggers":["place"]}),
   Object.freeze({"itemId":"item:fishing_handbook","event":"onUse","id":"item:fishing_handbook.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:fishing_rod","event":"onUse","id":"item:fishing_rod.on_use","prompt":"FISH","triggers":["useWith","useAt"]}),
+  Object.freeze({"itemId":"item:flamberge","event":"onUse","id":"item:flamberge.on_use","prompt":"USE FLAMBERGE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:flanged_mace","event":"onUse","id":"item:flanged_mace.on_use","prompt":"USE FLANGED MACE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:fruit_press","event":"onUse","id":"item:fruit_press.place","prompt":"PLACE FRUIT PRESS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:frying_pan","event":"onUse","id":"item:frying_pan.on_use","prompt":"USE FRYING PAN","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:furnace","event":"onUse","id":"item:furnace.place","prompt":"PLACE FURNACE","triggers":["place"]}),
   Object.freeze({"itemId":"item:garlic","event":"onUse","id":"item:garlic.on_use","prompt":"EAT GARLIC","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:garlic_seeds","event":"onUse","id":"item.garlic-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
@@ -3376,7 +5143,9 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:green_pepper","event":"onUse","id":"item:green_pepper.on_use","prompt":"EAT GREEN PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:green_pepper_seeds","event":"onUse","id":"item.green-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:greenhouse","event":"onUse","id":"item:greenhouse.place","prompt":"PLACE GREENHOUSE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:halberd","event":"onUse","id":"item:halberd.on_use","prompt":"USE HALBERD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hammer","event":"onUse","id":"item:hammer.repair_at_anvil","prompt":"REPAIR IRON HAMMER (5 COPPER)","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:hatchet","event":"onUse","id":"item:hatchet.world_tool","prompt":"USE COPPER HATCHET","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hearth_common_bow","event":"onUse","id":"item:hearth_common_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:hearth_common_sword","event":"onUse","id":"item:hearth_common_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hearth_epic_bow","event":"onUse","id":"item:hearth_epic_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
@@ -3388,32 +5157,45 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:hearth_uncommon_bow","event":"onUse","id":"item:hearth_uncommon_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:hearth_uncommon_sword","event":"onUse","id":"item:hearth_uncommon_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hoe","event":"onUse","id":"item:hoe.on_use","prompt":"USE HOE","triggers":["secondary","useWith","place"]}),
+  Object.freeze({"itemId":"item:hoe_claw","event":"onUse","id":"item:hoe_claw.on_use","prompt":"USE CLAW HOE","triggers":["secondary","useWith","place"]}),
+  Object.freeze({"itemId":"item:hoe_swan","event":"onUse","id":"item:hoe_swan.on_use","prompt":"USE SWAN HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:homestead_deed","event":"onUse","id":"item:homestead_deed.place","prompt":"ESTABLISH HOMESTEAD","triggers":["place"]}),
   Object.freeze({"itemId":"item:honeycomb","event":"onUse","id":"item:honeycomb.on_use","prompt":"EAT HONEYCOMB","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:hot_pepper","event":"onUse","id":"item:hot_pepper.on_use","prompt":"EAT HOT PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:hot_pepper_seeds","event":"onUse","id":"item.hot-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:hunting_spear","event":"onUse","id":"item:hunting_spear.on_use","prompt":"USE HUNTING SPEAR","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:iron_axe","event":"onUse","id":"item:iron_axe.world_tool","prompt":"USE IRON AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:iron_bow","event":"onUse","id":"item:iron_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:iron_hoe","event":"onUse","id":"item:iron_hoe.on_use","prompt":"USE IRON HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:iron_pickaxe","event":"onUse","id":"item:iron_pickaxe.world_tool","prompt":"USE IRON PICKAXE","triggers":["secondary","useWith","useAt"]}),
   Object.freeze({"itemId":"item:iron_shovel","event":"onUse","id":"item:iron_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:janes_gardening_book","event":"onUse","id":"item:janes_gardening_book.on_use","prompt":"READ","triggers":["secondary"]}),
+  Object.freeze({"itemId":"item:kris","event":"onUse","id":"item:kris.on_use","prompt":"USE SILVER KRIS","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:ladle","event":"onUse","id":"item:ladle.on_use","prompt":"USE LADLE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:lantern","event":"onUse","id":"item:lantern.equipment_use","prompt":"TOGGLE LANTERN","triggers":["equipmentUse","worldItemUse"]}),
+  Object.freeze({"itemId":"item:lantern_paper","event":"onUse","id":"item:lantern_paper.equipment_use","prompt":"TOGGLE PAPER LANTERN","triggers":["equipmentUse","worldItemUse"]}),
+  Object.freeze({"itemId":"item:leaf_blade","event":"onUse","id":"item:leaf_blade.on_use","prompt":"USE LEAF BLADE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:leather_knife","event":"onUse","id":"item:leather_knife.on_use","prompt":"USE LEATHER KNIFE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:leek","event":"onUse","id":"item:leek.on_use","prompt":"EAT LEEK","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:leek_seeds","event":"onUse","id":"item.leek-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:marlow_book","event":"onUse","id":"item:marlow_book.on_use","prompt":"READ","triggers":["secondary"]}),
+  Object.freeze({"itemId":"item:morning_star","event":"onUse","id":"item:morning_star.on_use","prompt":"USE MORNING STAR","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:onion","event":"onUse","id":"item:onion.on_use","prompt":"EAT ONION","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:onion_seeds","event":"onUse","id":"item.onion-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:orchard_sloop","event":"onUse","id":"item:orchard_sloop.place","prompt":"LAUNCH SLOOP","triggers":["place"]}),
   Object.freeze({"itemId":"item:orchard_tea","event":"onUse","id":"item:orchard_tea.on_use","prompt":"DRINK ORCHARD TEA","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:pantry_lunch","event":"onUse","id":"item:pantry_lunch.on_use","prompt":"EAT PANTRY LUNCH","triggers":["secondary"]}),
+  Object.freeze({"itemId":"item:parrying_dagger","event":"onUse","id":"item:parrying_dagger.on_use","prompt":"USE PARRYING DAGGER","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:parsley","event":"onUse","id":"item:parsley.on_use","prompt":"EAT PARSLEY","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:parsley_seeds","event":"onUse","id":"item.parsley-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:peach","event":"onUse","id":"item:peach.on_use","prompt":"EAT PEACH","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:peach_seed","event":"onUse","id":"item.peach-seed.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:pear","event":"onUse","id":"item:pear.on_use","prompt":"EAT PEAR","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:pear_seed","event":"onUse","id":"item.pear-seed.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:pick_smith","event":"onUse","id":"item:pick_smith.world_tool","prompt":"USE SMITH'S PICK","triggers":["secondary","useWith","useAt"]}),
+  Object.freeze({"itemId":"item:pick_sun","event":"onUse","id":"item:pick_sun.world_tool","prompt":"USE SUN PICK","triggers":["secondary","useWith","useAt"]}),
   Object.freeze({"itemId":"item:pickaxe","event":"onUse","id":"item:pickaxe.world_tool","prompt":"USE PICKAXE","triggers":["secondary","useWith","useAt"]}),
+  Object.freeze({"itemId":"item:pitchfork","event":"onUse","id":"item:pitchfork.on_use","prompt":"USE PITCHFORK","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:potato","event":"onUse","id":"item:potato.on_use","prompt":"EAT POTATO","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:potato_seeds","event":"onUse","id":"item.potato-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:preserved_beetroot","event":"onUse","id":"item:preserved_beetroot.on_use","prompt":"EAT PRESERVED BEETROOT","triggers":["secondary"]}),
@@ -3440,10 +5222,18 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:preserved_yellow_pepper","event":"onUse","id":"item:preserved_yellow_pepper.on_use","prompt":"EAT PRESERVED YELLOW PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:pumpkin","event":"onUse","id":"item:pumpkin.on_use","prompt":"EAT PUMPKIN","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:pumpkin_seeds","event":"onUse","id":"item.pumpkin-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:rapier","event":"onUse","id":"item:rapier.on_use","prompt":"USE RAPIER","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:recurve_bow","event":"onUse","id":"item:recurve_bow.on_use","prompt":"USE RECURVE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:red_pepper","event":"onUse","id":"item:red_pepper.on_use","prompt":"EAT RED PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:red_pepper_seeds","event":"onUse","id":"item.red-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:rod_reel","event":"onUse","id":"item:rod_reel.on_use","prompt":"FISH","triggers":["useWith","useAt"]}),
+  Object.freeze({"itemId":"item:sabre","event":"onUse","id":"item:sabre.on_use","prompt":"USE SABRE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:scythe","event":"onUse","id":"item:scythe.on_use","prompt":"USE SCYTHE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:shed","event":"onUse","id":"item:shed.place","prompt":"PLACE ESTATE SHED","triggers":["place"]}),
+  Object.freeze({"itemId":"item:short_sword","event":"onUse","id":"item:short_sword.on_use","prompt":"USE BRONZE SHORT SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:shovel","event":"onUse","id":"item:shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
+  Object.freeze({"itemId":"item:shovel_round","event":"onUse","id":"item:shovel_round.on_use","prompt":"USE ROUND SHOVEL","triggers":["useWith","place"]}),
+  Object.freeze({"itemId":"item:sickle","event":"onUse","id":"item:sickle.on_use","prompt":"USE SICKLE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:sign","event":"onUse","id":"item:sign.place","prompt":"PLACE SIGN","triggers":["place"]}),
   Object.freeze({"itemId":"item:silo","event":"onUse","id":"item:silo.place","prompt":"PLACE SILO","triggers":["place"]}),
   Object.freeze({"itemId":"item:silver_axe","event":"onUse","id":"item:silver_axe.world_tool","prompt":"USE SILVER AXE","triggers":["secondary","useWith"]}),
@@ -3452,8 +5242,18 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:silver_pickaxe","event":"onUse","id":"item:silver_pickaxe.world_tool","prompt":"USE SILVER PICKAXE","triggers":["secondary","useWith","useAt"]}),
   Object.freeze({"itemId":"item:silver_shovel","event":"onUse","id":"item:silver_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:silver_sword","event":"onUse","id":"item:silver_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:sling","event":"onUse","id":"item:sling.on_use","prompt":"USE SLING","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:spade_tulip","event":"onUse","id":"item:spade_tulip.on_use","prompt":"USE TULIP SPADE","triggers":["useWith","place"]}),
+  Object.freeze({"itemId":"item:spell_book","event":"onUse","id":"item:spell_book.repair_at_anvil","prompt":"REPAIR SPELL BOOK","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:sprinkler","event":"onUse","id":"item:sprinkler.place","prompt":"PLACE SPRINKLER","triggers":["place"]}),
+  Object.freeze({"itemId":"item:staff_crook","event":"onUse","id":"item:staff_crook.repair_at_anvil","prompt":"REPAIR SHEPHERD'S CROOK","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:staff_crystal","event":"onUse","id":"item:staff_crystal.repair_at_anvil","prompt":"REPAIR CRYSTAL STAFF","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:staff_orb","event":"onUse","id":"item:staff_orb.repair_at_anvil","prompt":"REPAIR ORB STAFF","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:staff_ringed","event":"onUse","id":"item:staff_ringed.repair_at_anvil","prompt":"REPAIR RINGED STAFF","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:staff_winged","event":"onUse","id":"item:staff_winged.repair_at_anvil","prompt":"REPAIR WINGED STAFF","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:standing_torch","event":"onUse","id":"item:standing_torch.place","prompt":"PLACE STANDING TORCH","triggers":["place"]}),
+  Object.freeze({"itemId":"item:steel_axe","event":"onUse","id":"item:steel_axe.world_tool","prompt":"USE STEEL AXE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:stiletto","event":"onUse","id":"item:stiletto.on_use","prompt":"USE STILETTO","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:stone_axe","event":"onUse","id":"item:stone_axe.world_tool","prompt":"USE STONE AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:stone_hoe","event":"onUse","id":"item:stone_hoe.on_use","prompt":"USE STONE HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:stone_pickaxe","event":"onUse","id":"item:stone_pickaxe.world_tool","prompt":"USE STONE PICKAXE","triggers":["secondary","useWith","useAt"]}),
@@ -3463,11 +5263,19 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:strawberry_seeds","event":"onUse","id":"item.strawberry-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:sunflower_seeds","event":"onUse","id":"item.sunflower-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:sword","event":"onUse","id":"item:sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:tomahawk","event":"onUse","id":"item:tomahawk.on_use","prompt":"USE TOMAHAWK","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:tomato","event":"onUse","id":"item:tomato.on_use","prompt":"EAT TOMATO","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:tomato_seeds","event":"onUse","id":"item.tomato-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:torch","event":"onUse","id":"item:torch.equipment_use","prompt":"TOGGLE TORCH","triggers":["equipmentUse","worldItemUse"]}),
+  Object.freeze({"itemId":"item:torch_cage","event":"onUse","id":"item:torch_cage.equipment_use","prompt":"TOGGLE CAGE TORCH","triggers":["equipmentUse","worldItemUse"]}),
+  Object.freeze({"itemId":"item:trident","event":"onUse","id":"item:trident.on_use","prompt":"USE TRIDENT","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:turnip","event":"onUse","id":"item:turnip.on_use","prompt":"EAT TURNIP","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:turnip_seeds","event":"onUse","id":"item.turnip-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:wand_bone","event":"onUse","id":"item:wand_bone.repair_at_anvil","prompt":"REPAIR BONE WAND","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:wand_crystal","event":"onUse","id":"item:wand_crystal.repair_at_anvil","prompt":"REPAIR CRYSTAL WAND","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:wand_spiral","event":"onUse","id":"item:wand_spiral.repair_at_anvil","prompt":"REPAIR SPIRAL WAND","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:wand_star","event":"onUse","id":"item:wand_star.repair_at_anvil","prompt":"REPAIR STAR WAND","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:war_hammer","event":"onUse","id":"item:war_hammer.on_use","prompt":"USE WAR HAMMER","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:watering_can","event":"onUse","id":"item:watering_can.on_use","prompt":"WATER","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:watermelon","event":"onUse","id":"item:watermelon.on_use","prompt":"EAT WATERMELON","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:watermelon_seeds","event":"onUse","id":"item.watermelon-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),

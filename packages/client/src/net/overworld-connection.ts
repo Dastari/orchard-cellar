@@ -1,3 +1,4 @@
+import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { atlasPackDeliveryEnabled, loadAtlasPacks } from '@orchard/ui';
 import { parseChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
 import { ChunkRuntimeController, type ChunkAuthorityGate, type ChunkRuntimeSource, type ChunkView } from '../chunk-runtime-controller.js';
@@ -8,7 +9,7 @@ import { ensureHomesteadIslandPatch, loadedHomesteadIslandPatch, type HomesteadI
 import type { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-terrain-store';
 import { chunkWindowForView, chunkWindowPinBounds } from '@orchard/engine/chunk-terrain-window';
 import {
-  INPUT_REFRESH_STEPS, REMOTE_SNAPSHOT_CAPACITY, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
+  CAMP_NOTICE, INPUT_REFRESH_STEPS, REMOTE_SNAPSHOT_CAPACITY, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
   SURVIVAL_CHUNK_TILES, SURVIVAL_WORLD_SIZE, TILE_SIZE_FIXED, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
   collisionCellIndex, instanceSpaceRowFor,
   runtimeResourcePerception,
@@ -40,8 +41,10 @@ import {
   type LiveContentState,
 } from '../content/live-content.js';
 import { clientErrorReporter } from '../client-error-reporter.js';
+import { isOwnConnection, rememberOwnConnection } from '../camp-session.js';
+import { WORLD_DATABASE, WORLD_HOST, worldTokenKey } from './world-address.js';
 import { resourceDiscoveryQueries, resourceDiscoveryRadii } from './resource-discovery-queries.js';
-import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState } from './connection-recovery.js';
+import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState, type RecoveryWait } from './connection-recovery.js';
 import {
   TOPSIDE_DYNAMIC_DEADBAND_TILES,
   TOPSIDE_DYNAMIC_HANDOFF_MARGIN_TILES,
@@ -83,7 +86,6 @@ export {
 
 type PlayerQuestBaseline=StoredPlayerQuestBaseline & {readonly currentValue?:bigint};
 
-const DEFAULT_DATABASE = 'orchard-cellar-world';
 const SURVIVAL_CHUNK_COUNT = Math.ceil(SURVIVAL_WORLD_SIZE / SURVIVAL_CHUNK_TILES);
 const SURVIVAL_CHUNK_PIXELS = SURVIVAL_CHUNK_TILES * TILE_SIZE_PIXELS;
 const RADIUS_SETTLE_MS = 180;
@@ -289,8 +291,8 @@ export interface OverworldView {
   readonly questWorldItems: ReadonlyKeyedStore<string, QuestWorldItem>;
   readonly thought: PlayerThought | null;
   readonly rogueRun: RogueRun | null;
-  readonly rogueRoomExits: ReadonlyKeyedStore<number, RogueRoomExit>;
-  readonly rogueRewardOffers: ReadonlyKeyedStore<number, RogueRewardOffer>;
+  readonly rogueRoomExits: ReadonlyKeyedStore<string, RogueRoomExit>;
+  readonly rogueRewardOffers: ReadonlyKeyedStore<string, RogueRewardOffer>;
   readonly rogueRunUpgrades: ReadonlyKeyedStore<string, RogueRunUpgrade>;
   readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: WorldEnvironment | null; readonly wind: WorldWind | null;
 }
@@ -601,8 +603,9 @@ export class OverworldConnection {
   private readonly questWorldItems = new KeyedStore<string, QuestWorldItem>();
   private thought: PlayerThought | null = null;
   private rogueRun: RogueRun | null = null;
-  private readonly rogueRoomExits = new KeyedStore<number, RogueRoomExit>();
-  private readonly rogueRewardOffers = new KeyedStore<number, RogueRewardOffer>();
+  // By row id, not slot: the next room's row arrives before the last room's row in the same slot goes.
+  private readonly rogueRoomExits = new KeyedStore<string, RogueRoomExit>();
+  private readonly rogueRewardOffers = new KeyedStore<string, RogueRewardOffer>();
   private readonly rogueRunUpgrades = new KeyedStore<string, RogueRunUpgrade>();
   private wallet: PlayerWallet | null = null;
   private tradeSession: PlayerTradeSession | null = null;
@@ -617,6 +620,11 @@ export class OverworldConnection {
   private readonly recovery: ConnectionRecovery;
   private readonly connectionMonitorTimer: number;
   private accountSubject: string | null = null;
+  /** The signed-in account; `identity` is the character it plays. */
+  private account: Identity | null = null;
+  private sentToCamp = false;
+  /** Called once when this connection has no place in the world any more. */
+  onSentToCamp: (() => void) | undefined;
   private connectionGeneration = 0;
   get sessionGeneration(): number { return this.connectionGeneration; }
   private selfHydrated = false;
@@ -626,8 +634,8 @@ export class OverworldConnection {
   constructor(
     private readonly slot: string,
     private readonly onChanged: () => void,
-    private readonly host = import.meta.env['VITE_SPACETIMEDB_URI'] ?? location.origin,
-    private readonly database = import.meta.env['VITE_SPACETIMEDB_DATABASE'] ?? DEFAULT_DATABASE,
+    private readonly host = WORLD_HOST,
+    private readonly database = WORLD_DATABASE,
     latency = latencyFromSearch(location.search),
   ) {
     this.latency = latency;
@@ -648,6 +656,7 @@ export class OverworldConnection {
 
   get gameplayReady(): boolean { return this.connected && this.inputReady && this.recovery.state === 'ready'; }
   get recoveryState(): ConnectionRecoveryState { return this.recovery.state; }
+  get recoveryWait(): RecoveryWait | null { return this.recovery.waiting; }
   pause(): void {
     if (document.hidden) this.hiddenSince ??= Date.now();
     this.clearHeldInput();
@@ -696,18 +705,21 @@ export class OverworldConnection {
       }
       this.accountSubject = oidcSession.subject;
     }
-    const tokenKey = `orchard:world:${this.host}:${this.database}:${this.slot}:token`;
+    const tokenKey = worldTokenKey(this.host, this.database, this.slot);
     const localToken = localProfilesEnabled ? localStorage.getItem(tokenKey) ?? undefined : undefined;
     const savedToken = oidcSession?.idToken ?? localToken;
     this.connectionGeneration = generation;
     this.connection = DbConnection.builder().withUri(this.host).withDatabaseName(this.database).withToken(savedToken)
-      .onConnect(async (connection, identity, token) => {
+      .onConnect(async (connection, account, token) => {
         if (!this.recovery.isCurrent(generation)) { connection.disconnect(); return; }
-        if (this.identity !== null && !this.identity.isEqual(identity)) {
+        if (this.account !== null && !this.account.isEqual(account)) {
           this.recovery.fail(generation, 'authentication_identity_changed', true);
           return;
         }
         if (localProfilesEnabled && oidcSession === null && savedToken === undefined) localStorage.setItem(tokenKey, token);
+        rememberOwnConnection(connection.connectionId.toHexString());
+        // An account can have several characters: the world says which one this connection plays.
+        const played = this.playedCharacter(connection, account);
         try {
           // Inventory protocol 3 (Uncapped Storage steps 4 and 5): this client reads container cells and sends container +
           // u32 index, and names an equipment cell by its index; the world refuses a client that cannot.
@@ -721,8 +733,9 @@ export class OverworldConnection {
           connection.disconnect();
           return;
         }
+        const identity = await played;
         if (!this.recovery.isCurrent(generation)) { connection.disconnect(); return; }
-        this.connected = true; this.error = null; this.identity = identity;
+        this.connected = true; this.error = null; this.account = account; this.identity = identity;
         clientErrorReporter.attach({ reportClientError: async (report) => {
           if (!this.currentConnection(connection)) return;
           await connection.reducers.reportClientError({
@@ -762,6 +775,16 @@ export class OverworldConnection {
         // A world message these bindings cannot decode fails every retry the same way (SDK 2.19 never retries it).
         this.recovery.fail(generation, error?.message ?? this.error ?? 'disconnected', sdkConnectionFailureTerminal(error) ?? false);
       }).build();
+  }
+
+  private playedCharacter(connection: DbConnection, account: Identity): Promise<Identity> {
+    return new Promise((resolve) => {
+      const handle = connection.subscriptionBuilder().onApplied(() => {
+        const played = [...connection.db.ownCharacters.iter()].find((row) => row.played);
+        resolve(played?.identity ?? account);
+        if (handle.isActive()) handle.unsubscribe();
+      }).onError(() => { resolve(account); }).subscribe([tables.ownCharacters]);
+    });
   }
 
   private clearHeldInput(): void {
@@ -1481,7 +1504,7 @@ export class OverworldConnection {
   setCharacterName(displayName: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.setDisplayName({ displayName }));
   }
-  setAppearance(appearance: { readonly hairKind: string; readonly shirtKind: string; readonly pantsKind: string; readonly shoesKind: string }): Promise<void> {
+  setAppearance(appearance: PlayerAppearanceSelection): Promise<void> {
     return this.reducer((connection) => connection.reducers.setAppearance(appearance));
   }
   prioritizeEquipmentSkill(nodeId:string):Promise<void> {
@@ -1510,6 +1533,15 @@ export class OverworldConnection {
   }
   magicCasts() {
     return this.gameplayReady ? this.connection?.db.magicCast.iter() ?? [] : [];
+  }
+
+  /** The character's known spells: hotbar slot and cooldown. */
+  ownSpells() {
+    return this.gameplayReady ? this.connection?.db.ownSpells.iter() ?? [] : [];
+  }
+
+  setSpellSlot(spell: string, slot: number): Promise<void> {
+    return this.reducer(connection => connection.reducers.setSpellSlot({ spell, slot }));
   }
 
   castSpell(args: import('@orchard/world-bindings/types/reducers').CastSpellParams) {
@@ -1680,6 +1712,7 @@ export class OverworldConnection {
       tables.ownPlayerStatistics,
       tables.ownEquipmentPreferences,
       tables.ownCombatState,
+      tables.ownSpells,
       tables.ownOutdoorRewards,
       tables.ownPlayerSkillTracks,
       tables.ownPlayerSkillNodes,
@@ -2477,12 +2510,12 @@ export class OverworldConnection {
     connection.db.ownRogueRun.onInsert((context, row) => incoming(context.event.id, () => setRogueRun(row)));
     connection.db.ownRogueRun.onUpdate((context, _old, row) => incoming(context.event.id, () => setRogueRun(row)));
     connection.db.ownRogueRun.onDelete((context) => incoming(context.event.id, () => setRogueRun(null)));
-    connection.db.ownRogueRoomExits.onInsert((context, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.slot, row)));
-    connection.db.ownRogueRoomExits.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.slot, row)));
-    connection.db.ownRogueRoomExits.onDelete((context, row) => incoming(context.event.id, () => this.rogueRoomExits.delete(row.slot)));
-    connection.db.ownRogueRewardOffers.onInsert((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.slot, row)));
-    connection.db.ownRogueRewardOffers.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.slot, row)));
-    connection.db.ownRogueRewardOffers.onDelete((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.delete(row.slot)));
+    connection.db.ownRogueRoomExits.onInsert((context, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.id, row)));
+    connection.db.ownRogueRoomExits.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.id, row)));
+    connection.db.ownRogueRoomExits.onDelete((context, row) => incoming(context.event.id, () => this.rogueRoomExits.delete(row.id)));
+    connection.db.ownRogueRewardOffers.onInsert((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.id, row)));
+    connection.db.ownRogueRewardOffers.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.id, row)));
+    connection.db.ownRogueRewardOffers.onDelete((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.delete(row.id)));
     connection.db.ownRogueRunUpgrades.onInsert((context, row) => incoming(context.event.id, () => this.rogueRunUpgrades.set(row.id, row)));
     connection.db.ownRogueRunUpgrades.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRunUpgrades.set(row.id, row)));
     connection.db.ownRogueRunUpgrades.onDelete((context, row) => incoming(context.event.id, () => this.rogueRunUpgrades.delete(row.id)));
@@ -2684,7 +2717,11 @@ export class OverworldConnection {
     this.projectileCommits.push(row.id, { row, authorityTick });
   }
   private setConnectionNotice(connection: DbConnection, row: ConnectionNotice): void {
-    if (row.kind === 'motd' && row.connectionId.isEqual(connection.connectionId)) this.motd = row.body;
+    const own = row.connectionId.isEqual(connection.connectionId);
+    if (row.kind === 'motd' && own) this.motd = row.body;
+    // The account now plays on another device, or this connection may not enter the world: back to the camp.
+    const elsewhere = !own && row.kind === 'motd' && this.accountSubject !== null && !isOwnConnection(row.connectionId.toHexString());
+    if ((own && row.kind === CAMP_NOTICE || elsewhere) && !this.sentToCamp) { this.sentToCamp = true; this.onSentToCamp?.(); }
   }
   private hydrateGlobals(connection: DbConnection): void {
     this.incoming(connection, () => {
@@ -2787,8 +2824,8 @@ export class OverworldConnection {
     this.thought = [...connection.db.ownPlayerThought.iter()][0] ?? null;
     this.effects.clear(); for (const row of connection.db.ownEffects.iter()) this.effects.set(row.id, row);
     this.rogueRun = [...connection.db.ownRogueRun.iter()][0] ?? null;
-    this.rogueRoomExits.clear(); for (const row of connection.db.ownRogueRoomExits.iter()) this.rogueRoomExits.set(row.slot, row);
-    this.rogueRewardOffers.clear(); for (const row of connection.db.ownRogueRewardOffers.iter()) this.rogueRewardOffers.set(row.slot, row);
+    this.rogueRoomExits.clear(); for (const row of connection.db.ownRogueRoomExits.iter()) this.rogueRoomExits.set(row.id, row);
+    this.rogueRewardOffers.clear(); for (const row of connection.db.ownRogueRewardOffers.iter()) this.rogueRewardOffers.set(row.id, row);
     this.rogueRunUpgrades.clear(); for (const row of connection.db.ownRogueRunUpgrades.iter()) this.rogueRunUpgrades.set(row.id, row);
     this.characterProfile = [...connection.db.ownCharacterProfile.iter()][0] ?? null;
     this.membership = [...connection.db.ownMembership.iter()][0] ?? null;

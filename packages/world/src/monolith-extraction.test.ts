@@ -19,7 +19,7 @@ describe('T12 monolith extraction', () => {
     const connect = between('export const onConnect =', 'export const onDisconnect =');
     expect(bootstrap).toContain('requireAuthorizedSender(');
     expect(bootstrap).toContain('ensurePrivateStateMigration(ctx)');
-    expect(connect).toContain('prepareConnection(ctx)');
+    expect(connect).toContain('prepareConnection(ctx, waiting)');
     expect(connect).toContain('findSurvivalSpawnTile(');
   });
 
@@ -68,7 +68,7 @@ describe('T12 monolith extraction', () => {
 
   it('leaves processor call sites thin while retaining lazy settlement boundaries', () => {
     expect(source).toContain(
-      'return settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies)',
+      'return scheduleFurnaceEnd(ctx, settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies))',
     );
     expect(source).not.toMatch(/function settle(?:Furnace|CookingFire|Barrel|CellarProduction)Placeable/);
   });

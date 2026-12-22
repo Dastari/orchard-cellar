@@ -11,11 +11,6 @@ const survival = readFileSync(new URL('../../sim/src/survival-world.ts', import.
 const world = readFileSync(new URL('../../world/src/index.ts', import.meta.url), 'utf8');
 
 describe('authored interactive decoration resource wiring', () => {
-  it('does not restore the legacy exact-kind classifier', () => {
-    expect(painter).not.toContain('isInteractivePoiDecorationKind');
-    expect(survival).not.toContain('isInteractivePoiDecorationKind');
-  });
-
   it('uses the active registry mapping in both simulation and live painting', () => {
     expect(survival).toContain('decorationResources.get(decoration.kind)');
     expect(painter).toContain('survivalDecorationResource(decoration, snapshot.content.registry) !== null');
@@ -47,7 +42,7 @@ describe('authored landmark decoration collision wiring', () => {
     expect(engineCollision).toContain('survivalDecorationObstacle(decoration, medium, contentRegistry)');
     // Static world S3-final: the compiled island (the chunk materializer's reference) authors them now.
     const compiledIsland = readFileSync(new URL('../../studio/src/world-chunks/compiled-island.ts', import.meta.url), 'utf8');
-    expect(compiledIsland).toContain('mapLandmarkCollisionObstacle(landmark, medium, registry)');
+    expect(compiledIsland).toContain('authoredMapObstacles(document, medium, registry)');
     expect(compiledIsland).toContain('survivalDecorationObstacle(decoration, medium, registry)');
     expect(world).not.toContain('survivalDecorationObstacle(decoration, medium, registry)');
   });

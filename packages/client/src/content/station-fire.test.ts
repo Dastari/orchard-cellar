@@ -8,7 +8,7 @@ import { KeyedStore } from '../net/keyed-store.js';
 const registry = bootstrapContentRegistry();
 const furnace = { id: 1n, kind: 'furnace', definitionId: 'object:furnace', smeltStartTick: 1_000n, lit: true } as WorldPlaceable;
 const fire: StationFire = { placeableId: 1n, status: 'working', burningKind: 'coal', burnTicksLeft: 12_000,
-  workKind: 'iron_ore', workTicks: 0, working: true, anchorTick: 1_000n };
+  workKind: 'iron_ore', workTicks: 0, working: true, anchorTick: 1_000n, speedPermille: 1000, fuelPermille: 1000 };
 const items = new Map([[0, { itemKind: 'iron_ore', quantity: 5 }], [1, { itemKind: 'coal', quantity: 2 }]]);
 const context: ProcessorTimingContext = { registry, slots: items, fire, barrelRank: 0, vintageRank: 0, barrelingRank: 0 };
 

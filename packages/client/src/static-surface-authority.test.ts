@@ -7,7 +7,7 @@ const painter = readFileSync(new URL('./gameplay-painter-placeables.ts', import.
 describe('active authored static surface wiring', () => {
   it('does not restore exact surface-kind geometry branches', () => {
     expect(main).not.toContain("surface.kind === 'wooden_table'");
-    expect(main).toContain('runtimeSpaceSurfaceObstacle(snapshot.content.registry, surface)');
+    expect(main).toContain('spaceSurfaceObstacles(snapshot.content.registry, surface)');
   });
 
   it('fails stale surface rendering and quest interaction closed', () => {

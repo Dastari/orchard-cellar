@@ -1,4 +1,5 @@
 import { measurePixelText } from '../pixel-ui.js';
+import { skillTrackName } from '../wording.js';
 import { touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
 import { uiButton } from '../kit/components/button.js';
 import type { UiPoint } from '../geometry.js';
@@ -137,9 +138,11 @@ export class GameFeedback {
       this.notice?.dispose(); this.notice = null;
       if (notice) {
         const scope: GameSkillNoticeScope = { sessionKey: model.sessionKey, noticeId: notice.id, track: notice.track, points: notice.points };
-        const message = notice.points === 1 ? `New ${notice.track} skill point` : `${notice.points} new ${notice.track} skill points`;
+        const track = skillTrackName(notice.track);
+        const message = notice.points === 1 ? `New ${track} skill point` : `${notice.points} new ${track} skill points`;
+        const detail = `Spend ${notice.points === 1 ? 'it' : 'them'} in the Skills chapter.`;
         let dense = false, normalHeight = 0;
-        const makePanel = () => uiActionNotice({ id: 'game.feedback.notice', message, detail: 'Spend it in the Skills chapter.', tone: 'success', activateOn: 'up', compact: true, dense,
+        const makePanel = () => uiActionNotice({ id: 'game.feedback.notice', message, detail, tone: 'success', activateOn: 'up', compact: true, dense,
           onOpen: () => this.activate(key, scope, true), onDismiss: () => this.activate(key, scope, false),
           layout: { position: 'absolute', width: 'grow', height: 'fit' } });
         let panel = makePanel();

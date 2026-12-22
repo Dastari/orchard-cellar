@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_hunting_spear",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............000",
+        "...........00110",
+        "..........012130",
+        "........4401150.",
+        "........4611530.",
+        "........477300..",
+        "........897a4...",
+        ".......898444...",
+        "......b78.......",
+        ".....bcb........",
+        "....bcb.........",
+        "...bcb..........",
+        "..bcb...........",
+        ".bcb............",
+        "bcb.............",
+        ".b.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#fbe08c",
+    "2": "#e6a745",
+    "3": "#63301f",
+    "4": "#120f1f",
+    "5": "#965022",
+    "6": "#eef0ee",
+    "7": "#420c26",
+    "8": "#2c081c",
+    "9": "#f56c55",
+    "a": "#8b91a1",
+    "b": "#34191f",
+    "c": "#d9ac6d"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_hunting_spear.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_hunting_spear.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

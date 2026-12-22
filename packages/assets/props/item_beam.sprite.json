@@ -1,0 +1,63 @@
+{
+  "name": "item_beam",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".........000....",
+        ".......0033300..",
+        ".....00522633300",
+        "...0033333255220",
+        ".003226333212210",
+        "0456636251122120",
+        "0745555111121110",
+        "047442221111100.",
+        "0444441121100...",
+        "00747112100.....",
+        "..0048100.......",
+        "....000.........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#5a2726",
+    "2": "#86412b",
+    "3": "#d68d49",
+    "4": "#b3804f",
+    "5": "#f3bb6b",
+    "6": "#b06436",
+    "7": "#d9ac6d",
+    "8": "#331522"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_beam.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_beam.hd2.png"
+}

@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_sling",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "............00..",
+        "...........0110.",
+        ".........0001010",
+        "......002213440.",
+        ".....0200000300.",
+        "....010....010..",
+        "..5010.....20...",
+        ".677088....20...",
+        ".697aaa8..020...",
+        "6bcdeeef8.010...",
+        "6bbcgehh8020....",
+        ".6cccghh820.....",
+        ".6ccccdgi00.....",
+        "..6ccjb9i5......",
+        "...6jjjj6.......",
+        "....6666........"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ddd6c9",
+    "2": "#f3eee0",
+    "3": "#574e60",
+    "4": "#ffffff",
+    "5": "#2c1a18",
+    "6": "#1e0b16",
+    "7": "#fffbcc",
+    "8": "#15152a",
+    "9": "#2a0f1a",
+    "a": "#c6cdd0",
+    "b": "#c97345",
+    "c": "#a04c36",
+    "d": "#e59f68",
+    "e": "#ecefe6",
+    "f": "#98a2b0",
+    "g": "#1f2138",
+    "h": "#666f86",
+    "i": "#d4ac40",
+    "j": "#73302a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sling.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sling.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,5 +1,5 @@
 import { bootstrapContentRegistry } from '@orchard/sim';
-import { heldItemLook, wornItemLook } from '@orchard/ui/wardrobe';
+import { heldItemLook, quiverItemLook, wornItemLook } from '@orchard/ui/wardrobe';
 import { localWardrobe } from '@orchard/ui/wardrobe/testing';
 import { expect, it } from 'vitest';
 import { dressedAppearance } from './gameplay-wardrobe.js';
@@ -28,7 +28,7 @@ it('has a look for every item that is worn or used in the hand, with a drawing o
   // A pack, a ring and a pendant are too small or hidden to be seen.
   const unseen = new Set(['back', 'ring', 'neck']);
   for (const item of registry.items.values()) {
-    const equip = item.equip, kind = item.id.slice('item:'.length); if (!equip || unseen.has(equip.slot)) continue;
+    const equip = item.equip, kind = item.id.slice('item:'.length); if (!equip || unseen.has(equip.slot) || quiverItemLook(kind)) continue;
     const held = heldItemLook(kind), piece = wornItemLook(kind);
     if (held === undefined && (piece === undefined || wardrobe!.pieces[piece[1].piece]?.slot !== piece[0])) { blank.push(kind); continue; }
     if (held === undefined) continue;
@@ -36,4 +36,14 @@ it('has a look for every item that is worn or used in the hand, with a drawing o
     if (equip.avatarAction) for (const face of ['down', 'right', 'up']) expect(groups.has(`${equip.avatarAction}_${face}`), `${kind} ${equip.avatarAction}_${face}`).toBe(true);
   }
   expect(blank).toEqual([]);
+});
+it('uses every drawing of the wardrobe for some item, except the few that have no use in the game yet', async () => {
+  const { wardrobe } = await localWardrobe(), kinds = [...bootstrapContentRegistry().items.keys()].map(id => id.slice('item:'.length));
+  const pieces = new Set(kinds.map(kind => wornItemLook(kind)?.[1].piece)), designs = new Set(kinds.map(kind => heldItemLook(kind)?.design));
+  expect(Object.keys(wardrobe!.pieces).filter(piece => !pieces.has(piece))).toEqual([]);
+  expect(Object.keys(wardrobe!.held).filter(design => !designs.has(design)).sort()).toEqual(['basket_fruit', 'book_quill', 'bucket_milk', 'butterfly_net']);
+  expect(Object.keys(wardrobe!.quivers).filter(quiver => !kinds.includes(quiver))).toEqual([]);
+});
+it('shows a quiver on the back, of the owner and of others', () => {
+  expect(dressedAppearance(snapshot, 'peer', { ...stored, visibleGear: 'tricorn,quiver_hunter' }).wardrobe).toMatchObject({ worn: { head: { piece: 'head_tricorn' } }, quiver: { piece: 'quiver_hunter' } });
 });

@@ -210,7 +210,7 @@ describe('overworld retained UI layout', () => {
     expect(ui.pointerDown({ x: notice.frame.x + 4, y: notice.frame.y + 4 }, 0)).toBe(true);
     expect(ui.openWindow).toBe('skills');
     expect(ui.activeSkillTrack).toBe('farming');
-    expect(roots.skills.entries().some(({ element }) => element.id === 'skill:farming_root')).toBe(true);
+    expect(roots.skills.entries().some(({ element }) => element.id === 'skills.track.farming' && element.props['selected'] === true)).toBe(true);
     expect(handlers.dismissSkillPointNotice).toHaveBeenCalledOnce();
 
     ui.openWindow = null;
@@ -237,7 +237,7 @@ describe('overworld retained UI layout', () => {
     expect(ui.handleKeyDown('KeyK', false)).toBe(true);
     expect(ui.openWindow).toBe('skills');
     expect(ui.activeSkillTrack).toBe('combat');
-    expect(roots.skills.entries().some(({ element }) => element.id === 'skill:combat_root')).toBe(true);
+    expect(roots.skills.entries().some(({ element }) => element.id === 'skills.track.combat' && element.props['selected'] === true)).toBe(true);
     expect(handlers.dismissSkillPointNotice).toHaveBeenCalledOnce();
     ui.disposeRetainedCharacter();
   });
@@ -253,7 +253,7 @@ describe('overworld retained UI layout', () => {
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
       statistics: { statistics: [] }, skills: retainedSkillModel(),
       character: {
-        playerId: 'self', displayName: 'Farmer', appearance: { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' },
+        playerId: 'self', displayName: 'Farmer', appearance: { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' },
         appearanceCatalog: runtimePlayerAppearanceCatalog(bootstrapContentRegistry())!,
         baseAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, resolvedAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
         health: 100, maxHealth: 100, mana: 100, maxMana: 100, vigour: 100, maxVigour: 100, tracks: [], effects: [], equipment: [],
@@ -1236,7 +1236,8 @@ describe('overworld inventory and system menu', () => {
       const root = ui.retainedInventoryRoot!; root.arrange();
       const bindings = root.entries().map(entry => entry.element.props['binding'] as { container: string; index: number } | undefined).filter(Boolean);
       expect(bindings.filter(binding => binding!.container === 'crafting').map(binding => binding!.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-      expect(root.entries().some(entry => entry.element.label === 'Filter items')).toBe(true);
+      // A low, narrow screen keeps the backpack behind its button; a wide one shows it beside the bench.
+      expect(root.entries().some(entry => entry.element.label === 'Filter items' || entry.element.label === 'Backpack')).toBe(true);
       const cell = root.entries().find(entry => (entry.element.props['binding'] as { container?: string; index?: number } | undefined)?.container === 'crafting'
         && (entry.element.props['binding'] as { index: number }).index === 0)!.element;
       expect(cell.rect.x + cell.rect.width).toBeLessThanOrEqual(width);
@@ -2865,7 +2866,7 @@ it('reuses authored frame geometry across HUD updates and refreshes it when layo
   }
 
   ui.update({ ...base, touchControls: true, skillPointNotice });
-  expect(status.textContent).toBe('1 new magic skill point. Tap the notice to open Skills.');
+  expect(status.textContent).toBe('1 new Magic skill point. Tap the notice to open Skills.');
   const shipHold = { id: 1n, boatId: 2n, capacity: 8, cells: [] };
   ui.update({ ...base, shipHold });
   const aboard = view.layout;

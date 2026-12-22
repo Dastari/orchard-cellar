@@ -1,4 +1,4 @@
-import { pixelTextRevision, setPixelTextDensity } from '../../pixel-ui.js';
+import { pixelTextKey, setPixelTextDensity, withPixelTextZoom } from '../../pixel-ui.js';
 import { paintUiSkin } from '../components/art.js';
 import { onArtDetailReady } from '../../art-density.js';
 import { UiTextBridge } from './text-bridge.js';
@@ -22,7 +22,10 @@ export class UiRoot {
   viewport: UiRect = { x: 0, y: 0, width: 0, height: 0 };
   private paintList: UiPaintEntry[] = [];
   private structureDirty = true; private dirty = true;
-  private textRevision = pixelTextRevision();
+  private textKey = pixelTextKey();
+  /** How many host pixels one of this root's pixels takes. A phone at interface scale 1 shows machine windows twice as
+   * large. Points and sizes a host passes in stay in host pixels; rects of elements are in the root's own. */
+  private zoomed = 1;
   private canvas: HTMLCanvasElement | null = null;
   private frame: number | null = null;
   private cleanup: (() => void) | null = null;
@@ -42,10 +45,11 @@ export class UiRoot {
   resize(width: number, height: number, dpr = this.dpr): void {
     if (![width, height, dpr].every(Number.isFinite) || dpr <= 0) throw new Error('Invalid UI viewport');
     if (this.cssWidth === width && this.cssHeight === height && this.dpr === dpr
-      && this.viewport.width === Math.floor(width / this.scale) && this.viewport.height === Math.floor(height / this.scale)
+      && this.viewport.width === Math.floor(width / this.scale / this.zoomed) && this.viewport.height === Math.floor(height / this.scale / this.zoomed)
       && (!this.canvas || this.canvas.width === Math.round(width * dpr) && this.canvas.height === Math.round(height * dpr))) return;
     this.cssWidth = Math.max(0, width); this.cssHeight = Math.max(0, height); this.dpr = dpr;
-    this.viewport = { x: 0, y: 0, width: Math.floor(this.cssWidth / this.scale), height: Math.floor(this.cssHeight / this.scale) };
+    this.input.touchReach = Math.round(44 / this.scale / this.zoomed);
+    this.viewport = { x: 0, y: 0, width: Math.floor(this.cssWidth / this.scale / this.zoomed), height: Math.floor(this.cssHeight / this.scale / this.zoomed) };
     if (this.canvas) {
       this.canvas.width = Math.round(this.cssWidth * dpr); this.canvas.height = Math.round(this.cssHeight * dpr);
       this.canvas.style.width = `${this.cssWidth}px`; this.canvas.style.height = `${this.cssHeight}px`;
@@ -56,6 +60,11 @@ export class UiRoot {
     if (![1, 2, 3].includes(scale)) throw new Error('UI scale must be 1, 2 or 3');
     if (scale !== this.scale) { this.scale = scale; this.resize(this.cssWidth, this.cssHeight); }
   }
+  get zoom(): number { return this.zoomed; }
+  setZoom(zoom: 1 | 2): void {
+    if (zoom === this.zoomed) return;
+    this.zoomed = zoom; this.resize(this.cssWidth, this.cssHeight); this.tree.invalidate();
+  }
   invalidate(structure = false): void {
     if (this.disposed) return;
     this.dirty = true; this.structureDirty ||= structure; this.notify?.(); this.schedule();
@@ -64,9 +73,10 @@ export class UiRoot {
     if (this.structureDirty) { this.paintList = uiPaintEntries(this.tree); this.structureDirty = false; }
     return this.paintList;
   }
-  arrange(): UiArrangeStats {
-    if (this.textRevision !== pixelTextRevision()) {
-      this.textRevision = pixelTextRevision();
+  arrange(): UiArrangeStats { return withPixelTextZoom(this.zoomed, () => this.arrangeNow()); }
+  private arrangeNow(): UiArrangeStats {
+    if (this.textKey !== pixelTextKey()) {
+      this.textKey = pixelTextKey();
       const again = (element: UiElement): void => { element.measureDirty = true; element.layoutDirty = true; element.descendantsDirty = true; element.children.forEach(again); };
       again(this.tree);
     }
@@ -86,6 +96,11 @@ export class UiRoot {
   /** Paint into a host-owned HUD layer, preserving its transform and pixels.
    * Input coordinates and resize dimensions remain logical kit coordinates. */
   drawInContext(context: CanvasRenderingContext2D, now = performance.now(), viewportClip?: UiRect, layers?: readonly UiLayer[]): void {
+    const zoom = this.zoomed; if (zoom === 1) { this.paint(context, now, viewportClip, layers); return; }
+    context.save(); context.scale(zoom, zoom);
+    try { withPixelTextZoom(zoom, () => this.paint(context, now, viewportClip && { x: viewportClip.x / zoom, y: viewportClip.y / zoom, width: viewportClip.width / zoom, height: viewportClip.height / zoom }, layers)); } finally { context.restore(); }
+  }
+  private paint(context: CanvasRenderingContext2D, now: number, viewportClip?: UiRect, layers?: readonly UiLayer[]): void {
     this.arrange();
     context.save();
     context.imageSmoothingEnabled = false;
@@ -124,8 +139,9 @@ export class UiRoot {
     this.dirty = false;
     if (this.canvas) this.canvas.setAttribute('aria-label', `${this.label}${this.focus.current ? `: ${this.focus.current.label || this.focus.current.id}` : ''}`);
   }
-  pointer(event: UiRootPointer): boolean { this.arrange(); return this.input.pointer(event); }
-  wheel(event: UiElementWheel): boolean { this.arrange(); return this.input.wheel(event); }
+  private own(point: UiPoint): UiPoint { return this.zoomed === 1 ? point : { x: point.x / this.zoomed, y: point.y / this.zoomed }; }
+  pointer(event: UiRootPointer): boolean { this.arrange(); return this.input.pointer(this.zoomed === 1 ? event : { ...event, point: this.own(event.point) }); }
+  wheel(event: UiElementWheel): boolean { this.arrange(); return this.input.wheel(this.zoomed === 1 ? event : { ...event, point: this.own(event.point) }); }
   key(event: UiElementKey): boolean { this.arrange(); return this.input.key(event); }
   text(text: string): boolean { return this.input.text(text); }
   clientPoint(x: number, y: number): UiPoint {

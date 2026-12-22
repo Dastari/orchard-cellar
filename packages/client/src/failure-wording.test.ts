@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GameFeedback } from '@orchard/ui/game';
+import { skillTrackName } from '@orchard/ui';
+import { skillTrackLook } from '../../ui/src/kit/components/skills/roads.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
 import { uiTextLines } from '../../ui/src/kit/components/text.js';
-import { ANVIL_FAILURES, failureToastText, KNOWN_FAILURES, RECIPE_PLACE_FAILURES } from './failure-wording.js';
+import { ammunitionFailures, ANVIL_FAILURES, failureToastText, KNOWN_FAILURES, RECIPE_PLACE_FAILURES } from './failure-wording.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -29,6 +31,18 @@ it('words a slot refusal', () => {
   // Furnace slots refuse with slot_rejects_item like every other slot; nothing emits a furnace-specific code.
   const text = failureToastText(new Error('slot_rejects_item'));
   expect(text).toBe("That item doesn't go in that slot");
+});
+
+it('names what the weapon in hand shoots', () => {
+  expect(failureToastText(new Error('out_of_arrows'), ammunitionFailures('Pebble'))).toBe('No pebbles left');
+  expect(failureToastText(new Error('out_of_arrows'), ammunitionFailures('Arrow'))).toBe('No arrows left');
+});
+
+it('names skill tracks as the tabs of the skill window do', () => {
+  const texts = KNOWN_FAILURES.map(([, text]) => text).join('\n');
+  expect(texts).not.toMatch(/Explorer|Animal Husbandry/);
+  expect(skillTrackLook('explorer').name).toBe(skillTrackName('explorer'));
+  expect(failureToastText(new Error('recipe_output_blocked'))).toBe('Put down what you hold, or make room in your bag');
 });
 
 // BUG-043: the client cut every toast to 42 characters ("... REQUIRED FOR"). The HUD toast now shows the whole

@@ -1,0 +1,86 @@
+{
+  "name": "ui_orchard_kit_scroll",
+  "category": "ui",
+  "size": [
+    6,
+    16
+  ],
+  "anchor": [
+    3,
+    8
+  ],
+  "frames": {
+    "rail": [
+      [
+        ".1111.",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        "103331",
+        ".1111."
+      ]
+    ],
+    "thumb": [
+      [
+        ".2222.",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "265542",
+        "122221"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "rail": "state",
+    "thumb": "state"
+  },
+  "sourcePalette": {
+    "0": "#1d0f15",
+    "1": "#1e0c18",
+    "2": "#36121a",
+    "3": "#3b1f22",
+    "4": "#cf7b1a",
+    "5": "#f7b636",
+    "6": "#ffd96a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "ui_orchard_kit_scroll.png",
+  "sourcePath": "art/custom/ui-kit/ui_orchard_kit_scroll.png",
+  "slice": [
+    0,
+    3,
+    0,
+    3
+  ],
+  "uiSizing": "nine_slice",
+  "approved": true,
+  "tags": [
+    "ui.scroll",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

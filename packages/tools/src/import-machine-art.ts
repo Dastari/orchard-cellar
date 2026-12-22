@@ -1,0 +1,109 @@
+/**
+ * Imports the machines of the supply chain (wiki: Roadmap/Supply Chain) from the art folder of ART-D1:
+ *
+ *   npm run import:machines -w @orchard/tools -- /path/to/art/hd sawmill crusher hopper beam cut_stone
+ *
+ * For every name with a machine drawing it writes `props/automation_<name>.sprite.json`, and for every name with an
+ * icon `props/item_<name>.sprite.json`: the drawing at half size in its own colours, for screens that show the native
+ * art. The drawing itself goes beside it as detail art. A `machine` row names both in its `look`.
+ */
+import { existsSync } from 'node:fs';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assetsRoot, loadPalette } from './assets/load.js';
+import { decodePng } from './assets/png.js';
+import type { PixelGrid } from './assets/types.js';
+import { reduceCell, type Cell } from './wardrobe/reduce.js';
+
+interface Drawing {
+  readonly size: readonly [number, number];
+  readonly anchor: readonly [number, number];
+  readonly footprint?: readonly [number, number];
+  readonly frames?: Readonly<Record<string, number>>;
+  /** The older name for `frames`. */
+  readonly groups?: Readonly<Record<string, number>>;
+  readonly fps?: number | Readonly<Record<string, number>>;
+}
+
+const [folder, ...names] = process.argv.slice(2);
+if (folder === undefined || names.length === 0) throw new Error('Usage: import:machines -- <art/hd folder> <name>...');
+const art = resolve(folder), characters = Object.keys((await loadPalette()).colors);
+
+/** Every frame at half size. Translucent pixels are the ground shadow, which only the detail art has. */
+async function frames(file: string, { size: [width, height], frames: counts, groups }: Drawing): Promise<Record<string, Cell[]>> {
+  const png = decodePng(await readFile(file)), pixels = new Uint32Array(png.rgba.slice().buffer), wide = width * 2, high = height * 2;
+  const total = Object.values(counts ?? groups ?? {}).reduce((sum, count) => sum + count, 0);
+  if (png.width !== total * wide || png.height !== high) throw new Error(`${file} is ${png.width}x${png.height}; ${total} frames need ${total * wide}x${high}`);
+  let index = 0;
+  return Object.fromEntries(Object.entries(counts ?? groups ?? {}).map(([animation, count]) => [animation, Array.from({ length: count }, () => {
+    const cell: Cell = { width: wide, height: high, rgba: new Uint32Array(wide * high) }, left = index++ * wide;
+    for (let y = 0; y < high; y += 1) for (let x = 0; x < wide; x += 1) {
+      const colour = pixels[y * png.width + left + x]!;
+      if (colour >>> 24 === 255) cell.rgba[y * wide + x] = colour;
+    }
+    return reduceCell(cell);
+  })]));
+}
+
+const parts = (colour: number): number[] => [colour & 255, colour >>> 8 & 255, colour >>> 16 & 255];
+const hex = (colour: number): string => `#${parts(colour).map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+/** One character for each colour. A drawing with more colours than a sprite can name merges the ones that look alike. */
+function palette(cells: readonly Cell[]): { named: Map<number, string>; sourcePalette: Record<string, string> } {
+  const uses = new Map<number, number>();
+  for (const cell of cells) for (const colour of cell.rgba) if (colour !== 0) uses.set(colour, (uses.get(colour) ?? 0) + 1);
+  const groups = [...uses].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([colour, count]) => ({ colour, count, all: [colour] }));
+  const apart = (a: number, b: number): number => parts(a).reduce((sum, part, index) => sum + (part - parts(b)[index]!) ** 2, 0);
+  while (groups.length > characters.length) {
+    let cheapest = { from: 1, to: 0, cost: Number.POSITIVE_INFINITY };
+    groups.forEach((group, from) => {
+      for (let to = 0; to < from; to += 1) {
+        const cost = apart(group.colour, groups[to]!.colour) * group.count;
+        if (cost < cheapest.cost) cheapest = { from, to, cost };
+      }
+    });
+    const [gone] = groups.splice(cheapest.from, 1);
+    groups[cheapest.to]!.all.push(...gone!.all);
+  }
+  return {
+    named: new Map(groups.flatMap(({ all }, index) => all.map((colour) => [colour, characters[index]!] as const))),
+    sourcePalette: Object.fromEntries(groups.map(({ colour }, index) => [characters[index]!, hex(colour)])),
+  };
+}
+
+async function add(asset: string, source: string, detail: string, settings: (drawing: Drawing) => Record<string, unknown>): Promise<void> {
+  const drawing = JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing;
+  const cells = await frames(`${source}.hd2.png`, drawing), { named, sourcePalette } = palette(Object.values(cells).flat()), [width] = drawing.size;
+  const grid = ({ rgba, height }: Cell): PixelGrid => Array.from({ length: height }, (_, y) =>
+    Array.from(rgba.subarray(y * width, (y + 1) * width), (colour) => named.get(colour) ?? '.').join(''));
+  // Two blinking frames at the pace of moving parts would flicker.
+  const pace = (animation: string) => (typeof drawing.fps === 'object' ? drawing.fps[animation] : undefined) ?? (animation.startsWith('blocked') ? 2 : 8);
+  const slow = Object.fromEntries(Object.entries(cells).filter(([animation, { length }]) => length > 1 && pace(animation) !== 8).map(([animation]) => [animation, pace(animation)]));
+  const file = `${asset}.hd2.png`;
+  const sprite = {
+    name: asset, category: 'props', size: drawing.size, anchor: drawing.anchor,
+    frames: Object.fromEntries(Object.entries(cells).map(([animation, list]) => [animation, list.map(grid)])),
+    frameKinds: Object.fromEntries(Object.entries(cells).map(([animation, { length }]) => [animation, length > 1 ? 'animation' : 'state'])),
+    ...(Object.keys(cells).length > 1 ? { fps: 8 } : {}), ...(Object.keys(slow).length > 0 ? { animationFps: slow } : {}),
+    lintAllow: ['sparkle'], tags: ['automation'], ...settings(drawing),
+    sourcePalette, sourcePaletteMode: 'exact', approved: true, importedFrom: file, sourcePath: `packages/assets/detail/${detail}/${file}`,
+  };
+  await writeFile(fileURLToPath(new URL(`props/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify(sprite, null, 2)}\n`);
+  for (const density of [2, 4]) if (existsSync(`${source}.hd${density}.png`)) {
+    await copyFile(`${source}.hd${density}.png`, fileURLToPath(new URL(`detail/${detail}/${asset}.hd${density}.png`, assetsRoot)));
+  }
+  console.log(`Wrote ${asset}: ${Object.keys(cells).join(', ')}; ${Object.keys(sourcePalette).length} colours`);
+}
+
+const placement = { layer: 'object', builderAvailable: false };
+for (const name of names) {
+  const machine = join(art, 'out/supply/new', name), icon = join(art, 'out/icons/new', `item_${name}`);
+  const found = [`${machine}.json`, `${icon}.json`].map((path) => existsSync(path));
+  if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
+  if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint }) => ({
+    placement: { ...placement, footprint, blocksMovement: true },
+  }));
+  if (found[1]) await add(`item_${name}`, icon, 'icons', () => ({
+    placement: { ...placement, blocksMovement: false },
+  }));
+}

@@ -1,11 +1,20 @@
 import { bootstrapContentRegistry, runtimeCreaturePresentation, type ContentRegistry, type CropContentDefinition, type ItemContentDefinition } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { describe, expect, it, vi } from 'vitest';
-import { authoredResourceVisual, type OverworldArt } from './overworld-art.js';
+import { authoredResourceVisual, rogueEnemyWorldBounds, type OverworldArt } from './overworld-art.js';
 import { authoredActorShadowBody, authoredWildlifeAnimationName, authoredWildlifeFlipsForDirection, BOW_LOCOMOTION_SPLIT_ROW, MOUNTED_ACTION_Y_OFFSET, actionToolFlipsForDirection, additionalTerrainAssetIds, axeAnimationForDirection, avatarAnimationForDirection, boatCardinalFacing, boatFlipsForDirection, boatRiderLayerMaximumRows, boatRiderOffset, boatTravelBob, bowLocomotionBobOffset, capybaraVisualAtFrame, createOverworldContentArtRequests, drawOverworldItem, GROUND_DROP_PROP_ITEMS, heldLightAnimationForDirection, heldLightFrameIndices, horseFlipsForDirection, horseFrameForDirection, horseJumpPose, idleAvatarAnimationForDirection, isOverworldRoad, isPondWaterPixel, natureDecorationFrame, overworldItemIconKey, overworldPlaceableVisualScale, overworldPoiDecorationDepthY, pondShimmerFrameAtTick, sortWorldDrawItems, wildlifeAnimationName, wildlifeFlipsForDirection } from './overworld-art.js';
 import { canonicalBlob47Index } from './tilemap.js';
 
 describe('overworld art topology', () => {
+  it('leaves a defeated enemy on the last frame of its fall', () => {
+    const asset = { assetId: 1, name: 'enemy', anchor: [0, 10], metadata: { image: '', animations: {
+      idle: [{ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 0, width: 11, height: 10 }],
+      defeat: [{ x: 0, y: 0, width: 20, height: 10 }, { x: 0, y: 0, width: 21, height: 10 }, { x: 0, y: 0, width: 22, height: 10 }],
+    } } } as unknown as LoadedAsset, art = { rogueEnemies: { slime: asset } } as unknown as OverworldArt;
+    const width = (activity: string, at: number) => { const box = rogueEnemyWorldBounds(art, 'slime', activity, 0, 0, 'down', false, at)!; return box.right - box.left; };
+    expect([0, 1, 2, 3, 400].map(at => width('defeated', at))).toEqual([20, 21, 22, 22, 22]);
+    expect([0, 1, 2].map(at => width('idle', at))).toEqual([10, 11, 10]);
+  });
   it('requests renamed active item and crop art by authored key once and fails closed otherwise', async () => {
     const sharedAsset = 'item_cf_wooden_pickaxe';
     const bootstrap = bootstrapContentRegistry();

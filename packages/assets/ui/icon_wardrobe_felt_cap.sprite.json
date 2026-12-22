@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_felt_cap",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..000...........",
+        "..01100.........",
+        "...01120........",
+        "...03110........",
+        "....03124.......",
+        ".4..0312544.....",
+        ".64.45125774....",
+        "488465925774....",
+        "4888aaa257884...",
+        ".4887652aaaaa4..",
+        ".48877757bbbb4..",
+        "..4877777bbbbb44",
+        "...4477777777774",
+        ".....4444444444.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#ffa184",
+    "2": "#b52a36",
+    "3": "#f56c55",
+    "4": "#0a2430",
+    "5": "#0c3b40",
+    "6": "#cbf28e",
+    "7": "#3cb64a",
+    "8": "#1f8f48",
+    "9": "#dc4a42",
+    "a": "#5e3412",
+    "b": "#86dc58"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_felt_cap.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_felt_cap.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

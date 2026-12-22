@@ -30,7 +30,7 @@ export function skillEffectContextForItem(registry: ContentRegistry, itemKind: s
 
 /** One compilation per action context. Training remains a separate projection;
  * only the delta attributable to gear enters the equipment-only stat budget.
- * Main Hand contributes only while selected; drawing a bow suppresses Off Hand.
+ * Main Hand contributes only while selected; drawing a bow suppresses Off Hand, except a quiver on the back.
  */
 export function compileEquipmentLoadout(input: {
   readonly registry: ContentRegistry;
@@ -60,9 +60,8 @@ export function compileEquipmentLoadout(input: {
       || !activeEquipmentSlotAccepts(index,row.itemKind,content)) continue;
     const item = input.registry.items.get(`item:${row.itemKind}`)!;
     if (item.retired === true || row.quantity > item.maxStack) continue;
-    if (index === MAIN_HAND_EQUIPMENT_INDEX && (!isMainHandSelectedSlot(input.selectedSlot)
-      || item.combat === undefined || (item.durability !== undefined && (row.durability ?? 0) <= 0))) continue;
-    if (index === 5 && input.bowDrawn === true) continue;
+    if (index === MAIN_HAND_EQUIPMENT_INDEX && (!isMainHandSelectedSlot(input.selectedSlot) || (item.durability !== undefined && (row.durability ?? 0) <= 0))) continue;
+    if (index === 5 && input.bowDrawn === true && !item.tags.includes('item.quiver')) continue;
     for (const modifier of item.modifiers ?? []) equipped.push({...modifier,id:`equipment.${index}.${modifier.id}`,source:'equipment'});
     if (item.equip?.skillNode !== undefined && (item.quality === 'rare' || item.quality === 'epic' || item.quality === 'legendary')) {
       contributions.push({sourceId:`equipment.${index}`,nodeId:item.equip.skillNode,quality:item.quality});

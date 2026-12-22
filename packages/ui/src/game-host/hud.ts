@@ -1,13 +1,13 @@
 import { sentenceCase } from '../wording.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot } from '@orchard/sim/container-addressing';
-import { containsPoint, type UiRect } from '../geometry.js';
+import { containsPoint, type UiPoint, type UiRect } from '../geometry.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, fitPixelText, measurePixelText } from '../pixel-ui.js';
 import { UI_ZONE_BANNER_HEIGHT, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
-import { uiHotbar } from '../kit/components/inventory.js';
+import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
 import { uiStatusEffects, type UiStatusEffect } from '../kit/components/status-effects.js';
@@ -66,6 +66,8 @@ export interface GameHudPainters {
   readonly drawItem: (context: CanvasRenderingContext2D, bounds: UiRect, stack: ItemStack) => void;
   /** The live content registry, so hotbar wear bars read authored (published or Studio) durability. */
   readonly contentRegistry?: () => ContentRegistry | undefined;
+  /** A hotbar slot's cooldown, and what is missing to use it (spells). */
+  readonly slotStatus?: (index: number) => UiSlotStatus | null;
   readonly drawPlayerHead: (context: CanvasRenderingContext2D, playerId: string, bounds: UiRect) => void;
   readonly drawTargetPortrait: (context: CanvasRenderingContext2D, targetId: string, bounds: UiRect) => void;
   readonly drawMinimap: (context: CanvasRenderingContext2D, bounds: UiRect, zoom: number, trackingEnabled: boolean) => void;
@@ -176,7 +178,7 @@ export class GameHud {
     this.hotbar = scoped(uiHotbar({ id: 'game.hud.hotbar', container: 'inventory', count: 10, columns: 10, digitKeys: false,
       selected: () => this.model?.inventory.selectedSlot ?? -1, stack: index => this.stack(index),
       onSelect: index => { if (this.model) this.callbacks.selectHotbar(index); }, renderContent: (context, bounds, item) => this.painters.drawItem(context, bounds, item),
-      contentRegistry: () => this.painters.contentRegistry?.(),
+      contentRegistry: () => this.painters.contentRegistry?.(), cellStatus: index => this.painters.slotStatus?.(index) ?? null,
     }));
     // The hovered (or keyboard-focused) slot's item, named in caps like the inventory windows, centred above that slot.
     const tipSlot = this.tipSlot = () => {
@@ -330,6 +332,12 @@ export class GameHud {
     return { x: left, y: 40, width: Math.max(0, right - left), height: Math.max(0, bottom - 40) };
   }
   private stack(index: number): ItemStack | null { return this.model?.inventory.hotbar.find(row => row.index === index)?.stack ?? null; }
+  /** The hotbar slot under a point, while the bar is on screen. */
+  hotbarSlotAt(point: UiPoint): number | null {
+    if (!this.isVisible('hotbarVitals')) return null;
+    const index = this.hotbar.children.findIndex(slot => containsPoint(slot.rect, point));
+    return index < 0 ? null : index;
+  }
   get active(): boolean { return this.model !== null; }
   isVisible(surface: GameHudSurface): boolean { return this.model !== null && this.model.visible?.[surface] !== false; }
   get minimapBounds(): UiRect { return { ...this.map.rect }; }
@@ -496,7 +504,7 @@ export class GameHud {
     for (const area of Object.values(this.compactViews)) place(area, view);
     for (const [index, tab] of this.compactTabs.entries()) {
       place(tab, { x: center.x + index * Math.floor(center.width / 2), y: center.y, width: Math.floor(center.width / 2) - 2, height: 16 });
-      tab.setProps({ tone: this.compactPage === (index === 0 ? 'you' : 'status') ? 'primary' : 'neutral' });
+      tab.setProps({ tone: this.compactPage === (index === 0 ? 'you' : 'status') ? 'warning' : 'muted' });
     }
     place(this.compactZone, { x: 4, y: 4, width: 48, height: 24 });
     place(this.compactMap, { x: this.width - 52, y: 4, width: 48, height: 24 });

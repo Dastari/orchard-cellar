@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_clogs",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........00000..",
+        ".....0000112220.",
+        "....03322221440.",
+        "....04444441110.",
+        "....04444414440.",
+        "....56267714440.",
+        "55.586267714440.",
+        "95.5a126771111b5",
+        "5955c991118abbb5",
+        "5999c999988abbb5",
+        "598dc888888abbb5",
+        "588dee888888fgg5",
+        ".5bdebbbbfffagg5",
+        ".5bbhd5ibfffagg5",
+        "..55hg555gg5555.",
+        "....55..555....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#420c26",
+    "2": "#dc4a42",
+    "3": "#ffa184",
+    "4": "#7c1830",
+    "5": "#34191f",
+    "6": "#f56c55",
+    "7": "#b52a36",
+    "8": "#f0d093",
+    "9": "#fff0c4",
+    "a": "#4d2a2a",
+    "b": "#d9ac6d",
+    "c": "#d6f3ff",
+    "d": "#214488",
+    "e": "#4a9fe2",
+    "f": "#b3804f",
+    "g": "#82513a",
+    "h": "#2b70bf",
+    "i": "#16204e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_clogs.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_clogs.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

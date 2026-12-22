@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_bow_vine",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0..........",
+        "....010.........",
+        ".2.0130.000.....",
+        "24223322130.....",
+        "25647788330.....",
+        ".2267444889aa...",
+        "...2222258bba0..",
+        ".....6..28bbc10.",
+        "......6..2d8c30.",
+        ".......6.25820..",
+        "........625520..",
+        ".........277811.",
+        ".........265130.",
+        "..........2620..",
+        "..........2442..",
+        "...........22..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#86dc58",
+    "2": "#240e1c",
+    "3": "#1f8f48",
+    "4": "#7c372c",
+    "5": "#d17f49",
+    "6": "#ffffff",
+    "7": "#a95838",
+    "8": "#2f1220",
+    "9": "#ffeef3",
+    "a": "#441038",
+    "b": "#6a1a50",
+    "c": "#0c3b40",
+    "d": "#f58cbc"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bow_vine.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bow_vine.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
