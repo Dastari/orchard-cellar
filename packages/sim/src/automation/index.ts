@@ -1,4 +1,5 @@
 import { insertItemStack, type ContainerSnapshot } from '../item-containers.js';
+import { ENGINEER_BOOST_TICKS } from '../industry-skills.js';
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
 import { copyMachine as copy, fullProgress, jobOf, run, stroke } from './step.js';
 import { emptyMachine } from './stored.js';
@@ -11,6 +12,7 @@ export {
   type Works,
   type Site,
   type Machine,
+  type Made,
   type Stack,
   type Plan,
   type StockPort,
@@ -27,6 +29,7 @@ export {
   facingFor,
   byHand,
   countOf,
+  ranksFor,
   staffable,
   rotate,
   offset,
@@ -43,6 +46,7 @@ import {
   type Works,
   type Site,
   type Machine,
+  type Made,
   type Stack,
   type Plan,
   type StockPort,
@@ -55,6 +59,7 @@ import {
   total,
   key,
   offset,
+  ranksFor,
   roomFor,
   rotate,
 } from './model.js';
@@ -64,7 +69,7 @@ export type Command =
       | { op: 'deposit'; stack: Stack; store?: 'input' | 'fuel' }
       | { op: 'withdraw'; stack: Stack; store?: 'input' | 'output' | 'fuel' }
       | { op: 'choose'; recipe: string | null }
-      | { op: 'remove' | 'crank' | 'start' | 'stop' }
+      | { op: 'remove' | 'crank' | 'start' | 'stop' | 'boost' }
     ));
 function debit(bag: ContainerSnapshot, s: Stack) {
   let left = s.count;
@@ -100,13 +105,14 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
   if (site.actor !== w.owner) return fail('access');
   const machines = w.machines.map(copy);
   let inventory = bag;
+  const made: Made[] = [];
   let pay: Stack[] = [],
     refund: Stack[] = [];
   if (c.op === 'place') {
     const result = preview(w, site, c.plan);
     if (result.error) return fail(result.error);
     pay = result.cost;
-    machines.push(emptyMachine({ ...result.plan, id: revision + 1 }));
+    machines.push(emptyMachine({ ...result.plan, id: revision + 1, by: site.character ?? 0 }));
   } else {
     const m = machines.find((x) => x.id === c.id);
     if (!m || !site.loaded(m.spaceId) || !site.reachable(m) || site.claim(m)?.owner !== w.owner)
@@ -126,8 +132,18 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
         m.state = m.enabled ? 'idle' : 'off';
         m.power = 0;
         break;
-      case 'crank':
-        if (!byHand(spec) || !m.enabled || !stroke(m, spec!, w.tick)) return fail('idle');
+      case 'crank': {
+        // Work by hand counts for whoever does it.
+        const by = site.character ?? m.by ?? 0;
+        if (!byHand(spec) || !m.enabled
+          || !stroke(m, spec!, w.tick, ranksFor(w, { by }), (process) => made.push({ by, process, units: 1 }))) return fail('idle');
+        break;
+      }
+      case 'boost':
+        if (!ranksFor(w, { by: site.character ?? 0 }).engineer) return fail('engineer_untrained');
+        if (!site.boostReady) return fail('engineer_used_today');
+        if (spec?.engine.type !== 'process' || byHand(spec) || !m.enabled) return fail('invalid');
+        m.boostUntil = w.tick + ENGINEER_BOOST_TICKS;
         break;
       case 'choose':
         if (c.recipe !== null && !spec?.processes.some(({ id }) => id === c.recipe)) return fail('invalid');
@@ -169,7 +185,7 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
     if (!r.ok) return fail(r.code);
     inventory = r.container;
   }
-  return { ok: true as const, inventory, works: { ...w, machines, revision: revision + 1 } };
+  return { ok: true as const, inventory, made, works: { ...w, machines, revision: revision + 1 } };
 }
 /** One step, as a watched workshop takes them. */
 export function step(w: Works, site: Site): Works {

@@ -1,6 +1,7 @@
 import { fuelBurnTicks } from '../station-fire.js';
+import { ENGINEER_BOOST_SPEED, beltRate, burnRate, powerNeed } from '../industry-skills.js';
 import type { MachineCatalogue, MachineSpec, SpecProcess } from './catalogue.js';
-import { type Machine, type Works, MADE_PARTS, MADE_PART_TICKS, STEP_TICKS, WORK_PER_TICK, byHand, countOf, footprint, key, offset, roomFor } from './model.js';
+import { type Machine, type Works, MADE_PARTS, MADE_PART_TICKS, STEP_TICKS, WORK_PER_TICK, byHand, countOf, footprint, key, offset, ranksFor, roomFor } from './model.js';
 import { type Unit, jobOf, missingFor, outlook } from './step.js';
 import type { MachineGoods, MachineLink, MachineRecipeView, MachineView } from './view.js';
 
@@ -37,6 +38,8 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const machine = works.machines.find((m) => m.id === id);
   if (!machine) return null;
   const spec = catalogue.machines.get(machine.kind);
+  const ranks = ranksFor(works, machine);
+  const boost = machine.boostUntil !== undefined && machine.boostUntil > now ? ENGINEER_BOOST_SPEED : 1;
   const { units, sources } = outlook(works, catalogue);
   // A machine that is turned off, or stands on bad ground, has no part in the network.
   const self = units.find((unit) => unit.m.id === id);
@@ -53,7 +56,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
 
   const recipe = spec && recipeOf(machine, spec);
   const speed = self && self.need > 0 ? self.speed : 1;
-  const permille = spec?.engine.type === 'process' ? spec.engine.speedPermille : 1000;
+  const permille = spec?.engine.type === 'process' ? spec.engine.speedPermille * boost : 1000;
   const unitTicks = (process: SpecProcess) => process.ticks * 1000 / permille / speed;
   const recipeView = (process: SpecProcess): MachineRecipeView => ({ id: process.id, unitTicks: unitTicks(process), outputs: process.outputs });
   const goods = (kinds: readonly { kind: string; count: number }[], held: Machine['input'], room: number, links: (kind: string) => readonly MachineLink[]) => {
@@ -73,12 +76,13 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const own = engine?.type === 'wheel' || engine?.type === 'steam_engine' ? engine.gives : 0;
   const lines = self ? sources.filter(({ unit, loads }) => unit === self || loads.some((load) => load.unit === self)) : [];
   // Two sources can turn the same shaft; each machine on it counts once.
-  const users = new Map(lines.flatMap(({ loads }) => loads.map(({ unit, speed: turns }) => [unit, unit.spec.power * turns] as const)).reverse());
-  const need = own ? 0 : (self && users.get(self)) ?? spec?.power ?? 0;
+  const users = new Map(lines.flatMap(({ loads }) => loads.map(({ unit, speed: turns }) => [unit, powerNeed(unit.spec.power * turns, unit.ranks)] as const)).reverse());
+  const need = own ? 0 : (self && users.get(self)) ?? powerNeed(spec?.power ?? 0, ranks);
   const others = [...users].reduce((sum, [unit, wants]) => (unit !== self && unit.job ? sum + wants : sum), 0);
 
-  const burnTicks = (kind: string) => fuelBurnTicks(kind) * WORK_PER_TICK / (spec?.burnPermille ?? 1);
-  const leftTicks = machine.burning && spec ? machine.burning.left / spec.burnPermille : 0;
+  const burnPermille = burnRate(spec?.burnPermille ?? 1, ranks);
+  const burnTicks = (kind: string) => fuelBurnTicks(kind) * WORK_PER_TICK / burnPermille;
+  const leftTicks = machine.burning && spec ? machine.burning.left / burnPermille : 0;
   const lastsTicks = leftTicks + machine.fuel.reduce((sum, { kind, count }) => sum + count * burnTicks(kind), 0);
 
   const parts = Array<number>(MADE_PARTS).fill(0);
@@ -119,7 +123,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
       links: from(...spec.burns),
     } : null,
     production: {
-      perMinute: engine?.type === 'belt' ? MINUTE_TICKS / engine.travelTicks : recipe && spec && !byHand(spec) ? recipe.made * MINUTE_TICKS / unitTicks(recipe) : 0,
+      perMinute: engine?.type === 'belt' ? beltRate(MINUTE_TICKS, ranks) / engine.travelTicks : recipe && spec && !byHand(spec) ? recipe.made * MINUTE_TICKS / unitTicks(recipe) : 0,
       lastMinute: parts.reduce((sum, count) => sum + count, 0),
       parts,
     },

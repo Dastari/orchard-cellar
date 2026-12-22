@@ -114,7 +114,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { bootstrapMachineCatalogue, emptyMachine } from '@orchard/sim/automation';
 import { transferFreight } from '@orchard/sim/industrial-transfer';
-import { currentWorkshop, loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
+import { caughtUp, loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
 import { allowed } from '@orchard/sim/railway';
 it('commits through the production reducer and resumes the saved train on the next scheduled step', () => {
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
@@ -161,7 +161,7 @@ it('commits through the production reducer and resumes the saved train on the ne
     commit(row) { store.row = row; },
   };
   const deps = {
-    transferFreight, currentWorkshop, workshopRow,
+    transferFreight, caughtUp, workshopRow,
     spacetimedb: { reducer: (_: unknown, callback: unknown) => callback },
     t: { string: () => '' },
     SenderError: Error,

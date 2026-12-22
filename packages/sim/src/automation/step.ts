@@ -1,8 +1,13 @@
 import type { MachineCatalogue, MachineSpec, SpecPort, SpecProcess } from './catalogue.js';
+import {
+  ENGINEER_BOOST_SPEED, STEAM_RESERVE_SHARE, STEAM_RESERVE_TICKS, burnRate, extraBeltSteps, powerNeed, strokeWork, wheelPower,
+  type WorkshopRanks,
+} from '../industry-skills.js';
 import { fuelBurnTicks } from '../station-fire.js';
 import {
   type Direction,
   type Machine,
+  type Made,
   type Site,
   type Stack,
   type Tile,
@@ -17,6 +22,7 @@ import {
   directions,
   key,
   offset,
+  ranksFor,
   roomFor,
   rotate,
   siteError,
@@ -25,6 +31,17 @@ import {
 } from './model.js';
 
 const STEP_WORK = STEP_TICKS * WORK_PER_TICK;
+const STEAM_FULL = STEAM_RESERVE_TICKS * WORK_PER_TICK;
+
+/** Counts finished units by the character they are credited to. */
+class Tally {
+  private readonly units = new Map<string, Made>();
+  add(by: number, process: string) {
+    const id = `${by}/${process}`;
+    this.units.set(id, { by, process, units: (this.units.get(id)?.units ?? 0) + 1 });
+  }
+  list(): readonly Made[] { return [...this.units.values()]; }
+}
 
 export function copyMachine(m: Machine): Machine {
   const stacks = (list: Stack[]) => list.map((s) => ({ ...s }));
@@ -83,7 +100,7 @@ function count(m: Machine, pieces: number, tick: number) {
   m.made = { part, counts: counts.slice(-MADE_PARTS) };
 }
 /** Work on a job, and turn its inputs into its outputs once it is done. Inputs stay in the machine until then. */
-function work(m: Machine, job: SpecProcess, amount: number, tick: number) {
+function work(m: Machine, job: SpecProcess, amount: number, tick: number, done: (process: string) => void) {
   m.progress += amount;
   if (m.progress < job.ticks * WORK_PER_TICK) return false;
   for (const { kind, count: need } of job.inputs) {
@@ -96,12 +113,13 @@ function work(m: Machine, job: SpecProcess, amount: number, tick: number) {
   }
   for (const s of job.outputs) add(m.output, s, s.count);
   count(m, job.made, tick);
+  done(job.id);
   m.progress = 0;
   m.making = null;
   return true;
 }
-/** One stroke of a machine that is worked by hand. */
-export function stroke(m: Machine, spec: MachineSpec, tick: number) {
+/** One stroke of a machine that is worked by hand. `made` hears of a finished unit. */
+export function stroke(m: Machine, spec: MachineSpec, tick: number, ranks: WorkshopRanks = {}, made: (process: string) => void = () => {}) {
   if (spec.engine.type !== 'process' || spec.engine.strokeTicks === undefined) return false;
   const job = jobOf(m, spec);
   begin(m, job);
@@ -109,7 +127,10 @@ export function stroke(m: Machine, spec: MachineSpec, tick: number) {
     m.state = job ? 'output_full' : 'needs_input';
     return false;
   }
-  work(m, job, spec.engine.strokeTicks * WORK_PER_TICK, tick);
+  // What a strong stroke does beyond the unit goes into the next one.
+  const amount = strokeWork(spec.engine.strokeTicks * WORK_PER_TICK, ranks);
+  const over = m.progress + amount - job.ticks * WORK_PER_TICK;
+  if (work(m, job, amount, tick, made)) m.progress = amount > spec.engine.strokeTicks * WORK_PER_TICK ? over : 0;
   m.state = 'idle';
   return true;
 }
@@ -125,11 +146,14 @@ export function fullProgress(m: Machine, catalogue: MachineCatalogue) {
 export interface Unit {
   readonly m: Machine;
   readonly spec: MachineSpec;
+  readonly ranks: WorkshopRanks;
   outs: readonly { readonly to: Unit; readonly travel: Direction }[];
   /** Work or way done with every step for as long as nothing happens. */
   rate: number;
   /** Fire burnt with every step. */
   burn: number;
+  /** Steam put by, or taken from what is put by, with every step. */
+  steam: number;
   job: SpecProcess | undefined;
   /** Turning power, in thousandths: what it needs at the speed its shaft turns, and what it still lacks. */
   need: number;
@@ -146,6 +170,8 @@ export interface Source {
   readonly water: readonly string[];
   /** Whether it has the water and the fuel to turn. */
   ready: boolean;
+  /** The fire is out: it turns on what the boiler has put by. */
+  reserve: boolean;
 }
 
 const at = (m: Machine, port: { x: number; y: number }): Tile => ({ spaceId: m.spaceId, tileX: m.tileX + port.x, tileY: m.tileY + port.y });
@@ -157,6 +183,7 @@ function meets(unit: Unit, ports: readonly SpecPort[], tile: Tile, travel: Direc
 /** The ground as far as the layout needs it. */
 interface Ground {
   readonly machines: MachineCatalogue;
+  ranks(m: Machine): WorkshopRanks;
   error(m: Machine): string | null;
   water(boiler: Unit): readonly string[];
 }
@@ -172,7 +199,7 @@ function compile(machines: readonly Machine[], ground: Ground) {
       m.state = error === 'dry' ? 'no_water' : 'bad_site';
       continue;
     }
-    const unit: Unit = { m, spec, outs: [], rate: 0, burn: 0, job: undefined, need: 0, lack: 0, speed: 1 };
+    const unit: Unit = { m, spec, ranks: ground.ranks(m), outs: [], rate: 0, burn: 0, steam: 0, job: undefined, need: 0, lack: 0, speed: 1 };
     if (!m.enabled) m.state = 'off';
     // A machine that is turned off still lets the shaft through it turn for the ones behind it.
     if (m.enabled || spec.throughShaft) for (const cell of spec.at[m.direction].cells) grid.set(key(at(m, cell)), unit);
@@ -210,19 +237,19 @@ function compile(machines: readonly Machine[], ground: Ground) {
     }
     const { m, spec } = unit;
     return {
-      unit, gives: gives * 1000, loads, shafts, boiler,
-      ready: true,
+      unit, gives, loads, shafts, boiler,
+      ready: true, reserve: false,
       water: boiler ? ground.water(boiler) : spec.at[m.direction].cells.filter(({ water }) => water).map((c) => key(at(m, c))),
     };
   };
   const wheels: Source[] = [], engines: Source[] = [];
   for (const unit of units) {
     const { engine } = unit.spec;
-    if (engine.type === 'wheel') wheels.push(source(unit, engine.gives));
+    if (engine.type === 'wheel') wheels.push(source(unit, wheelPower(engine.gives * 1000, unit.ranks)));
     if (engine.type === 'steam_engine') {
       const behind = grid.get(key(offset(unit.m, rotate(unit.m.direction, 2))));
       const boiler = behind?.spec.engine.type === 'boiler' && behind.m.enabled && behind.m.direction === unit.m.direction ? behind : undefined;
-      engines.push(source(unit, engine.gives, boiler));
+      engines.push(source(unit, engine.gives * 1000, boiler));
     }
   }
   return { units, sources: [...wheels, ...engines] };
@@ -255,11 +282,28 @@ function light(unit: Unit) {
 /** Burn for one step. True when the piece is burnt up. */
 function burn(unit: Unit) {
   const { m } = unit;
-  unit.burn = STEP_TICKS * unit.spec.burnPermille;
+  unit.burn = burnRate(STEP_TICKS * unit.spec.burnPermille, unit.ranks);
   m.burning!.left -= unit.burn;
   if (m.burning!.left > 0) return false;
   m.burning = null;
   unit.burn = 0;
+  return true;
+}
+
+/** Full Steam: puts a fifth of the steam by while the fire burns, and lives on it once the fire is out. True when the
+ * boiler is just full, or just empty. */
+function keepSteam({ m, ranks }: Unit, reserve: boolean) {
+  const held = m.steam ?? 0;
+  if (!reserve && (!ranks.steam || held >= STEAM_FULL)) return 0;
+  return reserve ? -Math.min(held, STEP_WORK) : Math.min(STEAM_FULL - held, STEP_WORK / STEAM_RESERVE_SHARE);
+}
+function settleSteam(unit: Unit, reserve: boolean) {
+  const { m } = unit;
+  const change = keepSteam(unit, reserve);
+  if (change === 0) return false;
+  m.steam = (m.steam ?? 0) + change;
+  if (m.steam > 0 && m.steam < STEAM_FULL) { unit.steam = change; return false; }
+  if (m.steam <= 0) delete m.steam;
   return true;
 }
 
@@ -271,17 +315,18 @@ function drive(sources: readonly Source[]) {
     const { unit, gives, loads, shafts, boiler, water } = source;
     const { m } = unit;
     if (unit.spec.engine.type === 'steam_engine') {
-      source.ready = false;
+      source.ready = source.reserve = false;
       if (!boiler) { m.state = 'no_power'; continue; }
       if (!boiler.m.burning) {
         const state = !water.some((tile) => !drawn.has(tile)) ? 'no_water' : !boiler.m.fuel.length ? 'no_fuel' : null;
-        if (state) { boiler.m.state = m.state = state; continue; }
+        if (state && !boiler.m.steam) { boiler.m.state = m.state = state; continue; }
+        source.reserve = state !== null;
       }
       source.ready = true;
     }
     for (const { unit: load, speed } of loads) {
       if (load.job && load.need === 0) {
-        load.need = load.lack = load.spec.power * speed * 1000;
+        load.need = load.lack = powerNeed(load.spec.power * speed * 1000, load.ranks);
         load.speed = speed;
       }
     }
@@ -295,7 +340,11 @@ function drive(sources: readonly Source[]) {
       shaft.m.state = 'working';
       shaft.m.power = Math.max(shaft.m.power, given / 1000);
     }
-    if (boiler) {
+    if (boiler && source.reserve) {
+      boiler.m.state = 'working';
+      changed = settleSteam(boiler, true) || changed;
+    } else if (boiler) {
+      changed = settleSteam(boiler, false) || changed;
       if (!boiler.m.burning) {
         drawn.add(water.find((tile) => !drawn.has(tile))!);
         light(boiler);
@@ -312,7 +361,7 @@ function drive(sources: readonly Source[]) {
 function prepare(units: readonly Unit[]) {
   for (const unit of units) {
     const { m, spec } = unit;
-    unit.rate = unit.burn = unit.need = unit.lack = 0;
+    unit.rate = unit.burn = unit.steam = unit.need = unit.lack = 0;
     unit.job = undefined;
     m.power = 0;
     m.state = 'idle';
@@ -326,11 +375,12 @@ function prepare(units: readonly Unit[]) {
     else unit.job = job;
   }
 }
-function workRate({ spec, speed, need, lack }: Unit) {
+const boosted = (m: Machine, tick: number) => m.boostUntil !== undefined && tick <= m.boostUntil;
+function workRate({ m, spec, speed, need, lack }: Unit, tick: number) {
   if (spec.engine.type !== 'process') return 0;
-  return Math.floor(STEP_TICKS * spec.engine.speedPermille * (spec.power > 0 ? speed * (need - lack) / need : 1));
+  return Math.floor(STEP_TICKS * spec.engine.speedPermille * (boosted(m, tick) ? ENGINEER_BOOST_SPEED : 1) * (spec.power > 0 ? speed * (need - lack) / need : 1));
 }
-function process(units: readonly Unit[], tick: number) {
+function process(units: readonly Unit[], tick: number, tally: Tally) {
   let changed = false;
   for (const unit of units) {
     const { m, spec, job } = unit;
@@ -345,17 +395,23 @@ function process(units: readonly Unit[], tick: number) {
       changed = burn(unit) || changed;
     }
     m.state = unit.lack > 0 ? 'low_power' : 'working';
-    unit.rate = workRate(unit);
-    if (work(m, job, unit.rate, tick)) { changed = true; unit.rate = 0; }
+    unit.rate = workRate(unit, tick);
+    if (work(m, job, unit.rate, tick, (id) => tally.add(m.by ?? 0, id))) { changed = true; unit.rate = 0; }
   }
   return changed;
 }
-function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: number) {
+const stepNumber = (tick: number) => Math.floor(tick / STEP_TICKS);
+/** Whether a belt takes its extra step at this tick (Belt Layer). */
+const hurries = ({ spec, ranks }: Unit, tick: number) => spec.engine.type === 'belt' && ranks.belt !== undefined
+  && extraBeltSteps(stepNumber(tick) - 1, stepNumber(tick), ranks) > 0;
+/** Moves the goods. The extra step is for hurrying belts only, and for what is put on them. */
+function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: number, extra = false) {
   let changed = false;
   // Snapshot senders before any delivery. A new parcel cannot move twice.
   const ready: { unit: Unit; stacks: Stack[]; goods: Stack[] }[] = [];
   for (const unit of units) {
     const { m, spec: { engine } } = unit;
+    if (extra && !hurries(unit, tick) && (engine.type === 'belt' || !unit.outs.some(({ to }) => hurries(to, tick)))) continue;
     const stacks = engine.type === 'belt' || (engine.type === 'store' && engine.passesOn) ? m.input
       : engine.type === 'process' ? m.output : undefined;
     if (!stacks?.length) continue;
@@ -387,6 +443,7 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
       const index = belt ? (m.cursor + i) % outs.length : i;
       const { to, travel } = outs[index]!;
       if (item.medium !== undefined || (winners.has(to) && winners.get(to)!.sender !== unit)) return false;
+      if (extra && !belt && !hurries(to, tick)) return false;
       const room = roomFor(to.m, item.kind, catalogue);
       if (!room || room.count < 1) return false;
       add(to.m[room.store], item);
@@ -400,16 +457,26 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
       return true;
     }));
     if (moved) changed = true;
-    if (spec.engine.type !== 'process') m.state = moved ? 'working' : 'output_full';
+    if (spec.engine.type !== 'process' && (moved || !extra || belt)) m.state = moved ? 'working' : 'output_full';
   }
   return changed;
 }
 
+/** Extra steps a belt takes in the coming `steps`. */
+const extraSteps = ({ spec, ranks }: Unit, tick: number, steps: number) => (
+  spec.engine.type === 'belt' ? extraBeltSteps(stepNumber(tick), stepNumber(tick) + steps, ranks) : 0);
 /** Steps in a row in which nothing is finished, delivered or lit. */
-function quiet(units: readonly Unit[], catalogue: MachineCatalogue) {
+function quiet(units: readonly Unit[], catalogue: MachineCatalogue, tick: number) {
   let steps = Infinity;
-  for (const { m, rate, burn: burnt } of units) {
-    if (rate > 0) steps = Math.min(steps, Math.ceil((fullProgress(m, catalogue) - m.progress) / rate) - 1);
+  for (const unit of units) {
+    const { m, rate, burn: burnt, steam } = unit;
+    if (rate > 0) {
+      let ahead = Math.ceil((fullProgress(m, catalogue) - m.progress) / rate);
+      while (ahead > 1 && ahead - 1 + extraSteps(unit, tick, ahead - 1) >= Math.ceil((fullProgress(m, catalogue) - m.progress) / rate)) ahead--;
+      steps = Math.min(steps, ahead - 1);
+      if (boosted(m, tick)) steps = Math.min(steps, Math.floor((m.boostUntil! - tick) / STEP_TICKS));
+    }
+    if (steam !== 0) steps = Math.min(steps, Math.ceil((steam < 0 ? m.steam! : STEAM_FULL - m.steam!) / Math.abs(steam)) - 1);
     if (burnt > 0) steps = Math.min(steps, Math.ceil(m.burning!.left / burnt) - 1);
   }
   return steps;
@@ -421,6 +488,8 @@ export interface RunResult {
   readonly steps: number;
   /** Nothing will happen any more until somebody, or a freight car, changes something. */
   readonly asleep: boolean;
+  /** Units finished in these steps. */
+  readonly made: readonly Made[];
   /** Machines looked at, once for every step that was really taken. */
   readonly work: number;
 }
@@ -432,9 +501,10 @@ export interface RunResult {
 export function run(w: Works, site: Site, steps: number, budget = Infinity): RunResult {
   const machines = w.machines.map(copyMachine);
   const layout = compile(machines, {
-    machines: site.machines, error: (m) => siteError(w.owner, m, site), water: (boiler) => waterBeside(boiler, site),
+    machines: site.machines, ranks: (m) => ranksFor(w, m), error: (m) => siteError(w.owner, m, site), water: (boiler) => waterBeside(boiler, site),
   });
   const { units } = layout;
+  const tally = new Tally();
   let done = 0, looked = 0, tick = w.tick, asleep = false;
   while (done < steps && looked < budget) {
     prepare(units);
@@ -442,15 +512,18 @@ export function run(w: Works, site: Site, steps: number, budget = Infinity): Run
     done++;
     looked += Math.max(1, machines.length);
     const lit = drive(layout.sources);
-    const made = process(units, tick);
+    const made = process(units, tick, tally);
     const moved = transport(units, site.machines, tick);
-    if (lit || made || moved) continue;
-    const ahead = quiet(units, site.machines);
+    const hurried = units.some((unit) => hurries(unit, tick)) && transport(units, site.machines, tick, true);
+    if (lit || made || moved || hurried) continue;
+    const ahead = quiet(units, site.machines, tick);
     asleep = ahead === Infinity;
     const skip = Math.min(steps - done, ahead);
     if (skip > 0) {
-      if (!asleep) for (const { m, rate, burn: burnt } of units) {
-        if (rate > 0) m.progress += rate * skip;
+      if (!asleep) for (const unit of units) {
+        const { m, rate, burn: burnt, steam } = unit;
+        if (rate > 0) m.progress += rate * (skip + extraSteps(unit, tick, skip));
+        if (steam !== 0) m.steam! += steam * skip;
         if (burnt > 0) m.burning!.left -= burnt * skip;
       }
       done += skip;
@@ -458,7 +531,7 @@ export function run(w: Works, site: Site, steps: number, budget = Infinity): Run
     }
     if (asleep) break;
   }
-  return { works: { ...w, machines, tick }, steps: done, asleep, work: looked };
+  return { works: { ...w, machines, tick }, steps: done, asleep, made: tally.list(), work: looked };
 }
 
 /**
@@ -469,13 +542,13 @@ export function outlook(w: Works, catalogue: MachineCatalogue) {
   const machines = w.machines.map(copyMachine);
   const states = new Map(machines.map((m) => [m, m.state]));
   const layout = compile(machines, {
-    machines: catalogue,
+    machines: catalogue, ranks: (m) => ranksFor(w, m),
     error: ({ state, kind }) => (state === 'bad_site' ? 'invalid'
       : state === 'no_water' && catalogue.machines.get(kind)?.engine.type === 'wheel' ? 'dry' : null),
     water: ({ m }) => (states.get(m) === 'no_water' ? [] : ['near']),
   });
   prepare(layout.units);
   drive(layout.sources);
-  for (const unit of layout.units) if (unit.job && (unit.spec.power === 0 || unit.need > unit.lack)) unit.rate = workRate(unit);
+  for (const unit of layout.units) if (unit.job && (unit.spec.power === 0 || unit.need > unit.lack)) unit.rate = workRate(unit, w.tick + STEP_TICKS);
   return layout;
 }

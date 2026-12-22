@@ -17,7 +17,7 @@ function fixture(kind = 'boat') {
     ship_hold: {
       boatId: { find: (id: bigint) => [...rows.values()].find(row => row.boatId === id) ?? null },
       insert: (row: Hold) => rows.set(++next, { ...row, id: next }),
-      id: { delete: (id: bigint) => rows.delete(id) },
+      id: { delete: (id: bigint) => rows.delete(id), update: (row: Hold) => rows.set(row.id, row) },
     },
     inventory_overflow: { insert: overflow },
     inventory_overflow_retry: { identity: { find: () => ({}), delete: retry } },
@@ -70,4 +70,25 @@ it('keeps the sixteenth sloop cell across reboarding and recovers it once on sin
   recoverShipCargo(db, boat.id);
   recoverShipCargo(db, boat.id);
   expect(overflow).toHaveBeenCalledExactlyOnceWith({ id: 0n, identity: owner, ...stack });
+});
+
+it.each([[0, 16], [1, 18], [3, 22]])('Stowage rank %i gives a sloop %i slots, and only its owner', (rank, slots) => {
+  const { db } = fixture('orchard_sloop');
+  ensureShipHold(db, boat.id, 'orchard_sloop', visitor, 3);
+  expect(pilotHold(db, owner, boat)!.capacity).toBe(16);
+  ensureShipHold(db, boat.id, 'orchard_sloop', owner, rank);
+  expect(pilotHold(db, owner, boat)!.capacity).toBe(slots);
+});
+
+it('loses no cargo when the skill is unlearned: filled slots stay until they are emptied', () => {
+  const { db } = fixture();
+  ensureShipHold(db, boat.id, 'boat', owner, 3);
+  const hold = pilotHold(db, owner, boat)!;
+  const apples = { index: 11, itemKind: 'apple', quantity: 3, durability: 0, lit: false };
+  db.ship_hold.id.update({ ...hold, cells: [apples] });
+  ensureShipHold(db, boat.id, 'boat', owner);
+  expect(pilotHold(db, owner, boat)).toMatchObject({ capacity: 12, cells: [apples] });
+  db.ship_hold.id.update({ ...pilotHold(db, owner, boat)!, cells: [] });
+  ensureShipHold(db, boat.id, 'boat', owner);
+  expect(pilotHold(db, owner, boat)!.capacity).toBe(8);
 });

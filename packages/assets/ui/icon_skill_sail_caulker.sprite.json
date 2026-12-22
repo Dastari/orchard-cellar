@@ -1,0 +1,80 @@
+{
+  "name": "icon_skill_sail_caulker",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0122222333333111",
+        "4455555522133331",
+        "5555555555211111",
+        "5555544444521111",
+        "5555566666721131",
+        "6688888824723339",
+        "6244A8B42555239C",
+        "5288AABBD777E9CC",
+        "662AAABBD25EFE0C",
+        "4424A44B427EFG0H",
+        "6624A2B2I777EHGG",
+        "666666644442J9GH",
+        "445555566672JCG0",
+        "6666666666721G11",
+        "666664444471FFFF",
+        "5555566666FFFK11"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0c1424",
+    "1": "#0c2648",
+    "2": "#1a0818",
+    "3": "#134470",
+    "4": "#26101c",
+    "5": "#f4c07a",
+    "6": "#d68e4a",
+    "7": "#7a3a2a",
+    "8": "#ffe2b0",
+    "9": "#040a1a",
+    "A": "#ffb26c",
+    "B": "#dc7838",
+    "C": "#54708a",
+    "D": "#a84420",
+    "E": "#ffdc58",
+    "F": "#ffffff",
+    "G": "#344a64",
+    "H": "#1e2c44",
+    "I": "#642014",
+    "J": "#3fa6c2",
+    "K": "#88c4e0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    96,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.sail_caulker",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

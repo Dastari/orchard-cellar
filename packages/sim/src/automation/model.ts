@@ -1,4 +1,5 @@
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
+import type { WorkshopRanks } from '../industry-skills.js';
 import type { MachineState, Medium } from './view.js';
 
 export const directions = ['north', 'east', 'south', 'west'] as const;
@@ -57,6 +58,24 @@ export interface Machine extends Plan {
   state: MachineState;
   /** Pieces made or carried: `counts` ends with the six seconds numbered `part`. */
   made: { part: number; counts: number[] } | null;
+  /** Number of the character of the account who built it, left out for the first one. That character's skills count for
+   * it, and what it makes counts for that character. */
+  by?: number;
+  /** Boiler: steam put by for when the fire is out (Full Steam), in thousandths of an authority tick. */
+  steam?: number;
+  /** Double speed up to and including this authority tick (Master Engineer). */
+  boostUntil?: number;
+}
+/** Units of a process that were finished, by the character they count for. */
+export interface Made {
+  readonly by: number;
+  readonly process: string;
+  readonly units: number;
+}
+const UNSKILLED: WorkshopRanks = Object.freeze({});
+/** The skills that count for a machine. */
+export function ranksFor(w: Pick<Works, 'skills'>, m: Pick<Machine, 'by'>): WorkshopRanks {
+  return w.skills?.[m.by ?? 0] ?? UNSKILLED;
 }
 export interface Works {
   owner: string;
@@ -65,6 +84,9 @@ export interface Works {
   /** Authority tick up to which the workshop has been worked out. */
   tick: number;
   machines: Machine[];
+  /** Skills of the characters who built here, by their number, as of `tick`. They are kept in the workshop so that
+   * time made up later, and the windows, go by the same numbers. Left out when nobody has any. */
+  skills?: Readonly<Record<number, WorkshopRanks>>;
 }
 export function createWorks(owner: string, tick = 0): Works {
   return { owner, revision: 0, tick, machines: [] };
@@ -77,6 +99,10 @@ export interface Site {
   terrain(tile: Tile): 'floor' | 'water' | 'blocked';
   reachable(tile: Tile): boolean;
   actor: string;
+  /** Number of the character who acts. */
+  character?: number;
+  /** Whether that character still has the double speed of today (Master Engineer). */
+  boostReady?: boolean;
   automated: boolean;
   /** The machines of the active content. */
   machines: MachineCatalogue;

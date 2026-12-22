@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { bootstrapMachineCatalogue, createWorks, emptyMachine, type Site } from '@orchard/sim/automation';
 import { buildBelts, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import { Railway, allowed, type RailWorld } from '@orchard/sim/railway';
-import { currentWorkshop, loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
+import { caughtUp, loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
 
 const spaceId = 10002;
 const tile = (tileX: number, tileY = 10) => ({ spaceId, tileX, tileY });
@@ -110,7 +110,7 @@ it.each([32, 31, 28])('resumes scheduled freight with %i units already in the de
   const db = network(rail);
   const step = callback(section('function stepRailways(') + '\nreturn stepRailways;', {
     railAllowed: allowed,
-    loadWorkshop, currentWorkshop,
+    loadWorkshop, caughtUp,
     workshopRow,
     serviceFreightStops,
     syncRailSeats: () => {},

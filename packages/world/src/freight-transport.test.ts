@@ -524,7 +524,9 @@ describe("authoritative commercial freight journey", () => {
 it.each(['orchard','cinderwake'])('ships a private player lot to %s and prevents duplicate withdrawal', (destination)=>{
   const f=makeWorldFixture();
   let bag=2;
+  const delivered:number[]=[];
   const access={
+    delivered:(quantity:number)=>{delivered.push(quantity);},
     atStable:()=>true, atPort:()=>false, boat:null as FreightVessel|null,
     take:(_item:string,count:number)=>{bag-=count;},
     give:(_item:string,count:number)=>{bag+=count;return true;},
@@ -548,6 +550,7 @@ it.each(['orchard','cinderwake'])('ships a private player lot to %s and prevents
     recoverManifest(f.db,500n,4001n);
     expect(shipmentNotice(f.db,owner)[0]?.status).toBe('recovered');
     expect(f.overflowRows).toMatchObject([{itemKind:'apple',quantity:2}]);
+    expect(delivered).toEqual([]);
     return;
   }
   access.boat=makeBoat(500n,445,291);
@@ -555,6 +558,8 @@ it.each(['orchard','cinderwake'])('ships a private player lot to %s and prevents
   expect(()=>act('unload')).toThrow();
   act('collect');
   expect(()=>act('collect')).toThrow();
+  // Journeyman experience: once, for what reached the other port, not for taking it home.
+  expect(delivered).toEqual([2]);
   expect(bag).toBe(2);
   expect(shipmentNotice(f.db,owner)[0]?.status).toBe('collected');
 });

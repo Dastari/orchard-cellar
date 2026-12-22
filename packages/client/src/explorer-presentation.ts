@@ -81,10 +81,11 @@ export function drawWhisperArrow(
 /** Reports the Explorer experience of a fresh discovery once. Other rewards announce themselves. */
 export class DiscoveryWatch {
   private seen: bigint | null = null;
-  observe(experience: bigint | undefined, reward: bigint): boolean {
-    if (experience === undefined) return false;
-    const fresh = this.seen !== null && experience - this.seen === reward;
+  /** The reward that was just given, or null. */
+  observe(experience: bigint | undefined, rewards: readonly bigint[]): bigint | null {
+    if (experience === undefined) return null;
+    const gained = this.seen === null ? 0n : experience - this.seen;
     this.seen = experience;
-    return fresh;
+    return gained > 0n && rewards.includes(gained) ? gained : null;
   }
 }
