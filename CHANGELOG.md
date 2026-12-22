@@ -2,6 +2,12 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- Visitors see a workshop as its owner does: machines, belts with their goods, shafts and rails. They can open a machine's window, load it from their own bag and turn a crank; what they put in stays there, and their strokes earn them Industry experience.
+- Only the people of a homestead do more: a worker takes goods out, starts, stops and picks what a machine makes, and a builder also builds and removes.
+- Workshop machines block the way for everybody. Belts, shafts and rails stay free to step over. No machine can be built onto somebody or across their last way out.
+
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
 - Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.
