@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UiRoot, ui, type CanvasTextEditor, type UiElement, type UiKitArt, type UiScale } from '@orchard/ui/studio';
+import * as pixelUi from '../../../../ui/src/pixel-ui.js';
 import { hearthFaceOfImage, type HearthFace } from '../../../../ui/src/hearth-font.js';
 import { uiTestArt } from '../../../../ui/src/kit/lab/testing/art.js';
 import { StudioShellController } from '../../shell/controller.js';
@@ -68,10 +69,12 @@ function check(node: UiElement, scenario: string, options: { scale: UiScale; dpr
   }
   for (const element of tree(node)) expect(element.props['role'], `${scenario} ${element.id}`).not.toBe('special-heading');
   const image = canvas(Math.round(width * dpr), Math.round(height * dpr)); glyphs = [];
+  const drawn = vi.spyOn(pixelUi, 'drawPixelText');
   root.draw(image.getContext('2d') as unknown as CanvasRenderingContext2D, 0);
   expect(glyphs.length, `${scenario} painted text`).toBeGreaterThan(0);
   expect(glyphs, scenario).not.toContain('title');
-  if (expectedText) expect(tree(node).some(element => element.label?.includes(expectedText) || String(element.props['text'] ?? '').includes(expectedText)), scenario).toBe(true);
+  if (expectedText) expect(drawn.mock.calls.map(call => String(call[2])).join(' '), scenario).toContain(expectedText);
+  drawn.mockRestore();
   evidence.push({ scenario, scale, dpr, width, glyphs: glyphs.length });
   const directory = process.env['ORCHARD_MAP_TYPOGRAPHY_EVIDENCE'];
   if (directory && scale === 2 && dpr === 1.25) {
