@@ -8,6 +8,7 @@ import {
   applyPlayerWorkshopCommand,
   loadWorkshop,
   stepWorkshop,
+  stepWorkshops,
   workshopVisuals,
   type WorkshopPlayer,
 } from './workshop.js';
@@ -129,6 +130,38 @@ describe('workshop reducer adapter', () => {
     stepWorkshop(g.store);
     expect(g.store.row.lastTick).toBe(90_000n);
     expect(g.works().machines[1]?.output).toEqual([]);
+  });
+
+  it('shares a budget over many workshops: the one furthest behind goes first and none loses time', () => {
+    const shops = Array.from({ length: 6 }, (_, i) => {
+      const f = fixture('mine');
+      f.store.spaceId = i;
+      f.place('waterwheel');
+      f.place('mill', 2);
+      f.send('deposit', { id: 2, kind: 'wood', count: 6 });
+      return f;
+    });
+    const alone = fixture('mine');
+    alone.place('waterwheel');
+    alone.place('mill', 2);
+    alone.send('deposit', { id: 2, kind: 'wood', count: 6 });
+    const lag = () => Math.max(...shops.map((f) => Number(alone.store.tick - f.store.row!.lastTick)));
+    for (let beat = 0; beat < 30; beat++) {
+      alone.run();
+      for (const f of shops) f.store.tick = alone.store.tick;
+      const turns: number[] = [];
+      const rows = shops.map((f) => ({ ...f.store.row!, spaceId: f.store.spaceId }));
+      // One or two workshops of two machines spend this budget.
+      expect(stepWorkshops(rows, (id) => { turns.push(id); return shops[id]!.store; }, 40)).toBeLessThan(100);
+      expect(turns.length).toBeLessThan(3);
+      expect(lag()).toBeLessThanOrEqual(12);
+    }
+    // With room to spare, all of them are where the one that never waited is.
+    stepWorkshops(shops.map((f) => ({ ...f.store.row!, spaceId: f.store.spaceId })), (id) => shops[id]!.store);
+    expect(lag()).toBe(0);
+    for (const f of shops) expect(f.works().machines).toEqual(alone.works().machines.map((m) => ({ ...m, spaceId: f.store.spaceId })));
+    // A workshop that left the world is passed over.
+    expect(stepWorkshops([{ ...shops[0]!.store.row!, spaceId: 0 }], () => null)).toBe(0);
   });
 
   it('takes over a row from before machines were content at its next step, without making up time', () => {

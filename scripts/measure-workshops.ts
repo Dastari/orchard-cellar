@@ -7,6 +7,7 @@ import {
   STEP_TICKS, bootstrapMachineCatalogue, createWorks, emptyMachine, readWorks, run, writeWorks,
   type Direction, type Machine, type Site,
 } from '../packages/sim/src/automation/index.js';
+import { stepWorkshops, workshopRow, type WorkshopStore } from '../packages/world/src/workshop.js';
 
 const machines = bootstrapMachineCatalogue();
 const site: Site = {
@@ -46,6 +47,33 @@ const refill = (works: ReturnType<typeof workshop>) => {
 };
 for (let i = 0; i < 40; i++) run(workshop(i), site, 200); // let the engine warm up
 
+/** The beat of the server, budget and all: how long one takes, and how far the slowest workshop lags behind. */
+function beats(count: number, gap: number) {
+  const stores = Array.from({ length: count }, (_, i): WorkshopStore => {
+    const store: WorkshopStore = {
+      spaceId: i, claim: { owner: 'a', type: 'plot', id: 'lot' }, site, machines, tick: 0n, row: null,
+      commit: (next, works) => { store.row = { ...workshopRow(refill(works as ReturnType<typeof workshop>), ''), lastTick: next.lastTick }; },
+    };
+    const works = run(workshop(i), site, 40).works;
+    for (const m of works.machines) m.spaceId = i;
+    works.revision = works.machines.length;
+    store.row = workshopRow(works, '');
+    return store;
+  });
+  const start = Number(stores[0]!.row!.lastTick) + gap;
+  const times: number[] = [], lags: number[] = [];
+  for (let beat = 1; beat <= 200; beat++) {
+    const tick = BigInt(start + beat * STEP_TICKS);
+    for (const store of stores) store.tick = tick;
+    times.push(timed(() => stepWorkshops(stores.map((s) => ({ ...s.row!, spaceId: s.spaceId })), (id) => stores[id])).ms);
+    lags.push(Math.max(...stores.map(({ row }) => Number(tick - row!.lastTick))) / 20);
+  }
+  const caught = lags.findIndex((lag) => lag < 2);
+  times.sort((a, b) => a - b);
+  return `beat ${times[100]!.toFixed(1)} ms, longest ${times.at(-1)!.toFixed(1)} ms, ${gap ? `caught up after ${caught < 0 ? 'more than 200' : caught + 1} beats` : `behind by ${lags.at(-1)!.toFixed(1)} s`}`;
+}
+beats(4, 0);
+
 const lines: string[] = [];
 for (const count of [1, 10, 100]) {
   const rows = Array.from({ length: count }, (_, i) => writeWorks(run(workshop(i), site, 40).works));
@@ -72,7 +100,9 @@ for (const count of [1, 10, 100]) {
     `watched ${watched.toFixed(2)} ms a step (ten a second)`,
     `30 s away ${half.ms.toFixed(1)} ms, ${half.work} machine updates`,
     `24 h away ${day.ms.toFixed(1)} ms, ${day.work} machine updates`,
-  ].join(' | '));
+    `all watched on the server: ${beats(count, 0)}`,
+    `all come back at once after an hour: ${beats(count, 72_000)}`,
+  ].join('\n  '));
 }
 const row = writeWorks(run(workshop(0), site, 40).works);
 console.log(lines.join('\n'));

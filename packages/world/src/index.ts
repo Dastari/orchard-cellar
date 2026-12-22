@@ -2,7 +2,7 @@ import { createWorks, footprint, machineCatalogue, readWorks, writeWorks } from 
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
-  WORKSHOP_BUDGET, applyPlayerWorkshopCommand, automationUnlocked, currentWorkshop, loadWorkshop, stepWorkshop,
+  applyPlayerWorkshopCommand, automationUnlocked, currentWorkshop, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
 import { withWorkshopCollision } from './enterprise.js';
@@ -26516,13 +26516,8 @@ export const stepWorld = spacetimedb.reducer(
       }
       stepRailways(ctx, spaces);
       for (const spaceId of activeEnterpriseSpaces(ctx)) spaces.add(spaceId);
-      let budget = WORKSHOP_BUDGET;
-      for (const spaceId of spaces) {
-        const row = ctx.db.workshop.spaceId.find(spaceId);
-        if (!row || row.sleeping) continue;
-        const server = serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson);
-        if (server) budget -= stepWorkshop(server.workshopStore(), false, budget);
-      }
+      stepWorkshops([...spaces].flatMap((spaceId) => ctx.db.workshop.spaceId.find(spaceId) ?? []), (spaceId) =>
+        serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore());
     }
     const onlinePlayerByIdentity = new Map<string, PlayerPositionRow>();
     for (const presence of activePresences) {

@@ -278,10 +278,12 @@ export function currentWorkshop(store: WorkshopStore): Works {
   return store.row?.sleeping ? { ...works, tick: Number(store.tick) } : works;
 }
 
-/** Machine updates one server tick spends on workshops, about 7 ms. What is left over follows with the next ticks. */
+/** Machine updates one beat (100 ms) spends on workshops, about 7 ms. What is left over follows with the next beats. */
 export const WORKSHOP_BUDGET = 20_000;
+/** Reading, laying out and writing one machine of a workshop costs as much as this many updates. */
+const ROW_UPDATES = 16;
 /**
- * Works a workshop out up to now and returns the machine updates that took. Nobody needs to be there: a workshop
+ * Works a workshop out up to now and returns the machine updates that cost. Nobody needs to be there: a workshop
  * that was left makes up for the time since then when it is next looked at, with the same result as if somebody had
  * watched, up to the longest absence the content allows. At least one step is taken, whatever the budget.
  * Wake sleeping rows on terrain, claim, obstruction or external stock changes. */
@@ -295,7 +297,24 @@ export function stepWorkshop(store: WorkshopStore, wake = false, budget = WORKSH
   if (steps < 1) return 0;
   const { works, asleep, work } = run({ ...saved, tick: from }, workshopSite(store), steps, Math.max(1, budget));
   if (!asleep || !row.sleeping) store.commit(workshopRow(works, row.receipt, asleep), works);
-  return work;
+  return work + saved.machines.length * ROW_UPDATES;
+}
+/**
+ * One beat of the workshops somebody can see. The one that is furthest behind goes first, and the beat ends when
+ * its budget is spent: a workshop that has to wait loses nothing, it makes up for the time at its next turn.
+ * Returns the updates used. */
+export function stepWorkshops(
+  rows: Iterable<WorkshopRow & { spaceId: number }>, storeOf: (spaceId: number) => WorkshopStore | null | undefined, budget = WORKSHOP_BUDGET,
+): number {
+  let used = 0;
+  const waiting = [...rows].filter((row) => !row.sleeping)
+    .sort((a, b) => (a.lastTick < b.lastTick ? -1 : a.lastTick > b.lastTick ? 1 : a.spaceId - b.spaceId));
+  for (const { spaceId } of waiting) {
+    if (used >= budget) break;
+    const store = storeOf(spaceId);
+    if (store) used += stepWorkshop(store, false, budget - used);
+  }
+  return used;
 }
 
 /** Bind the world's existing carried pickup codec and sparse writer in the same
