@@ -18,7 +18,7 @@ describe('village order specialist milestones',()=>{
     const all=advance(['carrot','potato','preserved_carrot','preserved_potato','bottles']);
     expect(villageOrderRewards(registry,all,[])).toEqual(['pantry_lunch','cellar_supper']);
     expect(villageOrderRewards(registry,all,['pantry_lunch','cellar_supper'])).toEqual([]);
-    expect(villageOrderMilestoneDisplay(registry,all,['pantry_lunch','cellar_supper']).milestoneTitle).toBe('BOTH MEAL RECIPES LEARNED');
+    expect(villageOrderMilestoneDisplay(registry,all,['pantry_lunch','cellar_supper']).milestoneTitle).toBe('Both meal recipes learned');
     expect(villageOrderMilestoneDisplay(registry,repeated,[]).milestoneProgress).toBe('Distinct raw 1/2  Preserved 1/1');
   });
   it('bounds progress at three raw, three preserved and one bottle regardless of future content',()=>{
@@ -41,7 +41,7 @@ describe('village order specialist milestones',()=>{
     recipes.set('recipe:cellar_supper',{...recipes.get('recipe:cellar_supper')!,retired:true});
     const live:ContentRegistry={...registry,recipes};
     expect(villageOrderRewards(live,progress,[])).toEqual([]);
-    expect(villageOrderMilestoneDisplay(live,progress,[]).milestoneTitle).toContain('UNAVAILABLE');
+    expect(villageOrderMilestoneDisplay(live,progress,[]).milestoneTitle).toContain('unavailable');
     expect(villageOrderRewards(registry,progress,[])).toHaveLength(2);
   });
   it('ships exclusive gated recipes and usable meals with no purchase/plan shortcut',()=>{

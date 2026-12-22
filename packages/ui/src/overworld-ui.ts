@@ -1,3 +1,4 @@
+import { sentenceCase } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
 import { GameHud, type GameHudSurface } from './game-host/hud.js';
@@ -123,7 +124,7 @@ export function contentFrameDefinitionForSurface(
   return [...frames.values()].find((definition) => definition.retired !== true
     && definition.presentation?.surface === surface) ?? null;
 }
-export const SYSTEM_MENU_TITLE = 'GAME MENU';
+export const SYSTEM_MENU_TITLE = 'Game menu';
 
 export const SETTINGS_TABS = [
   'gameplay', 'controls', 'video', 'audio', 'interface', 'accessibility',
@@ -200,7 +201,7 @@ export function onlinePlayerIdleMinutes(
 }
 
 export function onlinePlayerListLabel(player: OnlinePlayerListEntry): string {
-  const selfSuffix = player.self ? '  (YOU)' : '';
+  const selfSuffix = player.self ? '  (you)' : '';
   const idleSuffix = player.idleMinutes === null ? '' : `  (idle ${player.idleMinutes} min)`;
   return `${player.displayName}${selfSuffix}${idleSuffix}`;
 }
@@ -255,7 +256,7 @@ export function watchStatusLabel(
   dateLabel: string,
   moonPhase: MoonPhase | undefined,
 ): string {
-  const moonLabel = moonPhase === undefined ? 'Moon Unknown' : MOON_PHASE_LABELS[moonPhase];
+  const moonLabel = moonPhase === undefined ? 'Moon unknown' : MOON_PHASE_LABELS[moonPhase];
   return `Time ${timeLabel} · ${dateLabel} · ${moonLabel}`;
 }
 
@@ -629,15 +630,15 @@ const ONLINE_PLAYER_LIST_ROW_HEIGHT = 12;
 const INVENTORY_DRAG_START_DISTANCE = UI_SLOT_PICKUP_DISTANCE;
 
 export const CHEST_STORAGE_FRAME_SPEC: StorageFrameSpec = {
-  title: 'CHEST',
+  title: 'Chest',
   style: 'wood_parchment',
   preferredWidth: 380,
   resizable: false,
   panes: [
-    { id: 'chest', label: 'CHEST', columns: CHEST_STORAGE_COLUMNS, rows: CHEST_STORAGE_CAPACITY / CHEST_STORAGE_COLUMNS },
-    { id: 'backpack', label: 'INVENTORY', columns: 5, rows: 4, columnGap: 3 },
+    { id: 'chest', label: 'Chest', columns: CHEST_STORAGE_COLUMNS, rows: CHEST_STORAGE_CAPACITY / CHEST_STORAGE_COLUMNS },
+    { id: 'backpack', label: 'Inventory', columns: 5, rows: 4, columnGap: 3 },
   ],
-  hotbar: { label: 'HOT BAR', columns: HOTBAR_SLOT_COUNT },
+  hotbar: { label: 'Hot bar', columns: HOTBAR_SLOT_COUNT },
 };
 
 export interface OverworldUiLayoutOptions {
@@ -1236,9 +1237,6 @@ function drawInsetPanel(context: CanvasRenderingContext2D, skin: UiSkin, rect: U
   context.restore();
 }
 
-/** "REQUIRES A WORKBENCH WITHIN 2 TILES" in the book's sentence case. */
-function sentenceCaseRequirement(text: string): string { const lower = text.toLowerCase(); return lower.charAt(0).toUpperCase() + lower.slice(1); }
-
 export class OverworldUi {
   private retainedFeedback = false;
   enableRetainedFeedback(): void { this.retainedFeedback = true; }
@@ -1250,15 +1248,15 @@ export class OverworldUi {
     const text = allowed && (!this.gameHud || this.isInventoryWindow(this.openWindowValue)) ? this.tooltipText() : null;
     let tooltip: GameFeedbackModel['hud']['tooltip'] = null;
     if (text) {
-      const gear = !detailsReady || this.model.touchControls === true || text.startsWith('REQUIRES ') || item === null || this.model.contentRegistry === undefined ? null : equipmentDescriptionLines(
+      const gear = !detailsReady || this.model.touchControls === true || text.startsWith('Requires ') || item === null || this.model.contentRegistry === undefined ? null : equipmentDescriptionLines(
         this.model.contentRegistry, item.itemKind, this.model.inventory, this.model.selectedSlot,
         Object.fromEntries((this.model.skills?.ranks ?? []).map(({ nodeId, rank }) => [nodeId, rank])), this.model.skills?.skillPriority ?? [],
       );
       const details = gear === null ? null : item?.durability === undefined ? gear : gear.map(line =>
-        line.startsWith('MAX DURABILITY ') ? `DURABILITY ${item.durability} / ${line.slice(15)}` : line);
+        line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
-      const label = item !== null && !text.startsWith('REQUIRES ') && this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true
-        ? `${text}\nPLACE IT INSIDE YOUR HOME` : text;
+      const label = item !== null && !text.startsWith('Requires ') && this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true
+        ? `${text}\nPlace it inside your home` : text;
       const base = this.touchInventoryTooltipRect();
       // A pointer names the slot it rests on: the label (and any details) sits centred just above that slot, so
       // it never covers the window's hotbar row. Near the top of a short screen, where the details don't fit above,
@@ -1313,9 +1311,9 @@ export class OverworldUi {
     hud.resize(model.width, model.height);
     hud.update(!model.connected ? null : {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
-      zone: { title: model.dangerNotice ? 'CINDERWAKE' : model.zoneName ?? 'ORCHARD', onlineCount: model.playerCount,
+      zone: { title: model.dangerNotice ? 'Cinderwake' : model.zoneName ?? 'Orchard', onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
-        ...(hasEquippedWatch(model.inventory, model.contentRegistry) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon Unknown' } } : {}),
+        ...(hasEquippedWatch(model.inventory, model.contentRegistry) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
       },
       minimapTrackingEnabled: model.minimapTrackingEnabled === true, trackedQuestCount: model.trackedQuestCount,
@@ -1620,12 +1618,12 @@ export class OverworldUi {
           output: { itemKind: entry.outputKind, quantity: entry.outputQuantity },
           status: !entry.skillAvailable ? 'locked' as const : !entry.stationAvailable ? 'station' as const : entry.missingIngredients ? 'missing' as const : 'ready' as const,
           // Why a recipe cannot be placed, shown on its page (touch has no hover).
-          reason: !entry.skillAvailable ? sentenceCaseRequirement(this.recipeSkillRequirement(entry.recipeId) ?? 'Recipe requirements not met')
-            : !entry.stationAvailable && entry.requiredStation !== null ? sentenceCaseRequirement(this.craftingStationRequirement(entry.requiredStation)) : undefined,
+          reason: !entry.skillAvailable ? this.recipeSkillRequirement(entry.recipeId) ?? 'Recipe requirements not met'
+            : !entry.stationAvailable && entry.requiredStation !== null ? this.craftingStationRequirement(entry.requiredStation) : undefined,
           ingredients: entry.ingredients.map(ingredient => ({ ...ingredient, name: this.itemDefinition(ingredient.itemKind)?.displayName ?? ingredient.itemKind })) })),
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
-        requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'RECIPE REQUIREMENTS NOT MET' : undefined,
+        requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
       } } : {}),
     });
   }
@@ -1756,7 +1754,7 @@ export class OverworldUi {
     inventory: [], openChestInventory: [], hasBackpack: false, audioVolumes: { master: 0.8, music: 0.7, sfx: 0.35 },
     audioBackground: { music: false, sounds: false },
     nameplatesVisible: true, delveActive: false,
-    canAdministerWorld: false, dateLabel: 'SPRING 1', timeLabel: '06:00',
+    canAdministerWorld: false, dateLabel: 'Spring 1', timeLabel: '06:00',
     timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
   };
   private layout = overworldUiLayout(480, 270);
@@ -2072,7 +2070,7 @@ export class OverworldUi {
       id: 'window.delve-confirmation.confirm',
       skin,
       fonts,
-      label: 'BEGIN DELVE',
+      label: 'Begin delve',
       tone: 'success',
       onPress: () => this.confirmDelve(),
     });
@@ -2080,7 +2078,7 @@ export class OverworldUi {
       id: 'window.delve-confirmation.cancel',
       skin,
       fonts,
-      label: 'CANCEL',
+      label: 'Cancel',
       onPress: () => { this.openWindow = null; },
     });
     this.exitDelveNode = widget('button', 'window.system.exit-delve', {
@@ -2122,11 +2120,11 @@ export class OverworldUi {
     });
     this.updatePromptNode = widget('window', 'pwa.update-prompt', { capturePointer: true });
     this.updateRefreshButton = new CanvasButton({
-      id: 'pwa.update-prompt.refresh', skin, fonts, label: 'REFRESH NOW', tone: 'success',
+      id: 'pwa.update-prompt.refresh', skin, fonts, label: 'Refresh now', tone: 'success',
       onPress: () => this.callbacks.applyClientUpdate(),
     });
     this.updateLaterButton = new CanvasButton({
-      id: 'pwa.update-prompt.later', skin, fonts, label: 'LATER',
+      id: 'pwa.update-prompt.later', skin, fonts, label: 'Later',
       onPress: () => {
         this.updatePromptDismissed = true;
         this.updatePromptNode.visible = false;
@@ -3043,7 +3041,7 @@ export class OverworldUi {
     if (!this.isInventoryWindow(this.openWindowValue)) this.drawEffects(context);
     if ((this.model.touchControls === true || this.model.width < 420) && this.openWindowValue === null) {
       drawUiSkinAsset(context, this.skin.button, this.layout.mobileMenuButton, 'idle');
-      drawLabel(context, this.fonts, 'MENU', this.layout.mobileMenuButton.x + 22, this.layout.mobileMenuButton.y + 8, {
+      drawLabel(context, this.fonts, 'Menu', this.layout.mobileMenuButton.x + 22, this.layout.mobileMenuButton.y + 8, {
         align: 'center', color: '#5f3b24',
       });
     }
@@ -3085,11 +3083,11 @@ export class OverworldUi {
     drawUiSkinAsset(context, this.skin.panelParchment, {
       x: frame.x + 10, y: frame.y + 13, width: frame.width - 20, height: frame.height - 23,
     });
-    this.windowRibbon.draw(context, 'UPDATE READY', frame.x + frame.width / 2, frame.y - 5);
-    drawLabel(context, this.fonts, 'A NEW ORCHARD VERSION IS READY.', frame.x + frame.width / 2, frame.y + 32, {
+    this.windowRibbon.draw(context, 'Update ready', frame.x + frame.width / 2, frame.y - 5);
+    drawLabel(context, this.fonts, 'A new Orchard version is ready.', frame.x + frame.width / 2, frame.y + 32, {
       align: 'center', color: '#6b4428',
     });
-    drawLabel(context, this.fonts, 'REFRESH NOW TO USE IT, OR CONTINUE SAFELY.', frame.x + frame.width / 2, frame.y + 45, {
+    drawLabel(context, this.fonts, 'Refresh now to use it, or continue safely.', frame.x + frame.width / 2, frame.y + 45, {
       align: 'center', color: '#6b4428',
     });
     this.updateRefreshButton.draw(context);
@@ -3218,7 +3216,7 @@ export class OverworldUi {
       return;
     }
     if (this.model.dangerNotice) {
-      this.zoneRibbon.drawStacked(context, 'CINDERWAKE', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
+      this.zoneRibbon.drawStacked(context, 'Cinderwake', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
     } else this.zoneRibbon.drawSingle(
       context,
       fitLabel(this.model.zoneName ?? 'Overworld', 21),
@@ -3265,7 +3263,7 @@ export class OverworldUi {
         context.fillRect(iconX + x, iconY + y, 1, 1);
       }
     }
-    drawPixelTextInRect(context, this.fonts, MOON_PHASE_LABELS[this.model.moonPhase].toUpperCase(), {
+    drawPixelTextInRect(context, this.fonts, MOON_PHASE_LABELS[this.model.moonPhase], {
       x: moonX + 10,
       y: content.y,
       width: Math.max(0, moonWidth - 10),
@@ -3335,7 +3333,7 @@ export class OverworldUi {
     drawLabel(context, this.fonts, '-', this.layout.minimapZoomOutButton.x + 12, this.layout.minimapZoomOutButton.y + 3, { align: 'center', color: '#5f3b24' });
     drawUiSkinAsset(context, this.skin.button, this.layout.minimapZoomInButton, this.minimapZoomIndex === 3 ? 'disabled' : 'idle');
     drawLabel(context, this.fonts, '+', this.layout.minimapZoomInButton.x + 12, this.layout.minimapZoomInButton.y + 3, { align: 'center', color: '#5f3b24' });
-    drawLabel(context, this.fonts, `MAP ${this.minimapZoomIndex + 1}X`, this.layout.minimap.x + this.layout.minimap.width / 2, this.layout.minimap.y + 76, { align: 'center', color: '#6b4428' });
+    drawLabel(context, this.fonts, `Map ${this.minimapZoomIndex + 1}x`, this.layout.minimap.x + this.layout.minimap.width / 2, this.layout.minimap.y + 76, { align: 'center', color: '#6b4428' });
   }
 
   private activeWindowRect(): UiRect {
@@ -3553,25 +3551,25 @@ export class OverworldUi {
     drawInsetPanel(context, this.skin, developerContent);
     for (const tab of DEVELOPER_TABS) drawMenuButton(
       context, this.skin, this.fonts, this.pointer, this.layout.developerTabs[tab],
-      tab.toUpperCase(), { active: tab === this.developerTab, glyph: tab === 'world' ? 'star'
+      sentenceCase(tab), { active: tab === this.developerTab, glyph: tab === 'world' ? 'star'
         : tab === 'player' ? 'heart' : tab === 'quests' ? 'key_e' : 'wrench' },
     );
     drawMenuButton(context, this.skin, this.fonts, this.pointer,
-      this.layout.developerBackButton, 'BACK', { glyph: 'back' });
-    drawLabel(context, this.fonts, this.developerTab.toUpperCase(),
+      this.layout.developerBackButton, 'Back', { glyph: 'back' });
+    drawLabel(context, this.fonts, sentenceCase(this.developerTab),
       developerContent.x + 10, developerContent.y + 8, { color: '#6b4428', font: 'header' });
 
     if (this.developerTab === 'world') {
-      drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.previousDayButton, '- DAY', { glyph: 'left_1' });
+      drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.previousDayButton, '- Day', { glyph: 'left_1' });
       this.timeSlider.draw(context);
-      drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.nextDayButton, '+ DAY', { glyph: 'up_1' });
+      drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.nextDayButton, '+ Day', { glyph: 'up_1' });
       drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.weatherButton,
-        `WEATHER ${this.model.weatherMode.toUpperCase()}`, { tone: this.model.raining ? 'green' : 'peach' });
-      const directionMode = (this.model.windDirectionMode ?? 'auto').toUpperCase();
-      const effectiveDirection = directionMode === 'AUTO' && this.model.windDirectionLabel
+        `Weather ${this.model.weatherMode}`, { tone: this.model.raining ? 'green' : 'peach' });
+      const directionMode = this.model.windDirectionMode ?? 'auto';
+      const effectiveDirection = directionMode === 'auto' && this.model.windDirectionLabel
         ? ` (${this.model.windDirectionLabel})` : '';
       drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.windDirectionButton,
-        `WIND ${directionMode}${effectiveDirection}`);
+        `Wind ${directionMode}${effectiveDirection}`);
       drawLabel(context, this.fonts, `${this.model.dateLabel} · ${this.model.timeLabel}`,
         developerContent.x + developerContent.width / 2,
         developerContent.y + Math.min(116, developerContent.height - 11),
@@ -3581,7 +3579,7 @@ export class OverworldUi {
 
     if (this.developerTab === 'player') {
       drawPixelTextInRect(context, this.fonts,
-        'PLAYER ADMINISTRATION HAS MOVED TO ORCHARD STUDIO.', {
+        'Player administration has moved to Orchard Studio.', {
           x: developerContent.x + 12, y: developerContent.y + 28,
           width: developerContent.width - 24, height: 24,
         }, { align: 'center', verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });
@@ -3590,16 +3588,16 @@ export class OverworldUi {
 
     if (this.developerTab === 'quests') {
       drawPixelTextInRect(context, this.fonts,
-        'QUEST ADMINISTRATION HAS MOVED TO ORCHARD STUDIO.', {
+        'Quest administration has moved to Orchard Studio.', {
           x: developerContent.x + 12, y: developerContent.y + 28,
           width: developerContent.width - 24, height: 24,
         }, { align: 'center', verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });
       return;
     }
 
-    drawLabel(context, this.fonts, 'UNIFIED SOLVER', developerContent.x + 12,
+    drawLabel(context, this.fonts, 'Unified solver', developerContent.x + 12,
       this.layout.lightingEffectsButton.y + 5, { color: '#6b4428' });
-    drawLabel(context, this.fonts, 'CELLAR ORE VEINS', developerContent.x + 12,
+    drawLabel(context, this.fonts, 'Cellar ore veins', developerContent.x + 12,
       this.layout.orePreviewButton.y + 5, { color: '#6b4428' });
     this.lightingEffectsToggle.draw(context);
     this.orePreviewToggle.draw(context);
@@ -3665,7 +3663,7 @@ export class OverworldUi {
       context.fillStyle = '#3f2832'; context.fillRect(x, y, width, 7);
       context.fillStyle = hunger.current <= hunger.maximum * 0.25 ? '#d56a55' : '#e1ad52';
       context.fillRect(x + 1, y + 1, Math.round((width - 2) * Math.max(0, Math.min(1, hunger.current / hunger.maximum))), 5);
-      drawOutlinedPixelText(context, this.fonts, `HUNGER ${Math.ceil(hunger.current / 100)}`, x + width, y - 1, {
+      drawOutlinedPixelText(context, this.fonts, `Hunger ${Math.ceil(hunger.current / 100)}`, x + width, y - 1, {
         align: 'right', color: '#fff1cf', outlineColor: '#3f2832',
       });
     }
@@ -3679,7 +3677,7 @@ export class OverworldUi {
       false, HUD_RESOURCE_FRAME_SCALE, true,
     );
     drawOutlinedPixelText(
-      context, this.fonts, fitPixelText(target.displayName.toUpperCase(), this.layout.targetVitals.width - 2, 1, this.fonts.font),
+      context, this.fonts, fitPixelText(target.displayName, this.layout.targetVitals.width - 2, 1, this.fonts.font),
       this.layout.targetVitals.x + this.layout.targetVitals.width,
       this.layout.targetVitals.y - 2,
       { align: 'right', color: '#fff1cf', outlineColor: '#3f2832' },
@@ -3734,7 +3732,7 @@ export class OverworldUi {
     const detailsReady = this.equipmentTooltipDwell.ready(item?.itemKind ?? null, performance.now());
     const text = this.tooltipText();
     if (!text) return;
-    const gear=!detailsReady || this.model.touchControls === true || text.startsWith('REQUIRES ') || item===null || this.model.contentRegistry===undefined ? null : equipmentDescriptionLines(
+    const gear=!detailsReady || this.model.touchControls === true || text.startsWith('Requires ') || item===null || this.model.contentRegistry===undefined ? null : equipmentDescriptionLines(
       this.model.contentRegistry,item.itemKind,this.model.inventory,this.model.selectedSlot,
       Object.fromEntries((this.model.skills?.ranks??[]).map(({nodeId,rank})=>[nodeId,rank])),this.model.skills?.skillPriority??[],
     );
@@ -3742,7 +3740,7 @@ export class OverworldUi {
       const maximumWidth=Math.min(this.model.width-12,390);
       const characters=Math.max(4,Math.floor((maximumWidth-16)/6));
       const details = item?.durability === undefined ? gear : gear.map(line =>
-        line.startsWith('MAX DURABILITY ') ? `DURABILITY ${item.durability} / ${line.slice(15)}` : line);
+        line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       const lines=details.flatMap(line=>{
         const rows:string[]=[]; let current='';
         for (const word of line.split(' ')) {
@@ -3803,8 +3801,8 @@ export class OverworldUi {
     const notice = this.model.skillPointNotice;
     if (notice === null || notice === undefined) return null;
     const label = notice.points === 1
-      ? `NEW ${notice.track.toUpperCase()} SKILL POINT · OPEN`
-      : `${notice.points} NEW ${notice.track.toUpperCase()} SKILL POINTS · OPEN`;
+      ? `New ${sentenceCase(notice.track)} skill point · Open`
+      : `${notice.points} new ${sentenceCase(notice.track)} skill points · Open`;
     const width = Math.min(this.model.width - 12, Math.max(164, measurePixelText(label) + 42));
     const frame = {
       x: Math.round((this.model.width - width) / 2),
@@ -3832,8 +3830,8 @@ export class OverworldUi {
     context.stroke();
     context.restore();
     const text = notice.points === 1
-      ? `NEW ${notice.track.toUpperCase()} SKILL POINT · OPEN`
-      : `${notice.points} NEW ${notice.track.toUpperCase()} SKILL POINTS · OPEN`;
+      ? `New ${sentenceCase(notice.track)} skill point · Open`
+      : `${notice.points} new ${sentenceCase(notice.track)} skill points · Open`;
     drawLabel(context, this.fonts, fitLabel(text, 36), layout.frame.x + (layout.frame.width - 21) / 2, layout.frame.y + 5, {
       align: 'center', color: '#fff1cf',
     });
@@ -3846,34 +3844,34 @@ export class OverworldUi {
     if (this.retainedInventoryActive) return this.retainedMenus!.tooltipAt(this.pointer);
     if (this.backpackSortNode.contains(this.pointer)
       || this.chestSortNode.contains(this.pointer)
-      || this.barrelSortNode.contains(this.pointer)) return 'SORT & STACK';
+      || this.barrelSortNode.contains(this.pointer)) return 'Sort & stack';
     if (this.openWindowValue === 'system') {
-      if (this.resumeNode.contains(this.pointer)) return 'RETURN TO WORLD';
-      if (this.exitDelveNode.visible && this.exitDelveNode.contains(this.pointer)) return 'EXIT DELVE';
-      if (this.settingsNode.contains(this.pointer)) return 'SETTINGS';
-      if (this.helpNode.contains(this.pointer)) return 'HELP';
-      if (this.developerNode.visible && this.developerNode.contains(this.pointer)) return 'DEVELOPER';
+      if (this.resumeNode.contains(this.pointer)) return 'Return to world';
+      if (this.exitDelveNode.visible && this.exitDelveNode.contains(this.pointer)) return 'Exit delve';
+      if (this.settingsNode.contains(this.pointer)) return 'Settings';
+      if (this.helpNode.contains(this.pointer)) return 'Help';
+      if (this.developerNode.visible && this.developerNode.contains(this.pointer)) return 'Developer';
       if (this.fullscreenNode.contains(this.pointer)) {
-        return this.model.fullscreen && this.model.fullscreenAvailable !== false ? 'WINDOWED' : 'FULLSCREEN';
+        return this.model.fullscreen && this.model.fullscreenAvailable !== false ? 'Windowed' : 'Fullscreen';
       }
       if (this.updateNode.visible && this.updateNode.contains(this.pointer)) {
         return pwaUpdateLabel(this.model.pwaUpdateStatus ?? 'unsupported');
       }
-      if (this.signOutNode.contains(this.pointer)) return 'SIGN OUT';
-      if (this.quitNode.contains(this.pointer)) return 'QUIT TO TITLE';
+      if (this.signOutNode.contains(this.pointer)) return 'Sign out';
+      if (this.quitNode.contains(this.pointer)) return 'Quit to title';
     }
     if (this.openWindowValue === null) {
-      if (this.buildNode.visible && this.buildNode.contains(this.pointer)) return 'BUILD (B)';
-      if (this.craftingNode.contains(this.pointer)) return 'CRAFTING';
-      if (this.currencyNode.contains(this.pointer)) return 'BACKPACK';
-      if (this.model.moonPhase !== undefined && containsPoint(this.layout.moonPhase, this.pointer)) return MOON_PHASE_LABELS[this.model.moonPhase].toUpperCase();
+      if (this.buildNode.visible && this.buildNode.contains(this.pointer)) return 'Build (B)';
+      if (this.craftingNode.contains(this.pointer)) return 'Crafting';
+      if (this.currencyNode.contains(this.pointer)) return 'Backpack';
+      if (this.model.moonPhase !== undefined && containsPoint(this.layout.moonPhase, this.pointer)) return MOON_PHASE_LABELS[this.model.moonPhase];
       if (this.zoneNode.contains(this.pointer)) {
-        if (this.model.dangerNotice) return `${hearthDangerStatusDescription(this.model.dangerNotice)} / ${this.zoneCollapsed ? 'EXPAND' : 'COLLAPSE'} ZONE`;
-        if (this.zoneCollapsed) return 'EXPAND ZONE NAME';
+        if (this.model.dangerNotice) return `${hearthDangerStatusDescription(this.model.dangerNotice)} / ${this.zoneCollapsed ? 'expand' : 'collapse'} zone`;
+        if (this.zoneCollapsed) return 'Expand zone name';
       }
       if (!this.zoneCollapsed && hasEquippedWatch(this.model.inventory, this.model.contentRegistry)
         && containsPoint(this.layout.watchStatus, this.pointer)) {
-        return watchStatusLabel(this.model.timeLabel, this.model.dateLabel, this.model.moonPhase).toUpperCase();
+        return watchStatusLabel(this.model.timeLabel, this.model.dateLabel, this.model.moonPhase);
       }
     }
     if (this.openWindowValue === 'crafting') {
@@ -3886,7 +3884,7 @@ export class OverworldUi {
       }
       if (hoveredRecipe?.skillAvailable === false) return this.recipeSkillRequirement(hoveredRecipe.recipeId);
       if (containsPoint(this.layout.craftingResult, this.pointer) && this.currentRecipeLocked()) {
-        if(this.currentRecipeKnowledgeMissing())return 'LEARN THIS RECIPE FIRST';
+        if(this.currentRecipeKnowledgeMissing())return 'Learn this recipe first';
         const station = this.recipeDefinition(this.currentRecipeId() ?? '')?.station;
         if (station !== undefined && !(this.model.nearbyCraftingStations ?? []).includes(station)) {
           return this.craftingStationRequirement(station);
@@ -3896,22 +3894,22 @@ export class OverworldUi {
     }
     const item = this.hoveredItem();
     if (item !== null) {
-      const label = this.itemDefinition(item.itemKind)?.displayName.toUpperCase()
-        ?? item.itemKind.replaceAll('_', ' ').toUpperCase();
+      const label = this.itemDefinition(item.itemKind)?.displayName
+        ?? sentenceCase(item.itemKind);
       return label;
     }
     const effectIndex = this.effectRects().findIndex((rect) => containsPoint(rect, this.pointer));
     const effect = (this.model.effects ?? [])[effectIndex];
-    if (effect) return `${effect.name.toUpperCase()}  ${Math.ceil(effect.remainingTicks / 20)}S`;
+    if (effect) return `${effect.name}  ${Math.ceil(effect.remainingTicks / 20)}s`;
     if (this.openWindowValue === null && this.model.vitals) {
       const resource = this.playerResourceFrame.resourceAtPoint(
         this.layout.vitals.x, this.layout.vitals.y, this.pointer, HUD_RESOURCE_FRAME_SCALE,
       );
       if (resource !== null) {
         const entries = {
-          health: ['HEALTH', this.model.vitals.health, this.model.vitals.maxHealth],
-          mana: ['MANA', this.model.vitals.mana, this.model.vitals.maxMana],
-          vigour: ['VIGOUR', this.model.vitals.vigour, this.model.vitals.maxVigour],
+          health: ['Health', this.model.vitals.health, this.model.vitals.maxHealth],
+          mana: ['Mana', this.model.vitals.mana, this.model.vitals.maxMana],
+          vigour: ['Vigour', this.model.vitals.vigour, this.model.vitals.maxVigour],
         } as const;
         const [name, current, maximum] = entries[resource];
         return `${name}  ${(current / 100).toFixed(1)}/${(maximum / 100).toFixed(1)}`;
@@ -3923,14 +3921,14 @@ export class OverworldUi {
         this.layout.targetVitals.x, this.layout.targetVitals.y, this.pointer,
         HUD_RESOURCE_FRAME_SCALE, true,
       );
-      const values = resource === 'health' ? ['HEALTH', target.health, target.maxHealth] as const
+      const values = resource === 'health' ? ['Health', target.health, target.maxHealth] as const
         : resource === 'mana' && target.mana !== undefined && target.maxMana !== undefined
-          ? ['MANA', target.mana, target.maxMana] as const
+          ? ['Mana', target.mana, target.maxMana] as const
           : resource === 'vigour' && target.vigour !== undefined && target.maxVigour !== undefined
-            ? ['VIGOUR', target.vigour, target.maxVigour] as const : null;
+            ? ['Vigour', target.vigour, target.maxVigour] as const : null;
       if (values !== null) {
         const [name, current, maximum] = values;
-        return `${target.displayName.toUpperCase()}  ${name}  ${Math.round(current)}/${Math.round(maximum)}`;
+        return `${target.displayName}  ${name}  ${Math.round(current)}/${Math.round(maximum)}`;
       }
     }
     return this.openWindowValue === null ? this.model.prompt : null;
@@ -3988,19 +3986,19 @@ export class OverworldUi {
     const rect = this.activeWindowRect();
     drawUiSkinAsset(context, this.skin.panelWood, rect);
     drawUiSkinAsset(context, this.skin.panelParchment, { x: rect.x + 10, y: rect.y + 13, width: rect.width - 20, height: rect.height - 23 });
-    const title = (window === 'inventory' || window === 'pack' ? 'INVENTORY'
-      : window === 'crafting' ? 'CRAFTING'
-        : window === 'chest' ? 'CHEST'
-          : window === 'barrel' ? 'BARREL'
-          : window === 'furnace' ? 'FURNACE'
-          : window === 'cooking' ? 'COOKING FIRE'
-          : window === 'press' ? 'FRUIT PRESS'
-          : window === 'fermentation' ? 'FERMENTATION CASK'
-          : window === 'ferry' ? 'ISLAND FERRY'
-          : window === 'outdoor-rewards' ? 'EXPEDITION REWARDS'
-          : window === 'delve-confirmation' ? 'START DELVE'
-          : window === 'settings' ? 'SETTINGS'
-            : window === 'developer' ? 'DEVELOPER TOOLS' : SYSTEM_MENU_TITLE);
+    const title = (window === 'inventory' || window === 'pack' ? 'Inventory'
+      : window === 'crafting' ? 'Crafting'
+        : window === 'chest' ? 'Chest'
+          : window === 'barrel' ? 'Barrel'
+          : window === 'furnace' ? 'Furnace'
+          : window === 'cooking' ? 'Cooking Fire'
+          : window === 'press' ? 'Fruit Press'
+          : window === 'fermentation' ? 'Fermentation Cask'
+          : window === 'ferry' ? 'Island ferry'
+          : window === 'outdoor-rewards' ? 'Expedition rewards'
+          : window === 'delve-confirmation' ? 'Start delve'
+          : window === 'settings' ? 'Settings'
+            : window === 'developer' ? 'Developer tools' : SYSTEM_MENU_TITLE);
     this.windowRibbon.draw(context, title, rect.x + rect.width / 2, rect.y - 5);
     drawFantasyButton(context, this.skin, this.fonts, this.closeNode.bounds, {
       tone: 'red', shape: 'square', size: 'small', glyph: 'cross',
@@ -4016,17 +4014,17 @@ export class OverworldUi {
 
   private drawDelveConfirmation(context: CanvasRenderingContext2D, rect: UiRect): void {
     const compact = rect.height < 170;
-    drawLabel(context, this.fonts, 'BEGIN A SOLO DELVE?', rect.x + rect.width / 2, rect.y + (compact ? 32 : 37), {
+    drawLabel(context, this.fonts, 'Begin a solo delve?', rect.x + rect.width / 2, rect.y + (compact ? 32 : 37), {
       align: 'center', color: '#5f3b24', font: 'header',
     });
-    drawLabel(context, this.fonts, '12 ROOMS. HOME RECIPE ON FIRST WIN.',
+    drawLabel(context, this.fonts, '12 rooms. Home recipe on first win.',
       rect.x + rect.width / 2, rect.y + (compact ? 52 : 60), { align: 'center', color: '#6b4428' });
-    drawLabel(context, this.fonts, 'BOONS AND EMBERS LAST FOR THIS RUN.',
+    drawLabel(context, this.fonts, 'Boons and embers last for this run.',
       rect.x + rect.width / 2, rect.y + (compact ? 66 : 75), { align: 'center', color: '#8c5d3a' });
-    drawLabel(context, this.fonts, 'YOU RETURN HERE WHEN THE RUN ENDS.',
+    drawLabel(context, this.fonts, 'You return here when the run ends.',
       rect.x + rect.width / 2, rect.y + (compact ? 80 : 90), { align: 'center', color: '#8c5d3a' });
     if (!compact) {
-      drawLabel(context, this.fonts, 'E / ENTER: BEGIN   ESC: CANCEL',
+      drawLabel(context, this.fonts, 'E / Enter: begin   Esc: cancel',
         rect.x + rect.width / 2, rect.y + rect.height - 65, { align: 'center', color: '#986846' });
     }
     this.delveConfirmButton.draw(context);
@@ -4131,17 +4129,17 @@ export class OverworldUi {
   private drawSystemMenu(context: CanvasRenderingContext2D): void {
     const updateStatus = this.model.pwaUpdateStatus ?? 'unsupported';
     const buttons: [UiRect, string, FantasyButtonTone, FantasyButtonGlyph, boolean][] = [
-      [this.resumeNode.bounds, 'RETURN TO WORLD', 'green', 'play', false],
-      [this.settingsNode.bounds, 'SETTINGS', 'peach', 'wrench', false],
-      [this.helpNode.bounds, 'HELP', 'peach', 'help', false],
+      [this.resumeNode.bounds, 'Return to world', 'green', 'play', false],
+      [this.settingsNode.bounds, 'Settings', 'peach', 'wrench', false],
+      [this.helpNode.bounds, 'Help', 'peach', 'help', false],
       [this.fullscreenNode.bounds,
-        this.model.fullscreen && this.model.fullscreenAvailable !== false ? 'WINDOWED' : 'FULLSCREEN',
+        this.model.fullscreen && this.model.fullscreenAvailable !== false ? 'Windowed' : 'Fullscreen',
         'blue', 'square', this.model.fullscreenAvailable === false],
-      [this.layout.signOutButton, 'SIGN OUT', 'red', 'back', false],
-      [this.layout.quitButton, 'QUIT TO TITLE', 'red', 'power', false],
+      [this.layout.signOutButton, 'Sign out', 'red', 'back', false],
+      [this.layout.quitButton, 'Quit to title', 'red', 'power', false],
     ];
     if (this.developerNode.visible) buttons.splice(3, 0, [
-      this.developerNode.bounds, 'DEVELOPER', 'gold', 'wrench', false,
+      this.developerNode.bounds, 'Developer', 'gold', 'wrench', false,
     ]);
     if (this.updateNode.visible) buttons.splice(buttons.length - 2, 0, [
       this.updateNode.bounds,
@@ -4151,7 +4149,7 @@ export class OverworldUi {
       updateStatus === 'checking' || updateStatus === 'updating',
     ]);
     if (this.exitDelveNode.visible) buttons.splice(buttons.length - 2, 0, [
-      this.exitDelveNode.bounds, 'EXIT DELVE', 'red', 'back', false,
+      this.exitDelveNode.bounds, 'Exit delve', 'red', 'back', false,
     ]);
     for (const [rect, label, tone, glyph, disabled] of buttons) drawMenuButton(
       context, this.skin, this.fonts, this.pointer, rect, label, { tone, glyph, disabled },
@@ -4170,20 +4168,20 @@ export class OverworldUi {
       accessibility: 'heart',
     };
     const tabLabels: Readonly<Record<SettingsTab, string>> = {
-      gameplay: 'GAMEPLAY',
-      controls: 'CONTROLS',
-      video: 'VIDEO',
-      audio: 'AUDIO',
-      interface: 'INTERFACE',
-      accessibility: 'ACCESS',
+      gameplay: 'Gameplay',
+      controls: 'Controls',
+      video: 'Video',
+      audio: 'Audio',
+      interface: 'Interface',
+      accessibility: 'Access',
     };
     for (const tab of SETTINGS_TABS) drawMenuButton(
       context, this.skin, this.fonts, this.pointer, this.layout.settingsTabs[tab],
       tabLabels[tab], { active: tab === this.settingsTab, glyph: tabGlyphs[tab] },
     );
     drawMenuButton(context, this.skin, this.fonts, this.pointer,
-      this.layout.settingsBackButton, 'BACK', { glyph: 'back' });
-    drawPixelTextInRect(context, this.fonts, this.settingsTab.toUpperCase(), {
+      this.layout.settingsBackButton, 'Back', { glyph: 'back' });
+    drawPixelTextInRect(context, this.fonts, sentenceCase(this.settingsTab), {
       x: settingsContent.x + 10,
       y: settingsContent.y + 7,
       width: settingsContent.width - 20,
@@ -4192,9 +4190,9 @@ export class OverworldUi {
 
     if (this.settingsTab === 'audio') {
       const rows = [
-        ['MASTER', 'master', 'sound', this.masterSlider, this.model.audioVolumes.master],
-        ['MUSIC', 'music', 'music', this.musicSlider, this.model.audioVolumes.music],
-        ['EFFECTS', 'sfx', 'sound', this.sfxSlider, this.model.audioVolumes.sfx],
+        ['Master', 'master', 'sound', this.masterSlider, this.model.audioVolumes.master],
+        ['Music', 'music', 'music', this.musicSlider, this.model.audioVolumes.music],
+        ['Effects', 'sfx', 'sound', this.sfxSlider, this.model.audioVolumes.sfx],
       ] as const;
       for (const [label, bus, icon, slider, value] of rows) {
         const mute = this.layout.audioMuteButtons[bus];
@@ -4224,9 +4222,9 @@ export class OverworldUi {
           height: slider.node.bounds.height,
         }, { align: 'right', verticalAlign: 'center', color: '#8c5d3a', overflow: 'ellipsis' });
       }
-      drawLabel(context, this.fonts, 'MUSIC IN BACKGROUND', settingsContent.x + 10,
+      drawLabel(context, this.fonts, 'Music in background', settingsContent.x + 10,
         this.layout.musicBackgroundToggle.y + 5, { color: '#6b4428' });
-      drawLabel(context, this.fonts, 'SOUNDS IN BACKGROUND', settingsContent.x + 10,
+      drawLabel(context, this.fonts, 'Sounds in background', settingsContent.x + 10,
         this.layout.soundsBackgroundToggle.y + 5, { color: '#6b4428' });
       this.musicBackgroundToggle.draw(context);
       this.soundsBackgroundToggle.draw(context);
@@ -4234,18 +4232,18 @@ export class OverworldUi {
     }
 
     if (this.settingsTab === 'gameplay') {
-      drawLabel(context, this.fonts, 'PLAYER NAMEPLATES', settingsContent.x + 10,
+      drawLabel(context, this.fonts, 'Player nameplates', settingsContent.x + 10,
         this.layout.nameplatesToggle.y + 5, { color: '#6b4428' });
       this.nameplatesToggle.draw(context);
-      drawPixelTextInRect(context, this.fonts, 'TOUCH-FRIENDLY VERSION OF THE N SHORTCUT', {
+      drawPixelTextInRect(context, this.fonts, 'Touch-friendly version of the N shortcut', {
         x: settingsContent.x + 10, y: this.layout.nameplatesToggle.y + 22,
         width: settingsContent.width - 20, height: 10,
       }, { color: '#8c5d3a', overflow: 'ellipsis' });
       const rows = [
-        ['SHOW TUTORIAL HINTS', true],
-        ['CONFIRM RARE ITEM DROPS', true],
-        ['AUTO-SORT PICKUPS', false],
-        ['HOLD TO HARVEST', false],
+        ['Show tutorial hints', true],
+        ['Confirm rare item drops', true],
+        ['Auto-sort pickups', false],
+        ['Hold to harvest', false],
       ] as const;
       const gameplayRowStep = Math.max(14, Math.min(27, Math.floor((settingsContent.height - 58) / rows.length)));
       rows.forEach(([label, value], index) => {
@@ -4265,18 +4263,18 @@ export class OverworldUi {
     }
 
     if (this.settingsTab === 'controls') {
-      drawPixelTextInRect(context, this.fonts, 'SWAP MOVEMENT / ACTIONS', {
+      drawPixelTextInRect(context, this.fonts, 'Swap movement / actions', {
         x: settingsContent.x + 10, y: this.layout.touchSwapToggle.y,
         width: settingsContent.width - 58, height: 18,
       }, { verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });
       this.touchSwapToggle.draw(context);
-      drawLabel(context, this.fonts, 'BOTTOM OFFSET', settingsContent.x + 10, settingsContent.y + 44, { color: '#6b4428' });
+      drawLabel(context, this.fonts, 'Bottom offset', settingsContent.x + 10, settingsContent.y + 44, { color: '#6b4428' });
       this.touchBottomOffsetSlider.draw(context);
       drawPixelTextInRect(context, this.fonts, `${Math.round(this.touchBottomOffsetSlider.value * MAX_TOUCH_BOTTOM_OFFSET)}`, {
         x: settingsContent.x + settingsContent.width - 42, y: this.layout.touchBottomOffsetSlider.y,
         width: 34, height: 18,
       }, { align: 'right', verticalAlign: 'center', color: '#8c5d3a' });
-      const hints = ['PINCH THE WORLD TO ZOOM', 'MOVE: WASD / STICK', 'ACT: E / F / SPACE', 'INVENTORY: I   CHAT: ENTER'];
+      const hints = ['Pinch the world to zoom', 'Move: WASD / stick', 'Act: E / F / Space', 'Inventory: I   Chat: Enter'];
       hints.forEach((hint, index) => {
         const y = settingsContent.y + 91 + index * 18;
         if (y + 14 > settingsContent.y + settingsContent.height) return;
@@ -4288,44 +4286,44 @@ export class OverworldUi {
     }
 
     const settingRows = this.settingsTab === 'video' ? [
-      ['DISPLAY MODE', this.model.fullscreen ? 'FULLSCREEN' : 'WINDOWED'],
-      ['PIXEL SCALING', 'INTEGER'],
-      ['WORLD ZOOM', 'AUTO'],
-      ['UI SCALE', 'AUTO'],
-      ['LIGHTING', lightingSettingsMode(this.model).toUpperCase()],
-      ['WORLD SCALE', worldScaleSettingLabel(readWorldScale())],
-      ['30 HZ CAP', readPresentationCap() === '30hz' ? 'ON' : 'OFF'],
-      ['EXPERIMENTAL: WEBGL RENDERER', readExperimentalWebGL() ? 'ON' : 'OFF'],
-      ['WEATHER DETAIL', 'HIGH'],
+      ['Display mode', this.model.fullscreen ? 'Fullscreen' : 'Windowed'],
+      ['Pixel scaling', 'Integer'],
+      ['World zoom', 'Auto'],
+      ['UI scale', 'Auto'],
+      ['Lighting', sentenceCase(lightingSettingsMode(this.model))],
+      ['World scale', worldScaleSettingLabel(readWorldScale())],
+      ['30 Hz cap', readPresentationCap() === '30hz' ? 'On' : 'Off'],
+      ['Experimental: WebGL renderer', readExperimentalWebGL() ? 'On' : 'Off'],
+      ['Weather detail', 'High'],
     ] as const : this.settingsTab === 'interface' ? [
-      ['HUD VISIBILITY', 'FULL'],
-      ['MINIMAP', 'EXPANDED'],
-      ['CHAT TIMESTAMPS', 'OFF'],
-      ['TOOLTIP DELAY', 'SHORT'],
-      ['ITEM LABELS', 'ON'],
-      ['UI SAFE AREA', 'AUTO'],
+      ['HUD visibility', 'Full'],
+      ['Minimap', 'Expanded'],
+      ['Chat timestamps', 'Off'],
+      ['Tooltip delay', 'Short'],
+      ['Item labels', 'On'],
+      ['UI safe area', 'Auto'],
     ] as const : [
-      ['REDUCED MOTION', 'OFF'],
-      ['FLASH REDUCTION', 'OFF'],
-      ['HIGH CONTRAST', 'OFF'],
-      ['CHAT TEXT SIZE', 'NORMAL'],
-      ['COLOUR FILTER', 'NONE'],
-      ['HOLD ASSIST', 'OFF'],
+      ['Reduced motion', 'Off'],
+      ['Flash reduction', 'Off'],
+      ['High contrast', 'Off'],
+      ['Chat text size', 'Normal'],
+      ['Colour filter', 'None'],
+      ['Hold assist', 'Off'],
     ] as const;
     const visibleRows = this.settingsTab === 'video' && compactVideoRows(settingsContent.height)
-      ? settingRows.filter(([label]) => label === 'LIGHTING' || label === 'WORLD SCALE' || label === '30 HZ CAP' || label === 'EXPERIMENTAL: WEBGL RENDERER') : settingRows;
+      ? settingRows.filter(([label]) => label === 'Lighting' || label === 'World scale' || label === '30 Hz cap' || label === 'Experimental: WebGL renderer') : settingRows;
     const rowHeight = this.settingsTab === 'video' ? videoSettingsRowHeight(settingsContent.height)
       : Math.max(14, Math.min(27, Math.floor((settingsContent.height - 38) / visibleRows.length)));
     visibleRows.forEach(([label, value], index) => {
       const y = settingsContent.y + 23 + index * rowHeight;
-      const displayLabel = label === 'EXPERIMENTAL: WEBGL RENDERER' && settingsContent.width < 280 ? 'WEBGL*' : label;
+      const displayLabel = label === 'Experimental: WebGL renderer' && settingsContent.width < 280 ? 'WebGL*' : label;
       drawPixelTextInRect(context, this.fonts, displayLabel, {
-        x: settingsContent.x + 10, y, width: label === 'EXPERIMENTAL: WEBGL RENDERER' ? settingsContent.width - 75 : Math.max(40, settingsContent.width * 0.46), height: Math.min(18, rowHeight),
+        x: settingsContent.x + 10, y, width: label === 'Experimental: WebGL renderer' ? settingsContent.width - 75 : Math.max(40, settingsContent.width * 0.46), height: Math.min(18, rowHeight),
       }, { verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });
-      const interactiveLightingModel = this.settingsTab === 'video' && label === 'LIGHTING';
-      const interactiveWorldScale = this.settingsTab === 'video' && label === 'WORLD SCALE';
-      const interactiveCap = this.settingsTab === 'video' && label === '30 HZ CAP';
-      const interactiveBackend = this.settingsTab === 'video' && label === 'EXPERIMENTAL: WEBGL RENDERER';
+      const interactiveLightingModel = this.settingsTab === 'video' && label === 'Lighting';
+      const interactiveWorldScale = this.settingsTab === 'video' && label === 'World scale';
+      const interactiveCap = this.settingsTab === 'video' && label === '30 Hz cap';
+      const interactiveBackend = this.settingsTab === 'video' && label === 'Experimental: WebGL renderer';
       drawMenuButton(context, this.skin, this.fonts, this.pointer, interactiveLightingModel
         ? this.lightingQualityNode.bounds : interactiveWorldScale ? this.worldScaleNode.bounds : interactiveCap ? this.presentationCapNode.bounds : interactiveBackend ? this.experimentalWebGLNode.bounds : {
         x: settingsContent.x + Math.floor(settingsContent.width * 0.5), y,
@@ -4333,13 +4331,13 @@ export class OverworldUi {
       }, value, { tone: interactiveLightingModel || interactiveWorldScale || interactiveCap || interactiveBackend ? 'green' : 'silver', disabled: !interactiveLightingModel && !interactiveWorldScale && !interactiveCap && !interactiveBackend });
     });
     const lightingHint = lightingSettingsMode(this.model) === 'dynamic' && this.model.lightingEffectsDisabled
-      ? this.model.lightingFallbackReason === 'preparing' ? 'PREPARING DYNAMIC LIGHTING...' : 'DYNAMIC UNAVAILABLE; USING BASIC'
-      : 'CLICK LIGHTING: BASIC / CLASSIC / DYNAMIC';
+      ? this.model.lightingFallbackReason === 'preparing' ? 'Preparing dynamic lighting...' : 'Dynamic unavailable; using basic'
+      : 'Click lighting: basic / classic / dynamic';
     const backend = worldBackendStatus();
-    const videoHint = backend.fallbackReason !== null ? `CANVAS: ${backend.fallbackReason.replace(/^webgl_/, '').replaceAll('_', ' ').toUpperCase()}`
-      : backend.preparing ? 'PREPARING EXPERIMENTAL WEBGL...' : backend.backend === 'webgl2' ? 'EXPERIMENTAL WEBGL ACTIVE'
-        : settingsContent.width < 280 ? '* EXPERIMENTAL WEBGL RENDERER' : lightingHint;
-    drawPixelTextInRect(context, this.fonts, this.settingsTab === 'video' ? videoHint : 'CONFIGURATION SUPPORT IS RESERVED FOR A LATER UPDATE.', {
+    const videoHint = backend.fallbackReason !== null ? `Canvas: ${sentenceCase(backend.fallbackReason.replace(/^webgl_/, ''))}`
+      : backend.preparing ? 'Preparing experimental WebGL...' : backend.backend === 'webgl2' ? 'Experimental WebGL active'
+        : settingsContent.width < 280 ? '* Experimental WebGL renderer' : lightingHint;
+    drawPixelTextInRect(context, this.fonts, this.settingsTab === 'video' ? videoHint : 'Configuration support is reserved for a later update.', {
       x: settingsContent.x + 10,
       y: settingsContent.y + settingsContent.height - 17,
       width: settingsContent.width - 20,
@@ -4411,7 +4409,7 @@ export class OverworldUi {
 
   /** Why the crafting result can't be taken: an unlearned recipe, a station out of reach or a missing skill rank. */
   private craftResultRequirement(): string | null {
-    if (this.currentRecipeKnowledgeMissing()) return 'LEARN THIS RECIPE FIRST';
+    if (this.currentRecipeKnowledgeMissing()) return 'Learn this recipe first';
     const station = this.recipeDefinition(this.currentRecipeId() ?? '')?.station;
     if (station !== undefined && !(this.model.nearbyCraftingStations ?? []).includes(station)) return this.craftingStationRequirement(station);
     return this.recipeSkillRequirement(this.currentRecipeId() ?? '');
@@ -4434,18 +4432,19 @@ export class OverworldUi {
     const requirement = registry?.recipes.get(recipeId.startsWith('recipe:') ? recipeId : `recipe:${recipeId}`)?.skillRequirement;
     if (requirement === undefined) return null;
     const name = registry?.compiled.skillNodes.find(({ id }) => id === requirement.skillNode)?.name
-      ?? requirement.skillNode.replaceAll('_', ' ');
-    return `REQUIRES ${name.toUpperCase()} RANK ${requirement.minimumRank}`;
+      ?? sentenceCase(requirement.skillNode);
+    return `Requires ${name} rank ${requirement.minimumRank}`;
   }
 
 
   private craftingStationLabel(station: CraftingStation): string {
-    return station.replaceAll('_', ' ').toUpperCase();
+    return this.itemDefinition(station)?.displayName ?? sentenceCase(station);
   }
 
 
   private craftingStationRequirement(station: CraftingStation): string {
-    return `REQUIRES A ${this.craftingStationLabel(station)} WITHIN 2 TILES`;
+    const label = this.craftingStationLabel(station);
+    return `Requires ${/^[aeiou]/iu.test(label) ? 'an' : 'a'} ${label} within 2 tiles`;
   }
 
   private recipeBookEntries() {
@@ -4764,10 +4763,10 @@ export class OverworldUi {
 }
 
 export function hearthDangerStatusLabel(notice: HearthDangerNotice): string {
-  return notice === 'protected' ? 'PROTECTED' : notice === 'boundary' ? 'DANGER NEAR' : 'HOSTILE';
+  return notice === 'protected' ? 'Protected' : notice === 'boundary' ? 'Danger near' : 'Hostile';
 }
 export function hearthDangerStatusDescription(notice: HearthDangerNotice): string {
-  return notice === 'protected' ? 'ENEMY DAMAGE BLOCKED' : notice === 'boundary' ? 'PROTECTED / HOSTILE AREA BEYOND BOUNDARY' : 'ENEMIES CAN ATTACK';
+  return notice === 'protected' ? 'Enemy damage blocked' : notice === 'boundary' ? 'Protected / hostile area beyond boundary' : 'Enemies can attack';
 }
 
 /** The kit alias of a retained frame's entity pane: a chest, the hearth stash, or a placed station (BUG-067). */

@@ -31,7 +31,7 @@ it.each([null, 'guest', 'worker', 'builder'] as const)('sends a scoped cycle int
   host.root.pointer({ type: 'down', point: p, button: 0, pointerId: 1 }); expect(onManage).not.toHaveBeenCalled();
   host.root.pointer({ type: 'up', point: p, button: 0, pointerId: 1 });
   expect(onManage).toHaveBeenCalledExactlyOnceWith({ scopeKey: model.scopeKey, expectedIdentityHex: 'peer', expectedRole: role, intent: 'cycle' });
-  host.update(snapshot); expect(node(host.root, row('peer')).label).toContain(role ? `[${role.toUpperCase()}]` : 'Toby');
+  host.update(snapshot); expect(node(host.root, row('peer')).label).toContain(role ? `[${role[0]!.toUpperCase()}${role.slice(1)}]` : 'Toby');
   // A rejected command is simply an unchanged authoritative projection; no optimistic role is invented.
   expect(snapshot.players[1]!.homesteadRole).toBe(role);
 });
@@ -94,10 +94,10 @@ it('supports modal keyboard navigation, page scrolling, and one close callback p
   host.update({...model,visible:false});host.update(model);host.root.key({key:'Escape'});expect(onClose).toHaveBeenCalledTimes(2);
 });
 
-it('preserves YOU/idle/role labels and actual status dots, with all long-row actions reachable at compact/wide sizes', () => {
+it('preserves you/idle/role labels and actual status dots, with all long-row actions reachable at compact/wide sizes', () => {
   vi.stubGlobal('document',{createElement:()=>createCanvas(1,1)});
   const {host}=fixture({players:[...model.players,...many]});
-  expect(node(host.root,row('owner')).label).toContain('(YOU)');expect(node(host.root,row('peer')).label).toContain('(idle 12 min)  [GUEST]');
+  expect(node(host.root,row('owner')).label).toContain('(you)');expect(node(host.root,row('peer')).label).toContain('(idle 12 min)  [Guest]');
   const evidence=process.env['ORCHARD_ROSTER_EVIDENCE'];if(evidence)mkdirSync(evidence,{recursive:true});
   for(const [width,height] of [[320,180],[800,500]] as const) {
     host.setBounds({x:4,y:4,width:Math.min(320,width-8),height:height-8},width,height);
@@ -127,7 +127,7 @@ it('reopens visible frame chrome and commands after the real close button hides 
 it('offers a whisper glyph for other players only and passes their display name', () => {
   const onWhisper = vi.fn(), host = new GameOnlinePlayers(art, { onManage: vi.fn(), onClose: vi.fn(), onWhisper }); hosts.push(host);
   host.setBounds({ x: 10, y: 10, width: 300, height: 250 }, 640, 400); host.update(model);
-  expect(node(host.root, 'game.online-players.title').label).toBe('ONLINE  2');
+  expect(node(host.root, 'game.online-players.title').label).toBe('Online  2');
   expect(node(host.root, 'game.online-players:whisper:owner').disabled).toBe(true);
   tap(host.root, 'game.online-players:whisper:peer'); expect(onWhisper).toHaveBeenCalledExactlyOnceWith('Toby');
   focus(host.root, 'game.online-players:whisper:peer'); host.root.key({ key: 'Enter' }); expect(onWhisper).toHaveBeenCalledTimes(2);

@@ -1,4 +1,4 @@
-/* global window, Blob */
+/* global window */
 /**
  * Reproducible GPU verification & gameplay benchmark runner for Orchard & Cellar's
  * island lighting, culling, scrolling, and exploration fog stack.
@@ -22,12 +22,10 @@
 import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { URL } from 'node:url';
 import {
-  DEFAULT_SHARED_NODE_MODULES,
   HARDWARE_UNSUPPORTED_EXIT_CODE,
   chromiumLaunchOptions,
   longFrameStats,
@@ -37,12 +35,12 @@ import {
   resolveDefaultLiveMapPath,
   resolveGeneratedAssetsDir,
   resolvePlaywrightModule,
-  resolveSharedNodeModulesDir,
   round2,
-  sharedNodeModulesPlugin,
   summarizeSeries,
 } from './profile-gpu-capability.mjs';
+import { bundleHarness, openHarness } from './profile-gpu-harness.mjs';
 
+const SCENES = ['cinderwake', 'willowharbour', 'farm', 'village', 'house', 'cave', 'dungeon'];
 const SCENARIO_DEFS = {
   'rest-fog': { moving: false, fog: true, description: 'Stationary camera with exploration fog + animated lights' },
   'scroll-fog': { moving: true, fog: true, description: 'Scrolling camera with exploration fog + animated lights' },
@@ -58,7 +56,8 @@ Options:
   --out=<dir>                     Output directory for JSON reports and profiles
   --source=live-map|native        Fixture source (default: live-map if archive exists, else native)
   --map=<path>                    Path to offline live-map.json archive
-  --islands=<list>                Comma-separated islands: cinderwake,willowharbour (default: both)
+  --islands=<list>                Comma-separated scenes: cinderwake,willowharbour,farm,village,house,cave,dungeon
+                                  (default: cinderwake,willowharbour)
   --scenarios=<list>              Comma-separated scenarios: rest-fog,scroll-fog,scroll-nofog
   --frames=<n>                    Measured frames per scenario (default: 120)
   --warmup=<n>                    Warmup frames before timing (default: 20)
@@ -174,59 +173,11 @@ function parseArgs(argv) {
     }
   }
   for (const island of opts.islands) {
-    if (island !== 'cinderwake' && island !== 'willowharbour') {
-      throw new Error(`Unknown island "${island}". Valid islands: cinderwake, willowharbour`);
+    if (!SCENES.includes(island)) {
+      throw new Error(`Unknown island "${island}". Valid scenes: ${SCENES.join(', ')}`);
     }
   }
   return opts;
-}
-
-async function importViteBuild() {
-  try {
-    return (await import('vite')).build;
-  } catch {
-    const sharedVite = resolve(DEFAULT_SHARED_NODE_MODULES, 'vite/dist/node/index.js');
-    if (existsSync(sharedVite)) return (await import(sharedVite)).build;
-    throw new Error(
-      `Could not load vite. Set NODE_PATH=${DEFAULT_SHARED_NODE_MODULES} or install dependencies.`,
-    );
-  }
-}
-
-async function bundleHarness() {
-  const build = await importViteBuild();
-  const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring']
-    .flatMap((name) => {
-      const root = resolve('packages', name);
-      return Object.entries(JSON.parse(readFileSync(root + '/package.json', 'utf8')).exports ?? {})
-        .filter(([, v]) => typeof v === 'string')
-        .map(([key, v]) => ({
-          find: '@orchard/' + name + key.slice(1),
-          replacement: resolve(root, v),
-        }));
-    })
-    .sort((a, b) => b.find.length - a.find.length);
-  alias.unshift({
-    find: /^@orchard\/engine\/(.+)$/,
-    replacement: resolve('packages/engine/src/$1.ts'),
-  });
-  const result = await build({
-    configFile: false,
-    publicDir: false,
-    logLevel: 'error',
-    resolve: { alias },
-    plugins: [sharedNodeModulesPlugin(resolveSharedNodeModulesDir())],
-    build: {
-      target: 'esnext',
-      write: false,
-      minify: false,
-      rollupOptions: {
-        input: 'scripts/profile-gpu-frame.js',
-        output: { codeSplitting: false },
-      },
-    },
-  });
-  return result.output.find((chunk) => chunk.isEntry).code;
 }
 
 function summarizeWork(workSeries) {
@@ -430,35 +381,8 @@ async function main() {
       pageErrors.push(err.message);
     });
 
-    await page.route('**/*', (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin === 'https://fixture.invalid') {
-        if (url.pathname === '/') {
-          return route.fulfill({
-            contentType: 'text/html',
-            body: `<!doctype html><html style="margin:0;padding:0;background:#000"><body style="margin:0;padding:0;overflow:hidden"><canvas width="${opts.viewportWidth}" height="${opts.viewportHeight}"></canvas></body></html>`,
-          });
-        }
-        if (/^\/generated\/[\w.-]+$/.test(url.pathname)) {
-          return route.fulfill({
-            path: resolve(assetsDir, url.pathname.slice(11)),
-          });
-        }
-        if (url.pathname === '/fixtures/live-map.json' && resolvedMapPath) {
-          return route.fulfill({
-            contentType: 'application/json',
-            path: resolvedMapPath,
-          });
-        }
-      }
-      pageErrors.push(`Blocked external request: ${url.href}`);
-      return route.abort();
-    });
-
-    await page.goto('https://fixture.invalid/');
-    await page.evaluate(async (code) => {
-      await import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-    }, harnessCode);
+    await openHarness(page, harnessCode, { width: opts.viewportWidth, height: opts.viewportHeight, assetsDir, mapPath: resolvedMapPath,
+      onError: (message) => pageErrors.push(message) });
 
     const cdp = await page.context().newCDPSession(page);
     if (opts.cpuProfile) await cdp.send('Profiler.enable');

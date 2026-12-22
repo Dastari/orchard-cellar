@@ -406,7 +406,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       const x = exit.tileX * 16 + 8;
       const y = (exit.tileY + 1) * 16;
       if (!worldPointVisible(x, y, visible)) continue;
-      nameplates.push({ x, y: y - 4, name: exit.label.toUpperCase() });
+      nameplates.push({ x, y: y - 4, name: exit.label });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-exit:${exit.slot}`,

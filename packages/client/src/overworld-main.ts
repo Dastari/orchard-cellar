@@ -8,7 +8,9 @@ import { industryHud } from './industry.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
-import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
+import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
+import { dressedAppearance } from './gameplay-wardrobe.js';
+import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
@@ -243,7 +245,7 @@ import {
 } from '@orchard/ui';
 import { entityTargetAtWorldPoint, sameEntityTarget, targetKey, type SelectedEntityTarget, type TargetableWorldEntity } from './entity-targeting.js';
 import { ChatOverlay } from '@orchard/ui';
-import { parseChatSubmission } from '@orchard/ui';
+import { parseChatSubmission, sentenceCase } from '@orchard/ui';
 import {
   edgeSpeechAnchor,
   speechBubbleHeadOffset,
@@ -288,7 +290,7 @@ const renderer = createGameplayRenderer(canvas);
 const inventoryFilterInputElement = document.querySelector<HTMLInputElement>('#inventory-filter');
 if (inventoryFilterInputElement === null) throw new Error('Missing inventory filter input');
 setLoadingScreenStage({
-  title: 'PACKING YOUR WAGON', detail: 'LOADING ART, TILESETS, AND UI', progress: 38,
+  title: 'Packing your wagon', detail: 'Loading art, tilesets, and UI', progress: 38,
 });
 const [art, kitArt] = await Promise.all([loadOverworldArt(), loadUiKitArt()]);
 // Static world S6: art loads by need, but the loading screen's emblem and cask draw from its first frame.
@@ -299,7 +301,7 @@ setUiFailureReporter((_scope, error) => { clientErrorReporter.capture('error', e
 const retainedUi = new GameUiRuntime();
 upgradeLoadingScreen(kitArt, art.groundItems['apple'] ?? art.missingItem);
 setLoadingScreenStage({
-  title: 'SAILING TO YOUR ISLAND', detail: 'CONNECTING TO THE SHARED WORLD', progress: 58,
+  title: 'Sailing to your island', detail: 'Connecting to the shared world', progress: 58,
 });
 const groundCache = new GroundChunkCache();
 const lightmap = new TileLightmap();
@@ -380,7 +382,7 @@ function canDonateApples() {
     && freightView(network.willowCart)?.idle === true;
 }
 function donateToBramble() {
-  showResult(network.donateWillowApples(), '2 APPLES DONATED - STEP CLEAR OF CART');
+  showResult(network.donateWillowApples(), '2 apples donated - step clear of cart');
 }
 donateApples.onclick = () => { if (canDonateApples()) donateToBramble(); };
 const magicBar = spellBar(spell => {
@@ -443,16 +445,16 @@ async function submitChatInput(body: string): Promise<void> {
     const recipient = onlineProfiles.find((profile) => (
       profile.displayName.toLocaleLowerCase('en-US') === command.playerName.toLocaleLowerCase('en-US')
     ));
-    if (recipient === undefined) throw new Error('PLAYER NOT FOUND OR OFFLINE');
+    if (recipient === undefined) throw new Error('Player not found or offline');
     return await network.sendWhisper(recipient.identity, command.body);
   }
   if (command.kind === 'reply') {
     const recipient = latestIncomingWhisper(latestSnapshot);
-    if (recipient === null) throw new Error('NO INCOMING WHISPER TO REPLY TO');
+    if (recipient === null) throw new Error('No incoming whisper to reply to');
     return await network.sendWhisper(recipient.sender, command.body);
   }
   if (command.kind === 'speech') return await network.sendWorldSpeech(command.speechKind, command.body);
-  throw new Error('UNKNOWN COMMAND');
+  throw new Error('Unknown command');
 }
 const characterNamePrompt = new CharacterNamePrompt(
   kitArt,
@@ -469,6 +471,10 @@ const characterNamePrompt = new CharacterNamePrompt(
   },
 );
 let latestSnapshot = network.view();
+void warmWardrobe();
+function dressedPlayer(playerId: string, appearance: Parameters<typeof dressedAppearance>[2] = latestSnapshot.appearances.get(playerId) ?? DEFAULT_PLAYER_APPEARANCE) {
+  return dressedAppearance(latestSnapshot, playerId, appearance);
+}
 const journal = new ExplorationJournal();
 const explorationWorld = JSON.stringify([
   import.meta.env['VITE_SPACETIMEDB_URI'] ?? location.origin,
@@ -485,11 +491,11 @@ function readChart() {
   const carried = hasFieldMap(reachableCarriedRows(latestSnapshot.content.registry,
     latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0));
   if (!carried) {
-    setToast('CRAFT A FIELD MAP AT A WORKBENCH', 'info', 150);
+    setToast('Craft a Field Map at a Workbench', 'info', 150);
     return;
   }
   if (!explored || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) {
-    setToast('READ YOUR CHART OUTDOORS', 'info', 120);
+    setToast('Read your chart outdoors', 'info', 120);
     return;
   }
   const memory = explored;
@@ -552,7 +558,7 @@ let predicted: PlayerState | null = null;
 let previousPredicted: PlayerState | null = null;
 let lastDirection: NetworkDirection = 'idle';
 let lastSprinting = false;
-let toast = 'CONNECTING TO SHARED ISLAND';
+let toast = 'Connecting to shared island';
 let toastTicks = 180;
 let outdoorRewardNoticeIdentity: string | null = null;
 let outdoorRewardNoticeCount = 0;
@@ -614,7 +620,7 @@ function setFailureToast(error: unknown, ticks = 120, overrides: FailureWording 
 }
 
 function rogueRewardClaimedMessage(run: { readonly roomNumber: number }): string {
-  return run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1 ? 'DELVE CONQUERED - CHECK YOUR RECIPE GUIDE' : 'BOON CLAIMED';
+  return run.roomNumber >= ROGUE_RUN_ROOM_COUNT - 1 ? 'Delve conquered - check your recipe guide' : 'Boon claimed';
 }
 let effectPhase = 0;
 let worldZoom = DEFAULT_WORLD_ZOOM;
@@ -674,7 +680,7 @@ function setLightingQuality(quality: LightingQuality): void {
   if (atlasPresentation.failure !== null) atlasPresentation.reset();
   lightingQuality.request(quality);
   localStorage.setItem(LIGHTING_QUALITY_KEY, quality);
-  setToast(`LIGHTING ${quality === 'basic' ? 'BASIC' : lightingModel === 'classic' ? 'CLASSIC' : 'DYNAMIC'}`);
+  setToast(`Lighting ${quality === 'basic' ? 'basic' : lightingModel === 'classic' ? 'classic' : 'dynamic'}`);
 }
 const LIGHTING_MODEL_KEY = 'orchard.video.lighting-model';
 const storedLightingModel = localStorage.getItem(LIGHTING_MODEL_KEY);
@@ -686,7 +692,7 @@ function setLightingModel(model: LightingModel): void {
   }
   lightingModel = model;
   localStorage.setItem(LIGHTING_MODEL_KEY, model);
-  setToast(`LIGHTING ${model === 'unified' ? 'DYNAMIC' : 'CLASSIC'}`);
+  setToast(`Lighting ${model === 'unified' ? 'dynamic' : 'classic'}`);
 }
 
 const CELLAR_ORE_PREVIEW_KEY = 'orchard.developer.cellar-ore-preview';
@@ -895,7 +901,7 @@ function toggleFullscreen(): void {
     const toggle = toggleFullscreenWithEscapeLock(browserFullscreenControl());
     void toggle.then((result) => {
       if (result === 'unavailable') {
-        setToast('FULL SCREEN IS NOT AVAILABLE ON THIS DEVICE', 'failure', 120);
+        setToast('Full screen is not available on this device', 'failure', 120);
       }
     }).catch(setFailureToast);
   } catch (error) {
@@ -913,11 +919,11 @@ const outdoorRewardsModel = new OutdoorRewardsModel();
 function toggleHomesteadBuildMode(): void {
   if (homesteadBuildMode) {
     homesteadBuildMode = false;
-    setToast('BUILD MODE CLOSED', 'info', 90);
+    setToast('Build mode closed', 'info', 90);
   } else if (!canUseHomesteadBuildMode(latestSnapshot)) {
-    setToast('BUILD MODE REQUIRES BUILDER ACCESS TO AN ESTATE OR HOME', 'failure', 120);
+    setToast('Build mode requires builder access to an estate or home', 'failure', 120);
   } else if (localMount(latestSnapshot) !== null) {
-    setToast('DISMOUNT BEFORE BUILDING', 'failure', 120);
+    setToast('Dismount before building', 'failure', 120);
   } else {
     homesteadBuildMode = true;
     homesteadBuildPalette.showCatalogue();
@@ -951,24 +957,24 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleCellarOrePreview: () => {
     cellarOrePreview = !cellarOrePreview;
     localStorage.setItem(CELLAR_ORE_PREVIEW_KEY, String(cellarOrePreview));
-    setToast(`CELLAR ORE VEINS ${cellarOrePreview ? 'SHOWN' : 'HIDDEN'}`);
+    setToast(`Cellar ore veins ${cellarOrePreview ? 'shown' : 'hidden'}`);
   },
   setQuestPinned: (questId, pinned) => showResult(
-    network.setQuestPinned(questId, pinned), pinned ? 'QUEST TRACKED' : 'QUEST UNTRACKED',
+    network.setQuestPinned(questId, pinned), pinned ? 'Quest tracked' : 'Quest untracked',
   ),
   travelHearthFerry:(from,to)=>network.travelHearthFerry(from,to),
   claimOutdoorReward: (id) => network.claimOutdoorReward(id),
-  abandonQuest: (questId) => showResult(network.abandonQuest(questId), 'QUEST DROPPED'),
-  setAppearance: (appearance) => showPredictedInventoryResult(network.setAppearance(appearance), 'APPEARANCE UPDATED'),
-  prioritizeEquipmentSkill:(nodeId)=>showResult(network.prioritizeEquipmentSkill(nodeId),'EQUIPMENT SKILL PRIORITY UPDATED'),
-  purchaseSkillNode: (nodeId) => showResult(network.purchaseSkillNode(nodeId), 'SKILL RANK LEARNED'),
-  resetSkillTree: (track) => showResult(network.resetSkillTree(track), `${track.toUpperCase()} TREE RESET`),
+  abandonQuest: (questId) => showResult(network.abandonQuest(questId), 'Quest dropped'),
+  setAppearance: (appearance) => showPredictedInventoryResult(network.setAppearance(appearance), 'Appearance updated'),
+  prioritizeEquipmentSkill:(nodeId)=>showResult(network.prioritizeEquipmentSkill(nodeId),'Equipment skill priority updated'),
+  purchaseSkillNode: (nodeId) => showResult(network.purchaseSkillNode(nodeId), 'Skill rank learned'),
+  resetSkillTree: (track) => showResult(network.resetSkillTree(track), `${sentenceCase(track)} tree reset`),
   dismissSkillPointNotice,
   setAudioVolume: (bus, value) => audio.setVolume(bus, value),
   setAudioBackground: (bus, enabled) => audio.setBackgroundPlayback(bus, enabled),
   setNameplatesVisible: (visible) => {
     setNameplatesVisible(visible);
-    setToast(visible ? 'NAMEPLATES ON' : 'NAMEPLATES OFF', 'info', 90);
+    setToast(visible ? 'Nameplates on' : 'Nameplates off', 'info', 90);
   },
   setTouchControlPreferences: (preferences) => {
     touchControlPreferences = preferences;
@@ -979,61 +985,57 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   quitToTitle: () => { saveGatewayHandoff(canvas); location.assign('/?menu=1'); },
   startDelve: () => {
     portalTransitionStartedAtMs = performance.now();
-    showResult(network.startRogueRun(), 'THE CELLAR SHIFTS BELOW YOU');
+    showResult(network.startRogueRun(), 'The cellar shifts below you');
   },
-  exitDelve: () => showResult(network.abandonRogueRun(), 'DELVE EXITED'),
+  exitDelve: () => showResult(network.abandonRogueRun(), 'Delve exited'),
   toggleFullscreen,
   checkForClientUpdate: () => { void pwaClient.checkForUpdate(); },
   applyClientUpdate: () => pwaClient.applyUpdate(),
   openFieldMap: readChart,
   toggleOnlinePlayers: () => setOnlinePlayersVisible(!onlinePlayersVisible),
-  moveInventoryItem: (request) => showResult(network.moveInventoryItem({ ...request, fromContainer: inventoryAddress(request.fromContainer), toContainer: inventoryAddress(request.toContainer) }), 'ITEM MOVED'),
+  moveInventoryItem: (request) => showResult(network.moveInventoryItem({ ...request, fromContainer: inventoryAddress(request.fromContainer), toContainer: inventoryAddress(request.toContainer) }), 'Item moved'),
   quickMoveInventoryItem: (fromContainer, fromIndex, toContainers) => showResult(
-    network.quickMoveInventoryItem(inventoryAddress(fromContainer), fromIndex, toContainers.map(inventoryAddress)), 'ITEMS MOVED',
+    network.quickMoveInventoryItem(inventoryAddress(fromContainer), fromIndex, toContainers.map(inventoryAddress)), 'Items moved',
   ),
   quickMoveAllInventoryItems: (itemKind, fromContainers, toContainers) => showPredictedInventoryResult(
-    network.quickMoveAllInventoryItems(itemKind, fromContainers.map(inventoryAddress), toContainers.map(inventoryAddress)), 'ALL MATCHING ITEMS MOVED',
+    network.quickMoveAllInventoryItems(itemKind, fromContainers.map(inventoryAddress), toContainers.map(inventoryAddress)), 'All matching items moved',
   ),
   distributeInventoryItem: (fromContainer, fromIndex, targets, quantity) => showResult(
-    network.distributeInventoryItem(inventoryAddress(fromContainer), fromIndex, targets.map(inventoryTarget), quantity), 'STACK DISTRIBUTED',
+    network.distributeInventoryItem(inventoryAddress(fromContainer), fromIndex, targets.map(inventoryTarget), quantity), 'Stack distributed',
   ),
   inventoryCursorClick: (container, index, button) => showPredictedInventoryResult(
     network.inventoryCursorClick(inventoryAddress(container), index, button), null,
   ),
   sortInventoryContainer: (container) => showPredictedInventoryResult(
-    network.sortMenuContainer(inventoryAddress(container)), 'STORAGE SORTED',
+    network.sortMenuContainer(inventoryAddress(container)), 'Storage sorted',
   ),
   inventoryCursorQuickCraft: (targets, mode) => showPredictedInventoryResult(
-    network.inventoryCursorQuickCraft(targets.map(inventoryTarget), mode), 'STACK DISTRIBUTED',
+    network.inventoryCursorQuickCraft(targets.map(inventoryTarget), mode), 'Stack distributed',
   ),
   inventoryCursorPickupAll: (containerOrder) => showPredictedInventoryResult(
-    network.inventoryCursorPickupAll(containerOrder.map(inventoryAddress)), 'MATCHING STACKS COLLECTED',
+    network.inventoryCursorPickupAll(containerOrder.map(inventoryAddress)), 'Matching stacks collected',
   ),
   inventoryCursorSwapHotbar: (container, index, hotbarIndex) => showResult(
-    network.inventoryCursorSwapHotbar(inventoryAddress(container), index, hotbarIndex), 'HOTBAR SWAPPED',
+    network.inventoryCursorSwapHotbar(inventoryAddress(container), index, hotbarIndex), 'Hotbar swapped',
   ),
-  dropInventoryCursor: (button) => showPredictedInventoryResult(network.dropInventoryCursor(button), 'ITEM DROPPED'),
+  dropInventoryCursor: (button) => showPredictedInventoryResult(network.dropInventoryCursor(button), 'Item dropped'),
   throwMenuItem: (container, index, wholeStack) => showResult(
-    network.throwMenuItem(inventoryAddress(container), index, wholeStack), 'ITEM DROPPED',
+    network.throwMenuItem(inventoryAddress(container), index, wholeStack), 'Item dropped',
   ),
   returnInventoryCursor: () => { void network.returnInventoryCursor().catch(() => undefined); },
-  craftInventoryRecipe: (recipeId, craftAll) => showResult(network.craftInventoryRecipe(recipeId, craftAll), craftAll ? 'STACK CRAFTED' : 'ITEM CRAFTED'),
+  craftInventoryRecipe: (recipeId, craftAll) => showResult(network.craftInventoryRecipe(recipeId, craftAll), craftAll ? 'Stack crafted' : 'Item crafted'),
   ghostFillCraftingRecipe: (recipeId) => showPredictedInventoryResult(
-    network.fillCraftingRecipe(recipeId), 'RECIPE PATTERN LOADED', RECIPE_PLACE_FAILURES,
+    network.fillCraftingRecipe(recipeId), 'Recipe pattern loaded', RECIPE_PLACE_FAILURES,
   ),
   closeCrafting: () => { void network.closeCrafting().catch(() => undefined); },
   closeChest: () => { closingEntityWindows.closedShown(performance.now()); void network.closeChest().catch(() => undefined); },
   closePlaceable: () => { closingEntityWindows.closedShown(performance.now()); void (latestSnapshot.hearthStashOpen?network.closeHearthStash():network.closePlaceable()).catch(() => undefined); },
   frameAction: (actionId) => showResult(network.frameAction(actionId), null),
 }, (context, playerId, rect) => {
-  if (drawResidentPortrait(context, playerLook(latestSnapshot, playerId), rect)) return;
-  const appearance = latestSnapshot.appearances.get(playerId) ?? undefined;
-  drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
+  drawPlayerHeadPortrait(context, art, dressedPlayer(playerId), rect);
 }, (context, target, rect) => {
   if (target.portrait.kind === 'player') {
-    if (drawResidentPortrait(context, playerLook(latestSnapshot, target.portrait.playerId), rect)) return;
-    const appearance = latestSnapshot.appearances.get(target.portrait.playerId) ?? undefined;
-    drawPlayerHeadPortrait(context, art, appearance ?? DEFAULT_PLAYER_APPEARANCE, rect);
+    drawPlayerHeadPortrait(context, art, dressedPlayer(target.portrait.playerId), rect);
     return;
   }
   if (target.portrait.kind === 'combat_target') {
@@ -1051,7 +1053,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   if (npc && drawResidentPortrait(context, npcLook(runtimeNpcDefinition(latestSnapshot.content.registry, npc), residentActivity(npc)), rect)) return;
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
-  drawPlayerPaperDoll(context, art, appearance, facing, rect);
+  // The page shows the choice being made, in the clothes the player wears.
+  drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', appearance), facing, rect);
 }, (context, rect, pixelsPerTile, trackingEnabled) => {
   const snapshot = latestSnapshot;
   const identityHex = snapshot.identityHex;
@@ -1148,12 +1151,12 @@ function drainBuildPaletteActions(): void {
   const expansion = homesteadBuildPalette.takeExpansionRequest();
   if (expansion !== null) showResult(network.purchaseResidenceExpansion(expansion.rank).catch(error => {
     homesteadBuildPalette.expansionFailed(expansion.scope, expansion.rank, expansion.token); throw error;
-  }), 'ROOM EXPANSION PURCHASED');
+  }), 'Room expansion purchased');
   const upgrade = homesteadBuildPalette.takePurchaseRequest();
   furnitureMoves.cancel();
-  if (homesteadBuildPalette.takeUndoMoveRequest()) showResult(furnitureMoves.undo(), 'FURNITURE MOVE UNDONE');
+  if (homesteadBuildPalette.takeUndoMoveRequest()) showResult(furnitureMoves.undo(), 'Furniture move undone');
   if (upgrade !== null) showResult(network.purchaseHomesteadUpgrade(upgrade),
-    `${upgrade.replaceAll('_', ' ').toUpperCase()} UPGRADED`);
+    `${sentenceCase(upgrade)} upgraded`);
 }
 let homesteadPaletteRegistry: OverworldView['content']['registry'] | null = null;
 let homesteadPaletteEntries: HomesteadBuildPaletteModel['entries'] = [];
@@ -1222,11 +1225,11 @@ function cropGreenhouseProtectedForSnapshot(
 const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   unlockHearthLegendaryRecipe: offer => network.unlockHearthLegendaryRecipe(offer.recipeId, offer.expectedContentHash, offer.expectedSeals),
   fulfillVillageOrder:offer=>network.fulfillVillageOrder(offer.id,offer.revision,offer.contentHash,offer.totalBronze),
-  chooseDialogueOption: (choiceId) => showResult(network.chooseDialogueOption(choiceId), 'DIALOGUE UPDATED'),
-  sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'STORAGE SORTED'); },
+  chooseDialogueOption: (choiceId) => showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'),
+  sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
   closeDialogue: () => { void network.closeNpcDialogue().catch(() => undefined); },
-  buy: (lines) => showMerchantResult(network.buyMerchantCart(lines), 'PURCHASE COMPLETE'),
-  sell: (lines) => showMerchantResult(network.sellMerchantCart(lines), 'SALE COMPLETE'),
+  buy: (lines) => showMerchantResult(network.buyMerchantCart(lines), 'Purchase complete'),
+  sell: (lines) => showMerchantResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
   const npc = latestSnapshot.npcs.get(npcId);
   if (npc === undefined) return;
@@ -1239,20 +1242,20 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   }, rect, 'head');
 });
 const tradeUi = new TradeUi(kitArt, itemArt, {
-  acceptRequest: (tradeId) => showResult(network.acceptTradeRequest(tradeId), 'TRADE OPENED'),
-  declineRequest: (tradeId) => showResult(network.declineTrade(tradeId), 'TRADE DECLINED'),
-  cancel: (tradeId) => showResult(network.cancelTrade(tradeId), 'TRADE CANCELLED'),
+  acceptRequest: (tradeId) => showResult(network.acceptTradeRequest(tradeId), 'Trade opened'),
+  declineRequest: (tradeId) => showResult(network.declineTrade(tradeId), 'Trade declined'),
+  cancel: (tradeId) => showResult(network.cancelTrade(tradeId), 'Trade cancelled'),
   offerItem: (tradeId, cell, tradeSlot, quantity) => showResult(
-    network.setTradeOfferItem(tradeId, cell, tradeSlot, quantity), 'OFFER UPDATED',
+    network.setTradeOfferItem(tradeId, cell, tradeSlot, quantity), 'Offer updated',
   ),
   removeItem: (tradeId, tradeSlot) => showResult(
-    network.removeTradeOfferItem(tradeId, tradeSlot), 'ITEM REMOVED FROM OFFER',
+    network.removeTradeOfferItem(tradeId, tradeSlot), 'Item removed from offer',
   ),
   offerBronze: (tradeId, amount) => showResult(
-    network.setTradeOfferBronze(tradeId, amount), 'MONEY OFFER UPDATED',
+    network.setTradeOfferBronze(tradeId, amount), 'Money offer updated',
   ),
   setAccepted: (tradeId, accepted, revision) => showResult(
-    network.setTradeAccepted(tradeId, accepted, revision), accepted ? 'TRADE ACCEPTED' : 'ACCEPTANCE CLEARED',
+    network.setTradeAccepted(tradeId, accepted, revision), accepted ? 'Trade accepted' : 'Acceptance cleared',
   ),
 });
 const questTracker = new QuestTracker(
@@ -1337,8 +1340,8 @@ function manageOnlinePlayer(request: OnlinePlayerManagementRequest): void {
   const kick = request.intent === 'remove';
   const role = kick ? null : nextHomesteadMemberRole(currentRole);
   if (role === null) showResult(network.removeHomesteadMember(profile.identity, kick),
-    kick ? 'HOMESTEAD MEMBER REMOVED AND KICKED' : 'HOMESTEAD MEMBER REMOVED');
-  else showResult(network.setHomesteadMemberRole(profile.identity, role), `HOMESTEAD ROLE: ${role.toUpperCase()}`);
+    kick ? 'Homestead member removed and kicked' : 'Homestead member removed');
+  else showResult(network.setHomesteadMemberRole(profile.identity, role), `Homestead role: ${sentenceCase(role)}`);
 }
 
 function retainedUiAvailable(): boolean {
@@ -1350,8 +1353,8 @@ retainedUi.register({ id: 'character-name', priority: 1000, root: characterNameP
 const overlayRoots = overworldUi.enableRetainedOverlays(kitArt);
 const delveRewards = new DelveRewardsUi(kitArt, {
   choose: slot => showPredictedInventoryResult(network.chooseRogueReward(slot),
-    latestSnapshot.rogueRun ? rogueRewardClaimedMessage(latestSnapshot.rogueRun) : 'BOON CHOSEN'),
-  leaveShop: () => showPredictedInventoryResult(network.skipRogueReward(), 'THE TRADER FADES INTO THE DARK'),
+    latestSnapshot.rogueRun ? rogueRewardClaimedMessage(latestSnapshot.rogueRun) : 'Boon chosen'),
+  leaveShop: () => showPredictedInventoryResult(network.skipRogueReward(), 'The trader fades into the dark'),
 });
 retainedUi.register({ id: 'update-ready', priority: 1200, root: overlayRoots.update,
   active: () => !interfaceHidden && overworldUi.blockingUpdatePromptVisible, blocking: () => true });
@@ -1502,13 +1505,13 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
     });
     const purse = coinPurseFromBronze(definition.rewards.bronze);
     const rewards = [
-      ...(purse.gold > 0n ? [`${purse.gold} GOLD`] : []),
-      ...(purse.silver > 0 ? [`${purse.silver} SILVER`] : []),
-      ...(purse.bronze > 0 ? [`${purse.bronze} BRONZE`] : []),
-      ...definition.rewards.experience.map((reward) => `${reward.amount} ${reward.track.toUpperCase()} XP`),
+      ...(purse.gold > 0n ? [`${purse.gold} gold`] : []),
+      ...(purse.silver > 0 ? [`${purse.silver} silver`] : []),
+      ...(purse.bronze > 0 ? [`${purse.bronze} bronze`] : []),
+      ...definition.rewards.experience.map((reward) => `${reward.amount} ${sentenceCase(reward.track)} XP`),
       ...definition.rewards.items.map((reward) => {
         const name = liveItemDefinition(snapshot, reward.itemKind)?.displayName ?? reward.itemKind.replaceAll('_', ' ');
-        return `${reward.count} ${name.toUpperCase()}`;
+        return `${reward.count} ${name}`;
       }),
     ];
     return [{
@@ -1529,7 +1532,7 @@ function questTrackerEntries(entries: readonly QuestLogEntry[]): QuestTrackerEnt
     title: entry.title,
     complete: entry.state === 'complete',
     objectives: entry.objectives.map((objective) => objective.complete
-      ? `[DONE] ${objective.label}`
+      ? `[Done] ${objective.label}`
       : `${objective.progress === undefined ? '' : `${objective.progress} `}${objective.label}`),
   }));
 }
@@ -2442,7 +2445,7 @@ function update(): void {
   if (snapshot.connected && snapshot.identityHex !== null) {
     const count = snapshot.outdoorRewards?.size ?? 0;
     if (count > outdoorRewardNoticeCount) {
-      setToast(touchControls.available ? 'TAP REWARDS TO COLLECT' : 'EXPEDITION REWARDS READY [O]', 'success', 240);
+      setToast(touchControls.available ? 'Tap rewards to collect' : 'Expedition rewards ready [O]', 'success', 240);
     }
     outdoorRewardNoticeCount = count;
   }
@@ -2782,8 +2785,8 @@ function update(): void {
   if (networkDirty) {
     networkDirty = false;
     const status = snapshot.error === null
-      ? snapshot.connected ? 'SHARED ISLAND ONLINE' : 'CONNECTING TO SHARED ISLAND'
-      : `NETWORK ${snapshot.error}`;
+      ? snapshot.connected ? 'Shared island online' : 'Connecting to shared island'
+      : `Network ${snapshot.error}`;
     if (status !== lastNetworkStatus) {
       lastNetworkStatus = status;
       setToast(status, snapshot.error === null ? 'info' : 'failure');
@@ -2794,7 +2797,7 @@ function update(): void {
 }
 
 function profileName(profiles: OverworldView['profiles'], identity: string): string {
-  return profiles.get(identity)?.displayName ?? 'FARMER';
+  return profiles.get(identity)?.displayName ?? 'Farmer';
 }
 
 interface OnlinePlayerListEntry {
@@ -2895,8 +2898,14 @@ function selectedAimedUseAction(snapshot: OverworldView) {
   return selectedItemLifecycleAction(definition, 'aimedUse');
 }
 
+/** Content prompts may be all capitals; the object's own name keeps the spelling it has in the content. */
+function authoredWording(text: string, snapshot: OverworldView, placeable: Parameters<typeof placeableObjectDefinition>[1]): string {
+  const name = placeableObjectDefinition(snapshot.content.registry, placeable)?.displayName ?? '';
+  return sentenceCase(text, [name, name.split("'s ")[0]!]);
+}
+
 function liveItemLabel(snapshot: OverworldView, itemKind: string): string {
-  return liveItemDefinition(snapshot, itemKind)?.displayName.toUpperCase()
+  return liveItemDefinition(snapshot, itemKind)?.displayName
     ?? hotbarItemLabel(itemKind, snapshot.content.registry);
 }
 
@@ -3027,12 +3036,12 @@ function performToolAction(
   const baseCost = runtimeToolDefinition(latestSnapshot.content.registry, itemKind) === null
     ? undefined : runtimeVigour?.costCenti;
   if (baseCost === undefined) {
-    setToast('THIS TOOL IS NOT READY FOR WORLD USE', 'failure', 90);
+    setToast('This tool is not ready for world use', 'failure', 90);
     return false;
   }
   const characterBalance = runtimeCharacterCombatBalance(latestSnapshot.content.registry);
   if (characterBalance === null) {
-    setToast('CHARACTER BALANCE IS NOT READY', 'failure', 90);
+    setToast('Character balance is not ready', 'failure', 90);
     return false;
   }
   const fullCost = resolveModifierTarget(
@@ -3042,7 +3051,7 @@ function performToolAction(
   const available = optimisticVigourCenti ?? stats?.vigourCenti ?? 0;
   if (stats !== null && available < cost) {
     vigourDenyTicks = 24;
-    setToast('INSUFFICIENT VIGOUR', 'failure', 90);
+    setToast('Insufficient vigour', 'failure', 90);
     return false;
   }
   if (stats !== null) optimisticVigourCenti = Math.max(0, available - cost);
@@ -3082,7 +3091,7 @@ function performFarmToolAction(
   )) return false;
   const ground = mode === 'dig' ? targetDigGround(target) : null;
   if (mode === 'dig' && ground === null) {
-    setToast('DIG SAND ON A BEACH OR IN THE DESERT, CLAY AT A RIVER\'S EDGE', 'info', 150);
+    setToast('Dig sand on a beach or in the desert, clay at a river\'s edge', 'info', 150);
     return false;
   }
   const restoring = actionId === 'restore';
@@ -3103,10 +3112,10 @@ function performFarmToolAction(
         target.tileY * 16 + 12,
       );
     }),
-    ground !== null ? `${ground.toUpperCase()} DUG`
-      : restoring ? 'GRASS RESTORED'
-      : uprooting ? 'CROP DUG UP'
-        : mode === 'cultivate' ? 'SOIL TILLED' : 'SOIL WATERED',
+    ground !== null ? `${sentenceCase(ground)} dug`
+      : restoring ? 'Grass restored'
+      : uprooting ? 'Crop dug up'
+        : mode === 'cultivate' ? 'Soil tilled' : 'Soil watered',
     itemKind,
   );
   if (performed) facePredictedTowardTile(target);
@@ -3390,7 +3399,7 @@ function performFishingCast(target: FarmToolTarget, itemKind: string, actionId: 
   const request = fishingCastLifecycleRequest(pool?.id ?? 0n, target, actionId);
   const performed = performToolAction(
     () => network.useSelected(request.verb, request.options),
-    pool === null ? 'LINE CAST — NO FISH SHADOW' : 'LINE CAST',
+    pool === null ? 'Line cast — no fish shadow' : 'Line cast',
     itemKind,
     pool === null,
   );
@@ -3834,7 +3843,7 @@ function drawSelectedEntityMarker(
 }
 
 function horseLabel(horse: WorldNpc): string {
-  return horse.displayName.trim() || 'HORSE';
+  return horse.displayName.trim() || 'Horse';
 }
 
 function targetHorse(snapshot: OverworldView): WorldNpc | null {
@@ -4202,7 +4211,7 @@ worldInteractions.register('seated-player', () => {
   const position = network.ownPosition();
   return position?.actionKind !== 'sitting' ? [] : [{
     kind: 'player-state', stableId: 'self:stand', x: position.x, y: position.y,
-    exclusive: true, priority: -1, prompt: '[E] STAND / MOVE TO STAND',
+    exclusive: true, priority: -1, prompt: '[E] Stand / move to stand',
     activate: () => showResult(network.standHearthFurniture(), null),
   }];
 });
@@ -4228,64 +4237,64 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     liveItemContentDefinition(snapshot, selectedItem(snapshot)),
   );
   switch (target.kind) {
-    case 'hearth_stash': return '[E] PERSONAL STASH';
-    case 'hearth_supply_cache': return '[E] PERSONAL SUPPLY CACHE';
-    case 'ferry': return '[E] CHOOSE FERRY DESTINATION';
-    case 'outdoor_encounter': return '[E] AWAKEN CALDERA WARDEN';
+    case 'hearth_stash': return '[E] Personal stash';
+    case 'hearth_supply_cache': return '[E] Personal supply cache';
+    case 'ferry': return '[E] Choose ferry destination';
+    case 'outdoor_encounter': return '[E] Awaken Caldera Warden';
     case 'portal': {
       const ownerName = homesteadPortalName(target.portal.kind);
-      if (ownerName !== null) return `[E] ENTER ${ownerName.toUpperCase()}'S FARM`;
-      if (target.portal.kind.startsWith('residence_enter:')) return '[E] ENTER HOME';
-      if (target.portal.kind.startsWith('residence_exit:')) return '[E] LEAVE HOME';
-      if (target.portal.kind.startsWith('cellar_enter:')) return '[E] CLIMB DOWN';
-      if (target.portal.kind.startsWith('cellar_exit:')) return '[E] CLIMB UP';
+      if (ownerName !== null) return `[E] Enter ${ownerName}'s farm`;
+      if (target.portal.kind.startsWith('residence_enter:')) return '[E] Enter home';
+      if (target.portal.kind.startsWith('residence_exit:')) return '[E] Leave home';
+      if (target.portal.kind.startsWith('cellar_enter:')) return '[E] Climb down';
+      if (target.portal.kind.startsWith('cellar_exit:')) return '[E] Climb up';
       const authoredPrompt = authoredSpacePortalPrompt(snapshot.content.registry, target.portal).prompt;
       if (authoredPrompt !== null) return `[E] ${authoredPrompt}`;
-      return target.portal.kind.startsWith('homestead_exit:') ? '[E] LEAVE FARM' : '[E] USE PORTAL';
+      return target.portal.kind.startsWith('homestead_exit:') ? '[E] Leave farm' : '[E] Use portal';
     }
     case 'placeable': {
       if(hearthFurnitureShapeForPlaceable(
         snapshot.content.registry, target.placeable,
-      )?.seatPoseOffsetPixels!==undefined)return '[E] SIT';
-      const usePrompt = `[E] ${target.presentation?.prompt ?? 'USE'}`;
+      )?.seatPoseOffsetPixels!==undefined)return '[E] Sit';
+      const usePrompt = `[E] ${authoredWording(target.presentation?.prompt ?? 'use', snapshot, target.placeable)}`;
       const damageable = runtimeObjectDamageable(snapshot.content.registry, target.placeable);
       if (damageable?.model === 'hits' && damageable.toolSpecialization === 'woodcutting'
-        && woodcuttingAction !== null) return `${usePrompt}  [F] BREAK WITH AXE`;
+        && woodcuttingAction !== null) return `${usePrompt}  [F] Break with axe`;
       // Heavy stations are carried in both hands, never pocketed: the hint
       // only appears while the placeable is faced and the hands are free.
       const carriable = targetPlaceable(snapshot)?.id === target.placeable.id
         && runtimeObjectCarry(snapshot.content.registry, target.placeable)?.mode === 'preserve_entity'
         && carriedChest(snapshot) === null && carriedCombatTarget(snapshot) === null
         && carriedPlaceable(snapshot) === null;
-      return carriable ? `${usePrompt}  [F] CARRY` : usePrompt;
+      return carriable ? `${usePrompt}  [F] Carry` : usePrompt;
     }
     case 'chest': return woodcuttingAction !== null
-      ? '[E] OPEN CHEST  [F] BREAK WITH AXE'
+      ? '[E] Open chest  [F] Break with axe'
       : targetFacedChest(snapshot)?.id === target.chest.id
-        ? '[E] OPEN CHEST  [F] PICK UP'
-        : '[E] OPEN CHEST';
-    case 'merchant': return `[E] TALK TO ${target.npc.displayName.toUpperCase()}`;
-    case 'player': return `[E] TRADE WITH ${(snapshot.profiles.get(target.player.identity.toHexString())?.displayName ?? 'PLAYER').toUpperCase()}`;
+        ? '[E] Open chest  [F] Pick up'
+        : '[E] Open chest';
+    case 'merchant': return `[E] Talk to ${target.npc.displayName}`;
+    case 'player': return `[E] Trade with ${snapshot.profiles.get(target.player.identity.toHexString())?.displayName ?? 'player'}`;
     case 'horse': return localMount(snapshot) !== null
-      ? `[E] DISMOUNT ${horseLabel(target.npc).toUpperCase()}`
-      : `[E] RIDE ${horseLabel(target.npc).toUpperCase()}`;
+      ? `[E] Dismount ${horseLabel(target.npc)}`
+      : `[E] Ride ${horseLabel(target.npc)}`;
     case 'boat':
-      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] BOARD BOAT';
-      if (!snapshot.shipHolds?.get(target.npc.id)) return '[E] LEAVE BOAT';
-      return touchControls.available ? '[E] LEAVE BOAT  TAP PURSE FOR CARGO' : '[E] LEAVE BOAT  [I] CARGO';
+      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
+      if (!snapshot.shipHolds?.get(target.npc.id)) return '[E] Leave boat';
+      return touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo';
     case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n);
-    case 'gatherable': return `[E] PICK UP ${target.presentation.promptLabel.toUpperCase()}`;
-    case 'quest_item': return `[E] PICK UP ${liveItemLabel(snapshot, target.item.itemKind)}`;
-    case 'embedded_arrow': return '[E] RECOVER ARROW';
-    case 'crop': return `[E] HARVEST ${(runtimeCropDefinition(snapshot.content.registry, target.crop.cropKind)?.displayName ?? 'CROP').toUpperCase()}`;
-    case 'rogue_entrance': return '[E] BEGIN A DELVE';
-    case 'rogue_door': return `[E] ENTER ${target.exit.label.toUpperCase()}`;
+    case 'gatherable': return `[E] Pick up ${target.presentation.promptLabel}`;
+    case 'quest_item': return `[E] Pick up ${liveItemLabel(snapshot, target.item.itemKind)}`;
+    case 'embedded_arrow': return '[E] Recover arrow';
+    case 'crop': return `[E] Harvest ${runtimeCropDefinition(snapshot.content.registry, target.crop.cropKind)?.displayName ?? 'crop'}`;
+    case 'rogue_entrance': return '[E] Begin a delve';
+    case 'rogue_door': return `[E] Enter ${target.exit.label}`;
     case 'world_item': {
       const definition = liveItemContentDefinition(snapshot, target.item.itemKind);
       const worldUse = selectedItemLifecycleAction(definition, 'worldItemUse');
-      const pickUp = `[E] PICK UP ${liveItemLabel(snapshot, target.item.itemKind)} x${target.item.quantity}`;
+      const pickUp = `[E] Pick up ${liveItemLabel(snapshot, target.item.itemKind)} x${target.item.quantity}`;
       return worldUse !== null && definition?.light !== undefined
-        ? `${pickUp}  [F] TURN ${target.item.lit ? 'OFF' : 'ON'}`
+        ? `${pickUp}  [F] Turn ${target.item.lit ? 'off' : 'on'}`
         : pickUp;
     }
   }
@@ -4296,11 +4305,11 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     case 'hearth_stash':
       showResult(network.openHearthStash(),null);return;
     case 'hearth_supply_cache':
-      showResult(network.openHearthSupplyCache(), 'PERSONAL STASH: SHARED WITH DELVE LOBBY');return;
+      showResult(network.openHearthSupplyCache(), 'Personal stash: shared with delve lobby');return;
     case 'ferry':
       overworldUi.openFerry(target.dock);return;
     case 'outdoor_encounter':
-      showResult(network.activateOutdoorEncounter(target.encounterId), 'THE CALDERA WARDEN AWAKENS');
+      showResult(network.activateOutdoorEncounter(target.encounterId), 'The Caldera Warden awakens');
       return;
     case 'portal':
       portalTransitionStartedAtMs = performance.now();
@@ -4313,65 +4322,65 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       workbenchCrafting.interacted(snapshot.content.registry, target.placeable);
       showResult(
         network.interactEntity('placeable', target.placeable.id, 'use'),
-        target.presentation?.feedback ?? null,
+        target.presentation?.feedback === undefined ? null : authoredWording(target.presentation.feedback, snapshot, target.placeable),
       );
       return;
     case 'chest':
-      showResult(network.interactEntity('placeable', target.chest.id, 'use'), 'CHEST OPENED');
+      showResult(network.interactEntity('placeable', target.chest.id, 'use'), 'Chest opened');
       return;
     case 'merchant':
       overworldUi.openWindow = null;
-      showResult(network.interactNpc(target.npc.id), `TALKING TO ${target.npc.displayName.toUpperCase()}`);
+      showResult(network.interactNpc(target.npc.id), `Talking to ${target.npc.displayName}`);
       return;
     case 'player':
-      showResult(network.requestTrade(target.player.identity), 'TRADE REQUEST SENT');
+      showResult(network.requestTrade(target.player.identity), 'Trade request sent');
       return;
     case 'horse': {
       const dismounting = localMount(snapshot) !== null;
       showResult(
         network.interactEntity('npc', target.npc.id, 'use'),
         dismounting
-          ? `DISMOUNTED ${horseLabel(target.npc).toUpperCase()}`
-          : `RIDING ${horseLabel(target.npc).toUpperCase()}`,
+          ? `Dismounted ${horseLabel(target.npc)}`
+          : `Riding ${horseLabel(target.npc)}`,
       );
       return;
     }
     case 'boat': {
       const dismounting = runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter === 'boat';
-      showResult(network.interactEntity('npc', target.npc.id, 'use'), dismounting ? 'LEFT BOAT' : 'BOARDED BOAT');
+      showResult(network.interactEntity('npc', target.npc.id, 'use'), dismounting ? 'Left boat' : 'Boarded boat');
       return;
     }
     case 'orchard':
       if (orchardFruitStatus(target.resource, snapshot.clock?.authorityTick ?? 0n) !== 'ok') return;
-      showResult(network.gatherWorldResource(target.resource.id), 'FRUIT PICKED', startPredictedAction('pickup'));
+      showResult(network.gatherWorldResource(target.resource.id), 'Fruit picked', startPredictedAction('pickup'));
       return;
     case 'gatherable':
       showResult(
         network.gatherWorldResource(target.resource.id),
-        `PICKED UP ${target.presentation.feedbackLabel.toUpperCase()}`,
+        `Picked up ${target.presentation.feedbackLabel}`,
         startPredictedAction('pickup'),
       );
       return;
     case 'quest_item':
-      showResult(network.pickupQuestWorldItem(target.item.id), 'QUEST OBJECTIVE COMPLETE', startPredictedAction('pickup'));
+      showResult(network.pickupQuestWorldItem(target.item.id), 'Quest objective complete', startPredictedAction('pickup'));
       return;
     case 'embedded_arrow':
-      showResult(network.pickupEmbeddedArrow(target.projectile.id), 'RECOVERED ARROW', startPredictedAction('pickup'));
+      showResult(network.pickupEmbeddedArrow(target.projectile.id), 'Recovered arrow', startPredictedAction('pickup'));
       return;
     case 'crop':
-      showResult(network.harvestCropTile(target.crop.tileX, target.crop.tileY), 'CROP HARVESTED', startPredictedAction('pickup'));
+      showResult(network.harvestCropTile(target.crop.tileX, target.crop.tileY), 'Crop harvested', startPredictedAction('pickup'));
       return;
     case 'rogue_entrance':
       overworldUi.openWindow = 'delve-confirmation';
       return;
     case 'rogue_door':
       portalTransitionStartedAtMs = performance.now();
-      showResult(network.chooseRogueDoor(target.exit.slot), `ENTERING ${target.exit.label.toUpperCase()}`);
+      showResult(network.chooseRogueDoor(target.exit.slot), `Entering ${target.exit.label}`);
       return;
     case 'world_item':
       showResult(
         network.pickupWorldItem(target.item.id),
-        `PICKED UP ${liveItemLabel(snapshot, target.item.itemKind)} x${target.item.quantity}`,
+        `Picked up ${liveItemLabel(snapshot, target.item.itemKind)} x${target.item.quantity}`,
         startPredictedAction('pickup'),
       );
   }
@@ -4548,7 +4557,7 @@ function drawCollisionOverlay(
     );
   }
   context.save();
-  const label = `HEIGHT ${activeElevation}`;
+  const label = `Height ${activeElevation}`;
   const labelScale = Math.max(1, Math.round(scale));
   context.fillStyle = '#07120ddd';
   context.fillRect(4, 4, Math.max(96, measurePixelText(label, labelScale, art.ui.font) + 8), 7 * labelScale + 4);
@@ -4610,7 +4619,7 @@ function computeConstructionPreviewAt(tile:{tileX:number;tileY:number}) {
         !residencePlayableTile(i%furnitureCollision.width,Math.floor(i/furnitureCollision.width),rank))}},
   });
   if(plan.failure!==null)return {...plan,failure:plan.failure==='doorway_support_occupied'?'Doorway support needs clear wall space':plan.failure,footprint};
-  const materials=Object.entries(plan.materialDelta).map(([item,count])=>`${count>0?'RETURN':'USE'} ${Math.abs(count)} ${item.replaceAll('_',' ').toUpperCase()}`);
+  const materials=Object.entries(plan.materialDelta).map(([item,count])=>`${count>0?'Return':'Use'} ${Math.abs(count)} ${liveItemDefinition(latestSnapshot,item)?.displayName??sentenceCase(item)}`);
   return {failure:null,edits:intent.edits,revision:state.revision,materials,footprint};
 }
 
@@ -4623,12 +4632,12 @@ function applyConstructionProposal():void {
   const preview=computeConstructionPreviewAt(proposal.tile);
   if(proposal.scope!==constructionScope()||proposal.tool!==homesteadBuildPalette.constructionTool||preview.failure!==null
     ||preview.revision!==proposal.preview.revision||JSON.stringify(preview.edits)!==JSON.stringify(proposal.preview.edits)){
-    constructionProposal=null;setToast('CONSTRUCTION CHANGED — SELECT THE TILE AGAIN','failure',150);return;
+    constructionProposal=null;setToast('Construction changed — select the tile again','failure',150);return;
   }
   constructionRequests.sync(proposal.scope,preview.revision);
   const request=constructionRequests.begin();
   if(request!==null)void network.editResidenceArchitecture(request.revision,preview.edits).catch(error=>{
-    if(constructionRequests.fail(request.token)){constructionProposal=null;setToast(String(error).toUpperCase(),'failure',180);}
+    if(constructionRequests.fail(request.token)){constructionProposal=null;setToast(sentenceCase(String(error)),'failure',180);}
   });
 }
 
@@ -4652,9 +4661,9 @@ function heldFurniture(snapshot: OverworldView) {
 /** Same check and same request as clicking a tile in furnish mode. */
 function placeFurnitureAt(tile: { tileX: number; tileY: number }, itemKind: string): void {
   const preview = furniturePreviewAt(tile, itemKind);
-  if (preview.failure !== null || !preview.candidate) setToast(preview.failure?.toUpperCase() ?? 'CHOOSE FURNITURE', 'failure', 120);
+  if (preview.failure !== null || !preview.candidate) setToast(preview.failure ?? 'Choose furniture', 'failure', 120);
   else showResult(network.placeHearthFurniture(itemKind, tile.tileX, tile.tileY,
-    preview.candidate.supportId === undefined ? undefined : BigInt(preview.candidate.supportId)), 'FURNITURE PLACED');
+    preview.candidate.supportId === undefined ? undefined : BigInt(preview.candidate.supportId)), 'Furniture placed');
 }
 
 function drawHeldFurniturePreview(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number): void {
@@ -4696,7 +4705,7 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
   if(homesteadBuildPalette.constructionTool!==null){
     const preview=constructionProposal?.preview??constructionPreviewAt(tile);
     constructionStatus={footprint:preview.footprint.length,materials:preview.failure===null?preview.materials:[],
-      notice:constructionRequests.pending?'WAITING FOR SERVER':preview.failure!==null?preview.failure.replaceAll('_',' ').toUpperCase():constructionProposal?'REACH, SPACE AND BAGS CHECKED ON APPLY':buildGuidance(touchControls.available).review};
+      notice:constructionRequests.pending?'Waiting for server':preview.failure!==null?sentenceCase(preview.failure):constructionProposal?'Reach, space and bags checked on apply':buildGuidance(touchControls.available).review};
     furnishingStatus=undefined;
     context.save();
     context.fillStyle=preview.failure===null?'rgba(220,180,70,0.3)':'rgba(190,48,61,0.4)';
@@ -4716,8 +4725,8 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
   const item = preview?.candidate ?? picked;
   const pickupFailure = picked ? furniturePickupFailure(picked, currentFurniture(), predicted?.position ?? { x: 0, y: 0 },
     furnitureCollision, latestSnapshot.activePlaceable?.id.toString() === picked.id) : 'Select furniture to pick up';
-  furnishingStatus = furnitureMoves.pending ? 'WAITING FOR SERVER' : preview?.failure ?? (preview ? undefined : pickupFailure
-    ?? (selection.kind === 'move' ? 'SELECT FURNITURE TO MOVE' : buildGuidance(touchControls.available).pickup));
+  furnishingStatus = furnitureMoves.pending ? 'Waiting for server' : preview?.failure ?? (preview ? undefined : pickupFailure
+    ?? (selection.kind === 'move' ? 'Select furniture to move' : buildGuidance(touchControls.available).pickup));
   const valid = preview ? preview.failure === null : picked === null || pickupFailure !== null ? false : null;
   const previewItemKind = selection.kind === 'place' ? selection.itemKind : moving?.kind;
   drawFurnitureFootprint(context, item ? hearthFurnitureCells(item) : [tile], valid,
@@ -5632,16 +5641,16 @@ function renderFrame(alpha = 1): void {
     ? selectedItemLifecyclePrompt(selectedContentDefinition, 'useWith')
     : null;
   const basePrompt = debugEntitiesHidden || npcInteractionUi.active ? null
-    : network.ownPosition()?.actionKind==='sitting' ? '[E] STAND / MOVE TO STAND'
-    : farmGate !== null ? `[F] ${farmGate.open ? 'CLOSE' : 'OPEN'} FARM GATE`
-    : handsCombatTarget !== null ? '[F] PLACE ARCHERY TARGET'
-      : facedCombatTarget !== null ? '[F] CARRY ARCHERY TARGET'
-        : handsPlaceable !== null ? `[F] PLACE ${liveItemLabel(snapshot, handsPlaceable.kind)}`
-        : handsChest !== null ? '[F] PLACE CHEST'
+    : network.ownPosition()?.actionKind==='sitting' ? '[E] Stand / move to stand'
+    : farmGate !== null ? `[F] ${farmGate.open ? 'Close' : 'Open'} farm gate`
+    : handsCombatTarget !== null ? '[F] Place Archery Target'
+      : facedCombatTarget !== null ? '[F] Carry Archery Target'
+        : handsPlaceable !== null ? `[F] Place ${liveItemLabel(snapshot, handsPlaceable.kind)}`
+        : handsChest !== null ? '[F] Place chest'
           : selectedPlacePrompt !== null ? selectedPlacePrompt
             : actionPlaceable !== null
               && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
-              ? selectedRepairPrompt ?? `[F] CARRY ${liveItemLabel(snapshot, actionPlaceable.kind)}`
+              ? selectedRepairPrompt ?? `[F] Carry ${liveItemLabel(snapshot, actionPlaceable.kind)}`
               : (farmToolAction !== null || selectedDefinition?.tags.includes('item.farming.compost') === true) && farmPrompt !== null
                 ? farmPrompt
               : interaction === null ? farmPrompt : interaction.prompt;
@@ -5651,10 +5660,10 @@ function renderFrame(alpha = 1): void {
   );
   const hotbarLightEquip = selectedLightEquipRequest(selectedContentDefinition, selectedItemRow(snapshot));
   const lightPrompt = groundLightItem !== null && groundItemUseAction !== null
-    ? `[F] TURN ${groundLightItem.lit ? 'OFF' : 'ON'} ${liveItemLabel(snapshot, groundLightItem.itemKind)}`
-    : hotbarLightEquip !== null ? `[F] EQUIP ${liveItemLabel(snapshot, selectedItem(snapshot))}`
+    ? `[F] Turn ${groundLightItem.lit ? 'off' : 'on'} ${liveItemLabel(snapshot, groundLightItem.itemKind)}`
+    : hotbarLightEquip !== null ? `[F] Equip ${liveItemLabel(snapshot, selectedItem(snapshot))}`
     : selectedLight !== null && equippedLightUseAction !== null
-      ? `[F] TURN ${selectedLight.lit ? 'OFF' : 'ON'} ${liveItemLabel(snapshot, selectedLight.itemKind)}`
+      ? `[F] Turn ${selectedLight.lit ? 'off' : 'on'} ${liveItemLabel(snapshot, selectedLight.itemKind)}`
       : null;
   const selectedWorldTool = selectedContextualWorldToolAction(selectedContentDefinition) !== null;
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
@@ -5670,8 +5679,8 @@ function renderFrame(alpha = 1): void {
     : nearbyCampfire.targetKind === 'placeable'
       && !nearbyCampfire.authoredLandmark
       && selectedWoodcuttingAction !== null
-      ? '[F] BREAK CAMPFIRE WITH AXE'
-      : `[F] ${nearbyCampfire.lit ? 'EXTINGUISH' : 'LIGHT'} CAMPFIRE`;
+      ? '[F] Break campfire with axe'
+      : `[F] ${nearbyCampfire.lit ? 'Extinguish' : 'Light'} campfire`;
   const actionPrompt = promptBase === null ? campfirePrompt
     : campfirePrompt === null ? promptBase : `${promptBase}  ${campfirePrompt}`;
   const targetPrompt = lightPrompt === null
@@ -5896,7 +5905,7 @@ function renderFrame(alpha = 1): void {
     nameplatesVisible,
     canAdministerWorld: canAdministerWorld(snapshot.membership?.role),
     delveActive: snapshot.rogueRun !== null,
-    dateLabel: `${calendar.season.toUpperCase()} ${calendar.dayOfSeason}`,
+    dateLabel: `${sentenceCase(calendar.season)} ${calendar.dayOfSeason}`,
     timeLabel: formatDayTime(simTickOfDayAtAuthorityTick(calendarTick), TICKS_PER_DAY),
     timeFraction: authorityDayProgress(calendarTick),
     moonPhase: lunarPhaseAtAuthorityTick(calendarTick),
@@ -6183,8 +6192,8 @@ function renderFrame(alpha = 1): void {
       latestCameraY + worldPointer.y / latestRenderedZoom,
     ) : null;
   if (hoveredDetectedOre !== null && inSight(hoveredDetectedOre.tileX * 16 + 8, hoveredDetectedOre.tileY * 16 + 8)) {
-    const title = `${hoveredDetectedOre.oreKind.replace(/^ore_/, '').toUpperCase()} VEIN`;
-    const distance = `${hoveredDetectedOre.distanceTiles.toFixed(1)} TILES AWAY`;
+    const title = `${sentenceCase(hoveredDetectedOre.oreKind.replace(/^ore_/, ''))} vein`;
+    const distance = `${hoveredDetectedOre.distanceTiles.toFixed(1)} tiles away`;
     const worldX = hoveredDetectedOre.tileX * 16 + 8, worldY = hoveredDetectedOre.tileY * 16 + 8;
     feedbackHint = { title, lines: [distance], tone: 'neutral',
       x: (worldX - cameraX) * worldZoom / uiScale,
@@ -6203,9 +6212,9 @@ function renderFrame(alpha = 1): void {
     if (hoveredMiningResource !== undefined) {
       if (runtimeResourceDefinition(snapshot.content.registry, hoveredMiningResource)?.interaction.mode === 'fish') {
         const catches = hoveredMiningResource.richness;
-        const status = `${catches} CATCH${catches === 1 ? '' : 'ES'} LEFT`;
+        const status = `${catches} catch${catches === 1 ? '' : 'es'} left`;
         const worldX = hoveredMiningResource.tileX * 16 + 8, worldY = (hoveredMiningResource.tileY + 1) * 16;
-        feedbackHint = { title: 'FISH POOL', lines: [status], tone: 'success', artwork: art.itemIcons.raw_fish ?? art.missingItem,
+        feedbackHint = { title: 'Fish pool', lines: [status], tone: 'success', artwork: art.itemIcons.raw_fish ?? art.missingItem,
           x: (worldX - cameraX) * worldZoom / uiScale,
           y: (worldY - projectionAt(worldX, worldY) - cameraY - 22) * worldZoom / uiScale };
       } else {
@@ -6218,19 +6227,19 @@ function renderFrame(alpha = 1): void {
       const prospectorRank = skillCapabilities.miningYieldInspection ? 1 : 0;
       const oreDressingRank = skillCapabilities.oreDressingRank;
       const rockhoundRank = skillCapabilities.rockhoundRank;
-      const material = hoveredMiningResource.kind.replace(/^ore_/, '').replaceAll('_', ' ').toUpperCase();
+      const material = sentenceCase(hoveredMiningResource.kind.replace(/^ore_/, ''));
       const title = isBreakableRockKind(hoveredMiningResource.kind, snapshot.content.registry)
-        ? 'ROCK' : `${material} VEIN`;
-      const classLabel = nodeClass === 'pristine' ? 'PRISTINE SURFACE NODE'
-        : nodeClass === 'pure' ? 'PURE CAVE VEIN'
-          : nodeClass === 'rock' ? 'COMMON ROCK' : 'MIXED SURFACE NODE';
+        ? 'Rock' : `${material} vein`;
+      const classLabel = nodeClass === 'pristine' ? 'Pristine surface node'
+        : nodeClass === 'pure' ? 'Pure cave vein'
+          : nodeClass === 'rock' ? 'Common rock' : 'Mixed surface node';
       const hits = miningHitsUntilYield(hoveredMiningResource.yieldProgress, efficientRank);
-      const status = `${miningNodeRichnessLabel(richness)} ${richness}/${maximumRichness} - ${hits} HIT${hits === 1 ? '' : 'S'} TO YIELD`;
+      const status = `${miningNodeRichnessLabel(richness)} ${richness}/${maximumRichness} - ${hits} hit${hits === 1 ? '' : 's'} to yield`;
       // Yield odds only for prospectors; a vein the held pickaxe can't work names the one it needs.
       const odds = prospectorRank <= 0 ? null
-        : nodeClass === 'rock' ? `PEBBLE + ${1 + Math.min(2, rockhoundRank)}% ORE CHANCE`
-          : nodeClass === 'mixed' ? `${mixedNodeStoneChancePercent(oreDressingRank)}% STONE / ${100 - mixedNodeStoneChancePercent(oreDressingRank)}% ORE`
-            : 'GUARANTEED FULL ORE CHUNK';
+        : nodeClass === 'rock' ? `Pebble + ${1 + Math.min(2, rockhoundRank)}% ore chance`
+          : nodeClass === 'mixed' ? `${mixedNodeStoneChancePercent(oreDressingRank)}% stone / ${100 - mixedNodeStoneChancePercent(oreDressingRank)}% ore`
+            : 'Guaranteed full ore chunk';
       const needed = miningToolNeeded(snapshot.content.registry, hoveredMiningResource, selectedItem(snapshot) || null);
       const worldX = hoveredMiningResource.tileX * 16 + 8, worldY = (hoveredMiningResource.tileY + 1) * 16;
       feedbackHint = { title, lines: [classLabel, status, ...(needed !== null ? [needed] : odds !== null ? [odds] : [])],
@@ -6283,14 +6292,14 @@ function renderFrame(alpha = 1): void {
           const name = definition?.displayName ?? (target.kind === 'resource'
             ? runtimeResourceDefinition(snapshot.content.registry, target.row)?.displayName : undefined) ?? 'Growth';
           const x = row.tileX * 16 + 8, y = (row.tileY + 1) * 16;
-          let detail = timing.stage === null ? '' : `STAGE ${timing.stage + 1}`;
+          let detail = timing.stage === null ? '' : `Stage ${timing.stage + 1}`;
           if (target.kind === 'crop' && definition !== null && soil !== undefined && personalFarmingSkills.soilWhisperer) {
             const growth = cropGrowthAt(definition, target.row.growthTicks, target.row.growthUpdatedAtTick,
               soil.wateredAtTick, authorityTick, soil.watered,
               cropAutomaticallyWateredForSnapshot(snapshot, row.spaceId, row.tileX, row.tileY),
               cropCalendarOffsetForSnapshot(snapshot), cropGreenhouseProtectedForSnapshot(snapshot, row.spaceId));
             const water = growth.watered ? timingLabels({ ...timing, status: 'running', reason: null,
-              confidence: 'exact', remainingActiveTicks: growth.wateredUntilTick - authorityTick }).time.replace(' LEFT', ' WATER') : 'DRY';
+              confidence: 'exact', remainingActiveTicks: growth.wateredUntilTick - authorityTick }).time.replace(' left', ' water') : 'Dry';
             detail = `${Math.floor(timing.progress * 100)}% ${water}`;
           }
           const labels = timingLabels(timing);
@@ -6475,7 +6484,7 @@ function renderFrame(alpha = 1): void {
     const maximumLines = Math.max(6, Math.floor((uiHeight - 12) / 9));
     const lines = allLines.length <= maximumLines
       ? allLines
-      : [...allLines.slice(0, maximumLines - 1), `... ${allLines.length - maximumLines + 1} MORE LINES`];
+      : [...allLines.slice(0, maximumLines - 1), `... ${allLines.length - maximumLines + 1} more lines`];
     const width = Math.max(...lines.map((line) => measurePixelText(line))) + 14;
     const visualLayout = terrainInspectionVisualLayout(inspection);
     const visualX = Math.max(4, uiWidth - visualLayout.width - 4);
@@ -6498,7 +6507,7 @@ function renderFrame(alpha = 1): void {
       visualLayout.width,
       visualLayout.height + 13,
     );
-    drawPixelText(uiContext, art.ui, 'COMPOSED / NUMBERED LAYERS', visualX + 6, 9);
+    drawPixelText(uiContext, art.ui, 'Composed / numbered layers', visualX + 6, 9);
     drawTerrainInspectionVisuals(
       uiContext,
       art,
@@ -6526,34 +6535,34 @@ function renderFrame(alpha = 1): void {
       const remoteMax = remoteDepths.length === 0 ? 0 : Math.max(...remoteDepths);
       const activeModifiers = snapshotPlayerModifiers(snapshot, playerLoadout);
       const gpu = metrics.worldPass.gpu;
-      const gpuTime = gpu?.gpuTimingAvailable && gpu.gpuTimeMs != null ? ' GPU ' + gpu.gpuTimeMs.toFixed(2) + 'MS' : '';
+      const gpuTime = gpu?.gpuTimingAvailable && gpu.gpuTimeMs != null ? ' GPU ' + gpu.gpuTimeMs.toFixed(2) + 'ms' : '';
       return [
-        `RENDER P95 ${metrics.frame.p95.toFixed(2)}MS ${metrics.worldPass.backend.toUpperCase()}${gpuTime}`,
-        `ITEMS ${metrics.renderItems} CHUNKS ${groundCache.residentCount} PARTICLES ${rain.activeCount}`,
-        `LIGHT ${dynamicLighting ? frameLightingModel.toUpperCase() : 'BASIC'} ${lightmap.averageMs.toFixed(2)}ms AVG ${lightmap.floodMs.toFixed(2)}ms FLOOD #${lightmap.fieldRebuilds}`,
-        `BND ${lightmap.boundsResizeMs.toFixed(2)} OCC ${lightmap.rasterizeMs.toFixed(2)} SOLVE ${lightmap.floodMs.toFixed(2)} MERGE ${lightmap.mergeMs.toFixed(2)}`,
-        `UP ${lightmap.uploadMs.toFixed(2)} REC ${lightmap.receiverMs.toFixed(2)} CMP ${lightmap.compositeMs.toFixed(2)} CACHE ${lightmap.occlusionCacheHits}/${lightmap.occlusionRebuilds}`,
-        `LIGHTS ${pointLights.length} VISITED ${lightmap.floodTexelsVisited}`,
-        `MOON ${lunarPhaseAtAuthorityTick(calendarTick).replaceAll('_', ' ').toUpperCase()} ${lunarIlluminationAtAuthorityTick(calendarTick)}/1000`,
-        `ZOOM ${worldZoom.toFixed(2)} K ${frame.layout.integerScale} DPR ${renderer.dpr.toFixed(2)}`,
-        `NET RTT ${net.rttMs.toFixed(0)}ms LAG ${net.lagMs}+/-${net.jitterMs}`,
-        `REPLAY ${net.replayDepth} ERROR ${net.reconciliationErrorFixed.toFixed(1)} FIXED`,
-        `REMOTE BUFFER ${remoteMin}-${remoteMax} REFRESH ${net.inputRefreshAgeSteps}/${INPUT_REFRESH_STEPS}`,
-        `HANDOVERS ${net.handoverCount}${net.persistentInputError === null ? '' : ` INPUT ${net.persistentInputError}`}`,
-        `SPACE ${net.spaceId} SUB/SPACE ${Object.entries(net.perSpaceSubscriptionCounts).map(([spaceId, count]) => `${spaceId}:${count}`).join(' ') || 'NONE'}`,
+        `Render P95 ${metrics.frame.p95.toFixed(2)}ms ${metrics.worldPass.backend}${gpuTime}`,
+        `Items ${metrics.renderItems} chunks ${groundCache.residentCount} particles ${rain.activeCount}`,
+        `Light ${dynamicLighting ? frameLightingModel : 'basic'} ${lightmap.averageMs.toFixed(2)}ms avg ${lightmap.floodMs.toFixed(2)}ms flood #${lightmap.fieldRebuilds}`,
+        `Bnd ${lightmap.boundsResizeMs.toFixed(2)} occ ${lightmap.rasterizeMs.toFixed(2)} solve ${lightmap.floodMs.toFixed(2)} merge ${lightmap.mergeMs.toFixed(2)}`,
+        `Up ${lightmap.uploadMs.toFixed(2)} rec ${lightmap.receiverMs.toFixed(2)} cmp ${lightmap.compositeMs.toFixed(2)} cache ${lightmap.occlusionCacheHits}/${lightmap.occlusionRebuilds}`,
+        `Lights ${pointLights.length} visited ${lightmap.floodTexelsVisited}`,
+        `Moon ${sentenceCase(lunarPhaseAtAuthorityTick(calendarTick))} ${lunarIlluminationAtAuthorityTick(calendarTick)}/1000`,
+        `Zoom ${worldZoom.toFixed(2)} K ${frame.layout.integerScale} DPR ${renderer.dpr.toFixed(2)}`,
+        `Net RTT ${net.rttMs.toFixed(0)}ms lag ${net.lagMs}+/-${net.jitterMs}`,
+        `Replay ${net.replayDepth} error ${net.reconciliationErrorFixed.toFixed(1)} fixed`,
+        `Remote buffer ${remoteMin}-${remoteMax} refresh ${net.inputRefreshAgeSteps}/${INPUT_REFRESH_STEPS}`,
+        `Handovers ${net.handoverCount}${net.persistentInputError === null ? '' : ` input ${net.persistentInputError}`}`,
+        `Space ${net.spaceId} sub/space ${Object.entries(net.perSpaceSubscriptionCounts).map(([spaceId, count]) => `${spaceId}:${count}`).join(' ') || 'none'}`,
         ownPosition === null
-          ? 'COORDINATES NOT READY'
-          : `COORD TILE X ${(ownPosition.x / TILE_SIZE_FIXED).toFixed(2)} Y ${(ownPosition.y / TILE_SIZE_FIXED).toFixed(2)}`,
-        `SUB QUERIES ${net.subscriptionQueryCount} CACHE POS ${net.cacheSizes['playerPosition']} RES ${net.cacheSizes['worldResource']} NPC ${net.cacheSizes['worldNpc']} HIVE ${net.cacheSizes['worldHive']}`,
-        `CACHE ITEM ${net.cacheSizes['worldItem']} CHEST ${net.cacheSizes['worldChest']} PROJ ${net.cacheSizes['worldProjectile']} CHAT ${net.cacheSizes['chat']}`,
-        `UNKNOWN ACTIONS ${[...unknownActionKinds].join(',') || 'NONE'}`,
-        `ENTITY ART ${debugEntitiesHidden ? 'HIDDEN' : 'VISIBLE'} [H]`,
-        ...(playerVitals === null || snapshot.stats === null ? ['STATS NOT READY'] : [
-          `ATTR STR ${snapshot.stats.str}->${playerVitals.attributes.str} DEX ${snapshot.stats.dex}->${playerVitals.attributes.dex} CON ${snapshot.stats.con}->${playerVitals.attributes.con}`,
-          `ATTR INT ${snapshot.stats.int}->${playerVitals.attributes.int} WIS ${snapshot.stats.wis}->${playerVitals.attributes.wis} CHA ${snapshot.stats.cha}->${playerVitals.attributes.cha}`,
-          `VITAL H ${playerVitals.health}/${playerVitals.maxHealth} M ${playerVitals.mana}/${playerVitals.maxMana} V ${playerVitals.vigour}/${playerVitals.maxVigour}`,
-          `EFFECTS ${[...snapshot.effects].map((effect) => effect.effectKind).join(',') || 'NONE'}`,
-          ...activeModifiers.map((modifier) => `MOD ${modifier.source} ${modifier.id} ${modifier.target} ${modifier.value}`),
+          ? 'Coordinates not ready'
+          : `Coord tile X ${(ownPosition.x / TILE_SIZE_FIXED).toFixed(2)} Y ${(ownPosition.y / TILE_SIZE_FIXED).toFixed(2)}`,
+        `Sub queries ${net.subscriptionQueryCount} cache pos ${net.cacheSizes['playerPosition']} res ${net.cacheSizes['worldResource']} NPC ${net.cacheSizes['worldNpc']} hive ${net.cacheSizes['worldHive']}`,
+        `Cache item ${net.cacheSizes['worldItem']} chest ${net.cacheSizes['worldChest']} proj ${net.cacheSizes['worldProjectile']} chat ${net.cacheSizes['chat']}`,
+        `Unknown actions ${[...unknownActionKinds].join(',') || 'none'}`,
+        `Entity art ${debugEntitiesHidden ? 'hidden' : 'visible'} [H]`,
+        ...(playerVitals === null || snapshot.stats === null ? ['Stats not ready'] : [
+          `Attr STR ${snapshot.stats.str}->${playerVitals.attributes.str} DEX ${snapshot.stats.dex}->${playerVitals.attributes.dex} CON ${snapshot.stats.con}->${playerVitals.attributes.con}`,
+          `Attr INT ${snapshot.stats.int}->${playerVitals.attributes.int} WIS ${snapshot.stats.wis}->${playerVitals.attributes.wis} CHA ${snapshot.stats.cha}->${playerVitals.attributes.cha}`,
+          `Vital H ${playerVitals.health}/${playerVitals.maxHealth} M ${playerVitals.mana}/${playerVitals.maxMana} V ${playerVitals.vigour}/${playerVitals.maxVigour}`,
+          `Effects ${[...snapshot.effects].map((effect) => effect.effectKind).join(',') || 'none'}`,
+          ...activeModifiers.map((modifier) => `Mod ${modifier.source} ${modifier.id} ${modifier.target} ${modifier.value}`),
         ]),
       ];
     });
@@ -6593,7 +6602,7 @@ function settleWorldArt(standInsBeforeFrame: number, now: number): void {
   }
   drawInitialWorldLoading(renderer, {
     kitArt, apple: art.groundItems['apple'] ?? art.missingItem, cask: art.itemIcons['barrel'],
-  }, { title: 'UNPACKING YOUR WAGON', detail: 'PAINTING THE ISLAND AROUND YOU', progress: 96 },
+  }, { title: 'Unpacking your wagon', detail: 'Painting the island around you', progress: 96 },
   import.meta.env.VITE_CLIENT_VERSION, safeAreaInsets);
 }
 
@@ -6739,7 +6748,7 @@ function releaseBowShot(): void {
   pendingBowProjectile = candidate;
   if (startPromise === null) {
     pendingBowProjectile = null;
-    setToast('BOW DRAW WAS NOT READY', 'failure', 90);
+    setToast('Bow draw was not ready', 'failure', 90);
     return;
   }
   optimisticVigourCenti = Math.max(0, startingVigour - resolvedBowChargeCostCenti(chargeMs));
@@ -6752,7 +6761,7 @@ function releaseBowShot(): void {
       if (pendingBowProjectile?.token === token) pendingBowProjectile = null;
       throw error;
     }).finally(() => { optimisticVigourCenti = null; }),
-    'ARROW LOOSED',
+    'Arrow loosed',
     actionPresentationToken,
   );
 }
@@ -7011,7 +7020,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (isNameplateToggle(event.code, event.repeat)) {
     setNameplatesVisible(!nameplatesVisible);
-    setToast(nameplatesVisible ? 'NAMEPLATES ON' : 'NAMEPLATES OFF', 'info', 90);
+    setToast(nameplatesVisible ? 'Nameplates on' : 'Nameplates off', 'info', 90);
     event.preventDefault();
     return;
   }
@@ -7051,16 +7060,16 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyG' && !event.repeat) {
     setCollisionDebug(!debugCollision);
     setToast(debugCollision
-      ? 'COLLISION: RED BLOCKED / CYAN TRANSITION / CLICK TO INSPECT TERRAIN'
-      : 'COLLISION OVERLAY OFF', 'info', 180);
+      ? 'Collision: red blocked / cyan transition / click to inspect terrain'
+      : 'Collision overlay off', 'info', 180);
     event.preventDefault();
     return;
   }
   if (event.code === 'KeyH' && !event.repeat) {
     debugEntitiesHidden = !debugEntitiesHidden;
     setToast(debugEntitiesHidden
-      ? 'ENTITY ART HIDDEN: TERRAIN-ONLY DEBUG'
-      : 'ENTITY ART VISIBLE', 'info', 180);
+      ? 'Entity art hidden: terrain-only debug'
+      : 'Entity art visible', 'info', 180);
     event.preventDefault();
     return;
   }
@@ -7091,7 +7100,7 @@ window.addEventListener('keydown', (event) => {
       const cellarWall = targetCellarWall(snapshot)!;
       const performed = performToolAction(() => network.useSelected('use_at', {
         tileX: cellarWall.tileX, tileY: cellarWall.tileY, actionId: cellarToolAction!.actionId,
-      }), 'CELLAR WALL STRUCK', selectedUseKind);
+      }), 'Cellar wall struck', selectedUseKind);
       if (performed) facePredictedTowardTile(cellarWall);
       event.preventDefault();
       return;
@@ -7117,7 +7126,7 @@ window.addEventListener('keydown', (event) => {
           targetKind: 'homeX' in target ? 'npc' : 'combat_target',
           entityId: target.id,
         }),
-        target === null ? null : 'TARGET STRUCK',
+        target === null ? null : 'Target struck',
         selectedUseKind,
         target === null,
       );
@@ -7139,14 +7148,14 @@ window.addEventListener('keydown', (event) => {
     const furniture = heldFurniture(snapshot);
     if (furniture?.place === 'ready') {
       const tile = targetInteractionTile();
-      if (tile === null) setToast('NO PLACEMENT TILE TARGETED', 'failure', 90);
+      if (tile === null) setToast('No placement tile targeted', 'failure', 90);
       else placeFurnitureAt(tile, furniture.itemKind);
       event.preventDefault();
       return;
     }
     const farmGate = targetOwnedHomesteadGate(snapshot);
     if (farmGate !== null) {
-      showResult(network.toggleHomesteadGate(), farmGate.open ? 'FARM GATE CLOSED' : 'FARM GATE OPENED');
+      showResult(network.toggleHomesteadGate(), farmGate.open ? 'Farm gate closed' : 'Farm gate opened');
       event.preventDefault();
       return;
     }
@@ -7158,7 +7167,7 @@ window.addEventListener('keydown', (event) => {
     if (groundLightItem !== null && groundItemUseAction !== null) {
       showResult(
         network.interactEntity('world_item', groundLightItem.id, 'use'),
-        `${liveItemLabel(snapshot, groundLightItem.itemKind)} TURNED ${groundLightItem.lit ? 'OFF' : 'ON'}`,
+        `${liveItemLabel(snapshot, groundLightItem.itemKind)} turned ${groundLightItem.lit ? 'off' : 'on'}`,
       );
       event.preventDefault();
       return;
@@ -7170,7 +7179,7 @@ window.addEventListener('keydown', (event) => {
       && isVitalsTool(selectedUseKind)) {
       performToolAction(
         () => network.useSelected('use_with', { targetKind: 'placeable', entityId: campfire.id }),
-        'CAMPFIRE STRUCK',
+        'Campfire struck',
         selectedUseKind,
       );
       event.preventDefault();
@@ -7184,7 +7193,7 @@ window.addEventListener('keydown', (event) => {
         objectPresentations.resolve(snapshot.content, cookingFire).state) !== null) {
       showResult(
         network.useSelected('secondary', { targetKind: 'placeable', entityId: cookingFire.id }),
-        cookingFire.lit ? 'COOKING FIRE EXTINGUISHED' : 'COOKING FIRE LIT',
+        cookingFire.lit ? 'Cooking Fire extinguished' : 'Cooking Fire lit',
       );
       event.preventDefault();
       return;
@@ -7197,7 +7206,7 @@ window.addEventListener('keydown', (event) => {
         objectPresentations.resolve(snapshot.content, campfirePlaceable).state) !== null))) {
       showResult(
         network.useSelected('secondary', { targetKind: campfire.targetKind, entityId: campfire.id }),
-        campfire.lit ? 'CAMPFIRE EXTINGUISHED' : 'CAMPFIRE LIT',
+        campfire.lit ? 'Campfire extinguished' : 'Campfire lit',
       );
       event.preventDefault();
       return;
@@ -7206,7 +7215,7 @@ window.addEventListener('keydown', (event) => {
     if (actionPlaceable !== null
       && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
       && selectedItemLifecycleAction(selectedUseDefinition, 'useWith') !== null) {
-      showResult(network.useSelected('use_with', { targetKind: 'placeable', entityId: actionPlaceable.id }), 'TOOL REPAIRED', undefined, ANVIL_FAILURES);
+      showResult(network.useSelected('use_with', { targetKind: 'placeable', entityId: actionPlaceable.id }), 'Tool repaired', undefined, ANVIL_FAILURES);
       event.preventDefault();
       return;
     }
@@ -7215,7 +7224,7 @@ window.addEventListener('keydown', (event) => {
     if (equipLight !== null && hotbarLight !== undefined) {
       showResult(network.moveInventoryItem(equipLight).then(() => hotbarLight.lit === false
         ? network.useSelected('equipment_use', { equipmentIndex: OFF_HAND_EQUIPMENT_INDEX }) : undefined),
-        `${liveItemLabel(snapshot, hotbarLight.itemKind)} EQUIPPED AND LIT`);
+        `${liveItemLabel(snapshot, hotbarLight.itemKind)} equipped and lit`);
       event.preventDefault();
       return;
     }
@@ -7227,7 +7236,7 @@ window.addEventListener('keydown', (event) => {
     if (selectedLight !== null && equippedLightUseAction !== null) {
       showResult(
         network.useSelected('equipment_use', { equipmentIndex: selectedLight.index }),
-        `${liveItemLabel(snapshot, selectedLight.itemKind)} TURNED ${selectedLight.lit === false ? 'ON' : 'OFF'}`,
+        `${liveItemLabel(snapshot, selectedLight.itemKind)} turned ${selectedLight.lit === false ? 'on' : 'off'}`,
       );
       event.preventDefault();
       return;
@@ -7239,7 +7248,7 @@ window.addEventListener('keydown', (event) => {
         () => network.useSelected('use_with', {
           targetKind: network.chestTargetKind(chest.id), entityId: chest.id,
         }),
-        'CHEST STRUCK',
+        'Chest struck',
         selectedUseKind,
       );
       event.preventDefault();
@@ -7258,20 +7267,20 @@ window.addEventListener('keydown', (event) => {
       const homestead = selectedDefinition?.tags.includes('item.homestead_deed') === true;
       const boat = selectedDefinition?.tags.includes('vehicle.boat') === true;
       if (tile === null) setToast(
-        homestead ? 'NO HOMESTEAD SITE TARGETED' : boat ? 'NO WATER TILE TARGETED' : 'NO PLACEMENT TILE TARGETED',
+        homestead ? 'No homestead site targeted' : boat ? 'No water tile targeted' : 'No placement tile targeted',
         'failure',
         90,
       );
       else if (homestead && homesteadPlacementBlocked(snapshot, tile)) {
-        setToast('HOMESTEAD CANNOT BE PLACED THERE', 'failure', 90);
+        setToast('Homestead cannot be placed there', 'failure', 90);
       } else if (boat && boatPlacementTileBlocked(snapshot, tile)) {
-        setToast('BOATS CAN ONLY BE PLACED ON OPEN WATER', 'failure', 90);
+        setToast('Boats can only be placed on open water', 'failure', 90);
       } else if (!homestead && !boat && placementTileBlocked(snapshot, tile, false, { kind: selectedItem(snapshot) })) {
-        setToast('PLACEMENT BLOCKED', 'failure', 90);
+        setToast('Placement blocked', 'failure', 90);
       } else showResult(
         network.useSelected('place', { tileX: tile.tileX, tileY: tile.tileY }),
-        homestead ? 'HOMESTEAD ESTABLISHED' : boat ? 'BOAT LAUNCHED'
-          : `${liveItemLabel(snapshot, selectedItem(snapshot))} PLACED`,
+        homestead ? 'Homestead established' : boat ? 'Boat launched'
+          : `${liveItemLabel(snapshot, selectedItem(snapshot))} placed`,
       );
       event.preventDefault();
       return;
@@ -7285,17 +7294,17 @@ window.addEventListener('keydown', (event) => {
         predicted?.facing ?? 'down',
       );
       if (tile === null) {
-        setToast('NO PLACEMENT TILE TARGETED', 'failure', 90);
+        setToast('No placement tile targeted', 'failure', 90);
       } else if (placing && placementTileBlocked(snapshot, tile)) {
-        setToast(`${combatTargetDefinition(snapshot, carriedTarget)!.displayName.toUpperCase()} CANNOT BE PLACED THERE`, 'failure', 90);
+        setToast(`${combatTargetDefinition(snapshot, carriedTarget)!.displayName} cannot be placed there`, 'failure', 90);
       } else {
         const namedTarget = carriedTarget ?? targetFacedCombatTarget(snapshot)!;
-        const label = combatTargetDefinition(snapshot, namedTarget)!.displayName.toUpperCase();
+        const label = combatTargetDefinition(snapshot, namedTarget)!.displayName;
         showResult(
           placing
             ? network.useSelected('place', { tileX: tile.tileX, tileY: tile.tileY })
             : network.interactEntity('combat_target', targetFacedCombatTarget(snapshot)!.id, 'pickup'),
-          placing ? `${label} PLACED` : `${label} CARRIED`,
+          placing ? `${label} placed` : `${label} carried`,
         );
       }
       event.preventDefault();
@@ -7309,15 +7318,15 @@ window.addEventListener('keydown', (event) => {
         predicted?.facing ?? 'down',
       );
       if (tile === null) {
-        setToast('NO PLACEMENT TILE TARGETED', 'failure', 90);
+        setToast('No placement tile targeted', 'failure', 90);
       } else if (placing && placementTileBlocked(snapshot, tile)) {
-        setToast('CHEST CANNOT BE PLACED THERE', 'failure', 90);
+        setToast('Chest cannot be placed there', 'failure', 90);
       } else {
         showResult(
           placing
             ? network.useSelected('place', { tileX: tile.tileX, tileY: tile.tileY })
             : network.interactEntity('placeable', targetFacedChest(snapshot)!.id, 'pickup'),
-          placing ? 'CHEST PLACED' : 'CHEST PICKED UP',
+          placing ? 'Chest placed' : 'Chest picked up',
         );
       }
       event.preventDefault();
@@ -7336,17 +7345,17 @@ window.addEventListener('keydown', (event) => {
         predicted?.facing ?? 'down',
       );
       if (tile === null) {
-        setToast('NO PLACEMENT TILE TARGETED', 'failure', 90);
+        setToast('No placement tile targeted', 'failure', 90);
       } else if (placing && placementTileBlocked(snapshot, tile, false, handsPlaceable ?? undefined)) {
-        setToast('PLACEMENT BLOCKED', 'failure', 90);
+        setToast('Placement blocked', 'failure', 90);
       } else {
         showResult(
           placing
             ? network.useSelected('place', { tileX: tile.tileX, tileY: tile.tileY })
             : network.interactEntity('placeable', facedPlaceable!.id, 'pickup'),
           placing
-            ? `${liveItemLabel(snapshot, handsPlaceable.kind)} PLACED`
-            : `${liveItemLabel(snapshot, facedPlaceable!.kind)} CARRIED`,
+            ? `${liveItemLabel(snapshot, handsPlaceable.kind)} placed`
+            : `${liveItemLabel(snapshot, facedPlaceable!.kind)} carried`,
         );
       }
       event.preventDefault();
@@ -7354,12 +7363,12 @@ window.addEventListener('keydown', (event) => {
     }
     const item = selectedItem(snapshot);
     if (selectedAimedUseAction(snapshot) !== null) {
-      setToast('HOLD LEFT MOUSE TO DRAW THE BOW');
+      setToast('Hold left mouse to draw the bow');
       event.preventDefault();
       return;
     }
     if (localMount(snapshot) !== null) {
-      setToast('TOOLS CANNOT BE USED WHILE RIDING', 'failure');
+      setToast('Tools cannot be used while riding', 'failure');
       event.preventDefault();
       return;
     }
@@ -7376,7 +7385,7 @@ window.addEventListener('keydown', (event) => {
         return;
       }
       const target = targetFishingTile();
-      if (target === null) setToast('TARGET A CLEAR WATER TILE', 'failure', 90);
+      if (target === null) setToast('Target a clear water tile', 'failure', 90);
       else performFishingCast(target, item, fishingToolAction.castActionId);
       event.preventDefault();
       return;
@@ -7385,8 +7394,8 @@ window.addEventListener('keydown', (event) => {
     const selectedCropItem = selectedItem(snapshot);
     const cropAtTarget = targetCrop(snapshot);
     if (liveItemDefinition(snapshot, selectedCropItem)?.tags.includes('item.farming.compost') === true) {
-      if (cropTile === null) setToast('TARGET A GROWING CROP', 'failure', 90);
-      else showResult(network.useSelected('place', { tileX: cropTile.tileX, tileY: cropTile.tileY }), 'CROP COMPOSTED');
+      if (cropTile === null) setToast('Target a growing crop', 'failure', 90);
+      else showResult(network.useSelected('place', { tileX: cropTile.tileX, tileY: cropTile.tileY }), 'Crop composted');
       event.preventDefault();
       return;
     }
@@ -7394,7 +7403,7 @@ window.addEventListener('keydown', (event) => {
       && liveItemDefinition(snapshot, selectedCropItem)?.tags.includes('item.seed') === true) {
       showResult(
         network.useSelected('place', { tileX: cropTile.tileX, tileY: cropTile.tileY }),
-        'SEEDS PLANTED',
+        'Seeds planted',
       );
       event.preventDefault();
       return;
@@ -7407,7 +7416,7 @@ window.addEventListener('keydown', (event) => {
       }
       const tile = targetFarmTile();
       if (tile === null) {
-        setToast('NO FARM TILE TARGETED', 'failure', 90);
+        setToast('No farm tile targeted', 'failure', 90);
       } else {
         const restoring = farmToolAction.restoreActionId !== null && cropAtTarget === null
           && latestSnapshot.soil.get(farmSoilKey(
@@ -7432,7 +7441,7 @@ window.addEventListener('keydown', (event) => {
       const cellarWall = resource === null ? targetCellarWall(snapshot) : null;
       const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);
       if (!isVitalsTool(item)) {
-        setToast('THIS TOOL IS NOT READY FOR WORLD USE', 'failure', 90);
+        setToast('This tool is not ready for world use', 'failure', 90);
       } else if (cellarWall !== null && cellarToolAction !== null) {
         const performed = performToolAction(
           () => network.useSelected('use_at', {
@@ -7440,7 +7449,7 @@ window.addEventListener('keydown', (event) => {
             tileY: cellarWall.tileY,
             actionId: cellarToolAction.actionId,
           }),
-          'CELLAR WALL STRUCK',
+          'Cellar wall struck',
           item,
         );
         if (performed) facePredictedTowardTile(cellarWall);
@@ -7454,13 +7463,13 @@ window.addEventListener('keydown', (event) => {
         const miningPayout = resource.yieldProgress + miningWorkPerHit(efficientRank) >= MINING_YIELD_WORK;
         const resourceDefinition = runtimeResourceDefinition(snapshot.content.registry, resource);
         const result = resourceDefinition?.mining?.nodeClass === 'rock'
-          ? miningPayout && resource.richness <= 1 ? 'ROCK DEPLETED'
-            : miningPayout ? 'PEBBLE CHIPPED' : 'ROCK STRUCK'
+          ? miningPayout && resource.richness <= 1 ? 'Rock depleted'
+            : miningPayout ? 'Pebble chipped' : 'Rock struck'
           : resourceDefinition?.interaction.mode === 'mine'
             || (resourceDefinition === null && isMineableOreKind(resource.kind, snapshot.content.registry))
-          ? miningPayout && resource.richness <= 1 ? 'VEIN DEPLETED'
-            : miningPayout ? 'YIELD PRODUCED' : 'ORE STRUCK'
-          : resource.health > 1 ? 'CHOP!' : 'TREE FELLED';
+          ? miningPayout && resource.richness <= 1 ? 'Vein depleted'
+            : miningPayout ? 'Yield produced' : 'Ore struck'
+          : resource.health > 1 ? 'Chop!' : 'Tree felled';
         performToolAction(
           () => network.useSelected('use_with', { targetKind: 'resource', entityId: resource.id }),
           result,
@@ -7474,7 +7483,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code === TOUCH_ACTION_KEY_CODES.dodge && !event.repeat) {
     if (!defenseInputAvailable()) {event.preventDefault();return;}
     const aim=defenseAim();
-    showResult(network.combatDefense('dodge',aim.x,aim.y),'DODGE · 18 VIGOUR');
+    showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');
     event.preventDefault();return;
   }
   if (event.code === 'KeyX') { keys.add(event.code); event.preventDefault();return; }
@@ -7484,7 +7493,7 @@ window.addEventListener('keydown', (event) => {
     if (jumpInputSkillAvailable(
       latestSnapshot.skillNodes, mount, mountedNpc !== null, latestSnapshot.content.registry,
     )) {
-      showResult(network.jumpHorse(), mount?.adapter === 'horse' ? 'HORSE JUMP!' : 'JUMP!');
+      showResult(network.jumpHorse(), mount?.adapter === 'horse' ? 'Horse jump!' : 'Jump!');
     }
     event.preventDefault();
     return;
@@ -7498,17 +7507,17 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyV' && !event.repeat) {
     const weapon=latestSnapshot.playerCells.get(selectedSlotCell(MAIN_HAND_SELECTED_SLOT));
     if (weapon !== undefined && weapon.itemKind !== 'empty' && weapon.quantity > 0) selectSlotOptimistically(MAIN_HAND_SELECTED_SLOT);
-    else setToast('EQUIP A WEAPON IN MAIN HAND FIRST', 'failure');
+    else setToast('Equip a weapon in Main Hand first', 'failure');
     event.preventDefault();
     return;
   }
   if (event.code === 'KeyQ' && !event.repeat) {
     if (localMount(latestSnapshot) !== null) {
-      setToast('ITEMS CANNOT BE DROPPED WHILE RIDING', 'failure');
+      setToast('Items cannot be dropped while riding', 'failure');
       event.preventDefault();
       return;
     }
-    showResult(network.dropSelected(), 'DROPPED SELECTED SLOT', startPredictedAction('drop'));
+    showResult(network.dropSelected(), 'Dropped selected slot', startPredictedAction('drop'));
     event.preventDefault();
     return;
   }
@@ -7546,7 +7555,7 @@ window.addEventListener('blur', () => {
 });
 function dispatchTouchControlAction(action: TouchControlAction): void {
   if (action === 'movement' || action === 'block') return;
-  if (action === 'dodge') { if(!defenseInputAvailable())return; const aim=defenseAim();showResult(network.combatDefense('dodge',aim.x,aim.y),'DODGE · 18 VIGOUR');return; }
+  if (action === 'dodge') { if(!defenseInputAvailable())return; const aim=defenseAim();showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');return; }
   // Control touches are intercepted before world-pointer handling, preserving
   // the last deliberately selected tile without replacing it with this button.
   const code = action === 'interact' ? 'KeyE' : action === 'secondary' ? 'KeyF' : 'Space';
@@ -7802,7 +7811,7 @@ function performWorldPointerAction(
       if (furnitureMoves.pending || constructionRequests.pending) { event.preventDefault(); return; }
       if(homesteadBuildPalette.constructionTool!==null){
         const preview=constructionPreviewAt(tile);
-        if(preview.failure!==null)setToast(preview.failure.replaceAll('_',' ').toUpperCase(),'failure',120);
+        if(preview.failure!==null)setToast(sentenceCase(preview.failure),'failure',120);
         else constructionProposal={scope:constructionScope(),tool:homesteadBuildPalette.constructionTool,tile:{...tile},preview};
         event.preventDefault();return;
       }
@@ -7813,7 +7822,7 @@ function performWorldPointerAction(
           const row = item ? latestSnapshot.placeables.get(BigInt(item.id)) : undefined;
           const failure = item ? furniturePickupFailure(item, currentFurniture(), predicted?.position ?? { x: 0, y: 0 }, furnitureCollision,
             latestSnapshot.activePlaceable?.id.toString() === item.id) : 'Select furniture to move';
-          if (failure || !row) setToast(failure?.toUpperCase() ?? 'SELECT FURNITURE', 'failure', 120);
+          if (failure || !row) setToast(failure ?? 'Select furniture', 'failure', 120);
           else {
             const definition = placeableObjectDefinition(latestSnapshot.content.registry, row);
             furnitureMoves.select({ ...row, kind: definition?.components.placement?.item.slice(5) ?? row.kind });
@@ -7822,26 +7831,26 @@ function performWorldPointerAction(
         } else {
           const moving = furnitureMoves.selected, current = latestSnapshot.placeables.get(moving.id);
           if (!current || hearthFurnitureRevision(current.stateJson) !== hearthFurnitureRevision(moving.stateJson)) {
-            furnitureMoves.cancel(); setToast('FURNITURE CHANGED — SELECT IT AGAIN', 'failure', 120);
+            furnitureMoves.cancel(); setToast('Furniture changed — select it again', 'failure', 120);
           } else {
             const preview = furniturePreviewAt(tile, moving.kind, moving.id.toString());
-            if (preview.failure !== null || !preview.candidate) setToast(preview.failure?.toUpperCase() ?? 'CHOOSE A DESTINATION', 'failure', 120);
+            if (preview.failure !== null || !preview.candidate) setToast(preview.failure ?? 'Choose a destination', 'failure', 120);
             else showResult(furnitureMoves.moveTo(tile.tileX, tile.tileY,
-              preview.candidate.supportId === undefined ? undefined : BigInt(preview.candidate.supportId)), 'FURNITURE MOVED');
+              preview.candidate.supportId === undefined ? undefined : BigInt(preview.candidate.supportId)), 'Furniture moved');
           }
         }
         } catch {
           furnitureMoves.cancel();
-          setToast('FURNITURE STATE NEEDS REPAIR', 'failure', 120);
+          setToast('Furniture state needs repair', 'failure', 120);
         }
       } else if (selection.kind === 'remove') {
         const item = furnitureAtTile(currentFurniture(), tile.tileX, tile.tileY);
-        if (!item) setToast('SELECT FURNITURE TO PICK UP', 'failure', 90);
+        if (!item) setToast('Select furniture to pick up', 'failure', 90);
         else {
           const failure = furniturePickupFailure(item, currentFurniture(), predicted?.position ?? { x: 0, y: 0 }, furnitureCollision,
             latestSnapshot.activePlaceable?.id.toString() === item.id);
-          if (failure) setToast(failure.toUpperCase(), 'failure', 120);
-          else showResult(network.pickupHearthFurniture(BigInt(item.id)), 'FURNITURE RETURNED TO YOUR BAG');
+          if (failure) setToast(failure, 'failure', 120);
+          else showResult(network.pickupHearthFurniture(BigInt(item.id)), 'Furniture returned to your bag');
         }
       } else if (selection.kind === 'place') {
         placeFurnitureAt(tile, selection.itemKind);
@@ -7859,8 +7868,8 @@ function performWorldPointerAction(
         ).some((tile) => tile.tileX === hoveredInteractionTile!.tileX
           && tile.tileY === hoveredInteractionTile!.tileY);
       });
-      if (target === undefined) setToast('SELECT A BUILT OBJECT TO REMOVE', 'failure', 90);
-      else showResult(network.removeHomesteadBuildable(target.id), 'BUILD REMOVED — REFUND DELIVERED');
+      if (target === undefined) setToast('Select a built object to remove', 'failure', 90);
+      else showResult(network.removeHomesteadBuildable(target.id), 'Build removed — refund delivered');
     } else if (selection.kind === 'place') {
       showResult(
         network.placeHomesteadBuildable(
@@ -7868,7 +7877,7 @@ function performWorldPointerAction(
           hoveredInteractionTile.tileX,
           hoveredInteractionTile.tileY,
         ),
-        `${(liveItemDefinition(latestSnapshot, selection.itemKind)?.displayName ?? selection.itemKind).toUpperCase()} BUILT`,
+        `${liveItemDefinition(latestSnapshot, selection.itemKind)?.displayName ?? sentenceCase(selection.itemKind)} built`,
       );
     }
     event.preventDefault();
@@ -7928,7 +7937,7 @@ function performWorldPointerAction(
       ?? 0;
     if (latestSnapshot.stats !== null && availableVigour < resolvedBowChargeCostCenti(0)) {
       vigourDenyTicks = 24;
-      setToast('INSUFFICIENT VIGOUR', 'failure', 90);
+      setToast('Insufficient vigour', 'failure', 90);
       event.preventDefault();
       return;
     }
@@ -7957,7 +7966,7 @@ function performWorldPointerAction(
     if (wall !== null) {
       const performed = performToolAction(() => network.useSelected('use_at', {
         tileX: wall.tileX, tileY: wall.tileY, actionId: cellarAction.actionId,
-      }), 'CELLAR WALL STRUCK', farmItem);
+      }), 'Cellar wall struck', farmItem);
       if (performed) facePredictedTowardTile(wall);
       event.preventDefault();
       return;
@@ -7975,8 +7984,8 @@ function performWorldPointerAction(
   const pointerCrop = targetCrop(latestSnapshot);
   if (event.button === 0 && worldPointerAvailable
     && farmItemDefinition?.tags.includes('item.farming.compost') === true) {
-    if (farmTarget === null) setToast('TARGET A GROWING CROP', 'failure', 90);
-    else showResult(network.useSelected('place', { tileX: farmTarget.tileX, tileY: farmTarget.tileY }), 'CROP COMPOSTED');
+    if (farmTarget === null) setToast('Target a growing crop', 'failure', 90);
+    else showResult(network.useSelected('place', { tileX: farmTarget.tileX, tileY: farmTarget.tileY }), 'Crop composted');
     event.preventDefault();
     return;
   }
@@ -8002,7 +8011,7 @@ function performWorldPointerAction(
   if (event.button === 0 && fishingToolAction !== null
     && localMount(latestSnapshot) === null && worldPointerAvailable) {
     const fishingTarget = targetFishingTile();
-    if (fishingTarget === null) setToast('TARGET A CLEAR WATER TILE', 'failure', 90);
+    if (fishingTarget === null) setToast('Target a clear water tile', 'failure', 90);
     else performFishingCast(fishingTarget, farmItem, fishingToolAction.castActionId);
     event.preventDefault();
     return;
@@ -8016,7 +8025,7 @@ function performWorldPointerAction(
       pointerCrop === null
         ? network.useSelected('place', { tileX: farmTarget.tileX, tileY: farmTarget.tileY })
         : network.harvestCropTile(farmTarget.tileX, farmTarget.tileY),
-      pointerCrop === null ? 'SEEDS PLANTED' : 'CROP HARVESTED',
+      pointerCrop === null ? 'Seeds planted' : 'Crop harvested',
     );
     event.preventDefault();
   }

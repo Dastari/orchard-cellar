@@ -62,12 +62,12 @@ export function mixedNodeStoneChancePercent(oreDressingRank: number): number {
   return MINING_BASE_STONE_CHANCE_PERCENT - rank * MINING_ORE_DRESSING_REDUCTION_PERCENT;
 }
 
-export function miningNodeRichnessLabel(richness: number): 'DEPLETED' | 'LOW' | 'MEDIUM' | 'RICH' {
+export function miningNodeRichnessLabel(richness: number): 'Depleted' | 'Low' | 'Medium' | 'Rich' {
   const value = normalizeMiningRichness(richness);
-  if (value === 0) return 'DEPLETED';
-  if (value <= 2) return 'LOW';
-  if (value <= 4) return 'MEDIUM';
-  return 'RICH';
+  if (value === 0) return 'Depleted';
+  if (value <= 2) return 'Low';
+  if (value <= 4) return 'Medium';
+  return 'Rich';
 }
 
 export function miningNodeArtVariant(

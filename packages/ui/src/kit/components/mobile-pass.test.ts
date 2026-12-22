@@ -73,14 +73,14 @@ describe('mobile game UI visual and touch interaction pass', () => {
     try {
       const root = new UiRoot({ art, scale: 1 });
       root.resize(320, 568);
-      const header = uiZoneHeader({ title: 'WILLOWHARBOUR', onlineCount: 4, layout: { width: uiFixed(180) } });
+      const header = uiZoneHeader({ title: 'Willowharbour', onlineCount: 4, layout: { width: uiFixed(180) } });
       root.mount(header);
       root.arrange();
       const canvas = createCanvas(320, 60);
       root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D);
-      const match = fit.mock.calls.findIndex(([text]) => text === 'WILLOWHARBOUR');
+      const match = fit.mock.calls.findIndex(([text]) => text === 'Willowharbour');
       expect(match).toBeGreaterThanOrEqual(0);
-      expect(fit.mock.results[match]?.value).toBe('WILLOWHARBOUR');
+      expect(fit.mock.results[match]?.value).toBe('Willowharbour');
       root.dispose();
     } finally {
       fit.mockRestore();
@@ -90,7 +90,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
   it('wraps a 10-slot window hotbar into a balanced 5x2 grid on narrow 320px phones and 10x1 on wider viewports', () => {
     const root = new UiRoot({ art, scale: 1 });
     const hotbar = uiPlayerHotbar({ container: 'hotbar', selected: () => 0 });
-    const win = uiWindow({ title: 'INVENTORY', footer: hotbar, children: [uiFlex({ width: uiFixed(120), height: uiFixed(20) })] });
+    const win = uiWindow({ title: 'Inventory', footer: hotbar, children: [uiFlex({ width: uiFixed(120), height: uiFixed(20) })] });
     root.mount(win);
 
     root.resize(320, 568);
@@ -203,7 +203,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
     const back = root.entries().find(e => e.element.id === 'settings.back')!.element;
     expect(back.clip).toEqual(back.rect);
     expect(back.rect.height).toBe(36);
-    expect(root.entries().some(e => String(e.element.props['text'] ?? '').includes('PRESSING N'))).toBe(false);
+    expect(root.entries().some(e => String(e.element.props['text'] ?? '').includes('Pressing N'))).toBe(false);
 
     // Tap Back with touch to confirm it triggers immediately without scrolling.
     const pt = { x: back.rect.x + back.rect.width / 2, y: back.rect.y + back.rect.height / 2 };
@@ -227,7 +227,7 @@ describe('mobile game UI visual and touch interaction pass', () => {
       const canvas = createCanvas(200, 60);
       root.draw(canvas.getContext('2d') as unknown as CanvasRenderingContext2D);
       const texts = drawText.mock.calls.map(call => call[2]);
-      expect(texts).toContain('QUESTS');
+      expect(texts).toContain('Quests');
       expect(texts.some(t => t.startsWith('- '))).toBe(false);
       root.dispose();
     } finally {
@@ -268,10 +268,10 @@ describe('mobile game UI visual and touch interaction pass', () => {
       interactionSessionKey: 'touch-nav',
       width: 320, height: 568, connected: true, touchControls: true,
       touchControlPreferences: DEFAULT_TOUCH_CONTROL_PREFERENCES,
-      playerCount: 2, trackedQuestCount: 1, zoneName: 'WILLOWHARBOUR',
+      playerCount: 2, trackedQuestCount: 1, zoneName: 'Willowharbour',
       selectedSlot: 0, balanceBronze: 1000n, inventory: [], hasBackpack: true,
       contentRegistry: registry, audioVolumes: { master: 0.8, music: 0.7, sfx: 0.5 },
-      canAdministerWorld: false, dateLabel: 'SPRING 4', timeLabel: '14:20', timeFraction: 0.5,
+      canAdministerWorld: false, dateLabel: 'Spring 4', timeLabel: '14:20', timeFraction: 0.5,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     };
 

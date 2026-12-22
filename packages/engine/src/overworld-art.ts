@@ -1,4 +1,7 @@
 import { markCanvasRevision } from './webgl/hooks.js';
+import { actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
+export type { DrawnFigure } from './player-figure.js';
 import { sloopArt, sloopHeading } from '@orchard/sim/boats';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
@@ -74,12 +77,7 @@ interface HeldLightArt {
   readonly runningHands: LoadedAsset;
 }
 
-export interface PlayerAppearanceVisual {
-  readonly hairKind: string;
-  readonly shirtKind: string;
-  readonly pantsKind: string;
-  readonly shoesKind: string;
-}
+export type PlayerAppearanceVisual = FigureAppearance;
 
 export const DEFAULT_PLAYER_APPEARANCE: PlayerAppearanceVisual = {
   hairKind: "hair_1_brown",
@@ -2400,6 +2398,8 @@ export function overworldItemIconKey(itemKind: string): string {
   return itemDefinition(itemKind)?.iconKey ?? "system_missing_asset";
 }
 
+/** A standing, walking or working player. With the wardrobe's sheets here it draws those and says where the hand is;
+ * until then it draws the clothes of the atlas. */
 export function drawOverworldAvatar(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -2418,7 +2418,18 @@ export function drawOverworldAvatar(
   heldLightAnimationFrame = 0,
   heldLightLit = true,
   palette: AvatarPalette = "normal",
-): void {
+): DrawnFigure | undefined {
+
+  const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
+  const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
+  const look = appearanceLook(appearance, heldItemKind, heldLightLit);
+  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame }, wardrobeArt.wardrobe);
+  const bodyPose = acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
+    ...(moving && actionVisual.animation.startsWith("ranged_weapon_")
+      ? { stride: { group: avatarAnimationForDirection(facing), index: locomotionFrame % 6, bob: bowLocomotionBobOffset(locomotionFrame) } } : {}) } : pose;
+  const figure = drawPlayerFigure(context, look, bodyPose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
+    context, actionVisual.asset, actionVisual.toolAnimation, actionFrame, x, y, cameraX, cameraY, zoom, flipped, false, palette) } : {}) });
+  if (figure !== undefined) return figure;
   const heldLight =
     heldItemKind === "torch" || heldItemKind === "lantern"
       ? art.heldLights[heldItemKind]
@@ -2497,7 +2508,7 @@ export function drawOverworldAvatar(
         palette,
       );
     }
-    return;
+    return undefined;
   }
   const walkingBow =
     moving && actionVisual.animation.startsWith("ranged_weapon_");
@@ -2641,6 +2652,7 @@ export function drawOverworldAvatar(
     }
   }
   if (facing !== "up") drawTool();
+  return undefined;
 }
 
 /** The shared humanoid rig's neutral shoes end at row 31 (39-pixel anchor);
@@ -2825,6 +2837,7 @@ export function drawPlayerHeadPortrait(
     readonly height: number;
   },
 ): void {
+  if (drawFigurePortrait(context, wardrobeFigures, appearanceLook(appearance), destination)) return;
   context.imageSmoothingEnabled = false;
   const portraitSize = Math.max(
     1,
@@ -2874,6 +2887,7 @@ export function drawPlayerPaperDoll(
     readonly height: number;
   },
 ): void {
+  if (drawFigurePreview(context, wardrobeFigures, appearanceLook(appearance), facing, destination)) return;
   const animation = idleAvatarAnimationForDirection(facing);
   const layers = playerLayersForAppearance(art, appearance, false);
   const reference = selectAtlasFrame(layers[0]!.metadata, animation, 0);
@@ -3628,6 +3642,7 @@ export function drawOverworldHorse(
     );
   }
   if (!mounted) return;
+  if (drawPlayerFigure(context, appearanceLook(appearance), { group: "mount", index: frameIndex }, flip, { x, y, cameraX, cameraY, zoom })) return;
   for (const layer of playerLayersForAppearance(art, appearance, true)) {
     drawAnchored(
       context,
@@ -3780,7 +3795,9 @@ export function drawOverworldBoat(
   // seated pose so horse idle/walk frames cannot animate independently.
   const riderFrame = horseFrameForDirection(riderFacing, false, 0, true);
   const flip = horseFlipsForDirection(riderFacing, true);
-  const riderOffset = boatRiderOffset(facing, moving, animationFrame);
+  const riderOffset = boatRiderOffset(facing, moving, animationFrame), waist = boatRiderLayerMaximumRows(facing, false, 0);
+  if (drawPlayerFigure(context, appearanceLook(appearance), { group: 'mount', index: riderFrame, ...(waist === undefined ? {} : { waist }) }, flip,
+    { x: x + riderOffset.x, y: y + riderOffset.y, cameraX, cameraY, zoom })) return;
   for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, true).entries()) {
     const maximumSourceRows = boatRiderLayerMaximumRows(facing, false, layerIndex);
     drawAnchored(
@@ -3822,6 +3839,9 @@ export function drawOverworldBoatMountedAction(
       riderX, actionY, cameraX, cameraY, zoom, actionToolFlipsForDirection(riderFacing),
     );
   };
+  const waist = boatRiderLayerMaximumRows(boatFacing, true, 0);
+  if (drawPlayerFigure(context, appearanceLook(appearance), { group: actionVisual.animation, index: actionFrame, ...(waist === undefined ? {} : { waist }) }, riderFlip,
+    { x: riderX, y: actionY, cameraX, cameraY, zoom }, { drawTool })) return;
   if (riderFacing === 'up') drawTool();
   for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, false, true).entries()) {
     const maximumSourceRows = boatRiderLayerMaximumRows(boatFacing, true, layerIndex);
@@ -3898,6 +3918,8 @@ export function drawOverworldMountedAction(
       actionToolFlipsForDirection(riderFacing),
     );
   };
+  if (drawPlayerFigure(context, appearanceLook(appearance), { group: actionVisual.animation, index: actionFrame }, riderFlip,
+    { x, y: actionY, cameraX, cameraY, zoom }, { drawTool })) return;
   if (riderFacing === "up") drawTool();
   for (const layer of playerLayersForAppearance(art, appearance, false, true)) {
     drawAnchored(

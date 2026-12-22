@@ -204,7 +204,7 @@ export function atlasPackDeliveryEnabled(): boolean { return packDeliveryEnabled
 /** Old controlling workers cache static requests by full URL, even with no-store.
  * Tie mutable indexes to the new client build before loading revisioned children.
  * Studio has no game worker/build ID and keeps its existing request path. */
-function atlasIndexUrl(filename: string): string {
+export function atlasIndexUrl(filename: string): string {
   const buildId = import.meta.env?.VITE_PWA_BUILD_ID;
   const path = `/generated/${filename}`;
   return buildId ? `${path}?build=${encodeURIComponent(buildId)}` : path;
@@ -438,6 +438,7 @@ async function loadRecord(
   const omitFilename = manifest.omitAtlases?.[key];
   if (omitFilename !== undefined || asset.bakedShadow !== undefined) {
     await worldAtlasVariants.register(asset, { filename: omitFilename, revision: manifest.revision, descriptor,
+      ...(omitFilename === undefined ? {} : { detail: (variant: HTMLImageElement) => attachAtlasDetail(variant, omitFilename, atlasIndexUrl('atlas.detail.json')) }),
       ...(markerLayers === undefined ? {} : { recolor: (variant: HTMLImageElement) => applyMarkerOverrides(variant, markerLayers, markerOverrides, record) }),
     });
   }

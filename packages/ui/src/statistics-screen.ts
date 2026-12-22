@@ -94,9 +94,9 @@ function durationLabel(authorityTicks: bigint): string {
   const hours = seconds / 3_600n;
   const minutes = (seconds % 3_600n) / 60n;
   const remainingSeconds = seconds % 60n;
-  if (hours > 0n) return `${hours}H ${minutes}M`;
-  if (minutes > 0n) return `${minutes}M ${remainingSeconds}S`;
-  return `${remainingSeconds}S`;
+  if (hours > 0n) return `${hours}h ${minutes}m`;
+  if (minutes > 0n) return `${minutes}m ${remainingSeconds}s`;
+  return `${remainingSeconds}s`;
 }
 
 export function formatPlayerStatisticValue(value: bigint, definition: PlayerStatisticDefinition): string {
@@ -104,15 +104,15 @@ export function formatPlayerStatisticValue(value: bigint, definition: PlayerStat
   if (definition.unit === 'fixed_distance') {
     const wholeTiles = value / BigInt(TILE_SIZE_FIXED);
     const tenths = value % BigInt(TILE_SIZE_FIXED) * 10n / BigInt(TILE_SIZE_FIXED);
-    return tenths === 0n ? `${groupedInteger(wholeTiles)} TILES` : `${groupedInteger(wholeTiles)}.${tenths} TILES`;
+    return tenths === 0n ? `${groupedInteger(wholeTiles)} tiles` : `${groupedInteger(wholeTiles)}.${tenths} tiles`;
   }
   if (definition.unit === 'bronze') {
     const gold = value / 10_000n;
     const silver = value % 10_000n / 100n;
     const bronze = value % 100n;
-    if (gold > 0n) return `${gold}G ${silver}S ${bronze}B`;
-    if (silver > 0n) return `${silver}S ${bronze}B`;
-    return `${bronze}B`;
+    if (gold > 0n) return `${gold}g ${silver}s ${bronze}b`;
+    if (silver > 0n) return `${silver}s ${bronze}b`;
+    return `${bronze}b`;
   }
   return groupedInteger(value);
 }
@@ -128,7 +128,7 @@ export function playerStatisticSubjectName(subjectKind: string, registry?: Conte
 }
 
 export function playerStatisticSubjectLabel(subjectKind: string, registry?: ContentRegistry): string {
-  return playerStatisticSubjectName(subjectKind, registry).toUpperCase();
+  return playerStatisticSubjectName(subjectKind, registry);
 }
 
 /** Subscribed bigint values remain authoritative; the Records chapter of the player's book owns browsing state. */

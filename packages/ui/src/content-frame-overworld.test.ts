@@ -51,7 +51,7 @@ function update(
     openStashInventory:activeFrameId==='frame:hearth_stash'?[{index:19,itemKind:'torch',quantity:1,lit:false}]:[],
     inventory: [], openChestInventory: [], openPlaceableInventory: [], hasBackpack: true,
     audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-    dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+    dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
     raining: false, weatherMode: 'auto', prompt: null, toast: null, contentRegistry: registry,
     ...(activeFrameId === undefined ? {} : { activeFrameId, activeFrameState: { sealed: false } }),
     inventoryFrameState,
@@ -79,7 +79,7 @@ describe('authored content frames in Overworld UI', () => {
   it('routes an authored inventory recovery button using private inventory state even with another entity active', () => {
     const source = [...contentRegistry.frames.values()].find(({ presentation }) => presentation?.surface === 'inventory')!;
     const definition: FrameContentDefinition = {
-      ...source, buttons: [{ label: 'RECOVER', interaction: 'return_private_batch',
+      ...source, buttons: [{ label: 'Recover', interaction: 'return_private_batch',
         visibleWhen: { state: 'processJobPending', equals: true } }],
     };
     const registry = buildContentRegistry(bootstrapContentRows().map((row) => row.id === definition.id
@@ -125,13 +125,13 @@ describe('authored content frames in Overworld UI', () => {
   it('binds and acts on an arbitrary renamed entity frame by authored semantics', () => {
     const definition: FrameContentDefinition = {
       id: 'frame:moon_engine', kind: 'frame', schemaVersion: 1,
-      title: 'MOON ENGINE', style: 'wood_parchment',
+      title: 'Moon engine', style: 'wood_parchment',
       presentation: { surface: 'entity', entityContainer: 'placeable' },
       panes: [{
-        id: 'catalyst', kind: 'slots', label: 'CATALYST', columns: 1, rows: 1,
+        id: 'catalyst', kind: 'slots', label: 'Catalyst', columns: 1, rows: 1,
         bind: { entitySlots: [7] },
       }],
-      buttons: [{ label: 'CHARGE', interaction: 'charge' }],
+      buttons: [{ label: 'Charge', interaction: 'charge' }],
     };
     const registry = buildContentRegistry([
       ...bootstrapContentRows(),

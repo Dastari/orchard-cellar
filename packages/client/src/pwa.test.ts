@@ -123,11 +123,11 @@ describe('PWA update presentation', () => {
     expect(statuses).toEqual(['unsupported', 'checking', 'current', 'available', 'updating']);
   });
   it('keeps update activation explicit and gives every lifecycle state a concise menu label', () => {
-    expect(pwaUpdateLabel('current')).toBe('CHECK UPDATE');
-    expect(pwaUpdateLabel('available')).toBe('UPDATE');
-    expect(pwaUpdateLabel('updating')).toBe('UPDATING');
-    expect(pwaUpdateLabel('error')).toBe('RETRY UPDATE');
-    expect(pwaUpdateLabel('unsupported')).toBe('UPDATE UNAVAILABLE');
+    expect(pwaUpdateLabel('current')).toBe('Check update');
+    expect(pwaUpdateLabel('available')).toBe('Update');
+    expect(pwaUpdateLabel('updating')).toBe('Updating');
+    expect(pwaUpdateLabel('error')).toBe('Retry update');
+    expect(pwaUpdateLabel('unsupported')).toBe('Update unavailable');
   });
 
   it('checks often enough for a long-running installed game session', () => {

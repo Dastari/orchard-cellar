@@ -28,7 +28,8 @@ import {
 } from "@orchard/sim";
 import type { OverworldArt } from "./overworld-art.js";
 import type { LoadedAsset } from '@orchard/ui';
-import { selectAtlasFrame, snapRectForContext } from '@orchard/ui';
+import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
+import { denseCanvas, installCanvasDetail, removeCanvasDetail, worldDetailScale } from './world-detail.js';
 import {
   beachFrameIndexAt,
   desertGrassEdgeFrameIndexAt,
@@ -145,11 +146,14 @@ export function groundCacheCapacityForViewport(
   viewportWidth: number,
   viewportHeight: number,
   scale: number,
+  density = 1,
 ): number {
   const safeScale = Math.max(0.01, scale);
   const columns =
     Math.ceil(viewportWidth / safeScale / GROUND_CHUNK_PIXELS) + 1;
   const rows = Math.ceil(viewportHeight / safeScale / GROUND_CHUNK_PIXELS) + 1;
+  // A chunk painted from redrawn art has four times the pixels, so only the ring around the view waits out of sight.
+  if (density > 1) return Math.max(24, (columns + 2) * (rows + 2));
   return Math.max(64, Math.ceil(columns * rows * 1.5));
 }
 
@@ -564,6 +568,9 @@ function drawAuthoredGrassFringe(context:CanvasRenderingContext2D,art:OverworldA
   }
 }
 
+/** How much denser ground chunks are painted; redrawn ground has twice the pixels. */
+const GROUND_DETAIL = 2;
+interface MissingArt { readonly image: CanvasImageSource; readonly sy: number; readonly sh: number }
 export class GroundChunkCache {
   private readonly chunks: ChunkLruCache<HTMLCanvasElement>;
   /** Chunks baked while some lazy art still read as its stand-in (static world S6), redone once
@@ -574,6 +581,13 @@ export class GroundChunkCache {
   private residenceTerrain: TerrainArray | undefined;
   private presentationKey = "original";
   private presentationContext: CanvasRenderingContext2D | null = null;
+  /** Canvas pixels per native pixel of newly painted chunks: 2 while the world is drawn at 2 or more. */
+  private density = 1;
+  /** Chunks painted from native art because some of their redrawn art was still loading, with the rows that were
+   * missing. One chunk never joins tiles of both drawings. */
+  private readonly waiting = new Map<string, readonly MissingArt[]>();
+  private waitingVersion = -1;
+  private waitingChecked = 0;
 
   /** `createCanvas` defaults to a DOM canvas; tools pass a recording canvas
    * (scripts/terrain-plan.ts) to list the tile draws without a browser. */
@@ -630,13 +644,16 @@ export class GroundChunkCache {
     if (key === this.terrainKey && residence===this.residenceTerrain) return;
     this.terrainKey = key;
     this.residenceTerrain=residence;
+    this.waiting.clear();
     this.chunks.clear();
   }
 
   private preparePresentation(context: CanvasRenderingContext2D): void {
-    const key = worldAssetPresentationKey(context);
+    this.density = worldDetailScale(context) > 1 ? GROUND_DETAIL : 1;
+    const key = `${worldAssetPresentationKey(context)}${this.density === 1 ? '' : `:${this.density}`}`;
     if (key !== this.presentationKey) {
       this.presentationKey = key;
+      this.waiting.clear();
       this.chunks.clear(); // Visible chunks rebuild on demand; hidden chunks stay absent.
     }
     this.presentationContext = context;
@@ -654,7 +671,7 @@ export class GroundChunkCache {
   ): number {
     this.preparePresentation(context);
     this.chunks.setCapacity(
-      groundCacheCapacityForViewport(viewportWidth, viewportHeight, scale),
+      groundCacheCapacityForViewport(viewportWidth, viewportHeight, scale, this.density),
     );
     this.prepareTerrain(terrain);
     // The visible chunk range is clamped to the terrain's own chunk span: world
@@ -726,15 +743,10 @@ export class GroundChunkCache {
       }
       this.provisional.clear();
     }
+    if (this.waiting.size > 0) this.adoptArrivedArt(minChunkX, minChunkY, maxChunkX, maxChunkY);
     for (let chunkY = minChunkY; chunkY <= maxChunkY; chunkY += 1) {
       for (let chunkX = minChunkX; chunkX <= maxChunkX; chunkX += 1) {
-        const canvas = this.chunks.getOrCreate(chunkX, chunkY, () => {
-          const standIns = lazyArtStandInReads();
-          const baked = this.renderChunk(art, terrain, chunkX, chunkY);
-          markCanvasRevision(baked);
-          if (lazyArtStandInReads() !== standIns) this.provisional.add(`${chunkX},${chunkY}`);
-          return baked;
-        });
+        const canvas = this.chunkCanvas(art, terrain, chunkX, chunkY);
         const destination = snapRectForContext(context, {
           x: (chunkX * GROUND_CHUNK_PIXELS - cameraX) * scale,
           y: (chunkY * GROUND_CHUNK_PIXELS - cameraY) * scale,
@@ -744,7 +756,41 @@ export class GroundChunkCache {
         drawCalls += 1;
       }
     }
+    if (this.density > 1) {
+      this.paintAhead(art, terrain, minChunkX, minChunkY, maxChunkX, maxChunkY, {
+        minX: Math.floor(bounds.minX / SURVIVAL_CHUNK_TILES), minY: Math.floor(bounds.minY / SURVIVAL_CHUNK_TILES),
+        maxX: Math.ceil((bounds.maxX + 1) / SURVIVAL_CHUNK_TILES) - 1, maxY: Math.ceil((bounds.maxY + 1) / SURVIVAL_CHUNK_TILES) - 1,
+      });
+    }
     return drawCalls;
+  }
+
+  private chunkCanvas(art: OverworldArt, terrain: TerrainArray, chunkX: number, chunkY: number): HTMLCanvasElement {
+    return this.chunks.getOrCreate(chunkX, chunkY, () => {
+      const standIns = lazyArtStandInReads();
+      const baked = this.bake(art, terrain, chunkX, chunkY);
+      markCanvasRevision(baked);
+      if (lazyArtStandInReads() !== standIns) this.provisional.add(`${chunkX},${chunkY}`);
+      return baked;
+    });
+  }
+
+  /** Paints one chunk per frame of the ring just out of sight, once everything in sight is painted from its final
+   * art. Its redrawn art is then here before the player is, and old ground never slides in beside new ground. */
+  private paintAhead(art: OverworldArt, terrain: TerrainArray, minX: number, minY: number, maxX: number, maxY: number,
+    world: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }): void {
+    for (const key of this.waiting.keys()) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      if (x >= minX && x <= maxX && y >= minY && y <= maxY) return;
+    }
+    let painted = false;
+    for (let y = Math.max(world.minY, minY - 1); y <= Math.min(world.maxY, maxY + 1); y += 1) {
+      for (let x = Math.max(world.minX, minX - 1); x <= Math.min(world.maxX, maxX + 1); x += 1) {
+        // One that is there is only marked as recently used, so the chunks left behind make room first.
+        if (this.chunks.has(x, y)) this.chunkCanvas(art, terrain, x, y);
+        else if (!painted) { painted = true; this.chunkCanvas(art, terrain, x, y); }
+      }
+    }
   }
 
   /** Reuses an already-baked ground chunk as an elevation-aware cap run.
@@ -769,7 +815,7 @@ export class GroundChunkCache {
       throw new Error("Projected ground run crossed a chunk boundary");
     }
     const canvas = this.chunks.getOrCreate(chunkX, chunkY, () =>
-      this.renderChunk(art, terrain, chunkX, chunkY),
+      this.bake(art, terrain, chunkX, chunkY),
     );
     const sourceX =
       (firstTileX - chunkX * SURVIVAL_CHUNK_TILES) * TILE_SIZE_PIXELS;
@@ -813,9 +859,10 @@ export class GroundChunkCache {
     const chunkX = Math.floor(tileX / SURVIVAL_CHUNK_TILES);
     const chunkY = Math.floor(tileY / SURVIVAL_CHUNK_TILES);
     const canvas = this.chunks.getOrCreate(chunkX, chunkY, () =>
-      this.renderChunk(art, terrain, chunkX, chunkY),
+      this.bake(art, terrain, chunkX, chunkY),
     );
-    context.drawImage(
+    drawArt(
+      context,
       canvas,
       (tileX - chunkX * SURVIVAL_CHUNK_TILES) * TILE_SIZE_PIXELS,
       (tileY - chunkY * SURVIVAL_CHUNK_TILES) * TILE_SIZE_PIXELS,
@@ -829,17 +876,64 @@ export class GroundChunkCache {
     return true;
   }
 
+  /** Repaints the chunks in sight once the art of all of them is here: ground switches to the redrawn tiles as a
+   * whole, never chunk by chunk across a join. */
+  private adoptArrivedArt(minX: number, minY: number, maxX: number, maxY: number): void {
+    const now = performance.now();
+    // Art that found no room in memory reports nothing when room appears, so this also looks again now and then.
+    if (this.waitingVersion === worldArtVersion() && now - this.waitingChecked < 1000) return;
+    this.waitingVersion = worldArtVersion(); this.waitingChecked = now;
+    const arrived: string[] = [];
+    let complete = true;
+    for (const [key, missing] of this.waiting) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      const ahead = x < minX || x > maxX || y < minY || y > maxY, near = x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1;
+      const ready = near && missing.every(({ image, sy, sh }) => worldArt(image, sy, sh, GROUND_DETAIL) !== 'pending');
+      // Out of sight nothing has to match: painted again when its art is here, or when it comes back.
+      if (ahead) { if (ready || !near) { this.waiting.delete(key); this.chunks.invalidate(x, y); } }
+      else if (ready) arrived.push(key);
+      else complete = false;
+    }
+    if (!complete) return;
+    for (const key of arrived) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      this.waiting.delete(key); this.chunks.invalidate(x, y);
+    }
+  }
+
+  private bake(art: OverworldArt, terrain: TerrainArray, chunkX: number, chunkY: number): HTMLCanvasElement {
+    if (this.density === 1) return this.renderChunk(art, terrain, chunkX, chunkY);
+    const missing = new Map<string, MissingArt>(), ids = new Map<CanvasImageSource, number>();
+    const canvas = this.renderChunk(art, terrain, chunkX, chunkY, this.density, (image, sy, sh) => {
+      if (!ids.has(image)) ids.set(image, ids.size);
+      missing.set(`${ids.get(image)}:${sy}`, { image, sy, sh });
+    });
+    const key = `${chunkX},${chunkY}`;
+    if (missing.size === 0) { this.waiting.delete(key); return canvas; }
+    canvas.width = canvas.height = 0;
+    this.waiting.set(key, [...missing.values()]);
+    return this.renderChunk(art, terrain, chunkX, chunkY);
+  }
+
   private renderChunk(
     art: OverworldArt,
     terrain: TerrainArray,
     chunkX: number,
     chunkY: number,
+    density = 1,
+    missing?: (image: CanvasImageSource, sy: number, sh: number) => void,
   ): HTMLCanvasElement {
     const canvas = this.createCanvas();
-    canvas.width = GROUND_CHUNK_PIXELS;
-    canvas.height = GROUND_CHUNK_PIXELS;
+    canvas.width = GROUND_CHUNK_PIXELS * density;
+    canvas.height = GROUND_CHUNK_PIXELS * density;
+    denseCanvas(canvas, density);
     const context = canvas.getContext("2d");
     if (context === null) throw new Error("Ground chunk Canvas 2D unavailable");
+    if (density > 1) {
+      // Everything below keeps painting in native pixels.
+      context.scale(density, density);
+      installCanvasDetail(context, density, missing);
+    }
     if (this.presentationContext !== null) inheritWorldAssetPresentation(this.presentationContext, context);
     context.imageSmoothingEnabled = false;
     const firstTileX = chunkX * SURVIVAL_CHUNK_TILES;
@@ -1252,6 +1346,7 @@ export class GroundChunkCache {
         }
       }
     }
+    if (density > 1) removeCanvasDetail(context);
     return canvas;
   }
 }

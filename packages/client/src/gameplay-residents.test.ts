@@ -1,38 +1,17 @@
 import { writeFileSync } from 'node:fs';
 import { createCanvas, GifEncoder } from '@napi-rs/canvas';
-import { registerWebGLWorldBackend, unregisterWebGLWorldBackend } from '@orchard/engine/webgl/hooks';
-import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
+import { bootstrapContentRegistry } from '@orchard/sim';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import {
   drawResidentPortrait,
   drawWorldResident,
   npcLook,
-  playerLook,
   residentActivity,
   residentAside,
   warmResidentSheets,
 } from './gameplay-residents.js';
 
 const registry = bootstrapContentRegistry();
-const appearance = {
-  hairKind: 'hair_4_ginger',
-  shirtKind: 'farmer_red',
-  shoesKind: 'brown',
-  pantsKind: 'farmer_blue',
-};
-const equipment = ['head', 'body', 'legs', 'feet', 'hands'].map((slot, i) => ({
-  index: [1, 9, 7, 8, 6][i],
-  itemKind: 'hearth_rare_' + slot,
-  quantity: 1,
-}));
-const snapshot = {
-  identityHex: 'me',
-  playerCells: { container: () => equipment },
-  appearances: new Map([
-    ['me', appearance],
-    ['peer', appearance],
-  ]),
-} as unknown as Parameters<typeof playerLook>[0];
 const ids = [
   'willow_innkeeper',
   'delve_quartermaster',
@@ -52,7 +31,7 @@ const ids = [
   'willow_resident_reader',
 ];
 const npc = (kind: string, activity = 'work') => npcLook(registry.npcs.get('npc:' + kind)!, activity);
-const canvas = createCanvas(960, (ids.length + 3) * 164);
+const canvas = createCanvas(960, ids.length * 164);
 const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
 beforeAll(async () => {
   await warmResidentSheets();
@@ -60,29 +39,6 @@ beforeAll(async () => {
   ctx.imageSmoothingEnabled = false;
 });
 afterAll(() => vi.unstubAllGlobals());
-
-it('uses current selections and owner-only equipment without mutating the saved outfit', () => {
-  expect(playerLook(snapshot, 'me')?.dress).toMatchObject({
-    head: 'item:helm',
-    body: 'item:tunic',
-    legs: 'item:pants',
-    feet: 'item:boots',
-    hands: 'item:gloves',
-  });
-  expect(playerLook(snapshot, 'peer')?.dress).toEqual({ outfit: 'work' });
-  expect(playerLook(snapshot, 'absent')).toBeUndefined();
-  const saved = equipment.splice(0);
-  expect(playerLook(snapshot, 'me')).toMatchObject({
-    dress: { outfit: 'work' },
-    person: { hair: 'hair_4_ginger' },
-  });
-  equipment.push(...saved);
-  appearance.hairKind = 'hair_2_black';
-  expect(playerLook(snapshot, 'me')?.person.hair).toBe('hair_2_black');
-  appearance.hairKind = 'missing';
-  expect(playerLook(snapshot, 'me')).toBeUndefined();
-  appearance.hairKind = 'hair_4_ginger';
-});
 
 it('retains authored identities, wardrobe state and unsupported art', () => {
   expect(npc('willow_innkeeper', 'walking')?.dress.outfit).toBe('travel');
@@ -94,35 +50,9 @@ it('retains authored identities, wardrobe state and unsupported art', () => {
   ).toBeUndefined();
 });
 
-it('projects mirrored weapon tips and rejects unrelated action rows', () => {
-  const swing = (facing: 'left' | 'right', frame: number, kind = 'swing_sword') =>
-    drawWorldResident(
-      ctx,
-      playerLook(snapshot, 'me', 'sword'),
-      60,
-      80,
-      facing,
-      false,
-      0,
-      0,
-      0,
-      1,
-      kind,
-      frame,
-    );
-  expect(swing('right', 0)?.tip).toEqual({ x: 67, y: 64 });
-  expect(swing('left', 0)?.tip).toEqual({ x: 53, y: 64 });
-  expect(swing('left', 3)?.tip).toBeUndefined();
-  expect(swing('left', 3)?.hand).toBeDefined();
-  expect(swing('right', 0, 'fish_cast')).toBeUndefined();
-});
-
-it('renders native gameplay portraits and all four directions for villagers, carrying and combat', () => {
+it('renders native gameplay portraits and all four directions for villagers', () => {
   const rows = [
     ...ids.map((id) => npc(id)),
-    playerLook(snapshot, 'peer', 'apple'),
-    playerLook(snapshot, 'peer', 'iron_axe'),
-    playerLook(snapshot, 'me', 'sword'),
   ];
   ctx.fillStyle = '#222e36';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -130,13 +60,10 @@ it('renders native gameplay portraits and all four directions for villagers, car
     const y = i * 164;
     expect(look, ids[i]).toBeDefined();
     expect(drawResidentPortrait(ctx, look, { x: 160, y: y + 26, width: 92, height: 92 })).toBe(true);
-    const action = i === ids.length + 1 ? 'swing_axe' : i === ids.length + 2 ? 'swing_sword' : undefined;
     ctx.fillStyle = '#fff1cc';
     ctx.font = '18px sans-serif';
     ctx.fillText(
-      i < ids.length
-        ? registry.npcs.get('npc:' + ids[i])!.displayName
-        : ['Carry', 'Axe', 'Blade'][i - ids.length]!,
+      registry.npcs.get('npc:' + ids[i])!.displayName,
       24,
       y + 80,
     );
@@ -153,8 +80,6 @@ it('renders native gameplay portraits and all four directions for villagers, car
           0,
           0,
           4,
-          action,
-          action ? 1 : null,
         ),
       ).toBeDefined();
     });
@@ -162,45 +87,11 @@ it('renders native gameplay portraits and all four directions for villagers, car
   if (process.env.RESIDENT_PROOF) writeFileSync(process.env.RESIDENT_PROOF, canvas.toBuffer('image/png'));
 });
 
-it('draws the entire legacy catalogue through a fixed pool of revisioned WebGL sources', () => {
-  const catalog = runtimePlayerAppearanceCatalog(registry)!;
-  const images = new Set<CanvasImageSource>();
-  const revisions = new Set<number>();
-  const target = { drawImage() {} } as unknown as CanvasRenderingContext2D;
-  const backend = {
-    associateSource(source: { image: CanvasImageSource }, options: { revision: number }) {
-      images.add(source.image);
-      revisions.add(options.revision);
-      return source;
-    },
-  };
-  registerWebGLWorldBackend(target, backend as unknown as Parameters<typeof registerWebGLWorldBackend>[1]);
-  const saved = { ...appearance };
-  try {
-    for (const hairKind of catalog.hairKinds)
-      for (const shirtKind of catalog.shirtKinds)
-        for (const pantsKind of catalog.pantsKinds)
-          for (const shoesKind of catalog.shoesKinds) {
-            Object.assign(appearance, { hairKind, shirtKind, pantsKind, shoesKind });
-            expect(
-              drawWorldResident(target, playerLook(snapshot, 'peer'), 0, 0, 'down', false, 0, 0, 0, 1),
-            ).toBeDefined();
-          }
-    expect(revisions.size).toBe(900);
-    expect(images.size).toBe(128);
-  } finally {
-    Object.assign(appearance, saved);
-    unregisterWebGLWorldBackend(target);
-  }
-});
-
 it('takes the portrait directly from each world face without the held prop', () => {
   const world = createCanvas(64, 64);
   const portrait = createCanvas(20, 20);
   for (const look of [
     ...ids.map((id) => npc(id)),
-    playerLook(snapshot, 'me'),
-    playerLook(snapshot, 'peer'),
   ]) {
     const scene = world.getContext('2d');
     const head = portrait.getContext('2d');
@@ -219,20 +110,11 @@ it('takes the portrait directly from each world face without the held prop', () 
   }
 });
 
-it('renders every human activity and tier through the production sheet loader', () => {
-  const sheet = createCanvas(64 * 6 * 4, 64 * 16);
+it('renders every human activity through the production sheet loader', () => {
+  const sheet = createCanvas(64 * 6 * 4, 64 * 6);
   const scene = sheet.getContext('2d') as unknown as CanvasRenderingContext2D;
   scene.fillStyle = '#456455';
   scene.fillRect(0, 0, sheet.width, sheet.height);
-  const tiers = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
-  const slots = ['head', 'body', 'legs', 'feet', 'hands'];
-  const gear = (tier: string) =>
-    Object.fromEntries(slots.map((slot) => [slot, 'hearth_' + tier + '_' + slot]));
-  const projected = {
-    ...snapshot,
-    appearances: new Map(),
-  } as unknown as typeof snapshot;
-  const peers = projected.appearances as unknown as Map<string, unknown>;
   const directions = ['down', 'right', 'up', 'left'] as const;
   const rows = ['sleep', 'sitting', 'eating', 'working', 'washing', 'walking'].map((activity, i) => ({
     look: npc(
@@ -246,23 +128,8 @@ it('renders every human activity and tier through the production sheet loader', 
       ][i]!,
       activity,
     ),
-    action: undefined as string | undefined,
   }));
-  for (const tier of tiers) {
-    peers.set(tier, { ...appearance, visibleGear: Object.values(gear(tier)).join(',') });
-    for (const weapon of ['bow', 'sword']) {
-      const look = playerLook(projected, tier, 'hearth_' + tier + '_' + weapon);
-      if (tier === 'rare')
-        expect(look?.dress).toEqual(playerLook(snapshot, 'me', 'hearth_rare_' + weapon)?.dress);
-      expect(look?.dress.hands).toBe('item:gloves');
-      expect(look?.dress.tiers?.feet).toBe(tier);
-      rows.push({
-        look,
-        action: weapon === 'bow' ? 'ranged_weapon' : 'swing_sword',
-      });
-    }
-  }
-  rows.forEach(({ look, action }, row) => {
+  rows.forEach(({ look }, row) => {
     for (let frame = 0; frame < 6; frame++) {
       const anchors = directions.map((dir, i) => {
         const x = 32 + 64 * (i * 6 + frame),
@@ -278,8 +145,6 @@ it('renders every human activity and tier through the production sheet loader', 
           0,
           0,
           1,
-          action,
-          action && (action !== 'swing_sword' || frame < 4) ? frame : null,
         );
         expect(result, [row, dir, frame].join('/')).toBeDefined();
         return result!.hand.x - x;
@@ -305,34 +170,6 @@ it('renders every human activity and tier through the production sheet loader', 
     }
     writeFileSync(process.env.RESIDENT_LAYERS + '.gif', gif.finish());
   }
-});
-
-it('keeps optional appearance data cosmetic and rejects mismatched gear slots', () => {
-  const peers = new Map([
-    [
-      'peer',
-      {
-        ...appearance,
-        skin: 'umber',
-        eyes: 'green',
-        beard: 'short',
-        hat: 'straw',
-        gear: { feet: 'hearth_rare_body', hands: 'hearth_epic_hands' },
-      },
-    ],
-  ]);
-  const look = playerLook({ ...snapshot, appearances: peers } as unknown as typeof snapshot, 'peer');
-  expect(look?.person).toMatchObject({
-    skin: 'umber',
-    eyes: 'green',
-    beard: 'short',
-  });
-  expect(look?.dress).toEqual({
-    outfit: 'work',
-    head: 'straw',
-    hands: 'item:gloves',
-    tiers: { hands: 'epic' },
-  });
 });
 
 it('keeps all sixteen named residents drawable throughout each activity', () => {
@@ -389,25 +226,4 @@ it('keeps all sixteen asides bounded and never displays private routine text', (
   })) {
     expect(npc(ids[0]!, residentActivity({ ...npcRow, residentAction }))?.dress.pose).toBe(pose);
   }
-});
-
-it('matches remote armour to the owner and clears stale gear on unequip', () => {
-  const peer = {
-    ...appearance,
-    visibleGear: equipment.map((cell) => cell.itemKind).join(','),
-  };
-  const remote = {
-    ...snapshot,
-    appearances: new Map([['peer', peer]]),
-    playerCells: {
-      container: () => {
-        throw Error('private');
-      },
-    },
-  } as unknown as typeof snapshot;
-  expect(playerLook(remote, 'peer', 'sword')?.dress).toEqual(playerLook(snapshot, 'me', 'sword')?.dress);
-  peer.visibleGear = 'hearth_rare_neck,not_a_helm';
-  expect(playerLook(remote, 'peer')?.dress).toEqual({ outfit: 'work' });
-  peer.visibleGear = '';
-  expect(playerLook(remote, 'peer')?.dress).toEqual({ outfit: 'work' });
 });

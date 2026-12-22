@@ -1,5 +1,6 @@
 import { WebGLWorldPassError } from './failure.js';
 import { imageDimensions } from './textures.js';
+import { canvasDensity } from '../world-detail.js';
 import { multiplyMatrix, type Matrix } from './canvas-matrix.js';
 import { DEFAULT_VECTOR_STYLE, RecordedPath, setVectorTransform, VectorSurface, type PaintBounds, type PathMethod, type VectorStyle } from './vector-surface.js';
 import { canvasFilter, type CanvasFilter } from './canvas-filter.js';
@@ -142,8 +143,8 @@ class QuadCanvas extends UnsupportedCanvas {
   drawImage(image: CanvasImageSource, a: number, b: number, c?: number, d?: number, e?: number, f?: number, g?: number, h?: number): void {
     if (h !== undefined) { this.#sink.image(image, a, b, c!, d!, e!, f!, g!, h, this.#state); return; }
     if (e !== undefined || (c === undefined) !== (d === undefined)) throw new WebGLWorldPassError('webgl_draw_image_arguments');
-    const size = imageDimensions(image);
-    this.#sink.image(image, 0, 0, size.width, size.height, a, b, c ?? size.width, d ?? size.height, this.#state);
+    const size = imageDimensions(image), density = canvasDensity(image), width = size.width / density, height = size.height / density;
+    this.#sink.image(image, 0, 0, width, height, a, b, c ?? width, d ?? height, this.#state);
   }
   fillRect(x: number, y: number, width: number, height: number): void {
     if (this.#state.vector.paint === null) { this.#sink.fill(x, y, width, height, canvasColor(this.#state.fill), this.#state); return; }
