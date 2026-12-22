@@ -34,6 +34,8 @@ const colors = [
     );
   }),
 ];
+/** Full daylight leaves the remembered colours as authored. */
+const DAYLIGHT = { r: 255, g: 255, b: 255 };
 colors[ROOF] = '#98694e';
 colors[WALL] = '#c6a37b';
 
@@ -362,6 +364,7 @@ export class Exploration {
     scale: number,
     px: number,
     py: number,
+    ambient: { r: number; g: number; b: number } = DAYLIGHT,
   ) {
     const radius = SIGHT_TILES * 16;
     if (
@@ -378,7 +381,12 @@ export class Exploration {
       top = Math.floor(cameraY / 64) * 64 - 64;
     const width = Math.ceil(w / scale / 4) + 48,
       height = Math.ceil(h / scale / 4) + 48;
-    const stamp = [this.revision, left, top, width, height, Math.round(px / 4), Math.round(py / 4)].join('/');
+    // The fog is painted after the scene is lit, so it needs the scene's light itself.
+    // Without it, remembered ground stays at daytime brightness all night. Steps of
+    // four keep the raster reusable while the light drifts.
+    const [red, green, blue] = [ambient.r, ambient.g, ambient.b].map((v) => Math.min(255, Math.round(v / 4) * 4));
+    const stamp = [this.revision, left, top, width, height, Math.round(px / 4), Math.round(py / 4),
+      red, green, blue].join('/');
     if (!this.atlas) {
       this.atlas = surface(this.width, this.height);
       const atlas = this.atlas;
@@ -414,6 +422,12 @@ export class Exploration {
       out.fillStyle = UNKNOWN;
       out.fillRect(0, 0, width, height);
       out.drawImage(this.atlas.canvas, left / 16, top / 16, width / 4, height / 4, 0, 0, width, height);
+      if (red! < 255 || green! < 255 || blue! < 255) {
+        out.globalCompositeOperation = 'multiply';
+        out.fillStyle = `rgb(${red},${green},${blue})`;
+        out.fillRect(0, 0, width, height);
+        out.globalCompositeOperation = 'source-over';
+      }
       const x = Math.round((px - left) / 4),
         y = Math.round((py - top) / 4);
       const fade = out.createRadialGradient(x, y, radius / 4 - 8, x, y, radius / 4);
