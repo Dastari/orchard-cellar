@@ -68,7 +68,7 @@ describe('T12 monolith extraction', () => {
 
   it('leaves processor call sites thin while retaining lazy settlement boundaries', () => {
     expect(source).toContain(
-      'return settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies)',
+      'return scheduleFurnaceEnd(ctx, settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies))',
     );
     expect(source).not.toMatch(/function settle(?:Furnace|CookingFire|Barrel|CellarProduction)Placeable/);
   });

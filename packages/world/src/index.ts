@@ -6830,25 +6830,24 @@ function registeredLifecycleLoot(
 }
 
 function settleProcessorPlaceable(ctx: WorldReducerContext, placeable: WorldPlaceableRow): WorldPlaceableRow {
-  const settled = settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies);
-  scheduleFurnaceEnd(ctx, settled);
-  return settled;
+  return scheduleFurnaceEnd(ctx, settleProcessorPlaceableBehaviour(ctx, placeable, processorBehaviourDependencies));
 }
 
 const FURNACE_END_TIMER = 'authority.station-fire.end';
 /** A furnace shows fire while `smeltStartTick` is set. One timer settles it when its ore or fuel runs out, so it also
  * goes dark with nobody at its window. */
-function scheduleFurnaceEnd(ctx: WorldReducerContext, furnace: WorldPlaceableRow): void {
-  if (processorAdapterForPlaceableBehaviour(contentRegistry(ctx), furnace) !== 'smelting') return;
+function scheduleFurnaceEnd(ctx: WorldReducerContext, furnace: WorldPlaceableRow): WorldPlaceableRow {
+  if (processorAdapterForPlaceableBehaviour(contentRegistry(ctx), furnace) !== 'smelting') return furnace;
   const now = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   const stopTick = stationFireStopTickBehaviour(ctx, furnace, now, processorBehaviourDependencies);
   const waiting = [...ctx.db.entity_timer.by_entity.filter(furnace.id)].filter(timer => timer.timerId === FURNACE_END_TIMER);
-  if (stopTick !== null && waiting.some(timer => timer.expectedTick === stopTick)) return;
+  if (stopTick !== null && waiting.some(timer => timer.expectedTick === stopTick)) return furnace;
   for (const timer of waiting) ctx.db.entity_timer.scheduledId.delete(timer.scheduledId);
-  if (stopTick === null) return;
+  if (stopTick === null) return furnace;
   ctx.db.entity_timer.insert({ scheduledId: 0n,
     scheduledAt: ScheduleAt.time(ctx.timestamp.microsSinceUnixEpoch + (stopTick - now) * AUTHORITY_TICK_MICROS),
     entityId: furnace.id, timerId: FURNACE_END_TIMER, expectedTick: stopTick });
+  return furnace;
 }
 
 /** True when the piece of wood a campfire was built with has started to burn. */
