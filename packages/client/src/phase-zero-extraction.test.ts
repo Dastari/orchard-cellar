@@ -303,7 +303,7 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // letters. pixel-ui and overworld-ui tests cover it; the other four seams are unchanged.
 // Normal-case wording (wiki Decisions/UI-D2): overworld-ui.ts writes its titles, tooltips and labels in sentence case
 // through the shared sentenceCase helper. overworld-ui tests cover the wording; the other four seams are unchanged.
-const STRUCTURAL_SEAM_DIGEST = '02719245dcfc9d047b31c89449d50e50778c3e1f8ed2281e040c340428211f22';
+const STRUCTURAL_SEAM_DIGEST = '0c0e5f3ffb3c0fc3d32ac78a2d2dbe386fa436f8f2e9d375854494e59c2b8b94';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 

@@ -35,6 +35,6 @@ describe('chat commands', () => {
     expect(chatCommandSuggestions('/', ['Nathan'], false).some((suggestion) => suggestion.completion === '/tp ')).toBe(false);
     expect(chatCommandSuggestions('/', ['Nathan'], true).map((suggestion) => suggestion.completion)).not.toContain('/tp ');
     expect(chatCommandSuggestions('/w Na', ['Nathan'], false)[0]?.completion).toBe('/w Nathan ');
-    expect(chatCommandSuggestions('/r ', ['Nathan'], false, 'Nathan')[0]?.label).toContain('TO Nathan');
+    expect(chatCommandSuggestions('/r ', ['Nathan'], false, 'Nathan')[0]?.label).toContain('To Nathan');
   });
 });

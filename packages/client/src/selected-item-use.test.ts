@@ -65,7 +65,7 @@ describe('selected item use lifecycle', () => {
       effects: [{ learnRecipes: ['recipe:wooden_pickaxe'] }],
     }]);
     expect(selectedItemUseAction(definition)?.id).toBe('read');
-    expect(selectedItemUsePrompt(definition)).toBe('[F] Read Field Notes');
+    expect(selectedItemUsePrompt(definition)).toBe('[F] Read field notes');
   });
 
   it('leaves an inert item without code metadata or content onUse unusable', () => {
@@ -114,7 +114,7 @@ describe('selected item use lifecycle', () => {
   it('advertises generated placement and repair capability from code-free metadata', () => {
     const registry = bootstrapContentRegistry();
     expect(selectedItemLifecyclePrompt(registry.items.get('item:workbench'), 'place'))
-      .toBe('[F] Place workbench');
+      .toBe('[F] Place Workbench');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:axe'), 'useWith'))
       .toBe('[F] Repair Wooden Axe (5 copper)');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:copper_axe'), 'useWith'))
@@ -125,19 +125,19 @@ describe('selected item use lifecycle', () => {
       .toBe('[F] Repair Iron Sword (5 copper)');
     expect(selectedItemLifecycleAction(registry.items.get('item:lantern'), 'equipmentUse'))
       .toMatchObject({
-        id: 'item:lantern.equipment_use', verb: 'equipment_use', prompt: 'Toggle lantern',
+        id: 'item:lantern.equipment_use', verb: 'equipment_use', prompt: 'TOGGLE LANTERN',
       });
     expect(selectedItemLifecycleAction(registry.items.get('item:lantern'), 'worldItemUse'))
       .toMatchObject({
-        id: 'item:lantern.equipment_use', verb: 'world_item_use', prompt: 'Toggle lantern',
+        id: 'item:lantern.equipment_use', verb: 'world_item_use', prompt: 'TOGGLE LANTERN',
       });
     expect(selectedItemLifecycleAction(registry.items.get('item:torch'), 'equipmentUse'))
       .toMatchObject({
-        id: 'item:torch.equipment_use', verb: 'equipment_use', prompt: 'Toggle torch',
+        id: 'item:torch.equipment_use', verb: 'equipment_use', prompt: 'TOGGLE TORCH',
       });
     expect(selectedItemLifecycleAction(registry.items.get('item:torch'), 'worldItemUse'))
       .toMatchObject({
-        id: 'item:torch.equipment_use', verb: 'world_item_use', prompt: 'Toggle torch',
+        id: 'item:torch.equipment_use', verb: 'world_item_use', prompt: 'TOGGLE TORCH',
       });
     expect(selectedItemLifecycleAction(registry.items.get('item:raw_beef'), 'place')).toBeNull();
   });
@@ -221,7 +221,7 @@ describe('selected item use lifecycle', () => {
     expect(selectedItemLifecycleAction(carrotSeeds, 'place')).toMatchObject({
       id: 'item.carrot-seeds.on-use',
       verb: 'place',
-      prompt: 'Plant seeds',
+      prompt: 'PLANT SEEDS',
     });
     expect(selectedItemUseAction(carrotSeeds)).toBeNull();
   });

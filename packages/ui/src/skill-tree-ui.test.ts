@@ -74,7 +74,7 @@ describe('production retained skills adapter', () => {
       tracks: [{ ...model().tracks[0]!, experience: cost, spentPoints: 1 }], balanceBronze: cost - 2n,
       equipmentSkills: { trained: { measured_stride: 1 }, bonuses: { measured_stride: 2 }, effective: { measured_stride: 3 }, maximums: { measured_stride: 5 }, grantedRanks: 2, overcapRanks: 0, inactive: [] } });
     const text = f.ui.root.entries().map(entry => entry.element.label).join('\n');
-    expect(text).toContain('1 trained + 2 gear = 3 effective (max 5)'); expect(text).toContain('Max level'); expect(text).toContain('Reset cost 900719925474g 9s 92c'); expect(f.node('skills.reset').disabled).toBe(true);
+    expect(text).toContain('1 trained + 2 gear = 3 effective (max 5)'); expect(text).toContain('Max level'); expect(text).toContain('Reset cost 900719925474g 9s 92b'); expect(f.node('skills.reset').disabled).toBe(true);
     f.press('skill:cliff_climber'); expect(f.ui.root.entries().some(entry => entry.element.label.includes('Requires level'))).toBe(true);
   });
   it('does not purchase inaccessible authored nodes and does not fabricate success after rejection', () => {

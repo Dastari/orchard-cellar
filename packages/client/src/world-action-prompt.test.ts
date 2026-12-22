@@ -31,8 +31,8 @@ it('names the hammer and taps for building and furnishing while retaining nearby
   expect(buildModePrompt(true, false, '[E] Open chest')).toBe('Tap hammer to exit  [E] Open chest');
   expect(buildModePrompt(true, true, '[E] Sit')).toBe('Tap hammer to exit  Tap to place / pick up / move');
   for (const hint of Object.values(buildGuidance(true))) {
-    expect(hint).toContain('Tap');
-    expect(hint).not.toMatch(/CLICK|\[B\]/);
+    expect(hint).toMatch(/\btap\b/i);
+    expect(hint).not.toMatch(/click|\[B\]/i);
   }
 });
 

@@ -160,14 +160,14 @@ describe('production feedback compositions', () => {
     });
     it('fits both lines of a toast that only just wraps on a narrow HUD', async () => {
       // A 240-wide HUD leaves the text 196px beside the glyph.
-      const { frame, node, lines } = await toastIn('Empty the extra pack slots before unequipping it', 240);
-      expect(lines).toHaveLength(2); expect(lines.join(' ')).toBe('Empty the extra pack slots before unequipping it');
+      const { frame, node, lines } = await toastIn('Empty the extra pack slots before you unequip the backpack', 240);
+      expect(lines).toHaveLength(2); expect(lines.join(' ')).toBe('Empty the extra pack slots before you unequip the backpack');
       expect(node.rect.height).toBe(20); expect(frame.rect.height).toBe(28);
     });
     it('never balances a toast into a word break the full width kept whole', async () => {
       // Raw server errors reach the toast through the failure-wording fallback, so long single words happen.
-      const text = 'Uncharacteristically unavailable';
-      const longest = measurePixelText('Uncharacteristically');
+      const text = 'UNCHARACTERISTICALLY UNAVAILABLE';
+      const longest = measurePixelText('UNCHARACTERISTICALLY');
       let whole = 0;
       for (let width = 147; width <= 234; width += 1) {
         const { lines } = await toastIn(text, width);
@@ -194,7 +194,7 @@ describe('production feedback compositions', () => {
       expect([show(long, 400), show(long, 400), show(short, 400), show(long, 180)]).toEqual([fresh[0], fresh[0], fresh[1], fresh[2]]);
     });
     it('caps a toast at two lines and marks the cut with an ellipsis after a whole word', async () => {
-      const text = 'This message is far too long for any toast to show in full because it keeps going well past two lines of text and then some more words after that';
+      const text = 'This message is far too long for any toast to show in full because it keeps going well past two lines of text and then some more words after that, and yet more after those';
       const { frame, lines } = await toastIn(text);
       expect(lines).toHaveLength(2); expect(lines[1]!.endsWith('...')).toBe(true);
       expect(text.startsWith(`${lines.join(' ').slice(0, -3)} `)).toBe(true);
@@ -204,7 +204,7 @@ describe('production feedback compositions', () => {
   // BUG-049: a label with a glyph beside its text used to be measured as if the text had the whole row,
   // so a wrapped prompt got too little height and its lower lines were clipped.
   it.each(['danger', 'success'] as const)('fits every wrapped line of a %s prompt with a glyph (BUG-049)', async (tone) => {
-    const f = await fixture(), m = model(), text = '[E] Harvest the ancient Apple Tree and gather its fruit';
+    const f = await fixture(), m = model(), text = '[E] Harvest the ancient Apple Tree and gather all of its ripe winter fruit';
     f.host.setBounds({ worldWidth: 160, worldHeight: 120, hudWidth: 160, hudHeight: 120 });
     f.host.update({ ...m, hud: { ...m.hud, toast: null, tooltip: null, notice: null, prompt: { text, tone, anchor: { x: 80, y: 110 } } } });
     const find = (id: string) => f.host.roots.hud.entries().find(row => row.element.id === id)!.element;

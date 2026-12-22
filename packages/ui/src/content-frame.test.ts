@@ -160,7 +160,7 @@ describe('content frame runtime', () => {
   it('threads every G1-G5 frame through the Overworld UI when live content is verified', () => {
     const layout = overworldUiLayout(480, 270, { contentRegistry: liveRegistry });
     expect([...layout.contentFrames.keys()].sort()).toEqual(frames.map(({ id }) => id).sort());
-    expect(layout.contentFrames.get('frame:furnace')?.definition.title).toBe('Furnace');
+    expect(layout.contentFrames.get('frame:furnace')?.definition.title).toBe('FURNACE');
     expect(layout.contentFrames.get('frame:shop')?.definition.presentation?.surface).toBe('merchant');
     expect(overworldUiLayout(480, 270).contentFrames.size).toBe(0);
   });

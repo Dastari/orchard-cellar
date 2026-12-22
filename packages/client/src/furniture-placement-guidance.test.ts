@@ -13,7 +13,7 @@ describe('held furniture guidance (BUG-015)', () => {
 
   it('offers F and furnish mode at home, on keyboard and touch', () => {
     expect(furniturePlacementPrompt('ready', 'Rustic Bed', false)).toBe('[F] Place Rustic Bed  [B] Furnish');
-    expect(furniturePlacementPrompt('ready', 'Rustic Bed', true)).toBe('[F] Place Rustic Bed  Hammer furnish');
+    expect(furniturePlacementPrompt('ready', 'Rustic Bed', true)).toBe('[F] Place Rustic Bed  Hammer Furnish');
   });
 
   it('never offers F where it cannot work, and says what to do instead', () => {
@@ -23,7 +23,7 @@ describe('held furniture guidance (BUG-015)', () => {
     expect(furniturePlacementPrompt('outside', 'Rustic Bed', false)).toBe('Rustic Bed goes inside your home');
     expect(furniturePlacementRefusal('outside', true)).toContain('Go in');
     expect(furniturePlacementRefusal('outside', false)).toContain('Marlow');
-    expect(furniturePlacementRefusal('no_access', true)).toContain('Builder');
+    expect(furniturePlacementRefusal('no_access', true)).toContain('builder');
   });
 
   it('places from the F key through the furnish-mode check, and explains itself only after every other action', () => {

@@ -66,7 +66,7 @@ it('shows why a locked recipe cannot be placed, on its book page and under the b
   const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
   const { controller } = uiLabInventory({ activate: vi.fn() });
   const snapshot: UiCraftingSnapshot = { recipes: [
-    { id: 'lantern', label: 'Lantern', status: 'locked', reason: 'Requires tinkering rank 2', output: { itemKind: 'lantern', quantity: 1 }, ingredients: [] },
+    { id: 'lantern', label: 'Lantern', status: 'locked', reason: 'Requires Tinkering rank 2', output: { itemKind: 'lantern', quantity: 1 }, ingredients: [] },
     { id: 'chest', label: 'Chest', status: 'station', detail: 'Workbench', reason: 'Requires a workbench within 2 tiles', output: { itemKind: 'chest', quantity: 1 }, ingredients: [] }],
     selected: 'lantern', pattern: [], output: { itemKind: 'lantern', quantity: 1 }, requirement: 'Requires Tinkering rank 2' };
   const frame = uiCraftingFrame({ definition, aliases: { crafting: 'crafting', backpack: 'backpack', hotbar: 'hotbar' }, registry: { items: new Map(), processes: new Map() }, controller,
@@ -74,7 +74,7 @@ it('shows why a locked recipe cannot be placed, on its book page and under the b
   const root = new UiRoot({ scale: 1 }); root.resize(1280, 720); root.mount(frame); frame.setCraftingViewport(1280, 720); frame.setRecipeBook(true); root.arrange(); root.arrange();
   const labels = () => root.entries().map(e => e.element.label);
   // Once on the book page (the recipe's reason) and once under the bench grid (the host's requirement).
-  expect(labels().filter(label => label === 'Requires tinkering rank 2')).toHaveLength(2);
+  expect(labels().filter(label => label === 'Requires Tinkering rank 2')).toHaveLength(2);
   expect(root.entries().find(e => e.element.label === 'Place in grid')!.element.disabled).toBe(true);
   const chest = root.entries().find(e => e.element.label.startsWith('Chest') && e.element.focusable)!.element;
   root.focus.set(chest, 'keyboard'); root.key({ key: 'Enter' }); root.arrange();

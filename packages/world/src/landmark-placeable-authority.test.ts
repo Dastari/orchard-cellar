@@ -36,6 +36,6 @@ describe('generic landmark-placeable production authority', () => {
     expect(client).not.toMatch(/farmer jane — beloved wife and gardener/i);
     expect(client).not.toContain("'farm_grave'");
     expect(client).toContain("network.interactEntity('placeable', target.placeable.id, 'use')");
-    expect(client).toContain('target.presentation?.feedback ?? null');
+    expect(client).toContain('target.presentation?.feedback === undefined ? null : authoredWording(target.presentation.feedback');
   });
 });

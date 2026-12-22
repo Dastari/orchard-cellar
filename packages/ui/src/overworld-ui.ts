@@ -256,7 +256,7 @@ export function watchStatusLabel(
   dateLabel: string,
   moonPhase: MoonPhase | undefined,
 ): string {
-  const moonLabel = moonPhase === undefined ? 'Moon Unknown' : MOON_PHASE_LABELS[moonPhase];
+  const moonLabel = moonPhase === undefined ? 'Moon unknown' : MOON_PHASE_LABELS[moonPhase];
   return `Time ${timeLabel} · ${dateLabel} · ${moonLabel}`;
 }
 
@@ -1311,7 +1311,7 @@ export class OverworldUi {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
       zone: { title: model.dangerNotice ? 'Cinderwake' : model.zoneName ?? 'Orchard', onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
-        ...(hasEquippedWatch(model.inventory, model.contentRegistry) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon Unknown' } } : {}),
+        ...(hasEquippedWatch(model.inventory, model.contentRegistry) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
       },
       minimapTrackingEnabled: model.minimapTrackingEnabled === true, trackedQuestCount: model.trackedQuestCount,

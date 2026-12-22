@@ -139,7 +139,7 @@ describe('overworld retained UI layout', () => {
     expect(onlinePlayerListLabel({ displayName: 'Toby', self: false, idleMinutes: 12 }))
       .toBe('Toby  (idle 12 min)');
     expect(onlinePlayerListLabel({ displayName: 'Toby', self: true, idleMinutes: 12 }))
-      .toBe('Toby  (YOU)  (idle 12 min)');
+      .toBe('Toby  (you)  (idle 12 min)');
   });
 
   it('uses Z as a non-repeating full-interface toggle', () => {
@@ -646,7 +646,7 @@ describe('overworld retained UI layout', () => {
     ui.pointerMove({ x: layout.currency.x + 5, y: layout.currency.y + 5 });
     expect(ui.tooltipText()).toBe('Backpack');
     ui.pointerMove({ x: layout.moonPhase.x + 5, y: layout.moonPhase.y + 5 });
-    expect(ui.tooltipText()).toBe('Full moon');
+    expect(ui.tooltipText()).toBe('Full Moon');
   });
 
   it('keeps action failures visible independently of prompts and item tooltips', () => {
@@ -709,9 +709,9 @@ describe('overworld retained UI layout', () => {
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     expect(hasEquippedWatch([{ container: 'equipment', index: 2, itemKind: 'watch', quantity: 1 }])).toBe(true);
-    expect(ui.tooltipText()).toBe('Time 14:35 · Spring 12 · waxing crescent');
+    expect(ui.tooltipText()).toBe('Time 14:35 · Spring 12 · Waxing Crescent');
     expect(watchStatusLabel('14:35', 'Spring 12', 'waxing_crescent'))
-      .toBe('Time 14:35 · SPRING 12 · Waxing Crescent');
+      .toBe('Time 14:35 · Spring 12 · Waxing Crescent');
   });
 
   it('grants time display through the active ring capability rather than the watch kind', () => {
@@ -2480,7 +2480,7 @@ describe('overworld inventory and system menu', () => {
     ui.update({ ...model, nearbyCraftingStations: [] });
     const result = overworldUiLayout(480, 270).craftingResult;
     ui.pointerMove({ x: result.x + 4, y: result.y + 4 });
-    expect(ui.tooltipText()).toBe('Requires a workbench within 2 tiles');
+    expect(ui.tooltipText()).toBe('Requires a Workbench within 2 tiles');
     ui.pointerDown({ x: result.x + 4, y: result.y + 4 }, 0, {});
     expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
 
@@ -2632,7 +2632,7 @@ describe('overworld inventory and system menu', () => {
     // Registry projections are canonical-id ordered, so fruit_press precedes planks.
     const recipeRow = overworldUiLayout(480, 270).craftingRecipeRows[0]!;
     ui.pointerMove({ x: recipeRow.x + 2, y: recipeRow.y + 2 });
-    expect(ui.tooltipText()).toBe('Requires a workbench within 2 tiles');
+    expect(ui.tooltipText()).toBe('Requires a Workbench within 2 tiles');
   });
 
   it('clears a selected recipe when clicking away and labels hovered ghost ingredients', () => {

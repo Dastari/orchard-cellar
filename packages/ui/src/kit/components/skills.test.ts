@@ -62,7 +62,7 @@ it('uses authored level caps, XP thresholds and respec costs after content chang
  const nodes=()=>root.entries().map(entry=>entry.element);
  expect(nodes().some(node=>node.label==='Explorer level 3 · 2 unspent points')).toBe(true);
  expect(nodes().some(node=>node.label==='Max level')).toBe(true);
- expect(nodes().some(node=>node.label==='Reset cost 0g 0s 7c')).toBe(true);
+ expect(nodes().some(node=>node.label==='Reset cost 0g 0s 7b')).toBe(true);
  expect(nodes().find(node=>node.id==='skills.reset')?.disabled).toBe(true);
  frame.updateSkills({...model,balanceBronze:7n});root.arrange();
  expect(nodes().find(node=>node.id==='skills.reset')?.disabled).toBe(false);
