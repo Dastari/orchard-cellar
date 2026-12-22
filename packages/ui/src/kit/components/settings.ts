@@ -166,7 +166,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const buildTabs = () => {
     for (const child of [...tabs.children]) child.dispose();
     for (const child of [...backFooter.children]) child.dispose();
-    const back = uiMenuTab({ id: 'settings.back', label: 'back', icon: 'left', standalone: true, active: false, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: options.onBack });
+    const back = uiMenuTab({ id: 'settings.back', label: 'Back', icon: 'left', standalone: true, active: false, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: options.onBack });
     if (pinBack) {
       tabs.replaceChildren(UI_SETTINGS_TABS.map(id => uiMenuTab({ id: `settings.pages:tab:${id}`, label: TAB_FACES[id][0], icon: TAB_FACES[id][1], active: () => id === selected, width: compact ? 24 : tabWidth, height: tabHeight, iconOnly: compact, onPress: () => selectSettingsTab(id) })));
       backFooter.setStyle({ display: 'flex' });

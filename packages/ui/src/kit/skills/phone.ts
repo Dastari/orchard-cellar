@@ -25,7 +25,7 @@ function levelLine(view: SkillPageView, x: number, y: number, w: number, over: b
 const closeButton = (view: SkillPageView, x: number, y: number): SkillPart => ({ kind: 'button', key: 'game.skills.close', x, y, w: 44, h: 44, text: '', icon: 'cross', size: 'lg', label: 'Close', press: view.do.close });
 /** Planned points: always at the bottom, under the thumb. */
 function planBar(view: SkillPageView, x: number, y: number, w: number): readonly SkillPart[] {
-  const paint = penPaint(view), { state, g } = view, rows = planRows(view), undo = 104, learn = 108, free = w - undo - learn - 24, icons = rows.slice(0, free >= 180 ? 2 : free >= 118 ? 1 : 0), notice = view.notice ? wrapSmall(view.notice, free - 4, artTextWidth).slice(0, 4) : null;
+  const paint = penPaint(view), { state, g } = view, rows = planRows(view), undo = w < 340 ? 44 : 104, learn = 108, free = w - undo - learn - 24, icons = rows.slice(0, free >= 180 ? 2 : free >= 118 ? 1 : 0), notice = view.notice ? wrapSmall(view.notice, free - 4, artTextWidth).slice(0, 4) : null;
   return [{ kind: 'spot', key: 'skills.plan', x, y, w, h: 60, label: view.notice ?? `${state.used} of ${skillPoints(state.points)} planned`, paint: at => paint(at, pen => { pen.card(0, 0, w, 60, 'plank');
     if (notice) { pen.px(context => notice.forEach((line, index) => drawArtText(context, line, 10, 31 - notice.length * 6 + index * 13, { colour: g.warn }))); return; }
     let left = 8; for (const { skill, count } of icons) { paintSkillBox(pen, view, skill.id, left, 11, 38, `+${count}`); left += 46; } pen.text(left + 2, 16, `${state.used} of ${state.points}`, { face: 'bold', colour: g.text }); pen.text(left + 2, 34, 'planned', { colour: g.muted }); }) },

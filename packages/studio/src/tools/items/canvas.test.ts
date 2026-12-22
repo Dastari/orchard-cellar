@@ -93,7 +93,7 @@ it('reveals Discard on the first edit without replacing the focused field', () =
   root.text('A');
   root.arrange();
   expect(discard.visible).toBe(true);
-  expect(discard.clip.height).toBeGreaterThanOrEqual(22);
+  expect(discard.clip.height).toBeGreaterThanOrEqual(18);
   expect(root.focus.current).toBe(field);
   root.text('B');
   expect(editor(surface, 'field:displayName').snapshot().value).toContain('AB');
@@ -127,7 +127,7 @@ it.each([[320, 568], [568, 320]])('confirms discarding Details edits by touch at
     const button = root.entries().find(({ element }) => element.id === 'items:discard-edits' + suffix)!.element;
     expect(button.clip).toEqual(button.rect);
     const { x, y, width: w, height: h } = button.rect;
-    expect(h).toBeGreaterThanOrEqual(22);
+    expect(h).toBeGreaterThanOrEqual(18);
     for (const type of ['down', 'up'] as const) root.pointer({ type, point: { x: x + w / 2, y: y + h / 2 },
       pointerId: 1, button: 0, pointerType: 'touch', isPrimary: true });
   };

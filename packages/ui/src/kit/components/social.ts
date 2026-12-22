@@ -65,7 +65,9 @@ export function uiChoiceButton(options: { readonly id?: string; readonly icon?: 
       if (!art) return;
       // Label and tone are live props so hosts can relabel a retained button.
       const tone = (element.props['tone'] as 'primary' | 'success' | 'danger' | undefined) ?? 'primary', label = String(element.props['label'] ?? options.label);
-      const r = element.rect, state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle', drop = hooks.pressed() ? 1 : 0;
+      // A tall row for a finger still shows a compact button, in its middle.
+      const words = options.wrap ? wrappedLines(label, element.rect.width).length : 1, tall = Math.min(Math.max(24, words * lineHeight + 10), element.rect.height), r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - tall) / 2), height: tall };
+      const state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle', drop = hooks.pressed() ? 1 : 0;
       paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted' : tone}.md.chamfered.${state}`, r);
       const ink = tone === 'primary' && !element.disabled ? INK : '#fff6e0';
       const text = label;

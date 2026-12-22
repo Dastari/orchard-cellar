@@ -97,7 +97,7 @@ function middleParts(view: SkillPageView, x: number, y: number, w: number, h: nu
 }
 export function learnButtons(view: SkillPageView, x: number, y: number, h: number, widths: { readonly undo: number; readonly learn: number; readonly gap: number }): readonly SkillPart[] {
   const any = view.plan.length > 0, size = h > 36 ? 'lg' as const : 'sm' as const;
-  return [{ kind: 'button', key: 'skills.undo', x, y, w: widths.undo, h, text: 'Undo', icon: 'left', size, disabled: !any || view.busy, label: 'Take back the last planned point', press: view.do.undo, means: meaning(view) },
+  return [{ kind: 'button', key: 'skills.undo', x, y, w: widths.undo, h, text: widths.undo < 80 ? '' : 'Undo', icon: 'left', size, disabled: !any || view.busy, label: 'Take back the last planned point', press: view.do.undo, means: meaning(view) },
     { kind: 'button', key: 'skills.learn', x: x + widths.undo + widths.gap, y, w: widths.learn, h, text: view.busy ? 'Learning' : 'Learn', ...(view.busy ? {} : { icon: 'check' as const }), size, tone: 'success', disabled: !any || view.busy, label: any ? `Learn ${skillPoints(view.state.used)} planned` : 'Learn: nothing is planned', press: view.do.learn, means: meaning(view) }];
 }
 function planPart(view: SkillPageView, x: number, y: number, h: number): readonly SkillPart[] {
@@ -107,7 +107,7 @@ function planPart(view: SkillPageView, x: number, y: number, h: number): readonl
     pen.heading(10, 8, PLAN - 20, back ? 'Take all back?' : 'Planned', back ? undefined : state.points > 0 ? `${state.used} of ${skillPoints(state.points)}` : 'no points');
     if (back) penWrap(`All ${skillPoints(state.spent)} of ${view.look.name} come back to you, to place again. It costs ${state.respecCost > 0n ? uiCurrencyLabel(state.respecCost) : 'nothing this time'}.`, PLAN - 24).forEach((line, index) => pen.text(12, 34 + index * 18, line, { colour: g.text }));
     if (noted) pen.px(context => note.forEach((line, index) => drawArtText(context, line, PLAN - 12, noteTop + index * 13, { colour: view.notice ? g.warn : g.muted, align: 'right' }))); }) };
-  if (back) return [card, { kind: 'button', key: 'skills.reset.no', x: x + 10, y: y + foot, w: 100, h: 32, text: 'Keep them', press: () => view.do.askBack(false) }, { kind: 'button', key: 'skills.reset.yes', x: x + 116, y: y + foot, w: 142, h: 32, text: 'Take all back', icon: 'turn', tone: 'danger', disabled: !view.affordable, means: meaning(view), press: view.do.takeBack }];
+  if (back) return [card, { kind: 'button', key: 'skills.reset.no', x: x + 10, y: y + foot, w: 100, h: 32, text: 'Keep', press: () => view.do.askBack(false) }, { kind: 'button', key: 'skills.reset.yes', x: x + 116, y: y + foot, w: 142, h: 32, text: 'Take back', icon: 'turn', tone: 'danger', disabled: !view.affordable, means: meaning(view), press: view.do.takeBack }];
   const items = rows.length + 1, room = (noted ? noteTop : foot) - 32, list: SkillPart = { kind: 'area', key: 'skills.plan.rows', x: x + 10, y: y + 30, w: PLAN - 16, h: room, scroll: 'y', bar: 'thin', barInk: g.dark ? '#c89a5a' : '#8a5434', page: { w: PLAN - 16, h: items * 40 }, parts: Array.from({ length: items }, (_, index): SkillPart => { const row = rows[index];
     const left = state.left, empty = left > 0 ? `${skillPoints(left)} to place` : state.points > 0 ? 'All points placed' : 'No points to place';
     return { kind: 'spot', key: row ? `skills.plan.${row.skill.id}` : 'skills.plan.empty', x: 0, y: index * 40, w: PLAN - 24, h: 36, label: row ? `${row.skill.node.name}, ${row.count} planned` : empty, paint: at => paint(at, pen => {

@@ -241,7 +241,6 @@ describe('mobile game UI visual and touch interaction pass', () => {
     const root = new UiRoot({ art, scale: 1 });
     root.resize(320, 568);
     const skills = uiSkills({
-      layout: { width: 'grow', height: 'grow' },
       track: 'explorer',
       model: {
         nodes: SKILL_NODE_DEFINITIONS,

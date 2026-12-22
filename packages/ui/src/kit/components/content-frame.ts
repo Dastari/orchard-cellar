@@ -212,7 +212,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     ? { direction: 'column', gap: 8, align: 'start' }
     : { direction: 'row', wrap: true, gap: 16, align: 'start' };
   const bodyChildren = options.slotActions
-    ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start' }, children)]
+    ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start', justify: 'center', alignSelf: 'stretch' }, children)]
     : children;
   const frame = uiWindow({ id: definition.id, title: frameTitle(options), frame: storage ? 'crate' : 'window', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),

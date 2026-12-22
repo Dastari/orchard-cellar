@@ -41,7 +41,7 @@ function paintRow(pen: SkillPen, view: SkillPageView, skill: SkillView, width: n
   const pips = skillPipsWidth(skill), level = !big && skill.state === 'level' && skill.planned === 0, aside = level ? penWidth(`Level ${skill.level}`) + 20 : big && words || skill.state === 'before' && !big ? 0 : pips + 8;
   pen.text(tx, top, skill.node.name, { face: 'bold', colour: locked ? g.muted : g.text, room: right - tx - aside });
   if (level) { const text = `Level ${skill.level}`, x = right - penWidth(text); pen.px(context => paintSkillGlyph(context, 'lock', x - 13, top + 1, g.muted, g.dark ? '#1a1018' : '#e8cfa0')); pen.text(x, top, text, { colour: g.muted }); }
-  else if (aside > 0 || big) pen.px(context => paintSkillPips(context, right - pips - (big && words ? 8 : 0), top + (big && words ? 18 : -1), skill));
+  else if (big && words ? valueWidth(words) + pips + 14 <= right - tx : aside > 0) pen.px(context => paintSkillPips(context, right - pips - (big && words ? 8 : 0), top + (big && words ? 18 : -1), skill));
   let y = top + 19;
   if (words) { const end = paintValue(pen, tx, y, words, skill.rank >= skill.max ? fullInk(g) : locked ? g.text : g.good); if (shape.split) shape.lines.forEach((line, index) => { y += index === 0 && big ? 19 : ROW.line; pen.text(tx, y, line, { colour: g.muted }); }); else pen.text(end + 7, y, words.what, { colour: g.muted }); y += ROW.line; }
   else for (const line of shape.lines) { pen.text(tx, y, line, { colour: g.muted }); y += ROW.line; }

@@ -126,7 +126,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   }
   const typing = () => { const field = searchField(); return field !== undefined && fieldFocused(field); };
   const fieldFocused = (field: UiElement) => field.hooks.animated === true;
-  const element = new UiElement({ id: options.id ?? 'game.skills', kind: 'skills', label: 'Skills', props: { singlePointer: true, touchScroll: true }, style: { display: 'stack', overflow: 'clip', zLayer: 'modal', ...options.layout },
+  const element = new UiElement({ id: options.id ?? 'game.skills', kind: 'skills', label: 'Skills', props: { singlePointer: true, touchScroll: true }, style: { display: 'stack', overflow: 'clip', zLayer: 'modal', width: 'grow', height: 'grow', ...options.layout },
     onArrange(target) { const next = `${target.rect.width}x${target.rect.height}`; if (next === size && textKey === pixelTextKey()) return; size = next; textKey = pixelTextKey(); build(); },
     onKeyCapture(event) {
       if (typing()) return false;
