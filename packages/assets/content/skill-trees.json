@@ -1586,7 +1586,7 @@
         "iconAsset": "icon_skill_animal_bond",
         "track": "farming",
         "name": "Animal Bond",
-        "description": "Begin calming, caring for, and training farm animals.",
+        "description": "The first step in caring for animals. It opens Stable Hand and Beekeeping.",
         "position": [
           80,
           -160
