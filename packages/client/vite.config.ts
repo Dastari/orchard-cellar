@@ -2,6 +2,7 @@ import { residentSheets } from './src/gameplay-resident-build.js';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CHUNK_RUNTIME_ACTIVATION_ENV, CHUNK_RUNTIME_PREVIEW_BUILD_MODE, chunkRuntimeBuildAudit, clientBuildOutDir } from './src/chunk-shadow-build-gate.js';
 import clientPackage from './package.json' with { type: 'json' };
+import releasePackage from '../../package.json' with { type: 'json' };
 import { createPwaServiceWorker } from './pwa-service-worker.js';
 import { hashedFileServing } from './hashed-file-serving.js';
 import { worldChunkServing } from './world-chunk-serving.js';
@@ -68,7 +69,8 @@ export default defineConfig(({ command, mode }) => {
   return ({
   envDir: '../..',
   define: {
-    'import.meta.env.VITE_CLIENT_VERSION': JSON.stringify(clientPackage.version),
+    // Players see the number of the release, the one the changelog and the wiki use.
+    'import.meta.env.VITE_CLIENT_VERSION': JSON.stringify(releasePackage.version),
     'import.meta.env.VITE_PWA_BUILD_ID': JSON.stringify(pwaBuildId),
     // Static world S6: the game downloads atlas packs by need, never the consolidated atlas
     // (Studio's build does not set this). VITE_ATLAS_PACK_DELIVERY=0 builds the old delivery.
