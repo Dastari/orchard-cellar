@@ -1,0 +1,111 @@
+/**
+ * The wardrobe index: `generated/wardrobe.json`, written by the atlas build from `packages/assets/wardrobe`.
+ * Every sheet has a native and a 2x picture with the same cells (wiki: Roadmap/Mix and Match Wardrobe).
+ */
+export type WornSlot = 'head' | 'body' | 'cloak' | 'legs' | 'feet' | 'hands' | 'shield';
+/** What a head piece does with the hair under it. */
+export type HairMode = 'show' | 'under' | 'fringe' | 'hide';
+export type WardrobeDensity = 1 | 2;
+
+export interface WornPiece {
+  readonly slot: WornSlot;
+  readonly sheet: string;
+  /** Four colours, `metal.steel/wood.oak/cloth.red/-`, for main, trim, accent and lining. Absent = fixed colours. */
+  readonly way?: string;
+  /** The part of a cloak in front of the body. */
+  readonly front?: string;
+  readonly hair?: HairMode;
+  /** Skirts hang over the shoes. */
+  readonly overFeet?: boolean;
+  /** The feet stay bare, so the trousers end at the ankle. */
+  readonly bareToes?: boolean;
+}
+export interface HeldDesign { readonly sheet: string; readonly way?: string }
+export interface QuiverDesign extends HeldDesign { readonly front: string }
+interface SheetRecord { readonly layout: number; readonly map: number; readonly cells: number; readonly size: number }
+interface CatalogueFile {
+  readonly schemaVersion: 1;
+  readonly pieces: Readonly<Record<string, WornPiece>>;
+  readonly held: Readonly<Record<string, HeldDesign>>;
+  readonly quivers: Readonly<Record<string, QuiverDesign>>;
+  readonly hair: readonly string[];
+  readonly beards: readonly string[];
+  readonly starters: Readonly<Record<'shirt' | 'pants' | 'shoes', readonly string[]>>;
+  readonly layouts: readonly (readonly string[])[];
+  readonly maps: readonly string[];
+  readonly sheets: Readonly<Record<string, SheetRecord>>;
+}
+type RampTable = Readonly<Record<string, readonly string[]>>;
+export interface WardrobeColours {
+  readonly keys: Readonly<Record<'main' | 'trim' | 'accent' | 'lining' | 'hair', readonly string[]>>;
+  readonly ramps: Readonly<Record<string, RampTable>>;
+  readonly hair: RampTable;
+  readonly skin: { readonly key: readonly string[]; readonly tones: Readonly<Record<string, { readonly eyes: string; readonly ramp: readonly string[] }>> };
+  readonly eyes: { readonly key: string; readonly colours: Readonly<Record<string, string>> };
+}
+export interface WardrobeFile {
+  readonly schemaVersion: 1;
+  readonly catalogue: CatalogueFile;
+  readonly colours: WardrobeColours;
+  /** Native and 2x picture of every sheet. */
+  readonly files: Readonly<Record<string, readonly [string, string]>>;
+}
+
+export interface WardrobeSheet {
+  readonly name: string;
+  /** Native side of one square cell: 40 for worn things, 64 for held ones. */
+  readonly size: number;
+  readonly cells: number;
+  /** First frame and frame count of every pose. */
+  readonly groups: ReadonlyMap<string, readonly [first: number, count: number]>;
+  /** The cell of every frame. */
+  readonly map: readonly number[];
+}
+export interface Wardrobe {
+  readonly pieces: Readonly<Record<string, WornPiece>>;
+  readonly held: Readonly<Record<string, HeldDesign>>;
+  readonly quivers: Readonly<Record<string, QuiverDesign>>;
+  readonly hair: readonly string[];
+  readonly beards: readonly string[];
+  readonly starters: CatalogueFile['starters'];
+  readonly colours: WardrobeColours;
+  readonly sheets: ReadonlyMap<string, WardrobeSheet>;
+  readonly files: WardrobeFile['files'];
+}
+
+/** Cells per row of a sheet picture. The importer writes them this way. */
+export const WARDROBE_COLUMNS = 16;
+const FILE = /^atlas-[a-f0-9]{64}\.png$/;
+
+/** Reads and checks the index. A sheet that a design names but the index lacks is an error, not a hole in a costume. */
+export function parseWardrobe(value: unknown): Wardrobe {
+  const file = value as WardrobeFile | null;
+  if (typeof file !== 'object' || file === null || file.schemaVersion !== 1 || file.catalogue?.schemaVersion !== 1) throw new Error('Invalid wardrobe index');
+  const { catalogue, colours, files } = file;
+  const layouts = catalogue.layouts.map(layout => {
+    let first = 0; const groups = new Map<string, readonly [number, number]>();
+    for (const entry of layout) { const [group, count] = entry.split(':') as [string, string]; groups.set(group, [first, Number(count)]); first += Number(count); }
+    return { groups, frames: first };
+  });
+  const maps = catalogue.maps.map(map => map.split(' ').map(Number)), sheets = new Map<string, WardrobeSheet>();
+  for (const [name, record] of Object.entries(catalogue.sheets)) {
+    const layout = layouts[record.layout], map = maps[record.map], pictures = files[name];
+    if (!layout || !map || map.length !== layout.frames || map.some(cell => !(cell >= 0 && cell < record.cells))) throw new Error(`Invalid wardrobe sheet: ${name}`);
+    if (!pictures || pictures.length !== 2 || !pictures.every(picture => FILE.test(picture))) throw new Error(`Wardrobe sheet without pictures: ${name}`);
+    sheets.set(name, { name, size: record.size, cells: record.cells, groups: layout.groups, map });
+  }
+  const { pieces, held, quivers, hair, beards, starters } = catalogue;
+  const named = [...Object.values(pieces), ...Object.values(quivers)].flatMap(piece => piece.front === undefined ? [piece.sheet] : [piece.sheet, piece.front])
+    .concat(Object.values(held).map(design => design.sheet), ['base', 'hands'],
+      hair.flatMap(style => ['', '_under', '_fringe'].map(cut => `hair_${style}${cut}`)), beards.flatMap(beard => ['', '_fringe'].map(cut => `beard_${beard}${cut}`)),
+      Object.entries(starters).flatMap(([slot, names]) => names.map(name => `start_${slot}_${name}`)), starters.pants.map(name => `start_pants_${name}_ankle`));
+  const absent = named.find(name => !sheets.has(name));
+  if (absent !== undefined) throw new Error(`Wardrobe design without a sheet: ${absent}`);
+  return { pieces, held, quivers, hair, beards, starters, colours, sheets, files };
+}
+
+/** The cell a frame shows, or undefined when the sheet has no such pose. Frame numbers wrap. */
+export function sheetCell(sheet: WardrobeSheet, group: string, index: number): number | undefined {
+  const pose = sheet.groups.get(group);
+  return pose === undefined ? undefined : sheet.map[pose[0] + (index % pose[1] + pose[1]) % pose[1]];
+}

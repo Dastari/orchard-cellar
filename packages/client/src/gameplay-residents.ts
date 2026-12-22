@@ -1,6 +1,5 @@
 import { webglWorldBackend } from '@orchard/engine/webgl/hooks';
 import {
-  EQUIPMENT_SLOTS,
   hearthInteriorNativePlacements,
   runtimeHearthInteriorForSpace,
   type ContentRegistry,
@@ -12,7 +11,6 @@ import { receiverFrameSource } from '@orchard/engine/receiver-frame-source';
 import { groundSpriteSource } from '@orchard/engine/ground-light-source';
 import {
   paintResident,
-  playerResident,
   residentFrame,
   residentPortrait,
   residents,
@@ -20,9 +18,7 @@ import {
   type Motion,
   type Resident,
   type Sheet,
-  type Tier,
 } from '@orchard/ui/resident-kit';
-import type { OverworldView } from './net/overworld-connection.js';
 
 type Look = { person: Resident; dress: Dress };
 type Clothes = Resident['wardrobe']['work'];
@@ -143,87 +139,8 @@ export function npcLook(definition: NpcContentDefinition | null, activity: strin
   return { person, dress: { outfit, pose, tool } };
 }
 
-const armour = /^hearth_(common|uncommon|rare|epic|legendary)_(head|body|legs|feet|hands)$/;
-function applyEquipment(dress: Dress, slot: string, kind: string) {
-  const match = armour.exec(kind);
-  if (!match || match[2] !== slot) return;
-  const tier = match[1] as Tier;
-  const tiers = (dress.tiers ??= {});
-  if (slot === 'head') {
-    dress.head = 'item:helm';
-    tiers.head = tier;
-  }
-  if (slot === 'body') {
-    dress.body = 'item:tunic';
-    tiers.body = tier;
-  }
-  if (slot === 'legs') {
-    dress.legs = 'item:pants';
-    tiers.legs = tier;
-  }
-  if (slot === 'feet') {
-    dress.feet = 'item:boots';
-    tiers.feet = tier;
-  }
-  if (slot === 'hands') {
-    dress.hands = 'item:gloves';
-    tiers.hands = tier;
-  }
-}
-
-// Optional public projection on PlayerAppearance. Legacy rows lack these
-// fields. Only cosmetic item kinds are needed, never private inventory cells.
-type PublicLook = {
-  hat?: string;
-  visibleGear?: string;
-  gear?: Partial<Record<'head' | 'body' | 'legs' | 'feet' | 'hands', string>>;
-};
-export function playerLook(
-  snapshot: Pick<OverworldView, 'appearances' | 'identityHex' | 'playerCells'>,
-  id: string,
-  held = 'empty',
-): Look | undefined {
-  const appearance = snapshot.appearances.get(id);
-  const person = appearance && playerResident(id, appearance);
-  if (!person) return;
-  const dress: Dress = { outfit: 'work' };
-  const projected: PublicLook = appearance as PublicLook;
-  if (projected.hat === 'straw') dress.head = 'straw';
-  // Only the owner subscribes to equipment cells. Never leak their kit onto a remote avatar.
-  if (snapshot.identityHex === id) {
-    for (const cell of snapshot.playerCells.container('equipment')) {
-      const slot = EQUIPMENT_SLOTS[cell.index]?.id;
-      if (slot && cell.quantity) applyEquipment(dress, slot, cell.itemKind);
-    }
-  } else if (typeof projected.visibleGear === 'string') {
-    for (const kind of projected.visibleGear.split(',', 5)) {
-      const slot = armour.exec(kind)?.[2];
-      if (slot) applyEquipment(dress, slot, kind);
-    }
-  } else if (projected.gear) {
-    for (const [slot, kind] of Object.entries(projected.gear)) applyEquipment(dress, slot, kind);
-  }
-  if (held === 'apple') dress.hand = 'item:apple';
-  if (held === 'iron_axe') dress.hand = 'item:iron_axe';
-  if (
-    /^(?:(?:hearth_(?:common|uncommon|rare|epic|legendary)|copper|silver|gold|stone|wooden)_)?sword$/.test(
-      held,
-    )
-  ) {
-    dress.hand = 'item:sword';
-    dress.weaponIcon = held.startsWith('hearth_')
-      ? 'icon_gear_' + held
-      : 'icon_weapon_' + (held === 'sword' ? 'iron_sword' : held);
-  }
-  if (/^(?:(?:hearth_(?:common|uncommon|rare|epic|legendary)|copper|iron|silver|gold)_)?bow$/.test(held)) {
-    dress.hand = 'item:bow';
-    dress.weaponIcon = 'icon_weapon_' + (held === 'bow' ? 'wooden_bow' : held);
-  }
-  return { person, dress };
-}
-
 type Point = { x: number; y: number };
-export type PlayerAnchor = Point & { hand?: Point; tip?: Point };
+export type PlayerAnchor = Point & { hand?: Point; tip?: Point; holding?: boolean };
 type Cell = {
   revision: number;
   image: HTMLCanvasElement;

@@ -14,7 +14,7 @@ describe('seating in actual gameplay painter producers',()=>{
     const drift={x:9000*P,y:9000*P,facing:'down'};
     const input={
       snapshot:{identityHex:local?'abc':'other',players:[player],placeables:[seat],npcs:[],profiles:new Map([['abc',{online:true}]]),
-        playerJumps:new Map(),appearances:new Map(),content:{registry:bootstrapContentRegistry()},chests:[],combatTargets:[],surfaces:[],hives:[],questWorldItems:[]},
+        playerJumps:new Map(),appearances:new Map(),playerCells:{container:()=>[]},content:{registry:bootstrapContentRegistry()},chests:[],combatTargets:[],surfaces:[],hives:[],questWorldItems:[]},
       art:{itemIcons:{furniture_townhouse_loveseat:{}},playerRig:{base:{action:{metadata:{animations:{sitting_down:[{}]}}}}}},
       remoteDisplay:new Map([['abc',drift]]),previousRemoteDisplay:new Map([['abc',drift]]),alpha:1,
       renderedLocal:drift,predicted:{position:drift,facing:'down'},previousPredicted:{position:drift},renderedPlayerAnchors:anchors,

@@ -24,6 +24,7 @@
     "native-island-world-evidence.ts",
     "native-island-validation.ts",
     "harbour-supper.ts",
+    "render-wardrobe.ts",
     "harbour-supper.test.ts",
     "redesign-islands.test.ts",
     "redesign-willowharbour.test.ts",

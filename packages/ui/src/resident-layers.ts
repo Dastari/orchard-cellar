@@ -18,34 +18,6 @@ type Side = 'right' | 'down' | 'up';
 type Point = readonly [number, number];
 export type ActivityPose = 'sit' | 'eat' | 'wash' | 'work' | 'sleep';
 
-// Grip and arrowhead on the native draw, charge and release frames.
-export const bowAnchors = {
-  right: [
-    [41, 33, 47, 33],
-    [40, 33, 43, 33],
-    [39, 34, 41, 34],
-    [40, 32],
-    [40, 32],
-    [40, 32],
-  ],
-  down: [
-    [31, 40, 32, 47],
-    [31, 39, 32, 42],
-    [31, 39, 32, 41],
-    [31, 40],
-    [31, 40],
-    [31, 40],
-  ],
-  up: [
-    [31, 20, 31, 16],
-    [32, 20, 31, 19],
-    [31, 20, 31, 19],
-    [31, 20],
-    [31, 20],
-    [31, 20],
-  ],
-} as const;
-
 // Reuse the idle head and costume. Replace
 // the loose arms for the bite and work cycles. Coordinates precede mirroring.
 export function activityLayer(
