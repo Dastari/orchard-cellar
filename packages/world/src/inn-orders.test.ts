@@ -13,7 +13,7 @@ const site = (spaceId: number, x: number, y: number) => ({
   x: (x + 0.5) * TILE_SIZE_FIXED,
   y: (y + 0.5) * TILE_SIZE_FIXED,
 });
-const kitchen = site(65520, 15, 6),
+const kitchen = site(65520, 18, 13),
   landing = site(0, 204, 400),
   farm = site(0, 128, 457);
 
@@ -266,7 +266,7 @@ describe('Willowharbour inn reducer', () => {
 
   it('routes evening supper service verbs through the inn reducer with physical reach and board projection', () => {
     const { act, state, balances, hunger } = world();
-    const diningTable = site(65520, 12, 21);
+    const diningTable = site(65520, 21, 24);
     expect(() => act('service/open', landing)).toThrow('Visit the inn');
     act('service/open', kitchen);
     expect(() => act('service/open', kitchen)).toThrow('already opened');

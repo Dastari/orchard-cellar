@@ -159,7 +159,7 @@ export const WILLOW_INTERIOR_DESIGNS:Readonly<Record<string,Design>>={
   fixtures:[
    ...([[9,17],[11,17],[9,18],[11,18],[9,19]] as const).map(([x,y])=>r('hay_stack',x,y)),r('hay_bale',11,20),r('hay_bale',9,21),
    ...([[9,26],[9,27],[11,27]] as const).map(([x,y])=>r('hay_stack',x,y)),r('hay_bale',11,25),
-   f('workbench',19,17),r('standing_lamp',18,16),...barrels([22,16],[22,17],[21,17]),r('apple_barrel',22,21),r('herb_barrel',22,22),r('herb_barrel',21,22),r('firewood',21,19),r('firewood',22,19),
+   f('workbench',20,17),r('standing_lamp',18,16),...barrels([22,16],[22,17],[21,17]),r('apple_barrel',22,21),r('herb_barrel',22,22),r('herb_barrel',21,22),r('firewood',21,19),r('firewood',22,19),
    r('hay_bale',21,27),r('hay_bale',21,26),...barrels([22,24],[21,24]),r('standing_lamp',9,23),
    ...bedroom(13,8,false,{plants:['rustic_potted_sunflower','rustic_potted_cactus'],corner:'trunk',top:'rustic_table_mug'})],
   windows:[[11,16],[20,16],[17,8]],floors:[{bounds:[14,16,17,27],style:'soil'}],service:[16,18],approach:[16,21]},

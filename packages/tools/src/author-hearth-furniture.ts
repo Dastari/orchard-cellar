@@ -45,7 +45,8 @@ for (const entry of HEARTH_FURNITURE_CATALOGUE) {
     const template = storage.has(entry.suffix) ? base('furniture_rustic_chest')
       : light ? base('furniture_townhouse_table_lamp') : base('furniture_rustic_chair');
     const footprint = Array.from({ length: shape.gridHeight }, () => Array.from({ length: shape.gridWidth }, () => 15));
-    const { furniture: _template, ...components } = template.components;
+    const components = { ...template.components };
+    delete components.furniture;
     const detail = top ? [top.insetLeft, top.insetTop, top.width, top.height, top.liftPixels] as const : shape.seatPoseOffset;
     const furniture = shape.layer === 'tabletop' ? ['t'] : shape.layer === 'wall' ? ['w'] : shape.base
       ? [shape.base.halfWidth, shape.base.depth, ...(detail === undefined ? [] : [detail])] : undefined;

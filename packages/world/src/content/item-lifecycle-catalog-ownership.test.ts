@@ -116,13 +116,13 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(21);
-    expect(items).toHaveLength(407);
+    expect(items).toHaveLength(545);
     expect(callbackIds).toHaveLength(160);
     expect(inertIds).toHaveLength(143);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 407,
-      dataGraphItemCount: 69,
-      transactionItemCount: 35,
+      bootstrapItemCount: 545,
+      dataGraphItemCount: 138,
+      transactionItemCount: 104,
       lifecycleRevision: 21,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 160,
@@ -198,8 +198,8 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(69);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(33);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(138);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(102);
   for(const id of actionOwners.dataGraph.itemIds) {
     const item=built.registry.items.get(id)!;
     expect(item.retired,id).not.toBe(true);

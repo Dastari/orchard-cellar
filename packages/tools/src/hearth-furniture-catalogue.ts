@@ -260,7 +260,7 @@ export const HEARTH_FURNITURE_CATALOGUE = [
   { "suffix": "rustic_firewood", "displayName": "Stacked Firewood", "style": "rustic", "pattern": [".W.", "WWW"], "priceBronze": 40 },
   { "suffix": "rustic_table_bread", "displayName": "Fresh Loaf", "style": "rustic", "pattern": ["wwP"], "priceBronze": 40 },
   { "suffix": "rustic_table_cheese", "displayName": "Wedge of Cheese", "style": "rustic", "pattern": ["UwP"], "priceBronze": 50 },
-  { "suffix": "rustic_table_mug", "displayName": "Wooden Mug", "style": "rustic", "pattern": ["P.P", "PPP"], "priceBronze": 40 },
+  { "suffix": "rustic_table_mug", "displayName": "Wooden Mug", "style": "rustic", "pattern": ["P.S", "PPS", "..."], "priceBronze": 40 },
   { "suffix": "townhouse_table_plate", "displayName": "China Plate", "style": "townhouse", "pattern": ["A.A", ".A."], "priceBronze": 50 },
   { "suffix": "townhouse_table_pot", "displayName": "Red Cooking Pot", "style": "townhouse", "pattern": ["i.i", "iii"], "priceBronze": 90 },
   { "suffix": "rustic_table_book", "displayName": "Open Book", "style": "rustic", "pattern": ["hf"], "priceBronze": 60 },

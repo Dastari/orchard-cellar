@@ -2684,12 +2684,17 @@
       [
         "item:plank",
         null,
-        "item:plank"
+        "item:stick"
       ],
       [
         "item:plank",
         "item:plank",
-        "item:plank"
+        "item:stick"
+      ],
+      [
+        null,
+        null,
+        null
       ]
     ]
   },
