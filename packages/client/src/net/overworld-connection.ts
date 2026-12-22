@@ -20,6 +20,7 @@ import {
 import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
 import type { Identity } from 'spacetimedb';
 import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bindings';
+import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
   ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
@@ -1213,14 +1214,17 @@ export class OverworldConnection {
     if (this.enterpriseSnapshotJson === null) return Promise.reject(new Error('enterprise_unavailable'));
     return this.reducer(connection => connection.reducers.enterpriseCommand({ commandJson }));
   }
-  industryRows(spaceId: number) {
+  industryRows(spaceId: number): (Omit<WorkshopRows, 'own'> & { readonly workshop: WorkshopRows['own']; readonly railway: import('@orchard/world-bindings/types').RailSnapshot | undefined }) | null {
     if (!this.connection || !this.gameplayReady) return null;
     const railway = this.connection.db.activeRailway.iter().next().value;
     const workshop = this.connection.db.ownWorkshop.iter().next().value;
-    if (railway?.spaceId !== spaceId && workshop?.spaceId !== spaceId) return null;
+    const visited = this.connection.db.visitedWorkshop.iter().next().value;
+    if (railway?.spaceId !== spaceId && workshop?.spaceId !== spaceId && visited?.spaceId !== spaceId) return null;
     return {
       railway: railway?.spaceId === spaceId ? railway : undefined,
       workshop: workshop?.spaceId === spaceId ? workshop : undefined,
+      visited: visited?.spaceId === spaceId ? visited : undefined,
+      machines: this.connection.db.visitedMachine.iter(),
     };
   }
   railwayAction(commandJson: string) {
@@ -1702,7 +1706,7 @@ export class OverworldConnection {
       tables.ownAnimalFriends,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
-      tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
+      tables.activeRailway,tables.ownWorkshop,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownOpenStationFire,

@@ -674,6 +674,10 @@ let desiredUiScale: UiScale = DEFAULT_UI_SCALE;
 let safeAreaInsets: CanvasViewportInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 let wheelZoomLockedUntil = 0;
 let collisionKey = '';
+/** The machines the applied collision has in it. */
+let appliedMachines = '';
+/** The ground below the machines, when there are any. */
+let workshopGround: CollisionMap | undefined;
 /** The chunk collision serial the current collision maps were built from (0: legacy). */
 let appliedChunkCollisionSerial = 0;
 let resourceTargetPolicy = new CombatRegionPolicy([]);
@@ -2281,7 +2285,9 @@ function refreshCollision(snapshot: OverworldView): void {
   const rogueKey = rogueRoom === undefined ? ''
     : `${rogueRoom.seed}:${rogueRoom.roomNumber}:${rogueRoom.roomKind}:${rogueRoom.theme}`;
   const chunkCollision = topsideChunkCollision(snapshot);
-  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${lightingQuality.effective}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}`}:${homesteadIslandKey()}`;
+  const standing = industry.machinesOnGround(snapshot, activeSpaceDefinition.spaceId);
+  appliedMachines = standing.key;
+  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${lightingQuality.effective}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}`}:${homesteadIslandKey()}:${standing.key}`;
   if (collisionKey === nextKey) return;
   collisionKey = nextKey;
   appliedChunkCollisionSerial = chunkCollision?.serial ?? 0;
@@ -2321,8 +2327,8 @@ function refreshCollision(snapshot: OverworldView): void {
     prepared.ground,
   );
   resourceCollisionObstacles = baseCollision.resourceObstacles;
-  const obstacles = [...(baseCollision.obstacles ?? [])];
-  obstacles.push(...dynamicCollisionOverlays(snapshot));
+  const ground = [...(baseCollision.obstacles ?? []), ...dynamicCollisionOverlays(snapshot)];
+  const obstacles = [...ground, ...standing.obstacles];
   worldCollision = { ...baseCollision, obstacles };
   if (activeSpaceDefinition.generator === 'residence') {
     const withoutFurniture = createClientCollisionMap(terrain, snapshot.resources, snapshot.chests, 'ground',
@@ -2340,6 +2346,12 @@ function refreshCollision(snapshot: OverworldView): void {
   );
   boatCollision = baseBoatCollision;
   const solidGeometry = traversalSolidGeometry(worldCollision, boatCollision);
+  // Plans for machines need the ground below the ones that stand there.
+  workshopGround = undefined;
+  if (standing.obstacles.length > 0) {
+    const bare = { ...baseCollision, obstacles: ground };
+    workshopGround = runtimeActorCollision(snapshot.content.registry, bare, { kind: 'placement', medium: 'ground' }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(bare, boatCollision));
+  }
   worldCollision = runtimeActorCollision(snapshot.content.registry, worldCollision, { kind: 'placement', medium: 'ground' }, snapshot.clock?.authorityTick ?? 0n, solidGeometry);
   boatCollision = runtimeActorCollision(snapshot.content.registry, boatCollision, { kind: 'placement', medium: 'water' }, snapshot.clock?.authorityTick ?? 0n, solidGeometry);
   projectileCollision = runtimeActorCollision(snapshot.content.registry, worldStaticProjection.projectile(worldCollision, boatCollision),
@@ -2619,7 +2631,8 @@ function update(): void {
   }
   // A chunk window move, a chunk arrival or a revision swap changes chunk collision (S4d).
   const chunkCollisionChanged = (topsideChunkCollision(snapshot)?.serial ?? 0) !== appliedChunkCollisionSerial;
-  if ((networkDirty || chunkCollisionChanged) && collisionBootstrapReady({
+  const machinesChanged = industry.machinesOnGround(snapshot, activeSpaceDefinition.spaceId).key !== appliedMachines;
+  if ((networkDirty || chunkCollisionChanged || machinesChanged) && collisionBootstrapReady({
     connected: snapshot.connected,
     identityReady: snapshot.identityHex !== null,
     worldSeedReady: snapshot.worldSeed !== null,
@@ -5325,9 +5338,9 @@ function renderFrame(alpha = 1): void {
   if (activeSpaceDefinition.generator === 'homestead' || activeSpaceDefinition.generator === 'cellar') {
     const slot = selectedItemRow(snapshot);
     industry.sync(snapshot, { spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale },
-      worldCollision, boatCollision, canUseHomesteadBuildMode(snapshot),
+      workshopGround ?? worldCollision, boatCollision, canUseHomesteadBuildMode(snapshot),
       slot?.quantity ? {kind: slot.itemKind, count: slot.quantity} : null,
-      interfaceHidden || anotherModalBlocksIndustry());
+      interfaceHidden || anotherModalBlocksIndustry(), Number(renderAuthorityTick));
   } else industry.clear();
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;

@@ -128,7 +128,7 @@
   font-size: 1em;
   color: #ffda90;
 }
-.workshop-parts {
+.workshop-parts:not([hidden]) {
   display: grid;
   gap: 4px;
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
@@ -261,4 +261,25 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.workshop-note {
+  position: absolute;
+  z-index: 40;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  max-width: min(26rem, 90vw);
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  border: 2px solid #b6743e;
+  background: #43291e;
+  color: #fff3cf;
+  font:
+    600 14px/1.35 system-ui,
+    sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.workshop-note:empty {
+  display: none;
 }

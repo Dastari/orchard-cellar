@@ -39,6 +39,20 @@ describe('powered machine windows', () => {
     expect(uiPoweredCommand('change', wood)).toMatchObject({ op: 'choose' }); expect(uiPoweredCommand('off', wood)).toEqual({ id, op: 'stop' });
     expect(uiPoweredCommand('fuel', UI_LAB_WORKS.boiler['out-of-coal']())).toMatchObject({ op: 'deposit', store: 'fuel', stack: { kind: 'coal', count: 12 } });
   });
+  it('gives a visitor what is theirs to do, and no button that the server refuses', () => {
+    const visitor = (facts: ReturnType<typeof UI_LAB_WORKS.sawmill.full>, loads = true) => ({ ...facts, may: () => false, mayLoad: () => loads, note: 'What you put in stays here.' });
+    const buttons = (facts: ReturnType<typeof visitor>) => { const { status, controls, made } = uiPoweredMachineModel(facts); return [status.action, made?.action, ...controls.left, ...controls.right].flatMap(action => action && !action.disabled ? [action.id] : []); };
+    const { sawmill, boiler } = UI_LAB_WORKS;
+    expect(buttons(visitor(sawmill['out-of-wood']()))).toEqual(['load', 'load']);
+    expect(buttons(visitor(boiler['out-of-coal']()))).toEqual(['fuel', 'fuel']);
+    for (const facts of [sawmill.full(), sawmill.off()]) expect(buttons(visitor(facts, false))).toEqual([]);
+    expect(uiPoweredMachineModel(visitor(sawmill.full())).caption).toBe('What you put in stays here.');
+    const phone = (facts: ReturnType<typeof sawmill.full>) => layoutUiMachine(uiPoweredMachineModel(facts), 'phone', {}).height;
+    expect(phone({ ...sawmill.full(), note: 'What you put in stays here.' })).toBeGreaterThan(phone(sawmill.full()));
+    for (const action of ['on', 'off', 'take', 'change']) expect(uiPoweredCommand(action, visitor(sawmill.full())), action).toBeNull();
+    expect(uiPoweredCommand('load', visitor(sawmill['out-of-wood'](), false))).toBeNull();
+    expect(uiPoweredCommand('load', visitor(sawmill['out-of-wood']()))).toMatchObject({ op: 'deposit' });
+  });
   it('opens only for machines that have a drawing', () => { expect(['sawmill', 'mill', 'press', 'boiler', 'steam_engine'].every(uiHasPoweredWindow)).toBe(true); expect(uiHasPoweredWindow('belt_straight')).toBe(false); });
   it.each(all)('lays out %s on a desktop and a phone', (_name, facts) => {
     const model = uiPoweredMachineModel(facts());

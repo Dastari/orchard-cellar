@@ -28,7 +28,7 @@ export function uiMachineShape(m: UiMachineModel): string {
   const goods = (g: UiMachineGoods) => `${g.slot ?? ''}|${g.name}|${g.words ? 1 : 0}|${g.fill === undefined ? 0 : 1}|${g.note ? 1 : 0}|${g.link ?? ''}`;
   return [m.id, m.title, m.frame, m.size ?? '', m.made ? `${m.made.name}|${m.made.itemKind ?? ''}|${action(m.made.action)}` : '', m.status.title, m.status.text ?? '', m.status.progress === undefined ? 0 : 1,
     (m.status.time ?? '').length, m.status.short?.title ?? '', m.status.short?.text ?? '', action(m.status.action), ...m.inputs.map(goods), '>', ...m.outputs.map(goods), ...(m.grid ?? []), m.need ? 1 : 0, ...(m.bag ?? []).map(b => b.itemKind), m.inputNote ?? '', action(m.collect),
-    (m.goesTo ?? []).length, m.freeIn ? 1 : 0, m.freeOut ? 1 : 0, m.caption ? 1 : 0, ...m.cards.map(c => `${c.title}|${c.weight ?? 1}|${c.parts.map(part => part.kind + ('slot' in part ? part.slot ?? '' : '')).join()}`),
+    (m.goesTo ?? []).length, m.freeIn ? 1 : 0, m.freeOut ? 1 : 0, m.caption ? 1 : 0, m.note ? 1 : 0, ...m.cards.map(c => `${c.title}|${c.weight ?? 1}|${c.parts.map(part => part.kind + ('slot' in part ? part.slot ?? '' : '')).join()}`),
     ...m.controls.left.map(action), '/', ...m.controls.right.map(action)].join('\n');
 }
 export function uiMachineButtonWidth(action: UiMachineAction, height: number): number {
@@ -245,13 +245,15 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     if (m.made) y += header(x, y, w);
     y += strip(x, y, w, arrangement === 'full' || arrangement === 'belts' ? M.strip : arrangement === 'phone' ? 33 : 30) + M.gap;
     const stacked = arrangement === 'phone' || arrangement === 'small', cards = stacked ? m.cards.map(c => cardHeight(c, w)) : m.cards.length ? [Math.max(...m.cards.map(c => cardHeight(c, w / m.cards.length)))] : [];
-    const below = cards.reduce((sum, tall) => sum + tall + 4, 0) + (anyControls ? M.foot + high : 0) + M.bottom + spec.inset.bottom + M.after;
+    const noted = stacked && m.note !== undefined, below = (noted ? 12 : 0) + cards.reduce((sum, tall) => sum + tall + 4, 0) + (anyControls ? M.foot + high : 0) + M.bottom + spec.inset.bottom + M.after;
     if (arrangement === 'belts') y += flowBelts(x, y, w); else if (!stacked) y += flowFull(x, y, w); else if (m.grid) y += flowBench(x, y, w);
     // A short phone gets a lower room before anything has to scroll.
     else y += flowSmall(x, y, w, Math.max(88, Math.min(m.size === 'small' ? 95 : 107, (room.height ?? Infinity) - y - 5 - below)));
     y += M.after;
     if (!stacked) { if (m.cards.length) { cardRow(x, y, w, cards[0]!); y += cards[0]! + M.foot; } }
     else m.cards.forEach((_, k) => { cardBox(k, x, y, w, cards[k]!); y += cards[k]! + 3; });
+    // The caption under the picture has no room here, so what a visitor should know stands above the buttons.
+    if (noted) { const line = y + 1; add((p, model) => { if (model.note) text(p, x + w / 2, line, model.note, { ink: p.ground.muted, align: 'center' }); }); y += 12; }
     if (anyControls) { buttonRow(x, y, w); y += high; }
     height = y + M.bottom + spec.inset.bottom;
   }

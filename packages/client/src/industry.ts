@@ -6,7 +6,9 @@ import {
   type CollisionMap,
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
-import { footprint, machineCatalogue, readWorks, type Command, type MachineCatalogue, type Tile } from '@orchard/sim/automation';
+import {
+  footprint, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
+} from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
@@ -19,6 +21,7 @@ import {
 } from './enterprise.js';
 import { RailwayClient, type RailProjection } from './railway.js';
 import { WorkshopLabels } from './workshop-labels.js';
+import { WorkshopSource } from './workshop-source.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
 import { MachineWindowHost } from './machine-window.js';
 import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
@@ -91,7 +94,11 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   const feedback = document.createElement('div');
   feedback.setAttribute('role', 'status');
   menu.append(summary, staffButton, feedback);
-  host.append(menu);
+  // Somebody in another's workshop has no menu, so a refusal needs a place of its own.
+  const note = document.createElement('div');
+  note.className = 'workshop-note';
+  note.setAttribute('role', 'status');
+  host.append(menu, note);
   host.hidden = menu.hidden = true;
   document.body.append(host);
   const rail = new RailwayClient(host, (args) => network.railwayAction(args.commandJson));
@@ -103,8 +110,10 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   let current: WorkshopSnapshot | undefined;
   let camera: WorkshopCamera | undefined;
   let railJson = '',
-    workJson = '',
     signature = '';
+  const source = new WorkshopSource();
+  let role: WorkshopRole = 'visitor';
+  let noteUntil = 0;
   let view: RailProjection | undefined;
   let tracks = new Set<string>(),
     machines = new Set<string>();
@@ -116,13 +125,16 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   let reopenMenuOnEnterpriseClose = false;
   const passengerPositions = new Set<string>();
   const send = (cmd: Command | BeltRun, revision: number) => {
-    feedback.textContent = '';
+    feedback.textContent = note.textContent = '';
     void network.workshopAction(workshopWire(cmd, revision)).catch((e) => {
       feedback.textContent = e instanceof Error ? refusal(e.message) : 'Workshop request rejected.';
+      if (workshopAllows(role, 'place') && !machineWindow.isOpen) return;
+      note.textContent = feedback.textContent;
+      noteUntil = performance.now() + 4000;
     });
   };
   const control = new Workshop(() => current!, send);
-  const machineWindow = new MachineWindowHost(host, control, (command) => send(command, control.read().works.revision));
+  const machineWindow: MachineWindowHost = new MachineWindowHost(host, control, (command) => send(command, control.read().works.revision));
   let beltPointer: number | null = null;
   function cancel(pointerId = beltPointer) {
     if (beltPointer === null || pointerId !== beltPointer) return;
@@ -186,7 +198,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     rail.clear();
     control.choose(null);
     control.target = null;
-    scope = signature = railJson = workJson = actor = '';
+    scope = signature = railJson = actor = '';
+    role = 'visitor';
     if (clearEnterprise) plotScope = '';
     current = terrain = view = camera = undefined;
     host.hidden = menu.hidden = true;
@@ -242,6 +255,19 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       rail.closePanel();
     }
   });
+  function homeOf(snapshot: OverworldView, spaceId: number) {
+    return snapshot.homesteads.get(spaceId) ??
+      [...snapshot.homesteads].find((h) => h.residenceSpaceId !== undefined && h.residenceSpaceId + 1 === spaceId);
+  }
+  function readNow(snapshot: OverworldView, spaceId: number, tick: number) {
+    const rows = network.industryRows(spaceId), home = homeOf(snapshot, spaceId);
+    return rows && home ? source.read({ own: rows.workshop, visited: rows.visited, machines: rows.machines ?? [] },
+      home.owner?.toHexString() ?? '', machineCatalogue(snapshot.content.registry), tick) : null;
+  }
+  /** What the machines here block. `sync` wants the ground without them. */
+  function machinesOnGround(snapshot: OverworldView, spaceId: number) {
+    return source.standing(readNow(snapshot, spaceId, Number(snapshot.clock?.authorityTick ?? 0n)), machineCatalogue(snapshot.content.registry));
+  }
   function sync(
     snapshot: OverworldView,
     cam: WorkshopCamera,
@@ -250,14 +276,13 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     canBuild: boolean,
     selected: WorkshopSnapshot['selected'],
     hidden: boolean,
+    tick = Number(snapshot.clock?.authorityTick ?? 0n),
   ) {
     const { spaceId } = cam;
     const rows = network.industryRows(spaceId);
     const id = snapshot.identityHex;
     const player = id ? snapshot.players.get(id) : undefined;
-    const home =
-      snapshot.homesteads.get(spaceId) ??
-      [...snapshot.homesteads].find((h) => h.residenceSpaceId !== undefined && h.residenceSpaceId + 1 === spaceId);
+    const home = homeOf(snapshot, spaceId);
     if (!rows || !id || !player || !home || player.spaceId !== spaceId) {
       clear();
       return;
@@ -274,11 +299,18 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     camera = cam;
     standing = { x: player.x, y: player.y };
     host.hidden = hidden;
-    const { workshop, railway } = rows;
+    const { railway } = rows;
+    const workshop = readNow(snapshot, spaceId, tick);
     const changed =
       railway?.snapshotJson !== railJson ||
       railway?.revision !== latestRevision ||
-      (workshop?.stateJson ?? '') !== workJson;
+      workshop?.works !== current?.works;
+    if (workshop && workshop.role !== role) {
+      role = workshop.role;
+      machineWindow.close();
+      control.choose(null);
+      menu.open = false;
+    }
     if (railway && railway.snapshotJson !== railJson) {
       railJson = railway.snapshotJson;
       view = JSON.parse(railJson) as RailProjection;
@@ -332,9 +364,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     else Object.assign(terrain, next);
     if (workshop) {
       const catalogue = machineCatalogue(snapshot.content.registry);
-      if (!current || workshop.stateJson !== workJson || current.site.machines !== catalogue) {
-        workJson = workshop.stateJson;
-        const works = readWorks(workJson, catalogue, 0);
+      if (current?.works !== workshop.works || current.site.machines !== catalogue) {
+        const { works } = workshop;
         machines = new Set(works.machines.flatMap((m) => footprint(m, catalogue).map(key)));
         const claim = {
           owner: works.owner,
@@ -345,7 +376,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
           works,
           selected,
           site: {
-            actor: accountHexOf(id),
+            // A builder builds for the owner. Others never get as far as a plan.
+            actor: workshop.role === 'builder' ? works.owner : accountHexOf(id),
             machines: catalogue,
             automated: workshop.automated,
             loaded: (s) => s === spaceId,
@@ -356,6 +388,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         };
       }
       current.selected = selected;
+      current.may = (op) => workshopAllows(role, op);
+      current.mayLoad = (machine, kind, store) => mayLoad(role, workshop.works, machine, kind, catalogue, store);
       current.skills = industrySkillEffects(snapshot.content.registry,
         Object.fromEntries([...snapshot.skillNodes].map(({ nodeId, rank }) => [nodeId, rank])));
       current.site.automated = workshop.automated;
@@ -384,7 +418,6 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       control.choose(null);
       current = undefined;
       machines.clear();
-      workJson = '';
       menu.open = false;
     }
     if (changed && view && railway) {
@@ -396,25 +429,33 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         actor: id,
         revision: railway.revision,
         workshop: current?.works,
+        // Riding and building are for the people of the homestead.
+        watching: !rows.workshop && rows.visited?.role === 'visitor',
       });
     }
-    network.setEnterpriseVisible?.(!!workshop && !!current && !hidden && canBuild && !rail.riding(id)
+    // Staff, wages and orders are the owner's business.
+    const owns = role === 'owner', builds = canBuild && workshopAllows(role, 'place');
+    network.setEnterpriseVisible?.(!!workshop && !!current && !hidden && owns && canBuild && !rail.riding(id)
       && home.spaceId === spaceId && (menu.open || enterprise.open));
     if (workshop && current) {
-      const enterpriseJson = network.enterpriseSnapshotJson ?? null;
-      enterprise.sync({
-        owner: accountHexOf(id),
-        spaceId,
-        sessionGeneration: network.sessionGeneration,
-        snapshotJson: enterpriseJson,
-        fallbackWorks: current.works,
-        machines: current.site.machines,
-        canManage: canBuild && !rail.riding(id),
-        hidden,
-      });
-      staffButton.hidden = !enterprise.available;
-      const triggerText = enterprise.triggerLabel;
-      if (staffButton.textContent !== triggerText) staffButton.textContent = triggerText;
+      if (owns) {
+        enterprise.sync({
+          owner: accountHexOf(id),
+          spaceId,
+          sessionGeneration: network.sessionGeneration,
+          snapshotJson: network.enterpriseSnapshotJson ?? null,
+          fallbackWorks: current.works,
+          machines: current.site.machines,
+          canManage: canBuild && !rail.riding(id),
+          hidden,
+        });
+        staffButton.hidden = !enterprise.available;
+        const triggerText = enterprise.triggerLabel;
+        if (staffButton.textContent !== triggerText) staffButton.textContent = triggerText;
+      } else {
+        if (enterprise.available) enterprise.clear();
+        staffButton.hidden = true;
+      }
       const stamp = [
         current.works.revision,
         current.works.tick,
@@ -426,8 +467,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         enterprise.available,
         enterprise.snapshot?.state.revision ?? -1,
       ].join('/');
-      if (hidden || !canBuild || !menu.open) machineWindow.close();
-      if (menu.open && signature !== stamp) {
+      if (hidden || rail.riding(id) || (builds && !menu.open)) machineWindow.close();
+      if ((menu.open || machineWindow.isOpen) && signature !== stamp) {
         panel?.refresh();
         machineWindow.refresh();
       }
@@ -436,11 +477,29 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       enterprise.clear();
       staffButton.hidden = true;
     }
-    if (!menu.open || !workshop || !canBuild || rail.active || rail.riding(id) || enterprise.open) cancel();
-    menu.hidden = !workshop || !canBuild || rail.riding(id);
-    const label = workshop?.automated ? 'Workshop' : 'Hand mill';
+    if (!menu.open || !workshop || !builds || rail.active || rail.riding(id) || enterprise.open) cancel();
+    // Without the right to build, the menu is only there for the machine that was touched.
+    menu.hidden = !workshop || rail.riding(id) || (!builds && !(menu.open && control.machine));
+    const label = !builds ? 'Workshop' : workshop?.automated ? 'Workshop' : 'Hand mill';
     const text = menu.open ? 'Close ' + label + ' ×' : label;
     if (summary.textContent !== text) summary.textContent = text;
+    if (note.textContent && performance.now() > noteUntil) note.textContent = '';
+  }
+  /** Somebody who cannot build opens a machine by touching it, without a menu first. */
+  function touchMachine(tile: Tile) {
+    if (!current || !panel || !control.select(tile)) return false;
+    if (machineBounds(control.machine!, current.site.machines) === null) {
+      control.choose(null);
+      return false;
+    }
+    if (machineWindow.open()) menu.open = false;
+    else {
+      menu.hidden = false;
+      menu.open = true;
+      panel.refresh();
+    }
+    suspendPlay?.();
+    return true;
   }
   function pointer(
     screenX: number,
@@ -475,6 +534,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
       rail.hover(x / camera.scale, y / camera.scale, c);
       return click ? rail.click(x / camera.scale, y / camera.scale, c) : true;
     }
+    if (!workshopAllows(role, 'place') && !(menu.open && !menu.hidden)) return click && touchMachine(workshopTile(camera, x, y));
     if (!menu.open || menu.hidden || !current || !panel) return false;
     const p = control.part ? workshopBuildTile(camera, x, y, current.works) : workshopTile(camera, x, y);
     const changed = !control.target || key(control.target) !== key(p);
@@ -523,6 +583,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   }
   return {
     sync,
+    machinesOnGround,
     label,
     clear,
     draw,

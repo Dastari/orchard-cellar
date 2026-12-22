@@ -71,6 +71,7 @@ export interface UiMachineModel {
   readonly goesTo?: readonly { readonly words: string; readonly warn?: boolean }[];
   readonly freeIn?: string; readonly freeOut?: string;
   readonly hero: UiMachineHero; readonly caption?: string;
+  /** What the player should know before they put anything in, for the arrangements that leave out the caption. */ readonly note?: string;
   readonly cards: readonly UiMachineCard[];
   readonly controls: { readonly left: readonly UiMachineAction[]; readonly right: readonly UiMachineAction[] };
   /** Whether anything moves: the fire, the press, the arrows. */ readonly running: boolean;

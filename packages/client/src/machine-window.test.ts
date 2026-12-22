@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapMachineCatalogue, createWorks, emptyMachine, type Site } from '@orchard/sim/automation';
+import { bootstrapMachineCatalogue, createWorks, emptyMachine, mayLoad, workshopAllows, type Site } from '@orchard/sim/automation';
 import { uiPoweredCommand } from '@orchard/ui/game';
 import { workshopWire } from './industry.js';
 import { selectedMachineFacts } from './machine-window.js';
+import { VISITOR_NOTE } from './workshop-panel.js';
 import { Workshop } from './workshop.js';
 
 const machines = bootstrapMachineCatalogue();
@@ -28,5 +29,16 @@ describe('machine window of a selected workshop machine', () => {
     const command = uiPoweredCommand('load', selectedMachineFacts(workshop)!)!;
     expect(JSON.parse(workshopWire(command, 2))).toEqual({ revision: 2, op: 'deposit', id: 1, kind: 'wood', count: 5, store: 'input' });
     expect(JSON.parse(workshopWire(uiPoweredCommand('change', selectedMachineFacts(workshop)!)!, 2))).toMatchObject({ op: 'choose', id: 1 });
+  });
+  it('tells a visitor what stays there, and leaves out what they may not do', () => {
+    const visiting = new Workshop(() => ({
+      works, site, selected: null, available: (kind) => kind === 'wood' ? 5 : 0, may: (op) => workshopAllows('visitor', op),
+      mayLoad: (id, kind, store) => mayLoad('visitor', works, id, kind, machines, store),
+    }), () => {});
+    visiting.select({ spaceId: 1, tileX: 2, tileY: 3 });
+    const facts = selectedMachineFacts(visiting)!;
+    expect(facts.note).toBe(VISITOR_NOTE);
+    expect(['on', 'off', 'take', 'change'].map((action) => uiPoweredCommand(action, facts))).toEqual([null, null, null, null]);
+    expect(uiPoweredCommand('load', facts)).toMatchObject({ op: 'deposit', stack: { kind: 'wood', count: 5 } });
   });
 });

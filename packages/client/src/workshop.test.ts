@@ -249,6 +249,9 @@ describe('Workshop world pass', () => {
     const hopper = machine('hopper', 1, 1, 'south');
     expect(machinePose(hopper, art.automation_hopper!, { ...hopper, state: 'output_full' })).toBe('blocked_south');
     expect(machinePose(hopper, art.automation_hopper!)).toBe('idle_south');
+    // The atlas keeps poses of one picture apart from those that move.
+    const { image, metadata: { animations: { idle_south: still, ...moving } } } = art.automation_hopper!;
+    expect(machinePose(hopper, { image, metadata: { ...art.automation_hopper!.metadata, animations: moving, states: { idle_south: still![0]! } } } as unknown as LoadedAsset)).toBe('idle_south');
     const done = { ...machine('sawmill', 2, 4), state: 'needs_input' as const, output: [{ kind: 'plank', count: 2 }] };
     expect(machinePose(done, art.automation_sawmill!, done)).toBe('done');
   });

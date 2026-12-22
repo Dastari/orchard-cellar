@@ -25,6 +25,8 @@ export interface RailSnapshot {
   actor: string;
   terrain: RailWorld;
   workshop?: import('@orchard/sim/automation').Works | undefined;
+  /** Somebody who sees the trains but has no part in them. */
+  watching?: boolean;
 }
 type Camera = { x: number; y: number };
 type Tool = 'inspect' | Fixture | Vehicle;
@@ -250,7 +252,8 @@ export class RailwayClient {
     const old = this.snapshot;
     if (old && (old.spaceId !== snapshot.spaceId || old.actor !== snapshot.actor)) this.clear();
     this.snapshot = snapshot;
-    this.root.hidden = false;
+    this.root.hidden = snapshot.watching === true;
+    if (this.root.hidden) this.opened = false;
     this.rail = railPresentation(snapshot);
     const next = this.rail.view;
     if (!this.view.cars.length || old?.revision !== snapshot.revision || old.state !== snapshot.state) {

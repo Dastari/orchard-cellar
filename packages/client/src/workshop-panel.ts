@@ -42,6 +42,9 @@ export function workshopCost(items: Stack[], available?: (kind: string) => numbe
   return missing.length ? price + ' · Missing ' + stock(missing) : price;
 }
 
+/** For somebody who can add to a workshop but take nothing out. */
+export const VISITOR_NOTE = 'What you put in stays in this workshop.';
+
 function button(title: string, action: () => void) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -111,7 +114,9 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
     seen = -1;
   const activity: boolean[] = [];
   function refresh() {
-    const { works, selected, available, skills, site: { machines } } = controller.read();
+    const { works, selected, available, skills, may = () => true, mayLoad = () => true, site: { machines } } = controller.read();
+    const builds = may('place');
+    heading.hidden = palette.hidden = inspect.hidden = rotate.hidden = !builds;
     const { part, ghost, machine: m } = controller;
     inspect.setAttribute('aria-pressed', String(!part));
     rotate.disabled = !part;
@@ -156,16 +161,19 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
           'Output · ' + stock(m.output),
           ...(m.fuel.length || m.burning ? ['Fuel · ' + stock(m.fuel) + (m.burning ? ' · Burning ' + label(m.burning.kind) : '')] : []),
           ...(staffInfo?.detailLine ? [staffInfo.detailLine] : []),
+          ...(may('withdraw') ? [] : [VISITOR_NOTE]),
         ].join('\n')
       : '';
     // Master Engineer: the world keeps count of the days.
     const engine = m && machines.machines.get(m.kind)?.engine;
     const boosted = m?.boostUntil !== undefined && m.boostUntil > works.tick;
-    const canBoost = !!skills?.engineer && engine?.type === 'process' && !byHand(machines.machines.get(m!.kind));
+    const canBoost = may('boost') && !!skills?.engineer && engine?.type === 'process' && !byHand(machines.machines.get(m!.kind));
     const key = JSON.stringify([
       identity,
       boosted,
       canBoost,
+      builds,
+      may('withdraw'),
       m?.enabled,
       m?.input,
       m?.output,
@@ -196,9 +204,10 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
     const deposit = button(selected ? 'Deposit 1 ' + label(selected.kind) : 'Select inventory item', () =>
       controller.act('deposit'),
     );
-    deposit.disabled = !selected || selected.count < 1 || !accepts(m, { kind: selected.kind, count: 1 }, machines);
+    deposit.disabled = !selected || selected.count < 1 || !accepts(m, { kind: selected.kind, count: 1 }, machines)
+      || !mayLoad(m.id, selected.kind);
     actions.append(deposit);
-    for (const kind of new Set([...m.output, ...m.input, ...m.fuel].map((s) => s.kind)))
+    if (may('withdraw')) for (const kind of new Set([...m.output, ...m.input, ...m.fuel].map((s) => s.kind)))
       actions.append(
         button('Withdraw 1 ' + label(kind), () => controller.act('withdraw', { kind, count: 1 })),
       );
@@ -209,10 +218,8 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
         ),
       );
     }
-    actions.append(
-      button(m.enabled ? 'Stop' : 'Start', () => controller.act(m.enabled ? 'stop' : 'start')),
-      button('Remove', () => controller.act('remove')),
-    );
+    if (may('stop')) actions.append(button(m.enabled ? 'Stop' : 'Start', () => controller.act(m.enabled ? 'stop' : 'start')));
+    if (may('remove')) actions.append(button('Remove', () => controller.act('remove')));
     if (focused) {
       const match = [...actions.querySelectorAll<HTMLButtonElement>('button:enabled')].find(
         (b) => b.textContent === focused,

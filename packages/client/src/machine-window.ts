@@ -2,6 +2,7 @@ import { DEFAULT_UI_SCALE, fittedUiScale } from '@orchard/engine/display';
 import type { OverworldArt } from '@orchard/engine/overworld-art';
 import { machineView, type Command } from '@orchard/sim/automation';
 import { GameMachineWindow, loadUiKitArt, uiHasPoweredWindow, uiPoweredCommand, type UiKitArt, type UiPoweredMachineFacts } from '@orchard/ui/game';
+import { VISITOR_NOTE } from './workshop-panel.js';
 import type { Workshop } from './workshop.js';
 
 const KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slot', 'cursor', 'kit'] as const;
@@ -10,9 +11,11 @@ const KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slot', 'c
 export function selectedMachineFacts(workshop: Workshop): UiPoweredMachineFacts | null {
   const { machine } = workshop;
   if (!machine || !uiHasPoweredWindow(machine.kind)) return null;
-  const { works, site, available } = workshop.read();
+  const { works, site, available, may, mayLoad } = workshop.read();
   const view = machineView(works, machine.id, site.machines);
-  return view && { view, tick: works.tick, name: (kind) => site.machines.itemName(kind), carried: (kind) => available?.(kind) ?? 0 };
+  return view && { view, tick: works.tick, name: (kind) => site.machines.itemName(kind), carried: (kind) => available?.(kind) ?? 0,
+    ...(may ? { may } : {}), ...(mayLoad ? { mayLoad: (kind: string, store: 'input' | 'fuel') => mayLoad(machine.id, kind, store) } : {}),
+    ...(may?.('withdraw') === false ? { note: VISITOR_NOTE } : {}) };
 }
 
 /** Opens the machine window of the UI kit over the game for a machine of the workshop. */
