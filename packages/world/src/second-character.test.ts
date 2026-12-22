@@ -59,6 +59,7 @@ function world(account: Identity, character: Identity) {
   playAsCharacters(schema);
   const deps: Record<string, unknown> = {
     ...sim, ...characterSpells, ...industry, industryDependencies: { contentRegistry: () => sim.bootstrapContentRegistry(), ranks: () => ({}), grantSkillExperience: () => undefined },
+    playerSkillRanks: () => ({}),
     Identity, SenderError: Error, accountOf, sameAccount, spacetimedb: schema, t: new Proxy({}, { get: () => () => null }), station_fire: {},
     railKey, createWorks, writeWorks, readWorks, workshopTerrain, applyPlayerWorkshopCommand, machineCatalogue, contentRegistry: () => sim.bootstrapContentRegistry(),
     homesteadForSpace: () => home, railMember: () => true, requireAuthorizedSender: () => undefined, mountedNpcFor: () => null, handsOccupiedFor: () => false,
