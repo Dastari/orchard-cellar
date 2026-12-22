@@ -30,6 +30,8 @@ export interface CampScreen {
 export interface CampHostOptions {
   readonly art: CampArt; readonly pictures: CampPictures;
   readonly kitArt?: () => UiKitArt | undefined; readonly slotArt?: UiSlotArt;
+  /** A field was written in: the screen has to be made again from what it says now. */
+  readonly onWrite?: () => void;
   readonly onInvalidate?: () => void; readonly touch?: () => boolean; readonly reducedMotion?: boolean;
 }
 export interface CampSize { readonly width: number; readonly height: number; readonly density: number }
@@ -43,6 +45,7 @@ export function campSize(cssWidth: number, cssHeight: number, dpr: number): Camp
   return { width: Math.ceil(deviceWidth / density), height: Math.ceil(deviceHeight / density), density };
 }
 
+type PagePointer = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId' | 'button' | 'pointerType' | 'isPrimary' | 'shiftKey'>;
 type Kind = 'press' | 'write' | 'slot';
 interface Part { readonly id: string; readonly kind: Kind; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly disabled: boolean; readonly press?: CampPress; readonly write?: CampWriting; readonly slot?: CampSlot }
 const BLINK = 530, TURN = 26, SLOT = { width: 28, height: 31 };
@@ -147,6 +150,12 @@ export class CampHost {
     return !this.writing && (screen.key?.(event.key) ?? false);
   }
   pointer(event: Parameters<UiRoot['pointer']>[0]): boolean { return this.root.pointer(event); }
+  /** The same for an event of the page. */
+  pagePointer(type: 'down' | 'move' | 'up' | 'cancel', event: PagePointer, canvas: Pick<HTMLCanvasElement, 'getBoundingClientRect'>): boolean {
+    const box = canvas.getBoundingClientRect(), { width, height } = this.size;
+    return this.pointer({ type, pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary, shiftKey: event.shiftKey,
+      point: { x: (event.clientX - box.left) * width / Math.max(1, box.width) / 2, y: (event.clientY - box.top) * height / Math.max(1, box.height) / 2 } });
+  }
   /** Where a control lies, in design pixels. */
   rectOf(id: string): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | undefined { return this.parts.get(id); }
   controls(): readonly { readonly id: string; readonly kind: Kind; readonly label: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly disabled: boolean }[] {
@@ -228,7 +237,7 @@ export class CampHost {
     const now = () => this.parts.get(id)?.write;
     const changed = (element: UiElement) => {
       const { value } = editor.snapshot();
-      if (element.props['value'] !== value) { element.setProps({ value }, false); now()?.onChange?.(value); this.update(); }
+      if (element.props['value'] !== value) { element.setProps({ value }, false); now()?.onChange?.(value); if (this.options.onWrite) this.options.onWrite(); else this.update(); }
       element.invalidateRoot?.(false);
     };
     const offsetAt = (element: UiElement, x: number): number => {
@@ -297,10 +306,6 @@ export function bindCampCanvas(host: CampHost, canvas: HTMLCanvasElement, { onKe
     if (waiting !== null || stopped || document.hidden) return;
     waiting = requestAnimationFrame(now => { waiting = null; context.setTransform(1, 0, 0, 1, 0, 0); host.draw(context, now); if (!held) bridge.sync(); });
   };
-  const at = (event: { readonly clientX: number; readonly clientY: number }) => {
-    const box = canvas.getBoundingClientRect(), { width, height } = host.design;
-    return { x: (event.clientX - box.left) * width / Math.max(1, box.width) / 2, y: (event.clientY - box.top) * height / Math.max(1, box.height) / 2 };
-  };
   const bridge = new UiTextBridge(canvas, () => host.root.focus.current, event => { onKey?.(); return host.key(event); }, element => {
     const box = canvas.getBoundingClientRect(), sx = box.width / Math.max(1, host.design.width) * 2, sy = box.height / Math.max(1, host.design.height) * 2;
     return { x: box.left + element.rect.x * sx, y: box.top + element.rect.y * sy, width: element.rect.width * sx, height: element.rect.height * sy };
@@ -319,7 +324,7 @@ export function bindCampCanvas(host: CampHost, canvas: HTMLCanvasElement, { onKe
   };
   const pointer = (type: 'down' | 'move' | 'up' | 'cancel') => (event: PointerEvent): void => {
     if (type === 'down') { onPress?.(); held = true; canvas.focus({ preventScroll: true }); canvas.setPointerCapture?.(event.pointerId); }
-    const handled = host.pointer({ type, point: at(event), pointerId: event.pointerId, button: event.button, pointerType: event.pointerType, isPrimary: event.isPrimary, shiftKey: event.shiftKey });
+    const handled = host.pagePointer(type, event, canvas);
     if (type === 'up' || type === 'cancel') { held = false; if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId); bridge.sync(); }
     canvas.style.cursor = host.root.input.hovered?.hooks.onPointer ? 'pointer' : 'default';
     if (handled) event.preventDefault();

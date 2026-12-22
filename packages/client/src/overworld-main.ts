@@ -11,7 +11,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, playerLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
 import { clientErrorReporter } from './client-error-reporter.js';
-import { accountHexOf, campUrl, rememberPlaying, type CampArrival } from './camp-session.js';
+import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
@@ -34,7 +34,7 @@ import { orchardHarvestPrompt } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
 import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
-import { drawInitialWorldLoading, disposeInitialWorldLoading } from './initial-world-loading.js';
+import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition } from '@orchard/sim';
 import { hearthDangerNotice } from '@orchard/sim';
@@ -144,7 +144,7 @@ import {
 } from '@orchard/engine/display';
 import { createGameplayLoop } from './gameplay-loop.js';
 import { WorldUpdateOverlay } from './world-update-overlay.js';
-import { ConnectionRecoveryOverlay, WORLD_GAP_GRACE_MS, worldGapPresentation, type ConnectionRecoveryAction, type ConnectionRecoveryState, type WorldGapPresentation } from './connection-recovery-overlay.js';
+import { WORLD_GAP_GRACE_MS, worldGapPresentation, type ConnectionRecoveryAction, type ConnectionRecoveryState, type WorldGapPresentation } from './world-gap.js';
 import { installConnectionLifecycle } from './connection-lifecycle.js';
 import { ResourcePerceptionCache, identifiedOreAtWorldPoint } from './resource-perception.js';
 import { WorldSource, type WorldSourceCollision } from './world-source.js';
@@ -154,7 +154,7 @@ import type { ChunkTerrainWindow, TileBounds } from '@orchard/engine/chunk-terra
 import { terrainIndexAt, terrainTileBounds } from '@orchard/engine/terrain-index';
 import { WorldTouchInput, type WorldTouchPoint } from './world-touch-input.js';
 import { readTouchControlPreferences, writeTouchControlPreferences } from './touch-control-preferences.js';
-import { dismissLoadingScreen, setLoadingScreenStage, upgradeLoadingScreen, worldLoadingStage } from '@orchard/engine/loading-screen';
+import { dismissLoadingScreen, setLoadingScreenStage, setLoadingTraveller, worldLoadingStage } from '@orchard/engine/loading-screen';
 import { saveGatewayHandoff } from '@orchard/engine/gateway-handoff';
 import { isStandaloneWebApp, pwaClient } from './pwa.js';
 import {
@@ -289,18 +289,14 @@ const renderer = createGameplayRenderer(canvas);
 const inventoryFilterInputElement = document.querySelector<HTMLInputElement>('#inventory-filter');
 if (inventoryFilterInputElement === null) throw new Error('Missing inventory filter input');
 setLoadingScreenStage({
-  title: 'PACKING YOUR WAGON', detail: 'LOADING ART, TILESETS, AND UI', progress: 38,
+  title: 'Packing your wagon', detail: 'Loading art, land and windows', progress: 38,
 });
 const [art, kitArt] = await Promise.all([loadOverworldArt(), loadUiKitArt()]);
-// Static world S6: art loads by need, but the loading screen's emblem and cask draw from its first frame.
-await Promise.all([lazyArtSlot(art.groundItems, 'apple')?.load(), lazyArtSlot(art.itemIcons, 'barrel')?.load()]
-  .map(pending => pending?.catch(() => undefined)));
 // Contained UI failures (a screen that throws in production, BUG-066) reach the audited, rate-limited error telemetry.
 setUiFailureReporter((_scope, error) => { clientErrorReporter.capture('error', error); });
 const retainedUi = new GameUiRuntime();
-upgradeLoadingScreen(kitArt, art.groundItems['apple'] ?? art.missingItem);
 setLoadingScreenStage({
-  title: 'SAILING TO YOUR ISLAND', detail: 'CONNECTING TO THE SHARED WORLD', progress: 58,
+  title: 'Sailing to your island', detail: 'Connecting to the shared world', progress: 58,
 });
 const groundCache = new GroundChunkCache();
 const lightmap = new TileLightmap();
@@ -321,11 +317,10 @@ if (import.meta.hot !== undefined && stopLongTaskObserver !== null) {
 }
 let latestLightCount = 0;
 const worldUpdateOverlay = new WorldUpdateOverlay();
-const connectionRecoveryOverlay = new ConnectionRecoveryOverlay(art.ui, art.uiSkin);
+const worldGate = new WorldGate({ canvas, renderer, act: activateConnectionRecovery, hero: rememberedHero, version: import.meta.env.VITE_CLIENT_VERSION });
 let hasRenderedWorldFrame = false;
-/** When the current not-ready gap began, and the recovery modal it shows (BUG-040). */
+/** When the current not-ready gap began, and what stands before the world meanwhile (BUG-040). */
 let worldGapStartedAt: number | null = null;
-let presentedRecoveryState: ConnectionRecoveryState | null = null;
 /** What the last frame showed (debug seam for connection-gap acceptance, BUG-062). */
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
 const audio = new AudioBus(false);
@@ -366,6 +361,7 @@ function returnToCamp(arrival: CampArrival): void {
   location.assign(campUrl(arrival));
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
+setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {
   // A held key or thumb stick must not keep the owner walking during payroll.
   retainedPointers.cancel();
@@ -1452,7 +1448,7 @@ const retainedPointers = new RetainedUiPointers(canvas, window, retainedUi, even
 });
 import.meta.hot?.dispose(() => {
   chart?.close();
-  disposeInitialWorldLoading(renderer); gameFeedback.dispose(); touchControls.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delveRewards.dispose(); overworldUi.disposeRetainedOverlays();
+  gameFeedback.dispose(); touchControls.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delveRewards.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
   npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem();
@@ -4969,13 +4965,10 @@ function renderFrame(alpha = 1): void {
     });
     canvas.classList.add('update-prompt-active');
     dismissLoadingScreen();
-    const overlayViewport = {
-      scale: uiScale, left: safeAreaInsets.left, top: safeAreaInsets.top,
-      width: viewport.width / uiScale, height: viewport.height / uiScale,
-    };
     if (overworldUi.blockingUpdatePromptVisible) {
-      presentedRecoveryState = null;
-      worldUpdateOverlay.draw(renderer, overworldUi, overlayViewport, hasRenderedWorldFrame);
+      if (hasRenderedWorldFrame) worldGate.close();
+      else worldGate.loading(loadingStage);
+      worldUpdateOverlay.draw(renderer, overworldUi, { scale: uiScale, left: safeAreaInsets.left, top: safeAreaInsets.top }, hasRenderedWorldFrame);
     } else {
       worldUpdateOverlay.reset();
       const now = performance.now();
@@ -4984,20 +4977,11 @@ function renderFrame(alpha = 1): void {
         connectionRecoveryState(), hasRenderedWorldFrame, loadingStage.error === true, worldGapStartedAt, now,
         WORLD_GAP_GRACE_MS, terrainWait,
       );
-      presentedRecoveryState = gap.kind === 'recovery' ? gap.state : null;
       lastFramePresentation = gap.kind;
-      if (gap.kind === 'initial-loading') {
-        drawInitialWorldLoading(renderer, {
-          kitArt, apple: art.groundItems['apple'] ?? art.missingItem, cask: art.itemIcons['barrel'],
-        }, loadingStage, import.meta.env.VITE_CLIENT_VERSION, safeAreaInsets);
-      } else if (gap.kind === 'retained-world') {
-        renderer.compositeWorld();
-      } else if (gap.kind === 'resyncing') {
-        if (gap.reason !== undefined) connectionRecoveryOverlay.compositeResync(renderer, overlayViewport, gap.reason);
-        else connectionRecoveryOverlay.compositeResync(renderer, overlayViewport);
-      } else {
-        connectionRecoveryOverlay.composite(renderer, overlayViewport, gap.state, hasRenderedWorldFrame);
-      }
+      if (gap.kind === 'initial-loading') worldGate.loading(loadingStage);
+      else if (gap.kind === 'recovery') worldGate.recovery(gap.state, network.recoveryWait);
+      else if (gap.kind === 'resyncing') worldGate.note(gap.reason);
+      else { worldGate.close(); renderer.compositeWorld(); }
     }
     const submittedAt = performance.now();
     renderMetrics.record(submittedAt - renderStarted, 0);
@@ -5006,8 +4990,9 @@ function renderFrame(alpha = 1): void {
   }
   worldUpdateOverlay.reset();
   dismissLoadingScreen();
+  worldGate.close();
+  worldTookOver();
   worldGapStartedAt = null;
-  presentedRecoveryState = null;
   lastFramePresentation = 'playing';
   const standInsBeforeFrame = lazyArtStandInReads();
   const localJumpState = snapshot.identityHex === null ? undefined : snapshot.playerJumps.get(snapshot.identityHex);
@@ -6592,10 +6577,7 @@ function settleWorldArt(standInsBeforeFrame: number, now: number): void {
     worldArtSettled = true;
     return;
   }
-  drawInitialWorldLoading(renderer, {
-    kitArt, apple: art.groundItems['apple'] ?? art.missingItem, cask: art.itemIcons['barrel'],
-  }, { title: 'UNPACKING YOUR WAGON', detail: 'PAINTING THE ISLAND AROUND YOU', progress: 96 },
-  import.meta.env.VITE_CLIENT_VERSION, safeAreaInsets);
+  worldGate.loading({ title: 'Unpacking your wagon', detail: 'Painting the island around you', progress: 96 });
 }
 
 function pointerUiPosition(event: MouseEvent): readonly [number, number] {
@@ -6845,6 +6827,7 @@ function activateConnectionRecovery(action: ConnectionRecoveryAction): void {
   if (action === 'sign-in') location.assign('/?menu=1');
   // The world refused this client's protocol: a navigation reload fetches the current client (network-first shell).
   else if (action === 'reload') location.reload();
+  else if (action === 'sign-out') { rememberPlaying(false); location.assign('/?logout=1'); }
   else network.retryConnection();
 }
 
@@ -6890,9 +6873,7 @@ window.addEventListener('keydown', (event) => {
   event.stopImmediatePropagation();
   if (event.ctrlKey || event.metaKey) return;
   event.preventDefault();
-  if (event.repeat || (event.code !== 'Enter' && event.code !== 'Space')) return;
-  const action = connectionRecoveryOverlay.primaryAction(presentedRecoveryState);
-  if (action !== null) activateConnectionRecovery(action);
+  if (!event.repeat) worldGate.key(event);
 }, { capture: true });
 for (const eventName of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const) {
   window.addEventListener(eventName, (event) => {
@@ -6901,15 +6882,9 @@ for (const eventName of ['pointerdown', 'pointermove', 'pointerup', 'pointercanc
     if (event.target !== canvas && !ownsPointer) return;
     event.stopImmediatePropagation();
     if (event.cancelable) event.preventDefault();
-    if (eventName === 'pointerdown') {
-      recoveryPointerId = event.pointerId;
-      if (event.button !== 0) return;
-      const [x, y] = pointerUiPosition(event);
-      const [width, height] = touchControlViewport();
-      connectionRecoveryOverlay.activate({ x, y }, { width, height }, presentedRecoveryState, activateConnectionRecovery);
-    } else if (eventName === 'pointerup' || eventName === 'pointercancel') {
-      recoveryPointerId = null;
-    }
+    if (eventName === 'pointerdown') recoveryPointerId = event.pointerId;
+    else if (eventName !== 'pointermove') recoveryPointerId = null;
+    worldGate.pointer(eventName.slice('pointer'.length) as 'down' | 'move' | 'up' | 'cancel', event);
   }, { capture: true, passive: false });
 }
 window.addEventListener('wheel', (event) => {
@@ -8241,7 +8216,7 @@ Object.assign(window, {
     }),
     netcodeMetrics: () => network.metrics(),
     connectionStatus: () => ({ recoveryState: network.recoveryState, gameplayReady: network.gameplayReady,
-      generation: network.sessionGeneration, presentation: lastFramePresentation, recoveryModal: presentedRecoveryState }),
+      generation: network.sessionGeneration, presentation: lastFramePresentation, recoveryModal: lastFramePresentation === 'recovery' ? connectionRecoveryState() : null }),
     audioStatus: () => audio.getStatus(),
     predictedPosition: () => predicted === null ? null : { ...predicted.position },
     remoteBufferDepths: () => [...remoteBuffers.entries()].map(([identity, buffer]) => ({ identity, depth: buffer.depth })),

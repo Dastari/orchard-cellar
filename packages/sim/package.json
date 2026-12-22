@@ -63,6 +63,7 @@
     "./item-containers": "./src/item-containers.ts",
     "./mining": "./src/mining.ts",
     "./npc": "./src/npc.ts",
+    "./account-characters": "./src/account-characters.ts",
     "./character-name": "./src/character-name.ts",
     "./inventory-layout": "./src/inventory-layout.ts",
     "./container-addressing": "./src/container-addressing.ts",

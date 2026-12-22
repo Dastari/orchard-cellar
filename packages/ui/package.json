@@ -8,6 +8,7 @@
     "./resident-kit": "./src/resident-kit.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
+    "./camp": "./src/kit/camp/index.ts",
     "./studio": "./src/studio-entry.ts"
   },
   "scripts": {

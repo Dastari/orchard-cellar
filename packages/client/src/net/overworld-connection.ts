@@ -43,7 +43,7 @@ import { clientErrorReporter } from '../client-error-reporter.js';
 import { isOwnConnection, rememberOwnConnection } from '../camp-session.js';
 import { WORLD_DATABASE, WORLD_HOST, worldTokenKey } from './world-address.js';
 import { resourceDiscoveryQueries, resourceDiscoveryRadii } from './resource-discovery-queries.js';
-import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState } from './connection-recovery.js';
+import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState, type RecoveryWait } from './connection-recovery.js';
 import {
   TOPSIDE_DYNAMIC_DEADBAND_TILES,
   TOPSIDE_DYNAMIC_HANDOFF_MARGIN_TILES,
@@ -652,6 +652,7 @@ export class OverworldConnection {
 
   get gameplayReady(): boolean { return this.connected && this.inputReady && this.recovery.state === 'ready'; }
   get recoveryState(): ConnectionRecoveryState { return this.recovery.state; }
+  get recoveryWait(): RecoveryWait | null { return this.recovery.waiting; }
   pause(): void {
     if (document.hidden) this.hiddenSince ??= Date.now();
     this.clearHeldInput();

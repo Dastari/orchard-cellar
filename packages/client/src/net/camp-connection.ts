@@ -2,11 +2,8 @@ import { ConnectionId, type Identity } from 'spacetimedb';
 import { CAMP_NOTICE, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, campConnectionId } from '@orchard/sim';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import { DbConnection, tables } from '@orchard/world-bindings';
-import type {
-  OwnCharacterAppearances, OwnCharacterSheets, OwnCharacterSkillTracks, OwnCharacters,
-} from '@orchard/world-bindings/types';
 import { isOwnConnection, rememberOwnConnection } from '../camp-session.js';
-import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState } from './connection-recovery.js';
+import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState, type RecoveryWait } from './connection-recovery.js';
 import { WORLD_DATABASE, WORLD_HOST, worldTokenKey } from './world-address.js';
 
 type SocketFactory = Parameters<ReturnType<typeof DbConnection.builder>['withWSFn']>[0];
@@ -59,11 +56,13 @@ export async function openCampSocket(args: SocketArguments, random = randomBits)
 export interface CampLooks {
   readonly hairKind: string; readonly shirtKind: string; readonly pantsKind: string; readonly shoesKind: string;
 }
+type CampViews = Pick<DbConnection['db'], 'ownCharacters' | 'ownCharacterAppearances' | 'ownCharacterSheets' | 'ownCharacterSkillTracks'>;
+type RowsOf<Name extends keyof CampViews> = CampViews[Name] extends { iter(): Iterable<infer Row> } ? readonly Row[] : never;
 export interface CampRows {
-  readonly characters: readonly OwnCharacters[];
-  readonly appearances: readonly OwnCharacterAppearances[];
-  readonly sheets: readonly OwnCharacterSheets[];
-  readonly skillTracks: readonly OwnCharacterSkillTracks[];
+  readonly characters: RowsOf<'ownCharacters'>;
+  readonly appearances: RowsOf<'ownCharacterAppearances'>;
+  readonly sheets: RowsOf<'ownCharacterSheets'>;
+  readonly skillTracks: RowsOf<'ownCharacterSkillTracks'>;
 }
 const NO_ROWS: CampRows = { characters: [], appearances: [], sheets: [], skillTracks: [] };
 const TRAFFIC_INTERVAL_MS = 5_000;
@@ -100,6 +99,7 @@ export class CampConnection {
   }
 
   get state(): ConnectionRecoveryState { return this.recovery.state; }
+  get waiting(): RecoveryWait | null { return this.recovery.waiting; }
   pause(): void { this.recovery.pause(); }
   resume(): void { this.recovery.resume(); this.lastHeartbeatAt = 0; this.heartbeat(); }
   retry(): void { this.recovery.retry(); }

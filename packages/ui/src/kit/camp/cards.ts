@@ -3,8 +3,10 @@ import { camp, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
 import type { CampIcon } from './icons.js';
 import { campShape, footRoom, sideRoom } from './model.js';
-import { button, buttonWidth, main, notice, noticeHeight, over, panel, say, tube, type Notice } from './parts.js';
+import { wrapText } from './brush.js';
+import { beamHeight, button, buttonWidth, icon, main, notice, noticeHeight, over, panel, say, tube, type Notice } from './parts.js';
 import { drawSignInCamp, type CampShape } from './scene.js';
+import { LOOK } from './tones.js';
 import type { CampPress, CampUi } from './ui.js';
 
 /** One card beside the fire: signing in, a lost connection, a new version. */
@@ -76,4 +78,12 @@ export function cardScreen(back: Backdrop, model: CampCardModel): CampScreen {
     name: model.name, first: go?.id, layers: [c => { drawCard(c, back, { ...model, rows }); }],
     key: key => { if (key !== 'Enter' && key !== ' ' || !go || go.disabled) return false; go.run(); return true; },
   };
+}
+/** A word over the world while it stands still for a moment: nothing to press, and the world stays in sight. */
+export function noteScreen(title: string, text: string): CampScreen {
+  return { name: 'note', layers: [c => {
+    const beam = beamHeight(c), w = down(Math.min(380, c.width - 24)), lines = wrapText(text, w - 76), h = down(beam + 28 + lines.length * 18), x = even((c.width - w) / 2), y = even((c.height - h) / 2);
+    panel(c, x, y, w, h, { title, see: .92 }); icon(c, x + 18, y + beam + 10, 'hourglass', LOOK.beam);
+    lines.forEach((line, n) => { say(c, x + 50, y + beam + 16 + n * 18, line); });
+  }] };
 }

@@ -24,20 +24,22 @@ export function renameCheck(model: CampRenameModel): CampNameCheck {
   return check.why === undefined && model.problem ? { note: ['bad', model.problem] } : check;
 }
 export function renameScreen(under: CampScreen, model: CampRenameModel, deeds: CampBoxDeeds): CampScreen {
-  const check = renameCheck(model), can = check.why === undefined;
+  // the name changes under the same screen, so it is looked at each time
+  const good = (): boolean => renameCheck(model).why === undefined;
   const box = (c: CampUi): void => {
+    const check = renameCheck(model), can = check.why === undefined;
     const B = beamHeight(c), row = c.height < 200 + B, w = down(Math.min(row ? 620 : 400, c.width - 16)), long = c.height >= 236 + B, h = row ? B + 104 : B + (long ? 210 : 186);
     const x = even((c.width - w) / 2), y = even(row ? Math.max(4, (c.height - h) / 2) : c.width < 640 ? Math.min(96, Math.max(8, (c.height - h) / 2)) : (c.height - h) * .44), f = panel(c, x, y, w, h, { title: `Rename ${model.character.name}`, see: .97 });
     const wide = row ? f.w - 268 : f.w, goW = 128, count = `${[...model.name.snapshot().value].length} of 20`;
     say(c, f.x, f.y + 4, 'New name', { face: 'bold', colour: LOOK.gold }); say(c, f.x + wide, f.y + 4, count, { colour: LOOK.muted, align: 'right' });
-    field(c, even(f.x) + 1, f.y + 24, wide - 2, { id: 'name', label: 'New name', editor: model.name, hint: model.character.name, note: check.note, bare: true, onSubmit: () => { if (can) deeds.go(); } });
+    field(c, even(f.x) + 1, f.y + 24, wide - 2, { id: 'name', label: 'New name', editor: model.name, hint: model.character.name, note: check.note, bare: true, onSubmit: () => { if (good()) deeds.go(); } });
     if (!row && long) say(c, f.x, f.y + 106, 'Level, bag and clothes stay as they are.', { colour: LOOK.muted });
     const by = even(row ? f.y + 24 : y + h - 60), right = even(f.x + f.w), narrow = !row && c.width < 440, half = down((f.w - 8) / 2), cw = narrow ? half : 116, gw = narrow ? half : goW;
     button(c, { id: 'cancel', label: 'Cancel', x: right - gw - 8 - cw, y: by, w: cw, h: 44, run: deeds.cancel });
     const go: CampPress = { id: 'go-box', label: 'Rename', x: right - gw, y: by, w: gw, h: 44, run: deeds.go };
     if (can) button(c, go, { icon: 'pencil', tone: 'green' }); else blocked(c, go, shortWhy(check.why!, gw), undefined);
   };
-  return { name: 'rename', layers: veiled(under, box), write: 'name', first: 'name', escape: () => { deeds.cancel(); return true; }, key: key => { if (key !== 'Enter' || !can) return false; deeds.go(); return true; } };
+  return { name: 'rename', layers: veiled(under, box), write: 'name', first: 'name', escape: () => { deeds.cancel(); return true; }, key: key => { if (key !== 'Enter' || !good()) return false; deeds.go(); return true; } };
 }
 const shortWhy = (why: string, w: number): string => measureText(why, 'small') <= w - 16 ? why : 'Look at the name';
 
@@ -77,8 +79,9 @@ const deleteWhy = (model: CampDeleteModel): string | undefined => model.away ? '
 
 interface Row { readonly h: number; readonly draw: (y: number) => void }
 export function deleteScreen(under: CampScreen, model: CampDeleteModel, deeds: CampBoxDeeds): CampScreen {
-  const { character, typed } = model, { name } = character, why = deleteWhy(model);
+  const { character, typed } = model, { name } = character;
   const box = (c: CampUi): void => {
+    const why = deleteWhy(model);
     const phone = c.width < 560, w = down(Math.min(528, c.width - (phone ? 22 : 32))), x = even((c.width - w) / 2), m = phone ? 6 : 14, X = x + 18 + m, W = down(w - 36 - 2 * m);
     const s = phone ? 56 : 56, head: Row = { h: s + 12, draw: y => { portrait(c, X, y, s, character.looks, { top: 13.5 }); say(c, X + s + 14, y + 9, name, { face: 'title', colour: PAPER.text }); say(c, X + s + 14, y + 33, `${levelLine(character)}${character.where && !phone ? `, ${character.where}` : ''}`, { colour: PAPER.muted }); } };
     const lost: readonly (readonly [string, string])[] = [['item_cf_backpack', 'The bag and all in it'], ['icon_gear_hearth_common_head', 'Clothes and gear'], ['icon_skill_combat_root', 'Level and skills'], ...(character.sheet ? [['icon_cf_coin_gold', `Purse of ${purseWords(character.sheet.purse)}`] as const] : [])];
@@ -98,7 +101,7 @@ export function deleteScreen(under: CampScreen, model: CampDeleteModel, deeds: C
     const together = W >= 440, gw = together ? 132 : down((W - 8) / 2), kw = together ? 122 : W - 8 - gw, fw = together ? W - gw - kw - 20 : W, keep = label(`Keep ${name}`, 'Keep', kw), remove = label(`Delete ${name}`, 'Delete', gw);
     const confirm: Row = { h: (together ? 68 : 120), draw: y => {
       say(c, X, y, `Type ${name} to confirm`, { face: 'bold', colour: PAPER.text });
-      field(c, X, y + 20, fw, { id: 'name', label: `Type ${name} to confirm`, editor: typed, bare: true, onSubmit: () => { if (why === undefined) deeds.go(); } });
+      field(c, X, y + 20, fw, { id: 'name', label: `Type ${name} to confirm`, editor: typed, bare: true, onSubmit: () => { if (deleteWhy(model) === undefined) deeds.go(); } });
       const by = even(y + (together ? 20 : 72)), right = even(X + W), go: CampPress = { id: 'go-box', label: remove, x: right - gw, y: by, w: gw, h: 44, run: deeds.go };
       button(c, { id: 'cancel', label: keep, x: right - gw - 8 - kw, y: by, w: kw, h: 44, run: deeds.cancel });
       if (why === undefined) button(c, go, { tone: 'red' }); else blocked(c, go, why);
@@ -109,6 +112,6 @@ export function deleteScreen(under: CampScreen, model: CampDeleteModel, deeds: C
     let q = even(f.y + (phone ? 12 : 10));
     for (const row of rows) { row.draw(q); q += row.h; }
   };
-  return { name: 'delete', layers: veiled(under, box), write: 'name', first: 'name', escape: () => { deeds.cancel(); return true; }, key: key => { if (key !== 'Enter' || why !== undefined) return false; deeds.go(); return true; } };
+  return { name: 'delete', layers: veiled(under, box), write: 'name', first: 'name', escape: () => { deeds.cancel(); return true; }, key: key => { if (key !== 'Enter' || deleteWhy(model) !== undefined) return false; deeds.go(); return true; } };
 }
 const label = (long: string, short: string, w: number): string => measureText(long, 'bold') <= w - 16 ? long : short;

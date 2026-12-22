@@ -1,4 +1,5 @@
-import { accountOfIdentity } from '@orchard/sim';
+import { accountOfIdentity } from '@orchard/sim/account-characters';
+import type { CampHero } from '@orchard/ui/camp';
 
 /** What one browser tab remembers between the camp and the world. A refresh while playing returns to the world; a new
  * tab, or "Change character", begins at the camp. */
@@ -35,6 +36,24 @@ export function rememberOwnConnection(connectionHex: string, storage = tabStorag
 export function isOwnConnection(connectionHex: string, storage = tabStorage()): boolean {
   return readConnections(storage).includes(connectionHex);
 }
+
+const HERO_KEY = 'orchard:camp:hero';
+/** Who this tab plays, so a refresh and a lost connection show the same person at the fire. */
+export function rememberHero(hero: CampHero, storage = tabStorage()): void {
+  try { storage?.setItem(HERO_KEY, JSON.stringify(hero)); } catch { /* only a picture */ }
+}
+export function rememberedHero(storage = tabStorage()): CampHero | undefined {
+  try {
+    const { name, line, looks } = JSON.parse(storage?.getItem(HERO_KEY) ?? 'null') as CampHero;
+    if (![name, line, looks.hairKind, looks.shirtKind, looks.pantsKind, looks.shoesKind].every(value => typeof value === 'string')) return undefined;
+    return { name, line, looks };
+  } catch { return undefined; }
+}
+
+let leaveCamp: (() => void) | null = null;
+/** The camp keeps its connection until the world has one of its own, so the account is never gone in between. */
+export function keepCampUntilWorld(leave: () => void): void { leaveCamp = leave; }
+export function worldTookOver(): void { leaveCamp?.(); leaveCamp = null; }
 
 export type CampArrival = 'change' | 'elsewhere';
 /** Address of the camp, keeping a local preview profile. */
