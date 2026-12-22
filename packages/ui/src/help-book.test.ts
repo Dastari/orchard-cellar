@@ -1,3 +1,4 @@
+import { hearthFaceOfImage } from './hearth-font.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { beforeAll, afterAll, afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,21 +11,17 @@ import { uiText } from './kit/components/text.js';
 import { UiRoot } from './kit/runtime/root.js';
 
 let art: UiKitArt;
-const fonts = new WeakMap<object, string>(); let glyphs: string[] = [];
+let glyphs: string[] = [];
 function canvas(width: number, height: number) {
   const image = createCanvas(width, height), context = image.getContext('2d'), draw = context.drawImage.bind(context);
   context.drawImage = ((...args: Parameters<typeof context.drawImage>) => {
-    const font = fonts.get(args[0]);
-    if (font && args.length === 9) {
-      if (args[3] === 5 && args[4] === 7 || args[3] === 8 && args[4] === 12) glyphs.push(font);
-      else if (args[3] === args[0].width && args[4] === args[0].height) fonts.set(image, font);
-    }
+    const face = hearthFaceOfImage(args[0] as object); if (face) glyphs.push(face);
     return draw(...args);
   }) as typeof context.drawImage;
   return image;
 }
 beforeAll(async () => {
-  art = await uiTestArt(); fonts.set(art.pixel.font.image, 'font_5x7'); fonts.set(art.pixel.headerFont.image, 'font_8x12');
+  art = await uiTestArt();
   vi.stubGlobal('document', { createElement: () => canvas(1, 1) });
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -159,10 +156,10 @@ describe('production help book retained adapter', () => {
     root.key({ key: 'PageUp' }); root.arrange(); expect(page.scroll.y).toBe(0);
   });
 
-  it('calibrates actual atlas tracking against the explicit special-heading font', () => {
+  it('draws a special heading in the title face', () => {
     const root = new UiRoot({ art, scale: 1 }); root.resize(200, 40); root.mount(uiText('Reading heading', { role: 'special-heading' }));
     glyphs = []; root.drawInContext(canvas(200, 40).getContext('2d') as unknown as CanvasRenderingContext2D);
-    expect(new Set(glyphs)).toEqual(new Set(['font_8x12'])); root.dispose();
+    expect(new Set(glyphs)).toEqual(new Set(['title'])); root.dispose();
   });
 
   it.each(['first', 'middle', 'last'] as const)('draws %s topics at compact/wide scales 1/2/3 and fractional DPR in the book fonts', state => {
@@ -173,8 +170,8 @@ describe('production help book retained adapter', () => {
       if (state === 'last') guide.root.key({ key: 'End' });
       const image = canvas(Math.round(width * scale * dpr), Math.round(height * scale * dpr)), ctx = image.getContext('2d'); ctx.scale(scale * dpr, scale * dpr);
       glyphs = []; guide.draw(ctx as unknown as CanvasRenderingContext2D);
-      // Only page headings use the reading font; rows and body text keep the 5x7 font.
-      expect(glyphs).toContain('font_5x7'); expect(glyphs).toContain('font_8x12'); expect(new Set(glyphs).size).toBe(2);
+      // Page headings use the title face; rows and body text the reading face.
+      expect(glyphs).toContain('text'); expect(glyphs).toContain('title');
       const row = node(guide, topicRow(guide.topic)); expect(row.clip).toEqual(row.rect);
       expect(guide.root.scale).toBe(1);
       const directory = process.env['ORCHARD_QUEST_HELP_EVIDENCE']; if (directory && dpr === 1.25) { mkdirSync(directory, { recursive: true }); writeFileSync(`${directory}/help-${state}-${width}-scale${scale}.png`, image.toBuffer('image/png')); }

@@ -18,7 +18,7 @@ import { uiCurrency, uiCurrencyLabel } from './currency.js';
 import { uiItemFrame, uiSetSlotState } from './inventory.js';
 import { UiInventoryFilter, uiPlayerHotbar, uiPlayerInventoryPane } from './inventory-panel.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
-import { paintUiSkin, uiElementUpperCase } from './art.js';
+import { paintUiSkin } from './art.js';
 import { uiFolderTabs } from './social.js';
 import { uiGlyph, uiWindow } from './window.js';
 export interface UiMerchantRow {
@@ -112,7 +112,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
     const current = (itemKind: string) => model.rows.find(row => row.itemKind === itemKind);
     const adjust = (id: string, direction: -1 | 1, event: UiButtonModifiers) => { const row = current(id); if (!row || model.pending)
         return; options.onQuantity(id, boundedStepperValue(row.quantity, direction, 0, row.maximumQuantity, { shift: event.shiftKey, control: event.ctrlKey })); };
-    const input = uiInput({ id: 'merchant.filter', label: 'Search wares', placeholder: 'Search', editor, clearable: true, size: 'sm', leading: uiGlyph('glyph.search'), onChange: query => options.onFilter(query), layout: { width: uiFixed(116) } });
+    const input = uiInput({ id: 'merchant.filter', label: 'Search wares', placeholder: 'Search', editor, clearable: true, size: 'sm', leading: uiGlyph('glyph.search'), onChange: query => options.onFilter(query), layout: { width: uiFixed(116), height: uiFixed(20) } });
     const list = uiScrollArea({ id: 'merchant.stock', label: 'Merchant stock', scrollStyle: 'wood', width: 'grow', height: uiFixed(VISIBLE_ROWS * ROW_HEIGHT), padding: { right: 24 } });
     list.setProps({ touchScroll: true });
     Object.assign(list.hooks, { onKey: (event: { readonly key: string }) => {
@@ -198,9 +198,8 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         const inspectable = model.tab === 'buy' && options.onInspect !== undefined && options.canInspect?.(row.itemKind) === true;
         const paintName = (element: UiElement, context: CanvasRenderingContext2D, pixel: Parameters<typeof drawPixelText>[1], lit: boolean) => {
             const r = element.rect, live = current(row.itemKind) ?? row;
-            const caps = uiElementUpperCase(element), name = caps ? row.name.toUpperCase() : row.name;
-            drawPixelText(context, pixel, fitPixelText(name, r.width, 1, pixel.font), r.x, r.y + (live.ownedQuantity !== undefined ? 2 : 6), { color: lit ? '#9e2835' : INK });
-            if (live.ownedQuantity !== undefined) drawPixelText(context, pixel, caps ? `YOU HAVE ${live.ownedQuantity}` : `You have ${live.ownedQuantity}`, r.x, r.y + 11, { color: MUTED });
+            drawPixelText(context, pixel, fitPixelText(row.name, r.width, 1, pixel.font), r.x, r.y + (live.ownedQuantity !== undefined ? 2 : 6), { color: lit ? '#9e2835' : INK });
+            if (live.ownedQuantity !== undefined) drawPixelText(context, pixel, `You have ${live.ownedQuantity}`, r.x, r.y + 11, { color: MUTED });
             if (inspectable) { context.fillStyle = lit ? '#9e2835' : '#e4a672'; context.fillRect(r.x, r.y + (live.ownedQuantity !== undefined ? 10 : 14), Math.min(r.width, measurePixelText(row.name, 1, pixel.font)), 1); }
         };
         const name = inspectable

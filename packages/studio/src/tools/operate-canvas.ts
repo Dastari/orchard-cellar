@@ -1,7 +1,7 @@
 import type { AdminChangePreview, AdminValueSnapshot } from '../../../sim/src/admin/preview.js';
 import { STUDIO_SCOPES, type StudioScope } from '../../../sim/src/studio-scopes.js';
 import { studioInventoryPreview } from '../shell/inventory-preview.js';
-import { ui as kit, uiFixed, CanvasTextEditor, type UiElement, type UiTableState, type UiRect } from '@orchard/ui/studio';
+import { ui as kit, uiFixed, measurePixelText, CanvasTextEditor, type UiElement, type UiTableState, type UiRect } from '@orchard/ui/studio';
 import { createMockAdminApi } from '../admin/api.js';
 import { studioAdminServiceKey } from '../admin/service-key.js';
 import { isStudioRole, studioScopedOperateRole, type StudioRole } from '../shell/access.js';
@@ -163,7 +163,7 @@ function retainedTable(
   const table = kit.table<OperateRow>({ state: retained.value, onStateChange: value => { retained.value = value; }, id, label: id, rows, key: row => row.id, surface: 'studio',
     columns: columns.map((column, index) => {
       const label = ({SEVERITY:'Level',STATE:'State',STATUS:'State',STEP:'#','VALIDATION ISSUE':'Issue','STUDIO GRANTS':'Grants','SPACE · TILE':'Position',DEFINITION:'Definition',ENTITY:'ID'} as Record<string,string>)[column.label] ?? column.label.charAt(0)+column.label.slice(1).toLowerCase();
-      return { id: column.id, label, ...(column.width ? { width: uiFixed(Math.max(column.width / 2, label.length * 6 + 16)) } : {}),
+      return { id: column.id, label, ...(column.width ? { width: uiFixed(Math.max(column.width / 2, measurePixelText(label) + 16)) } : {}),
         value: row => row.cells[index] ?? '', render: row => kit.tooltip(row.cells[index]??'',kit.text(row.cells[index]??'',{wrap:false,layout:{width:'grow'}}),{width:'grow',height:'grow'}) };
     }),
     selected: rows.filter(row => row.selected).map(row => row.id),

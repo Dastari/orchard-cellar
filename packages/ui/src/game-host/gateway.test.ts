@@ -194,6 +194,7 @@ it('reveals an edited draft after a long authoritative rejection message without
 });
 
 it('fits integer-scale gateways within compact and wide safe viewports with only startup skin families', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
   const startupArt: UiKitArt = { ...art, skin:{...art.skin,button:{},book:{},icon:{},slot:{},cursor:{},toggle:{},selector:{},equipment:{}} };
   const loading = new GameGatewayLoading(startupArt,{version:'test',emblem:uiTestAsset('icon_resource_fruit')});hosts.push(loading);
   for(const [width,height] of [[320,180],[800,600],[1920,1080]]) for(const maximum of [1,2,3]) {
@@ -213,7 +214,7 @@ it('keeps one constant logo sign and window across every account and loading sta
     root.arrange(); const find = (kind: string) => root.entries().find(entry => entry.element.kind === kind)?.element.rect;
     return { window: find('window')!, logo: find('game-logo') };
   };
-  for (const [width, height, logo] of [[960, 540, 414], [390, 797, 378], [844, 390, 414], [640, 360, 414], [360, 640, 215]] as const) {
+  for (const [width, height, logo] of [[960, 540, 362], [390, 797, 362], [844, 390, 362], [640, 360, 362], [360, 640, 248]] as const) {
     const scene = gameGatewayLayout(width, height); host.setBounds(scene.frame, scene.width, scene.height); loading.setBounds(scene.frame, scene.width, scene.height);
     const frames: ReturnType<typeof frameOf>[] = [];
     for (const patch of [{}, { signedIn: true, displayName: 'Mara' }, { localPreview: true }, { busy: true, message: 'OPENING SIGN IN' }, { error: 'Unable to start login.' }] as Partial<GameGatewayModel>[]) {

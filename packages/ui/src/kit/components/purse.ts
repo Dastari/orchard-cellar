@@ -1,7 +1,7 @@
 import { coinPurseFromBronze } from '@orchard/sim/commerce';
 import { UiElement } from '../runtime/element.js';
 import type { UiStyle } from '../layout/box.js';
-import { drawPixelText } from '../../pixel-ui.js';
+import { drawPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiButton } from './button.js';
 import { paintUiSkin } from './art.js';
 import { uiTooltip } from './tooltip.js';
@@ -18,7 +18,7 @@ export function uiPurseLabel(balance: bigint): string {
 }
 type PurseCoin = readonly ['gold' | 'silver' | 'bronze', string];
 /** A 14px coin, a 1px gap and its digits, with 2px between denominations. */
-const coinWidth = (coins: readonly PurseCoin[]) => coins.reduce((sum, [, text]) => sum + 15 + text.length * 6, 0) + Math.max(0, coins.length - 1) * 2;
+const coinWidth = (coins: readonly PurseCoin[]) => coins.reduce((sum, [, text]) => sum + 16 + measurePixelText(text), 0) + Math.max(0, coins.length - 1) * 2;
 /** Width of the coin row for a balance. */
 export function uiPurseCoinsWidth(balance: bigint): number {
   const purse = coinPurseFromBronze(balance);
@@ -33,7 +33,8 @@ const shortCount = (value: bigint): string => {
   return String(value);
 };
 /** Compact text form: each count followed by its coin's letter, 2px between denominations. */
-const textWidth = (coins: readonly PurseCoin[]) => coins.reduce((sum, [, text]) => sum + (text.length + 1) * 6, 0) + Math.max(0, coins.length - 1) * 2;
+const coinTextWidth = (coin: PurseCoin[0], text: string) => measurePixelText(text) + 1 + measurePixelText(coin[0]!) + 1;
+const textWidth = (coins: readonly PurseCoin[]) => coins.reduce((sum, [coin, text]) => sum + coinTextWidth(coin, text), 0) + Math.max(0, coins.length - 1) * 2;
 /** How a purse of `width` shows a balance: coin icons with every denomination when there is room; otherwise the
  * compact text form (1234g56s78b, each letter in its coin's colour); only then do the lowest denominations drop
  * away and the gold count shorten (12K, 3M), so a narrow purse never cuts a number in half. */
@@ -65,10 +66,10 @@ export function uiPurse(options: UiPurseOptions): UiElement {
       for (const [coin, text] of face.coins) {
         if (face.mode === 'coins') {
           paintUiSkin(context, art.skin.icon, `coin.${coin}`, { x, y, width: 14, height: 14 });
-          drawPixelText(context, art.pixel, text, x + 15, y + 4, { color: '#3f2832' }); x += 15 + text.length * 6 + 2;
+          drawPixelText(context, art.pixel, text, x + 15, y + 4, { color: '#3f2832' }); x += 16 + measurePixelText(text) + 2;
         } else {
           drawPixelText(context, art.pixel, text, x, y + 4, { color: '#3f2832' });
-          drawPixelText(context, art.pixel, coin[0]!, x + text.length * 6, y + 4, { color: COIN_INKS[coin] }); x += (text.length + 1) * 6 + 2;
+          drawPixelText(context, art.pixel, coin[0]!, x + measurePixelText(text) + 1, y + 4, { color: COIN_INKS[coin] }); x += coinTextWidth(coin, text) + 2;
         }
       }
       context.restore();

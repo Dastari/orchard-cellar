@@ -1,3 +1,4 @@
+import { measurePixelText } from '../../pixel-ui.js';
 import { describe, expect, it } from 'vitest';
 import { UiRoot } from '../runtime/root.js';
 import { UI_SKIN_MANIFEST } from '../skin/manifest.js';
@@ -30,10 +31,9 @@ describe('currency', () => {
     const root = new UiRoot({ scale: 1 }); root.resize(200, 40);
     const measure = (bronze: bigint) => { const node = root.mount(uiCurrency({ bronze })); root.arrange(); const size = { width: node.rect.width, height: node.rect.height }; root.unmount(node); return size; };
     const zero = measure(0n), silver = measure(250n), gold = measure(30625n);
-    // "0" (5) + 2 + coin.
-    expect(zero).toEqual({ width: 5 + 2 + UI_COIN_SIZE, height: UI_COIN_SIZE });
+    expect(zero).toEqual({ width: measurePixelText('0') + 2 + UI_COIN_SIZE, height: UI_COIN_SIZE });
     // "2" + coin + 5 + "50" + coin.
-    expect(silver.width).toBe(5 + 2 + UI_COIN_SIZE + 5 + 11 + 2 + UI_COIN_SIZE);
+    expect(silver.width).toBe(measurePixelText('2') + 2 + UI_COIN_SIZE + 5 + measurePixelText('50') + 2 + UI_COIN_SIZE);
     expect(gold.width).toBeGreaterThan(silver.width);
     root.dispose();
   });

@@ -1,3 +1,5 @@
+import { drawArt } from './art-density.js';
+
 export interface AtlasFrame {
   readonly x: number;
   readonly y: number;
@@ -124,7 +126,8 @@ export function drawAtlasFrame(
   x: number,
   y: number,
 ): void {
-  context.drawImage(
+  drawArt(
+    context,
     image,
     frame.x,
     frame.y,

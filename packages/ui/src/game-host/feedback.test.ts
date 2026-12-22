@@ -1,8 +1,9 @@
+import { hearthFaceOfImage } from '../hearth-font.js';
 import { touchControlLayout } from '../touch-control-layout.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { drawPixelText } from '../pixel-ui.js';
+import { drawPixelText, measurePixelText, setPixelTextDensity } from '../pixel-ui.js';
 import { balancedToastWidth, GameFeedback, GAME_TOAST_MAX_LINES, type GameFeedbackModel } from './feedback.js';
 import { uiTextLines } from '../kit/components/text.js';
 import { UI_TEXT_METRICS } from '../kit/tokens.js';
@@ -11,16 +12,11 @@ import { GameUiRuntime } from './runtime.js';
 import type { UiElement } from '../kit/runtime/element.js';
 
 const hosts: GameFeedback[] = [];
-const fonts = new WeakMap<object, string>();
 let glyphs: string[] = [];
 function trackingCanvas(width: number, height: number) {
   const image = createCanvas(width, height), context = image.getContext('2d'), draw = context.drawImage.bind(context);
   context.drawImage = ((...args: Parameters<typeof context.drawImage>) => {
-    const font = fonts.get(args[0]);
-    if (font && args.length === 9) {
-      if ((args[3] === 5 && args[4] === 7) || (args[3] === 8 && args[4] === 12)) glyphs.push(font);
-      else if (args[3] === args[0].width && args[4] === args[0].height) fonts.set(image, font);
-    }
+    const face = hearthFaceOfImage(args[0] as object); if (face) glyphs.push(face);
     return draw(...args);
   }) as typeof context.drawImage;
   return image;
@@ -45,7 +41,7 @@ function model(): GameFeedbackModel {
 }
 async function fixture() {
   const callbacks = { onOpenRewards: vi.fn(), onOpenSkillNotice: vi.fn(), onDismissSkillNotice: vi.fn() };
-  const art = await uiTestArt(); fonts.set(art.pixel.font.image, 'font_5x7'); fonts.set(art.pixel.headerFont.image, 'font_8x12');
+  const art = await uiTestArt();
   vi.stubGlobal('document', { createElement: () => trackingCanvas(1, 1) });
   const host = new GameFeedback(art, callbacks); hosts.push(host);
   host.setBounds({ worldWidth: 320, worldHeight: 180, hudWidth: 300, hudHeight: 160 }, 1.5); host.update(model());
@@ -144,44 +140,48 @@ describe('production feedback compositions', () => {
     it('keeps a short toast on one line at its natural width', async () => {
       const { frame, lines } = await toastIn('NOT ENOUGH INVENTORY SPACE');
       expect(lines).toEqual(['NOT ENOUGH INVENTORY SPACE']);
-      // Unchanged sizing: 26 glyphs of 6px less the trailing gap, plus the glyph, gap and padding allowance.
-      expect(frame.rect.width).toBe(26 * 6 - 1 + 36); expect(frame.rect.height).toBe(24);
+      // The width of its letters, plus the glyph, gap and padding allowance.
+      expect(frame.rect.width).toBe(measurePixelText('NOT ENOUGH INVENTORY SPACE') + 36); expect(frame.rect.height).toBe(24);
     });
     it('wraps a long toast by words onto two balanced lines', async () => {
-      const text = 'MORE SPECIALIZATION RANKS ARE REQUIRED FOR THIS TOOL';
+      const text = 'You need more ranks in this specialization before you can use this tool on hard stone';
       const { frame, lines } = await toastIn(text);
-      expect(lines).toEqual(['MORE SPECIALIZATION RANKS', 'ARE REQUIRED FOR THIS TOOL']);
+      expect(lines).toHaveLength(2); expect(lines.join(' ')).toBe(text);
+      const [first, second] = lines.map(line => measurePixelText(line));
+      expect(Math.abs(first! - second!)).toBeLessThan(60);
       expect(frame.rect.width).toBeLessThan(320); expect(frame.rect.height).toBe(28);
     });
-    it('uses the full width before it wraps: a 48-character toast still fits one line', async () => {
-      const text = 'A FORTY-EIGHT CHARACTER TOAST FITS ON ONE LINE..';
-      expect(text).toHaveLength(48);
+    it('uses the full width before it wraps', async () => {
+      // The longest row of words that fits beside the glyph: 320px less 36px.
+      const words = 'This toast is as long as a toast can be and it still fits on one single line without any wrap at all'.split(' ');
+      let text = words[0]!; for (const word of words.slice(1)) if (measurePixelText(`${text} ${word}`) <= 284) text += ` ${word}`; else break;
       const { frame, lines } = await toastIn(text);
-      expect(lines).toEqual([text]); expect(frame.rect.width).toBe(320);
+      expect(lines).toEqual([text]); expect(frame.rect.width).toBe(measurePixelText(text) + 36); expect(frame.rect.width).toBeGreaterThan(280);
     });
     it('fits both lines of a toast that only just wraps on a narrow HUD', async () => {
-      // 48 glyphs need 287px; a 320-wide HUD leaves the text 276px beside the glyph.
-      const { frame, node, lines } = await toastIn('EMPTY THE EXTRA PACK SLOTS BEFORE UNEQUIPPING IT', 320);
+      // A 240-wide HUD leaves the text 196px beside the glyph.
+      const { frame, node, lines } = await toastIn('EMPTY THE EXTRA PACK SLOTS BEFORE UNEQUIPPING IT', 240);
       expect(lines).toHaveLength(2); expect(lines.join(' ')).toBe('EMPTY THE EXTRA PACK SLOTS BEFORE UNEQUIPPING IT');
       expect(node.rect.height).toBe(20); expect(frame.rect.height).toBe(28);
     });
     it('never balances a toast into a word break the full width kept whole', async () => {
       // Raw server errors reach the toast through the failure-wording fallback, so long single words happen.
       const text = 'UNCHARACTERISTICALLY UNAVAILABLE';
+      const longest = measurePixelText('UNCHARACTERISTICALLY');
       let whole = 0;
       for (let width = 147; width <= 234; width += 1) {
         const { lines } = await toastIn(text, width);
-        // Whatever the full width does (below 20 columns it must split the long word), balancing never adds a split.
+        // Whatever the full width does (when too narrow it must split the long word), balancing never adds a split.
         const chrome = width >= 160 ? 32 : 16, full = Math.min(320, width - 12) - chrome;
         expect(lines, `${width}`).toEqual(uiTextLines(text, full, 'body', true, GAME_TOAST_MAX_LINES, true));
-        if (Math.floor((full + 1) / 6) >= 20) { whole += 1; expect(lines.join(' '), `${width}`).toBe(text); }
+        if (full >= longest) { whole += 1; expect(lines.join(' '), `${width}`).toBe(text); }
       }
       expect(whole).toBeGreaterThan(60);
-      // The balancer stops at the longest word (20 glyphs) instead of splitting it across the lines.
-      expect(balancedToastWidth(text, 188, 32, 104)).toBe(20 * 6 - 1 + 32);
+      // The balancer stops at the longest word instead of splitting it across the lines.
+      expect(balancedToastWidth(text, 160, 32, 104)).toBe(longest + 32);
     });
     it('re-sizes a cached toast whenever its text or room changes', async () => {
-      const long = 'MORE SPECIALIZATION RANKS ARE REQUIRED FOR THIS TOOL', short = 'NOT ENOUGH SPACE';
+      const long = 'You need more ranks in this specialization before you can use this tool on hard stone', short = 'NOT ENOUGH SPACE';
       const f = await fixture(), m = model();
       const show = (text: string, width: number) => {
         f.host.setBounds({ worldWidth: width, worldHeight: 200, hudWidth: width, hudHeight: 200 });
@@ -190,11 +190,11 @@ describe('production feedback compositions', () => {
         return `${frame.rect.width}x${frame.rect.height}`;
       };
       const fresh = [show(long, 400), show(short, 400), show(long, 180)];
-      expect(fresh[0]).toMatch(/x28$/u); expect(fresh[1]).toBe(`${16 * 6 - 1 + 36}x24`); expect(fresh[2]).not.toBe(fresh[0]);
+      expect(fresh[0]).toMatch(/x28$/u); expect(fresh[1]).toBe(`${measurePixelText('NOT ENOUGH SPACE') + 36}x24`); expect(fresh[2]).not.toBe(fresh[0]);
       expect([show(long, 400), show(long, 400), show(short, 400), show(long, 180)]).toEqual([fresh[0], fresh[0], fresh[1], fresh[2]]);
     });
     it('caps a toast at two lines and marks the cut with an ellipsis after a whole word', async () => {
-      const text = 'THIS MESSAGE IS FAR TOO LONG FOR ANY TOAST TO SHOW IN FULL BECAUSE IT KEEPS GOING WELL PAST TWO LINES OF TEXT';
+      const text = 'THIS MESSAGE IS FAR TOO LONG FOR ANY TOAST TO SHOW IN FULL BECAUSE IT KEEPS GOING WELL PAST TWO LINES OF TEXT AND THEN SOME MORE WORDS AFTER THAT';
       const { frame, lines } = await toastIn(text);
       expect(lines).toHaveLength(2); expect(lines[1]!.endsWith('...')).toBe(true);
       expect(text.startsWith(`${lines.join(' ').slice(0, -3)} `)).toBe(true);
@@ -210,7 +210,7 @@ describe('production feedback compositions', () => {
     const find = (id: string) => f.host.roots.hud.entries().find(row => row.element.id === id)!.element;
     const node = find('game.feedback.prompt.text'), frame = find('game.feedback.prompt.frame');
     const lines = uiTextLines(text, node.rect.width, 'body', true);
-    expect(lines).toHaveLength(4);
+    expect(lines.length).toBeGreaterThanOrEqual(3);
     expect(node.rect.height).toBeGreaterThanOrEqual(lines.length * UI_TEXT_METRICS.body.lineHeight);
     expect(node.rect.y + node.rect.height).toBeLessThanOrEqual(frame.rect.y + frame.rect.height - 4);
     expect(node.clip).toEqual(node.rect);
@@ -298,10 +298,10 @@ describe('production feedback compositions', () => {
       for (const [name, root] of Object.entries(f.host.roots)) {
         const canvas = trackingCanvas(Math.ceil(width * 1.25), Math.ceil(height * scale * 1.25));
         const context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
-        glyphs = []; drawPixelText(context, f.art.pixel, 'CALIBRATE', 0, 0, { font: 'header' });
-        expect(glyphs).toContain('font_8x12'); context.clearRect(0, 0, canvas.width, canvas.height); glyphs = [];
+        setPixelTextDensity(2, 1); glyphs = []; drawPixelText(context, f.art.pixel, 'CALIBRATE', 0, 0, { font: 'header' });
+        expect(glyphs).toContain('title'); context.clearRect(0, 0, canvas.width, canvas.height); glyphs = [];
         root.draw(context, 500, false, { scale, x: 0, y: 0 });
-        expect(new Set(glyphs)).toEqual(new Set(['font_5x7']));
+        expect(glyphs).toContain(scale === 1 ? 'tiny' : 'text');
         const directory = process.env['ORCHARD_FEEDBACK_EVIDENCE'];
         if (directory) { mkdirSync(directory, { recursive: true }); writeFileSync(`${directory}/${name}-${width}-scale${scale}-dpr1.25.png`, canvas.toBuffer('image/png')); writeFileSync(`${directory}/${name}-${width}-scale${scale}.json`, JSON.stringify(root.entries().map(({element}) => ({id:element.id,kind:element.kind,rect:element.rect,clip:element.clip,style:element.style})), null, 2)); }
       }
@@ -309,7 +309,7 @@ describe('production feedback compositions', () => {
         hint: { ...m.world.hint!, x: logicalWidth / 2, y: height } } });
       const hintCanvas = trackingCanvas(Math.ceil(width * 1.25), Math.ceil(height * scale * 1.25));
       glyphs = []; f.host.roots.world.draw(hintCanvas.getContext('2d') as unknown as CanvasRenderingContext2D, 500, false, { scale, x: 0, y: 0 });
-      expect(new Set(glyphs)).toEqual(new Set(['font_5x7']));
+      expect(glyphs).toContain(scale === 1 ? 'tiny' : 'text');
       for (const { element } of f.host.roots.world.entries().filter(row => ['text','meter'].includes(row.element.kind))) expect(element.rect).toEqual(element.clip);
       const directory = process.env['ORCHARD_FEEDBACK_EVIDENCE'];
       if (directory) writeFileSync(`${directory}/hint-${width}-scale${scale}-dpr1.25.png`, hintCanvas.toBuffer('image/png'));

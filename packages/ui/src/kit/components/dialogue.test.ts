@@ -61,7 +61,7 @@ it('requires separate presses to reveal and dismiss a line without replies', () 
 it('wraps long touch replies to their measured width and reflows on rotation', () => {
     const root = new UiRoot({ scale: 1 });
     const choose = vi.fn();
-    const label = 'Show me what you have for sale in the northern shop.';
+    const label = 'Show me what you have for sale today in the little northern shop beside the old stone bridge.';
     const frame = uiDialogue({ touch: true, choose, onClose: vi.fn(), model: {
         id: 'store', speaker: 'Orrin', body: 'Welcome.', choices: [
             { id: 'shop', label }, { id: 'exit', label: 'Leave' },

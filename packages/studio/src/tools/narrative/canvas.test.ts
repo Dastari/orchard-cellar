@@ -65,7 +65,7 @@ describe('narrative authoring canvas tools', () => {
   it('grows touch replies to fit the narrow phone preview', () => {
     const surface = buildNarrativeCanvasTool(context('/author/dialogue'));
     const root = new UiRoot({ scale: 2 });
-    root.resize(278, 510);
+    root.resize(200, 510);
     root.mount(surface.kit!.workspace!);
     try {
       root.arrange();
