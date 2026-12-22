@@ -8,6 +8,7 @@ import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runti
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawOrchardSloop, drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
+import { withNativeArt } from '@orchard/engine/world-detail';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -114,14 +115,17 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         x, top, { halfWidth: 9, height: 24 },
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, top), name: npc.displayName });
-      const drawMerchant = () => {
+      const look = npcLook(definition, gesture);
+      const drawFigure = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
-        if (pillow && drawTuckedResident(context, npcLook(definition, gesture), pillow, cameraX, cameraY, scale)) return;
-        if (!fishing && drawWorldResident(context, npcLook(definition, gesture), x, y, facing, moving,
+        if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
+        if (!fishing && drawWorldResident(context, look, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
       };
+      // A villager is put together from native clothes and hair; its few whole sheets then stay native too.
+      const drawMerchant = look === undefined ? drawFigure : () => withNativeArt(context, drawFigure);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `merchant:${npc.id}`,
