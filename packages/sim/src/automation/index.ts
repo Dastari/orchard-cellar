@@ -41,6 +41,9 @@ export {
 } from './model.js';
 export { machineView } from './machine-view.js';
 export { type RunResult, jobOf, missingFor, run } from './step.js';
+export { machineAnchor, machineBounds, machineObstacles } from './obstacles.js';
+export { WORKSHOP_ROLES, mayLoad, workshopAllows, workshopRefusal, type WorkshopOp, type WorkshopRole } from './rights.js';
+export { readShared, shareLayout, shareStates, type SharedWorkshop } from './shared.js';
 export { WORKS_VERSION, emptyMachine, readWorks, writeWorks } from './stored.js';
 import {
   type Works,

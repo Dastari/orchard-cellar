@@ -17,7 +17,7 @@ function recipeOf(m: Machine, spec: MachineSpec): SpecProcess | undefined {
 }
 
 /** The machines a belt line leads to, or comes from. Belts, splitters and mergers in between are left out. */
-function ends(from: Unit, next: (unit: Unit) => readonly Unit[]) {
+export function ends(from: Unit, next: (unit: Unit) => readonly Unit[]) {
   const found = new Set<Unit>(), seen = new Set([from]), queue = [...next(from)];
   for (const unit of queue) {
     if (seen.has(unit)) continue;

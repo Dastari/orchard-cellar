@@ -75,6 +75,7 @@ export * from './map-document.js';
 export * from './map-document-v3.js';
 export * from './object-bounds.js';
 export * from './standing-room.js';
+export * from './way-out.js';
 export * from './authored-map-obstacles.js';
 export * from './map-document-delta.js';
 export * from './map-scatter.js';
