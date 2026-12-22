@@ -7,6 +7,7 @@ import { bootstrapMachineCatalogue, createWorks, machineCatalogue, readWorks, wr
 import { accountOf, characterOf, playAsCharacters, sameAccount } from './account-characters.js';
 import { key as railKey } from '@orchard/sim/railway';
 import * as characterSpells from './character-spells.js';
+import * as industry from './industry-experience.js';
 import { applyPlayerWorkshopCommand, workshopTerrain, type WorkshopStore } from './workshop.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
@@ -52,11 +53,13 @@ function world(account: Identity, character: Identity) {
     player_stats: table([{ identity: character, healthCenti: 100 }]), world_clock: table([{ id: 0, authorityTick: 5n }]), workshop: table(saved),
     active_placeable: table([{ identity: character, placeableId: 31n }]), station_fire: table([{ placeableId: 31n, status: 'working' }]),
     spell_book: table([{ identity: SECOND, learned: true }]), character_spell: table(), player_container_cell: table(),
+    player_industry: table(), account_character: table(),
   };
   const schema = { reducer: (_: unknown, run: never) => run, view: (_: unknown, _type: unknown, run: never) => run, clientConnected: () => undefined, clientDisconnected: () => undefined };
   playAsCharacters(schema);
   const deps: Record<string, unknown> = {
-    ...sim, ...characterSpells, Identity, SenderError: Error, accountOf, sameAccount, spacetimedb: schema, t: new Proxy({}, { get: () => () => null }), station_fire: {},
+    ...sim, ...characterSpells, ...industry, industryDependencies: { contentRegistry: () => sim.bootstrapContentRegistry(), ranks: () => ({}), grantSkillExperience: () => undefined },
+    Identity, SenderError: Error, accountOf, sameAccount, spacetimedb: schema, t: new Proxy({}, { get: () => () => null }), station_fire: {},
     railKey, createWorks, writeWorks, readWorks, workshopTerrain, applyPlayerWorkshopCommand, machineCatalogue, contentRegistry: () => sim.bootstrapContentRegistry(),
     homesteadForSpace: () => home, railMember: () => true, requireAuthorizedSender: () => undefined, mountedNpcFor: () => null, handsOccupiedFor: () => false,
     requireCombatActionReady: () => undefined, effectiveSpaceAdminBoolean: () => true, requirePersistentInventoryAvailable: () => undefined,
