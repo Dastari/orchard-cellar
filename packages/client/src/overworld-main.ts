@@ -3759,7 +3759,7 @@ function targetPlaceable(snapshot: OverworldView): WorldPlaceable | null {
   if (predicted === null) return null;
   return placeableWorkedAt(
     snapshot.content.registry,
-    snapshot.placeables.filter((row) => row.carriedBy === undefined && row.spaceId === activeSpaceDefinition.spaceId),
+    [...snapshot.placeables].filter((row) => row.carriedBy === undefined && row.spaceId === activeSpaceDefinition.spaceId),
     { x: predicted.position.x, y: predicted.position.y, facing: predicted.facing },
   );
 }
