@@ -409,7 +409,7 @@ export type SpaceDecorationGeneratorDefinition = readonly [
   desertWeights: readonly SpaceDecorationPaletteEntry[],
 ];
 
-export type HearthInteriorContentKind = 'i' | 'g' | 'c' | 'f' | 's' | 'u' | 'h' | 'o' | 'b' | 'p';
+export type HearthInteriorContentKind = 'i' | 'g' | 'c' | 'f' | 's' | 'u' | 'h' | 'o' | 'b' | 'p' | 'n' | 'r' | 'a';
 /** Compact shared defaults and authored object-art keys. Object ids remain
  * renameable because runtime resolves each key through the active sprite asset. */
 export type HearthInteriorCatalogContentDefinition = readonly [
@@ -1095,7 +1095,7 @@ function parseHearthInteriorFloors(value: unknown): readonly HearthInteriorFloor
 function parseHearthInterior(value: unknown): HearthInteriorContentDefinition {
   const values = compactTuple(value, '$.hearthInterior', [3, 4]);
   const kind = string(values[0], '$.hearthInterior[0]') as HearthInteriorContentKind;
-  if (!['i', 'g', 'c', 'f', 's', 'u', 'h', 'o', 'b', 'p'].includes(kind)) {
+  if (!['i', 'g', 'c', 'f', 's', 'u', 'h', 'o', 'b', 'p', 'n', 'r', 'a'].includes(kind)) {
     throw new ContentParseError('invalid_type', '$.hearthInterior[0]', 'unknown hearth interior kind');
   }
   const rooms = string(values[1], '$.hearthInterior[1]');

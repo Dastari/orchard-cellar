@@ -56,6 +56,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - A water wheel turns in any water, also in the shallows you can wade through. Put it on the bank of your homestead with the water behind it.
 - The Workshop and Railway buttons are round like the others and stand in the same row, on phones too. Their menus have the same frame as the machine windows, and you can walk on while one is open.
 - Chests, fences, stations and other solid things can no longer be put down where they would close somebody in.
+- Willowharbour is rebuilt. Paved streets run from the square to the quay, the workshops, the farm and the river, and every quarter has its own look. Every building kept its place and its door.
+- Three new houses stand by the river: Fin lives in the hut, Bob in the cottage and Otto in the farmhouse. All three doors are open.
+- Street lamps light the square, the quay, the river lanes, the workshops and the inn garden at night. The woods and the water between them stay dark.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
