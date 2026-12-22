@@ -31,12 +31,12 @@ export interface UiQuestTrackerElement extends UiElement {
  * classic tracker: the collapse chevron left of QUESTS, quest titles, then "- objective" lines. */
 export function uiQuestTracker(options: UiQuestTrackerOptions): UiQuestTrackerElement {
   let collapsedNow = options.collapsed ?? false;
-  const header = uiButton({ id: 'quest-tracker.header', label: 'QUESTS', size: 'sm', tone: 'primary', onPress: options.onToggle, drag: options.drag,
+  const header = uiButton({ id: 'quest-tracker.header', label: 'Quests', size: 'sm', tone: 'primary', onPress: options.onToggle, drag: options.drag,
     layout: { width: 'grow', height: uiFixed(UI_QUEST_TRACKER_METRICS.header), shrink: 0, padding: 0 },
     face: (element, { context, art, hovered, focused }) => {
       const r = element.rect;
       paintUiSkin(context, art.skin.feedback, collapsedNow ? 'quest_chevron.collapsed' : 'quest_chevron.expanded', { x: r.x - 1, y: r.y, width: 16, height: 16 });
-      drawOutlinedPixelText(context, art.pixel, 'QUESTS', r.x + 15, r.y + 5, { color: hovered || focused ? UI_QUEST_INK.lit : UI_QUEST_INK.header, outlineColor: UI_QUEST_INK.outline });
+      drawOutlinedPixelText(context, art.pixel, 'Quests', r.x + 15, r.y + 5, { color: hovered || focused ? UI_QUEST_INK.lit : UI_QUEST_INK.header, outlineColor: UI_QUEST_INK.outline });
     },
   });
   const list = uiScrollArea({ width: 'grow', height: 'grow', gap: 2 }, []);
@@ -62,11 +62,11 @@ export function uiQuestTracker(options: UiQuestTrackerOptions): UiQuestTrackerEl
             let y = r.y + UI_QUEST_TRACKER_METRICS.rowPadding + 2;
             const compactSingleLine = element.clip.height > 0 && element.clip.height < line * 2;
             if (compactSingleLine) {
-              const summary = `${quest.title.toUpperCase()} · ${objectives[0]}`;
+              const summary = `${quest.title} · ${objectives[0]}`;
               drawOutlinedPixelText(context, art.pixel, fitPixelText(summary, r.width - 4, 1, font), r.x + 2, y, { color: lit ? UI_QUEST_INK.lit : UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
               return;
             }
-            drawOutlinedPixelText(context, art.pixel, fitPixelText(quest.title.toUpperCase(), r.width - 4, 1, font), r.x + 2, y, { color: lit ? UI_QUEST_INK.lit : UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
+            drawOutlinedPixelText(context, art.pixel, fitPixelText(quest.title, r.width - 4, 1, font), r.x + 2, y, { color: lit ? UI_QUEST_INK.lit : UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
             for (const text of objectives) {
               y += line;
               if (element.clip.height > 0 && y + 7 > clipBottom) break;

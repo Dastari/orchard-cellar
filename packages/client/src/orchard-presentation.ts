@@ -14,8 +14,8 @@ export function orchardHarvestPrompt(
   if (status === 'depleted' || status === 'tree_immature') return null;
   if (status === 'fruit_ripening') {
     const seconds = Math.ceil(Number((resource.fruitReadyAtTick ?? 0n) - authorityTick) / AUTHORITY_HZ);
-    return `FRUIT RIPENING - ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    return `Fruit ripening - ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
   const fruit = registry.items.get(harvest.item)?.displayName ?? 'Fruit';
-  return `[E] PICK ${fruit.toUpperCase()}`;
+  return `[E] Pick ${fruit}`;
 }

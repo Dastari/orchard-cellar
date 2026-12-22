@@ -82,7 +82,7 @@ export function uiHudMinimap(options: UiHudMinimapOptions): UiElement {
   const zoom = (delta: number) => options.onZoom(Math.max(options.minZoom ?? 1, Math.min(options.maxZoom ?? 4, options.zoom() + delta)));
   const label = new UiElement({ kind: 'text', label: 'Map zoom', style: { width: uiFixed(40), height: uiFixed(16) },
     paint(element, { context, art }) {
-      if (!art) return; const text = `MAP ${options.zoom()}X`, r = element.rect;
+      if (!art) return; const text = `Map ${options.zoom()}x`, r = element.rect;
       drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, art.pixel.font)) / 2), r.y + 5, { color: '#3f2832' });
     } });
   const map = uiViewport({ label: 'Minimap', render: options.render, layout: { width: 'grow', height: 'grow' } });
@@ -113,7 +113,7 @@ export function uiHudQuestTracker(options: UiHudQuestTrackerOptions): UiElement 
     paint(element, { context, art, hovered, focused }) {
       if (!art) return; const r = element.rect, collapsed = options.collapsed();
       paintUiSkin(context, art.skin.feedback, collapsed ? 'quest_chevron.collapsed' : 'quest_chevron.expanded', { x: r.x - 1, y: r.y - 1, width: 16, height: 16 });
-      drawOutlinedPixelText(context, art.pixel, 'QUESTS', r.x + 15, r.y + 3, { color: hovered || focused ? UI_QUEST_INK.lit : UI_QUEST_INK.header, outlineColor: UI_QUEST_INK.outline });
+      drawOutlinedPixelText(context, art.pixel, 'Quests', r.x + 15, r.y + 3, { color: hovered || focused ? UI_QUEST_INK.lit : UI_QUEST_INK.header, outlineColor: UI_QUEST_INK.outline });
     } });
   const list = new UiElement({ id: 'hud.quests.list', kind: 'hud-quest-list', label: 'Pinned quests', focusable: true, pointerMode: 'capture', style: { width: uiFixed(width), shrink: 0 },
     measure() {
@@ -132,7 +132,7 @@ export function uiHudQuestTracker(options: UiHudQuestTrackerOptions): UiElement 
       if (!art || options.collapsed()) return;
       const r = element.rect, font = art.pixel.font; let y = r.y;
       for (const quest of options.quests()) {
-        drawOutlinedPixelText(context, art.pixel, fitPixelText(quest.title.toUpperCase(), r.width - 2, 1, font), r.x + 2, y, { color: UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
+        drawOutlinedPixelText(context, art.pixel, fitPixelText(quest.title, r.width - 2, 1, font), r.x + 2, y, { color: UI_QUEST_INK.title, outlineColor: UI_QUEST_INK.outline });
         y += 11;
         for (const objective of quest.objectives) {
           const progress = objective.complete ? 'Done' : objective.progress, text = fitPixelText(`- ${progress} ${objective.label}`, r.width - 8, 1, font);
@@ -179,7 +179,7 @@ export function uiHudPlayerCard(options: UiHudPlayerCardOptions): UiElement {
       if (!art) return; const r = element.rect, value = Math.max(0, Math.min(1, options.vitals()?.hunger ?? 0));
       context.fillStyle = UI_HUD_INK.outline; context.fillRect(r.x, r.y + 2, 6, 6);
       context.fillStyle = '#feae34'; context.fillRect(r.x + 1, r.y + 3 + Math.round(4 * (1 - value)), 4, Math.round(4 * value));
-      drawOutlinedPixelText(context, art.pixel, options.hungerLabel?.() ?? `HUNGER ${Math.round(value * 100)}`, r.x + 10, r.y + 1, { color: value < .25 ? '#f6757a' : UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
+      drawOutlinedPixelText(context, art.pixel, options.hungerLabel?.() ?? `Hunger ${Math.round(value * 100)}`, r.x + 10, r.y + 1, { color: value < .25 ? '#f6757a' : UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
     } });
   return uiFlex({ direction: 'column', gap: 2, shrink: 0 }, [hunger, card]);
 }

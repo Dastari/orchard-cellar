@@ -63,7 +63,7 @@ function fixture() {
     world_placeable: { id: { find: (id: bigint) => rows.get(id) ?? null, update: (row: Row) => rows.set(row.id, row), delete: (id: bigint) => rows.delete(id) },
       by_chunk: { filter: (space: number) => [...rows.values()].filter(row => row.spaceId === space) } },
     placeable_container_cell: cells, ...copiedPlaceableTables(),
-    object_lifecycle_state: { placeableId: empty },
+    object_lifecycle_state: { placeableId: empty }, station_fire: { placeableId: empty },
     world_placeable_build: { placeableId: empty }, world_placeable_damage: { placeableId: empty },
     player_seat: { placeableId: empty }, active_placeable: { by_placeable: { filter: () => [] } },
   } };

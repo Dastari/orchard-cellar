@@ -1,3 +1,4 @@
+import { sentenceCase } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
@@ -114,22 +115,22 @@ export function dialogueChoiceRewardTooltip(choice: DialogueChoice | null | unde
     const rewards: string[] = [];
     const purse = coinPurseFromBronze(definition.rewards.bronze);
     if (purse.gold > 0n)
-        rewards.push(`${purse.gold} GOLD`);
+        rewards.push(`${purse.gold} gold`);
     if (purse.silver > 0)
-        rewards.push(`${purse.silver} SILVER`);
+        rewards.push(`${purse.silver} silver`);
     if (purse.bronze > 0)
-        rewards.push(`${purse.bronze} BRONZE`);
+        rewards.push(`${purse.bronze} bronze`);
     for (const reward of definition.rewards.experience) {
-        rewards.push(`${reward.amount} ${reward.track.toUpperCase()} XP`);
+        rewards.push(`${reward.amount} ${sentenceCase(reward.track)} XP`);
     }
     for (const reward of definition.rewards.items) {
         const name = itemPresentationName(reward.itemKind, registry);
-        rewards.push(`${name.toUpperCase()} ×${reward.count}`);
+        rewards.push(`${name} ×${reward.count}`);
     }
     if (definition.rewards.homesteadSizeTier !== undefined) {
-        rewards.push(`HOMESTEAD TIER ${definition.rewards.homesteadSizeTier}`);
+        rewards.push(`Homestead tier ${definition.rewards.homesteadSizeTier}`);
     }
-    return `REWARDS: ${rewards.length > 0 ? rewards.join(' / ') : 'NONE'}`;
+    return `Rewards: ${rewards.length > 0 ? rewards.join(' / ') : 'none'}`;
 }
 function itemPresentationName(itemKind: string, registry?: ContentRegistry): string {
     if (registry === undefined)
@@ -285,16 +286,16 @@ export class NpcInteractionUi {
     private panelModel(): UiMerchantPanelModel | null {
         if (this.sealsOpen) {
             const flow = this.sealFlow, review = flow.review;
-            return { id: review ? `seal:${review.recipeId}:${review.expectedContentHash}` : `seals:${this.sealPage}`, title: 'LEGENDARY RECIPE EXCHANGE', lines: review ? [review.title, `UNLOCK RECIPE: ${review.expectedSeals} GUARDIAN SEALS`, 'Seals must be in your hotbar or backpack.', 'Close the shop; press O to claim rewards.', 'Learn once; craft copies at a workbench.'] : flow.offers.length ? [] : ['No legendary recipes available.'], rows: review ? [] : flow.offers.slice(this.sealPage * 6, this.sealPage * 6 + 6).map((offer, index) => ({ id: offer.recipeId, label: `${index + 1}. ${offer.title}`, detail: `${offer.expectedSeals} seals` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'UNLOCK' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'BACK' : 'CLOSE', page: this.sealPage, pages: Math.max(1, Math.ceil(flow.offers.length / 6)) };
+            return { id: review ? `seal:${review.recipeId}:${review.expectedContentHash}` : `seals:${this.sealPage}`, title: 'Legendary recipe exchange', lines: review ? [review.title, `Unlock recipe: ${review.expectedSeals} guardian seals`, 'Seals must be in your hotbar or backpack.', 'Close the shop; press O to claim rewards.', 'Learn once; craft copies at a workbench.'] : flow.offers.length ? [] : ['No legendary recipes available.'], rows: review ? [] : flow.offers.slice(this.sealPage * 6, this.sealPage * 6 + 6).map((offer, index) => ({ id: offer.recipeId, label: `${index + 1}. ${offer.title}`, detail: `${offer.expectedSeals} seals` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'Unlock' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'Back' : 'Close', page: this.sealPage, pages: Math.max(1, Math.ceil(flow.offers.length / 6)) };
         }
         if (this.ordersOpen) {
             const flow = this.orderFlow, review = flow.review;
-            return { id: review ? `order:${review.id}:${review.revision}:${review.contentHash}` : 'orders', title: 'VILLAGE ORDERS', lines: [flow.milestone?.milestoneTitle ?? '', flow.milestone?.milestoneProgress ?? '', ...(review ? ['YOU DELIVER', `${review.quantity} ${itemPresentationName(review.itemKind, this.model?.contentRegistry)}`, `SALE VALUE: ${review.saleValueBronze} BRONZE`, `ORDER BONUS: ${review.bonusBronze} BRONZE`, `YOU RECEIVE: ${review.totalBronze} BRONZE`] : flow.offers.length ? [] : ['No orders available.'])].filter(Boolean), rows: review ? [] : flow.offers.slice(0, 3).map((offer, index) => ({ id: offer.id, label: `${index + 1}. ${offer.quantity} ${itemPresentationName(offer.itemKind, this.model?.contentRegistry)}`, detail: `Receive ${offer.totalBronze} bronze` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'DELIVER' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'BACK' : 'CLOSE' };
+            return { id: review ? `order:${review.id}:${review.revision}:${review.contentHash}` : 'orders', title: 'Village orders', lines: [flow.milestone?.milestoneTitle ?? '', flow.milestone?.milestoneProgress ?? '', ...(review ? ['You deliver', `${review.quantity} ${itemPresentationName(review.itemKind, this.model?.contentRegistry)}`, `Sale value: ${review.saleValueBronze} bronze`, `Order bonus: ${review.bonusBronze} bronze`, `You receive: ${review.totalBronze} bronze`] : flow.offers.length ? [] : ['No orders available.'])].filter(Boolean), rows: review ? [] : flow.offers.slice(0, 3).map((offer, index) => ({ id: offer.id, label: `${index + 1}. ${offer.quantity} ${itemPresentationName(offer.itemKind, this.model?.contentRegistry)}`, detail: `Receive ${offer.totalBronze} bronze` })), notice: flow.notice, pending: flow.pending, confirmLabel: review ? 'Deliver' : undefined, canConfirm: !!review && !flow.pending, backLabel: review && !flow.pending ? 'Back' : 'Close' };
         }
         const detail = this.inspectingItemKind ? furnitureShopDetails(this.model?.contentRegistry, this.inspectingItemKind) : null;
         if (detail) {
             const row = this.allShopRows('buy').find(row => row.itemKind === this.inspectingItemKind);
-            return { id: `furniture:${this.inspectingItemKind}`, title: detail.name, lines: [...detail.lines, `PRICE: ${uiPurseLabel(BigInt(row?.unitPrice ?? 0))}`], rows: [], notice: '', pending: this.transactionPending, confirmLabel: 'ADD TO CART', canConfirm: !!row && (this.cartQuantities('buy').get(row.itemKind) ?? 0) < row.maximumQuantity, backLabel: 'CATALOGUE', image: this.itemArt[detail.itemKind] };
+            return { id: `furniture:${this.inspectingItemKind}`, title: detail.name, lines: [...detail.lines, `Price: ${uiPurseLabel(BigInt(row?.unitPrice ?? 0))}`], rows: [], notice: '', pending: this.transactionPending, confirmLabel: 'Add to cart', canConfirm: !!row && (this.cartQuantities('buy').get(row.itemKind) ?? 0) < row.maximumQuantity, backLabel: 'Catalogue', image: this.itemArt[detail.itemKind] };
         }
         return null;
     }

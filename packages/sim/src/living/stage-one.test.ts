@@ -22,9 +22,12 @@ describe('Living World supply evidence', () => {
 
   it('shows alternate ways to obtain supper and upstream farm deliveries', () => {
     const fish = traceSupply(graph, 'item:cooked_fish');
-    expect(fish.methods).toMatchObject([{ id: 'process:cook_fish', ticks: 800 }]);
+    expect(fish.methods).toMatchObject([
+      { id: 'process:cook_fish', ticks: 800, fuelOptions: ['item:coal', 'item:wood', 'item:plank'] },
+      { id: 'recipe:planks' },
+    ]);
     expect(fish.items[0]?.sources).toContainEqual({ kind: 'shop', id: 'shop:willow_cook' });
-    expect(fish.items[1]?.sources).toContainEqual({ kind: 'loot', id: 'loot:fishing_pool' });
+    expect(fish.items.find(item => item.id === 'item:raw_fish')?.sources).toContainEqual({ kind: 'loot', id: 'loot:fishing_pool' });
     const carrots = traceSupply(graph, 'item:preserved_carrot');
     expect(carrots.methods.map(m => m.id)).toEqual(['process:preserve_carrot', 'crop:carrot']);
     expect(carrots.items[2]?.sources).toContainEqual({ kind: 'shop', id: 'shop:farmer_supplies' });

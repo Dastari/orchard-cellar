@@ -91,5 +91,5 @@ function resolveMiningToolNeeded(
     return item.retired !== true && tool !== null && toolCanMine(registry, kind, resource)
       ? [{ name: item.displayName, tier: tool.tier }] : [];
   }).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
-  return candidates[0] === undefined ? null : `NEEDS ${candidates[0].name.toUpperCase()}`;
+  return candidates[0] === undefined ? null : `Needs ${candidates[0].name}`;
 }

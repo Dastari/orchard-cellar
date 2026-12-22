@@ -227,11 +227,11 @@ function activeItemDefinition(itemKind: string, registry?: ContentRegistry): Ite
 }
 
 export function hotbarItemLabel(itemKind: string, registry?: ContentRegistry): string {
-  return activeItemDefinition(itemKind, registry)?.displayName.toUpperCase() ?? '--';
+  return activeItemDefinition(itemKind, registry)?.displayName ?? '--';
 }
 
 export function hotbarItemName(itemKind: string, registry?: ContentRegistry): string | null {
-  return activeItemDefinition(itemKind, registry)?.displayName.toUpperCase() ?? null;
+  return activeItemDefinition(itemKind, registry)?.displayName ?? null;
 }
 
 /** Only ranged aiming continuously overrides locomotion facing. Other tools

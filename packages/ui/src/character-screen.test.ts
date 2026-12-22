@@ -57,7 +57,7 @@ describe('production retained character adapter', () => {
     root.pointer({ type: 'up', point: p, pointerId: 1, button: 0 }); expect(f.setAppearance).toHaveBeenCalledExactlyOnceWith({ ...appearance, hairKind: 'hair_2_black' });
     f.screen.update({ ...model(), health: 9000 }); f.screen.setBounds(progressionWindowRect(360, 270), 360, 270);
     expect(f.node(nextHair)).toBe(button); expect(root.focus.current).toBe(button); expect(root.scale).toBe(1);
-    expect(root.entries().some(entry => entry.element.label === 'BLACK')).toBe(true);
+    expect(root.entries().some(entry => entry.element.label === 'Black')).toBe(true);
     root.pointer({ type: 'down', point: f.point(nextHair), pointerId: 2, button: 0 }); root.pointer({ type: 'cancel', point: f.point(nextHair), pointerId: 2, button: 0 }); expect(f.setAppearance).toHaveBeenCalledOnce();
   });
   it('rolls back a rejected current preview to latest authority, while ignoring superseded rejections', async () => {
@@ -66,11 +66,11 @@ describe('production retained character adapter', () => {
     const f = fixture(set); f.press(nextHair); f.press(nextHair);
     rejects[0]!(new Error('older rejected')); await Promise.resolve();
     const latest = set.mock.calls[1]![0] as CharacterScreenModel['appearance'];
-    const latestLabel = latest.hairKind.replace(/^hair_\d+_/, '').toUpperCase();
+    const latestLabel = latest.hairKind.replace(/^hair_\d+_/, '').replace(/^./, letter => letter.toUpperCase());
     expect(f.screen.root.entries().some(entry => entry.element.label === latestLabel)).toBe(true);
     f.screen.update({ ...model(), appearance: { ...appearance, hairKind: 'hair_6_brown' } });
     rejects[1]!(new Error('latest rejected')); await Promise.resolve(); f.screen.root.arrange();
-    expect(f.screen.root.entries().some(entry => entry.element.label === 'BROWN')).toBe(true);
+    expect(f.screen.root.entries().some(entry => entry.element.label === 'Brown')).toBe(true);
     f.press(nextHair); expect(set).toHaveBeenLastCalledWith(appearance);
   });
   it('follows external appearance authority when no preview is pending', () => {

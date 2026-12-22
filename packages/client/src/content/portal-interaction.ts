@@ -70,12 +70,12 @@ export function authoredSpacePortalPrompt(
   if ((from.environment !== 'indoor' && to.environment === 'indoor')
     || (from.generator === 'island' && to.generator === 'delve_lobby')) {
     const label = authoredSpaceLabel(to.name);
-    return { authored: true, prompt: label === null ? null : `ENTER ${label.toUpperCase()}` };
+    return { authored: true, prompt: label === null ? null : `Enter ${label}` };
   }
   if ((from.environment === 'indoor' && to.environment !== 'indoor')
     || (from.generator === 'delve_lobby' && to.generator === 'island')) {
     const label = authoredSpaceLabel(from.name);
-    return { authored: true, prompt: label === null ? null : `LEAVE ${label.toUpperCase()}` };
+    return { authored: true, prompt: label === null ? null : `Leave ${label}` };
   }
   return { authored: true, prompt: null };
 }
