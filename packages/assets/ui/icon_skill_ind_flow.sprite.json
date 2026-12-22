@@ -1,0 +1,68 @@
+{
+  "name": "icon_skill_ind_flow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0011123333111000",
+        "1112333333431110",
+        "1112566666643211",
+        "1123366666667211",
+        "1125666663663311",
+        "0128666383663321",
+        "1128666336663321",
+        "1223366666669211",
+        "1122466666693111",
+        "0112373663332111",
+        "AA1A2A3993A221AA",
+        "BBCCCCCAACCCCCAD",
+        "BBEEEEEEEEEEEEAD",
+        "BBEFGHFEEHFEEEAD",
+        "BBAAAAAAAAAAAAAD",
+        "BAAAAAAAAAAAAAAD"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#090d16",
+    "1": "#121c2c",
+    "2": "#1e3044",
+    "3": "#1a0818",
+    "4": "#cc8a30",
+    "5": "#fff0a8",
+    "6": "#fff4da",
+    "7": "#9c5820",
+    "8": "#ecc058",
+    "9": "#673018",
+    "A": "#07030c",
+    "B": "#ffe2b0",
+    "C": "#ffb26c",
+    "D": "#dc7838",
+    "E": "#0c2a44",
+    "F": "#1f7cc0",
+    "G": "#d8f8ff",
+    "H": "#4cc4ec"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.ind_flow"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

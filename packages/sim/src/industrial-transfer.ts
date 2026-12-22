@@ -1,5 +1,6 @@
 import { accepts, command, key, loads, rotate, total, type Machine, type Site, type Works } from './automation/index.js';
-import { add, siteError } from './automation/model.js';
+import { add, ranksFor, siteError } from './automation/model.js';
+import { stacksPerStop } from './industry-skills.js';
 import { maxStackFor, type ContainerSnapshot } from './item-containers.js';
 import { planRun, type RunRequest, type SiteBlock, type SiteTile } from './industrial-layout.js';
 import {
@@ -140,7 +141,7 @@ export function transferFreight(
 }
 
 /** Consume the arrival events in the same transaction as the tick. Move at most
- * one stack per wagon, in consist order. If no port accepts it the train retains
+ * one stack per wagon (two at the loaders and hoppers of somebody with Timetable), in consist order. If no port accepts it the train retains
  * its load. Only the estate owner's equipment can participate. */
 export function serviceFreightStops(
   rail: Railway,
@@ -152,36 +153,48 @@ export function serviceFreightStops(
   for (const { train, flow } of arrivals) {
     const vehicle = rail.state.trains.find((t) => t.id === train && t.owner === works.owner);
     if (!vehicle || !vehicle.wait) continue;
-    for (const [car, wagon] of vehicle.cars.entries()) {
-      if (wagon.kind !== 'freight_car') continue;
-      for (const machine of works.machines) {
-        if (!(flow === 'load' ? loads(machine, site.machines) : unloads(machine, site)))
-          continue;
-        const direction = toward(machine, wagon.at);
-        if (!direction) continue;
-        const source = flow === 'load' ? machine.input[0] : wagon.cargo.stacks[0];
-        if (!source) continue;
-        const capacity = flow === 'load' ? source.count : (site.machines.machines.get(machine.kind)?.room.input ?? 0) - total(machine.input);
-        const count = Math.min(source.count, maxStackFor(source.kind) ?? 0, capacity);
-        if (count <= 0) continue;
-        // The arrival edge is the durable replay fence. This reserved ID
-        // cannot be sent by a player and is discarded before persistence.
-        const id = 'arrival/automatic';
-        const { spaceId, tileX, tileY } = machine;
-        const next = transferFreight(rail.state, rail.world, works, site, works.revision, {
-          train,
-          car,
-          id,
-          flow,
-          port: { spaceId, tileX, tileY, direction },
-          stack: { kind: source.kind, count },
-        });
-        if (!next || next.duplicate) continue;
-        works = next.works;
-        rail.state.trains = next.state.trains;
-        break;
+    for (const car of vehicle.cars.keys()) {
+      // The first port that takes part decides how many stacks this wagon moves here.
+      let left = 1, used = false;
+      for (const { id: machineId } of works.machines) {
+        for (; left > 0; left -= 1) {
+          const next = freightMove(rail, train, car, flow, works, site, machineId);
+          if (next === null) break;
+          if (!used) left = stacksPerStop(ranksFor(works, works.machines.find((m) => m.id === machineId)!));
+          used = true;
+          works = next;
+        }
+        if (left <= 0) break;
       }
     }
   }
   return works;
+}
+
+/** Moves one stack between a wagon and one machine; null when they have nothing for each other. */
+function freightMove(
+  rail: Railway, train: string, car: number, flow: Transfer['flow'], works: Works, site: Site, machineId: number,
+): Works | null {
+  const wagon = rail.state.trains.find((t) => t.id === train)!.cars[car]!;
+  const machine = works.machines.find((m) => m.id === machineId);
+  if (wagon.kind !== 'freight_car' || !machine
+    || !(flow === 'load' ? loads(machine, site.machines) : unloads(machine, site))) return null;
+  const direction = toward(machine, wagon.at);
+  const source = flow === 'load' ? machine.input[0] : wagon.cargo.stacks[0];
+  if (!direction || !source) return null;
+  const capacity = flow === 'load' ? source.count : (site.machines.machines.get(machine.kind)?.room.input ?? 0) - total(machine.input);
+  const count = Math.min(source.count, maxStackFor(source.kind) ?? 0, capacity);
+  if (count <= 0) return null;
+  // The arrival edge is the durable replay fence. This reserved ID
+  // cannot be sent by a player and is discarded before persistence.
+  const id = 'arrival/automatic';
+  const { spaceId, tileX, tileY } = machine;
+  const next = transferFreight(rail.state, rail.world, works, site, works.revision, {
+    train, car, id, flow,
+    port: { spaceId, tileX, tileY, direction },
+    stack: { kind: source.kind, count },
+  });
+  if (!next || next.duplicate) return null;
+  rail.state.trains = next.state.trains;
+  return next.works;
 }

@@ -1,0 +1,79 @@
+{
+  "name": "icon_skill_ind_stoker",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0011122012112011",
+        "0000123332412001",
+        "0001233455546411",
+        "0111374899994642",
+        "001373A999999964",
+        "01233AB999CC9990",
+        "1000DBB99CCC9992",
+        "1000EBBC9FCGGG92",
+        "222E2BHFCCIGIGB2",
+        "222DDHCHFIJIIIG2",
+        "0002CFFCKCJJJIG2",
+        "100CLLLLLCMMJIG2",
+        "102CNNNNCJMJIGB2",
+        "00OPCQQCRRRBSSS2",
+        "1OP10CCDEEE2DDD2",
+        "OP11000EEE220022"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2a161c",
+    "1": "#160c14",
+    "2": "#3f231e",
+    "3": "#563027",
+    "4": "#201210",
+    "5": "#4e4e50",
+    "6": "#393535",
+    "7": "#733f2e",
+    "8": "#6b6f71",
+    "9": "#bd3718",
+    "A": "#74726c",
+    "B": "#2f1b12",
+    "C": "#07030c",
+    "D": "#613728",
+    "E": "#4c2b1f",
+    "F": "#1c1420",
+    "G": "#f16918",
+    "H": "#6a5a72",
+    "I": "#ffa226",
+    "J": "#ffd152",
+    "K": "#b4cbe2",
+    "L": "#7f9ac4",
+    "M": "#ffe9b0",
+    "N": "#50669a",
+    "O": "#f4c07a",
+    "P": "#7a3a2a",
+    "Q": "#2f3a62",
+    "R": "#5a534e",
+    "S": "#463c35"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.ind_stoker"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

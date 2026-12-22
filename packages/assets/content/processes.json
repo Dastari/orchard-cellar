@@ -104,7 +104,8 @@
         "count": 4
       }
     ],
-    "ticksPerUnit": 16
+    "ticksPerUnit": 16,
+    "machineExperience": 1
   },
   {
     "id": "process:preserve_beetroot",
@@ -529,7 +530,8 @@
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_apple"
-    }
+    },
+    "machineExperience": 8
   },
   {
     "id": "process:press_cherry",
@@ -558,7 +560,8 @@
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_cherry"
-    }
+    },
+    "machineExperience": 8
   },
   {
     "id": "process:press_grape",
@@ -587,7 +590,8 @@
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_grape"
-    }
+    },
+    "machineExperience": 8
   },
   {
     "id": "process:press_honeycomb",
@@ -612,7 +616,8 @@
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_peach"
-    }
+    },
+    "machineExperience": 8
   },
   {
     "id": "process:press_peach",
@@ -641,7 +646,8 @@
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_peach"
-    }
+    },
+    "machineExperience": 8
   },
   {
     "id": "process:press_pear",
@@ -670,7 +676,8 @@
     "adapter": "press",
     "presentation": {
       "contentsAnimation": "contents_pear"
-    }
+    },
+    "machineExperience": 8
   },
   {
     "id": "process:roast_chicken",
@@ -798,7 +805,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting"
+    "adapter": "smelting",
+    "machineExperience": 12
   },
   {
     "id": "process:smelt_copper_ore",
@@ -824,7 +832,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting"
+    "adapter": "smelting",
+    "machineExperience": 20
   },
   {
     "id": "process:smelt_gold_ore",
@@ -850,7 +859,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting"
+    "adapter": "smelting",
+    "machineExperience": 20
   },
   {
     "id": "process:smelt_iron_ore",
@@ -876,7 +886,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting"
+    "adapter": "smelting",
+    "machineExperience": 20
   },
   {
     "id": "process:smelt_sand",
@@ -902,7 +913,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting"
+    "adapter": "smelting",
+    "machineExperience": 12
   },
   {
     "id": "process:smelt_silver_ore",
@@ -928,7 +940,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting"
+    "adapter": "smelting",
+    "machineExperience": 20
   },
   {
     "id": "process:smelt_tin_ore",
@@ -954,7 +967,8 @@
       ],
       "unitsPerItem": 1
     },
-    "adapter": "smelting"
+    "adapter": "smelting",
+    "machineExperience": 20
   },
   {
     "id": "process:tan_hide",

@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_ind_gears",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0111121334111110",
+        "0122151213316660",
+        "1115522711666811",
+        "12212119271186AA",
+        "1151BB99711AAA61",
+        "222221B1C2116111",
+        "1121BBC171DD1334",
+        "1291C11777E11333",
+        "1119CCCFFF11G114",
+        "14271717FFGHHHI1",
+        "14111711HHH1JJJ1",
+        "111111DD1H1HH1KI",
+        "116A11D1HH1HL1K0",
+        "668MA1331HJ11IIH",
+        "1688A1331IKKKI11",
+        "1M1A1114411I1H10"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#100b13",
+    "1": "#1a0818",
+    "2": "#ecc058",
+    "3": "#3a2224",
+    "4": "#22161c",
+    "5": "#fff0a8",
+    "6": "#8898a2",
+    "7": "#673018",
+    "8": "#12141c",
+    "9": "#cc8a30",
+    "A": "#232a36",
+    "B": "#331420",
+    "C": "#9c5820",
+    "D": "#5e3228",
+    "E": "#8c4a2a",
+    "F": "#fff8c8",
+    "G": "#ffe2b0",
+    "H": "#ffb26c",
+    "I": "#642014",
+    "J": "#dc7838",
+    "K": "#a84420",
+    "L": "#2a0c18",
+    "M": "#5a6a78"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.ind_gears"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

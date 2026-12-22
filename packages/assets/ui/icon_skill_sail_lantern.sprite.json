@@ -1,0 +1,74 @@
+{
+  "name": "icon_skill_sail_lantern",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0011123223211000",
+        "0111432222321100",
+        "0114523667254110",
+        "1145582222225111",
+        "1155589AA9225541",
+        "1555B89AAC225541",
+        "145528CAAC22D5E1",
+        "115528CAAC2FD5E1",
+        "11E5289CCC2F5511",
+        "1145229CC9225511",
+        "0142888888882111",
+        "01118236672F1110",
+        "GHI11E55EEIJJI10",
+        "HHHIIICCCCIIIHHH",
+        "KKKKLLIIIMMKKKKK",
+        "KKKKKKK99MKKKNKK"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#050914",
+    "1": "#231d19",
+    "2": "#1a0818",
+    "3": "#ecc058",
+    "4": "#27272a",
+    "5": "#4f402e",
+    "6": "#cc8a30",
+    "7": "#9c5820",
+    "8": "#fff0a8",
+    "9": "#ffa424",
+    "A": "#ffffff",
+    "B": "#896d42",
+    "C": "#ffdc58",
+    "D": "#856332",
+    "E": "#4b381f",
+    "F": "#673018",
+    "G": "#9ce4e0",
+    "H": "#1f6e9c",
+    "I": "#3a7690",
+    "J": "#a8decc",
+    "K": "#134470",
+    "L": "#56a7b2",
+    "M": "#2f516a",
+    "N": "#3fa6c2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.sail_lantern"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

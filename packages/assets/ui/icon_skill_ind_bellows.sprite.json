@@ -1,0 +1,70 @@
+{
+  "name": "icon_skill_ind_bellows",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000011112111332",
+        "1001112222243333",
+        "5551112222444633",
+        "1555522244477677",
+        "0115551146677778",
+        "09A91555166878BB",
+        "0AA9AAA151178BCB",
+        "09999AA911D11CEF",
+        "0999999AA1GG1BEF",
+        "0A999A91H117BBCC",
+        "0AA911HI167788BB",
+        "01A1HII1446J8788",
+        "11HII12224467787",
+        "HII1111224444433",
+        "1100111222444333",
+        "0000000122133331"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#100b13",
+    "1": "#1a0818",
+    "2": "#22161c",
+    "3": "#2c1a1e",
+    "4": "#3a2224",
+    "5": "#f4c07a",
+    "6": "#5e3228",
+    "7": "#b02414",
+    "8": "#ee6014",
+    "9": "#ac5828",
+    "A": "#4c1c1e",
+    "B": "#ffa424",
+    "C": "#ffdc58",
+    "D": "#ecc058",
+    "E": "#ffffff",
+    "F": "#fff8c8",
+    "G": "#9c5820",
+    "H": "#d68e4a",
+    "I": "#aa5e34",
+    "J": "#8c4a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.ind_bellows"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

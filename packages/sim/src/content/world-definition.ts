@@ -12,9 +12,9 @@ type WildlifeLocomotion = 'walk' | 'swim' | 'hop' | 'flutter';
 type WildlifeSpecies = 'horse' | 'cow' | 'sheep' | 'pig' | 'chicken' | 'rooster'
   | 'duck' | 'goose' | 'swan' | 'frog' | 'mouse' | 'butterfly' | 'bee'
   | 'capybara' | 'camel' | 'scarab' | 'vulture' | 'snail';
-type SkillTrack = 'combat' | 'explorer' | 'farming' | 'magic';
+type SkillTrack = 'combat' | 'explorer' | 'farming' | 'magic' | 'industry';
 type SkillSpecialization = 'farming' | 'mining' | 'fishing' | 'woodcutting'
-  | 'animal_husbandry' | 'exploration';
+  | 'animal_husbandry' | 'exploration' | 'sailing' | 'works' | 'rail' | 'power' | 'fire' | 'liquids';
 
 export interface SkillNodePassives {
   readonly buriedOreDetectionRadiusTiles?: number;
@@ -73,6 +73,24 @@ export const SKILL_NODE_CAPABILITIES = [
   'magic_wisp_refund',
   'magic_wisp_tempo',
   'magic_wisp_recovery',
+  'industry_belt',
+  'industry_crank',
+  'industry_wind',
+  'industry_stoker',
+  'industry_eye',
+  'industry_bellows',
+  'industry_cooper',
+  'industry_flow',
+  'industry_steam',
+  'industry_pour',
+  'industry_gears',
+  'industry_timetable',
+  'industry_engineer',
+  'sailing_legs',
+  'sailing_trim',
+  'sailing_pilot',
+  'sailing_stowage',
+  'sailing_lantern',
 ] as const;
 export type SkillNodeCapability = (typeof SKILL_NODE_CAPABILITIES)[number];
 

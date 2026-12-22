@@ -1,4 +1,5 @@
 import type { MachineCatalogue } from './catalogue.js';
+import { WORKSHOP_SKILLS } from '../industry-skills.js';
 import { fuelBurnTicks } from '../station-fire.js';
 import { type Machine, type Stack, type Works, MADE_PART_TICKS, MADE_PARTS, STEP_TICKS, WORK_PER_TICK } from './model.js';
 import { MACHINE_STATES, type MachineState } from './view.js';
@@ -11,11 +12,12 @@ import { MACHINE_STATES, type MachineState } from './view.js';
 export const WORKS_VERSION = 2;
 
 /** A machine that was just placed, or has nothing but its place. */
-export function emptyMachine(place: Pick<Machine, 'id' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'direction'>): Machine {
-  const { id, kind, spaceId, tileX, tileY, direction } = place;
+export function emptyMachine(place: Pick<Machine, 'id' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'direction' | 'by'>): Machine {
+  const { id, kind, spaceId, tileX, tileY, direction, by } = place;
   return {
     id, kind, spaceId, tileX, tileY, direction, enabled: true, input: [], output: [], fuel: [], burning: null,
     recipe: null, progress: 0, making: null, cursor: 0, power: 0, state: 'idle', made: null,
+    ...(by ? { by } : {}),
   };
 }
 
@@ -23,6 +25,7 @@ export function writeWorks(works: Works): string {
   const oldest = Math.floor(works.tick / MADE_PART_TICKS) - MADE_PARTS;
   return JSON.stringify({
     v: WORKS_VERSION, owner: works.owner, revision: works.revision, tick: works.tick,
+    ...(works.skills && Object.keys(works.skills).length ? { skills: works.skills } : {}),
     machines: works.machines.map((m) => ({
       id: m.id, kind: m.kind, spaceId: m.spaceId, tileX: m.tileX, tileY: m.tileY, direction: m.direction,
       ...(m.enabled ? {} : { enabled: false }),
@@ -37,6 +40,9 @@ export function writeWorks(works: Works): string {
       ...(m.power ? { power: m.power } : {}),
       ...(m.state === 'idle' ? {} : { state: m.state }),
       ...(m.made && m.made.part > oldest ? { made: m.made } : {}),
+      ...(m.by ? { by: m.by } : {}),
+      ...(m.steam ? { steam: m.steam } : {}),
+      ...(m.boostUntil && m.boostUntil > works.tick ? { boostUntil: m.boostUntil } : {}),
     })),
   });
 }
@@ -51,16 +57,23 @@ function stacks(value: unknown): Stack[] {
   return value.map((s: Stack) => ({ ...s }));
 }
 
+function ranks(value: Raw): NonNullable<Works['skills']> {
+  return Object.fromEntries(Object.entries(value).map(([by, held]) => [by, Object.fromEntries(WORKSHOP_SKILLS.flatMap((skill) => {
+    const rank = whole((held as Raw)?.[skill]);
+    return rank ? [[skill, rank]] : [];
+  }))]));
+}
 /** Reads a workshop row of any age. `tick` is when a row from before version 2 was last worked out. */
 export function readWorks(json: string, catalogue: MachineCatalogue, tick: number): Works {
-  const source = JSON.parse(json) as { v?: number; owner: string; revision: number; tick?: number; machines: Raw[] };
+  const source = JSON.parse(json) as { v?: number; owner: string; revision: number; tick?: number; machines: Raw[]; skills?: Raw };
   if (source.v !== undefined && source.v !== WORKS_VERSION) throw new Error(`workshop_version_${source.v}`);
   const old = source.v === undefined;
   return {
     owner: source.owner, revision: source.revision, tick: old ? tick : whole(source.tick),
+    ...(old || !source.skills ? {} : { skills: ranks(source.skills) }),
     machines: source.machines.map((raw): Machine => {
       const m: Machine = {
-        ...emptyMachine(raw as unknown as Machine),
+        ...emptyMachine({ ...raw as unknown as Machine, by: whole(raw.by) }),
         enabled: raw.enabled !== false, input: stacks(raw.input), output: stacks(raw.output),
         progress: whole(raw.progress), cursor: whole(raw.cursor),
       };
@@ -72,6 +85,8 @@ export function readWorks(json: string, catalogue: MachineCatalogue, tick: numbe
         power: typeof raw.power === 'number' ? raw.power : 0,
         state: MACHINE_STATES.includes(raw.state as MachineState) ? raw.state as MachineState : 'idle',
         made: made ?? null,
+        ...(whole(raw.steam) ? { steam: whole(raw.steam) } : {}),
+        ...(whole(raw.boostUntil) ? { boostUntil: whole(raw.boostUntil) } : {}),
       };
     }),
   };

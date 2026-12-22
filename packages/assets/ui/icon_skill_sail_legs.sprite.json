@@ -1,0 +1,74 @@
+{
+  "name": "icon_skill_sail_legs",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000123200000",
+        "0002411123200000",
+        "0112422222110000",
+        "1111245555421661",
+        "1112433227772621",
+        "2284323272265281",
+        "4444322992625288",
+        "A22437292222B288",
+        "CAA4222DEF625222",
+        "GH247722222452II",
+        "JJ225426264BBKKK",
+        "J272454224BBKKKK",
+        "J22JJ2555B22CCLK",
+        "MMMMMM222JJIIGHG",
+        "NNNMJJBBMJJ22JJG",
+        "NNMMMNB2JJJJJJJJ"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a2150",
+    "1": "#38397a",
+    "2": "#1a0818",
+    "3": "#d68e4a",
+    "4": "#f4c07a",
+    "5": "#ecc058",
+    "6": "#7a3a2a",
+    "7": "#aa5e34",
+    "8": "#6c5290",
+    "9": "#fff0a8",
+    "A": "#b26f8c",
+    "B": "#4c2024",
+    "C": "#040a1a",
+    "D": "#9c5820",
+    "E": "#673018",
+    "F": "#331420",
+    "G": "#1f6e9c",
+    "H": "#9ce4e0",
+    "I": "#26101c",
+    "J": "#134470",
+    "K": "#ea9a7a",
+    "L": "#ffd392",
+    "M": "#0c2648",
+    "N": "#06122a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.sail_legs"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
