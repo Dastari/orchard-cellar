@@ -7,6 +7,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Willowharbour is rebuilt. Paved streets run from the square to the quay, the workshops, the farm and the river, and every quarter has its own look. Every building kept its place and its door.
 - Three new houses stand by the river: Fin lives in the hut, Bob in the cottage and Otto in the farmhouse. All three doors are open.
 - Street lamps light the square, the quay, the river lanes, the workshops and the inn garden at night. The woods and the water between them stay dark.
+- Lamplight is softer everywhere: brightest and warm at the lamp, fading evenly into the dusk between two lamps. Streets can be read, but it is clearly night.
+- In the evening the windows of the houses light up, a few at a time, and go out again late at night. The inn stays up longest.
+- Lamps glint on the river and the harbour.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
