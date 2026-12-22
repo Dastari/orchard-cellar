@@ -139,7 +139,7 @@ export function compiledProjection(
   }]));
   const compiledRecipes = Object.fromEntries(recipes.map((definition) => [slug(definition.id), legacyRecipe(definition)]));
   const smeltingRecipes = Object.fromEntries(processes
-    .filter((definition) => definition.adapter === 'smelting')
+    .filter((definition) => definition.adapter === 'smelting' && definition.stationTag === 'station.furnace')
     .map((definition) => [slug(definition.input.item), slug(definition.outputs[0]!.item)]));
   const campfireCookingRecipes = Object.fromEntries(processes
     .filter((definition) => definition.adapter === 'campfire_cooking')

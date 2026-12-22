@@ -4,7 +4,7 @@ import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObj
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
-import { runtimeObjectDamageable, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
+import { objectSmelts, runtimeObjectDamageable, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { runtimeSpaceSurfaceDefinition } from '@orchard/sim/content/runtime';
 import { runtimePlaceableDefinition, placeableObjectDefinition } from '@orchard/sim/crafting';
 import { hearthFurnitureScene, hearthFurnitureDrawGroup } from '@orchard/sim/hearth-furniture-scene';
@@ -235,7 +235,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
             drawOverworldPlaceable(
               context, art, placeable.kind, placeable.open, fenceMask,
               Math.floor(performance.now() / 125), x, y, cameraX, cameraY, scale,
-              objectHasAuthoredTag(snapshot.content.registry, placeable, 'station.furnace')
+              objectSmelts(authoredDefinition)
                 ? placeable.smeltStartTick !== undefined : placeable.lit,
               pressContents,
             );

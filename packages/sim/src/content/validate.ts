@@ -1819,9 +1819,15 @@ export function validateContentDefinitions(
 
   const legacyJobOwners = new Map<string, string>();
   const activeProcessInputs = new Map<string, string>();
-  // A hand station picks its process by the one thing in its input slot. A machine can hold several and be told what to make.
-  const handStationTags = new Set(definitions.flatMap((definition) => definition.kind === 'object'
-    && definition.components.processor !== undefined ? [definition.components.processor.processTag] : []));
+  // A hand station picks its process by what is in its first input slot. A machine can hold several and be told what to make.
+  const handStationInputs = new Map<string, number>();
+  for (const definition of definitions) {
+    const processor = definition.kind === 'object' ? definition.components.processor : undefined;
+    if (processor !== undefined) handStationInputs.set(processor.processTag, Math.min(
+      processor.slotRoles.fuel === undefined ? 1 : processor.slotRoles.input?.length ?? 0,
+      handStationInputs.get(processor.processTag) ?? Number.POSITIVE_INFINITY,
+    ));
+  }
   for (const definition of definitions) {
     if (definition.kind !== 'process') continue;
     if (definition.legacyJob !== undefined) {
@@ -1832,9 +1838,10 @@ export function validateContentDefinitions(
       else legacyJobOwners.set(recipeId, definition.id);
     }
     if (definition.retired === true) continue;
-    if (handStationTags.has(definition.stationTag)) {
-      if (definition.moreInputs !== undefined) errors.push(issue('error', 'invalid_component_set',
-        `${definition.stationTag} is a hand station with one input slot; only machines run a process with several inputs`,
+    const inputPlaces = handStationInputs.get(definition.stationTag);
+    if (inputPlaces !== undefined) {
+      if (definition.moreInputs !== undefined && definition.moreInputs.length >= inputPlaces) errors.push(issue('error', 'invalid_component_set',
+        `${definition.stationTag} is a hand station with ${inputPlaces === 1 ? 'one input slot' : `${inputPlaces} input slots`}; a process with more inputs needs a machine or a fire with a slot for each`,
         definition.id, 'moreInputs'));
       const inputKey = `${definition.stationTag}\u0000${definition.input.item}`;
       const inputOwner = activeProcessInputs.get(inputKey);

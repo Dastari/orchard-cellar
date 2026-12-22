@@ -8,7 +8,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { humanoidShadowContactY, horseShadowBody } from '@orchard/engine/overworld-art';
 import type { Direction } from '@orchard/sim';
 import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
-import { runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
+import { objectSmelts, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
@@ -213,7 +213,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       : runtimeObjectDefinition(snapshot.content.registry, handsPlaceable);
     const handsLit = handsPlaceable === undefined
       ? false
-      : handsDefinition?.components.identity?.tags.includes('station.furnace') === true
+      : objectSmelts(handsDefinition)
         ? handsPlaceable.smeltStartTick !== undefined
         : handsPlaceable.lit;
     const handsPresentation = handsPlaceable === undefined || handsDefinition === null
