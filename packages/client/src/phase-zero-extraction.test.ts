@@ -297,7 +297,9 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // Layout invalidation and input-specific announcements are covered by overworld-ui.test.ts.
 // The optional Field Map callback forwards the minimap action to the client.
 // Hovered furniture adds a second tooltip line saying it goes inside a home (BUG-015).
-const STRUCTURAL_SEAM_DIGEST = 'cda0e63c295e793857109f2ed1324e886c8336ed54d392f1c4756018d02a279a';
+// Detail art (wiki Decisions/ART-D1): overworld-ui.ts draws its two cropped images through drawArt and adds
+// artDetailVersion to the HUD cache key. art-density and overworld-ui tests cover it; the other four seams are unchanged.
+const STRUCTURAL_SEAM_DIGEST = '4f8b1a7b5be4be9a305382df8940f5ca109d67e610e8f9410a4143b26a34c314';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.
 
