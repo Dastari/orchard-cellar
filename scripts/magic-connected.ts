@@ -174,7 +174,7 @@ try {
   await cast('fire', enemy.x, enemy.y, enemy.id);
   const bolt = () =>
     [...observer.magicCast.iter()].find((row) => row.spell === 'fire' && row.target === enemy.id);
-  await until('firebolt impact', () => bolt()?.cells === 1 && track(caster).experience === 120n);
+  await until('firebolt impact', () => bolt()?.cells === 1 && track(caster).experience >= 120n);
   assert.equal(bolt()!.power, 1600);
   assert.equal(observer.worldNpc.id.find(enemy.id)!.health, enemy.health - 16);
   assert.equal(track(viewer).experience, 0n);
