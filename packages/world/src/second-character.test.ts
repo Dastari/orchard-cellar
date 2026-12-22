@@ -3,7 +3,7 @@ import { Identity } from 'spacetimedb';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
-import { bootstrapMachineCatalogue, createWorks, emptyMachine, machineCatalogue, machineObstacles, readWorks, writeWorks } from '@orchard/sim/automation';
+import { STROKES_AT_ONCE, bootstrapMachineCatalogue, createWorks, emptyMachine, machineCatalogue, machineObstacles, nextStroke, readWorks, writeWorks } from '@orchard/sim/automation';
 import { accountOf, characterOf, playAsCharacters, playedCharacter, sameAccount } from './account-characters.js';
 import { key as railKey } from '@orchard/sim/railway';
 import * as characterSpells from './character-spells.js';
@@ -54,7 +54,7 @@ function world(account: Identity, character: Identity) {
     player_stats: table([{ identity: character, healthCenti: 100 }]), world_clock: table([{ id: 0, authorityTick: 5n }]), workshop: table(saved),
     active_placeable: table([{ identity: character, placeableId: 31n }]), station_fire: table([{ placeableId: 31n, status: 'working' }]),
     spell_book: table([{ identity: SECOND, learned: true }]), character_spell: table(), player_container_cell: table(),
-    player_industry: table(), account_character: table(),
+    player_industry: table(), account_character: table(), player_public: table([{ identity: character, online: true }]), workshop_stroke: table(),
   };
   const schema = { reducer: (_: unknown, run: never) => run, view: (_: unknown, _type: unknown, run: never) => run, clientConnected: () => undefined, clientDisconnected: () => undefined };
   playAsCharacters(schema);
@@ -68,16 +68,17 @@ function world(account: Identity, character: Identity) {
     carriedPickupContainer: (inventory: unknown) => inventory, writeCarriedPickupContainer: (_: unknown, _inventory: unknown, _before: unknown, after: typeof bag) => { bag = after; },
     // what serverRailway knows about the place
     home, plot: true, spaceId: FARM, loaded: () => true, check: () => false, state: { network: {} }, collision: openGround, waterCollisionForSpace: () => openGround,
-    ...visitors, machineObstacles, playedCharacter, pedestrians: [], definition: { sizeTiles: 128 }, collisionForSpace: () => openGround,
+    ...visitors, machineObstacles, playedCharacter, pedestrians: [], activeSpaceDefinition: () => ({ sizeTiles: 128 }), collisionForSpace: () => openGround, nextStroke, STROKES_AT_ONCE,
     saveWorkshop: (row: Row) => { saved.splice(0, saved.length, { spaceId: FARM, automated: false, ...row }); },
   };
-  const text = ['homesteadMemberId', 'homesteadRoleFor', 'requireWorldModificationReady', 'requireWorldModificationAuthorized', 'workshopAction', 'ownWorkshop', 'workshopVisit', 'visitedWorkshop', 'visitedMachine', 'ownOpenStationFire', 'ownSpells']
+  const text = ['homesteadMemberId', 'homesteadRoleFor', 'requireWorldModificationReady', 'requireWorldModificationAuthorized', 'closesLastWayOut', 'workshopAction', 'ownWorkshop', 'workshopVisit', 'visitedWorkshop', 'visitedMachine', 'ownOpenStationFire', 'ownSpells']
     .map((name) => named(name)?.getText(file) ?? '').join('\n').replaceAll('export const ', 'const ');
   const code = ts.transpileModule(`function serverRailway(ctx) { ${workshopStoreText()}\nreturn { workshopStore: position => ({ ...workshopStore(position), commit: saveWorkshop }) }; }\n${text}\nfunction arrive(ctx) { ${handOut('ensureLearnedSpells')} }
     return { workshopAction, ownWorkshop, visitedWorkshop, visitedMachine, ownOpenStationFire, ownSpells, arrive, requireWorldModificationAuthorized, homesteadRoleFor, serverRailway };`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   Object.assign(declared, new Function(...Object.keys(deps), code)(...Object.values(deps)));
-  const context = () => ({ sender: account, senderAuth: { jwt: null }, db });
-  return { db, saved, declared, context, bag: () => bag, position: () => db.player_position.rows[0]!,
+  let millis = 1_000_000;
+  const context = () => ({ sender: account, senderAuth: { jwt: null }, db, timestamp: { microsSinceUnixEpoch: BigInt(millis) * 1000n } });
+  return { db, saved, declared, context, wait: (ms: number) => { millis += ms; }, bag: () => bag, position: () => db.player_position.rows[0]!,
     send: (command: Row) => declared['workshopAction']!(context(), { commandJson: JSON.stringify({ revision: 0, ...command }) }),
     place: () => declared['workshopAction']!(context(), { commandJson: JSON.stringify({ op: 'place', revision: 0, kind: 'hand_mill', tileX: 1, tileY: 0, direction: 'east' }) }) };
 }
@@ -143,10 +144,11 @@ describe('a visitor in the workshop of another account', () => {
     const seen = JSON.stringify([layout, lines], (_, value: unknown) => typeof value === 'bigint' ? String(value) : value);
     for (const secret of [ACCOUNT.toHexString(), 'receipt', 'last command', '"by"']) expect(seen).not.toContain(secret);
     expect(w.declared['ownWorkshop']!(w.context())).toEqual([]);
-    // The owner has a view of their own, and nobody sees a workshop from elsewhere.
+    // The owner gets the same cheap lines, and nobody sees a workshop from elsewhere.
     const own = world(ACCOUNT, SECOND); own.saved.push(...w.saved);
-    expect(own.declared['visitedWorkshop']!(own.context())).toEqual([]);
-    expect(own.declared['visitedMachine']!(own.context())).toEqual([]);
+    expect(own.declared['visitedWorkshop']!(own.context())).toEqual([{ ...layout[0], role: 'owner' }]);
+    expect(own.declared['visitedMachine']!(own.context())).toEqual(lines);
+    expect(world(ACCOUNT, SECOND).declared['visitedWorkshop']!(own.context())).toMatchObject([{ role: 'owner' }]);
     w.position()['spaceId'] = 99;
     expect(w.declared['visitedWorkshop']!(w.context())).toEqual([]);
   });
@@ -157,6 +159,19 @@ describe('a visitor in the workshop of another account', () => {
     w.send({ op: 'crank', id: 1 });
     expect(w.works()).toMatchObject({ revision: 2, machines: [{ input: [{ kind: 'wood', count: 3 }], progress: 4_000 }, {}] });
     expect(w.saved[0]!['receipt']).toBe('the last command of the owner');
+  });
+  it.each([['a visitor', STRANGER], ['the owner', ACCOUNT]])('turns the crank no faster than a hand can: %s', (_, who) => {
+    const seeded = visit(), w = world(who, who);
+    // Each stroke finds the mill as it was, so it is never full.
+    const crank = () => { w.saved.splice(0, 1, { ...seeded.saved[0]! }); try { w.send({ op: 'crank', id: 1, revision: 2 }); return true; } catch (error) { expect(String(error)).toContain('failed: too_fast'); return false; } };
+    // Strokes that waited on the way are taken together, and then one every fifth of a second.
+    expect(Array.from({ length: 9 }, crank)).toEqual([true, true, true, true, true, false, false, false, false]);
+    let turned = 0;
+    for (let ms = 0; ms < 4_000; ms += 20) { w.wait(20); if (crank()) turned++; }
+    expect(turned).toBe(20);
+    // Whoever clicks as fast as the game lets them is never refused, however long.
+    w.wait(1_000);
+    for (let i = 0; i < 50; i++) { expect(crank()).toBe(true); w.wait(200); }
   });
   it.each([undefined, 'guest'])('is refused everything else without rights: %s', (role) => {
     const w = visit(role), before = JSON.stringify([w.saved[0]!['stateJson'], w.bag()]);

@@ -1,4 +1,4 @@
-import { createWorks, footprint, machineCatalogue, machineObstacles, writeWorks } from '@orchard/sim/automation';
+import { STROKES_AT_ONCE, createWorks, footprint, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
@@ -3336,6 +3336,11 @@ const workshop = table(
     lastTick: t.u64(), sleeping: t.bool(), receipt: t.string(),
   },
 );
+/** When the hands of somebody at a crank are free again. Private, and one row for each account that ever turned one. */
+const workshop_stroke = table(
+  { name: 'workshop_stroke' },
+  { account: t.identity().primaryKey(), freeAtMillis: t.u64() },
+);
 const workshop_enterprise = table(
   {
     name: 'workshop_enterprise',
@@ -3484,6 +3489,7 @@ const spacetimedb = schema({
   player_skill_node,
   player_region_discovery,
   player_industry,
+  workshop_stroke,
   animal_friend,
   animal_produce,
   quest_world_item,
@@ -28778,7 +28784,19 @@ export const workshopAction = spacetimedb.reducer({ commandJson: t.string() }, (
   const server = serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson);
   if (!server) throw new SenderError('workshop_space');
   try {
-    applyPlayerWorkshopCommand<WorldReducerContext, ReturnType<typeof loadPlayerInventory>>(ctx, server.workshopStore(position), commandJson, {
+    const store = {
+      ...server.workshopStore(position),
+      stroke: (takes: number) => {
+        const account = accountOf(ctx.sender), now = Number(ctx.timestamp.microsSinceUnixEpoch / 1000n), last = ctx.db.workshop_stroke.account.find(account);
+        const free = nextStroke(Number(last?.freeAtMillis ?? 0n), now, takes, takes * (STROKES_AT_ONCE - 1));
+        if (free === null) return false;
+        const next = { account, freeAtMillis: BigInt(free) };
+        if (last === null) ctx.db.workshop_stroke.insert(next);
+        else ctx.db.workshop_stroke.account.update(next);
+        return true;
+      },
+    };
+    applyPlayerWorkshopCommand<WorldReducerContext, ReturnType<typeof loadPlayerInventory>>(ctx, store, commandJson, {
       requirePersistentInventoryAvailable, loadPlayerInventory, carriedPickupContainer, writeCarriedPickupContainer,
     });
   } catch (error) {

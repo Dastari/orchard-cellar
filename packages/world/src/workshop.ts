@@ -6,6 +6,7 @@ import {
   directions,
   readWorks,
   run,
+  strokeTime,
   visual,
   workshopRefusal,
   writeWorks,
@@ -63,6 +64,8 @@ export interface WorkshopStore extends WorkshopScope {
 }
 export interface WorkshopPlayer extends WorkshopStore {
   loadCarried(): ContainerSnapshot;
+  /** Whether the hands of whoever turns a crank are free for a stroke that takes so many milliseconds. */
+  stroke?(takes: number): boolean;
 }
 
 function requireValid(condition: unknown, message = 'Invalid workshop command'): asserts condition {
@@ -288,6 +291,11 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
         ? 1
         : 0;
   requireValid(works.machines.length + count <= workshopLimit, 'Workshop limit reached');
+  if (action.op === 'crank') {
+    const turned = works.machines.find((m) => m.id === action.id);
+    const takes = strokeTime(turned && store.machines.machines.get(turned.kind));
+    if (takes > 0 && store.stroke?.(takes) === false) throw new Error('Workshop crank failed: too_fast');
+  }
   const bag = store.loadCarried();
   // Each staged placement checks the scoped site, reach, occupancy and carried stock.
   const result =
@@ -374,7 +382,7 @@ export function stepWorkshops(
  * reducer transaction as the private row and its subscription projection. */
 export function applyPlayerWorkshopCommand<Context extends { sender: unknown }, Inventory>(
   ctx: Context,
-  store: WorkshopStore,
+  store: WorkshopStore & Pick<WorkshopPlayer, 'stroke'>,
   json: string,
   hooks: {
     requirePersistentInventoryAvailable(ctx: Context, identity: Context['sender']): void;

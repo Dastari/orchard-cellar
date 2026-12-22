@@ -1,5 +1,6 @@
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
 import type { WorkshopRanks } from '../industry-skills.js';
+import { AUTHORITY_TICK_MS } from '../net-timing.js';
 import type { MachineState, Medium } from './view.js';
 
 export const directions = ['north', 'east', 'south', 'west'] as const;
@@ -199,6 +200,17 @@ export function cost(kind: string, catalogue: MachineCatalogue): Stack[] {
 export function byHand(spec: MachineSpec | undefined) {
   return spec?.engine.type === 'process' && spec.engine.strokeTicks !== undefined;
 }
+/** How long one stroke takes, in milliseconds: as long as the work it does. */
+export const strokeTime = (spec: MachineSpec | undefined) =>
+  spec?.engine.type === 'process' ? (spec.engine.strokeTicks ?? 0) * AUTHORITY_TICK_MS : 0;
+/** Strokes the world takes at once from somebody whose hands were free: they may have waited on the way here. */
+export const STROKES_AT_ONCE = 5;
+/**
+ * When the hands are free again after a stroke now, or null while they still turn the last one. `free` is the last
+ * answer, and `early` how much sooner a stroke may come. The game and the world count with the same rule.
+ */
+export const nextStroke = (free: number, now: number, takes: number, early = 0): number | null =>
+  (free > now + early ? null : Math.max(free, now) + takes);
 /** Whether a worker can tend it: it makes something, or it is a boiler. */
 export function staffable(spec: MachineSpec | undefined): spec is MachineSpec {
   return spec?.engine.type === 'process' || spec?.engine.type === 'boiler';
