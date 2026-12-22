@@ -10,6 +10,8 @@ vi.mock('node:fs/promises', async (original) => ({
 }));
 vi.mock('./assets/load.js', () => ({
   workspaceRoot: new URL('file:///tmp/omit-writer-contract/'),
+  assetsRoot: new URL('file:///tmp/omit-writer-contract/packages/assets/'),
+  walk: async () => [],
   loadAssets: async () => [
     { name: 'prop_cf_test_declared', category: 'props', size: [1, 1], anchor: [0, 0], frames: { base: [['s']] }, bakedShadowColor: '#00000028' },
     { name: 'system_missing_asset', category: 'ui', size: [1, 1], anchor: [0, 0], frames: { base: [['s']] } },
