@@ -1773,6 +1773,18 @@ export const SpellBook = __t.object("SpellBook", {
 });
 export type SpellBook = __Infer<typeof SpellBook>;
 
+export const SpellState = __t.object("SpellState", {
+  id: __t.string(),
+  spaceId: __t.u16(),
+  subject: __t.string(),
+  kind: __t.string(),
+  amount: __t.u32(),
+  since: __t.u64(),
+  until: __t.u64(),
+  owner: __t.identity(),
+});
+export type SpellState = __Infer<typeof SpellState>;
+
 export const StagedTown = __t.object("StagedTown", {
   town: __t.string(),
   revision: __t.u32(),
