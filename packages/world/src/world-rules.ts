@@ -1,4 +1,6 @@
-import { homesteadBiomeAt, homesteadBiomeWith, runtimeTraversalPolicy, staticTraversalChannels, terrainCellMedium, SURVIVAL_WORLD_SEED, type SurvivalBiome } from '@orchard/sim';
+import { homesteadBiomeAt, homesteadBiomeWith, runtimeTraversalPolicy, staticTraversalChannels, terrainCellMedium, SURVIVAL_WORLD_SEED, type SurvivalBiome,
+  type DigGround,
+} from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim';
 import {persistedHearthArchitectureCollision} from '@orchard/sim';
 import {hearthInteriorCollision} from '@orchard/sim';
@@ -567,12 +569,13 @@ export type FarmToolUseResult = 'ok'
   | 'not_tilled'
   | 'already_watered';
 
-export type FarmToolMode = 'cultivate' | 'water';
+export type FarmToolMode = 'cultivate' | 'water' | 'dig';
 
 function farmToolMode(itemKind: string): FarmToolMode | null {
   const tags = itemDefinition(itemKind)?.tags ?? [];
   if (tags.includes('tool.farming.cultivate')) return 'cultivate';
   if (tags.includes('tool.farming.water')) return 'water';
+  if (tags.includes('tool.dig')) return 'dig';
   return null;
 }
 
@@ -584,6 +587,23 @@ export function isTillableSurvivalTile(seed: number, tileX: number, tileY: numbe
   const biome = survivalBiomeAt(seed, tileX, tileY);
   return biome === 'plains' || biome === 'meadow' || biome === 'forest'
     || biome === 'valley' || biome === 'highland';
+}
+
+/** Digging needs open ground that holds something. The shallow water that
+ * holds clay cannot be stood on, so only sand must be free of obstacles. */
+export function digToolUseResult(
+  playerX: number,
+  playerY: number,
+  tileX: number,
+  tileY: number,
+  ground: DigGround | null,
+  occupied: boolean,
+  toolDefinition: RuntimeToolDefinition | null,
+): 'ok' | 'wrong_tool' | 'out_of_range' | 'nothing_to_dig' | 'tile_occupied' {
+  if (toolDefinition === null || toolDefinition.specialization !== 'mining') return 'wrong_tool';
+  if (!tileToolTargetInReach(toolDefinition, { x: playerX, y: playerY }, { tileX, tileY })) return 'out_of_range';
+  if (ground === null) return 'nothing_to_dig';
+  return ground === 'sand' && occupied ? 'tile_occupied' : 'ok';
 }
 
 export function farmToolUseResult(

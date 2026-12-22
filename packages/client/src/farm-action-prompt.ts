@@ -1,6 +1,8 @@
 export interface FarmActionPromptState {
   readonly targeted: boolean;
-  readonly selectedTool: 'cultivate' | 'water' | null;
+  readonly selectedTool: 'cultivate' | 'water' | 'dig' | null;
+  /** What a shovel would bring up from the targeted tile. */
+  readonly digGround?: 'sand' | 'clay' | null;
   readonly seedSelected: boolean;
   readonly compostSelected?: boolean;
   readonly cropComposted?: boolean;
@@ -24,6 +26,9 @@ export function farmActionPrompt(state: FarmActionPromptState): string | null {
     if (state.cropComposted) return `${cropName} ALREADY COMPOSTED`;
     if (state.cropMature) return `[E] HARVEST ${cropName}`;
     return `[F] COMPOST ${cropName} (+25% GROWTH, ONCE PER PLANTING)`;
+  }
+  if (state.selectedTool === 'dig') {
+    return state.digGround ? `[F] DIG ${state.digGround.toUpperCase()}` : null;
   }
   if (state.selectedTool === 'water') {
     if (!state.soilExists) return 'TILL SOIL BEFORE WATERING';

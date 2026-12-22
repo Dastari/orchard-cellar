@@ -1,5 +1,47 @@
 [
   {
+    "id": "loot:dig_clay",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ground",
+        "entries": [
+          {
+            "id": "clay",
+            "weight": 1,
+            "target": {
+              "item": "item:clay",
+              "min": 2,
+              "max": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:dig_sand",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "ground",
+        "entries": [
+          {
+            "id": "sand",
+            "weight": 1,
+            "target": {
+              "item": "item:sand",
+              "min": 2,
+              "max": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:fishing_gem",
     "kind": "loot",
     "schemaVersion": 1,

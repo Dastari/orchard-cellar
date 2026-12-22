@@ -85,7 +85,8 @@ it('dispatches every authored swinging item without a target', () => {
   const registry = bootstrapContentRegistry();
   const actor = { entityType: 'player', id: 'player:test' } as const;
   for (const item of registry.items.values()) {
-    if (!item.equip?.avatarAction?.startsWith('swing_')) continue;
+    // A shovel digs a tile and strikes nothing, so it has no targetless swing.
+    if (!item.equip?.avatarAction?.startsWith('swing_') || item.tags.includes('tool.dig')) continue;
     const kind = item.id.slice(5);
     const handler = AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS.find(entry => entry.id.startsWith(`${item.id}.`) && entry.id.endsWith('.secondary'))?.handler as Handler | undefined;
     expect(handler, item.id).toBeDefined();

@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "5a3b98bcbd1cdc1cf3bbe6e39b6fded80c45b427e1b7c6380d42271009e33e84" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "725eb7e62f5e78d3f7d9daa4dc03f7a474c8d64e8536b3dc19f4dc66c31ca92b" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -697,26 +697,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   }),
   ...defineItemOnUseHandlers({
     itemId: "item:copper_shovel",
-    id: "item:copper_shovel.repair_at_anvil",
-    prompt: "REPAIR COPPER SHOVEL",
-    triggers: ["useWith"] as const,
+    id: "item:copper_shovel.on_use",
+    prompt: "USE SHOVEL",
+    triggers: ["useWith","place"] as const,
     run(context) {
-      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
-        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
-      else {
-        const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
-        const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
-        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
-          context.item.repair();
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
         }
-      }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -1104,26 +1110,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   }),
   ...defineItemOnUseHandlers({
     itemId: "item:gold_shovel",
-    id: "item:gold_shovel.repair_at_anvil",
-    prompt: "REPAIR GOLD SHOVEL",
-    triggers: ["useWith"] as const,
+    id: "item:gold_shovel.on_use",
+    prompt: "USE SHOVEL",
+    triggers: ["useWith","place"] as const,
     run(context) {
-      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
-        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
-      else {
-        const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
-        const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
-        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
-          context.item.repair();
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
         }
-      }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -1801,26 +1813,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   }),
   ...defineItemOnUseHandlers({
     itemId: "item:iron_shovel",
-    id: "item:iron_shovel.repair_at_anvil",
-    prompt: "REPAIR IRON SHOVEL",
-    triggers: ["useWith"] as const,
+    id: "item:iron_shovel.on_use",
+    prompt: "USE SHOVEL",
+    triggers: ["useWith","place"] as const,
     run(context) {
-      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
-        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
-      else {
-        const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
-        const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
-        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
-          context.item.repair();
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
         }
-      }
+      } else context.pass();
     },
   }),
   defineItemOnUse({
@@ -2528,26 +2546,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   }),
   ...defineItemOnUseHandlers({
     itemId: "item:shovel",
-    id: "item:shovel.repair_at_anvil",
-    prompt: "REPAIR WOODEN SHOVEL",
-    triggers: ["useWith"] as const,
+    id: "item:shovel.on_use",
+    prompt: "USE SHOVEL",
+    triggers: ["useWith","place"] as const,
     run(context) {
-      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
-        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
-      else {
-        const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
-        const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
-        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
-          context.item.repair();
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
         }
-      }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -2717,26 +2741,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   }),
   ...defineItemOnUseHandlers({
     itemId: "item:silver_shovel",
-    id: "item:silver_shovel.repair_at_anvil",
-    prompt: "REPAIR SILVER SHOVEL",
-    triggers: ["useWith"] as const,
+    id: "item:silver_shovel.on_use",
+    prompt: "USE SHOVEL",
+    triggers: ["useWith","place"] as const,
     run(context) {
-      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
-        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
-      else {
-        const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
-        const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
-        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
-          context.item.repair();
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
         }
-      }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -2896,26 +2926,32 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   }),
   ...defineItemOnUseHandlers({
     itemId: "item:stone_shovel",
-    id: "item:stone_shovel.repair_at_anvil",
-    prompt: "REPAIR STONE SHOVEL",
-    triggers: ["useWith"] as const,
+    id: "item:stone_shovel.on_use",
+    prompt: "USE SHOVEL",
+    triggers: ["useWith","place"] as const,
     run(context) {
-      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
-        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
-      else {
-        const maximum = context.item.snapshot.state?.repairMaximum;
-        const material = context.item.snapshot.state?.repairMaterial;
-        const cost = context.item.snapshot.state?.repairCostBronze;
-        const durability = context.item.snapshot.durability;
-        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
-        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+      if (context.event.type === 'place') {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('dig_tile_required');
+        else context.emit({ farmTool: { action: 'use', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+          || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
         else {
-          context.player.consumeItem(material);
-          context.emit({ chargeBronze: cost });
-          context.item.repair();
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
         }
-      }
+      } else context.pass();
     },
   }),
   ...defineItemOnUseHandlers({
@@ -3277,7 +3313,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:copper_bow","event":"onUse","id":"item:copper_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:copper_hoe","event":"onUse","id":"item:copper_hoe.on_use","prompt":"USE COPPER HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:copper_pickaxe","event":"onUse","id":"item:copper_pickaxe.world_tool","prompt":"USE COPPER PICKAXE","triggers":["secondary","useWith","useAt"]}),
-  Object.freeze({"itemId":"item:copper_shovel","event":"onUse","id":"item:copper_shovel.repair_at_anvil","prompt":"REPAIR COPPER SHOVEL","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:copper_shovel","event":"onUse","id":"item:copper_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:copper_sword","event":"onUse","id":"item:copper_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:corn","event":"onUse","id":"item:corn.on_use","prompt":"EAT CORN","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:corn_seeds","event":"onUse","id":"item.corn-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
@@ -3296,7 +3332,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:gold_bow","event":"onUse","id":"item:gold_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:gold_hoe","event":"onUse","id":"item:gold_hoe.on_use","prompt":"USE GOLD HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:gold_pickaxe","event":"onUse","id":"item:gold_pickaxe.world_tool","prompt":"USE GOLD PICKAXE","triggers":["secondary","useWith","useAt"]}),
-  Object.freeze({"itemId":"item:gold_shovel","event":"onUse","id":"item:gold_shovel.repair_at_anvil","prompt":"REPAIR GOLD SHOVEL","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:gold_shovel","event":"onUse","id":"item:gold_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:gold_sword","event":"onUse","id":"item:gold_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:grape","event":"onUse","id":"item:grape.on_use","prompt":"EAT GRAPES","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:grape_seeds","event":"onUse","id":"item.grape-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
@@ -3322,7 +3358,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:iron_bow","event":"onUse","id":"item:iron_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:iron_hoe","event":"onUse","id":"item:iron_hoe.on_use","prompt":"USE IRON HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:iron_pickaxe","event":"onUse","id":"item:iron_pickaxe.world_tool","prompt":"USE IRON PICKAXE","triggers":["secondary","useWith","useAt"]}),
-  Object.freeze({"itemId":"item:iron_shovel","event":"onUse","id":"item:iron_shovel.repair_at_anvil","prompt":"REPAIR IRON SHOVEL","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:iron_shovel","event":"onUse","id":"item:iron_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:janes_gardening_book","event":"onUse","id":"item:janes_gardening_book.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:lantern","event":"onUse","id":"item:lantern.equipment_use","prompt":"TOGGLE LANTERN","triggers":["equipmentUse","worldItemUse"]}),
   Object.freeze({"itemId":"item:leek","event":"onUse","id":"item:leek.on_use","prompt":"EAT LEEK","triggers":["secondary"]}),
@@ -3369,21 +3405,21 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:red_pepper","event":"onUse","id":"item:red_pepper.on_use","prompt":"EAT RED PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:red_pepper_seeds","event":"onUse","id":"item.red-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:shed","event":"onUse","id":"item:shed.place","prompt":"PLACE ESTATE SHED","triggers":["place"]}),
-  Object.freeze({"itemId":"item:shovel","event":"onUse","id":"item:shovel.repair_at_anvil","prompt":"REPAIR WOODEN SHOVEL","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:shovel","event":"onUse","id":"item:shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:sign","event":"onUse","id":"item:sign.place","prompt":"PLACE SIGN","triggers":["place"]}),
   Object.freeze({"itemId":"item:silo","event":"onUse","id":"item:silo.place","prompt":"PLACE SILO","triggers":["place"]}),
   Object.freeze({"itemId":"item:silver_axe","event":"onUse","id":"item:silver_axe.world_tool","prompt":"USE SILVER AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:silver_bow","event":"onUse","id":"item:silver_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:silver_hoe","event":"onUse","id":"item:silver_hoe.on_use","prompt":"USE SILVER HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:silver_pickaxe","event":"onUse","id":"item:silver_pickaxe.world_tool","prompt":"USE SILVER PICKAXE","triggers":["secondary","useWith","useAt"]}),
-  Object.freeze({"itemId":"item:silver_shovel","event":"onUse","id":"item:silver_shovel.repair_at_anvil","prompt":"REPAIR SILVER SHOVEL","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:silver_shovel","event":"onUse","id":"item:silver_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:silver_sword","event":"onUse","id":"item:silver_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:sprinkler","event":"onUse","id":"item:sprinkler.place","prompt":"PLACE SPRINKLER","triggers":["place"]}),
   Object.freeze({"itemId":"item:standing_torch","event":"onUse","id":"item:standing_torch.place","prompt":"PLACE STANDING TORCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:stone_axe","event":"onUse","id":"item:stone_axe.world_tool","prompt":"USE STONE AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:stone_hoe","event":"onUse","id":"item:stone_hoe.on_use","prompt":"USE STONE HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:stone_pickaxe","event":"onUse","id":"item:stone_pickaxe.world_tool","prompt":"USE STONE PICKAXE","triggers":["secondary","useWith","useAt"]}),
-  Object.freeze({"itemId":"item:stone_shovel","event":"onUse","id":"item:stone_shovel.repair_at_anvil","prompt":"REPAIR STONE SHOVEL","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:stone_shovel","event":"onUse","id":"item:stone_shovel.on_use","prompt":"USE SHOVEL","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:stone_sword","event":"onUse","id":"item:stone_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:strawberry","event":"onUse","id":"item:strawberry.on_use","prompt":"EAT STRAWBERRY","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:strawberry_seeds","event":"onUse","id":"item.strawberry-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),

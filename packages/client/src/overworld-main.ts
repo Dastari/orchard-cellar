@@ -34,7 +34,7 @@ import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE
 import { ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
 import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { drawInitialWorldLoading, disposeInitialWorldLoading } from './initial-world-loading.js';
-import { fruitTreeForSeed } from '@orchard/sim';
+import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition } from '@orchard/sim';
 import { hearthDangerNotice } from '@orchard/sim';
 import { runtimeQuestDefinition } from '@orchard/sim';
@@ -222,6 +222,7 @@ import {
   selectedCellarToolAction,
   selectedContextualWorldToolAction,
   selectedFarmToolAction,
+  type SelectedFarmToolMode,
   selectedFishingToolAction,
   selectedItemLifecycleAction,
   selectedItemLifecyclePrompt,
@@ -3067,13 +3068,18 @@ function facePredictedTowardTile(target: FarmToolTarget): void {
 function performFarmToolAction(
   target: FarmToolTarget,
   itemKind: string,
-  mode: 'cultivate' | 'water',
+  mode: SelectedFarmToolMode,
   actionId: 'use' | 'restore',
 ): boolean {
   if (tileToolInputOutOfReach(
     runtimeToolDefinition(latestSnapshot.content.registry, itemKind), predicted?.position ?? null, target,
     network.ownPosition(),
   )) return false;
+  const ground = mode === 'dig' ? targetDigGround(target) : null;
+  if (mode === 'dig' && ground === null) {
+    setToast('DIG SAND ON A BEACH OR IN THE DESERT, CLAY AT A RIVER\'S EDGE', 'info', 150);
+    return false;
+  }
   const restoring = actionId === 'restore';
   const uprooting = !restoring && mode === 'cultivate' && latestSnapshot.crops.get(farmSoilKey(
     target.tileX,
@@ -3092,7 +3098,8 @@ function performFarmToolAction(
         target.tileY * 16 + 12,
       );
     }),
-    restoring ? 'GRASS RESTORED'
+    ground !== null ? `${ground.toUpperCase()} DUG`
+      : restoring ? 'GRASS RESTORED'
       : uprooting ? 'CROP DUG UP'
         : mode === 'cultivate' ? 'SOIL TILLED' : 'SOIL WATERED',
     itemKind,
@@ -3334,6 +3341,14 @@ function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | 
       || home.owner.toHexString() !== latestSnapshot.identityHex) return null;
   }
   return targetInteractionTile();
+}
+
+/** Digging works on the published island only, like the server's rule. */
+function targetDigGround(tile: FarmToolTarget): DigGround | null {
+  if (activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) return null;
+  const window = worldSource.window(latestSnapshot.content.registry);
+  return window === undefined ? null
+    : digGroundAt((tileX, tileY) => terrainBiomeAt(window.terrain, tileX, tileY), tile.tileX, tile.tileY);
 }
 
 function fishingTargetBlocked(tile: FarmToolTarget): boolean {
@@ -5584,6 +5599,7 @@ function renderFrame(alpha = 1): void {
   const farmPrompt = farmActionPrompt({
     targeted: farmTarget !== null,
     selectedTool: farmToolAction?.mode ?? null,
+    digGround: farmToolAction?.mode === 'dig' && farmTarget !== null ? targetDigGround(farmTarget) : null,
     seedSelected: liveItemDefinition(snapshot, farmItem)?.tags.includes('item.seed') === true,
     compostSelected: liveItemDefinition(snapshot, farmItem)?.tags.includes('item.farming.compost') === true,
     cropComposted: farmCrop?.composted === true,

@@ -154,7 +154,10 @@ import {
   hiveProducesHoneyAtTick,
   insertItemStackPartial,
   fillCraftingRecipeFromInventory,
+  digGroundAt,
+  type DigGround,
   fiberDropsFromTilling,
+  rollLoot,
   craftingStationWithinReach,
   cropStoredKindForSeed,
   cropGrowthAt,
@@ -497,6 +500,7 @@ import {
   queueMovementAcknowledgement,
   drainMovementAcknowledgement,
   drainMovementRunQueue,
+  digToolUseResult,
   farmToolUseResult,
   farmSoilRestoreResult,
   tilePlacementResult,
@@ -25123,6 +25127,67 @@ export const decayEmptyTopsideSoil = spacetimedb.reducer(
 
 type FarmToolLifecycleAction = 'use' | 'restore';
 
+/** Sand and clay come from the published island. Farms, interiors and caves
+ * have no diggable ground yet. */
+function requireDiggableGround(
+  ctx: WorldReducerContext,
+  position: PlayerPositionRow,
+  selectedItem: string,
+  tileX: number,
+  tileY: number,
+): DigGround {
+  const view = position.spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx)?.staticView : undefined;
+  const ground = view === undefined ? null : digGroundAt((x, y) => view.biomeAt(x, y) ?? null, tileX, tileY);
+  const occupied = tilePlacementResult(
+    position.x, position.y, tileX, tileY, collisionForSpace(ctx, position.spaceId),
+    tileOverlapsAnyPlayer(ctx, position.spaceId, tileX, tileY),
+  ) === 'tile_blocked';
+  const result = digToolUseResult(
+    position.x, position.y, tileX, tileY, ground, occupied, runtimeToolDefinition(contentRegistry(ctx), selectedItem),
+  );
+  if (result !== 'ok' || ground === null) throw new SenderError(result);
+  return ground;
+}
+
+/** One dig costs the shovel's Vigour and wear and leaves the ground as it was. */
+function applyShovelDig(
+  ctx: WorldReducerContext,
+  position: PlayerPositionRow,
+  slot: NonNullable<ReturnType<typeof selectedInventorySlot>> | null,
+  actionKind: string,
+  tileX: number,
+  tileY: number,
+  authorityTick: bigint,
+  worldSeed: number,
+): void {
+  if (slot === null) throw new SenderError('wrong_tool');
+  const registry = contentRegistry(ctx);
+  const ground = requireDiggableGround(ctx, position, slot.itemKind, tileX, tileY);
+  requireUsableTool(ctx, slot);
+  if (!isVitalsToolKind(ctx, slot.itemKind)) throw new SenderError('wrong_tool');
+  spendToolVigour(ctx, ctx.sender, slot.itemKind, authorityTick, false);
+  const x = tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
+  const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
+  ctx.db.player_position.identity.update({
+    ...position,
+    facing: directionFromAim(x - position.x, y - position.y) ?? position.facing,
+    actionKind,
+    actionStartedTick: nextActionStartedTick(position.actionStartedTick, authorityTick),
+  });
+  wearInventoryTool(ctx, slot);
+  const loot = rollLoot(registry.loots, {
+    lootId: `loot:dig_${ground}`,
+    seedParts: [worldSeed, 'dig', tileX, tileY, authorityTick, ctx.sender.toHexString()],
+  });
+  // What does not fit falls at the digger's feet, never into the water.
+  applyLootDropsBehaviour(ctx, loot.drops, {
+    x: position.x, y: position.y, spaceId: position.spaceId, authorityTick,
+    recipient: ctx.sender, inventoryFirst: true, recordItemsObtained: true,
+  }, lootAuthorityDependencies);
+  recordPlayerStatistic(ctx, ctx.sender, 'tool_uses', 1n, authorityTick, slot.itemKind);
+  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(registry, 'mine_rock'));
+}
+
 /**
  * Preflights the authored farm-tool capability without exposing database rows
  * to authored code or performing a prefix of durable writes. The mutation
@@ -25153,6 +25218,13 @@ function validateFarmToolLifecycleAction(
   const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
     ? 'cultivate'
     : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : null;
+  if (runtimeItemHasTag(registry, selectedItem, 'tool.dig')) {
+    if (action !== 'use') throw new SenderError('wrong_tool');
+    requireDiggableGround(ctx, position, selectedItem, tileX, tileY);
+    requireUsableTool(ctx, slot);
+    if (!isVitalsToolKind(ctx, selectedItem)) throw new SenderError('wrong_tool');
+    return;
+  }
   const id = worldSoilId(position.spaceId, tileX, tileY);
   const soil = ctx.db.world_soil.id.find(id);
   const cropRow = ctx.db.world_crop.id.find(id);
@@ -25246,6 +25318,10 @@ function applyFarmToolUse(
     const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
       ? 'cultivate'
       : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : null;
+    if (actionKind !== null && runtimeItemHasTag(registry, selectedItem, 'tool.dig')) {
+      applyShovelDig(ctx, position, slot, actionKind, tileX, tileY, clock.authorityTick, seed.seed);
+      return;
+    }
     if (farmMode === null || actionKind === null) throw new SenderError('wrong_tool');
     requireUsableTool(ctx, slot);
     if (!isVitalsToolKind(ctx, selectedItem)) throw new SenderError('wrong_tool');

@@ -69,3 +69,15 @@ it('explains compost treatment and refuses misleading repeat prompts', () => {
   expect(farmActionPrompt({ ...compost, cropMature: true })).toBe('[E] HARVEST STRAWBERRY');
   expect(farmActionPrompt({ ...compost, cropName: null })).toBe('TARGET A GROWING CROP');
 });
+
+describe('shovel prompt', () => {
+  const state = {
+    targeted: true, selectedTool: 'dig', seedSelected: false, treeSeedSelected: false,
+    soilExists: false, soilWatered: false, cropName: null, cropMature: false, cropWatered: false,
+  } as const;
+  it('names what the ground holds and stays quiet elsewhere', () => {
+    expect(farmActionPrompt({ ...state, digGround: 'sand' })).toBe('[F] DIG SAND');
+    expect(farmActionPrompt({ ...state, digGround: 'clay' })).toBe('[F] DIG CLAY');
+    expect(farmActionPrompt({ ...state, digGround: null })).toBeNull();
+  });
+});
