@@ -1,0 +1,81 @@
+{
+  "name": "icon_skill_ind_still",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000001110000000",
+        "0000022222000000",
+        "0000122222200000",
+        "0000111001220000",
+        "0001334100221000",
+        "0001111100023000",
+        "5623344716613100",
+        "6133447781662100",
+        "6111111111664100",
+        "6199999991A6BB00",
+        "623447788CAABB00",
+        "6114171811DA1100",
+        "EE6666666FD1GG10",
+        "6E66HHH66DDIJJ10",
+        "666HKLK66D1IIII1",
+        "566H1L111D611110"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#120c14",
+    "1": "#07030c",
+    "2": "#ffe2b0",
+    "3": "#ffb26c",
+    "4": "#dc7838",
+    "5": "#1b1218",
+    "6": "#2a1a1e",
+    "7": "#a84420",
+    "8": "#642014",
+    "9": "#ecc058",
+    "A": "#3a2224",
+    "B": "#0e2c62",
+    "C": "#2a0c18",
+    "D": "#5e3228",
+    "E": "#452521",
+    "F": "#8c4a2a",
+    "G": "#cfeef4",
+    "H": "#ee6014",
+    "I": "#44b6ea",
+    "J": "#e4fcff",
+    "K": "#ffdc58",
+    "L": "#fff8c8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "industry-sailing-skills.png",
+  "sourcePath": "art/custom/industry-sailing-skills.png",
+  "sourceRegion": [
+    32,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.ind_still",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

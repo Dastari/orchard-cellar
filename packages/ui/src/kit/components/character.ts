@@ -33,7 +33,7 @@ export interface UiCharacterOptions {
   readonly layout?:UiStyle;
 }
 export interface UiCharacterElement extends UiElement { updateCharacter(model:CharacterScreenModel):void; focusCharacter(): void; setPage(page: { readonly width: number; readonly height: number }): void }
-const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Explorer', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage']] as const;
+const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Explorer', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage'], ['industry', 'Industry', 'Engineer']] as const;
 const ATTRIBUTE_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intellect', wis: 'Wisdom', cha: 'Charisma' } as const;
 const WARDROBE = [['hairKind', 'Hair'], ['hairColour', 'Hair colour'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['beard', 'Beard'], ['shirtKind', 'Chest'], ['pantsKind', 'Legs'], ['shoesKind', 'Boots']] as const;
 const INK = '#3f2832', MUTED = '#7a4632';

@@ -101,6 +101,7 @@
     "./fishing": "./src/fishing.ts",
     "./fruit-seeds": "./src/fruit-seeds.ts",
     "./magic-skills": "./src/magic-skills.ts",
+    "./industry-skills": "./src/industry-skills.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
     "./content/object-capabilities": "./src/content/object-capabilities.ts",
     "./hearth-furniture-scene": "./src/hearth-furniture-scene.ts",

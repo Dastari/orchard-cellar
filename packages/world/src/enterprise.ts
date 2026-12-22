@@ -7,7 +7,7 @@ import {
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
-import { footprint, type MachineCatalogue, type Works } from '@orchard/sim/automation';
+import { footprint, type Made, type MachineCatalogue, type Works } from '@orchard/sim/automation';
 import {
   ENTERPRISE_LIMITS,
   applyEnterpriseCommand,
@@ -32,7 +32,7 @@ import { rentalFerry } from './resident-housing.js';
 import { route, same, site, type Site } from './resident-route.js';
 import { residentRoster } from './residents.js';
 import {
-  currentWorkshop,
+  caughtUp,
   loadWorkshop,
   workshopRow,
   workshopSite,
@@ -83,7 +83,7 @@ export interface EnterpriseStore extends WorkshopScope {
   commitEnterprise(
     row: EnterpriseRow,
     state: EnterpriseState,
-    workshopUpdate?: { readonly row: WorkshopRow; readonly works: Works },
+    workshopUpdate?: { readonly row: WorkshopRow; readonly works: Works; readonly made: readonly Made[] },
   ): void;
 }
 
@@ -665,7 +665,7 @@ export function stepEnterpriseWorld(
   }
 
   const state = loadEnterprise(store);
-  const works = currentWorkshop(store.workshop);
+  const { works, made } = caughtUp(store.workshop);
   const tickNum = safeNumberFromBigInt(tick, 'tick');
   const calNum = safeNumberFromBigInt(calendarTick, 'calendarTick');
 
@@ -697,6 +697,7 @@ export function stepEnterpriseWorld(
     ? {
         row: workshopRow(result.works, store.workshop.row?.receipt ?? ''),
         works: result.works,
+        made: [...made, ...result.made],
       }
     : undefined;
 

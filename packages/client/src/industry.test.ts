@@ -157,7 +157,7 @@ describe('shared industry controls', () => {
           },
         ),
         content: { registry: bootstrapContentRegistry() },
-        cellarExcavations: new Map(),
+        skillNodes: [], cellarExcavations: new Map(),
         playerCells: { carried: () => [] },
       } as unknown as OverworldView;
       const openMap: CollisionMap = {

@@ -264,7 +264,7 @@ function buildEnterpriseStore(
       if (existing) ctx.db.workshop_enterprise.spaceId.update(nextRow);
       else ctx.db.workshop_enterprise.insert(nextRow);
       if (workshopUpdate) {
-        workshop.commit(workshopUpdate.row, workshopUpdate.works);
+        workshop.commit(workshopUpdate.row, workshopUpdate.works, undefined, { made: workshopUpdate.made });
       }
     },
   };

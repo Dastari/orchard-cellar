@@ -19,4 +19,6 @@ export default __t.row({
   workTicks: __t.u32().name("work_ticks"),
   working: __t.bool(),
   anchorTick: __t.u64().name("anchor_tick"),
+  speedPermille: __t.u32().name("speed_permille"),
+  fuelPermille: __t.u32().name("fuel_permille"),
 });

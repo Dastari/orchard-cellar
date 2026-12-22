@@ -90,6 +90,8 @@ export function freightAction(
     atPort: (port: string) => boolean;
     take: (item: string, count: number) => void;
     give: (item: string, count: number) => boolean;
+    /** Cargo reached the depot it was meant for. */
+    delivered?: (quantity: number) => void;
   },
 ) {
   const current = shipmentFor(db, actor);
@@ -165,6 +167,7 @@ export function freightAction(
     transferQuayLotToShip(db, input);
   } else if (action === 'unload' && status === 'aboard_ship') {
     unloadShipLotToDepot(db, input);
+    access.delivered?.(lot.quantity);
   } else if (action === 'collect' && (status === 'delivered' || status === 'cancelled')) {
     const depot = status === 'delivered';
     const port = depot ? lot.destinationQuayId : lot.originQuayId;

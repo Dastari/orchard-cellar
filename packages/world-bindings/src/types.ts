@@ -1205,6 +1205,13 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
 
+export const PlayerIndustry = __t.object("PlayerIndustry", {
+  identity: __t.identity(),
+  machineKinds: __t.array(__t.string()),
+  boostTick: __t.option(__t.u64()),
+});
+export type PlayerIndustry = __Infer<typeof PlayerIndustry>;
+
 export const PlayerInput = __t.object("PlayerInput", {
   identity: __t.identity(),
   direction: __t.string(),
@@ -1781,6 +1788,8 @@ export const StationFire = __t.object("StationFire", {
   workTicks: __t.u32(),
   working: __t.bool(),
   anchorTick: __t.u64(),
+  speedPermille: __t.u32(),
+  fuelPermille: __t.u32(),
 });
 export type StationFire = __Infer<typeof StationFire>;
 

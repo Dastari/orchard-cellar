@@ -6,6 +6,7 @@ import {
   jobOf,
   staffable,
   total as stockTotal,
+  type Made,
   type Machine,
   type MachineCatalogue,
   type MachineSpec,
@@ -293,6 +294,8 @@ export interface EnterpriseStepResult {
   readonly works: Works;
   readonly changed: boolean;
   readonly workshopChanged: boolean;
+  /** Units the staff finished by hand. They count for the owner of the machine. */
+  readonly made: readonly Made[];
   readonly settlements: readonly WageSettlementReceipt[];
 }
 
@@ -1162,7 +1165,7 @@ function performWorkshopWorkUnit(
   site: Site,
   machineId: number,
 ):
-  | { ok: true; works: Works; consumed: Record<string, number>; produced: Record<string, number> }
+  | { ok: true; works: Works; consumed: Record<string, number>; produced: Record<string, number>; made?: readonly Made[] }
   | { ok: false; works: Works; blocker: EnterpriseBlocker } {
   let current = works;
   const findMachine = (w: Works) => w.machines.find((m) => m.id === machineId);
@@ -1218,7 +1221,7 @@ function performWorkshopWorkUnit(
     current = cranked.works;
     const after = findMachine(current)!;
     return {
-      ok: true, works: current,
+      ok: true, works: current, made: cranked.made,
       consumed: difference(before.input, after.input), produced: difference(after.output, before.output),
     };
   }
@@ -1264,6 +1267,7 @@ export function stepEnterprise(
   let works = inputWorks;
   let changed = false;
   let workshopChanged = false;
+  const made: Made[] = [];
   const settlements: WageSettlementReceipt[] = [];
 
   const timeOfDay = input.calendarTick % AUTHORITY_TICKS_PER_DAY;
@@ -1488,6 +1492,7 @@ export function stepEnterprise(
     }
 
     works = outcome.works;
+    made.push(...outcome.made ?? []);
     workshopChanged = true;
     contract.blocker = null;
     contract.attendance = 'working';
@@ -1512,7 +1517,7 @@ export function stepEnterprise(
 
   state.reservedBronze = recomputeReservedBronze(state);
   if (changed) state.revision += 1;
-  return { state, works, changed, workshopChanged, settlements };
+  return { state, works, changed, workshopChanged, made, settlements };
 }
 
 /** Public-safe allowlisted summary: exposes only physical attendance, never private treasury or ledger. */
