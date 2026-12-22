@@ -6,6 +6,11 @@ import { uiFreightCommand, uiFreightModel, type UiFreightFacts } from './carrier
 
 const all = Object.entries(UI_LAB_WORKS).flatMap(([machine, states]) => Object.entries(states).map(([state, facts]) => [`${machine}/${state}`, facts] as const));
 describe('powered machine windows', () => {
+  it('asks for a shaft only where no machine is on it', () => {
+    const facts = UI_LAB_WORKS.wheel.idle(), users = (list: NonNullable<typeof facts.view.power>['users']) => uiPoweredMachineModel({ ...facts, view: { ...facts.view, power: { ...facts.view.power!, users: list } } }).status.text;
+    expect(users([])).toBe('Lead a shaft to a machine.');
+    expect(users([{ id: 2, kind: 'mill', name: 'Mill', need: 2 }])).toBe('The machines on it have nothing to do.');
+  });
   it('shows the numbers of the simulation, not made-up ones', () => {
     const facts = UI_LAB_WORKS.sawmill.working(), { view } = facts, model = uiPoweredMachineModel(facts);
     expect(view.state).toBe('working'); expect(model.running).toBe(true);

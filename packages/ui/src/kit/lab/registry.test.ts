@@ -97,7 +97,8 @@ describe('registered lab specimens', () => {
         }
       }
       // A sealed barrel keeps its crops until they are cured: its places can be looked at, but every action is off.
-      if (specimen.id === 'machine-windows' && props['state'] === 'barrel/curing') expect(activate).not.toHaveBeenCalled();
+      // Nothing can be taken out of a freight car that is empty or on its way.
+      if (specimen.id === 'machine-windows' && ['barrel/curing', 'freight/empty', 'freight/moving'].includes(String(props['state']))) expect(activate).not.toHaveBeenCalled();
       else expect(activate).toHaveBeenCalled();
       root.key({ key: 'Escape' }); root.dispose();
     });
