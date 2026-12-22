@@ -2,19 +2,6 @@ import type { ContentRegistry } from './content/registry.js';
 import { spells, type Spell } from './pixel-magic.js';
 import { trainedSkillCapabilities } from './skill-effects.js';
 
-/** The tag of an item that spells are cast with. A staff needs both hands, a wand (or a spell book) one. */
-export const MAGIC_FOCUS_TAGS = { staff: 'magic.staff', wand: 'magic.wand' } as const;
-export type MagicFocusKind = keyof typeof MAGIC_FOCUS_TAGS;
-export function magicFocusKind(registry: ContentRegistry, itemKind: string): MagicFocusKind | null {
-  const item = registry.items.get(`item:${itemKind}`);
-  if (item !== undefined && item.retired !== true) {
-    if (item.tags.includes(MAGIC_FOCUS_TAGS.staff)) return 'staff';
-    if (item.tags.includes(MAGIC_FOCUS_TAGS.wand)) return 'wand';
-  }
-  // Content published before the tags existed.
-  return itemKind === 'ash_staff' ? 'staff' : itemKind === 'ash_wand' ? 'wand' : null;
-}
-
 /** Snapshot training at release. Scrolls always use the untrained rules. */
 export function magicSkillEffects(
   registry: ContentRegistry, ranks: Readonly<Record<string, number>>, spell: Spell,

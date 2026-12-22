@@ -32,12 +32,18 @@ describe('deterministic simulation', () => {
 
   it('stops the avatar at blocked map tiles', () => {
     let state = createInitialState(7);
-    for (let tick = 1; tick <= 5000; tick += 1) {
-      state = advanceTick(state, [{ type: 'move', direction: 'left' }], tick);
-    }
+    const walkLeft = (): number => {
+      const before = state.player.position.x;
+      state = advanceTick(state, [{ type: 'move', direction: 'left' }], state.tick + 1);
+      return before - state.player.position.x;
+    };
+    // The wall is 429 ticks away. Once at rest the avatar must stay there while the key is still held.
+    while (walkLeft() > 0) expect(state.tick).toBeLessThan(1_000);
+    for (let held = 0; held < 60; held += 1) expect(walkLeft()).toBe(0);
+    expect(state.player.position.x).toBeLessThan(2 * TILE_SIZE_FIXED);
     expect(state.player.position.x).toBeGreaterThanOrEqual(TILE_SIZE_FIXED + 4 * FIXED_UNITS_PER_PIXEL);
     expect(state.player.moving).toBe(false);
-  }, 10_000);
+  });
 
   it('stops at an internal orchard obstacle', () => {
     let state = createInitialState(7);

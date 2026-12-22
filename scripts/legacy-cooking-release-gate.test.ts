@@ -54,7 +54,7 @@ describe('preserved cooking escrow release compatibility', () => {
     expect(() => assertRetainedCookingEscrow({ ...sources,
       worldFiles: { ...sources.worldFiles, 'behaviour/process-jobs.ts': '' },
     })).toThrow('cooking_escrow_unreviewed_writer');
-  }, 30_000);
+  });
 
   it('requires authorization, full grant and receipt before escrow removal', () => {
     for (const anchor of ['dependencies.authorize(ctx)', 'job.identity.isEqual(ctx.sender)',
@@ -62,7 +62,7 @@ describe('preserved cooking escrow release compatibility', () => {
       expect(() => assertRetainedCookingEscrow({ ...sources, claim: sources.claim.replace(anchor, '') }))
         .toThrow('cooking_escrow_claim_custody_missing');
     }
-  }, 30_000);
+  });
 
   it('rejects receipt-only writers while ignoring inert mentions of the protected tables', () => {
     const worldFiles = { ...sources.worldFiles,

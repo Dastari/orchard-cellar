@@ -14,7 +14,7 @@ import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
 import { uiMeter } from './meter.js';
-import { uiInventoryGrid, uiItemImage, uiPaperDoll, type UiInventoryCell, type UiSlotOptions } from './inventory.js';
+import { uiInventoryGrid, uiItemImage, uiPaperDoll, type UiInventoryCell, type UiSlotOptions, type UiSlotStatus } from './inventory.js';
 import { uiSlotRulesFromRestriction } from './slot-rules.js';
 import { uiInventoryPanel, uiPlayerHotbar, uiPlayerInventoryPane, type UiInventoryControls } from './inventory-panel.js';
 import type { UiTone } from '../tokens.js';
@@ -36,6 +36,10 @@ export interface UiContentFrameOptions {
   /** The selected hotbar slot, painted on the window's footer hotbar like the HUD's (-1 or omitted: none). */
   readonly slotActions?: UiElement;
   readonly hotbarSelected?: () => number;
+  /** A footer hotbar slot's cooldown, and what is missing to use it (spells). */
+  readonly hotbarStatus?: (index: number) => UiSlotStatus | null;
+  /** One more section beside the panes: the known spells, to take one from. */
+  readonly section?: UiElement;
 }
 export interface UiContentFrameElement extends UiElement {
   /** Refresh authored state without replacing inventory controls or their editors. */
@@ -234,10 +238,11 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     }
     if (actions.length) children.push(uiFlex({ direction: 'column', gap: 4, justify: 'center' }, actions));
   }
+  if (options.section) children.push(options.section);
   if (backpackPane) { const node = panel(backpackPane, 'Backpack'); if (node) children.push(node); }
   // The hotbar keeps one row of ten where it fits and breaks into rows of five on narrow screens.
   // It is the game's hotbar, selection included (green corners on the selected slot); digit keys stay with the host.
-  const hotbar = definition.hotbar && options.aliases.hotbar ? uiPlayerHotbar({ ...common, container: options.aliases.hotbar, selected: options.hotbarSelected ?? (() => -1) }) : undefined;
+  const hotbar = definition.hotbar && options.aliases.hotbar ? uiPlayerHotbar({ ...common, container: options.aliases.hotbar, selected: options.hotbarSelected ?? (() => -1), ...(options.hotbarStatus ? { cellStatus: options.hotbarStatus } : {}) }) : undefined;
   // uiHotbar applies a controlled selection when it measures, so a changed selection re-measures it on the host's update.
   const hotbarSelected = options.hotbarSelected;
   if (hotbar && hotbarSelected) refresh.push(() => { if (hotbar.props['selected'] !== hotbarSelected()) hotbar.invalidate(); });

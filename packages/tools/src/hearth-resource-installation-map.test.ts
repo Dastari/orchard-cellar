@@ -66,4 +66,4 @@ it('proves ferry access on the combined map and rejects a locally clear but encl
   const enclosed = hearthResourceInstallationGeometry({ ...base, blocked }, [site.id]);
   expect(enclosed).not.toBeNull();
   expect(hearthResourceInstallationRoutes(enclosed!, [site.id], start, authority)).toBe(false);
-}, 30_000);
+});

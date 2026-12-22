@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   CombatRegionPolicy, collisionCellIndex, collisionTileIsBlocked, collisionTileIsBlockedAtPlane, findPlayerJumpLanding,
   movementPositionAllowed, positionCollides, positionCollidesOnlyHorseJumpableTerrain, projectileTraversalCollision, runtimeActorCollision,
-  runtimePlaceableBlocksMovement, traversalSolidGeometry,
+  traversalSolidGeometry,
   terrainPlaneAtPosition, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID,
   type CollisionMap, type CollisionObstacle, type ContentRegistry,
 } from '@orchard/sim';
@@ -51,18 +51,6 @@ interface ParityContext extends ChunkRuntimeParityFixture {
 }
 
 /** A blocking one-tile placeable and an open gate for the fixture's server rows. */
-function clientPlaceablesFor(rows: LiveRowsFixture['rows']['placeables'], registry: ContentRegistry): CollisionWorldPlaceable[] {
-  return rows.map(row => row.blocksMovement
-    ? { kind: 'anvil', tileX: row.tileX, tileY: row.tileY, open: false }
-    : { kind: 'fence_gate', tileX: row.tileX, tileY: row.tileY, open: true, stateJson: JSON.stringify({ open: true }) })
-    .map(row => {
-      if (runtimePlaceableBlocksMovement(registry, row) !== rows.find(({ tileX, tileY }) => tileX === row.tileX && tileY === row.tileY)!.blocksMovement) {
-        throw new Error(`Placeable stand-in ${row.kind} no longer matches its server row`);
-      }
-      return row;
-    });
-}
-
 function windowStore(published: ChunkRuntimeParityFixture['published'], blobs: ReadonlyMap<string, Uint8Array>, rect: ChunkCollisionRect,
   skip: ReadonlySet<string> = new Set()): BoundedChunkTerrainStore {
   const store = new BoundedChunkTerrainStore(published.manifest);
@@ -181,7 +169,7 @@ export function describeChunkCollisionParity(label: string, setup: () => { reado
       const live = liveRowsFixture(fixture.server, registry);
       const runtime = fixture.assemble();
       const assembled = (medium: 'ground' | 'water') => composeChunkIslandCollision(runtime, medium, liveBaseObstacles(registry, runtime, medium, live.rows).live);
-      context = { ...fixture, registry, live, clientPlaceables: clientPlaceablesFor(live.rows.placeables, registry),
+      context = { ...fixture, registry, live, clientPlaceables: live.rows.placeables,
         serverGround: fixture.server.composeWithLiveRows('ground', fixture.server.runtime, live.rows),
         serverWater: fixture.server.composeWithLiveRows('water', fixture.server.runtime, live.rows),
         assembledGround: assembled('ground'), assembledWater: assembled('water') };

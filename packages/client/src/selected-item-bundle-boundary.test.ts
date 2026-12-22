@@ -26,5 +26,5 @@ describe('selected-item lifecycle bundle boundary', () => {
 
     expect(bundle).toContain('item:apple.on_use');
     for (const marker of SERVER_ONLY_MARKERS) expect(bundle).not.toContain(marker);
-  }, 15_000);
+  });
 });

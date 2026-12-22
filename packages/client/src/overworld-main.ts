@@ -11,7 +11,10 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
-import { spellBar, magicScene, drawMagic, wispLights } from './overworld-magic.js';
+import { castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { spells, type Spell } from '@orchard/sim/pixel-magic';
+import type { SpellBarEntry } from '@orchard/ui';
+import { SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, DelveRewardsUi, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
@@ -39,7 +42,7 @@ import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition } from '@orchard/sim';
-import { hearthDangerNotice, magicFocusKind } from '@orchard/sim';
+import { hearthDangerNotice } from '@orchard/sim';
 import { runtimeQuestDefinition } from '@orchard/sim';
 import { runtimeWorldPolicyBalance } from '@orchard/sim';
 import {
@@ -112,7 +115,7 @@ import {
   runtimeResourcePickupPresentation,
   runtimeResourceToolAllowed,
   runtimeSpaceSurfaceDefinition,
-  runtimeSpaceSurfaceObstacle,
+  boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles, spaceSurfaceObstacles, standingObjectObstacles,
   runtimeSkillCapabilities,
 } from '@orchard/sim';
 
@@ -122,7 +125,7 @@ import { resetSpriteLightMasks } from '@orchard/engine/light-occlusion';
 import { ClosingEntityWindows, entityWindowKey, escapeClosesSurface } from './escape-precedence.js';
 import { GamepadPaging } from './gamepad-paging.js';
 import { clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
-import { caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, ROGUE_RUN_ROOM_COUNT, hearthLobbyFurnitureObstacles, interiorFurnitureBlockingTiles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, settledAppearance, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questDefinitionFromContent, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeed, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, type Modifier, rogueUpgradeDefinition, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration } from '@orchard/sim';
+import { caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, ROGUE_RUN_ROOM_COUNT, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questDefinitionFromContent, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeed, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, type Modifier, rogueUpgradeDefinition, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -211,7 +214,7 @@ import {
   drawSortedWorldDepthQueue,
   worldPassLayout,
 } from '@orchard/engine/renderer';
-import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
+import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, rebaseInterpolationPosition, sampleLocalProjectilePrediction } from './overworld-prediction.js';
 import {
   type InteractionCandidate,
@@ -391,23 +394,50 @@ function donateToBramble() {
   showResult(network.donateWillowApples(), '2 apples donated - step clear of cart');
 }
 donateApples.onclick = () => { if (canDonateApples()) donateToBramble(); };
-const magicBar = spellBar(spell => {
+/** Sends a cast at the pointer, or at the caster for a spell without a target. */
+function castSpellAtPointer(spell: Spell): void {
   if (touchControlsBlocked() || industry.targeting || !predicted || !latestSnapshot.clock) return;
   const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
   const y = latestCameraY + (worldPointer?.y ?? 0) / latestRenderedZoom;
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
   const enemy = target?.kind === 'npc' ? latestSnapshot.npcs.get(target.id) : undefined;
-  if (spell === 'fire' && !enemy) return setToast('Aim at an enemy', 'failure');
-  if (spell === 'rain' && !worldPointer) return setToast('Aim at dry crops', 'failure');
+  const kind = spells[spell].target;
+  if (kind === 'enemy' && !enemy) return setToast('Aim at an enemy', 'failure');
+  if (kind === 'ground' && !worldPointer) return setToast('Choose a place on the ground', 'failure');
   const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
-  void network.castSpell({spell, observed: latestSnapshot.clock.authorityTick, target: enemy?.id ?? 0n,
-    x: spell === 'fire' && enemy ? enemy.x : Math.round(x * FIXED_UNITS_PER_PIXEL),
-    y: spell === 'fire' && enemy ? enemy.y : Math.round((y + depth) * FIXED_UNITS_PER_PIXEL),
-  }).then(() => {
-    if (spell === 'learn') setToast('Learned Firebolt, Summon Rain and Wisp Light', 'success');
-  }).catch(error => setToast(error instanceof Error ? error.message : 'Cast failed', 'failure'));
+  sendMagic(spell, kind === 'enemy' && enemy ? { x: enemy.x, y: enemy.y, target: enemy.id }
+    : { x: Math.round(x * FIXED_UNITS_PER_PIXEL), y: Math.round((y + depth) * FIXED_UNITS_PER_PIXEL), target: 0n });
+}
+function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n }, done?: () => void): void {
+  if (!latestSnapshot.clock) return;
+  network.castSpell({ spell, observed: latestSnapshot.clock.authorityTick, ...at }).then(done, setFailureToast);
+}
+function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
+  return spellBarEntries(network.ownSpells(), {
+    tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0, carried: snapshot.playerCells.carried(),
+    offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
+  });
+}
+const spellCaster = new SpellCaster({
+  cast: castSpellAtPointer, cancel: () => sendMagic('cancel'),
+  tell: message => setToast(message, 'failure'),
+  entries: () => ownSpellEntries(latestSnapshot),
+  charging: () => chargingSpell(network.magicCasts(), latestSnapshot.identityHex),
 });
+/** One press on a hotbar slot, by key, click or tap: a spell is cast or armed, an item is selected. */
+function pressHotbarSlot(slot: number): void {
+  const spell = overworldUi.barSpell(slot);
+  if (spell === null) selectSlotOptimistically(slot);
+  else if (!touchControlsBlocked() && !industry.targeting) spellCaster.press(spell);
+}
+/** F with a primer or a scroll selected reads it. */
+function readMagicItem(itemKind: string): boolean {
+  const request = magicItemRequest(itemKind);
+  if (request === null) return false;
+  sendMagic(request, undefined, () => { if (request === 'learn') setToast('Spells learned. Find them on your hotbar', 'success', 180); });
+  return true;
+}
 /** Topside terrain source: the legacy whole map, or the chunk window in chunk mode `on` (S4c). */
 const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pin: (bounds) => network.setChunkPin(bounds),
   authorityGate: () => network.chunkAuthorityGate(), failedChunks: () => network.chunkFailedKeys,
@@ -777,6 +807,8 @@ const standingStill = new StandingStill();
 const discoveryWatch = new DiscoveryWatch();
 const npcHitFeedback = new Map<bigint, number>();
 const reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+const spellStage = new SpellStage();
+spellStage.sound = name => { void audio.playSfx(name).catch(() => undefined); };
 const NPC_HIT_FLASH_MS = 140;
 const NPC_HIT_HOP_MS = 240;
 let pendingBowProjectile: PendingBowProjectile | null = null;
@@ -950,7 +982,8 @@ function toggleHomesteadBuildMode(): void {
 
 const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleBuild: () => toggleHomesteadBuildMode(),
-  selectHotbar: (slot) => selectSlotOptimistically(slot),
+  selectHotbar: (slot) => pressHotbarSlot(slot),
+  placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
   setTimeFraction: (fraction) => sendOwnerWorldUpdate(
     network.setWorldTime(authorityTickAtDayProgress(worldCalendarTick(), fraction)),
@@ -2321,17 +2354,10 @@ function dynamicCollisionOverlays(snapshot: OverworldView): CollisionObstacle[] 
       || definition?.components.collision?.blocksMovement !== true) continue;
     const tileX = Math.floor(target.x / TILE_SIZE_FIXED);
     const tileY = Math.floor((target.y - 1) / TILE_SIZE_FIXED);
-    obstacles.push({
-      left: tileX * TILE_SIZE_FIXED,
-      top: tileY * TILE_SIZE_FIXED,
-      right: (tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    obstacles.push(...standingObjectObstacles(definition.components.sprite?.asset, tileX, tileY));
   }
-  for (const surface of snapshot.surfaces) {
-    const obstacle = runtimeSpaceSurfaceObstacle(snapshot.content.registry, surface);
-    if (obstacle !== null) obstacles.push(obstacle);
-  }
+  for (const hive of snapshot.hives) obstacles.push(...hiveObstacles(hive));
+  for (const surface of snapshot.surfaces) obstacles.push(...spaceSurfaceObstacles(snapshot.content.registry, surface));
   if (activeSpaceDefinition.generator === 'delve_lobby') obstacles.push(
     ...hearthLobbyFurnitureObstacles(snapshot.content.registry,activeSpaceDefinition.spaceId),
   );
@@ -2339,36 +2365,13 @@ function dynamicCollisionOverlays(snapshot: OverworldView): CollisionObstacle[] 
     const interior=hearthInteriorForSpace(snapshot.content.registry,activeSpaceDefinition.spaceId);
     if(interior)obstacles.push(...hearthInteriorFurnitureObstacles(snapshot.content.registry,interior));
   }
-  for (const tile of interiorFurnitureBlockingTiles(activeSpaceDefinition.generator)) {
-    obstacles.push({
-      left: tile.tileX * TILE_SIZE_FIXED,
-      top: tile.tileY * TILE_SIZE_FIXED,
-      right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
-  }
+  obstacles.push(...interiorFixtureObstacles(activeSpaceDefinition.generator));
   for (const target of homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)) {
-    const footprint = homesteadTentFootprint(
-      target.tileX,
-      target.tileY,
-      target.interior,
-    );
-    obstacles.push({
-      left: footprint.minX * TILE_SIZE_FIXED, top: footprint.minY * TILE_SIZE_FIXED,
-      right: (footprint.maxX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (footprint.maxY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    obstacles.push(...homesteadTentObstacles(target.tileX, target.tileY, target.interior));
   }
   if (activeSpaceDefinition.generator === 'homestead') {
-    const activeHome = snapshot.homesteads.get(activeSpaceDefinition.spaceId);
-    for (const tile of homesteadBoundaryTiles(activeSpaceDefinition.sizeTiles)) {
-      if (tile.kind === 'gate' && activeHome?.gateOpen === true) continue;
-      obstacles.push({
-        left: tile.tileX * TILE_SIZE_FIXED, top: tile.tileY * TILE_SIZE_FIXED,
-        right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-        bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-      });
-    }
+    obstacles.push(...boundaryObstacles(homesteadBoundaryTiles(activeSpaceDefinition.sizeTiles),
+      snapshot.homesteads.get(activeSpaceDefinition.spaceId)?.gateOpen === true));
   }
   return obstacles;
 }
@@ -4984,8 +4987,7 @@ function renderFrame(alpha = 1): void {
   const renderStarted = performance.now();
   let renderItems = 0;
   let snapshot = latestSnapshot;
-  magicBar.update(selectedItem(snapshot), touchControlsBlocked() || industry.targeting,
-    magicFocusKind(snapshot.content.registry, selectedItem(snapshot)));
+  if (touchControlsBlocked() || industry.targeting) spellCaster.disarm();
   const showDonation = touchControls.available && canDonateApples();
   if (donateApples.hidden === showDonation) donateApples.hidden = !showDonation;
   const previousQuality = lightingQuality.effective;
@@ -5306,7 +5308,8 @@ function renderFrame(alpha = 1): void {
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
   enqueueGameplayNpcs(painterContext);
-  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt });
+  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt,
+    castFocus: id => castFocus(network.magicCasts(), id, renderAuthorityTick) });
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
@@ -5360,12 +5363,19 @@ function renderFrame(alpha = 1): void {
         :drawWardenCrest(context,x,y-projectionAt(x,y),profile.wardenPhase,profile.phaseCueUntilTick,renderAuthorityTick,cameraX,cameraY,scale)});
   }
   latestTargetableEntities = targetableEntities;
-  // Lighting needs the caster's projected position before the depth pass.
-  // The compositor only fills in grip and tip coordinates while drawing players.
-  const casts = [...network.magicCasts()].filter(c => inSight(c.x / FIXED_UNITS_PER_PIXEL, c.y / FIXED_UNITS_PER_PIXEL));
-  for (const light of wispLights(casts, activeSpaceDefinition.spaceId, renderAuthorityTick, renderedPlayerAnchors)) pointLights.push({
-    worldX: light.x, worldY: light.y, radiusTiles: 3.4, color: {r: 160, g: 255, b: 215}, profile: 'steady',
-  });
+  // Lighting needs the spells before the depth pass. A hand and a tip are measured while the figures are drawn.
+  spellStage.update({ rows: network.magicCasts(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
+    project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight, own: snapshot.identityHex ?? undefined,
+    centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches,
+    // Fire clings to what it hit, wherever that runs.
+    target: id => {
+      const npc = snapshot.npcs.get(id), display = npcDisplay.get(id);
+      if (npc === undefined || npc.health <= 0) return undefined;
+      const at = display === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(id) ?? display, display, alpha);
+      return { x: at.x / FIXED_UNITS_PER_PIXEL, y: at.y / FIXED_UNITS_PER_PIXEL };
+    } });
+  spellStage.pushLights(pointLights);
+  spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   latestLightCount = pointLights.length;
   renderMetrics.recordStage('painterBuild', performance.now() - painterBuildStartedAt);
   if (!lightingEffectsDisabled) {
@@ -5402,7 +5412,10 @@ function renderFrame(alpha = 1): void {
     celestialPass.renderer!.compositeGround(context, scale);
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
   }
-  if (!debugEntitiesHidden) industry.draw(context, snapshot, art, renderStarted);
+  if (!debugEntitiesHidden) {
+    industry.draw(context, snapshot, art, renderStarted);
+    for (const item of industry.depthItems(art, renderStarted)) worldDepthItems.push({ ...item, draw: () => item.draw(context) });
+  }
   const painterSortStartedAt = performance.now();
   const sortedWorldDepthItems = sortGameplayWorldDepthItems(worldDepthItems);
   renderMetrics.recordStage('painterSort', performance.now() - painterSortStartedAt);
@@ -5484,8 +5497,7 @@ function renderFrame(alpha = 1): void {
     lightmap.composite(context, cameraX, cameraY, scale);
     renderMetrics.recordStage('lightingComposite', lightmap.compositeMs);
   }
-  const magic = magicScene(casts, activeSpaceDefinition.spaceId, renderAuthorityTick, renderedPlayerAnchors, projectionAt);
-  drawMagic(context, magic, renderAuthorityTick, cameraX, cameraY, scale);
+  spellStage.compose(context, cameraX, cameraY, scale, frameAmbient, dynamicLighting);
   // Selection markers, tile reticles, aim guides and debug overlays are interface:
   // drawn after the lighting pass so night and shade never dim them. The unified
   // model lights each receiver as it draws, so it reaches the same result.
@@ -5752,7 +5764,7 @@ function renderFrame(alpha = 1): void {
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
-  );
+  ) ?? magicItemPrompt(selectedItem(snapshot), selectedContentDefinition?.displayName);
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
     && nearbyCampfire?.targetKind === 'placeable'
@@ -5787,7 +5799,8 @@ function renderFrame(alpha = 1): void {
   // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
   const worldPrompt = furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
     : contextualPrompt ?? furniturePrompt;
-  const prompt = homesteadBuildMode
+  const prompt = spellCaster.armed !== null ? spellTargetPrompt(spellCaster.armed, touchControls.available)
+    : homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : worldPrompt;
   const { authorityTick, calendarTick } = snapshotTimingClocks(snapshot);
@@ -5926,6 +5939,8 @@ function renderFrame(alpha = 1): void {
         .map((part) => part.length > 0 ? `${part[0]!.toUpperCase()}${part.slice(1)}` : part)
         .join(' '),
     selectedSlot: optimisticSelectedSlot ?? snapshot.survival?.selectedSlot ?? 0,
+    spells: ownSpellEntries(snapshot),
+    armedSpell: spellCaster.armed ?? chargingSpell(network.magicCasts(), snapshot.identityHex),
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),
     cursorStack: snapshot.inventoryCursor,
@@ -6732,6 +6747,7 @@ function showMerchantResult(promise: Promise<void>, success: string): Promise<vo
 }
 
 function selectSlotOptimistically(slot: number): void {
+  spellCaster.disarm();
   const cancellation = bowChargeStartedAtMs === null
     ? Promise.resolve()
     : cancelBowChargePresentation();
@@ -7035,7 +7051,6 @@ window.addEventListener('keydown', (event) => {
     if (!event.repeat) readChart();
     event.preventDefault(); return;
   }
-  if (!touchControlsBlocked() && magicBar.key(event)) { event.preventDefault(); return; }
   void audio.unlock().catch(() => undefined);
   if (!interfaceHidden) {
     if (retainedUi.key(event, 'update-ready') || retainedUi.key(event, 'delve-rewards') || retainedUi.key(event, 'delve-confirmation')) {
@@ -7104,7 +7119,7 @@ window.addEventListener('keydown', (event) => {
   }
   const selectedSlot = hotbarSlotForCode(event.code);
   if (selectedSlot !== null && !event.repeat) {
-    selectSlotOptimistically(selectedSlot);
+    pressHotbarSlot(selectedSlot);
     event.preventDefault();
     return;
   }
@@ -7164,6 +7179,7 @@ window.addEventListener('keydown', (event) => {
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
+    if (readMagicItem(selectedUseKind)) { event.preventDefault(); return; }
     const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);
     const swingIntent = swingKeyIntent({
       hasAuthoredSwing: runtimeToolDefinition(snapshot.content.registry, selectedUseKind)?.swing !== undefined,
@@ -7849,9 +7865,9 @@ canvas.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     return;
   }
-  if (event.pointerType !== 'touch' && event.button === 0 && worldPointerAvailable && magicBar.target()) { event.preventDefault(); return; }
+  if (event.pointerType !== 'touch' && event.button === 0 && worldPointerAvailable && spellCaster.target()) { event.preventDefault(); return; }
   if (event.pointerType === 'touch' && event.button === 0 && worldPointerAvailable) {
-    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY }, magicBar.pendingTarget);
+    if (worldTouchActionAvailable()) worldTouchInput.pointerDown({ pointerId: event.pointerId, x: canvasX, y: canvasY }, spellCaster.pendingTarget);
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
     return;

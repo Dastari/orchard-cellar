@@ -1,5 +1,12 @@
 import { insertItemStack, type ContainerSnapshot } from '../item-containers.js';
-import { advance, processUnit } from './step.js';
+import type { MachineCatalogue, MachineSpec } from './catalogue.js';
+import { copyMachine as copy, fullProgress, jobOf, run, stroke } from './step.js';
+import { emptyMachine } from './stored.js';
+export * from './view.js';
+export {
+  type MachineCatalogue, type MachineSpec, type SpecCell, type SpecFacing, type SpecPort, type SpecProcess,
+  bootstrapMachineCatalogue, machineCatalogue,
+} from './catalogue.js';
 export {
   type Works,
   type Site,
@@ -9,19 +16,29 @@ export {
   type StockPort,
   type Direction,
   type Tile,
-  type Part,
+  MADE_PARTS,
+  MADE_PART_TICKS,
+  STEP_TICKS,
+  WORK_PER_TICK,
   createWorks,
-  parts,
   directions,
   preview,
   footprint,
+  facingFor,
+  byHand,
+  countOf,
+  staffable,
   rotate,
   offset,
   key,
   cost,
   total,
   accepts,
+  roomFor,
 } from './model.js';
+export { machineView } from './machine-view.js';
+export { type RunResult, jobOf, missingFor, run } from './step.js';
+export { WORKS_VERSION, emptyMachine, readWorks, writeWorks } from './stored.js';
 import {
   type Works,
   type Site,
@@ -32,18 +49,22 @@ import {
   preview,
   siteError,
   cost,
-  accepts,
+  byHand,
   add,
   take,
   total,
   key,
   offset,
+  roomFor,
   rotate,
 } from './model.js';
 export type Command =
   | { op: 'place'; plan: Plan }
   | ({ id: number } & (
-      { op: 'deposit' | 'withdraw'; stack: Stack } | { op: 'remove' | 'crank' | 'start' | 'stop' }
+      | { op: 'deposit'; stack: Stack; store?: 'input' | 'fuel' }
+      | { op: 'withdraw'; stack: Stack; store?: 'input' | 'output' | 'fuel' }
+      | { op: 'choose'; recipe: string | null }
+      | { op: 'remove' | 'crank' | 'start' | 'stop' }
     ));
 function debit(bag: ContainerSnapshot, s: Stack) {
   let left = s.count;
@@ -63,8 +84,14 @@ function debit(bag: ContainerSnapshot, s: Stack) {
   });
   return left ? null : { ...bag, slots };
 }
-function copy(m: Machine): Machine {
-  return { ...m, input: m.input.map((s) => ({ ...s })), output: m.output.map((s) => ({ ...s })) };
+/** Work begun on something that can no longer be made is lost; its goods are still in the machine. */
+function settleJob(m: Machine, spec: MachineSpec | undefined) {
+  if (spec?.engine.type === 'belt') {
+    if (!m.input.length) m.progress = 0;
+  } else if (!spec || m.making === null || jobOf(m, spec)?.id !== m.making) {
+    m.progress = 0;
+    m.making = null;
+  }
 }
 /** Commit both returned snapshots under a single authority transaction. */
 export function command(w: Works, revision: number, site: Site, bag: ContainerSnapshot, c: Command) {
@@ -79,53 +106,53 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
     const result = preview(w, site, c.plan);
     if (result.error) return fail(result.error);
     pay = result.cost;
-    machines.push({
-      ...result.plan,
-      id: revision + 1,
-      input: [],
-      output: [],
-      progress: 0,
-      steam: 0,
-      cursor: 0,
-      enabled: true,
-      power: 0,
-      status: 'idle',
-    });
+    machines.push(emptyMachine({ ...result.plan, id: revision + 1 }));
   } else {
     const m = machines.find((x) => x.id === c.id);
     if (!m || !site.loaded(m.spaceId) || !site.reachable(m) || site.claim(m)?.owner !== w.owner)
       return fail('access');
-    if (c.op !== 'remove' && siteError(w.owner, m, site)) return fail('invalid');
+    const spec = site.machines.machines.get(m.kind);
+    // What is in a machine can always be taken out, even when the ground or the content below it changed.
+    if (c.op !== 'remove' && c.op !== 'withdraw' && siteError(w.owner, m, site)) return fail('invalid');
     switch (c.op) {
       case 'remove':
-        refund = [...cost(m.kind), ...m.input, ...m.output];
+        if (!spec) return fail('invalid');
+        refund = [...cost(m.kind, site.machines), ...m.input, ...m.output, ...m.fuel];
         machines.splice(machines.indexOf(m), 1);
         break;
       case 'start':
       case 'stop':
         m.enabled = c.op === 'start';
-        m.status = m.enabled ? 'idle' : 'stopped';
+        m.state = m.enabled ? 'idle' : 'off';
         m.power = 0;
         break;
       case 'crank':
-        if (m.kind !== 'hand_mill' || !m.enabled || !processUnit(m, 1)) return fail('idle');
+        if (!byHand(spec) || !m.enabled || !stroke(m, spec!, w.tick)) return fail('idle');
         break;
-      case 'deposit':
+      case 'choose':
+        if (c.recipe !== null && !spec?.processes.some(({ id }) => id === c.recipe)) return fail('invalid');
+        m.recipe = c.recipe;
+        settleJob(m, spec);
+        break;
+      case 'deposit': {
+        const s = c.stack;
+        if (!Number.isSafeInteger(s.count) || s.count <= 0) return fail('quantity');
+        const room = s.medium === undefined && s.filled === undefined ? roomFor(m, s.kind, site.machines, c.store) : null;
+        if (!room || room.count < s.count) return fail('rejected');
+        pay = [s];
+        add(m[room.store], s.kind, s.count);
+        break;
+      }
       case 'withdraw': {
         const s = c.stack;
         if (!Number.isSafeInteger(s.count) || s.count <= 0) return fail('quantity');
-        if (c.op === 'deposit') {
-          if (!accepts(m, s)) return fail('rejected');
-          pay = [s];
-          add(m.input, s.kind, s.count);
-        } else {
-          const items = m.output.some((x) => x.kind === s.kind) ? m.output : m.input;
-          const item = items.find((x) => x.kind === s.kind);
-          if (!item || item.count < s.count) return fail('missing');
-          take(items, item, s.count);
-          refund = [s];
-          if (items === m.input && !items.length) m.progress = 0;
-        }
+        const held = (x: Stack) => x.kind === s.kind && x.medium === undefined && x.filled === undefined;
+        const store = c.store ?? (['output', 'input', 'fuel'] as const).find((role) => m[role].some(held));
+        const items = store && m[store], item = items?.find(held);
+        if (!items || !item || item.count < s.count) return fail('missing');
+        take(items, item, s.count);
+        refund = [{ kind: s.kind, count: s.count }];
+        if (store === 'input') settleJob(m, spec);
         break;
       }
       default:
@@ -144,10 +171,9 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
   }
   return { ok: true as const, inventory, works: { ...w, machines, revision: revision + 1 } };
 }
+/** One step, as a watched workshop takes them. */
 export function step(w: Works, site: Site): Works {
-  const machines = w.machines.map(copy);
-  advance(w.owner, machines, site);
-  return { ...w, machines, revision: w.revision + 1 };
+  return run(w, site, 1).works;
 }
 export interface RailBin {
   port: StockPort;
@@ -156,6 +182,11 @@ export interface RailBin {
   stacks: Stack[];
   revision: number;
   receipts: string[];
+}
+/** Whether it loads freight cars. */
+export function loads(m: Machine, catalogue: MachineCatalogue) {
+  const engine = catalogue.machines.get(m.kind)?.engine;
+  return engine?.type === 'store' && engine.freight === 'load';
 }
 /** IDs are unique per persistent rail bin. Retry returns the current pair unchanged. */
 export function handoff(
@@ -175,7 +206,7 @@ export function handoff(
     !m ||
     revision !== w.revision ||
     binRevision !== bin.revision ||
-    m.kind !== 'loader' ||
+    !loads(m, site.machines) ||
     !m.enabled ||
     siteError(w.owner, m, site) ||
     key(offset(m, m.direction)) !== key(bin.port) ||
@@ -197,4 +228,13 @@ export function handoff(
     bin: { ...bin, revision: binRevision + 1, stacks, receipts: [...bin.receipts, transferId] },
   };
 }
-export { visual, duration } from './step.js';
+/** A machine as it is drawn. */
+export function visual(m: Machine, catalogue: MachineCatalogue) {
+  const full = fullProgress(m, catalogue);
+  return {
+    ...m,
+    visualKey: m.kind,
+    progressFraction: full > 0 ? Math.min(1, m.progress / full) : 0,
+    item: catalogue.machines.get(m.kind)?.engine.type === 'belt' ? (m.input[0]?.kind ?? null) : null,
+  };
+}

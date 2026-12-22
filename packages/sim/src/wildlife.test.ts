@@ -45,6 +45,12 @@ import {
 } from './wildlife.js';
 import { AUTHORITY_TICKS_PER_DAY } from './time.js';
 
+/** The island's own collision without live objects; the tests only read it. */
+const islandCollision = (() => {
+  let map: ReturnType<typeof createSurvivalCollisionMap> | undefined;
+  return () => map ??= createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
+})();
+
 function goldenHash(value: unknown): string {
   let hash = 0x811c9dc5;
   for (const character of JSON.stringify(value)) {
@@ -159,7 +165,7 @@ describe('deterministic wildlife generation', { timeout: 120_000 }, () => {
     };
     expect(runtimeStepAmbientWildlife(built.registry, state, {
       species: 'moon_moth', authorityTick: 1, calendarTick: 0n,
-      collision: createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []),
+      collision: islandCollision(),
     })).toMatchObject({ position: home, moving: false, activity: 'inside_hive' });
 
     const missingHive = buildContentRegistry(definitions.filter(({ id }) => id !== 'creature:moon_moth').map((definition) => ({
@@ -168,7 +174,7 @@ describe('deterministic wildlife generation', { timeout: 120_000 }, () => {
     expect(generateSurvivalWildlifeHivesForRegistry(missingHive.registry)).toEqual([]);
     expect(runtimeStepAmbientWildlife(missingHive.registry, state, {
       species: 'moon_moth', authorityTick: 1, calendarTick: 0n,
-      collision: createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []),
+      collision: islandCollision(),
     })).toBeNull();
 
     const missingTrailer = buildContentRegistry(definitions.filter(({ id }) => id !== 'creature:moon_rooster').map((definition) => ({
@@ -217,7 +223,7 @@ describe('activated wildlife lifecycle', () => {
   };
 
   it('moves deterministically during the day and sleeps on authored species at night', () => {
-    const collision = createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
+    const collision = islandCollision();
     const dayTick = BigInt(Math.floor(AUTHORITY_TICKS_PER_DAY * 0.4));
     const daytime = stepAmbientWildlife(initial, {
       species: 'horse', authorityTick: 1, calendarTick: dayTick, collision,
@@ -252,10 +258,10 @@ describe('activated wildlife lifecycle', () => {
 
     expect(WILDLIFE_DEFINITIONS.butterfly.sleepsAtNight).toBe(false);
     expect(wildlifeSleepingAtTick('butterfly', 0n)).toBe(false);
-  }, 15_000);
+  });
 
   it('supports diagonal travel and preserves a quiet rest until the next decision', () => {
-    const collision = createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
+    const collision = islandCollision();
     const dayTick = BigInt(Math.floor(AUTHORITY_TICKS_PER_DAY * 0.4));
     const diagonal = stepAmbientWildlife({ ...initial, activity: 'up_left' }, {
       species: 'horse', authorityTick: 1, calendarTick: dayTick, collision,
@@ -377,7 +383,7 @@ describe('activated wildlife lifecycle', () => {
   });
 
   it('runs away from a threat beyond its home leash and uses collision-safe alternatives', () => {
-    const collision = createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
+    const collision = islandCollision();
     const fleeing = stepPanickedWildlife(initial, {
       species: 'horse',
       authorityTick: 1,
@@ -422,7 +428,7 @@ describe('activated wildlife lifecycle', () => {
   });
 
   it('applies a bounded collision-safe hit knockback and exports readable panic tuning', () => {
-    const collision = createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
+    const collision = islandCollision();
     const knocked = knockbackWildlife(initial.position, {
       species: 'horse',
       collision,
@@ -495,7 +501,7 @@ describe('activated wildlife lifecycle', () => {
   it('keeps bees inside between sorties and returns flying bees to the hive at night', () => {
     const bee = generateSurvivalWildlife().find((animal) => animal.species === 'bee')!;
     const beeHome = wildlifePosition(bee.homeTileX, bee.homeTileY);
-    const collision = createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
+    const collision = islandCollision();
     const dayTick = BigInt(Math.floor(AUTHORITY_TICKS_PER_DAY * 0.4));
     const inside: AmbientWildlifeState = {
       id: BigInt(bee.id), position: beeHome, home: beeHome, facing: 'right',
@@ -547,7 +553,7 @@ describe('activated wildlife lifecycle', () => {
   it('lets flying wildlife cross blockers while keeping landing habitat dry', () => {
     const butterfly = generateSurvivalWildlife().find((animal) => animal.species === 'butterfly')!;
     const position = wildlifePosition(butterfly.tileX, butterfly.tileY);
-    const baseCollision = createSurvivalCollisionMap(SURVIVAL_WORLD_SEED, []);
+    const baseCollision = islandCollision();
     const blockedCollision = {
       ...baseCollision,
       obstacles: [...(baseCollision.obstacles ?? []), {

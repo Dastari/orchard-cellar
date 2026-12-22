@@ -1,8 +1,8 @@
-import { createWorks, footprint, type Works } from '@orchard/sim/automation';
+import { createWorks, footprint, machineCatalogue, readWorks, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
-  applyPlayerWorkshopCommand, automationUnlocked, loadWorkshop, stepWorkshop,
+  applyPlayerWorkshopCommand, automationUnlocked, currentWorkshop, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
 import { withWorkshopCollision } from './enterprise.js';
@@ -29,6 +29,9 @@ import { checkManifest, freightAction, recoverManifest, shipmentNotice } from '.
 import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
+import {
+  character_spell, ensureLearnedSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellSlotRestrictions,
+} from './character-spells.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import {
   Railway,
@@ -144,7 +147,8 @@ import {
   RESIDENCE_TRAPDOOR_TILE,
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
-  interiorFurnitureBlockingTiles,
+  boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles,
+  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, standingRoomRescue,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
   homesteadBlocksPortal,
@@ -227,7 +231,6 @@ import {
   isHotbarSlot,
   itemStacksCompatible,
   runtimePlaceableDefinition,
-  runtimePlaceableBlocksMovement,
   placeableObjectDefinition,
   recipeIngredientStacks,
   runtimeHomesteadBuildDefinition,
@@ -483,7 +486,7 @@ import {
   type ReadOnlySnapshot,
   type AdminJsonObject,
 } from '@orchard/sim';
-import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition, runtimeSpaceSurfaceObstacle } from '@orchard/sim';
+import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -3477,7 +3480,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice,
+  magic_cast, spell_book, magic_practice, character_spell,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -4097,6 +4100,14 @@ function installMarlowTent(ctx: WorldReducerContext): void {
   }
 }
 
+/** Objects may take more ground after a release; nobody should wake up closed in between two of them. */
+function rescueBoxedInPlayer(ctx: WorldReducerContext): void {
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null || ctx.db.player_seat.identity.find(ctx.sender) !== null || mountedNpcFor(ctx, ctx.sender) !== null) return;
+  const next = standingRoomRescue(position, collisionForSpace(ctx, position.spaceId));
+  if (next !== null) teleportPlayer(ctx, position, position.spaceId, next.x, next.y);
+}
+
 function teleportPlayer(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
@@ -4352,20 +4363,11 @@ function collisionForSpace(
     .filter((row) => row.carriedBy === undefined
       && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
-  const placeables = placeableRows
-    .filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null)
-    .flatMap((row) => {
-      const collision = placeableObjectDefinition(registry, row)?.components.collision;
-      const footprint = collision?.footprint ?? [[15]];
-      const height = footprint.length;
-      const width = footprint[0]?.length ?? 1;
-      const tiles = homesteadBuildFootprintTiles({ footprint: { width, height } }, row.tileX, row.tileY);
-      return tiles.flatMap((tile, index) => (footprint[Math.floor(index / width)]?.[index % width] ?? 0) === 0
-        ? [] : [{
-          ...tile,
-          blocksMovement: runtimePlaceableBlocksMovement(registry, row),
-        }]);
-    });
+  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null);
+  const standingObstacles = placedObjectObstacles(registry, standingRows);
+  const placeables = standingRows.map((row, index) => ({
+    tileX: row.tileX, tileY: row.tileY, obstacles: standingObstacles[index]!,
+  }));
   const persistedInstance = instanceForSpace(ctx, spaceId);
   const instance = excludeArchitecture && persistedInstance != null
     ? {...persistedInstance, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON} : persistedInstance;
@@ -4402,49 +4404,28 @@ function collisionForSpace(
   for (const target of combatTargets) {
     if (target.carriedBy !== undefined || activeCombatTargetHealth(ctx, target) === null) continue;
     const tile = combatTargetTile(target);
-    obstacles.push({
-      left: tile.tileX * TILE_SIZE_FIXED,
-      top: tile.tileY * TILE_SIZE_FIXED,
-      right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    const asset = runtimeObjectDefinition(registry, combatTargetObjectReference(target))?.components.sprite?.asset;
+    obstacles.push(...standingObjectObstacles(asset, tile.tileX, tile.tileY));
+  }
+  for (const hive of ctx.db.world_hive.by_chunk.filter(spaceId)) {
+    obstacles.push(...hiveObstacles(hive));
   }
   for (const surface of ctx.db.world_surface.by_chunk.filter(spaceId)) {
-    const obstacle = runtimeSpaceSurfaceObstacle(registry, surface);
-    if (obstacle !== null) obstacles.push(obstacle);
+    obstacles.push(...spaceSurfaceObstacles(registry, surface));
   }
   const spaceDefinition = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
-  for (const tile of interiorFurnitureBlockingTiles(spaceDefinition?.generator ?? 'debug_flat')) {
-    obstacles.push({
-      left: tile.tileX * TILE_SIZE_FIXED,
-      top: tile.tileY * TILE_SIZE_FIXED,
-      right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
-  }
+  obstacles.push(...interiorFixtureObstacles(spaceDefinition?.generator ?? 'debug_flat'));
   for (const home of homes) {
     const interior = spaceId !== TOPSIDE_SPACE_ID;
-    const footprint = homesteadTentFootprint(
+    obstacles.push(...homesteadTentObstacles(
       interior ? HOMESTEAD_TENT_TILE.tileX : home.overworldTileX,
       interior ? HOMESTEAD_TENT_TILE.tileY : home.overworldTileY,
       interior,
-    );
-    obstacles.push({
-      left: footprint.minX * TILE_SIZE_FIXED, top: footprint.minY * TILE_SIZE_FIXED,
-      right: (footprint.maxX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (footprint.maxY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    ));
   }
   if (spaceId !== TOPSIDE_SPACE_ID && homes.length > 0) {
     const definition = activeSpaceDefinition(ctx, spaceId, homes[0]);
-    for (const tile of homesteadBoundaryTiles(definition?.sizeTiles)) {
-      if (tile.kind === 'gate' && homes[0]?.gateOpen) continue;
-      obstacles.push({
-        left: tile.tileX * TILE_SIZE_FIXED, top: tile.tileY * TILE_SIZE_FIXED,
-        right: (tile.tileX + 1) * TILE_SIZE_FIXED - 1,
-        bottom: (tile.tileY + 1) * TILE_SIZE_FIXED - 1,
-      });
-    }
+    obstacles.push(...boundaryObstacles(homesteadBoundaryTiles(definition?.sizeTiles), homes[0]?.gateOpen === true));
   }
   const scoped = collisionWithinChunkScope({ ...collision, obstacles }, prefetchedRows?.chunkScope);
   return runtimeActorCollision(registry, scoped, { kind: 'placement', medium: 'ground' }, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
@@ -6483,6 +6464,7 @@ function putInventoryCell(ctx: Pick<WorldReducerContext, 'db'>, row: PlayerCellR
   requirePlayerContainerCells(ctx, row.identity);
   if (!isPlayerContainerId(row.container)) throw new SenderError('inventory_slot_missing');
   putPlayerCell(ctx.db, row.identity, row.container, row.index, row);
+  if (row.container === 'hotbar' && row.quantity > 0) settleSpellSlots(ctx.db, row.identity);
 }
 
 /** Single-cell runtime custody changes may alter selected or equipped benefits.
@@ -6529,10 +6511,12 @@ function wearInventoryTool(
 
 /** Dense snapshots of the four carried containers, built only from their occupied cells; `cells` is every carried cell
  * as stored. Cells at or past a container's capacity (a smaller bag, fewer debug slots) are left out of the snapshot and
- * spill to overflow on the next write. */
+ * spill to overflow on the next write. Hotbar cells that show a spell accept no item, except `placedByHand`: the one
+ * cell the player is placing an item on (see character-spells.ts). */
 function loadPlayerInventory(
   ctx: Pick<WorldReducerContext, 'db'>,
   identity: WorldReducerContext['sender'],
+  placedByHand?: number,
 ) {
   const cells = carriedPlayerCellRows(ctx.db, identity);
   const byContainer = new Map<string, PlayerCellRow[]>();
@@ -6540,12 +6524,14 @@ function loadPlayerInventory(
   const carriedCapacity = equippedInventoryCapacity(ctx, cells, identity);
   const debugBackpackSlots = playerDebugBackpackSlots(ctx, identity);
   const codec = runtimeStoredStackCodec(contentRegistry(ctx));
+  const spellSlots = spellSlotRestrictions(ctx.db, identity, placedByHand);
   const build = (id: CarriedContainerId): SparseContainerBuild<PlayerCellRow> => withSenderErrors(() => buildDenseContainer({
     id,
     capacity: accessibleInventoryContainerCapacity(id, carriedCapacity, debugBackpackSlots),
     cells: byContainer.get(id) ?? [],
     codec,
     ...(id === 'equipment' ? { restrictions: EQUIPMENT_SLOT_RESTRICTIONS } : {}),
+    ...(id === 'hotbar' && spellSlots ? { restrictions: spellSlots } : {}),
   }));
   const builds = { hotbar: build('hotbar'), backpack: build('backpack'), equipment: build('equipment'), crafting: build('crafting') };
   return {
@@ -6625,7 +6611,10 @@ function writePlayerInventory(
       }));
     // Only changed cells are written: an upsert per changed occupied cell, a delete per emptied cell.
     const writes = withSenderErrors(() => diffDenseContainer(build, nextContainer, codec));
-    if (applyPlayerContainerWrites(ctx.db, owner, id, writes)) changed = true;
+    if (applyPlayerContainerWrites(ctx.db, owner, id, writes)) {
+      changed = true;
+      if (id === 'hotbar' && writes.upserts.length > 0) settleSpellSlots(ctx.db, owner);
+    }
     // Items stranded past a shrunk container move to overflow custody; the drain returns them as space opens. A retired
     // item stays in its cell (the drain could never place it) and an over-maximum stack splits (spillPlayerCells).
     const spill = spillPlayerCells(ctx.db, owner, build, itemKind => runtimeMaxStack(registry, itemKind));
@@ -6644,7 +6633,10 @@ function writePlayerInventory(
  * hotbar size (equal to its legacy slot), then backpack index p - hotbar size. */
 function carriedPickupContainer(inventory: ReturnType<typeof loadPlayerInventory>): ContainerSnapshot {
   const { hotbar, backpack } = inventory.containers;
-  return { id: 'carried', capacity: hotbar.capacity + backpack.capacity, slots: [...hotbar.slots, ...backpack.slots] };
+  return {
+    id: 'carried', capacity: hotbar.capacity + backpack.capacity, slots: [...hotbar.slots, ...backpack.slots],
+    ...(hotbar.restrictions ? { restrictions: hotbar.restrictions } : {}),
+  };
 }
 
 /** Writes a changed `carriedPickupContainer` back through the sparse cells; returns the first changed position. */
@@ -6920,9 +6912,11 @@ export const closeHearthStash=spacetimedb.reducer({},ctx=>{
 
 /** Resolves the complete menu visible to this sender. Private active-menu rows
  * and reach checks prevent a forged container id from accessing remote data. */
-function loadOpenMenuInventory(ctx: WorldReducerContext): OpenMenuInventory {
+function loadOpenMenuInventory(
+  ctx: WorldReducerContext, placed?: { readonly container: string; readonly index: number },
+): OpenMenuInventory {
   requirePersistentInventoryAvailable(ctx, ctx.sender);
-  const inventory = loadPlayerInventory(ctx, ctx.sender);
+  const inventory = loadPlayerInventory(ctx, ctx.sender, placed?.container === 'hotbar' ? placed.index : undefined);
   const containers: Record<string, ContainerSnapshot> = { ...inventory.containers };
   const hold = riddenShipHold(ctx);
   const cargo = hold && withSenderErrors(() => cargoContainer(hold, runtimeStoredStackCodec(contentRegistry(ctx))));
@@ -8307,6 +8301,11 @@ export const ownPlayerPrediction = spacetimedb.view(
 export const ownCombatState = spacetimedb.view(
   { name: 'own_combat_state', public: true }, t.option(player_combat_state.rowType),
   (ctx) => ctx.db.player_combat_state.identity.find(ctx.sender) ?? undefined,
+);
+
+export const ownSpells = spacetimedb.view(
+  { name: 'own_spells', public: true }, t.array(ownSpellRow),
+  (ctx) => ownSpellRows(ctx.db, ctx.sender),
 );
 
 export const ownOutdoorRewards=spacetimedb.view(
@@ -14571,6 +14570,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     else ctx.db.inventory_migration.identity.update(currentMigration);
   }
   grantNewPlayerRecipeKnowledge(ctx, newPlayerLoadout);
+  ensureLearnedSpells(ctx.db, ctx.sender);
   const survivalMigration = ctx.db.player_survival_migration.identity.find(ctx.sender);
   if (survivalMigration === null || survivalMigration.hungerVersion < 1) {
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -14724,6 +14724,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         );
       }
     }
+    rescueBoxedInPlayer(ctx);
     if (ctx.db.player_input.identity.find(ctx.sender) === null) {
       ctx.db.player_input.insert({
         identity: ctx.sender,
@@ -19892,7 +19893,7 @@ export const inventoryCursorClick = spacetimedb.reducer(
   (ctx, request) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (request.button !== 'left' && request.button !== 'right') throw new SenderError('invalid_click_button');
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, request);
     const result = clickContainerSlot(menu.containers, playerInventoryCursor(ctx, ctx.sender), {
       container: request.container, index: request.index, button: request.button,
     }, activeItemContainerContent(ctx));
@@ -19964,7 +19965,7 @@ export const inventoryCursorSwapHotbar = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!isHotbarSlot(request.hotbarIndex)) throw new SenderError('index_out_of_capacity');
     if (request.container === 'hotbar' && request.index === request.hotbarIndex) return;
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, { container: 'hotbar', index: request.hotbarIndex });
     const source = menu.containers[request.container]?.slots[request.index] ?? null;
     const hotbar = menu.containers.hotbar!.slots[request.hotbarIndex] ?? null;
     if (source === null && hotbar === null) return;
@@ -20027,7 +20028,7 @@ type MenuDistributeRequest = Readonly<{
 }>;
 
 function moveOpenMenuItem(ctx: WorldReducerContext, request: MenuMoveRequest): void {
-  const menu = loadOpenMenuInventory(ctx);
+  const menu = loadOpenMenuInventory(ctx, { container: request.toContainer, index: request.toIndex });
   const result = moveItemStacks(menu.containers, request, activeItemContainerContent(ctx));
   if (!result.ok) throw new SenderError(result.code);
   writeOpenMenuInventory(ctx, menu, result.containers);
@@ -26947,12 +26948,8 @@ export const stepWorld = spacetimedb.reducer(
       }
       stepRailways(ctx, spaces);
       for (const spaceId of activeEnterpriseSpaces(ctx)) spaces.add(spaceId);
-      for (const spaceId of spaces) {
-        const row = ctx.db.workshop.spaceId.find(spaceId);
-        if (!row || row.sleeping) continue;
-        const server = serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson);
-        if (server) stepWorkshop(server.workshopStore());
-      }
+      stepWorkshops([...spaces].flatMap((spaceId) => ctx.db.workshop.spaceId.find(spaceId) ?? []), (spaceId) =>
+        serverRailway(ctx, spaceId, ctx.db.rail_network.spaceId.find(spaceId)?.stateJson)?.workshopStore());
     }
     const onlinePlayerByIdentity = new Map<string, PlayerPositionRow>();
     for (const presence of activePresences) {
@@ -27642,7 +27639,9 @@ export const stepWorld = spacetimedb.reducer(
           if (wRow) {
             map = withWorkshopCollision(
               map,
-              loadWorkshop({ claim: { owner: home.owner.toHexString(), type: 'plot', id: String(space) }, spaceId: space, row: wRow }),
+              loadWorkshop({ claim: { owner: home.owner.toHexString(), type: 'plot', id: String(space) }, spaceId: space, row: wRow,
+                machines: machineCatalogue(activeContentRegistry), tick: authorityTick }),
+              machineCatalogue(activeContentRegistry),
             );
           }
         } else {
@@ -28291,7 +28290,7 @@ export const auditChunkAuthority = spacetimedb.procedure(
 
 const magicServices = {
   playerSkillRanks, contentRegistry, grantSkillExperience,
-  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
+  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, homesteadForSpace, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, combatRecovery,
@@ -28306,9 +28305,26 @@ export const castSpell = spacetimedb.reducer(
     requestMagic(ctx, magicServices, args);
   },
 );
+
+const spellBarServices = {
+  loadPlayerInventory, writePlayerInventory, updateEquippedForIdentity, activeItemContainerContent,
+};
+export type SpellBarServices = typeof spellBarServices;
+
+/** Puts a learned spell on a hotbar slot, or takes it off the bar with slot -1. */
+export const setSpellSlot = spacetimedb.reducer(
+  { spell: t.string(), slot: t.i32() },
+  (ctx, { spell, slot }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    placeSpell(ctx, spellBarServices, spell, slot);
+  },
+);
 function workshopCells(ctx: WorldReducerContext, spaceId: number) {
   const row = ctx.db.workshop.spaceId.find(spaceId);
-  return new Set(row ? (JSON.parse(row.stateJson) as Works).machines.flatMap(footprint).map(railKey) : []);
+  if (!row) return new Set<string>();
+  const machines = machineCatalogue(contentRegistry(ctx));
+  return new Set(readWorks(row.stateJson, machines, 0).machines.flatMap(m => footprint(m, machines)).map(railKey));
 }
 
 export const ownWorkshop = spacetimedb.view(
@@ -28325,7 +28341,7 @@ export const ownWorkshop = spacetimedb.view(
     const row = ctx.db.workshop.spaceId.find(spaceId);
     return [{
       spaceId, automated: row?.automated ?? false,
-      stateJson: row?.stateJson ?? JSON.stringify(createWorks(home.owner.toHexString())),
+      stateJson: row?.stateJson ?? writeWorks(createWorks(home.owner.toHexString())),
     }];
   },
 );
@@ -28483,9 +28499,10 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
     const actor = position === undefined || sameAccount(position.identity, home!.owner) ? owner : position.identity.toHexString();
     const claim = { owner, type: plot ? 'plot' as const : 'mine' as const, id: String(spaceId) };
     const row = ctx.db.workshop.spaceId.find(spaceId);
+    const machines = machineCatalogue(contentRegistry(ctx));
     let water: ReturnType<typeof waterCollisionForSpace> | undefined;
     return {
-      spaceId, row, claim, tick: ctx.db.world_clock.id.find(0)!.authorityTick,
+      spaceId, row, claim, machines, tick: ctx.db.world_clock.id.find(0)!.authorityTick,
       site: {
         actor, automated: row?.automated ?? false,
         loaded: id => id === spaceId && active,
@@ -28501,7 +28518,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
             { x: (p.tileX + 0.5) * TILE_SIZE_FIXED, y: (p.tileY + 0.5) * TILE_SIZE_FIXED }, collision),
       },
       commit(next, works) {
-        const saved = { ...next, spaceId, automated: automationUnlocked(row?.automated ?? false, works) };
+        const saved = { ...next, spaceId, automated: automationUnlocked(row?.automated ?? false, works, machines) };
         if (row) ctx.db.workshop.spaceId.update(saved);
         else ctx.db.workshop.insert(saved);
       },
@@ -28681,10 +28698,10 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
     const store = server.workshopStore(position);
     if (riding || !q.port || !q.stack || !q.flow || q.workshopRevision === undefined ||
         !sameAccount(ctx.sender, home.owner) || !store.site.reachable(q.port)) throw new SenderError('workshop_access');
-    const result = transferFreight(rail.state, rail.world, loadWorkshop(store), store.site, q.workshopRevision,
+    const result = transferFreight(rail.state, rail.world, currentWorkshop(store), { ...store.site, machines: store.machines }, q.workshopRevision,
       { id: q.id, train: q.train, car: q.car, flow: q.flow, port: q.port, stack: q.stack });
     if (!result || result.duplicate) throw new SenderError('workshop_transfer_rejected');
-    store.commit(workshopRow(result.works, store.tick, store.row!.receipt), result.works);
+    store.commit(workshopRow(result.works, store.row!.receipt), result.works);
     Object.assign(rail.state, result.state);
   } else {
     const ok = applyRailCommand(
@@ -28729,8 +28746,12 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
   if (row) ctx.db.rail_network.spaceId.update(next);
   else ctx.db.rail_network.insert(next);
   if (q.op === 'place') {
-    const saved = ctx.db.workshop.spaceId.find(spaceId);
-    if (saved?.sleeping) ctx.db.workshop.spaceId.update({ ...saved, sleeping: false });
+    // A station can give a boiler water. Wake the workshop; the time it slept is not made up.
+    const store = server.workshopStore();
+    if (store.row?.sleeping) {
+      const works = currentWorkshop(store);
+      store.commit(workshopRow(works, store.row.receipt), works);
+    }
   }
   ctx.db.rail_receipt.insert({ id, commandJson });
 });
@@ -28757,9 +28778,9 @@ function stepRailways(ctx: WorldReducerContext, spaces: Set<number>) {
     if (arrivals.length) {
       const store = server.workshopStore();
       if (store.row && store.site.automated) {
-        const before = loadWorkshop(store);
-        const works = serviceFreightStops(rail, arrivals, before, store.site);
-        if (works !== before) store.commit(workshopRow(works, store.tick, store.row.receipt), works);
+        const before = currentWorkshop(store);
+        const works = serviceFreightStops(rail, arrivals, before, { ...store.site, machines: store.machines });
+        if (works !== before) store.commit(workshopRow(works, store.row.receipt), works);
       }
     }
     const stateJson = JSON.stringify(rail.state);

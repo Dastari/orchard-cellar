@@ -170,7 +170,7 @@ it('leaves a player assignment intact and cannot pay anyone held in dialogue', (
   expect(
     s.economy!.payroll?.employers.flatMap((e) => e.credits).some((c) => c.household === farmer.definition),
   ).not.toBe(true);
-}, 30000);
+});
 
 it.each(['satiety', 'hydration'] as const)(
   'settles %s only after an attended, funded purchase and never on replay',

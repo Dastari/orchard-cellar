@@ -205,6 +205,7 @@ import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
 import SetMessageOfDayReducer from "./set_message_of_day_reducer";
 import SetQuestPinnedReducer from "./set_quest_pinned_reducer";
+import SetSpellSlotReducer from "./set_spell_slot_reducer";
 import SetStudioScopeReducer from "./set_studio_scope_reducer";
 import SetTownActivationReducer from "./set_town_activation_reducer";
 import SetTradeAcceptedReducer from "./set_trade_accepted_reducer";
@@ -342,6 +343,7 @@ import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
+import OwnSpellsRow from "./own_spells_table";
 import OwnStatsRow from "./own_stats_table";
 import OwnStudioScopeGrantsRow from "./own_studio_scope_grants_table";
 import OwnSupportGrantRow from "./own_support_grant_table";
@@ -1495,6 +1497,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipmentRow),
+  ownSpells: __table({
+    name: 'own_spells',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnSpellsRow),
   ownStats: __table({
     name: 'own_stats',
     indexes: [
@@ -1754,6 +1763,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_input", SetInputReducer),
   __reducerSchema("set_message_of_day", SetMessageOfDayReducer),
   __reducerSchema("set_quest_pinned", SetQuestPinnedReducer),
+  __reducerSchema("set_spell_slot", SetSpellSlotReducer),
   __reducerSchema("set_studio_scope", SetStudioScopeReducer),
   __reducerSchema("set_town_activation", SetTownActivationReducer),
   __reducerSchema("set_trade_accepted", SetTradeAcceptedReducer),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bootstrapMachineCatalogue, writeWorks } from '@orchard/sim/automation';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 import {
   applyWorkshopCommand,
@@ -7,6 +8,7 @@ import {
   applyPlayerWorkshopCommand,
   loadWorkshop,
   stepWorkshop,
+  stepWorkshops,
   workshopVisuals,
   type WorkshopPlayer,
 } from './workshop.js';
@@ -29,6 +31,7 @@ function fixture(type: 'plot' | 'mine' = 'plot') {
     spaceId: type === 'plot' ? 1 : 42,
     tick: 1n,
     row: null,
+    machines: bootstrapMachineCatalogue(),
     site: {
       actor: 'owner',
       automated: true,
@@ -50,7 +53,7 @@ function fixture(type: 'plot' | 'mine' = 'plot') {
   const place = (kind: string, tileX = 1) => send('place', { kind, tileX, tileY: 0, direction: 'east' });
   function run(n = 1) {
     for (let i = 0; i < n; i++) {
-      store.tick++;
+      store.tick += 2n;
       stepWorkshop(store);
     }
   }
@@ -92,24 +95,111 @@ describe('workshop reducer adapter', () => {
     expect(f.writes).toBe(8);
   });
 
-  it('resumes powered work in an excavated mine, once per tick without offline catch-up', () => {
+  it('makes up for an absence with the same result as being there, up to the longest one', () => {
     const f = fixture('mine');
     expect(() => f.place('mill', -1)).toThrow('blocked');
     f.place('waterwheel');
     f.place('mill', 2);
-    f.send('deposit', { id: 2, kind: 'wood', count: 1 });
-    f.run(3);
-    const resumed = fixture('mine');
-    resumed.store.row = { ...f.store.row! };
-    resumed.bag = f.bag;
-    resumed.store.tick = 90000n;
-    stepWorkshop(resumed.store);
-    stepWorkshop(resumed.store);
-    expect(resumed.works().machines[1]).toMatchObject({ spaceId: 42, progress: 4, power: 2 });
-    resumed.run(4);
-    f.run(5);
-    expect(resumed.works()).toEqual(f.works());
-    expect(f.works().machines[1]?.output).toEqual([{ kind: 'plank', count: 4 }]);
+    f.send('deposit', { id: 2, kind: 'wood', count: 3 });
+    f.run(6);
+    const saved = { ...f.store.row! };
+    const away = (tick: bigint, budget?: number) => {
+      const g = fixture('mine');
+      g.store.row = { ...saved };
+      g.store.tick = tick;
+      let calls = 0;
+      while (!g.store.row!.sleeping && Number(g.store.row!.lastTick) < Number(tick) - 1) { stepWorkshop(g.store, false, budget); calls++; }
+      return { works: g.works(), row: g.store.row!, calls };
+    };
+    f.run(8);
+    expect(away(f.store.tick).works).toEqual(f.works());
+    expect(f.works().machines[1]).toMatchObject({ spaceId: 42, output: [{ kind: 'plank', count: 4 }], input: [{ kind: 'wood', count: 2 }] });
+    // A small budget takes more ticks to the same end.
+    const slow = away(f.store.tick, 1);
+    expect(slow.calls).toBeGreaterThan(1);
+    expect(slow.works).toEqual(f.works());
+    f.run(100);
+    const long = away(90_000n);
+    expect(long.row.sleeping).toBe(true);
+    expect(long.works.machines).toEqual(f.works().machines.map((m) => ({ ...m, made: null })));
+    // The longest absence is content: with none, only the present step counts.
+    const g = fixture('mine');
+    g.store.machines = { ...g.store.machines, awayTicks: 0 };
+    g.store.row = { ...saved };
+    g.store.tick = 90_000n;
+    stepWorkshop(g.store);
+    expect(g.store.row.lastTick).toBe(90_000n);
+    expect(g.works().machines[1]?.output).toEqual([]);
+  });
+
+  it('catches up before a command, so that goods put in now do not count for the time before', () => {
+    const start = () => {
+      const f = fixture('mine');
+      f.place('waterwheel');
+      f.place('mill', 2);
+      f.send('deposit', { id: 2, kind: 'wood', count: 2 });
+      f.run(3);
+      return f;
+    };
+    const f = start(), watched = start();
+    // Back after a minute, and quicker than the next beat.
+    f.store.tick += 1200n;
+    watched.run(600);
+    for (const each of [f, watched]) each.send('deposit', { id: 2, kind: 'wood', count: 5 });
+    expect(f.works().machines[1]).toMatchObject({ input: [{ kind: 'wood', count: 5 }], output: [{ kind: 'plank', count: 8 }] });
+    expect(f.works()).toEqual(watched.works());
+    f.run(8);
+    expect(f.works().machines[1]).toMatchObject({ input: [{ kind: 'wood', count: 4 }], output: [{ kind: 'plank', count: 12 }] });
+  });
+
+  it('shares a budget over many workshops: the one furthest behind goes first and none loses time', () => {
+    const shops = Array.from({ length: 6 }, (_, i) => {
+      const f = fixture('mine');
+      f.store.spaceId = i;
+      f.place('waterwheel');
+      f.place('mill', 2);
+      f.send('deposit', { id: 2, kind: 'wood', count: 6 });
+      return f;
+    });
+    const alone = fixture('mine');
+    alone.place('waterwheel');
+    alone.place('mill', 2);
+    alone.send('deposit', { id: 2, kind: 'wood', count: 6 });
+    const lag = () => Math.max(...shops.map((f) => Number(alone.store.tick - f.store.row!.lastTick)));
+    for (let beat = 0; beat < 30; beat++) {
+      alone.run();
+      for (const f of shops) f.store.tick = alone.store.tick;
+      const turns: number[] = [];
+      const rows = shops.map((f) => ({ ...f.store.row!, spaceId: f.store.spaceId }));
+      // One or two workshops of two machines spend this budget.
+      expect(stepWorkshops(rows, (id) => { turns.push(id); return shops[id]!.store; }, 40)).toBeLessThan(100);
+      expect(turns.length).toBeLessThan(3);
+      expect(lag()).toBeLessThanOrEqual(12);
+    }
+    // With room to spare, all of them are where the one that never waited is.
+    stepWorkshops(shops.map((f) => ({ ...f.store.row!, spaceId: f.store.spaceId })), (id) => shops[id]!.store);
+    expect(lag()).toBe(0);
+    for (const f of shops) expect(f.works().machines).toEqual(alone.works().machines.map((m) => ({ ...m, spaceId: f.store.spaceId })));
+    // A workshop that left the world is passed over.
+    expect(stepWorkshops([{ ...shops[0]!.store.row!, spaceId: 0 }], () => null)).toBe(0);
+  });
+
+  it('takes over a row from before machines were content at its next step, without making up time', () => {
+    const f = fixture();
+    const old = (id: number, kind: string, tileX: number, rest: object) => ({
+      id, kind, spaceId: 1, tileX, tileY: 0, direction: 'east', enabled: true, input: [], output: [], progress: 0, cursor: 0, steam: 0, power: 0, status: 'idle', ...rest,
+    });
+    f.store.row = {
+      receipt: '', lastTick: 5n, sleeping: false,
+      stateJson: JSON.stringify({ owner: 'owner', revision: 9, machines: [
+        old(1, 'waterwheel', 1, {}), old(2, 'mill', 2, { input: [{ kind: 'wood', count: 5 }], progress: 6 }),
+      ] }),
+    };
+    f.store.tick = 500_000n;
+    stepWorkshop(f.store);
+    expect(f.works()).toMatchObject({ revision: 9, tick: 500_000, machines: [{}, { progress: 14_000, input: [{ kind: 'wood', count: 5 }] }] });
+    f.run();
+    expect(f.works().machines[1]).toMatchObject({ progress: 0, input: [{ kind: 'wood', count: 4 }], output: [{ kind: 'plank', count: 4 }] });
   });
 
   it('sleeps when jammed or stopped, wakes on edits and limits public cargo to its visual item', () => {
@@ -121,9 +211,9 @@ describe('workshop reducer adapter', () => {
     const writes = f.writes;
     f.run(100);
     expect(f.writes).toBe(writes);
-    const [view] = workshopVisuals(f.works());
-    expect(view).toMatchObject({ status: 'jammed', item: 'wood' });
-    for (const field of ['input', 'output', 'owner', 'steam', 'cursor', 'receipt'])
+    const [view] = workshopVisuals(f.works(), f.store.machines);
+    expect(view).toMatchObject({ state: 'output_full', item: 'wood' });
+    for (const field of ['input', 'output', 'owner', 'fuel', 'cursor', 'receipt'])
       expect(view).not.toHaveProperty(field);
     f.send('stop', { id: 1 });
     f.run(10);
@@ -181,12 +271,14 @@ describe('workshop reducer adapter', () => {
         f.send('place', { kind: 'bin', tileX: 1, tileY: 0, direction: 'east', ...extra }),
       ).toThrow();
     f.place('bin');
-    for (const count of [-1, 0, 1.5, 33, '1'])
+    for (const count of [-1, 0, 1.5, 10_001, '1'])
       expect(() => f.send('deposit', { id: 1, kind: 'wood', count })).toThrow('quantity');
     const w = f.works();
-    w.machines[0]!.input = [{ kind: 'gold', count: 1 }];
-    f.store.row!.stateJson = JSON.stringify(w);
-    expect(() => f.send('remove', { id: 1 })).toThrow('Invalid saved');
+    const whole = f.store.row!.stateJson;
+    for (const input of [[{ kind: 'gold', count: -1 }], [{ kind: 'Gold!', count: 1 }], 'wood']) {
+      f.store.row!.stateJson = JSON.stringify({ ...JSON.parse(whole), machines: [{ ...w.machines[0], input }] });
+      expect(() => f.send('remove', { id: 1 })).toThrow('Invalid saved');
+    }
     expect(f.writes).toBe(1);
   });
 });
@@ -246,12 +338,12 @@ it('pays with sparse stock and retains the first completed hand batch unlock aft
   expect(f.bag.slots[0]?.quantity).toBe(2);
   f.send('deposit', { id: 1, kind: 'wood', count: 1 });
   for (let i = 0; i < 3; i++) f.send('crank', { id: 1 });
-  expect(automationUnlocked(false, f.works())).toBe(false);
+  expect(automationUnlocked(false, f.works(), f.store.machines)).toBe(false);
   f.send('crank', { id: 1 });
-  const unlocked = automationUnlocked(false, f.works());
+  const unlocked = automationUnlocked(false, f.works(), f.store.machines);
   expect(unlocked).toBe(true);
   f.send('remove', { id: 1 });
-  expect(automationUnlocked(unlocked, f.works())).toBe(true);
+  expect(automationUnlocked(unlocked, f.works(), f.store.machines)).toBe(true);
 });
 
 it('runs a paid boiler, engine and mill off station water in a dry mine without allowing wheel overlap', () => {
@@ -271,7 +363,7 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   f.send('deposit', { id: 3, kind: 'wood', count: 1 });
   simulation = true;
   f.run(8);
-  expect(f.works().machines[0]).toMatchObject({ steam: 56, input: [] });
+  expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 56 * 187_500 }, fuel: [] });
   expect(f.works().machines[2]?.output).toEqual([{ kind: 'plank', count: 4 }]);
   expect(workshopTerrain(undefined, false, true, () => true)).toBe('water');
   expect(workshopTerrain(undefined, false, true, () => false)).toBe('blocked');
@@ -293,7 +385,7 @@ it('projects empty and saved workshops only to the member owning the current plo
   const deps = {
     t: new Proxy({}, { get: () => () => null }),
     spacetimedb: { view: (_name: unknown, _type: unknown, callback: unknown) => callback },
-    membershipRejection, productionAuthEnabled: () => production, createWorks,
+    membershipRejection, productionAuthEnabled: () => production, createWorks, writeWorks,
     homesteadForSpace: () => ({ spaceId: 7, residenceSpaceId: 8, owner: sender }),
   };
   const read = new Function(...Object.keys(deps), js + '\nreturn ownWorkshop')(...Object.values(deps));
@@ -306,7 +398,7 @@ it('projects empty and saved workshops only to the member owning the current plo
       workshop: { spaceId: { find: (id: number) => id === 9 ? saved : null } },
     },
   });
-  expect(snapshot(7)).toEqual([{ spaceId: 7, stateJson: JSON.stringify(createWorks('owner')), automated: false }]);
+  expect(snapshot(7)).toEqual([{ spaceId: 7, stateJson: writeWorks(createWorks('owner')), automated: false }]);
   expect(snapshot(9)).toEqual([{ spaceId: 9, stateJson: saved.stateJson, automated: true }]);
   expect(snapshot(8)).toEqual([]);
   expect(snapshot(9, { toHexString: () => 'visitor' })).toEqual([]);

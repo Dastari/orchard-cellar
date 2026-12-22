@@ -12,7 +12,7 @@ import {
   generateSurvivalProceduralDecorations, generateSurvivalResources, mapLandmarkDecoration,
   mapDocumentV3Hash, normalizeMapDocumentV3, parseMapDocumentV3, runtimeTilesetResolver, serializeMapDocumentV3, terrainDocumentForMapV3,
   TERRAIN_CLIFF_FAMILIES, TERRAIN_SURFACE_FAMILIES, TERRAIN_SURFACE_FAMILY_IDS, SURVIVAL_BIOMES,
-  CombatRegionPolicy, MAP_PREFAB_COLLISION_RESOLUTION, SURVIVAL_WORLD_SEED, mapLandmarkCollisionObstacle, mapObjectCollisionCells,
+  CombatRegionPolicy, authoredMapObstacles, SURVIVAL_WORLD_SEED,
   survivalDecorationObstacle, survivalBiomeAt, mapDocumentUsesSurvivalIslandBase, terrainCellMedium as worldChunkCellMedium,
   type CollisionMap, type CollisionObstacle, type CombatRegion, type CompiledMapDocument, type ContentRegistry, type ContentDefinitionRow, type MapDocumentV3,
 } from '@orchard/sim';
@@ -93,20 +93,7 @@ function baseObstacleSources(obstacles: readonly CollisionObstacle[], medium: Au
 }
 /** Mirrors the server's authoredMapCollisionObstacles order to attach source ids. Fails closed. */
 function authoredObstacleSources(document: MapDocumentV3, obstacles: readonly CollisionObstacle[], medium: AuthorityMedium, registry: ContentRegistry): readonly string[] {
-  const sources: { sourceId: string; obstacle: CollisionObstacle }[] = [];
-  const subCellSize = TILE_SIZE_FIXED / MAP_PREFAB_COLLISION_RESOLUTION;
-  for (const object of medium === 'ground' ? document.objects : []) for (const cell of mapObjectCollisionCells(document, object)) {
-    for (let bit = 0; bit < MAP_PREFAB_COLLISION_RESOLUTION ** 2; bit += 1) {
-      if ((cell.collisionMask & (1 << bit)) === 0) continue;
-      const left = cell.tileX * TILE_SIZE_FIXED + (bit % MAP_PREFAB_COLLISION_RESOLUTION) * subCellSize;
-      const top = cell.tileY * TILE_SIZE_FIXED + Math.floor(bit / MAP_PREFAB_COLLISION_RESOLUTION) * subCellSize;
-      sources.push({ sourceId: `object:${object.id}`, obstacle: { left, top, right: left + subCellSize - 1, bottom: top + subCellSize - 1 } });
-    }
-  }
-  for (const landmark of document.landmarks) {
-    const obstacle = mapLandmarkCollisionObstacle(landmark, medium, registry);
-    if (obstacle !== null) sources.push({ sourceId: `landmark:${landmark.id}`, obstacle });
-  }
+  const sources = authoredMapObstacles(document, medium, registry);
   if (canonicalChunkJson(sources.map(({ obstacle }) => obstacle)) !== canonicalChunkJson(obstacles)) throw new Error(`Authored ${medium} obstacle provenance diverged from the server`);
   return sources.map(({ sourceId }) => sourceId);
 }

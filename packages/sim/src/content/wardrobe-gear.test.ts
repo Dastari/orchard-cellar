@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAIN_HAND_SELECTED_SLOT } from '../container-addressing.js';
 import { compileEquipmentLoadout } from '../equipment-loadout.js';
-import { magicFocusKind } from '../magic-skills.js';
+import { focuses } from '../pixel-magic.js';
 import { bootstrapContentRegistry } from './bootstrap-registry.js';
 import { MAX_ITEM_LEVEL } from './definitions.js';
 
@@ -72,8 +72,11 @@ describe('wardrobe gear', () => {
   });
 
   it('casts spells with every staff, wand and spell book, and with nothing else', () => {
-    const foci = [...registry.items.values()].flatMap(({ id }) => { const kind = id.slice('item:'.length), focus = magicFocusKind(registry, kind); return focus ? [`${kind}:${focus}`] : []; });
-    expect(foci.sort()).toEqual(['ash_staff:staff', 'ash_wand:wand', 'spell_book:wand', 'staff_crook:staff', 'staff_crystal:staff', 'staff_orb:staff', 'staff_ringed:staff',
-      'staff_winged:staff', 'wand_bone:wand', 'wand_crystal:wand', 'wand_spiral:wand', 'wand_star:wand']);
+    const tagged = [...registry.items.values()].flatMap(({ id, tags, equip }) => {
+      const hands = tags.includes('magic.staff') ? 2 : tags.includes('magic.wand') ? 1 : 0;
+      return hands === 0 ? [] : [[id.slice('item:'.length), { hands, tier: Math.floor((equip?.itemLevel ?? 0) / 10) }]];
+    });
+    expect(Object.fromEntries(tagged)).toEqual(focuses);
+    expect(tagged).toHaveLength(12);
   });
 });

@@ -1,3 +1,6 @@
+import type { MachineCatalogue, MachineSpec } from './catalogue.js';
+import type { MachineState, Medium } from './view.js';
+
 export const directions = ['north', 'east', 'south', 'west'] as const;
 export type Direction = (typeof directions)[number];
 export interface Tile {
@@ -8,49 +11,63 @@ export interface Tile {
 export interface StockPort extends Tile {
   direction: Direction;
 }
+/**
+ * Goods in a machine. `medium` and `filled` are there so that stored workshops need no other form once pipes, tanks
+ * and barrels come: a liquid counts in units of its own, and a filled barrel is one piece that says what is in it.
+ */
 export interface Stack {
   kind: string;
   count: number;
+  /** Left out for items. */
+  medium?: Exclude<Medium, 'item'>;
+  /** What is in a barrel, and how much. Barrels that hold something else are not one stack. */
+  filled?: { kind: string; count: number };
 }
-export const parts = [
-  'hand_mill',
-  'waterwheel',
-  'boiler',
-  'steam_engine',
-  'shaft',
-  'gearbox',
-  'mill',
-  'press',
-  'belt_straight',
-  'belt_corner',
-  'splitter',
-  'merger',
-  'hopper',
-  'bin',
-  'loader',
-] as const;
-export type Part = (typeof parts)[number];
 export interface Plan extends StockPort {
-  kind: Part;
+  /** Slug of the machine row. */
+  kind: string;
 }
+/** Work and burn times are kept in thousandths of an authority tick, so that shared turning power adds up. */
+export const WORK_PER_TICK = 1000;
+/** The workshop moves every second authority tick, ten times a second. */
+export const STEP_TICKS = 2;
+/** The last minute is kept in ten parts of six seconds. */
+export const MADE_PART_TICKS = 120;
+export const MADE_PARTS = 10;
+
 export interface Machine extends Plan {
   id: number;
   enabled: boolean;
   input: Stack[];
   output: Stack[];
+  /** Pieces waiting to burn. */
+  fuel: Stack[];
+  burning: { kind: string; left: number } | null;
+  /** The process somebody chose; null when it goes by what is in it. */
+  recipe: string | null;
+  /** Work done on the unit under way (for a belt: how far its load has come). */
   progress: number;
+  /** The process that work belongs to. */
+  making: string | null;
+  /** Whose turn it is at a splitter or merger. */
   cursor: number;
-  steam: number;
+  /** Turning power it gets, or gives. */
   power: number;
-  status: 'idle' | 'stopped' | 'running' | 'jammed' | 'dry' | 'no_fuel' | 'no_power' | 'invalid';
+  /** As of the last step. `missingFor` tells what `needs_input` waits for. */
+  state: MachineState;
+  /** Pieces made or carried: `counts` ends with the six seconds numbered `part`. */
+  made: { part: number; counts: number[] } | null;
 }
 export interface Works {
   owner: string;
+  /** Goes up with every change by hand, never by the clock, so that a window's command is not refused because time passed. */
   revision: number;
+  /** Authority tick up to which the workshop has been worked out. */
+  tick: number;
   machines: Machine[];
 }
-export function createWorks(owner: string): Works {
-  return { owner, revision: 0, machines: [] };
+export function createWorks(owner: string, tick = 0): Works {
+  return { owner, revision: 0, tick, machines: [] };
 }
 /** Authority supplies current claims, excavated floor, external blockers and reach.
  * Exclude this installation's own footprints from terrain collision. */
@@ -61,6 +78,8 @@ export interface Site {
   reachable(tile: Tile): boolean;
   actor: string;
   automated: boolean;
+  /** The machines of the active content. */
+  machines: MachineCatalogue;
 }
 export function rotate(d: Direction, turns = 1) {
   return directions[(((directions.indexOf(d) + turns) % 4) + 4) % 4]!;
@@ -73,18 +92,19 @@ export function offset(t: Tile, d: Direction): Tile {
   };
 }
 export function key(t: Tile) {
-  return [t.spaceId, t.tileX, t.tileY].join('/');
+  return t.spaceId + '/' + t.tileX + '/' + t.tileY;
 }
-export function footprint(p: Plan): Tile[] {
+/** Every tile the machine stands on. One whose row is gone keeps the tile it was placed on. */
+export function footprint(p: Plan, catalogue: MachineCatalogue): Tile[] {
   const { spaceId, tileX, tileY } = p;
-  const tiles = [{ spaceId, tileX, tileY }];
-  if (p.kind === 'waterwheel') tiles.push(offset(p, rotate(p.direction, 2)));
-  return tiles;
+  const cells = catalogue.machines.get(p.kind)?.at[p.direction]?.cells ?? [{ x: 0, y: 0 }];
+  return cells.map(({ x, y }) => ({ spaceId, tileX: tileX + x, tileY: tileY + y }));
 }
 export function siteError(owner: string, p: Plan, site: Site) {
+  const spec = site.machines.machines.get(p.kind);
   if (
-    !parts.includes(p.kind) ||
-    !directions.includes(p.direction) ||
+    !spec ||
+    !spec.facings.includes(p.direction) ||
     ![p.spaceId, p.tileX, p.tileY].every(Number.isSafeInteger) ||
     p.spaceId < 0 ||
     p.spaceId > 65535
@@ -92,7 +112,9 @@ export function siteError(owner: string, p: Plan, site: Site) {
     return 'invalid';
   if (!site.loaded(p.spaceId)) return 'unloaded';
   const root = site.claim(p);
-  for (const [i, t] of footprint(p).entries()) {
+  const cells = spec.at[p.direction].cells;
+  for (const { x, y, water } of cells) {
+    const t = { spaceId: p.spaceId, tileX: p.tileX + x, tileY: p.tileY + y };
     const c = site.claim(t);
     if (
       !root ||
@@ -103,69 +125,107 @@ export function siteError(owner: string, p: Plan, site: Site) {
       c.id !== root.id
     )
       return 'outside';
-    if (i === 0 ? site.terrain(t) !== 'floor' : site.terrain(t) !== 'water')
-      return i === 0 ? 'blocked' : 'dry';
+    if (site.terrain(t) !== (water ? 'water' : 'floor')) return water ? 'dry' : 'blocked';
   }
   return null;
 }
-export function cost(kind: Part): Stack[] {
-  if (['boiler', 'steam_engine', 'gearbox', 'mill', 'press'].includes(kind))
-    return [
-      { kind: 'plank', count: 4 },
-      { kind: 'iron_bar', count: 2 },
-    ];
-  return [{ kind: 'wood', count: kind === 'hand_mill' ? 3 : 1 }];
+/** The direction nearest to the wanted one that the machine can face. */
+export function facingFor(spec: MachineSpec | undefined, direction: Direction, turns = 0): Direction {
+  if (!spec || !directions.includes(direction)) return direction;
+  const step = turns < 0 ? -1 : 1;
+  for (let i = 0; i < 4; i++) {
+    const d = rotate(direction, turns + i * step);
+    if (spec.facings.includes(d)) return d;
+  }
+  return direction;
 }
 export function preview(w: Works, site: Site, p: Plan, turns = 0) {
+  const spec = site.machines.machines.get(p.kind);
   const plan: Plan = {
     kind: p.kind,
     spaceId: p.spaceId,
     tileX: Math.floor(p.tileX),
     tileY: Math.floor(p.tileY),
-    direction: directions.includes(p.direction) ? rotate(p.direction, turns) : p.direction,
+    direction: turns ? facingFor(spec, p.direction, turns) : p.direction,
   };
-  const tiles = footprint(plan);
-  const occupied = new Set(w.machines.flatMap((m) => footprint(m).map(key)));
+  const tiles = footprint(plan, site.machines);
+  const occupied = new Set(w.machines.flatMap((m) => footprint(m, site.machines).map(key)));
+  const { definition } = spec ?? {};
+  // A retired machine, or one without a source for its materials, is only ever placed by somebody who holds one.
+  const closed = definition !== undefined && definition.item === undefined && (definition.retired === true || definition.hidden === true);
   const error =
     siteError(w.owner, plan, site) ??
-    (site.actor !== w.owner || !site.reachable(plan)
+    (closed
+      ? 'invalid'
+      : site.actor !== w.owner || !site.reachable(plan)
       ? 'access'
-      : plan.kind !== 'hand_mill' && !site.automated
+      : !byHand(spec) && !site.automated
         ? 'locked'
         : tiles.some((t) => occupied.has(key(t)))
           ? 'occupied'
           : null);
-  return { plan, tiles, error, cost: cost(plan.kind), outlet: offset(plan, plan.direction) };
+  return { plan, tiles, error, cost: cost(plan.kind, site.machines), outlet: offset(plan, plan.direction) };
 }
-export function total(items: Stack[]) {
+export function cost(kind: string, catalogue: MachineCatalogue): Stack[] {
+  return (catalogue.machines.get(kind)?.cost ?? []).map((s) => ({ ...s }));
+}
+/** Worked by hand, stroke by stroke. */
+export function byHand(spec: MachineSpec | undefined) {
+  return spec?.engine.type === 'process' && spec.engine.strokeTicks !== undefined;
+}
+/** Whether a worker can tend it: it makes something, or it is a boiler. */
+export function staffable(spec: MachineSpec | undefined): spec is MachineSpec {
+  return spec?.engine.type === 'process' || spec?.engine.type === 'boiler';
+}
+export function total(items: readonly Stack[]) {
   return items.reduce((n, s) => n + s.count, 0);
 }
-export function add(items: Stack[], kind: string, count = 1) {
-  const existing = items.find((s) => s.kind === kind);
+export function countOf(items: readonly Stack[], kind: string) {
+  return items.reduce((n, s) => (s.kind === kind ? n + s.count : n), 0);
+}
+function sameGoods(a: Stack, b: Stack) {
+  return a.kind === b.kind && a.medium === b.medium && a.filled?.kind === b.filled?.kind && a.filled?.count === b.filled?.count;
+}
+export function add(items: Stack[], goods: string | Stack, count = 1) {
+  const stack = typeof goods === 'string' ? { kind: goods, count } : { ...goods, count };
+  const existing = items.find((s) => sameGoods(s, stack));
   if (existing) existing.count += count;
-  else items.push({ kind, count });
+  else items.push(stack);
 }
 export function take(items: Stack[], s: Stack, count = 1) {
   s.count -= count;
   if (!s.count) items.splice(items.indexOf(s), 1);
 }
-export function belt(m: Machine) {
-  return ['belt_straight', 'belt_corner', 'splitter', 'merger'].includes(m.kind);
-}
-export function accepts(m: Machine, s: Stack) {
-  if (total(m.input) + s.count > (belt(m) ? 1 : 32)) return false;
-  switch (m.kind) {
-    case 'hand_mill':
-    case 'mill':
-      return s.kind === 'wood';
-    case 'press':
-      return s.kind === 'apple';
-    case 'boiler':
-      return s.kind === 'coal';
-    default:
-      return (
-        (belt(m) || ['hopper', 'bin', 'loader'].includes(m.kind)) &&
-        ['wood', 'plank', 'apple', 'must', 'pomace', 'coal', 'iron_bar', 'stone', 'iron_ore'].includes(s.kind)
-      );
+
+/** Which store a machine would put these goods in, and how many of them it has room for now. */
+export function roomFor(m: Machine, kind: string, catalogue: MachineCatalogue, only?: 'input' | 'fuel'): { store: 'input' | 'fuel'; count: number } | null {
+  const spec = catalogue.machines.get(m.kind);
+  if (!spec) return null;
+  if (only !== 'fuel') {
+    const count = inputRoom(m, spec, kind, catalogue);
+    if (count !== null && (count > 0 || only === 'input' || !spec.burns.includes(kind))) return { store: 'input', count };
   }
+  if (only !== 'input' && spec.burns.includes(kind)) return { store: 'fuel', count: Math.max(0, spec.room.fuel - total(m.fuel)) };
+  return null;
+}
+/** Null when the machine has no use for the kind at all. */
+function inputRoom(m: Machine, spec: MachineSpec, kind: string, catalogue: MachineCatalogue): number | null {
+  if (spec.engine.type === 'store' || spec.engine.type === 'belt') {
+    return catalogue.carries(kind) ? Math.max(0, spec.room.input - total(m.input)) : null;
+  }
+  const uses = (inputs: readonly Stack[]) => inputs.some((s) => s.kind === kind);
+  const chosen = m.recipe === null ? undefined : spec.processes.find(({ id }) => id === m.recipe);
+  if (chosen) return uses(chosen.inputs) ? Math.max(0, spec.room.input - countOf(m.input, kind)) : null;
+  const possible = spec.processes.filter(({ inputs }) => uses(inputs));
+  if (!possible.length) return null;
+  // What is in the machine must always be good for one process. Two halves of different ones would never run.
+  const single = spec.processes.every(({ inputs }) => inputs.length === 1);
+  if (single) return Math.max(0, spec.room.input - total(m.input));
+  const fits = possible.some(({ inputs }) => m.input.every((held) => inputs.some((s) => s.kind === held.kind)));
+  return fits ? Math.max(0, spec.room.input - countOf(m.input, kind)) : 0;
+}
+export function accepts(m: Machine, s: Stack, catalogue: MachineCatalogue, only?: 'input' | 'fuel') {
+  if (s.medium !== undefined) return false;
+  const room = roomFor(m, s.kind, catalogue, only);
+  return room !== null && room.count >= s.count;
 }

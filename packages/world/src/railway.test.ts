@@ -112,8 +112,9 @@ describe('saved railway authority', () => {
 // Each read returns a fresh value, so an omitted update loses the mutation.
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { bootstrapMachineCatalogue, emptyMachine } from '@orchard/sim/automation';
 import { transferFreight } from '@orchard/sim/industrial-transfer';
-import { loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
+import { currentWorkshop, loadWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
 import { allowed } from '@orchard/sim/railway';
 it('commits through the production reducer and resumes the saved train on the next scheduled step', () => {
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
@@ -151,17 +152,16 @@ it('commits through the production reducer and resumes the saved train on the ne
   const stack = { kind: 'wood', count: 2 };
   const port = { ...tile(2, 3), direction: 'north' as const };
   const store: WorkshopStore = {
-    claim, spaceId: 7, tick: 3n,
+    claim, spaceId: 7, tick: 3n, machines: bootstrapMachineCatalogue(),
     site: { actor: 'builder', automated: true, loaded: () => true, reachable: () => true,
       claim: () => claim, terrain: () => 'floor' },
-    row: workshopRow({ owner: 'builder', revision: 2, machines: [
-      { ...port, id: 1, kind: 'loader', enabled: true, input: [stack], output: [], power: 0,
-        progress: 0, cursor: 0, steam: 0, status: 'idle' },
-    ] }, 1n, '', true),
+    row: workshopRow({ owner: 'builder', revision: 2, tick: 1, machines: [
+      { ...emptyMachine({ ...port, id: 1, kind: 'loader' }), input: [stack] },
+    ] }, '', true),
     commit(row) { store.row = row; },
   };
   const deps = {
-    transferFreight, loadWorkshop, workshopRow,
+    transferFreight, currentWorkshop, workshopRow,
     spacetimedb: { reducer: (_: unknown, callback: unknown) => callback },
     t: { string: () => '' },
     SenderError: Error,

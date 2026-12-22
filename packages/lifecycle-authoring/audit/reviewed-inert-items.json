@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 667,
+    "bootstrapItemCount": 671,
     "lifecycleRevision": 24,
     "lifecycleBundleSha256": "d77ae7d87ca77accb16b7082af67bc863ef36447374d8b9b5ebd55199bbc3741",
     "authoredCallbackCount": 223,
-    "inertItemCount": 202,
+    "inertItemCount": 206,
     "dataGraphItemCount": 138,
     "transactionItemCount": 104
   },
@@ -228,9 +228,11 @@
       "itemIds": [
         "item:animal_fat",
         "item:arcane_essence",
+        "item:beam",
         "item:beeswax",
         "item:bone",
         "item:chitin",
+        "item:cut_stone",
         "item:ember_essence",
         "item:feather",
         "item:pond_slime",
@@ -260,6 +262,16 @@
       "reason": "Opens the client map without changing inventory or world state.",
       "itemIds": [
         "item:field_map"
+      ]
+    },
+    {
+      "classification": "workshop_machine",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "A machine is placed and taken down in the workshop's build menu, which pays with the item. Using it from the hand does nothing.",
+      "itemIds": [
+        "item:crusher",
+        "item:sawmill"
       ]
     },
     {

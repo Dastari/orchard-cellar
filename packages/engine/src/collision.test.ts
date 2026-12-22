@@ -11,7 +11,10 @@ import {
   generateSurvivalDecorations,
   survivalRaisedTerrainStructuralAt,
   survivalTerrainPlaneCollisionBytes,
+  CHEST_ASSET,
+  footObstacles,
   runtimeResourceObstacle,
+  standingObjectObstacles,
   survivalDecorationObstacle,
   type ContentRegistry,
   type ItemContentDefinition,
@@ -52,7 +55,7 @@ describe('client collision cache', () => {
       { ...row, kind: 'furniture_rustic_woven_rug' }, { ...row, tileX: 8, carriedBy: 'owner' },
     ]);
     expect(collision.obstacles).toEqual([{ left: (88 - 22) * FIXED_UNITS_PER_PIXEL, right: (88 + 22) * FIXED_UNITS_PER_PIXEL - 1,
-      top: (96 - 14) * FIXED_UNITS_PER_PIXEL, bottom: 96 * FIXED_UNITS_PER_PIXEL - 1 }]);
+      top: (96 - 22) * FIXED_UNITS_PER_PIXEL, bottom: 96 * FIXED_UNITS_PER_PIXEL - 1 }]);
     expect(createClientCollisionMap(terrain, [], [], 'air', [row]).obstacles).toEqual([]);
   });
   it('does not let one interior-family origin cell fix the whole map to plane zero', () => {
@@ -120,10 +123,7 @@ describe('client collision cache', () => {
     expect(collision.obstacles).toContainEqual(runtimeResourceObstacle(
       registryWithResources, { kind: 'tree_oak' }, 10, 10,
     ));
-    expect(collision.obstacles).toContainEqual({
-      left: 12 * TILE_SIZE_FIXED, top: 10 * TILE_SIZE_FIXED,
-      right: 13 * TILE_SIZE_FIXED - 1, bottom: 11 * TILE_SIZE_FIXED - 1,
-    });
+    expect(collision.obstacles).toContainEqual(standingObjectObstacles(CHEST_ASSET, 12, 10)[0]);
     expect(collision.obstacles).toContainEqual({
       left: 15 * TILE_SIZE_FIXED, top: 10 * TILE_SIZE_FIXED,
       right: 16 * TILE_SIZE_FIXED - 1, bottom: 11 * TILE_SIZE_FIXED - 1,
@@ -132,7 +132,7 @@ describe('client collision cache', () => {
       left: 16 * TILE_SIZE_FIXED, top: 10 * TILE_SIZE_FIXED,
       right: 17 * TILE_SIZE_FIXED - 1, bottom: 11 * TILE_SIZE_FIXED - 1,
     });
-  }, 30_000);
+  });
 
   it('uses authored collision and prefab footprints for unrelated durable object ids', () => {
     const terrain = terrainForWorld(0x4f434852, 3);
@@ -183,7 +183,7 @@ describe('client collision cache', () => {
       left: 30 * TILE_SIZE_FIXED, top: 30 * TILE_SIZE_FIXED,
       right: 31 * TILE_SIZE_FIXED - 1, bottom: 31 * TILE_SIZE_FIXED - 1,
     });
-  }, 30_000);
+  });
 
   it('keeps open containers solid and uses authored gate state rather than a generic open shortcut', () => {
     const registry = bootstrapContentRegistry();
@@ -210,8 +210,11 @@ describe('client collision cache', () => {
       left: tileX * TILE_SIZE_FIXED, top: 20 * TILE_SIZE_FIXED,
       right: (tileX + 1) * TILE_SIZE_FIXED - 1, bottom: 21 * TILE_SIZE_FIXED - 1,
     });
-    for (const tileX of [20, 22, 26, 28, 32]) expect(collision.obstacles).toContainEqual(tileObstacle(tileX));
-    for (const tileX of [24, 30]) expect(collision.obstacles).not.toContainEqual(tileObstacle(tileX));
+    // Drawn objects block where they stand; the barrier without a drawing blocks its whole tile.
+    expect(collision.obstacles).toEqual([
+      ...standingObjectObstacles(CHEST_ASSET, 20, 20), ...standingObjectObstacles('prop_cf_barrel', 22, 20),
+      ...footObstacles([[-8, -11, 8, 0]], 26, 20), tileObstacle(28), tileObstacle(32),
+    ]);
   });
 
   it('uses active authored resource identity for collision and fails neutral when retired', () => {
@@ -318,7 +321,7 @@ describe('client collision cache', () => {
     if (dock) expect(collision.obstacles).toContainEqual(
       survivalDecorationObstacle(dock, 'water'),
     );
-  }, 20_000);
+  });
 
   it('does not project surface decorations into underground spaces', () => {
     const terrain = terrainForSpace({
@@ -406,6 +409,8 @@ describe('client collision cache', () => {
   });
 });
 
-const LEGACY_GROUND_DIGEST = '1c0a82f6a93904de4d2c27701f7d9f11e2dd5473653547ebe8ba52f5145b941d';
+// Collision audit: the live chest, table and workbench block their drawn foot. With their former whole-tile
+// boxes put back, the map still has the digest it had before (1c0a82f6...).
+const LEGACY_GROUND_DIGEST = '0cbca66918f985d5dce26cd9d0f32c2faa5394105e17b8d0a53e19cf6f0dace5';
 const LEGACY_WATER_DIGEST = 'b2920501ac98ab7f5305ccc1c1f8a328be6162a6083971acac5cf11cf26cdd9c';
 const LEGACY_DOCK_DIGEST = '662b6e3497c3d21d98649edfc80d9d9956abc79f82a006f7ee29e281885f06da';

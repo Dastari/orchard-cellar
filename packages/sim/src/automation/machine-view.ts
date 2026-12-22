@@ -1,0 +1,127 @@
+import { fuelBurnTicks } from '../station-fire.js';
+import type { MachineCatalogue, MachineSpec, SpecProcess } from './catalogue.js';
+import { type Machine, type Works, MADE_PARTS, MADE_PART_TICKS, STEP_TICKS, WORK_PER_TICK, byHand, countOf, footprint, key, offset, roomFor } from './model.js';
+import { type Unit, jobOf, missingFor, outlook } from './step.js';
+import type { MachineGoods, MachineLink, MachineRecipeView, MachineView } from './view.js';
+
+const MINUTE_TICKS = 1200;
+
+/** The recipe a machine works on, waits for, or would begin with. */
+function recipeOf(m: Machine, spec: MachineSpec): SpecProcess | undefined {
+  const { engine, processes } = spec;
+  return processes.find(({ id }) => id === (m.making ?? m.recipe)) ?? jobOf(m, spec)
+    ?? processes.find(({ inputs }) => inputs.some((s) => countOf(m.input, s.kind) > 0))
+    ?? processes.find(({ id }) => engine.type === 'process' && id === engine.defaultProcess)
+    ?? (processes.length === 1 ? processes[0] : undefined);
+}
+
+/** The machines a belt line leads to, or comes from. Belts, splitters and mergers in between are left out. */
+function ends(from: Unit, next: (unit: Unit) => readonly Unit[]) {
+  const found = new Set<Unit>(), seen = new Set([from]), queue = [...next(from)];
+  for (const unit of queue) {
+    if (seen.has(unit)) continue;
+    seen.add(unit);
+    if (unit.spec.engine.type === 'belt') queue.push(...next(unit));
+    else found.add(unit);
+  }
+  return [...found];
+}
+const makes = (unit: Unit, kind: string) => unit.spec.processes.some(({ outputs }) => outputs.some((s) => s.kind === kind));
+const gives = (unit: Unit) => (unit.spec.engine.type === 'process' ? unit.m.output : unit.m.input);
+
+/**
+ * Works out what a window shows about one machine, from the workshop as the server last sent it. `now` only moves
+ * the last minute on, for a workshop that sleeps. Null when the machine is gone.
+ */
+export function machineView(works: Works, id: number, catalogue: MachineCatalogue, now = works.tick): MachineView | null {
+  const machine = works.machines.find((m) => m.id === id);
+  if (!machine) return null;
+  const spec = catalogue.machines.get(machine.kind);
+  const { units, sources } = outlook(works, catalogue);
+  // A machine that is turned off, or stands on bad ground, has no part in the network.
+  const self = units.find((unit) => unit.m.id === id);
+  const link = (stuck: (unit: Unit) => boolean) => (unit: Unit): MachineLink => (
+    { id: unit.m.id, kind: unit.m.kind, name: unit.spec.definition.displayName, stuck: stuck(unit) });
+  const origins = self ? ends(self, (unit) => units.filter(({ outs }) => outs.some(({ to }) => to === unit))) : [];
+  const targets = self ? ends(self, (unit) => unit.outs.map(({ to }) => to)) : [];
+  const from = (...kinds: string[]) => origins
+    .filter((unit) => kinds.some((kind) => makes(unit, kind) || countOf(gives(unit), kind) > 0)
+      || (unit.spec.engine.type === 'store' && !unit.m.input.length))
+    .map(link((unit) => !kinds.some((kind) => countOf(gives(unit), kind) > 0)));
+  const to = (kind: string) => targets.filter((unit) => roomFor(unit.m, kind, catalogue) !== null)
+    .map(link((unit) => roomFor(unit.m, kind, catalogue)!.count < 1));
+
+  const recipe = spec && recipeOf(machine, spec);
+  const speed = self && self.need > 0 ? self.speed : 1;
+  const permille = spec?.engine.type === 'process' ? spec.engine.speedPermille : 1000;
+  const unitTicks = (process: SpecProcess) => process.ticks * 1000 / permille / speed;
+  const recipeView = (process: SpecProcess): MachineRecipeView => ({ id: process.id, unitTicks: unitTicks(process), outputs: process.outputs });
+  const goods = (kinds: readonly { kind: string; count: number }[], held: Machine['input'], room: number, links: (kind: string) => readonly MachineLink[]) => {
+    const extra = [...new Set(held.map(({ kind }) => kind))].filter((kind) => !kinds.some((s) => s.kind === kind));
+    return [...kinds, ...extra.map((kind) => ({ kind, count: 0 }))].map(({ kind, count }): MachineGoods => (
+      { kind, medium: 'item', stock: countOf(held, kind), room, perUnit: count, links: links(kind) }));
+  };
+  const store = spec !== undefined && spec.engine.type !== 'process';
+
+  const occupied = new Set(works.machines.flatMap((m) => footprint(m, catalogue).map(key)));
+  const geometry = spec?.at[machine.direction];
+  const free = (ports: NonNullable<typeof geometry>['goodsIn']) => ports.filter((port) => !occupied.has(key(
+    offset({ ...machine, tileX: machine.tileX + port.x, tileY: machine.tileY + port.y }, port.side)))).length;
+  const inOnly = geometry?.goodsIn.filter((port) => !geometry.goodsOut.some((out) => out.x === port.x && out.y === port.y && out.side === port.side)) ?? [];
+
+  const engine = spec?.engine;
+  const own = engine?.type === 'wheel' || engine?.type === 'steam_engine' ? engine.gives : 0;
+  const lines = self ? sources.filter(({ unit, loads }) => unit === self || loads.some((load) => load.unit === self)) : [];
+  // Two sources can turn the same shaft; each machine on it counts once.
+  const users = new Map(lines.flatMap(({ loads }) => loads.map(({ unit, speed: turns }) => [unit, unit.spec.power * turns] as const)).reverse());
+  const need = own ? 0 : (self && users.get(self)) ?? spec?.power ?? 0;
+  const others = [...users].reduce((sum, [unit, wants]) => (unit !== self && unit.job ? sum + wants : sum), 0);
+
+  const burnTicks = (kind: string) => fuelBurnTicks(kind) * WORK_PER_TICK / (spec?.burnPermille ?? 1);
+  const leftTicks = machine.burning && spec ? machine.burning.left / spec.burnPermille : 0;
+  const lastsTicks = leftTicks + machine.fuel.reduce((sum, { kind, count }) => sum + count * burnTicks(kind), 0);
+
+  const parts = Array<number>(MADE_PARTS).fill(0);
+  if (machine.made) {
+    const passed = Math.max(0, Math.floor(now / MADE_PART_TICKS) - machine.made.part);
+    machine.made.counts.forEach((count, i) => { if (i >= passed) parts[i - passed] = count; });
+  }
+  return {
+    id, kind: machine.kind,
+    name: spec?.definition.displayName ?? machine.kind,
+    description: spec?.definition.description ?? '',
+    state: machine.state,
+    missing: machine.state === 'needs_input' && spec ? missingFor(machine, spec) : [],
+    enabled: machine.enabled,
+    recipe: recipe ? recipeView(recipe) : null,
+    chosen: machine.recipe,
+    recipes: spec?.processes.map(recipeView) ?? [],
+    work: recipe && machine.progress > 0 ? {
+      done: machine.progress / WORK_PER_TICK / (permille / 1000) / speed,
+      endTick: self && self.rate > 0
+        ? works.tick + STEP_TICKS * Math.ceil((recipe.ticks * WORK_PER_TICK - machine.progress) / self.rate) : null,
+    } : null,
+    inputs: store ? [] : goods(recipe?.inputs ?? [], machine.input, spec?.room.input ?? 0, from),
+    outputs: store ? goods([], machine.input, spec.room.input, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, to),
+    freeInputs: free(inOnly),
+    freeOutputs: free(geometry?.goodsOut ?? []),
+    power: spec && (spec.power > 0 || own > 0) ? {
+      need, has: machine.power,
+      gives: lines.reduce((sum, line) => (line.ready ? sum + line.gives / 1000 : sum), 0),
+      others,
+      users: [...users].map(([unit, wants]) => ({ id: unit.m.id, kind: unit.m.kind, name: unit.spec.definition.displayName, need: wants })),
+    } : null,
+    fuel: spec?.burns.length ? {
+      burning: machine.burning && { kind: machine.burning.kind, leftTicks, totalTicks: burnTicks(machine.burning.kind) },
+      stock: machine.fuel.map(({ kind, count }) => ({ kind, count })),
+      room: spec.room.fuel, accepts: spec.burns, lastsTicks,
+      forUnits: recipe && !byHand(spec) ? Math.floor(lastsTicks / unitTicks(recipe)) : null,
+      links: from(...spec.burns),
+    } : null,
+    production: {
+      perMinute: engine?.type === 'belt' ? MINUTE_TICKS / engine.travelTicks : recipe && spec && !byHand(spec) ? recipe.made * MINUTE_TICKS / unitTicks(recipe) : 0,
+      lastMinute: parts.reduce((sum, count) => sum + count, 0),
+      parts,
+    },
+  };
+}

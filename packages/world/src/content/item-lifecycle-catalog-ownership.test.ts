@@ -1,3 +1,4 @@
+import { primers, scrolls } from '@orchard/sim/pixel-magic';
 import { readFileSync } from 'node:fs';
 import {
   AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS,
@@ -116,17 +117,17 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(23);
-    expect(items).toHaveLength(547);
+    expect(items).toHaveLength(551);
     expect(callbackIds).toHaveLength(162);
-    expect(inertIds).toHaveLength(143);
+    expect(inertIds).toHaveLength(147);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 547,
+      bootstrapItemCount: 551,
       dataGraphItemCount: 138,
       transactionItemCount: 104,
       lifecycleRevision: 23,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 162,
-      inertItemCount: 143,
+      inertItemCount: 147,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -216,10 +217,9 @@ it('proves the additional action owners against the actual registry and resolved
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell']);
   expect(world).toContain('export const castSpell = spacetimedb.reducer');
-  const casting = readFileSync(new URL('../overworld-magic.ts', import.meta.url), 'utf8');
   expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:wisp_scroll']);
+  expect([...Object.keys(primers), ...Object.keys(scrolls)].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
   for (const id of actionOwners.spellTransactions.itemIds) {
-    expect(casting).toContain(`'${id.slice(5)}'`);
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);
   }

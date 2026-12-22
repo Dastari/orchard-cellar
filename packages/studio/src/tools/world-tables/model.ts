@@ -16,6 +16,7 @@ import type {
   PublishContentChangeSetRequest,
 } from '../items/contracts.js';
 import { applyDefinitionChangeSet, diffContentDefinitions } from '../items/diff.js';
+import { onceFor } from '../once-for.js';
 import type { WorldPlaytestAdapter, WorldPlaytestRequest } from '../../admin/world-playtest-api.js';
 
 export type { WorldPlaytestAdapter, WorldPlaytestRequest } from '../../admin/world-playtest-api.js';
@@ -23,7 +24,7 @@ export type { WorldPlaytestAdapter, WorldPlaytestRequest } from '../../admin/wor
 export const WORLD_TABLE_KINDS = Object.freeze([
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic', 'upgrade',
   'balance_group', 'resource', 'loot', 'loadout', 'enemy', 'encounter', 'balance', 'progression',
-  'object', 'frame', 'tileset', 'world_rules',
+  'object', 'frame', 'tileset', 'world_rules', 'machine',
 ] as const);
 export type WorldTableKind = typeof WORLD_TABLE_KINDS[number];
 export type WorldAuthoringAccess = 'anonymous' | 'read_only' | 'write';
@@ -90,14 +91,14 @@ function rows(definitions: readonly SupportedContentDefinition[]) {
   return definitions.map((definition) => ({ id: definition.id, kind: definition.kind, json: definition }));
 }
 
-function canonical(definitions: readonly SupportedContentDefinition[]) {
+const canonical = onceFor((definitions: readonly SupportedContentDefinition[]) => {
   const built = buildContentRegistry(rows(definitions));
   return Object.freeze({
     definitions: Object.freeze([...built.registry.definitions.values()]),
     validation: built.report,
     contentHash: built.registry.contentHash,
   });
-}
+});
 
 function defaultHead(): ItemsContentHeadSnapshot {
   const state = canonical(bootstrapContentDefinitions());
@@ -127,6 +128,8 @@ function references(value: unknown): readonly string[] {
   if (typeof value !== 'object' || value === null) return [];
   return Object.values(value as Record<string, unknown>).flatMap(references);
 }
+
+const referencedIds = onceFor((definition: SupportedContentDefinition): ReadonlySet<string> => new Set(references(definition)));
 
 export function parseWorldPack(value: string): readonly SupportedContentDefinition[] {
   const decoded: unknown = JSON.parse(value);
@@ -237,7 +240,7 @@ export class WorldAuthoringModel {
       .filter((definition) => terms.every((term) => `${definition.id} ${label(definition)} ${JSON.stringify(definition)}`.toLocaleLowerCase().includes(term)))
       .map((definition) => ({ id: definition.id, kind: definition.kind, label: label(definition),
         retired: definition.retired === true,
-        referencedBy: this.#present.filter((candidate) => candidate.id !== definition.id && references(candidate).includes(definition.id)).length }));
+        referencedBy: this.#present.filter((candidate) => candidate.id !== definition.id && referencedIds(candidate).has(definition.id)).length }));
   }
 
   definition(id: string): SupportedContentDefinition | null { return this.#present.find((definition) => definition.id === id) ?? null; }

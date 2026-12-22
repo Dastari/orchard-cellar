@@ -56,6 +56,8 @@ export interface UiSlotAuthority {
   drop(button: UiSlotButton): void;
   /** Put the held stack back, from a press on empty space inside the window (`returnInventoryCursor`). */
   return(): void;
+  /** The pointer let go of something it picked up in this same press, over a slot or over none. Omitted, it stays held. */
+  release?(ref: UiSlotRef | null, inside: boolean): void;
 }
 
 /** One press on a slot, from pointer-down to pointer-up. */
@@ -175,6 +177,7 @@ export class UiSlotGestures {
       if (press.pickedUpDuringDrag) {
         this.authority.cancelSpread();
         this.lastCursorClick = null;
+        this.authority.release?.(this.source.slotAt(point), inside);
       } else if ((shift || (press.shift && !spreading)) && press.button === 'left') this.finishShiftClick(press);
       else if (spreading) this.authority.spread(press.targets, this.spreadMode(press));
       else this.finishClick(press);

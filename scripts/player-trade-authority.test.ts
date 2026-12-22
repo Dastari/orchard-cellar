@@ -43,6 +43,46 @@ describe('two-identity production trade reducer integration', () => {
     expect(h.snapshot()).toEqual(before);
   });
 
+  it('withdraws both approvals when an item is added or taken back', () => {
+    const h = tradeHarness(); h.put(h.alice, { container: 'hotbar', index: 0 }, 'wood', 9);
+    const tradeId = h.start();
+    for (const change of ['setTradeOfferItem', 'removeTradeOfferItem'] as const) {
+      const { revision } = h.session()!;
+      h.run('setTradeAccepted', h.bob, { tradeId, accepted: true, revision });
+      expect(h.session()?.recipientAccepted).toBe(true);
+      h.run(change, h.alice, { tradeId, inventoryContainer: 'hotbar', inventoryIndex: 0, tradeSlot: 0, quantity: 3 });
+      expect(h.session(), change).toMatchObject({ requesterAccepted: false, recipientAccepted: false, revision: revision + 1n });
+    }
+    expect(h.owned(h.alice)).toMatchObject([{ itemKind: 'wood', quantity: 9 }]);
+  });
+
+  it.each(['out of reach', 'in another space'] as const)('refuses a request to a player who is %s', where => {
+    const h = tradeHarness(), position = h.positions.identity.find(h.bob)!;
+    h.positions.identity.update(where === 'in another space' ? { ...position, spaceId: position.spaceId + 1 }
+      : { ...position, y: position.y + 10 * TILE_SIZE_FIXED });
+    expect(() => h.run('requestTrade', h.alice, { target: h.bob })).toThrow('trade_out_of_range');
+    expect(h.session()).toBeUndefined();
+  });
+
+  it('ends abandoned trades and stale requests in the tick, and returns the escrow', () => {
+    const h = tradeHarness(); h.put(h.alice, { container: 'hotbar', index: 0 }, 'wood', 9);
+    const tradeId = h.start(), sweep = (tick: bigint) => h.api.sweepTrades(h.context(h.outsider), tick);
+    h.run('setTradeOfferItem', h.alice, { tradeId, inventoryContainer: 'hotbar', inventoryIndex: 0, tradeSlot: 0, quantity: 9 });
+    sweep(100_000n);
+    expect(h.session()?.state, 'an active trade has no time limit').toBe('active');
+    const position = h.positions.identity.find(h.bob)!;
+    h.positions.identity.update({ ...position, x: position.x + 10 * TILE_SIZE_FIXED });
+    sweep(100_001n);
+    expect(h.session()).toBeUndefined();
+    expect(h.owned(h.alice)).toMatchObject([{ itemKind: 'wood', quantity: 9 }]);
+    h.positions.identity.update(position);
+    h.run('requestTrade', h.alice, { target: h.bob });
+    sweep(101n);
+    expect(h.session()?.state).toBe('requested');
+    sweep(100_000n);
+    expect(h.session()).toBeUndefined();
+  });
+
   it('returns the recipient cursor before accepting and prevents overlapping sessions', () => {
     const h = tradeHarness();
     h.run('requestTrade', h.alice, { target: h.bob });
