@@ -290,9 +290,9 @@ function settleAtStoredRates(rules: StationFireRules, state: StationFireInput, n
   const input = slots[rules.inputSlot] ?? null, definition = recipeFor(rules, input);
   let { burningKind, burnTicksLeft } = before;
   const sinceAnchor = before.working && now > before.anchorTick ? Number(now - before.anchorTick) : 0;
-  const sameWork = definition !== undefined && before.workKind === input!.itemKind;
+  const sameWork = definition !== undefined && before.workKind === input!.itemKind && inputUnits(rules, definition, slots) > 0;
   if (!sameWork && sinceAnchor > 0) {
-    // The input was taken away or swapped: the work is gone, but what has burnt since then stays burnt.
+    // An input was taken away or swapped: the work is gone, but what has burnt since then stays burnt.
     burnTicksLeft = Math.max(0, burnTicksLeft - sinceAnchor);
     if (burnTicksLeft === 0) burningKind = null;
   }

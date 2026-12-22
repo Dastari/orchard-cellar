@@ -20569,9 +20569,14 @@ function tileOverlapsAnyOtherPlayer(
 function closesLastWayOut(ctx: WorldReducerContext, spaceId: number, added: readonly CollisionObstacle[]): boolean {
   const home = homesteadForSpace(ctx, spaceId);
   if (home === null || added.length === 0) return false;
-  const people = [...ctx.db.player_position.by_chunk.filter(spaceId)].filter(({ identity }) =>
-    ctx.db.player_public.identity.find(identity)?.online && !ctx.db.rail_rider.identity.find(identity) && !ctx.db.player_seat.identity.find(identity));
-  const exits = [...ctx.db.space_portal.by_from_space.filter(spaceId)].map(portal => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
+  // The house door and the cellar stairs lead further in, not out: whoever comes back through one must still get away from there.
+  const portals = [...ctx.db.space_portal.by_from_space.filter(spaceId)], leadsIn = ({ kind }: { readonly kind: string }) => /^(residence|cellar)_enter:/.test(kind);
+  const people = [
+    ...[...ctx.db.player_position.by_chunk.filter(spaceId)].filter(({ identity }) =>
+      ctx.db.player_public.identity.find(identity)?.online && !ctx.db.rail_rider.identity.find(identity) && !ctx.db.player_seat.identity.find(identity)),
+    ...portals.filter(leadsIn).map((door) => ({ x: (door.fromTileX + 0.5) * TILE_SIZE_FIXED, y: (door.fromTileY + 1.5) * TILE_SIZE_FIXED })),
+  ];
+  const exits = portals.filter((portal) => !leadsIn(portal)).map((portal) => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
   const plot = homesteadPlotBounds(activeSpaceDefinition(ctx, spaceId, home)?.sizeTiles);
   // Closed gates count as open: whoever stands behind one can open it.
   return closesWayOut(collisionForSpace(ctx, spaceId, undefined, undefined, undefined, false, undefined, false, false, true), added, people, exits,

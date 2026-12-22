@@ -177,6 +177,20 @@ describe('a fire over time', () => {
     expect(station.view(DAY)).toMatchObject({ status: 'embers', burning: { leftTicks: MINUTE } });
   });
 
+  it('keeps the fuel burnt whichever ingredient is taken out', () => {
+    const rules = rulesFor('crucible'), slots = [rules.inputSlot, ...rules.moreInputSlots!];
+    for (const taken of slots) {
+      const station = new Station(rules);
+      station.slots = Array.from({ length: 8 }, () => null);
+      station.put('fuelSlot', stack('coal', 1), 0);
+      slots.forEach((slot, i) => { station.slots[slot] = stack(['copper_bar', 'tin_bar'][i]!, 9); });
+      expect(station.settle(0).status).toBe('working');
+      const lit = station.fire!.burnTicksLeft;
+      station.settle(1_100);
+      station.slots[taken] = null;
+      expect(station.settle(1_100).fire).toMatchObject({ burnTicksLeft: lit - 1_100, workTicks: 0, working: false });
+    }
+  });
   it('keeps elapsed time beyond the catch-up cap for the next settlement', () => {
     const station = new Station(campfire);
     station.slots = [stack('raw_fish', 32), null, stack('coal', 9)];

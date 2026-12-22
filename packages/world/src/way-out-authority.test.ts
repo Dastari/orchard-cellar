@@ -7,7 +7,7 @@ import * as sim from '@orchard/sim';
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const registry = sim.bootstrapContentRegistry(), FARM = sim.FIRST_HOMESTEAD_SPACE_ID, SIZE = 24, TILE = sim.TILE_SIZE_FIXED;
 type Placed = { kind: string; tileX: number; tileY: number; open: boolean };
-function farm(standing: readonly Placed[], person: { tileX: number; tileY: number }, seated = false) {
+function farm(standing: readonly Placed[], person: { tileX: number; tileY: number }, seated = false, door?: { tileX: number; tileY: number }) {
   const code = ['canOpen', 'closesLastWayOut', 'requireWayOut'].map((name) =>
     source.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)).join('\n');
   const deps: Record<string, unknown> = {
@@ -21,7 +21,8 @@ function farm(standing: readonly Placed[], person: { tileX: number; tileY: numbe
   const ctx = { db: {
     player_position: { by_chunk: { filter: () => [{ identity: 1, x: (person.tileX + 0.5) * TILE, y: (person.tileY + 0.5) * TILE }] } },
     player_public: { identity: { find: () => ({ online: true }) } }, rail_rider: { identity: { find: () => null } }, player_seat: { identity: { find: () => (seated ? {} : null) } },
-    space_portal: { by_from_space: { filter: () => [{ fromTileX: 2, fromTileY: 2 }] } }, world_placeable: { by_chunk: { filter: () => standing } },
+    space_portal: { by_from_space: { filter: () => [{ kind: 'homestead_exit:Maple', fromTileX: 2, fromTileY: 2 },
+      ...(door === undefined ? [] : [{ kind: 'residence_enter:Maple', fromTileX: door.tileX, fromTileY: door.tileY }])] } }, world_placeable: { by_chunk: { filter: () => standing } },
   } };
   return (tileX: number, tileY: number, kind?: string, spaceId = FARM) => () => run(ctx, spaceId, tileX, tileY, kind === undefined ? undefined : { kind });
 }
@@ -43,6 +44,12 @@ describe('chests, fences and stations never close somebody’s last way out', ()
     // Somebody who is shut in already is not kept from building, and who sits stands up elsewhere.
     expect(farm([...pen(), { kind: 'wood_fence', tileX: 10, tileY: 12, open: false }], inside)(9, 9, 'furnace')).not.toThrow();
     expect(farm(pen(), inside, true)(10, 12, 'wood_fence')).not.toThrow();
+  });
+  it('does not take the house door for a way out, and keeps one for whoever is in the house', () => {
+    expect(farm(pen(), inside, false, { tileX: 10, tileY: 9 })(10, 12, 'wood_fence')).toThrow('closes_way_out');
+    expect(farm(pen(), outside, false, { tileX: 10, tileY: 9 })(10, 12, 'wood_fence')).toThrow('closes_way_out');
+    expect(farm(pen(true), outside, false, { tileX: 10, tileY: 9 })(10, 12, 'wood_fence')).not.toThrow();
+    expect(farm(pen(), outside, false, { tileX: 18, tileY: 14 })(10, 12, 'wood_fence')).not.toThrow();
   });
   it('is a rule of the farms only', () => {
     expect(farm(pen(), inside)(10, 12, 'wood_fence', FARM - 1)).not.toThrow();
