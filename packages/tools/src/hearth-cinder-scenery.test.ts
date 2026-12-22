@@ -47,7 +47,7 @@ it('preserves all six harvest rings and bidirectional safe-arrival routes with s
   for (const camp of HEARTH_ENCOUNTERS) for (const member of camp.members) {
     expect(positionCollides({ x: (member.tileX + .5) * TILE_SIZE_FIXED, y: (member.tileY + .5) * TILE_SIZE_FIXED }, combined!), camp.id).toBe(false);
   }
-}, 30_000);
+});
 
 it('covers the native anchored bottom-six-row width including eastern pillar and tower feet', () => {
   for (const [name, bounds] of Object.entries(HEARTH_CINDER_NATIVE_BASES)) {

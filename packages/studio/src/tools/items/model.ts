@@ -95,7 +95,11 @@ export function createItemsContentHeadSnapshot(
   });
 }
 
+/** Snapshots this function returned. They are frozen, so checking one again would read every definition for nothing. */
+const verifiedSnapshots = new WeakSet<ItemsContentHeadSnapshot>();
+
 export function verifyItemsContentHeadSnapshot(head: ItemsContentHeadSnapshot): ItemsContentHeadSnapshot {
+  if (verifiedSnapshots.has(head)) return head;
   if (head.packId !== 'live') throw new Error('items_content_pack_mismatch');
   const sourceRows = head.sourceRows ?? rows(head.definitions);
   const built = buildContentRegistry(sourceRows);
@@ -103,7 +107,9 @@ export function verifyItemsContentHeadSnapshot(head: ItemsContentHeadSnapshot): 
     throw new Error(`invalid_items_content_head:${built.report.errors[0]?.code ?? 'unknown'}`);
   }
   if (contentDefinitionRowsHash(sourceRows) !== head.contentHash) throw new Error('items_content_head_hash_mismatch');
-  return Object.freeze({ ...head, definitions: Object.freeze([...built.registry.definitions.values()]) });
+  const verified = Object.freeze({ ...head, definitions: Object.freeze([...built.registry.definitions.values()]) });
+  verifiedSnapshots.add(verified);
+  return verified;
 }
 
 function editableKind(kind: string): kind is ItemsToolContentKind {
@@ -209,6 +215,14 @@ function assertPublishEnvelope(clientMutationId: string, note: string): void {
   if (note.trim().length > MAX_NOTE_CHARACTERS) throw new Error('invalid_content_note');
 }
 
+interface ValidatedDraft {
+  readonly base: readonly SupportedContentDefinition[];
+  readonly upserts: readonly SupportedContentDefinition[];
+  readonly deletes: readonly string[];
+  readonly canonical: ReturnType<typeof canonicalDefinitions>;
+  readonly diffs: ReturnType<typeof diffContentDefinitions>;
+}
+
 export class ItemsToolModel {
   readonly #access: ItemsToolAccess;
   readonly #adapter: ItemsPublishAdapter | null;
@@ -222,6 +236,8 @@ export class ItemsToolModel {
   #baseKnown = true;
   readonly #upserts = new Map<string, SupportedContentDefinition>();
   readonly #deletes = new Set<string>();
+  /** The last validated draft with its differences from the base: the canvas asks for them on every paint. */
+  #draft: ValidatedDraft | null = null;
 
   constructor(options: CreateItemsToolOptions) {
     this.#access = options.access;
@@ -248,6 +264,17 @@ export class ItemsToolModel {
     });
   }
 
+  #validatedDraft(): ValidatedDraft {
+    const upserts = [...this.#upserts.values()], deletes = [...this.#deletes], last = this.#draft;
+    const same = (left: readonly unknown[], right: readonly unknown[]): boolean => left.length === right.length
+      && left.every((entry, index) => entry === right[index]);
+    if (last !== null && last.base === this.#baseDefinitions && same(last.upserts, upserts) && same(last.deletes, deletes)) return last;
+    const canonical = canonicalDefinitions(this.#draftDefinitions());
+    const diffs = diffContentDefinitions(this.#baseDefinitions, canonical.definitions);
+    this.#draft = { base: this.#baseDefinitions, upserts, deletes, canonical, diffs };
+    return this.#draft;
+  }
+
   #localIds(): readonly string[] {
     return [...new Set([...this.#upserts.keys(), ...this.#deletes])].sort((left, right) => left.localeCompare(right));
   }
@@ -265,8 +292,7 @@ export class ItemsToolModel {
   }
 
   snapshot(): ItemsToolSnapshot {
-    const canonical = canonicalDefinitions(this.#draftDefinitions());
-    const diffs = diffContentDefinitions(this.#baseDefinitions, canonical.definitions);
+    const { canonical, diffs } = this.#validatedDraft();
     const conflict = this.conflict();
     const compatible = this.#remoteHead.engineVersion === ITEMS_TOOL_ENGINE_VERSION;
     return Object.freeze({
@@ -417,7 +443,7 @@ export class ItemsToolModel {
   receiveHead(head: ItemsContentHeadSnapshot): ItemsToolSnapshot {
     const next = verifyItemsContentHeadSnapshot(head);
     const localContentHash = this.#localIds().length === 0
-      ? null : canonicalDefinitions(this.#draftDefinitions()).contentHash;
+      ? null : this.#validatedDraft().canonical.contentHash;
     this.#remoteHead = next;
     if (this.#localIds().length === 0 || localContentHash === contentDefinitionsHash(next.definitions)) {
       this.#upserts.clear();

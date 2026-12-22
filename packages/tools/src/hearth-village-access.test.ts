@@ -73,7 +73,7 @@ describe('decorated Willowharbour public NPC access',()=>{
     for(const [x,y] of [[121,447],[126,445],[124,451]]) {
       expect(positionCollides(center(x!,y!),map),`farm fence ${x},${y}`).toBe(true);
     }
-  },30000);
+  });
   it('crosses both bridge deck lanes bank to bank while blocking the rails',()=>{
     for(const [left,right,north] of WILLOW_BRIDGES) {
     for(const y of [north+1,north+2]) for(const direction of [1,-1]) {
@@ -116,5 +116,5 @@ describe('decorated Willowharbour public NPC access',()=>{
       expect(positionCollides(center(npc.home.tileX,npc.home.tileY),map),npc.id).toBe(false);
       expect(reachable(map,npc.home),npc.id).toBe(true);
     }
-  },30000);
+  });
 });

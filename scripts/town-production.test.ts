@@ -143,7 +143,7 @@ it('walks from real beds to both towns and pays only observed work under separat
     expect(state.wallets.reduce((sum, w) => sum + w.bronze, state.businesses[0]!.bronze)).toBe(100);
     expect(settleTownTick(ctx, c, BigInt(start + 899), [])).toEqual(state);
   }
-}, 30000);
+});
 
 it('uses relief for an open post, rejects ghost attendance, duplicate membership and unfunded work', () => {
   const pkg = staffedTownCandidate(registry);

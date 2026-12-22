@@ -351,14 +351,12 @@ describe("shared client terrain array", () => {
     const terrain = terrainForWorld(0x4f434852, 3);
     expect(terrainBiomeAt(terrain, 0, 0)).toBe("water");
     expect(terrain.blocked[0]).toBe(1);
-    for (let index = 0; index < terrain.blocked.length; index += 1) {
-      const tileX = index % terrain.width;
-      const tileY = Math.floor(index / terrain.width);
-      expect(terrain.blocked[index]).toBe(
-        Number(survivalTerrainBlocksTraversalAt(terrain.seed, tileX, tileY, "ground")),
-      );
-    }
-  }, 20_000);
+    // One comparison for the whole map: an expect() per cell took longer than the terrain.
+    const expected = terrain.blocked.map((_, index) =>
+      Number(survivalTerrainBlocksTraversalAt(terrain.seed, index % terrain.width, Math.floor(index / terrain.width), "ground")));
+    const wrong = [...expected.keys()].filter((index) => terrain.blocked[index] !== expected[index]);
+    expect(wrong).toEqual([]);
+  });
 
   it("selects authored beach corners, edges, and centers from adjacent water", () => {
     const terrain = terrainFixture(3, 3, 1);
@@ -710,7 +708,7 @@ describe("shared client terrain array", () => {
       expect(plan?.edgeRole).toBe(edgeRole);
       expect(plan?.edgeSeamUnderlayFrame).toBeUndefined();
     }
-  }, 20_000);
+  });
 
   it("matches the fixed live-island resolver-plan golden", () => {
     const terrain = terrainForWorld(0x4f434852, 16);
