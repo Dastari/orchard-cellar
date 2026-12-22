@@ -41,6 +41,15 @@ export function timingLabels(timing: TimingProjection): TimingLabels {
   return result;
 }
 
+/** The burning piece as one line of text; empty for a station without fuel. */
+export function timingFuelLabel(timing: TimingProjection): string {
+  if (timing.fuel === undefined) return '';
+  const seconds = Math.ceil(timing.fuel.leftTicks / AUTHORITY_HZ);
+  if (seconds <= 0) return 'Nothing is burning';
+  const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return timing.fuel.burning ? `Burns ${time} more` : `Embers, ${time} left`;
+}
+
 /** Kit-owned canvas bridge for authored frames and the game's existing HUD.
  * Geometry, typography, contrast and meter drawing live here, not in consumers. */
 export function drawTimingPane(context: CanvasRenderingContext2D, rect: UiRect,

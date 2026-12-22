@@ -104,12 +104,15 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'FURNACE', entries: [
     'Place a furnace and press E nearby to open it. Put a supported material in its input slot and fuel in the fuel slot.',
     'The furnace works automatically when it has a valid input and fuel. Its progress display shows the current conversion.',
+    'A plank burns for 2 and a half minutes, wood for 5 and coal for 10. An iron bar takes 5 minutes: two planks, one wood or half a piece of coal.',
+    'With nothing to make, the fire sinks to embers and keeps its remaining time. You can take unburnt fuel back.',
     'Collect finished goods from the output slot and keep inputs supplied for further work. Output slots are for collecting, not storing unrelated items.',
     'Smelting turns suitable ore into metal bars. The furnace also processes its supported clay and sand materials.',
   ], illustrations: [{ itemKind: 'furnace', caption: 'Furnace: input and fuel become finished goods in the output slot.' }] },
   { title: 'COOKING FIRES', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
-    'Put suitable raw meat or fish in the input slot. Cooking starts automatically; take cooked food from the output when it is ready.',
+    'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',
+    'One plank cooks 3 fish, wood 7 and coal 15. A new campfire has enough wood in it for a first meal. Light and warmth need no fuel.',
     'Read the progress display before collecting. Keep the output clear to make room for more food.',
     'Food descriptions explain what eating it restores. Cooking and crafting are separate activities; their guides and slots show what they accept.',
   ], illustrations: [

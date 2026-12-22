@@ -79,6 +79,8 @@ function run(
         update: (next: WorldPlaceableRow) => { current = next; },
         find: () => current,
       } },
+      // No fire row: every station here is one from before fuel times.
+      station_fire: { placeableId: { find: () => null }, insert: () => undefined },
     },
   } as unknown as WorldReducerContext;
   const dependencies: ProcessorBehaviourDependencies = {
@@ -228,7 +230,7 @@ describe('data-backed processor authority adapter', () => {
     24n, customRegistry);
     expect(settled.slotWrites.map(({ slot, itemKind, quantity }) => ({ slot, itemKind, quantity })))
       .toEqual([
-        { slot: 1, itemKind: 'empty', quantity: 0 },
+        { slot: 1, itemKind: 'wood', quantity: 1 },
         { slot: 3, itemKind: 'empty', quantity: 0 },
         { slot: 4, itemKind: 'moon_bar', quantity: 2 },
       ]);
@@ -248,7 +250,7 @@ describe('data-backed processor authority adapter', () => {
     expect(settled.slotWrites.map(({ slot, itemKind, quantity }) => ({ slot, itemKind, quantity })))
       .toEqual([
         { slot: 0, itemKind: 'iron_ore', quantity: 1 },
-        { slot: 1, itemKind: 'wood', quantity: 1 },
+        { slot: 1, itemKind: 'empty', quantity: 0 },
         { slot: 2, itemKind: 'iron_bar', quantity: 2 },
       ]);
     expect(settled.result.smeltStartTick).toBe(10n + FURNACE_SMELT_TICKS * 2n);

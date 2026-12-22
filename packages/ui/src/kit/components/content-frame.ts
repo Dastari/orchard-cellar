@@ -1,6 +1,6 @@
 import { uiHeading } from './parts.js';
 import type { UiFrameStyle } from '../skin/frame-styles.js';
-import { uiTiming, timingLabels } from './timing.js';
+import { uiTiming, timingFuelLabel, timingLabels } from './timing.js';
 import { uiGlyphButton, uiWindow } from './window.js';
 import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from './station.js';
 import type { ContentRegistry, TimingProjection, FrameContentDefinition, FrameRestrictionRegistry } from '@orchard/sim';
@@ -215,6 +215,10 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     // Status and remaining time are separate lines beside the emblem, as the timing pane always showed them.
     const header = layout.children[0]!, statusText = header.children.at(-1)!, meter = layout.children[1]!.children[1]!.children[1]!;
     const timeText = uiText(time(), { role: 'caption' }); header.append(timeText);
+    if (timing.fuel !== undefined) {
+      const fuelText = uiText(timingFuelLabel(timing), { role: 'caption' }); header.append(fuelText);
+      refresh.push(() => { const text = timingFuelLabel(timing); if (fuelText.props['text'] !== text) fuelText.setProps({ text }); });
+    }
     refresh.push(() => { const text = status(), remaining = time(); if (statusText.props['text'] !== text) statusText.setProps({ text }); if (timeText.props['text'] !== remaining) timeText.setProps({ text: remaining });
       if (meter.props['value'] !== timing.progress) meter.setProps({ value: timing.progress }); });
     children.push(layout);

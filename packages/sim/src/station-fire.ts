@@ -114,3 +114,243 @@ export interface StationFireRules {
   /** Most units one settlement hands out; the rest follows with the next one. */
   readonly catchUpCap?: number;
 }
+
+export interface StationFireInput {
+  readonly slots: readonly (ItemStack | null)[];
+  /** Null for a station that has not been settled since fuel times exist. */
+  readonly fire: StationFireState | null;
+  /** The old start tick of the work, the only thing an old station knows about its progress. */
+  readonly startTick: bigint | undefined;
+  /** False only for a campfire that was put out. */
+  readonly lit: boolean;
+}
+
+export interface SettledStationFire {
+  readonly slots: readonly (ItemStack | null)[];
+  /** The same object as before when nothing has to be stored. */
+  readonly fire: StationFireState;
+  readonly status: StationFireStatus;
+  /** `now - startTick` is the work done on the current unit; undefined while the work waits. */
+  readonly startTick: bigint | undefined;
+  readonly completed: number;
+  readonly completedInputKind: string | null;
+}
+
+const slug = (id: string): string => id.startsWith('item:') ? id.slice('item:'.length) : id;
+
+function recipeFor(rules: StationFireRules, input: ItemStack | null): ProcessContentDefinition | undefined {
+  return input === null || input.quantity <= 0 ? undefined : rules.definitions.find((definition) => (
+    slug(definition.input.item) === input.itemKind
+    && definition.input.count > 0 && definition.outputs.length > 0
+    && definition.ticksPerUnit > 0 && definition.outputs.length <= rules.outputSlots.length
+  ));
+}
+
+function inputUnits(definition: ProcessContentDefinition, input: ItemStack | null): number {
+  return Math.floor((input?.quantity ?? 0) / definition.input.count);
+}
+
+function outputUnits(rules: StationFireRules, definition: ProcessContentDefinition, slots: readonly (ItemStack | null)[]): number {
+  return Math.min(...definition.outputs.map((output, index) => {
+    const stack = slots[rules.outputSlots[index]!] ?? null, kind = slug(output.item);
+    if (stack !== null && stack.itemKind !== kind) return 0;
+    return Math.max(0, Math.floor(((rules.maxStackForItem(kind) ?? 0) - (stack?.quantity ?? 0)) / output.count));
+  }));
+}
+
+/** Burn time of the pieces in the fuel slot, as this recipe can use them. */
+function waitingFuel(definition: ProcessContentDefinition, stack: ItemStack | null): { pieces: number; perPiece: number } {
+  const usable = stack !== null && stack.quantity > 0
+    && definition.fuelPolicy?.acceptedItems.some((id) => slug(id) === stack.itemKind) === true;
+  return usable ? { pieces: stack.quantity, perPiece: fuelBurnTicks(stack.itemKind) } : { pieces: 0, perPiece: 0 };
+}
+
+/** The fire of a newly placed station. A campfire starts with one piece of the wood it was built from. */
+export function newStationFire(kind: 'furnace' | 'campfire', atTick: bigint, withReserve = kind === 'campfire'): StationFireState {
+  return {
+    burningKind: withReserve ? CAMPFIRE_RESERVE_KIND : null,
+    burnTicksLeft: withReserve ? fuelBurnTicks(CAMPFIRE_RESERVE_KIND) : 0,
+    workKind: null, workTicks: 0, working: false, anchorTick: atTick,
+  };
+}
+
+/** True until the piece a campfire was built with starts to burn. */
+export function campfireReserveUntouched(fire: StationFireState | null): boolean {
+  return fire === null || (fire.burningKind === CAMPFIRE_RESERVE_KIND
+    && fire.burnTicksLeft >= fuelBurnTicks(CAMPFIRE_RESERVE_KIND));
+}
+
+/**
+ * A station from before fuel times. A campfire gets a reserve that lasts for all the food already on it, and at least
+ * one piece of wood. A furnace in the middle of a bar keeps the old rule for that bar: one piece, whatever it is, is
+ * enough to finish it.
+ */
+function adoptOldStation(rules: StationFireRules, state: StationFireInput, now: bigint): {
+  fire: StationFireState; usedPieces: number;
+} {
+  const input = state.slots[rules.inputSlot] ?? null, definition = recipeFor(rules, input);
+  const started = state.startTick !== undefined && definition !== undefined && state.lit;
+  const work = started
+    ? { workKind: input!.itemKind, workTicks: 0, working: true, anchorTick: state.startTick! }
+    : { workKind: null, workTicks: 0, working: false, anchorTick: now };
+  if (rules.kind === 'campfire') {
+    const meal = definition === undefined ? 0 : inputUnits(definition, input) * definition.ticksPerUnit;
+    return { fire: { ...newStationFire('campfire', now), ...work,
+      burnTicksLeft: Math.max(fuelBurnTicks(CAMPFIRE_RESERVE_KIND), meal) }, usedPieces: 0 };
+  }
+  const stack = state.slots[rules.fuelSlot] ?? null;
+  const fuel = definition === undefined ? { pieces: 0, perPiece: 0 } : waitingFuel(definition, stack);
+  if (!started || fuel.pieces === 0) {
+    return { fire: { ...newStationFire('furnace', now), ...work, working: started && definition.fuelPolicy === undefined }, usedPieces: 0 };
+  }
+  return { fire: { burningKind: stack!.itemKind, burnTicksLeft: Math.max(fuel.perPiece, definition.ticksPerUnit), ...work }, usedPieces: 1 };
+}
+
+function take(stack: ItemStack | null, quantity: number): ItemStack | null {
+  return stack === null || stack.quantity <= quantity ? null : { ...stack, quantity: stack.quantity - quantity };
+}
+
+function sameFire(left: StationFireState, right: StationFireState): boolean {
+  return left.burningKind === right.burningKind && left.burnTicksLeft === right.burnTicksLeft
+    && left.workKind === right.workKind && left.workTicks === right.workTicks && left.working === right.working;
+}
+
+/** Why the station works or waits, for contents and fuel that are up to date. */
+function statusFor(
+  rules: StationFireRules, lit: boolean, slots: readonly (ItemStack | null)[], burnTicksLeft: number,
+): StationFireStatus {
+  if (!lit) return 'unlit';
+  const input = slots[rules.inputSlot] ?? null, definition = recipeFor(rules, input);
+  if (definition === undefined || inputUnits(definition, input) === 0) return burnTicksLeft > 0 ? 'embers' : 'needs_input';
+  if (outputUnits(rules, definition, slots) === 0) return 'output_full';
+  return definition.fuelPolicy !== undefined && burnTicksLeft <= 0 ? 'no_fuel' : 'working';
+}
+
+/**
+ * Brings a fire up to `now`: hands out what was made, uses up what was burnt and lights the next piece. The cost does
+ * not depend on how long nobody looked. Nothing burns while nothing can be made.
+ */
+export function settleStationFire(rules: StationFireRules, state: StationFireInput, now: bigint): SettledStationFire {
+  const slots = [...state.slots];
+  let before = state.fire;
+  if (before === null) {
+    const adopted = adoptOldStation(rules, state, now);
+    before = adopted.fire;
+    if (adopted.usedPieces > 0) slots[rules.fuelSlot] = take(slots[rules.fuelSlot] ?? null, adopted.usedPieces);
+  }
+  const input = slots[rules.inputSlot] ?? null, definition = recipeFor(rules, input);
+  let { burningKind, burnTicksLeft } = before;
+  const sinceAnchor = before.working && now > before.anchorTick ? Number(now - before.anchorTick) : 0;
+  const sameWork = definition !== undefined && before.workKind === input!.itemKind;
+  if (!sameWork && sinceAnchor > 0) {
+    // The input was taken away or swapped: the work is gone, but what has burnt since then stays burnt.
+    burnTicksLeft = Math.max(0, burnTicksLeft - sinceAnchor);
+    if (burnTicksLeft === 0) burningKind = null;
+  }
+  if (definition === undefined) {
+    const fire: StationFireState = { burningKind, burnTicksLeft, workKind: null, workTicks: 0, working: false, anchorTick: now };
+    return { slots, fire: sameFire(before, fire) ? before : fire,
+      status: statusFor(rules, state.lit, slots, burnTicksLeft), startTick: undefined, completed: 0, completedInputKind: null };
+  }
+  const unit = definition.ticksPerUnit, needsFuel = definition.fuelPolicy !== undefined;
+  const workBefore = sameWork ? before.workTicks : 0;
+  const cap = Math.max(0, Math.trunc(rules.catchUpCap ?? Number.MAX_SAFE_INTEGER));
+  const makeable = Math.min(inputUnits(definition, input), outputUnits(rules, definition, slots), cap);
+  const fuel = waitingFuel(definition, slots[rules.fuelSlot] ?? null);
+  const elapsed = sameWork ? sinceAnchor : 0;
+  const burnable = needsFuel ? burnTicksLeft + fuel.pieces * fuel.perPiece : Number.MAX_SAFE_INTEGER;
+  const ran = Math.max(0, Math.min(elapsed, makeable * unit - workBefore, burnable));
+
+  let usedPieces = 0;
+  const light = (pieces: number): void => {
+    usedPieces += pieces;
+    burnTicksLeft += pieces * fuel.perPiece;
+    burningKind = slots[rules.fuelSlot]!.itemKind;
+  };
+  if (needsFuel) {
+    if (ran > burnTicksLeft) light(Math.ceil((ran - burnTicksLeft) / fuel.perPiece));
+    burnTicksLeft -= ran;
+  }
+  const completed = Math.min(makeable, Math.floor((workBefore + ran) / unit));
+  const workTicks = workBefore + ran - completed * unit;
+  if (completed > 0) {
+    slots[rules.inputSlot] = take(input, completed * definition.input.count);
+    definition.outputs.forEach((output, index) => {
+      const slot = rules.outputSlots[index]!;
+      slots[slot] = { itemKind: slug(output.item), quantity: (slots[slot]?.quantity ?? 0) + completed * output.count };
+    });
+  }
+  const canMake = state.lit && inputUnits(definition, slots[rules.inputSlot] ?? null) > 0
+    && outputUnits(rules, definition, slots) > 0;
+  // A piece only starts to burn when there is something to make.
+  if (needsFuel && canMake && burnTicksLeft <= 0 && fuel.pieces > usedPieces) light(1);
+  if (burnTicksLeft <= 0) { burnTicksLeft = 0; burningKind = null; }
+  if (usedPieces > 0) slots[rules.fuelSlot] = take(slots[rules.fuelSlot] ?? null, usedPieces);
+
+  const working = canMake && (!needsFuel || burnTicksLeft > 0);
+  if (state.fire !== null && working && before.working && sameWork && completed === 0 && usedPieces === 0) {
+    // Still on the same unit and the same piece: the stored anchor already says everything.
+    return { slots, fire: before, status: 'working', startTick: startOf(before), completed: 0, completedInputKind: null };
+  }
+  const remaining = slots[rules.inputSlot] ?? null;
+  const fire: StationFireState = {
+    burningKind, burnTicksLeft, workKind: remaining?.itemKind ?? null, workTicks, working,
+    // Work beyond the catch-up cap is not lost: the clock goes on from where this settlement stopped.
+    anchorTick: working && before.working && sameWork ? before.anchorTick + BigInt(ran) : now,
+  };
+  const kept = !working && !before.working && sameFire(before, fire) ? before : fire;
+  return { slots, fire: kept, status: statusFor(rules, state.lit, slots, burnTicksLeft), startTick: startOf(kept),
+    completed, completedInputKind: completed > 0 ? input!.itemKind : null };
+}
+
+function startOf(fire: StationFireState): bigint | undefined {
+  if (!fire.working) return undefined;
+  const start = fire.anchorTick - BigInt(fire.workTicks);
+  return start > 0n ? start : 0n;
+}
+
+/** The fire at `now`, for a window or a tooltip. Uses the same calculation as the server and changes nothing. */
+export function stationFireView(
+  rules: StationFireRules, stationId: bigint, state: StationFireInput, now: bigint,
+): StationFireView {
+  const settled = settleStationFire({ ...rules, catchUpCap: Number.MAX_SAFE_INTEGER }, state, now);
+  const { slots, fire } = settled;
+  const input = slots[rules.inputSlot] ?? null, fuelStack = slots[rules.fuelSlot] ?? null;
+  const definition = recipeFor(rules, input);
+  const ran = fire.working && now > fire.anchorTick ? Number(now - fire.anchorTick) : 0;
+  const leftTicks = Math.max(0, fire.burnTicksLeft - ran);
+  const unit = definition?.ticksPerUnit ?? 0, needsFuel = definition?.fuelPolicy !== undefined;
+  const doneTicks = definition === undefined ? 0 : Math.min(unit, fire.workTicks + ran);
+  const makeable = definition === undefined ? 0
+    : Math.min(inputUnits(definition, input), outputUnits(rules, definition, slots));
+  // Without a recipe the station's first one says how far the fuel reaches.
+  const sample = definition ?? rules.definitions[0];
+  const waiting = sample === undefined ? { pieces: 0, perPiece: 0 } : waitingFuel(sample, fuelStack);
+  const burnable = leftTicks + waiting.pieces * waiting.perPiece;
+  const fuelForUnits = sample === undefined ? 0 : Math.floor((burnable + doneTicks) / sample.ticksPerUnit);
+  const status = settled.status;
+  const working = status === 'working' && fire.working;
+  const workLeft = makeable * unit - doneTicks;
+  const at = (ticks: number): bigint => now + BigInt(ticks);
+  const firstOutput = definition?.outputs[0];
+  return {
+    stationId, kind: rules.kind, atTick: now, status,
+    recipe: definition === undefined || firstOutput === undefined ? null : {
+      id: definition.id, inputKind: slug(definition.input.item), inputCount: definition.input.count,
+      outputKind: slug(firstOutput.item), outputCount: firstOutput.count, unitTicks: unit,
+    },
+    work: {
+      doneTicks,
+      startTick: working ? startOf(fire)! : null,
+      endTick: working && (!needsFuel || burnable >= unit - doneTicks) ? at(unit - doneTicks) : null,
+      stopTick: working ? at(needsFuel ? Math.min(workLeft, burnable) : workLeft) : null,
+      unitsPossible: definition === undefined ? 0 : needsFuel ? Math.min(makeable, fuelForUnits) : makeable,
+    },
+    burning: fire.burningKind === null || leftTicks === 0 ? null : {
+      itemKind: fire.burningKind, totalTicks: Math.max(fuelBurnTicks(fire.burningKind), fire.burnTicksLeft), leftTicks,
+      endTick: working ? at(leftTicks) : null,
+    },
+    fuel: fuelStack, fuelForUnits, input, output: slots[rules.outputSlots[0]!] ?? null,
+    slots: { input: rules.inputSlot, fuel: rules.fuelSlot, output: rules.outputSlots[0]! },
+  };
+}

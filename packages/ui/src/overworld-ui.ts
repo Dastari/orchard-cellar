@@ -3,7 +3,7 @@ import type { GameFeedbackModel } from './game-host/feedback.js';
 import { GameHud, type GameHudSurface } from './game-host/hud.js';
 import { DelveConfirmationUi, UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
-import type { ShipCargo, TimingProjection } from '@orchard/sim';
+import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -361,6 +361,8 @@ export interface OverworldUiModel {
   readonly activeFrameId?: FrameDefinitionId;
   readonly activeFrameProgress?: number;
   readonly activeFrameTiming?: TimingProjection;
+  /** The open furnace or campfire at this frame, for its machine window; null for any other station. */
+  readonly activeStationFire?: StationFireView | null;
   readonly activeFrameState?: Readonly<Record<string, boolean | string | number>>;
   readonly inventoryFrameState?: Readonly<Record<string, boolean | string | number>>;
 }
