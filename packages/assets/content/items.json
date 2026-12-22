@@ -2573,6 +2573,62 @@
     }
   },
   {
+    "id": "item:furniture_rustic_apple_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Apples",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_apple_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 130,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_rustic_apple_barrel_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Apples Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_apple_barrel"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:furniture_rustic_bed",
     "kind": "item",
     "schemaVersion": 1,
@@ -2761,6 +2817,118 @@
     }
   },
   {
+    "id": "item:furniture_rustic_chair_back",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Away)",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_chair_back"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 100,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_rustic_chair_back_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Away) Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_chair_back"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_chair_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Left)",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_chair_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 100,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_rustic_chair_left_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Left) Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_chair_left"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:furniture_rustic_chair_plan",
     "kind": "item",
     "schemaVersion": 1,
@@ -2787,6 +2955,62 @@
           {
             "learnRecipes": [
               "recipe:furniture_rustic_chair"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_chair_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Right)",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_chair_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 100,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_rustic_chair_right_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Right) Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_chair_right"
             ]
           },
           {
@@ -2843,6 +3067,118 @@
           {
             "learnRecipes": [
               "recipe:furniture_rustic_chest"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_cider_keg",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cider Keg",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_cider_keg"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 180,
+      "sell": 26
+    }
+  },
+  {
+    "id": "item:furniture_rustic_cider_keg_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cider Keg Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_cider_keg"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_climbing_ivy",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trailing Ivy",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_climbing_ivy"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 100,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_rustic_climbing_ivy_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trailing Ivy Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_climbing_ivy"
             ]
           },
           {
@@ -3021,6 +3357,286 @@
     ]
   },
   {
+    "id": "item:furniture_rustic_firewood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stacked Firewood",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_firewood"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_rustic_firewood_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stacked Firewood Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 20,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_firewood"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_flower_pot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pot of Meadow Flowers",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_flower_pot"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 80,
+      "sell": 17
+    }
+  },
+  {
+    "id": "item:furniture_rustic_flower_pot_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pot of Meadow Flowers Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_flower_pot"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_guitar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Guitar on a Stand",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_guitar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 220,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_rustic_guitar_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Guitar on a Stand Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_guitar"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_hay_bale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay Bale",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_hay_bale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 29
+    }
+  },
+  {
+    "id": "item:furniture_rustic_hay_bale_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay Bale Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_hay_bale"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_hay_stack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay Stack",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_hay_stack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 100,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_rustic_hay_stack_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hay Stack Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_hay_stack"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:furniture_rustic_hearth",
     "kind": "item",
     "schemaVersion": 1,
@@ -3077,6 +3693,678 @@
     ]
   },
   {
+    "id": "item:furniture_rustic_heather_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tub of Heather",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_heather_tub"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 140,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_rustic_heather_tub_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tub of Heather Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_heather_tub"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_herb_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Greens",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_herb_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 130,
+      "sell": 64
+    }
+  },
+  {
+    "id": "item:furniture_rustic_herb_barrel_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Greens Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_herb_barrel"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_kitchen_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Counter",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_kitchen_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 130,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_rustic_kitchen_counter_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Counter Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_kitchen_counter"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_kitchen_sink",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Sink",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_kitchen_sink"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 200,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_rustic_kitchen_sink_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Sink Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 100,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_kitchen_sink"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_landscape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Landscape Painting",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_landscape"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 140,
+      "sell": 52
+    }
+  },
+  {
+    "id": "item:furniture_rustic_landscape_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Landscape Painting Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_landscape"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_low_sideboard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Sideboard",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_low_sideboard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 180,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_rustic_low_sideboard_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Sideboard Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_low_sideboard"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_nightstand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Nightstand",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_nightstand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_rustic_nightstand_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Nightstand Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_nightstand"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_oven_cloths",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oven Cloths",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_oven_cloths"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 47
+    }
+  },
+  {
+    "id": "item:furniture_rustic_oven_cloths_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oven Cloths Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_oven_cloths"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_pan_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hanging Pan Rack",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_pan_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_rustic_pan_rack_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hanging Pan Rack Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_pan_rack"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_parlour_stove",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pot-Belly Stove",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_parlour_stove"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 340,
+      "sell": 59
+    }
+  },
+  {
+    "id": "item:furniture_rustic_parlour_stove_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pot-Belly Stove Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 170,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_parlour_stove"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_pink_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rose Single Bed",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_pink_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_rustic_pink_bed_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rose Single Bed Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 150,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_pink_bed"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_potted_cactus",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Cactus",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_potted_cactus"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_rustic_potted_cactus_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Cactus Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_potted_cactus"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:furniture_rustic_potted_fern",
     "kind": "item",
     "schemaVersion": 1,
@@ -3123,6 +4411,286 @@
           {
             "learnRecipes": [
               "recipe:furniture_rustic_potted_fern"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_potted_lavender",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Lavender",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_potted_lavender"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:furniture_rustic_potted_lavender_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Lavender Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_potted_lavender"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_potted_snake_plant",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Snake Plant",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_potted_snake_plant"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_rustic_potted_snake_plant_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Snake Plant Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_potted_snake_plant"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_potted_sunflower",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Sunflowers",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_potted_sunflower"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_rustic_potted_sunflower_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Sunflowers Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_potted_sunflower"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_rose_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tub of Roses",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_rose_tub"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 140,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_rustic_rose_tub_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tub of Roses Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_rose_tub"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_round_clock",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wall Clock",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_round_clock"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_rustic_round_clock_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wall Clock Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 80,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_round_clock"
             ]
           },
           {
@@ -3291,6 +4859,398 @@
           {
             "learnRecipes": [
               "recipe:furniture_rustic_stool"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_table_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Open Book",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_table_book"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_rustic_table_book_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Open Book Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_table_book"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_table_bread",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fresh Loaf",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_table_bread"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_rustic_table_bread_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fresh Loaf Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 20,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_table_bread"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_table_cheese",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wedge of Cheese",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_table_cheese"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_rustic_table_cheese_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wedge of Cheese Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_table_cheese"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_table_fern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Table Fern",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_table_fern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_rustic_table_fern_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Table Fern Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_table_fern"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_table_lily",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Table Lily",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_table_lily"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_rustic_table_lily_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Table Lily Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_table_lily"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_table_mug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden Mug",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_table_mug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:furniture_rustic_table_mug_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden Mug Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 20,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_table_mug"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_rustic_table_tonic",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Tonic Bottle",
+    "icon": {
+      "asset": "prop_cf_furniture_rustic_table_tonic"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.rustic"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_rustic_table_tonic_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Tonic Bottle Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_rustic_table_tonic"
             ]
           },
           {
@@ -3571,6 +5531,62 @@
           {
             "learnRecipes": [
               "recipe:furniture_townhouse_bed"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_blue_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Rug",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_blue_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 35
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_blue_rug_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Rug Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_blue_rug"
             ]
           },
           {
@@ -3917,6 +5933,622 @@
     ]
   },
   {
+    "id": "item:furniture_townhouse_green_armchair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_armchair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 210,
+      "sell": 49
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_armchair_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair (Facing Left)",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_armchair_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 210,
+      "sell": 49
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_armchair_left_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair (Facing Left) Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_armchair_left"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_armchair_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_armchair"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_armchair_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair (Facing Right)",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_armchair_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 210,
+      "sell": 49
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_armchair_right_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair (Facing Right) Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_armchair_right"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Double Bed",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 480,
+      "sell": 53
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_bed_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Double Bed Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_bed"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_loveseat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Loveseat",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_loveseat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 50
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_loveseat_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Loveseat Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 150,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_loveseat"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_round_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Green Rug",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_round_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 33
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_round_rug_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Green Rug Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 80,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_round_rug"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Rug",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 49
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_rug_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Rug Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_rug"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Padded Stool",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 48
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_stool_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Padded Stool Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_stool"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_green_tea_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Cloth Table",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_green_tea_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 170,
+      "sell": 66
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_green_tea_table_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Green Cloth Table Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_green_tea_table"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_icebox",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Icebox",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_icebox"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 320,
+      "sell": 62
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_icebox_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Icebox Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_icebox"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_longcase_clock",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grandfather Clock",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_longcase_clock"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 380,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_longcase_clock_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grandfather Clock Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 190,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_longcase_clock"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:furniture_townhouse_loveseat",
     "kind": "item",
     "schemaVersion": 1,
@@ -3973,6 +6605,62 @@
     ]
   },
   {
+    "id": "item:furniture_townhouse_monstera",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Monstera",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_monstera"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 150,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_monstera_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Monstera Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 80,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_monstera"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:furniture_townhouse_patterned_rug",
     "kind": "item",
     "schemaVersion": 1,
@@ -4019,6 +6707,734 @@
           {
             "learnRecipes": [
               "recipe:furniture_townhouse_patterned_rug"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_piano",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Upright Piano",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_piano"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 780,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_piano_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Upright Piano Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 390,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_piano"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_potted_bluebells",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Bluebells",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_potted_bluebells"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 130,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_potted_bluebells_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Bluebells Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_potted_bluebells"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_potted_salvia",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Salvia",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_potted_salvia"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 17
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_potted_salvia_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Salvia Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_potted_salvia"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_range_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Range Hood",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_range_hood"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 180,
+      "sell": 40
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_range_hood_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Range Hood Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_range_hood"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_armchair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_armchair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 210,
+      "sell": 41
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_armchair_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair (Facing Left)",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_armchair_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 210,
+      "sell": 41
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_armchair_left_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair (Facing Left) Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_armchair_left"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_armchair_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_armchair"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_armchair_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair (Facing Right)",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_armchair_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 210,
+      "sell": 41
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_armchair_right_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair (Facing Right) Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 110,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_armchair_right"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Double Bed",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 480,
+      "sell": 45
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_bed_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Double Bed Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_bed"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Kitchen Counter",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_counter_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Kitchen Counter Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 80,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_counter"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_loveseat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Loveseat",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_loveseat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 300,
+      "sell": 42
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_loveseat_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Loveseat Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 150,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_loveseat"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_round_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Red Rug",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_round_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_round_rug_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Red Rug Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 80,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_round_rug"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Rug",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 41
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_rug_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Rug Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_rug"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_red_tea_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Cloth Table",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_red_tea_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 170,
+      "sell": 58
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_red_tea_table_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Cloth Table Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_red_tea_table"
             ]
           },
           {
@@ -4141,6 +7557,174 @@
     ]
   },
   {
+    "id": "item:furniture_townhouse_standing_mirror",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Standing Mirror",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_standing_mirror"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 190,
+      "sell": 40
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_standing_mirror_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Standing Mirror Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 100,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_standing_mirror"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_table_books",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Book",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_table_books"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_table_books_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Book Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_table_books"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_table_candle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Candle",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_table_candle"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 70,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_table_candle_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Candle Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_table_candle"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:furniture_townhouse_table_lamp",
     "kind": "item",
     "schemaVersion": 1,
@@ -4187,6 +7771,286 @@
           {
             "learnRecipes": [
               "recipe:furniture_townhouse_table_lamp"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_table_plate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "China Plate",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_table_plate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 2
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_table_plate_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "China Plate Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_table_plate"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_table_pot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Cooking Pot",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_table_pot"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 90,
+      "sell": 40
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_table_pot_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Cooking Pot Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 50,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_table_pot"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_teal_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Teal Kitchen Counter",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_teal_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_teal_counter_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Teal Kitchen Counter Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 80,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_teal_counter"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_toilet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Water Closet",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_toilet"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 260,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_toilet_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Water Closet Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 130,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_toilet"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:furniture_townhouse_towel_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Towel Rail",
+    "icon": {
+      "asset": "prop_cf_furniture_townhouse_towel_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.townhouse"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 47
+    }
+  },
+  {
+    "id": "item:furniture_townhouse_towel_rail_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Towel Rail Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 30,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_townhouse_towel_rail"
             ]
           },
           {

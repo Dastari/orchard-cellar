@@ -1,0 +1,73 @@
+{
+  "name": "prop_cf_furniture_townhouse_potted_bluebells",
+  "category": "props",
+  "size": [
+    16,
+    32
+  ],
+  "anchor": [
+    8,
+    31
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......00........",
+        "....001200......",
+        "...01013020.....",
+        "...00200300.....",
+        "..0110450320....",
+        "..0230560770....",
+        "...003007000....",
+        "...00037001200..",
+        "..0012001013020.",
+        ".01013000200300.",
+        ".002000110450320",
+        "0110450230560770",
+        "023056000300700.",
+        ".00300702037070.",
+        ".0203707002700..",
+        "..0027008900....",
+        "....008989a.....",
+        "....a98989ba....",
+        "...a99998999a...",
+        "...a9cc98dc9a...",
+        "...ae9dd889ba...",
+        "...aeeaaaabba...",
+        "...abeeebbbfa...",
+        "....abbffffa....",
+        "....aaaaaaaa....",
+        "...gaeebbbfag...",
+        "..ggaeebbffagg..",
+        "..ggaaebbfaagg..",
+        "...gggaaaaggg...",
+        "....gggggggg....",
+        "......gggg......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#03193f",
+    "1": "#0cf1ff",
+    "2": "#00cdf9",
+    "3": "#0098dc",
+    "4": "#fee761",
+    "5": "#ffc825",
+    "6": "#ffa214",
+    "7": "#0069aa",
+    "8": "#1e6f50",
+    "9": "#134c4c",
+    "a": "#1a1932",
+    "b": "#c7cfdd",
+    "c": "#5ac54f",
+    "d": "#33984b",
+    "e": "#ffffff",
+    "f": "#92a1b9",
+    "g": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/House_Plants.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "House_Plants.png"
+}

@@ -146,6 +146,16 @@ describe('Willowharbour service interiors',()=>{
 
 
 describe('complete Willowharbour interior catalogue',()=>{
+  // Owner rule, 2026-12-22: anything standing in a house is something the player can make too.
+  it('only furnishes houses with things that have a recipe and a materials list',()=>{
+    const registry=bootstrapContentRegistry(),recipes=new Set([...registry.recipes.values()].filter(recipe=>!recipe.retired).map(recipe=>recipe.output.item));
+    const missing=new Set<string>();
+    for(const interior of HEARTH_INTERIORS)for(const {definitionId} of interior.furniture){
+      const item=registry.objects.get(definitionId as `object:${string}`)?.components.placement?.item;
+      if(!item||!recipes.has(item))missing.add(definitionId);
+    }
+    expect([...missing]).toEqual([]);
+  });
   it.each(HEARTH_INTERIORS)('$kind has a bidirectional authored exterior door and safe arrival',interior=>{
     const registry=bootstrapContentRegistry(),portals=runtimeSpacePortalPlans(registry);
     const incoming=portals.filter(portal=>portal.toSpaceId===interior.spaceId);

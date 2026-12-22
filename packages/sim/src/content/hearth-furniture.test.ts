@@ -4,12 +4,12 @@ import { HEARTH_FURNITURE_SHAPES } from '../hearth-furniture-state.js';
 import { runtimeHomesteadBuildDefinition } from '../homestead-build.js';
 
 describe('base furniture catalogue contracts', () => {
-  it('contains 32 base pieces plus one earned keepsake, retaining storage and source-backed cooking states', () => {
+  it('contains 101 base pieces plus one earned keepsake, retaining storage and source-backed cooking states', () => {
     const registry = bootstrapContentRegistry();
     const ids = Object.keys(HEARTH_FURNITURE_SHAPES);
-    expect(ids.filter(id => id.startsWith('furniture_'))).toHaveLength(32);
+    expect(ids.filter(id => id.startsWith('furniture_'))).toHaveLength(101);
     expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual(['delver_memorial_planter']);
-    expect(ids).toHaveLength(33);
+    expect(ids).toHaveLength(102);
     for (const suffix of ['rustic_chest', 'rustic_bookshelf', 'rustic_cupboard', 'townhouse_wardrobe', 'townhouse_bookcase', 'townhouse_cabinet']) {
       expect(registry.objects.get(`object:furniture_${suffix}`)?.components.container).toMatchObject({ slotCount: 16, access: 'private' });
     }

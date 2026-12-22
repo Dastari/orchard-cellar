@@ -18,6 +18,7 @@ import { caveTerrainPlaneCollisionBytes } from '@orchard/sim/cave-autotile';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { parseHearthArchitectureState, persistedHearthArchitectureCollision } from '@orchard/sim/hearth-architecture-state';
 import { hearthInteriorCollision } from '@orchard/sim/hearth-interiors';
+import { HEARTH_INTERIOR_FLOOR_STYLES } from '@orchard/sim/content/world-definition';
 import { generateHearthLobbyLayout, runtimeHearthLobbyDefinition } from '@orchard/sim/hearth-lobby';
 import { generateRogueRoomLayout } from '@orchard/sim/roguelike';
 import {
@@ -171,7 +172,7 @@ export function spaceTerrain(
       for (const {bounds: [left, top, right, bottom], style} of authored?.hearthInteriorFloors ?? [])
         for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
           const index = y * layout.width + x;
-          if (!layout.blocked[index]) hearthInteriorFloorStyles[index] = style === 'townhouse' ? 1 : style === 'stone' ? 2 : 3;
+          if (!layout.blocked[index]) hearthInteriorFloorStyles[index] = HEARTH_INTERIOR_FLOOR_STYLES.indexOf(style);
         }
 
       const length=layout.width*layout.height;

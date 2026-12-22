@@ -1,0 +1,48 @@
+{
+  "name": "prop_cf_furniture_townhouse_table_pot",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "......0000......",
+        ".....011220.....",
+        "....01333320....",
+        "..001344443200..",
+        ".05024666642050.",
+        ".03032666623030.",
+        "..003522223300..",
+        "...0355333330...",
+        "...7055333307...",
+        "....70533307....",
+        ".....700007.....",
+        "......7777......",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#181425",
+    "1": "#f68187",
+    "2": "#f5555d",
+    "3": "#891e2b",
+    "4": "#0098dc",
+    "5": "#c42430",
+    "6": "#00cdf9",
+    "7": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Placeable_Decoration.png"
+}

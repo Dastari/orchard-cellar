@@ -1,0 +1,45 @@
+{
+  "name": "prop_cf_furniture_rustic_table_bread",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "...000000.......",
+        "..011111100.....",
+        "..0111111110....",
+        "..0211111110....",
+        "..0222222330....",
+        "..0333333004....",
+        "..400000044.....",
+        "...444444.......",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#181425",
+    "1": "#bf6f4a",
+    "2": "#e69c69",
+    "3": "#8a4836",
+    "4": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Placeable_Decoration.png"
+}

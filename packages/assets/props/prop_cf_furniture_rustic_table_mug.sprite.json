@@ -1,0 +1,45 @@
+{
+  "name": "prop_cf_furniture_rustic_table_mug",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "......00........",
+        ".....011000.....",
+        "....01221010....",
+        "....03112010....",
+        "....0332200.....",
+        "....033320......",
+        "....403204......",
+        ".....4004.......",
+        "......44........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#181425",
+    "1": "#e69c69",
+    "2": "#8a4836",
+    "3": "#bf6f4a",
+    "4": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Placeable_Decoration.png"
+}

@@ -118,6 +118,9 @@ export interface OverworldArt {
   readonly rockStone: LoadedAsset;
   readonly woodFloor: LoadedAsset;
   readonly hearthTownhouseFloor: LoadedAsset;
+  readonly hearthCheckerFloor: LoadedAsset;
+  readonly hearthBluetileFloor: LoadedAsset;
+  readonly hearthParquetFloor: LoadedAsset;
   readonly hearthPartitionWindow: LoadedAsset;
   readonly hearthDoorwayFrame: LoadedAsset;
   readonly hearthDoorwayJambLeft: LoadedAsset;
@@ -622,6 +625,9 @@ export const MAP_EDITOR_ASSET_NAMES = {
   caveSupport: LEGACY_LANDMARK_ASSET_NAMES.cellar_support,
   woodFloor: 'tile_cf_wood_floor',
   hearthTownhouseFloor: 'tile_cf_hearth_townhouse_floor',
+  hearthCheckerFloor: 'tile_cf_hearth_checker_floor',
+  hearthBluetileFloor: 'tile_cf_hearth_bluetile_floor',
+  hearthParquetFloor: 'tile_cf_hearth_parquet_floor',
   hearthPartitionWindow: 'prop_cf_hearth_partition_window',
   hearthDoorwayFrame: 'prop_cf_hearth_doorway_frame',
   hearthDoorwayJambLeft: 'prop_cf_hearth_doorway_jamb_left',
@@ -819,6 +825,9 @@ export const WORLD_ART_ASSET_NAMES = {
   rockStone: 'resource_cf_rock_stone',
   woodFloor: 'tile_cf_wood_floor',
   hearthTownhouseFloor: 'tile_cf_hearth_townhouse_floor',
+  hearthCheckerFloor: 'tile_cf_hearth_checker_floor',
+  hearthBluetileFloor: 'tile_cf_hearth_bluetile_floor',
+  hearthParquetFloor: 'tile_cf_hearth_parquet_floor',
   hearthPartitionWindow: 'prop_cf_hearth_partition_window',
   hearthDoorwayFrame: 'prop_cf_hearth_doorway_frame',
   hearthDoorwayJambLeft: 'prop_cf_hearth_doorway_jamb_left',

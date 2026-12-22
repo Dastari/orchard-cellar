@@ -1,0 +1,62 @@
+{
+  "name": "prop_cf_furniture_rustic_kitchen_sink",
+  "category": "props",
+  "size": [
+    16,
+    24
+  ],
+  "anchor": [
+    8,
+    23
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".......00.......",
+        "......0120......",
+        "......0110......",
+        "0000000230000000",
+        "0445560330666440",
+        "0456677007744640",
+        "0866777777774480",
+        "0866777777774480",
+        "0866777667774480",
+        "0866777667774480",
+        "0986677777744880",
+        "0798988888888870",
+        "0444447477777770",
+        "0000000000000000",
+        "abbbbbbaabbbbbba",
+        "accccacaacacccca",
+        "bccccabaabaccccb",
+        "bccccbcaacbccccb",
+        "bccccdcaacdccccb",
+        "accccccaacccccca",
+        "addddddaadddddda",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#c0cbdc",
+    "2": "#8b9bb4",
+    "3": "#5a6988",
+    "4": "#92a1b9",
+    "5": "#2a2f4e",
+    "6": "#424c6e",
+    "7": "#657392",
+    "8": "#c7cfdd",
+    "9": "#ffffff",
+    "a": "#8a4836",
+    "b": "#bf6f4a",
+    "c": "#eeb57c",
+    "d": "#e69c69"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Kitchen_Furniture.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Kitchen_Furniture.png"
+}

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {bootstrapContentRegistry,HEARTH_INTERIORS,hearthInteriorCollision} from '@orchard/sim';
+import {bootstrapContentRegistry,HEARTH_INTERIORS,HEARTH_INTERIOR_FLOOR_STYLES,hearthInteriorCollision} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from './hearth-interior-scene.js';
 import type {OverworldArt} from './overworld-art.js';
 import {terrainForSpace} from './terrain.js';
@@ -14,12 +14,14 @@ describe('village interior terrain parity',()=>{
       expect(lights.every(light=>Number.isFinite(light.worldY)&&light.radiusTiles>0)).toBe(true);
     }
     const lights=hearthInteriorPointLights(65523,registry,art,42n);
-    const lamp=lights.find(light=>light.worldX===25.5*16)!;
-    expect(lamp.worldY).toBe(27*16-20-20);
-    expect(lamp.receiverDirectionWorldY).toBe(27*16);
+    // The show lamp stands mid-table: floor contact, tabletop and the lamp's own height.
+    const table=HEARTH_INTERIORS.find(room=>room.spaceId===65523)!.furniture.find(item=>item.kind==='furniture_townhouse_dining_table')!;
+    const lampX=(table.tileX+.5)*16,floorY=(table.tileY+1)*16;
+    const lamp=lights.find(light=>light.worldX===lampX&&light.receiverDirectionWorldY===floorY)!;
+    expect(lamp.worldY).toBe(floorY-20-20);
     const missingParent={...art,itemIcons:{...art.itemIcons}};
     delete missingParent.itemIcons['furniture_townhouse_dining_table'];
-    expect(hearthInteriorPointLights(65523,registry,missingParent,42n).some(light=>light.worldX===25.5*16)).toBe(false);
+    expect(hearthInteriorPointLights(65523,registry,missingParent,42n).some(light=>light.receiverDirectionWorldY===floorY&&light.worldX===lampX)).toBe(false);
     expect(hearthInteriorPointLights(0,registry,art,42n)).toEqual([]);
   });
   it('submits showroom rugs as flat receivers and attachments only with their parent',()=>{
@@ -55,7 +57,7 @@ it('paints authored room materials without making walls into floor or changing c
     for(let i=0;i<styles.length;i++)if(terrain.blocked[i])expect(styles[i]).toBe(0);
     for(const {bounds:[left,top,right,bottom],style} of definition.hearthInteriorFloors??[]){
       // Later regions may intentionally overlay a broad room, e.g. nursery beds.
-      const expected=style==='townhouse'?1:style==='stone'?2:3;
+      const expected=HEARTH_INTERIOR_FLOOR_STYLES.indexOf(style);
       expect(Array.from({length:(right-left+1)*(bottom-top+1)},(_,i)=>{
         const x=left+i%(right-left+1),y=top+Math.floor(i/(right-left+1));
         return styles[y*terrain.width+x];

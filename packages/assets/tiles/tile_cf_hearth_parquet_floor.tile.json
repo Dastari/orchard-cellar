@@ -1,0 +1,42 @@
+{
+  "name": "tile_cf_hearth_parquet_floor",
+  "category": "tiles",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000011100000",
+        "1111111011101110",
+        "1111111011101110",
+        "1111111011101110",
+        "0000000000001110",
+        "1110111111101110",
+        "1110111111101110",
+        "1110111111101110",
+        "1110000000000000",
+        "1110111011111110",
+        "1110111011111110",
+        "1110111011111110",
+        "0000111000000000",
+        "1110111011101111",
+        "1110111011101111",
+        "1110111011101111"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#91533b",
+    "1": "#b86f50"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/Houses_Interiors/Wood_Floor_Tiles.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Wood_Floor_Tiles.png"
+}

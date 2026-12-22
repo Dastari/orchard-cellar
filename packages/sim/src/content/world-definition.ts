@@ -378,9 +378,12 @@ export type HearthInteriorCatalogContentDefinition = readonly [
   arrivalX: number, arrivalY: number, exitX: number, exitY: number,
   serviceX: number, serviceY: number, approachX: number, approachY: number,
 ];
+/** Order is the engine's per-cell style code; 0 is the default timber floor. */
+export const HEARTH_INTERIOR_FLOOR_STYLES = ['timber', 'townhouse', 'stone', 'soil', 'checker', 'bluetile', 'parquet'] as const;
+export type HearthInteriorFloorStyle = Exclude<(typeof HEARTH_INTERIOR_FLOOR_STYLES)[number], 'timber'>;
 export interface HearthInteriorFloorRegion {
   readonly bounds: readonly [number, number, number, number];
-  readonly style: 'townhouse' | 'stone' | 'soil';
+  readonly style: HearthInteriorFloorStyle;
 }
 export type HearthInteriorContentDefinition = readonly [
   kind: HearthInteriorContentKind,
@@ -1004,9 +1007,9 @@ function parseHearthInteriorFloors(value: unknown): readonly HearthInteriorFloor
     const bounds = compactTuple(region.bounds, `${path}.bounds`, [4])
       .map((coordinate, axis) => integer(coordinate, `${path}.bounds[${axis}]`, 0)) as [number, number, number, number];
     const style = string(region.style, `${path}.style`);
-    if (style !== 'townhouse' && style !== 'stone' && style !== 'soil')
+    if (style === 'timber' || !HEARTH_INTERIOR_FLOOR_STYLES.includes(style as HearthInteriorFloorStyle))
       throw new ContentParseError('invalid_type', `${path}.style`, 'unknown interior floor style');
-    return { bounds, style };
+    return { bounds, style: style as HearthInteriorFloorStyle };
   });
 }
 

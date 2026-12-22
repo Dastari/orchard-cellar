@@ -1,0 +1,45 @@
+{
+  "name": "prop_cf_furniture_rustic_landscape",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..000000000000..",
+        ".01111111111110.",
+        ".01212211221110.",
+        ".01111111111330.",
+        ".03311111333340.",
+        ".04333333344440.",
+        ".04443334444440.",
+        "..000000000000..",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#181425",
+    "1": "#00cdf9",
+    "2": "#f9e6cf",
+    "3": "#33984b",
+    "4": "#5ac54f"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Indoor_Decor.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Indoor_Decor.png"
+}

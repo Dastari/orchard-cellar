@@ -1513,6 +1513,50 @@
     }
   },
   {
+    "id": "object:furniture_rustic_apple_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Apples",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_apple_barrel"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_apple_barrel",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9
+      ]
+    }
+  },
+  {
     "id": "object:furniture_rustic_bed",
     "kind": "object",
     "schemaVersion": 1,
@@ -1728,6 +1772,138 @@
     }
   },
   {
+    "id": "object:furniture_rustic_chair_back",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Away)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_chair_back"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_chair_back",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_chair_left",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Left)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_chair_left"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_chair_left",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_chair_right",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ladder Chair (Facing Right)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_chair_right"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_chair_right",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
     "id": "object:furniture_rustic_chest",
     "kind": "object",
     "schemaVersion": 1,
@@ -1798,6 +1974,94 @@
       "frame": {
         "ref": "frame:chest"
       }
+    }
+  },
+  {
+    "id": "object:furniture_rustic_cider_keg",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cider Keg",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_cider_keg"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_cider_keg",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_climbing_ivy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trailing Ivy",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_climbing_ivy"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_climbing_ivy",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
     }
   },
   {
@@ -2106,6 +2370,228 @@
     }
   },
   {
+    "id": "object:furniture_rustic_firewood",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stacked Firewood",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_firewood"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_firewood",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_flower_pot",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pot of Meadow Flowers",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_flower_pot"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_flower_pot",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        5
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_guitar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guitar on a Stand",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_guitar"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_guitar",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        5
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_hay_bale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hay Bale",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_hay_bale"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_hay_bale",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_hay_stack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hay Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_hay_stack"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_hay_stack",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        10
+      ]
+    }
+  },
+  {
     "id": "object:furniture_rustic_hearth",
     "kind": "object",
     "schemaVersion": 1,
@@ -2186,6 +2672,600 @@
     }
   },
   {
+    "id": "object:furniture_rustic_heather_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tub of Heather",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_heather_tub"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_heather_tub",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_herb_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Greens",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_herb_barrel"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_herb_barrel",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_kitchen_counter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Counter",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_kitchen_counter"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_kitchen_counter",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        8,
+        11,
+        [
+          0,
+          0,
+          1,
+          1,
+          8
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_kitchen_sink",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Sink",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_kitchen_sink"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_kitchen_sink",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        8,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_landscape",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Landscape Painting",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_landscape"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_landscape",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_low_sideboard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Sideboard",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_low_sideboard"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_low_sideboard",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        15,
+        10,
+        [
+          0,
+          0,
+          2,
+          1,
+          9
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_nightstand",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Nightstand",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_nightstand"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_nightstand",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9,
+        [
+          0,
+          0,
+          1,
+          1,
+          8
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_oven_cloths",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Oven Cloths",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_oven_cloths"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_oven_cloths",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_pan_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hanging Pan Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_pan_rack"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_pan_rack",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_parlour_stove",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pot-Belly Stove",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_parlour_stove",
+        "animationByState": {
+          "default": "off",
+          "lit": "burn"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_parlour_stove",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "flicker",
+        "offsetY": -6
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_pink_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rose Single Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_pink_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ],
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_pink_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ],
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        26
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_potted_cactus",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Cactus",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_potted_cactus"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_potted_cactus",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
     "id": "object:furniture_rustic_potted_fern",
     "kind": "object",
     "schemaVersion": 1,
@@ -2226,6 +3306,225 @@
       "furniture": [
         5,
         6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_potted_lavender",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Lavender",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_potted_lavender"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_potted_lavender",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_potted_snake_plant",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Snake Plant",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_potted_snake_plant"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_potted_snake_plant",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_potted_sunflower",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Sunflowers",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_potted_sunflower"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_potted_sunflower",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_rose_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tub of Roses",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_rose_tub"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_rose_tub",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_round_clock",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wall Clock",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_round_clock"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_round_clock",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w"
       ]
     }
   },
@@ -2391,6 +3690,307 @@
         5,
         6,
         12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_table_book",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Open Book",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_table_book"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_table_book",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_table_bread",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fresh Loaf",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_table_bread"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_table_bread",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_table_cheese",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wedge of Cheese",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_table_cheese"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_table_cheese",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_table_fern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Small Table Fern",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_table_fern"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_table_fern",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_table_lily",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Small Table Lily",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_table_lily"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_table_lily",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_table_mug",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wooden Mug",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_table_mug"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_table_mug",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_rustic_table_tonic",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Tonic Bottle",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_rustic_table_tonic"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_rustic_table_tonic",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
       ]
     }
   },
@@ -2654,6 +4254,70 @@
         15,
         27
       ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_blue_rug",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Rug",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_blue_rug"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_blue_rug",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      }
     }
   },
   {
@@ -3039,6 +4703,548 @@
     }
   },
   {
+    "id": "object:furniture_townhouse_green_armchair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_armchair"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_armchair",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_armchair_left",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair (Facing Left)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_armchair_left"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_armchair_left",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_armchair_right",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Armchair (Facing Right)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_armchair_right"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_armchair_right",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Double Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        15,
+        27
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_loveseat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Loveseat",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_loveseat"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_loveseat",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        10,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_round_rug",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Green Rug",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_round_rug"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_round_rug",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_rug",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Rug",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_rug"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_rug",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_stool",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Padded Stool",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_stool"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_stool",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_green_tea_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Cloth Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_green_tea_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_green_tea_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        14,
+        [
+          0,
+          0,
+          2,
+          1,
+          20
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_icebox",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Icebox",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_icebox"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_icebox",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        8,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_longcase_clock",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Grandfather Clock",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_longcase_clock"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_longcase_clock",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9
+      ]
+    }
+  },
+  {
     "id": "object:furniture_townhouse_loveseat",
     "kind": "object",
     "schemaVersion": 1,
@@ -3082,6 +5288,50 @@
         14,
         10,
         12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_monstera",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Monstera",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_monstera"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_monstera",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
       ]
     }
   },
@@ -3147,6 +5397,649 @@
         ],
         "requiresRole": "builder"
       }
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_piano",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Upright Piano",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_piano"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_piano",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        13
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_potted_bluebells",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Bluebells",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_potted_bluebells"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_potted_bluebells",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_potted_salvia",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Salvia",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_potted_salvia"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_potted_salvia",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_range_hood",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Range Hood",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_range_hood"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ],
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_range_hood",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ],
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_armchair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_armchair"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_armchair",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        9,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_armchair_left",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair (Facing Left)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_armchair_left"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_armchair_left",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_armchair_right",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Armchair (Facing Right)",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_armchair_right"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_armchair_right",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Double Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        15,
+        27
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_counter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Kitchen Counter",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_counter"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_counter",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        8,
+        11,
+        [
+          0,
+          0,
+          1,
+          1,
+          8
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_loveseat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Loveseat",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_loveseat"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_loveseat",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        10,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_round_rug",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Red Rug",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_round_rug"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_round_rug",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_rug",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Rug",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_rug"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_rug",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_red_tea_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Cloth Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_red_tea_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_red_tea_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        14,
+        14,
+        [
+          0,
+          0,
+          2,
+          1,
+          20
+        ]
+      ]
     }
   },
   {
@@ -3261,6 +6154,170 @@
     }
   },
   {
+    "id": "object:furniture_townhouse_standing_mirror",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Mirror",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_standing_mirror"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_standing_mirror",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        5
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_table_books",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Book",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_table_books"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_table_books",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_table_candle",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Candle",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_table_candle"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_table_candle",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        "t"
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 2,
+        "profile": "flicker",
+        "offsetY": -9
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
     "id": "object:furniture_townhouse_table_lamp",
     "kind": "object",
     "schemaVersion": 1,
@@ -3334,6 +6391,230 @@
           ],
           "priority": 70
         }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_table_plate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "China Plate",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_table_plate"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_table_plate",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_table_pot",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Cooking Pot",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_table_pot"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_table_pot",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_teal_counter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Teal Kitchen Counter",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_teal_counter"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_teal_counter",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        8,
+        11,
+        [
+          0,
+          0,
+          1,
+          1,
+          8
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_toilet",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Water Closet",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_toilet"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_toilet",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_townhouse_towel_rail",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Towel Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_furniture_townhouse_towel_rail"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_townhouse_towel_rail",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w"
       ]
     }
   },

@@ -1,0 +1,48 @@
+{
+  "name": "prop_cf_furniture_rustic_nightstand",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".00000000000000.",
+        "0111122212111110",
+        "0111111111111110",
+        "0345543333333330",
+        "0221211111111110",
+        "0111111111111110",
+        "0444444444444440",
+        "0505333333335050",
+        "0503336556333050",
+        "0306555445556030",
+        "0303333333333030",
+        "0303336556333030",
+        "0306555445556030",
+        "0300000000000030",
+        "0307777777777030"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3f2832",
+    "1": "#e69c69",
+    "2": "#ebaf84",
+    "3": "#bf6f4a",
+    "4": "#a46141",
+    "5": "#8a4836",
+    "6": "#5d2c28",
+    "7": "#00000064"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Furniture_Other.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Furniture_Other.png"
+}

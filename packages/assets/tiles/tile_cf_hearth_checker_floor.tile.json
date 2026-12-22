@@ -1,0 +1,47 @@
+{
+  "name": "tile_cf_hearth_checker_floor",
+  "category": "tiles",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000122222221",
+        "0000000122222221",
+        "0000000122222221",
+        "0000000122222221",
+        "3000000142222221",
+        "3333333144444441",
+        "5555555166666661",
+        "1111111111111111",
+        "2222222100000001",
+        "2222222100000001",
+        "2222222100000001",
+        "2222222100000001",
+        "4222222130000001",
+        "4444444133333331",
+        "6666666155555551",
+        "1111111111111111"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#f9e6cf",
+    "1": "#1b1b1b",
+    "2": "#3d3d3d",
+    "3": "#ffffff",
+    "4": "#5d5d5d",
+    "5": "#f6ca9f",
+    "6": "#272727"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/Houses_Interiors/Wood_Floor_Tiles.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Wood_Floor_Tiles.png"
+}

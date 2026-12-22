@@ -1,0 +1,48 @@
+{
+  "name": "prop_cf_furniture_townhouse_table_books",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".......00.......",
+        "......01100.....",
+        ".....0122230....",
+        "....012223405...",
+        "...012223605....",
+        "...07633405.....",
+        "...5007605......",
+        ".....5005.......",
+        "......55........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#181425",
+    "1": "#0069aa",
+    "2": "#0098dc",
+    "3": "#00cdf9",
+    "4": "#5d5d5d",
+    "5": "#00000064",
+    "6": "#858585",
+    "7": "#b4b4b4"
+  },
+  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "Placeable_Decoration.png"
+}

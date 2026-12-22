@@ -3,18 +3,18 @@ import { activeHearthInteriors } from '../hearth-interiors.js';
 
 // Native furniture anchors (bed x/y, personal storage x/y). Duty posts remain NPC homes.
 export const harbourHomes = [
-  ['cook', 'inn', [30, 13, 27, 12]],
-  ['innkeeper', 'inn', [2, 13, 4, 12]],
-  ['resident_gardener', 'garden-cottage', [11, 5, 13, 4]],
-  ['resident_orchard', 'orchard-cottage', [12, 5, 14, 4]],
-  ['furnisher', 'furnisher', [17, 5, 15, 4]],
+  ['cook', 'inn', [28, 12, 25, 11]],
+  ['innkeeper', 'inn', [5, 12, 7, 11]],
+  ['resident_gardener', 'garden-cottage', [9, 13, 11, 12]],
+  ['resident_orchard', 'orchard-cottage', [9, 13, 11, 12]],
+  ['furnisher', 'furnisher', [11, 13, 14, 12]],
   ['harbour_guide', 'inn', [2, 21, 4, 20]],
   ['resident_reader', 'inn', [30, 21, 27, 20]],
-  ['archivist', 'guild', [11, 5, 13, 4]],
-  ['carpenter', 'carpenter', [11, 5, 13, 4]],
-  ['smith', 'smith', [8, 5, 10, 4]],
-  ['storekeeper', 'general-store', [9, 5, 11, 4]],
-  ['resident_farmer', 'barn', [12, 4, 14, 3]],
+  ['archivist', 'guild', [10, 13, 12, 12]],
+  ['carpenter', 'carpenter', [9, 13, 11, 12]],
+  ['smith', 'smith', [9, 13, 11, 12]],
+  ['storekeeper', 'general-store', [8, 13, 10, 12]],
+  ['resident_farmer', 'barn', [13, 9, 15, 8]],
 ] as const;
 
 export const kitchenHours = [14, 18] as const;
@@ -22,10 +22,10 @@ export const kitchenHours = [14, 18] as const;
 // Full definition IDs for tenants whose duty posts are outside Willowharbour.
 // Each rents a private wing behind an existing two-way business or cottage door.
 export const rentedHomes = [
-  ['npc:farmer_bob', 'garden-cottage', [24, 14, 21, 13]],
-  ['npc:fisherman_fin', 'carpenter', [24, 5, 21, 4]],
-  ['npc:marlow', 'guild', [23, 5, 21, 4]],
-  ['npc:delve_quartermaster', 'smith', [22, 5, 19, 4]],
+  ['npc:farmer_bob', 'garden-cottage', [22, 13, 19, 12]],
+  ['npc:fisherman_fin', 'carpenter', [22, 13, 19, 12]],
+  ['npc:marlow', 'guild', [23, 13, 20, 12]],
+  ['npc:delve_quartermaster', 'smith', [22, 13, 19, 12]],
 ] as const;
 
 export const villageHomes = [
