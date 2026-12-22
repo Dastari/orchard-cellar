@@ -3,7 +3,6 @@ import ts from 'typescript';
 import { expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import { tilePlacementResult } from './world-rules.js';
-import { placeableTargetMatchesFacingTile } from './behaviour/interact-entity.js';
 import { copiedPlaceableTables, placeableCellTable, playerCellDependencies } from './player-cells.fixture.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -34,11 +33,11 @@ it('requires both destination cells clear for new and carried workbench placemen
 });
 
 it('finds a workbench when facing either occupied tile', () => {
-  const target = production('placeableAtFacingTile', { ...sim, contentRegistry: () => registry,
-    facingTile: (_x: number, _y: number, facing: string) => ({ tileX: Number(facing), tileY: 10 }) });
+  const target = production('placeableAtFacingTile', { ...sim, contentRegistry: () => registry, parseDirection: () => 'up' });
   const ctx = { db: { world_placeable: { by_chunk: { filter: () => [bench] } } } };
-  for (const facing of ['10', '11']) expect(target(ctx, { spaceId: 10, facing })).toBe(bench);
-  expect(target(ctx, { spaceId: 10, facing: '12' })).toBeNull();
+  const standing = (tileX: number, tileY = 11) => ({ spaceId: 10, facing: 'up', x: (tileX + .5) * sim.TILE_SIZE_FIXED, y: (tileY + .5) * sim.TILE_SIZE_FIXED });
+  for (const tileX of [10, 11]) expect(target(ctx, standing(tileX))).toBe(bench);
+  expect(target(ctx, standing(12))).toBeNull();
 });
 
 it('dismantles the workbench after three axe hits and drops four planks exactly once', () => {
@@ -113,7 +112,7 @@ it('allows use and pickup facing the second cell, but rejects other spaces and t
   const faced = sim.facedTileTarget(position.x, position.y, 'up');
   const ctx = { sender: {}, db: { player_position: { identity: { find: () => position } } } };
   const validate = production('assertBehaviourTargetReach', { ...sim, SenderError: Error,
-    contentRegistry: () => registry, parseDirection: () => 'up', placeableTargetMatchesFacingTile });
+    contentRegistry: () => registry, parseDirection: () => 'up' });
   const target = { kind: 'placeable', snapshot: { entityType: 'object', definitionId: 'object:workbench',
     tags: ['station.workbench'], state: {}, tile: { spaceId: '10', x: faced.tileX - 1, y: faced.tileY } } };
   for (const verb of ['use', 'pickup', 'use_with']) expect(() => validate(ctx, target, verb)).not.toThrow();

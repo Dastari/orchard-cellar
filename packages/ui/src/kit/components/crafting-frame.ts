@@ -19,6 +19,8 @@ export interface UiCraftingSnapshot {
   readonly recipes: readonly UiCraftingRecipe[]; readonly selected: string | null;
   readonly pattern: readonly (string | null)[]; readonly output: ItemStack | null;
   readonly requirement?: string;
+  /** Journeyman experience for making it once. */
+  readonly experience?: number;
 }
 export interface UiCraftingFrameOptions extends UiContentFrameOptions {
   readonly crafting: UiCraftingSnapshot; readonly recipeFilter?: string;

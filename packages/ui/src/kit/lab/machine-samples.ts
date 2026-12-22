@@ -1,7 +1,7 @@
 // The machine windows in every state they can be in, for the design sheets and the lab. The stations worked by hand run
 // through the same code as in the game (`uiStationModel`); the powered machines come from a small workshop
 // that the simulation runs (`machine-works.ts`).
-import { bootstrapContentDefinitions, fuelBurnTicks, itemDefinition, type ContainerSnapshot, type FrameContentDefinition, type ItemStack, type ProcessContentDefinition, type StationFireStatus, type StationFireView, type TimingProjection } from '@orchard/sim';
+import { bootstrapContentDefinitions, fuelBurnTicks, itemDefinition, stationFireView, type ContainerSnapshot, type FrameContentDefinition, type ItemStack, type ProcessContentDefinition, type StationFireStatus, type StationFireView, type TimingProjection } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { uiFlex } from '../components/layout.js';
 import { uiSlot } from '../components/inventory.js';
@@ -64,10 +64,19 @@ const WORK: FireSample = { status: 'working', raw: 6, out: 4, fuel: 3, left: 820
 const powered = (facts: UiPoweredMachineFacts): UiMachineSample => ({ stacks: { fuel: facts.view.fuel?.stock[0] ? stack(facts.view.fuel.stock[0].kind, facts.view.fuel.stock[0].count) : null }, model: uiPoweredMachineModel(facts) });
 const states = (samples: Readonly<Record<string, () => UiPoweredMachineFacts>>) => Object.fromEntries(Object.entries(samples).map(([state, facts]) => [state, () => powered(facts())]));
 
+/** The crucible with its own rows and the fire the game works out for them. */
+const pour = (copper: number, tin: number, bars: number, coal: number, options: { readonly burn?: number; readonly done?: number } = {}): UiMachineSample => {
+  const processes = bootstrapContentDefinitions().filter((d): d is ProcessContentDefinition => d.kind === 'process' && d.stationTag === 'station.crucible'), held = (kind: string, quantity: number) => quantity ? stack(kind, quantity) : null;
+  const slots = [held('copper_bar', copper), held('coal', coal), held('bronze_bar', bars), held('tin_bar', tin)], burn = options.burn ?? 0;
+  const view = stationFireView({ kind: 'furnace', definitions: processes, inputSlot: 0, moreInputSlots: [3], fuelSlot: 1, outputSlots: [2], maxStackForItem: kind => itemDefinition(kind)?.maxStack ?? null }, 1n,
+    { slots, startTick: undefined, lit: true, fire: { burningKind: burn ? 'coal' : null, burnTicksLeft: burn, workKind: options.done === undefined ? null : 'copper_bar', workTicks: options.done ?? 0, working: false, anchorTick: 0n } }, 0n);
+  return station('crucible', 'Crucible', slots, { inputs: [0, 3], fuel: 1, outputs: [2], processes, fire: view });
+};
 /** Every state, by machine. The first one of each is the machine at work. */
 export const UI_MACHINE_SAMPLES = {
   furnace: { working: () => furnace(WORK), 'out-of-ore': () => furnace({ status: 'embers', out: 0, fuel: 3, left: 6000 }), 'out-of-fuel': () => furnace({ status: 'no_fuel', raw: 6, out: 4, done: .4 }), full: () => furnace({ status: 'output_full', raw: 6, out: 99, fuel: 3, left: 6000 }), ready: () => furnace({ status: 'embers', out: 5, fuel: 1, left: 3000 }), unlit: () => furnace({ status: 'needs_input' }),
     waiting: () => { const s = furnace({ status: 'embers', fuel: 3, left: 6000 }); return swap(s, { status: { state: 'waiting', title: 'Putting in 14 iron ore', text: 'One moment.' } }); }, refused: () => swap(furnace({ status: 'embers', fuel: 3, left: 6000 }), { status: { state: 'refused', title: 'The ore did not go in', text: 'You are too far from the furnace. Step closer.', action: { id: 'ok', label: 'OK' } } }), locked: () => { const s = furnace({ status: 'embers', raw: 0, out: 4, fuel: 3, left: 6000 }); return swap(s, { hero: { ...s.model.hero, lit: false }, status: { state: 'locked', title: 'This is Isolde’s furnace', text: 'Ask them to let you use it.' } }); } },
+  crucible: { working: () => pour(9, 4, 8, 5, { burn: 5000, done: 700 }), empty: () => pour(0, 0, 0, 3), 'no-tin': () => pour(12, 0, 4, 3), 'out-of-fuel': () => pour(6, 2, 4, 0, { done: 500 }), full: () => pour(6, 2, 99, 2, { burn: 5000 }), ready: () => pour(0, 0, 8, 1, { burn: 2000 }) },
   campfire: { cooking: () => camp('campfire', { status: 'working', raw: 5, out: 2, fuel: 1, left: 2600, done: .6 }), empty: () => camp('campfire', { status: 'embers', fuel: 1, left: 2600 }), 'out-of-wood': () => camp('campfire', { status: 'no_fuel', raw: 5, out: 2, done: .6 }), full: () => camp('campfire', { status: 'output_full', raw: 5, out: 32, fuel: 1, left: 2600 }), 'put-out': () => camp('campfire', { status: 'unlit', raw: 5, out: 2, fuel: 1, left: 2600 }) },
   'cooking-fire': { working: () => camp('cooking_fire', { status: 'working', raw: 4, out: 3, fuel: 2, left: 2600, done: .6 }), 'out-of-wood': () => camp('cooking_fire', { status: 'no_fuel', raw: 4, out: 3, done: .6 }) },
   press: { working: () => press(8, 6, 6, time('running', .6, 120)), empty: () => press(0, 0, 0, time('idle', 0, null, 'needs-input')), ready: () => press(0, 14, 14, time('idle', 0, null, 'needs-input')), full: () => press(5, 35, 99, time('blocked', 0, null, 'output-full')) },
@@ -101,7 +110,7 @@ export function uiLabMachineSheet(mocks: UiLabMocks, list: readonly (readonly [m
 
 const definitions = bootstrapContentDefinitions(), byKind = <T extends string>(kind: T) => new Map(definitions.filter(d => d.kind === kind).map(d => [d.id, d]));
 const REGISTRY = { items: byKind('item'), processes: byKind('process'), objects: byKind('object'), spaces: byKind('space') } as unknown as UiContentFrameOptions['registry'];
-const FRAMES: Partial<Record<UiStationKind, string>> = { furnace: 'furnace', campfire: 'cooking', cooking_fire: 'cooking', press: 'press', cask: 'fermentation', barrel: 'barrel', workbench: 'crafting' };
+const FRAMES: Partial<Record<UiStationKind, string>> = { furnace: 'furnace', crucible: 'crucible', campfire: 'cooking', cooking_fire: 'cooking', press: 'press', cask: 'fermentation', barrel: 'barrel', workbench: 'crafting' };
 /** The same sample through the window the game opens: the authored frame, live slots and a real inventory. */
 export function uiLabStation(mocks: UiLabMocks, sample: UiMachineSample, room: { readonly width: number; readonly height: number; readonly touch: boolean }, open?: 'bag' | 'book'): UiElement {
   const facts = sample.facts!, artwork = uiLabItemArtwork(mocks, UI_LAB_MACHINE_ITEMS), definition = definitions.find((d): d is FrameContentDefinition => d.id === `frame:${FRAMES[facts.kind]}`)!;

@@ -91,6 +91,7 @@
     "./skill-effects": "./src/skill-effects.ts",
     "./tile-targeting": "./src/tile-targeting.ts",
     "./crafting": "./src/crafting.ts",
+    "./trades": "./src/trades.ts",
     "./tree-regrowth": "./src/tree-regrowth.ts",
     "./content/payload-hash": "./src/content/payload-hash.ts",
     "./content/registry": "./src/content/registry.ts",

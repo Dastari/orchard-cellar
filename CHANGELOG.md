@@ -36,6 +36,16 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - The Magic tree is now two landscapes: Fire, Storm and Rain in one, Light and Ways in the other. Three new passive skills: Focused Mind, Green Hands and Deep Well. The Tempo and Recovery skills cost one point instead of two; if you have them, the other point comes back.
 - Casters have poses of their own: they thrust the staff at an enemy and raise it to call something, and they look where they aim.
 - Firelight from spells is orange on grass, not green. The hotbar counts a trained spell's lower Mana price.
+- Making things now teaches the Journeyman. Every weapon, tool, piece of armour, clothing, bow, jewel and part made by hand gives experience, and the first one of each kind counts five times.
+- The anvil has its own window. Use it to see everything you can forge there, what each piece needs, how much you carry and the experience you get. Make one piece or as many as your goods allow, straight from your bag. Repairing with a damaged tool in hand works as before.
+- The workbench shows the experience for what you are about to make.
+- New station: the Crucible. Three copper bars and one tin bar become four bronze bars in a minute, over coal or wood. Build it at the workbench from bricks and copper plates.
+- Smithing has parts now: copper and iron plates, copper pipe, iron rods and bolts. The bronze and iron weapons, tools and armour are made from them at the anvil. Pieces you already own stay as they are.
+- New to make: Bronze Pickaxe and Candle. The Watering Can, Hammer and Lantern have a recipe as well.
+- The anvil shows how many you have of each thing next to what a piece needs, and its lists fade at the edge instead of cutting a row in half.
+- Standing right against an anvil, chest or machine no longer puts it out of reach.
+- A bronze bar sells for 125 instead of 200, because it takes so much less copper and tin now.
+- Trees give bark along with their wood. Pigs give hide too, sheep often do, and farm animals and birds leave more bones.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 

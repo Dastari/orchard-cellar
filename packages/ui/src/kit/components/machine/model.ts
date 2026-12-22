@@ -36,7 +36,7 @@ export interface UiMachineHero {
   /** What a bench is making: its dark shape fills from below, 0 to 1. */
   readonly over?: { readonly itemKind: string; readonly part: number };
 }
-export type UiMachineHeroArt = 'furnace' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench' | 'sawmill' | 'steam_engine';
+export type UiMachineHeroArt = 'furnace' | 'crucible' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench' | 'sawmill' | 'steam_engine';
 export type UiMachineCardPart =
   | { readonly kind: 'fuel'; readonly slot?: string; readonly itemKind: string; readonly count: number; readonly head: string; readonly line: string;
       /** Share of the burning piece that is left. */ readonly left: number; readonly state: 'burn' | 'rest' | 'out' | 'new'; readonly enough: boolean }

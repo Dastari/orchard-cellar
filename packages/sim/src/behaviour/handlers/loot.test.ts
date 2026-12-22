@@ -47,7 +47,7 @@ describe('authored loot definition parity', () => {
       rooster: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }, { itemKind: 'feather', quantity: 2 }], flags: [], combatExperience: 14n },
       duck: { drops: [{ itemKind: 'raw_chicken', quantity: 1 }, { itemKind: 'feather', quantity: 2 }], flags: [], combatExperience: 14n },
       goose: { drops: [{ itemKind: 'raw_chicken', quantity: 2 }, { itemKind: 'feather', quantity: 3 }, { itemKind: 'animal_fat', quantity: 1 }], flags: [], combatExperience: 18n },
-      pig: { drops: [{ itemKind: 'raw_pork', quantity: 3 }, { itemKind: 'animal_fat', quantity: 2 }], flags: [], combatExperience: 22n },
+      pig: { drops: [{ itemKind: 'raw_pork', quantity: 3 }, { itemKind: 'animal_fat', quantity: 2 }, { itemKind: 'raw_hide', quantity: 1 }, { itemKind: 'bone', quantity: 1 }], flags: [], combatExperience: 22n },
       cow: {
         drops: [
           { itemKind: 'raw_beef', quantity: 4 }, { itemKind: 'raw_hide', quantity: 2 },
@@ -55,7 +55,7 @@ describe('authored loot definition parity', () => {
         ],
         flags: [], combatExperience: 28n,
       },
-      sheep: { drops: [{ itemKind: 'raw_mutton', quantity: 3 }, { itemKind: 'animal_fat', quantity: 1 }], flags: [], combatExperience: 22n },
+      sheep: { drops: [{ itemKind: 'raw_mutton', quantity: 3 }, { itemKind: 'animal_fat', quantity: 1 }, { itemKind: 'bone', quantity: 1 }], flags: [], combatExperience: 22n },
     });
   });
 
@@ -105,12 +105,12 @@ describe('authored loot definition parity', () => {
   });
 
   it('matches health/stage resource and gatherable drop chains', () => {
-    expect(resolveResourceHitLoot(loots, 'tree_oak', 0, 3)).toEqual([{ itemKind: 'wood', quantity: 3 }]);
-    expect(resolveResourceHitLoot(loots, 'tree_oak', 0, 2)).toEqual([{ itemKind: 'wood', quantity: 1 }]);
+    expect(resolveResourceHitLoot(loots, 'tree_oak', 0, 3)).toEqual([{ itemKind: 'wood', quantity: 3 }, { itemKind: 'bark', quantity: 2 }]);
+    expect(resolveResourceHitLoot(loots, 'tree_oak', 0, 2)).toEqual([{ itemKind: 'wood', quantity: 1 }, { itemKind: 'bark', quantity: 1 }]);
     expect(resolveResourceHitLoot(loots, 'tree_oak', 0, 1)).toEqual([{ itemKind: 'stick', quantity: 1 }]);
     expect(resolveResourceHitLoot(loots, 'tree_oak', 1, 3)).toEqual([]);
     expect(resolveResourceHitLoot(loots, 'tree_pear', 0, 3)).toEqual([
-      { itemKind: 'wood', quantity: 3 },
+      { itemKind: 'wood', quantity: 3 }, { itemKind: 'bark', quantity: 2 },
     ]);
     expect(resolveResourceHitLoot(loots, 'cactus', 0, 3)).toEqual([{ itemKind: 'cactus', quantity: 3 }]);
     expect(resolveResourceHitLoot(loots, 'loose_stone', 0)).toEqual([{ itemKind: 'pebble', quantity: 1 }]);
@@ -208,7 +208,7 @@ describe('compiled loot behaviour handlers', () => {
       { rollLoot: { lootId: 'loot:wildlife_pig' } },
     ]);
     expect(resolveWildlifeLoot(loots, moonCow, seed(1))).toEqual({
-      drops: [{ itemKind: 'raw_pork', quantity: 3 }, { itemKind: 'animal_fat', quantity: 2 }], flags: [], combatExperience: 31n,
+      drops: [{ itemKind: 'raw_pork', quantity: 3 }, { itemKind: 'animal_fat', quantity: 2 }, { itemKind: 'raw_hide', quantity: 1 }, { itemKind: 'bone', quantity: 1 }], flags: [], combatExperience: 31n,
     });
   });
 });

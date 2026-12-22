@@ -144,13 +144,16 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
   const flowSmall = (left: number, y: number, wide: number, wellH: number) => {
     const gap = 13, col = 29, wellX = left + col + gap, wellW = wide - 2 * (col + gap), right = left + wide, goods = m.inputs.slice(0, 2), outs = m.outputs.slice(0, 2);
     add((p, model) => { paintWell(p, { x: wellX, y, width: wellW, height: wellH }, model.hero); text(p, left, y + 1, inputTitle, { font: 'bold', ink: p.ground.accent }); text(p, right, y + 1, outputTitle, { font: 'bold', ink: p.ground.accent, align: 'right' }); });
-    const side = (list: readonly UiMachineGoods[], of: 'inputs' | 'outputs') => list.forEach((g, at) => {
-      const out = of === 'outputs', slotX = out ? right - M.slot : left, row = y + 11 + at * 44; if (g.icon && !g.itemKind && !g.slot) thing(model => model[of][at]?.icon, slotX, row); else slot(g.slot ?? `${of}:${at}`, slotX, row); seal(model => model[of][at], slotX, row);
+    // Two things under each other just fit beside a low picture, with their names.
+    const step = wellH < 95 ? 41 : 44, side = (list: readonly UiMachineGoods[], of: 'inputs' | 'outputs') => list.forEach((g, at) => {
+      const out = of === 'outputs', slotX = out ? right - M.slot : left, row = y + 11 + at * step; if (g.icon && !g.itemKind && !g.slot) thing(model => model[of][at]?.icon, slotX, row); else slot(g.slot ?? `${of}:${at}`, slotX, row); seal(model => model[of][at], slotX, row);
       add((p, model) => {
         const live = model[of][at] ?? g, edge = out ? right : left, align = out ? 'right' as const : 'left' as const;
         paintLevelLink(p, 'arrow', live.linkState ?? 'empty', out ? wellX + wellW : left + M.slot, out ? right - M.slot : wellX, row + 13);
-        const names = wrap(list.length > 1 ? live.short ?? live.name : live.name, 41, true, list.length > 1 ? 1 : 2); let v = row + 33; for (const line of names) { text(p, edge, v, line, { font: 'bold', align }); v += LINE; }
-        if (live.words && (list.length < 2 || live.tone === 'warn')) for (const line of list.length > 1 ? ['full'] : wrap(live.words, 41, false, 2)) { text(p, edge, v, line, { ink: p.ground[live.tone ?? 'muted'], align }); v += LINE; }
+        // One of several has a single line under it: "3 Copper" while that much is needed.
+        const lacks = list.length > 1 && live.tone === 'warn' && live.need !== undefined, short = live.short ?? live.name;
+        const names = wrap(lacks ? `${live.need} ${short}` : list.length > 1 ? short : live.name, 41, true, list.length > 1 ? 1 : 2); let v = row + 33; for (const line of names) { text(p, edge, v, line, { font: 'bold', align, ...(lacks ? { ink: p.ground.warn } : {}) }); v += LINE; }
+        if (live.words && !lacks && (list.length < 2 || live.tone === 'warn')) for (const line of list.length > 1 ? ['full'] : wrap(live.words, 41, false, 2)) { text(p, edge, v, line, { ink: p.ground[live.tone ?? 'muted'], align }); v += LINE; }
         if (!out && list.length < 2 && model.bag?.[0]) { text(p, edge, v + 3, `${model.bag[0].count} in`, { ink: p.ground.muted }); text(p, edge, v + 3 + LINE, 'your bag', { ink: p.ground.muted }); }
       });
     });

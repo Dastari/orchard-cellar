@@ -40,6 +40,23 @@
           ]
         ]
       },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
       "carry": {
         "mode": "preserve_entity"
       }
@@ -1035,6 +1052,132 @@
             15
           ]
         ]
+      }
+    }
+  },
+  {
+    "id": "object:crucible",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crucible",
+    "components": {
+      "identity": {
+        "tags": [
+          "station.crucible",
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_crucible",
+        "animationByState": {
+          "default": "idle",
+          "lit": "run"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:crucible",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "container": {
+        "slotCount": 4,
+        "access": "private",
+        "sortAllowed": false,
+        "restrictions": [
+          {
+            "slots": [
+              0
+            ],
+            "acceptedItems": [
+              "item:copper_bar"
+            ]
+          },
+          {
+            "slots": [
+              3
+            ],
+            "acceptedItems": [
+              "item:tin_bar"
+            ]
+          },
+          {
+            "slots": [
+              1
+            ],
+            "acceptedItems": [
+              "item:coal",
+              "item:wood",
+              "item:plank"
+            ]
+          },
+          {
+            "slots": [
+              2
+            ],
+            "readOnly": true
+          }
+        ]
+      },
+      "processor": {
+        "processTag": "station.crucible",
+        "slotRoles": {
+          "input": [
+            0,
+            3
+          ],
+          "fuel": [
+            1
+          ],
+          "output": [
+            2
+          ]
+        },
+        "ticksPerUnit": 1200,
+        "catchUpCap": 64,
+        "autoStart": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:crucible"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:crucible"
+      },
+      "carry": {
+        "mode": "preserve_entity"
       }
     }
   },

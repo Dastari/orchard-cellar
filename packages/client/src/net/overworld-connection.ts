@@ -89,6 +89,7 @@ type PlayerQuestBaseline=StoredPlayerQuestBaseline & {readonly currentValue?:big
 const SURVIVAL_CHUNK_COUNT = Math.ceil(SURVIVAL_WORLD_SIZE / SURVIVAL_CHUNK_TILES);
 const SURVIVAL_CHUNK_PIXELS = SURVIVAL_CHUNK_TILES * TILE_SIZE_PIXELS;
 const RADIUS_SETTLE_MS = 180;
+const NOTHING_MADE: readonly string[] = [];
 /** Presence heartbeat cadence; the server's lease is 30 s (PRESENCE_LEASE_MICROS). */
 export const HEARTBEAT_INTERVAL_MS = 10_000;
 /**
@@ -1310,6 +1311,13 @@ export class OverworldConnection {
   craftInventoryRecipe(recipeId: string, craftAll = false): Promise<void> {
     return this.reducer((connection) => connection.reducers.craftInventoryRecipe({ recipeId, craftAll }));
   }
+  makeAtStation(recipeId: string, count: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.makeAtStation({ recipeId, count }));
+  }
+  /** The first machines and first pieces this character has made. The array stays the same until the row changes. */
+  get madeRecord(): readonly string[] {
+    return this.connection?.db.ownPlayerIndustry.iter().next().value?.machineKinds ?? NOTHING_MADE;
+  }
   closeCrafting(): Promise<void> { return this.reducer((c) => c.reducers.closeCrafting({})); }
   interactEntity(
     targetKind: 'placeable' | 'chest' | 'combat_target' | 'world_item' | 'landmark' | 'npc',
@@ -1722,6 +1730,7 @@ export class OverworldConnection {
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
       tables.ownAnimalFriends,
+      tables.ownPlayerIndustry,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
       tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
