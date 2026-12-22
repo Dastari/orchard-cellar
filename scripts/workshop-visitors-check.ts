@@ -324,7 +324,7 @@ async function train(boss: Client, owner: Client, visitor: Client, s: State) {
   await enter(boss, visitor, s.spaceId);
   await teleport(boss, visitor, s.spaceId, 63, 77);
   await teleport(boss, owner, s.spaceId, 61, 74);
-  const railway = (who: Client) => JSON.parse([...who.db.activeRailway.iter()][0]!.snapshotJson) as { cars: { x: number }[]; trains: { id: string }[] };
+  const railway = (who: Client) => JSON.parse([...who.db.activeRailway.iter()][0]!.snapshotJson) as { cars: { x: number }[]; trains: { id: string; status: string }[] };
   const [first] = railway(owner).trains, from = railway(visitor).cars[0]!.x;
   await assert.rejects(visitor.rail({ op: 'board', train: first!.id, car: 0 }), /rail_access/);
   await owner.rail({ op: 'board', train: first!.id, car: 0 });
@@ -332,7 +332,9 @@ async function train(boss: Client, owner: Client, visitor: Client, s: State) {
   await until('the train on its way', () => Math.abs(railway(visitor).cars[0]!.x - from) > 1);
   await until('the end of the line', () => [54.5, 62.5].includes(railway(visitor).cars[0]!.x), 40_000);
   await owner.rail({ op: 'brake', train: first!.id }).catch(() => undefined);
-  await owner.rail({ op: 'disembark' });
+  // It still has its speed in the beat it arrives; nobody steps off before it stands.
+  await until('the train to stand', () => !['running', 'braking'].includes(railway(owner).trains[0]!.status));
+  await owner.rail({ op: 'disembark' }).catch((error: unknown) => { throw new Error(`${String(error)} from ${JSON.stringify(railway(owner))}`); });
   assert(owner.works!.machines.every((m) => !owner.touches(m)), 'stepped off into a machine');
   pass('a train runs past the machines with the visitor watching, and its rider steps off beside them');
 }
