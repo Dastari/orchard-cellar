@@ -730,6 +730,8 @@ export async function openSession(chromium: any, options: AcceptanceOptions, lab
     const data = event.response.payloadData;
     load.websocket += event.response.opcode === 2 ? Math.floor(data.length * 3 / 4) : data.length;
   });
+  // A fresh tab begins at the camp; one that says it is playing goes straight into the world.
+  await page.addInitScript(`sessionStorage.setItem('orchard:camp:in-world', '1');`);
   await page.goto(`${url}/?slot=${slot}`, { waitUntil: 'domcontentloaded' });
   const session: Session = { label, browser, page, cdp, identity: '', load, atlasFiles };
   // Cold-load filmstrip (static world S6): what a fresh profile shows while it loads, for the owner.

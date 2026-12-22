@@ -516,6 +516,7 @@ function validateWorldDefinition(
     if (BigInt(definition.growthTicks) <= 0n) invalid('crop growthTicks must be positive', 'growthTicks');
   } else if (definition.kind === 'creature') {
     if (definition.loot !== undefined) unresolved(definition.loot, 'loot', 'loot');
+    if (definition.husbandry?.produce !== undefined) unresolved(definition.husbandry.produce, 'item', 'husbandry.produce');
     if (definition.behavior?.trailingPackMember !== undefined) {
       unresolved(definition.behavior.trailingPackMember, 'creature', 'behavior.trailingPackMember');
       if (definition.behavior.trailingPackMember === definition.id) {
@@ -952,6 +953,13 @@ function validateObjectDefinition(
       'item-when-empty carry requires a container component',
       'components.carry',
     );
+  }
+  const honeycomb = components.farming?.beehive?.produce;
+  if (honeycomb !== undefined && (byId.get(honeycomb)?.kind !== 'item' || byId.get(honeycomb)?.retired === true)) {
+    errors.push(issue(
+      'error', 'unresolved_reference', `beehive produce does not resolve to a live item: ${honeycomb}`,
+      definition.id, 'components.farming.beehive.produce',
+    ));
   }
   if (components.damageable?.salvageRecipe !== undefined) {
     const salvage = byId.get(components.damageable.salvageRecipe);

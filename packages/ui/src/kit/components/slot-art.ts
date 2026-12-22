@@ -40,6 +40,13 @@ export function uiSlotArt(options: UiSlotArtOptions = {}): UiSlotArt {
   return art;
 }
 
+/** Item art that is fetched when a slot first shows it. `art` answers undefined until the asset has arrived. */
+export function uiSlotArtByNeed(art: (name: string) => LoadedAsset | undefined): UiSlotArt {
+  return uiSlotArt({ artwork: new Proxy<Record<string, LoadedAsset>>({}, {
+    get: (_, kind) => typeof kind === 'string' ? art(itemDefinition(kind)?.iconKey ?? kind) : undefined,
+  }) });
+}
+
 /** Icon frame for an item asset: its declared animation, then the idle or closed pose. */
 export function uiItemFrame(asset: LoadedAsset, animation?: string): AtlasFrame | null {
   return selectAtlasFrame(asset.metadata, animation ?? 'base', 0) ?? selectAtlasFrame(asset.metadata, 'base', 0)

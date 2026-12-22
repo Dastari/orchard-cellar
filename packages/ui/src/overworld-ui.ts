@@ -111,7 +111,8 @@ export function effectStatusAsset(skin: UiSkin, effectKind: string): LoadedAsset
     : effectKind === 'orchard_tea' ? skin.effectOrchardTea
       : effectKind === 'fruitful_energy' ? skin.effectFruitfulEnergy
         : effectKind === 'well_rested' ? skin.effectWellRested
-          : skin.selectorNeutral;
+          : effectKind === 'blade_rhythm' ? skin.skillIcons?.['blade_dancer'] ?? skin.selectorNeutral
+            : skin.selectorNeutral;
 }
 
 export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'delve-confirmation' | 'system' | 'settings' | 'developer' | 'help';
@@ -400,6 +401,7 @@ export interface OverworldUiCallbacks {
   readonly setAudioBackground: (bus: 'music' | 'sounds', enabled: boolean) => void;
   readonly setNameplatesVisible?: (visible: boolean) => void;
   readonly setTouchControlPreferences?: (preferences: TouchControlPreferences) => void;
+  readonly changeCharacter?: () => void;
   readonly signOut: () => void;
   readonly quitToTitle: () => void;
   readonly startDelve: () => void;
@@ -1383,6 +1385,7 @@ export class OverworldUi {
           case 'check-update': if (this.model.pwaUpdateStatus !== 'checking' && this.model.pwaUpdateStatus !== 'updating') this.callbacks.checkForClientUpdate(); break;
           case 'apply-update': if (this.model.pwaUpdateStatus === 'available') this.callbacks.applyClientUpdate(); break;
           case 'exit-delve': if (this.model.delveActive) { this.openWindow = null; this.callbacks.exitDelve(); } break;
+          case 'change-character': this.callbacks.changeCharacter?.(); break;
           case 'sign-out': this.callbacks.signOut(); break;
           case 'quit': this.callbacks.quitToTitle(); break;
           default:

@@ -187,7 +187,7 @@ it('pages long details and moves between a selected node and Learn without trave
   root.key({ key: 'Tab', shiftKey: true }); root.arrange();
   expect(root.focus.current?.id).toBe('skill:measured_stride');
   root.key({ key: 'Tab' }); root.arrange();
-  expect(root.focus.current?.id).toBe('skill:surefooted');
+  expect(root.focus.current?.id).toBe('skill:keen_senses');
   expect(f.purchase).not.toHaveBeenCalled();
 });
 

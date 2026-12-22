@@ -1,4 +1,4 @@
-import { initializeLoadingScreen, setLoadingScreenStage } from '@orchard/engine/loading-screen';
+import { initializeLoadingScreen, setLoadingScreenStage, setLoadingTraveller } from '@orchard/engine/loading-screen';
 import { clearGatewayHandoff } from '@orchard/engine/gateway-handoff';
 import {
   installGameShellGestureGuards,
@@ -7,16 +7,17 @@ import {
   pwaClient,
 } from './pwa.js';
 import { clientErrorReporter } from './client-error-reporter.js';
+import { playingInThisTab, rememberedHero } from './camp-session.js';
 import { recoverStartupSession } from './startup-session.js';
 
 const popupCallbackRelayed = (await import('@orchard/auth')).relayOidcPopupCallback();
 if (isStandaloneWebApp()) document.documentElement.classList.add('installed-web-app');
 if (!popupCallbackRelayed) {
-  setLoadingScreenStage({
-    title: 'OPENING THE ORCHARD', detail: 'CHECKING YOUR ACCOUNT', progress: 12,
-  });
-  // A failed boot must not leave the previous page's handoff frame up under the error.
-  await initializeLoadingScreen().catch((error: unknown) => { clearGatewayHandoff(); throw error; });
+  setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Looking for your account', progress: 12 });
+  if (playingInThisTab() && !new URLSearchParams(location.search).has('camp')) setLoadingTraveller({ hero: rememberedHero() });
+  // The screen says what goes on, and nothing waits for its pictures. When it cannot open at all, the previous page's
+  // frame must not stay up.
+  void initializeLoadingScreen().catch((error: unknown) => { clearGatewayHandoff(); clientErrorReporter.capture('error', error); });
   const gameShell = document.querySelector<HTMLElement>('#game-shell');
   if (gameShell !== null) installGameShellGestureGuards(gameShell);
   installStandaloneHistoryGuard();
@@ -67,15 +68,15 @@ async function launchClient(): Promise<void> {
         && oidcConfigured
         && await recoverStartupSession(ensureOidcSession, () => {
           setLoadingScreenStage({
-            title: 'CONNECTING TO YOUR ACCOUNT',
-            detail: 'WAITING FOR A CONNECTION — YOUR LOGIN IS SAVED',
+            title: 'Waiting for a connection',
+            detail: 'You stay signed in',
             progress: 12,
           });
         }) !== null;
     } catch (error: unknown) {
       setLoadingScreenStage({
-        title: 'THE GATE WOULD NOT OPEN',
-        detail: 'CHECK YOUR CONNECTION AND REFRESH TO TRY AGAIN',
+        title: 'The gate would not open',
+        detail: 'Check your connection, then try again.',
         progress: 100,
         error: true,
       });
@@ -83,20 +84,21 @@ async function launchClient(): Promise<void> {
     }
   })();
 
-  if (localDevelopmentSession || authenticatedSession) {
+  const signedIn = localDevelopmentSession || authenticatedSession;
+  if (signedIn && (parameters.has('camp') || !playingInThisTab())) {
+    // A new tab, or "Change character": the camp, where the account's characters are.
+    await (await import('./camp-main.js')).openCharacterCamp();
+  } else if (signedIn) {
+    // A refresh while playing goes on in the world.
     document.title = 'Orchard & Cellar — Shared Overworld';
-    setLoadingScreenStage({
-      title: 'PACKING YOUR WAGON', detail: 'PREPARING THE WORLD CLIENT', progress: 24,
-    });
+    setLoadingScreenStage({ title: 'Packing your wagon', detail: 'Preparing the world', progress: 24 });
     const canvas = document.querySelector<HTMLCanvasElement>('#game');
     canvas?.classList.add('custom-cursor');
     canvas?.setAttribute('aria-label', 'Orchard and Cellar shared overworld');
     await import('./overworld-main.js');
   } else {
     document.title = 'Orchard & Cellar — Account';
-    setLoadingScreenStage({
-      title: 'OPENING THE ORCHARD', detail: 'PREPARING THE ACCOUNT DESK', progress: 32,
-    });
+    setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Preparing the first screen', progress: 32 });
     await import('./account-main.js');
   }
 }
@@ -107,8 +109,8 @@ try {
   clientErrorReporter.capture('error', error);
   clearGatewayHandoff();
   setLoadingScreenStage({
-    title: 'SOMETHING WENT ASTRAY',
-    detail: 'REFRESH THE PAGE TO TRY THE JOURNEY AGAIN',
+    title: 'Something went astray',
+    detail: 'Please try the journey again.',
     progress: 100,
     error: true,
   });

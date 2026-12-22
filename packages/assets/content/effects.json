@@ -1,5 +1,23 @@
 [
   {
+    "id": "effect:blade_rhythm",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Blade Rhythm",
+    "maxStacks": 5,
+    "durationTicks": 80,
+    "modifiers": [
+      {
+        "id": "effect.blade_rhythm.attack_power",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 600,
+        "source": "effect"
+      }
+    ],
+    "scaleModifiersWithStacks": true
+  },
+  {
     "id": "effect:fruitful_energy",
     "kind": "effect",
     "schemaVersion": 1,

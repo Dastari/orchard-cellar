@@ -615,6 +615,25 @@
     }
   },
   {
+    "id": "item:beehive",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Beehive",
+    "icon": {
+      "asset": "prop_cf_bee_hive"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "build.beehive"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
     "id": "item:beeswax",
     "kind": "item",
     "schemaVersion": 1,
@@ -626,8 +645,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal",
-      "material.pending_source"
+      "material.animal"
     ],
     "economy": {
       "buy": null,
@@ -14125,6 +14143,72 @@
       "purchaseGrant": "homestead_claim"
     },
     "droppable": false
+  },
+  {
+    "id": "item:honeycomb",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Honeycomb",
+    "icon": {
+      "asset": "icon_animal_honeycomb"
+    },
+    "maxStack": 32,
+    "tags": [
+      "item.resource",
+      "item.food",
+      "item.consumable",
+      "material.raw",
+      "material.animal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    },
+    "food": {
+      "restoreCenti": 900
+    },
+    "onUse": [
+      {
+        "id": "reject_when_full",
+        "verb": "secondary",
+        "prompt": "EAT HONEYCOMB",
+        "conditions": [
+          {
+            "vitals": {
+              "hunger": {
+                "atLeast": 10000
+              }
+            }
+          }
+        ],
+        "effects": [
+          {
+            "fail": "hunger_full"
+          }
+        ],
+        "priority": 10
+      },
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT HONEYCOMB",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 900
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "honeycomb"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:hooded_cloak",

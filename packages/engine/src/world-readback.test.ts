@@ -12,6 +12,7 @@ const CPU_SOURCE_READERS: Readonly<Record<string, readonly string[]>> = {
   ],
   'engine/cinderwake-terrain.ts': ['ctx.getImageData(0, 0, width, height)'],
   'engine/light-occlusion.ts': ['context.getImageData(0, 0, frame.width, frame.height)'],
+  'ui/kit/camp/brush.ts': ['context.getImageData(0, 0, width, height)'],
   'engine/sprite-variant.ts': ['context.getImageData(0, 0, canvas.width, canvas.height)'],
 };
 function sources(directory: URL): URL[] {
