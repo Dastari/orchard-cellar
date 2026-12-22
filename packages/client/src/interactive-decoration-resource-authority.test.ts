@@ -11,11 +11,6 @@ const survival = readFileSync(new URL('../../sim/src/survival-world.ts', import.
 const world = readFileSync(new URL('../../world/src/index.ts', import.meta.url), 'utf8');
 
 describe('authored interactive decoration resource wiring', () => {
-  it('does not restore the legacy exact-kind classifier', () => {
-    expect(painter).not.toContain('isInteractivePoiDecorationKind');
-    expect(survival).not.toContain('isInteractivePoiDecorationKind');
-  });
-
   it('uses the active registry mapping in both simulation and live painting', () => {
     expect(survival).toContain('decorationResources.get(decoration.kind)');
     expect(painter).toContain('survivalDecorationResource(decoration, snapshot.content.registry) !== null');

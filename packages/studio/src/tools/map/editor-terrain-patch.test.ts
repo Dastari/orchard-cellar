@@ -4,6 +4,9 @@ import {buildMapEditorTerrain} from './editor-terrain-build.js';
 import {createStudioLiveIslandBootstrapDocument} from './editor-live-island-bootstrap.js';
 import {patchMapEditorTerrain} from './editor-terrain-patch.js';
 
+/** Main-thread processor time: a busy machine cannot spend this budget for us, as it can with a wall clock. */
+const cpuMs = (): number => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1_000; };
+
 describe('incremental visual terrain',()=>{
   const before=migrateMapDocumentV2(createEmptyMapDocument({id:'patch',title:'Patch',width:12,height:12}));
   it.each([
@@ -44,8 +47,8 @@ it('patches a four-cell island height stamp without rebuilding island-wide cliff
  const before=createStudioLiveIslandBootstrapDocument(),source=buildMapEditorTerrain(before);
  const after={...before,revision:before.revision+1,cells:{...before.cells,
   '410,410':{elevation:1},'411,410':{elevation:1},'410,411':{elevation:1},'411,411':{elevation:1}}};
- const start=performance.now(),patch=patchMapEditorTerrain(source,before,after)!;
- const elapsed=performance.now()-start;
+ const start=cpuMs(),patch=patchMapEditorTerrain(source,before,after)!;
+ const elapsed=cpuMs()-start;
  console.info(`Four-cell 832x832 terrain patch: ${elapsed.toFixed(1)}ms`);
  expect(elapsed).toBeLessThan(1000);
  expect(patch.changed).toHaveLength(4);

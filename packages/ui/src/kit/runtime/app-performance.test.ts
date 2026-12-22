@@ -3,6 +3,9 @@ import { uiFixed } from '../layout/box.js';
 import { UiElement } from './element.js';
 import { UiRoot } from './root.js';
 
+/** Main-thread processor time: a busy machine cannot spend this budget for us, as it can with a wall clock. */
+const cpuMs = (): number => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1_000; };
+
 it('arranges 2,000 nodes under 8ms and a changed leaf under 2ms', () => {
   const root = new UiRoot({ scale: 1 }); root.resize(1200, 1000);
   const leaves: UiElement[] = [];
@@ -16,10 +19,10 @@ it('arranges 2,000 nodes under 8ms and a changed leaf under 2ms', () => {
   for (let i = 0; i < 12; i++) { invalidateAll(); root.arrange(); }
   const full: number[] = [], partial: number[] = [];
   for (let i = 0; i < 15; i++) {
-    invalidateAll(); const start = performance.now(); const complete = root.arrange(); full.push(performance.now() - start);
+    invalidateAll(); const start = cpuMs(); const complete = root.arrange(); full.push(cpuMs() - start);
     expect(complete.arranged).toBe(2001);
     leaves[900]!.setStyle({ width: uiFixed(i % 2 ? 8 : 10) });
-    const change = performance.now(); const stats = root.arrange(); partial.push(performance.now() - change);
+    const change = cpuMs(); const stats = root.arrange(); partial.push(cpuMs() - change);
     expect(stats.arranged).toBeLessThan(105);
   }
   // Median excludes unrelated scheduler/GC outliers, without relaxing either budget.
