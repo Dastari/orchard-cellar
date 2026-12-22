@@ -73,6 +73,7 @@ export async function openCharacterCamp(): Promise<void> {
   const stopUpdates = pwaClient.subscribe(() => stage.refresh());
   function stopWatching(): void { stopLifecycle(); stopUpdates(); clearInterval(counting); counting = undefined; }
 
+  world.start();
   const host = canvas.parentElement, size = [host?.clientWidth || innerWidth, host?.clientHeight || innerHeight] as const;
   stage.wantSlots();
   await stage.prepare(...size, { hour: 'night', nobodyYet: true });

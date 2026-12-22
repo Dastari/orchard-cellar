@@ -8,6 +8,7 @@ import {
   signOutOidc,
 } from '@orchard/auth';
 import { openCamp, setLoadingScreenStage, takeCamp } from '@orchard/engine/loading-screen';
+import { clientErrorReporter } from './client-error-reporter.js';
 import { AccountDesk } from './account-desk.js';
 import { rememberPlaying } from './camp-session.js';
 import { titleMusic } from './title-music.js';
@@ -37,7 +38,10 @@ const version = `Version ${import.meta.env.VITE_CLIENT_VERSION}`;
 async function toCharacters(profile: string | null): Promise<void> {
   const search = profile === null ? '/' : `/?${new URLSearchParams({ slot: profile }).toString()}`;
   history.replaceState(null, '', search);
-  await (await import('./camp-main.js')).openCharacterCamp();
+  try { await (await import('./camp-main.js')).openCharacterCamp(); } catch (error) {
+    clientErrorReporter.capture('error', error); history.replaceState(null, '', '/?menu=1');
+    throw error;
+  }
 }
 
 // Whoever has just signed in wants to play, so the characters come at once.
@@ -47,7 +51,7 @@ else {
   const desk = new AccountDesk({
     configured: oidcConfigured, localProfiles: localProfilesEnabled, storage: localStorage, version,
     signIn: intent => beginOidcLogin(intent), signOut: () => { titleMusic.leave(() => { void signOutOidc(); }); },
-    enter: profile => { void toCharacters(profile); }, changed: () => stage.refresh(),
+    enter: toCharacters, changed: () => stage.refresh(),
   }, session, error);
   const host = document.querySelector<HTMLElement>('#game-shell');
   await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, 'signin');

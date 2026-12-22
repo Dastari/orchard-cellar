@@ -76,7 +76,7 @@ export class CampConnection {
   private connection: DbConnection | null = null;
   private account: Identity | null = null;
   private readonly recovery: ConnectionRecovery;
-  private readonly watch: ReturnType<typeof setInterval>;
+  private watch: ReturnType<typeof setInterval> | undefined;
   private lastHeartbeatAt = 0;
 
   constructor(
@@ -94,7 +94,11 @@ export class CampConnection {
       visible: () => !document.hidden,
       socketClosed: () => this.connection?.isSocketClosed === true,
     });
-    this.watch = setInterval(() => { this.heartbeat(); this.recovery.check(); }, 1_000);
+  }
+
+  /** Connects. Nothing is reported before, so the screens can be built round this object first. */
+  start(): void {
+    this.watch ??= setInterval(() => { this.heartbeat(); this.recovery.check(); }, 1_000);
     this.recovery.resume();
   }
 

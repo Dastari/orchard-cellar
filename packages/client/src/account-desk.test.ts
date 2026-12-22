@@ -8,7 +8,7 @@ async function page(options: Partial<AccountDeskHost> = {}, signedIn: string | n
   const values = new Map(names.length > 0 ? [[LOCAL_PROFILES_KEY, JSON.stringify({ names, lastUsed: names[0] })]] : []);
   const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
   const { stage } = await campTestStage({ width: 1280, height: 720 });
-  const host = { configured: true, localProfiles: false, storage, signIn: vi.fn<AccountDeskHost['signIn']>(async () => undefined), signOut: vi.fn(), enter: vi.fn(), changed: () => stage.refresh(), version: 'Version 1', ...options };
+  const host = { configured: true, localProfiles: false, storage, signIn: vi.fn<AccountDeskHost['signIn']>(async () => undefined), signOut: vi.fn(), enter: vi.fn<AccountDeskHost['enter']>(async () => undefined), changed: () => stage.refresh(), version: 'Version 1', ...options };
   const desk = new AccountDesk(host, signedIn === null ? null : { displayName: signedIn }, problem);
   stage.show(back => desk.screen(back));
   const has = (id: string) => stage.host.controls().find(part => part.id === id);
@@ -26,6 +26,12 @@ describe('the first screen', () => {
     const signIn = vi.fn<AccountDeskHost['signIn']>().mockRejectedValueOnce(new Error('Provider unavailable')).mockResolvedValue(undefined), at = await page({ signIn });
     at.press('recover'); await at.settle(); expect(at.desk.waiting).toBe(false); expect(at.has('recover')?.disabled).toBe(false);
     at.press('recover'); expect(signIn).toHaveBeenCalledTimes(2);
+    at.stage.dispose();
+  });
+  it('says so and can be pressed again when the characters cannot be shown', async () => {
+    const enter = vi.fn<AccountDeskHost['enter']>().mockRejectedValueOnce(new Error('chunk')).mockResolvedValue(undefined), at = await page({ enter }, 'wren_player');
+    at.key('Enter'); await at.settle(); expect(at.desk.waiting).toBe(false);
+    at.key('Enter'); await at.settle(); expect(enter).toHaveBeenCalledTimes(2); expect(at.desk.waiting).toBe(true);
     at.stage.dispose();
   });
   it('goes on to the characters with one press, or signs out', async () => {

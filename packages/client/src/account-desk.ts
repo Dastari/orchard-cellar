@@ -7,9 +7,9 @@ export interface AccountDeskHost {
   readonly storage: Pick<Storage, 'getItem' | 'setItem'>;
   readonly signIn: (intent: OidcEntryIntent) => Promise<void>;
   /** Leaves the page. */
-  readonly signOut: () => void;
-  /** On to the characters of the account, or of a local profile. */
-  readonly enter: (profile: string | null) => void;
+  readonly signOut: () => Promise<void> | void;
+  /** On to the characters of the account, or of a local profile. Fails when they cannot be shown. */
+  readonly enter: (profile: string | null) => Promise<void>;
   readonly changed: () => void;
   readonly version: string;
 }
@@ -49,23 +49,21 @@ export class AccountDesk {
     if (name === undefined || !validLocalProfileName(name)) { this.refused = this.name.snapshot().value; this.host.changed(); return; }
     this.go('Walking to the fire', () => {
       this.profiles = rememberLocalProfile(this.host.storage, name);
-      this.host.enter(this.profiles.lastUsed ?? name);
+      return this.host.enter(this.profiles.lastUsed ?? name);
     });
   }
   /** Leads away from here, so nothing can be pressed a second time. */
-  private go(busy: string, run: () => void): void {
+  private go(busy: string, run: () => Promise<void> | void): void {
+    void this.leave(busy, run, () => 'That did not work. Check your connection, then try again.');
+  }
+  private ask(intent: OidcEntryIntent): Promise<void> {
+    return this.leave('Opening the account page', () => this.host.signIn(intent),
+      error => error instanceof Error && error.message !== '' ? error.message : 'The account page did not open. Please try again.');
+  }
+  private async leave(busy: string, run: () => Promise<void> | void, words: (error: unknown) => string): Promise<void> {
     if (this.busy !== undefined) return;
     this.busy = busy; this.problem = null;
-    this.host.changed(); run();
-  }
-  private async ask(intent: OidcEntryIntent): Promise<void> {
-    if (this.busy !== undefined) return;
-    this.busy = 'Opening the account page'; this.problem = null;
     this.host.changed();
-    try { await this.host.signIn(intent); } catch (error) {
-      this.busy = undefined;
-      this.problem = error instanceof Error && error.message !== '' ? error.message : 'The account page did not open. Please try again.';
-      this.host.changed();
-    }
+    try { await run(); } catch (error) { this.busy = undefined; this.problem = words(error); this.host.changed(); }
   }
 }

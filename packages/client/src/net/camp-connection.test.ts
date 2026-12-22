@@ -33,7 +33,7 @@ function connection() {
 const settle = async () => { for (let n = 0; n < 5; n += 1) await Promise.resolve(); };
 let camps: CampConnection[] = [];
 async function camp(slot: string | null = null) {
-  const world = connection(), changed = vi.fn(), session = new CampConnection(slot, changed, 'ws://test', 'camp'); camps.push(session); await settle(); return { world, changed, session };
+  const world = connection(), changed = vi.fn(), session = new CampConnection(slot, changed, 'ws://test', 'camp'); camps.push(session); expect(changed).not.toHaveBeenCalled(); session.start(); await settle(); return { world, changed, session };
 }
 beforeEach(() => {
   vi.useFakeTimers(); const values = new Map<string, string>(), storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); } };

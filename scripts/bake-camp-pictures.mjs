@@ -1,3 +1,4 @@
+/* global Buffer, console, process */
 /**
  * Bakes the night camp of the character screens into small picture sheets (wiki: Decisions/UI-D2).
  *
