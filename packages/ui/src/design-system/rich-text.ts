@@ -1,8 +1,9 @@
 import {
   drawPixelText,
   fontMetrics,
-  measurePixelText,
+  pixelTextAdvance,
   type PixelTextOptions,
+  type PixelTextFont,
   type PixelUi,
 } from '../pixel-ui.js';
 import { containsPoint, type UiPoint, type UiRect } from '../geometry.js';
@@ -17,7 +18,7 @@ export type UiTextLinkTarget =
 export interface UiRichTextRun {
   readonly text: string;
   readonly color?: string;
-  readonly font?: 'body' | 'header';
+  readonly font?: PixelTextFont;
   readonly scale?: number;
   readonly link?: UiTextLinkTarget;
 }
@@ -37,7 +38,7 @@ export interface UiRichTextFragment {
   readonly text: string;
   readonly rect: UiRect;
   readonly color: string;
-  readonly font: 'body' | 'header';
+  readonly font: PixelTextFont;
   readonly scale: number;
   readonly line: number;
   readonly link?: UiTextLinkTarget;
@@ -141,17 +142,17 @@ function splitRun(run: UiRichTextRun): UiRichTextRun[] {
 }
 
 function runFont(fonts: PixelUi, run: UiRichTextRun) {
-  return run.font === 'header' ? fonts.headerFont : fonts.font;
+  return run.font;
 }
 
 function splitOversizedRun(fonts: PixelUi, run: UiRichTextRun, maximumWidth: number): UiRichTextRun[] {
   const asset = runFont(fonts, run);
   const scale = run.scale ?? 1;
-  if (/^\s+$/u.test(run.text) || measurePixelText(run.text, scale, asset) <= maximumWidth) return [run];
+  if (/^\s+$/u.test(run.text) || pixelTextAdvance(run.text, scale, asset) <= maximumWidth) return [run];
   const parts: UiRichTextRun[] = [];
   let current = '';
   for (const character of run.text) {
-    if (current.length > 0 && measurePixelText(`${current}${character}`, scale, asset) > maximumWidth) {
+    if (current.length > 0 && pixelTextAdvance(`${current}${character}`, scale, asset) > maximumWidth) {
       parts.push({ ...run, text: current });
       current = '';
     }
@@ -214,7 +215,7 @@ export function layoutUiRichText(
       const pieces = token.text.split('\n');
       pieces.forEach((piece, index) => {
         if (piece.length > 0) {
-          const width = measurePixelText(piece, token.scale ?? 1, runFont(fonts, token));
+          const width = pixelTextAdvance(piece, token.scale ?? 1, runFont(fonts, token));
           if (cursor > 0 && cursor + width > maximumWidth) finishLine();
           if (line < maximumLines) {
             pending.push({ text: piece, width, run: token, line, x: cursor });
@@ -231,7 +232,7 @@ export function layoutUiRichText(
     }
     const whitespace = /^\s+$/u.test(token.text);
     if (whitespace && cursor === 0) continue;
-    const width = measurePixelText(token.text, token.scale ?? 1, runFont(fonts, token));
+    const width = pixelTextAdvance(token.text, token.scale ?? 1, runFont(fonts, token));
     if (!whitespace && cursor > 0 && cursor + width > maximumWidth) {
       if (line >= maximumLines - 1) { truncated = true; break; }
       finishLine();
@@ -247,7 +248,7 @@ export function layoutUiRichText(
     const lastLineIndex = Math.min(maximumLines - 1, lines.length - 1);
     let lastLine = lines[lastLineIndex]!;
     const exemplar = pending[Math.max(lastLine.start, lastLine.end - 1)]!;
-    const suffixWidth = measurePixelText(suffix, exemplar.run.scale ?? 1, runFont(fonts, exemplar.run));
+    const suffixWidth = pixelTextAdvance(suffix, exemplar.run.scale ?? 1, runFont(fonts, exemplar.run));
     while (lastLine.end > lastLine.start && lastLine.width + suffixWidth > maximumWidth) {
       const removed = pending.pop();
       if (removed === undefined) break;
@@ -268,10 +269,10 @@ export function layoutUiRichText(
       const y = bounds.y + yOffset + fragment.line * lineHeight;
       const font = fragment.run.font ?? 'body';
       const scale = fragment.run.scale ?? 1;
-      const height = fontMetrics(font === 'header' ? fonts.headerFont : fonts.font).glyphHeight * scale;
+      const height = fontMetrics(font).glyphHeight * scale;
       return {
         text: fragment.text,
-        rect: { x: Math.round(x), y: Math.round(y), width: fragment.width, height },
+        rect: { x, y: Math.round(y), width: fragment.width, height },
         color: resolvedColor(fragment.run, options),
         font,
         scale,

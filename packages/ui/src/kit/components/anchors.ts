@@ -1,3 +1,4 @@
+import { measurePixelText } from '../../pixel-ui.js';
 import { drawArt } from '../../art-density.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { nineSlicePatches } from '../../nine-slice.js';
@@ -36,7 +37,7 @@ function ribbon(options: UiRibbonOptions, banner: boolean): UiElement {
   const tone = options.tone ?? 'primary', minimum = banner ? 78 : 64, height = options.subtitle ? 34 : banner ? 21 : 20;
   return new UiElement({ id: options.id, kind: banner ? 'banner' : 'ribbon', props: { tone },
     style: { display: 'flex', direction: 'column', width: 'fit', minWidth: uiFixed(minimum), height: uiFixed(height), padding: { left: 32, right: 32, top: 4, bottom: 4 }, ...options.layout },
-    measure() { return { min: { width: minimum, height }, preferred: { width: options.label.length * 6 + 64, height } }; },
+    measure() { return { min: { width: minimum, height }, preferred: { width: measurePixelText(options.label) + 64, height } }; },
     children: [uiText(options.label, { overflow: options.overflow === 'clip' ? 'clip' : 'ellipsis', align: 'center', layout: { width: 'grow' } }), ...(options.subtitle ? [uiText(options.subtitle, { overflow: 'ellipsis', align: 'center', layout: { width: 'grow' } })] : [])],
     paint(element, { context, art }) {
       if (!art) return; const entry = art.skin.feedback[banner ? 'banner.base.0' : 'ribbon.base.0']!, source = selectAtlasFrame(entry.asset.metadata, entry.entry.group); if (!source) return;

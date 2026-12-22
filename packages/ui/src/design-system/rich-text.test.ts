@@ -61,7 +61,7 @@ describe('typed canvas rich text', () => {
 
   it('wraps, aligns, truncates, and reuses fragment bounds for link hit tests', () => {
     const runs = parseUiRichText('Visit [[item:apple|the orchard apple]] after lunch');
-    const layout = layoutUiRichText(fonts, runs, { x: 10, y: 20, width: 72, height: 30 }, {
+    const layout = layoutUiRichText(fonts, runs, { x: 10, y: 20, width: 58, height: 30 }, {
       align: 'center', maxLines: 2,
     });
     expect(layout.lineCount).toBe(2);

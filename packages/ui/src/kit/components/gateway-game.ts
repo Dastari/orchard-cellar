@@ -21,7 +21,7 @@ function paintTitle(context: CanvasRenderingContext2D, art: PaintArt, text: stri
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) drawPixelText(context, art.pixel, text, x + dx, y + dy, { ...font, color: PLUM });
   drawPixelText(context, art.pixel, text, x, y, { ...font, color: GOLD });
   // Upper half of each glyph lit a step warmer, the pack's highlight idiom.
-  context.save(); context.beginPath(); context.rect(x - 2, y - 2, measurePixelText(text, scale, art.pixel.headerFont) + 4, Math.floor(6 * scale)); context.clip();
+  context.save(); context.beginPath(); context.rect(x - 2, y - 2, measurePixelText(text, scale, 'header') + 4, Math.floor(6 * scale)); context.clip();
   drawPixelText(context, art.pixel, text, x, y, { ...font, color: GOLD_LIGHT }); context.restore();
 }
 
@@ -29,14 +29,14 @@ function paintTitle(context: CanvasRenderingContext2D, art: PaintArt, text: stri
 export type UiGameLogoSize = 'large' | 'compact' | 'small';
 const LOGO_TITLE = 'Orchard & Cellar';
 const LOGO_SPECS: Readonly<Record<UiGameLogoSize, { readonly scale: number; readonly ends: number; readonly board: number; readonly apple: number; readonly inset: number; readonly rope: number }>> = {
-  large: { scale: 2, ends: 128, board: 64, apple: 36, inset: 16, rope: 14 },
+  large: { scale: 3, ends: 128, board: 64, apple: 36, inset: 16, rope: 14 },
   compact: { scale: 2, ends: 92, board: 52, apple: 24, inset: 8, rope: 14 },
   small: { scale: 1, ends: 72, board: 32, apple: 24, inset: 6, rope: 10 },
 };
 /** Outer size of the logo sign, ropes included. */
 export function uiGameLogoSize(size: UiGameLogoSize): { readonly width: number; readonly height: number } {
   const spec = LOGO_SPECS[size];
-  return { width: LOGO_TITLE.length * 9 * spec.scale - spec.scale + spec.ends, height: spec.board + spec.rope };
+  return { width: measurePixelText(LOGO_TITLE, spec.scale, 'header') + spec.ends, height: spec.board + spec.rope };
 }
 
 /** Draws one centred frame of a sprite, scaled to fit `size` by whole pixels. */
@@ -54,7 +54,7 @@ function paintAssetIcon(context: CanvasRenderingContext2D, asset: LoadedAsset, x
  * `cask` the apple is mirrored so the sign stays balanced. */
 export function uiGameLogo(options: { readonly cask?: LoadedAsset; readonly apple?: LoadedAsset; readonly compact?: boolean; readonly size?: UiGameLogoSize; readonly layout?: UiStyle }): UiElement {
   const size = options.size ?? (options.compact ? 'compact' : 'large'), spec = LOGO_SPECS[size], outer = uiGameLogoSize(size);
-  const textWidth = LOGO_TITLE.length * 9 * spec.scale - spec.scale;
+  const textWidth = measurePixelText(LOGO_TITLE, spec.scale, 'header');
   return new UiElement({ kind: 'game-logo', label: LOGO_TITLE, style: { width: uiFixed(outer.width), height: uiFixed(outer.height), shrink: 0, ...options.layout },
     paint(element, { context, art }) {
       if (!art) return;
@@ -71,7 +71,7 @@ export function uiGameLogo(options: { readonly cask?: LoadedAsset; readonly appl
       else if (options.apple) paintAssetIcon(context, options.apple, left, iconY, spec.apple);
       const cask = options.cask, frame = cask && uiItemFrame(cask, 'closed');
       if (cask && frame) {
-        const scale = spec.scale, w = frame.width * scale, h = frame.height * scale;
+        const scale = Math.min(2, spec.scale), w = frame.width * scale, h = frame.height * scale;
         drawArt(context, cask.image, frame.x, frame.y, frame.width, frame.height, board.x + board.width - spec.inset - w, board.y + Math.floor((board.height - h) / 2), w, h);
       } else if (skinApple) {
         context.save(); context.translate(right + spec.apple, iconY); context.scale(-1, 1);
@@ -143,7 +143,7 @@ export function uiTextLink(options: { readonly id?: string; readonly label: stri
   const gesture = releaseGesture(options.onPress);
   const height = options.height ?? 11;
   return new UiElement({ id: options.id, kind: 'link', label: options.label, focusable: true, pointerMode: 'capture', style: { height: uiFixed(height), shrink: 0 },
-    measure(element) { const width = element.label.length * 6 + 1; return { min: { width, height }, preferred: { width, height } }; },
+    measure(element) { const width = measurePixelText(element.label) + 1; return { min: { width, height }, preferred: { width, height } }; },
     onPointer: (event, element) => gesture.onPointer(event, element),
     onKey: (event, element) => gesture.onKey(event, element),
     paint(element, { context, art, hovered, focused }) {

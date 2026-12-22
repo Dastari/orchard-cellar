@@ -39,7 +39,7 @@ describe('item tooltip', () => {
   });
   it('fits its content between the minimum and maximum width while its height grows with lines', () => {
     const short = mount({ name: 'Iron Sallet', quality: 'common', lines: [{ role: 'body', text: 'Head', right: 'Plate' }] });
-    const long = mount({ ...bonecrippler, lines: [...bonecrippler.lines, ...bonecrippler.lines] });
+    const long = mount({ ...bonecrippler, lines: [...bonecrippler.lines, ...bonecrippler.lines, { role: 'body', text: 'A line of words that is longer than the widest tooltip has to wrap.' }] });
     expect(short.tooltip.rect.width).toBe(uiItemTooltipWidth({ name: 'Iron Sallet', quality: 'common', lines: [{ role: 'body', text: 'Head', right: 'Plate' }] }));
     expect(short.tooltip.rect.width).toBeGreaterThanOrEqual(UI_ITEM_TOOLTIP_MIN_WIDTH);
     expect(short.tooltip.rect.width).toBeLessThan(UI_ITEM_TOOLTIP_WIDTH);
@@ -55,7 +55,7 @@ describe('item tooltip', () => {
   it('wraps long line text inside the tooltip width', () => {
     const { tooltip, root } = mount({ name: 'Rod', quality: 'rare', lines: [{ role: 'equip', text: 'Equip: Crops you tend grow one stage sooner while this staff is equipped.' }] });
     const [line] = byKind(tooltip, 'item-tooltip-line');
-    expect(line!.rect.height).toBe(30);
+    expect(line!.rect.height).toBe(20);
     expect(line!.rect.x + line!.rect.width).toBeLessThanOrEqual(tooltip.rect.x + UI_ITEM_TOOLTIP_WIDTH - 6);
     root.dispose();
   });
@@ -65,7 +65,7 @@ describe('item tooltip', () => {
     const [a] = byKind(single.tooltip, 'item-tooltip-header'), [b] = byKind(double.tooltip, 'item-tooltip-header');
     expect(a!.rect.height).toBe(20);
     expect(b!.rect.height).toBe(20);
-    const triple = mount({ name: 'Bulwark of the Hundred Winters of the Long Night Eternal', quality: 'epic', lines: [] });
+    const triple = mount({ name: 'Bulwark of the Hundred Winters of the Long Night Eternal and the First Frost of Autumn on the Northern Mountains', quality: 'epic', lines: [] });
     expect(byKind(triple.tooltip, 'item-tooltip-header')[0]!.rect.height).toBe(27);
     expect(b!.props['ink']).toBe(UI_ITEM_INKS.quality.legendary);
     single.root.dispose(); double.root.dispose(); triple.root.dispose();

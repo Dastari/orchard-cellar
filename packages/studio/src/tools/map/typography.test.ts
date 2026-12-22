@@ -2,6 +2,8 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UiRoot, ui, type CanvasTextEditor, type UiElement, type UiKitArt, type UiScale } from '@orchard/ui/studio';
+import * as pixelUi from '../../../../ui/src/pixel-ui.js';
+import { hearthFaceOfImage, type HearthFace } from '../../../../ui/src/hearth-font.js';
 import { uiTestArt } from '../../../../ui/src/kit/lab/testing/art.js';
 import { StudioShellController } from '../../shell/controller.js';
 import { StudioShellApp } from '../../shell/app.js';
@@ -18,27 +20,17 @@ import type { MapSchemaInspectorField } from './schema-inspector-actions.js';
 import { cellFlags } from '@orchard/sim/cell-flags';
 
 let art: UiKitArt;
-const faces = new WeakMap<object, 'font_5x7' | 'font_8x12'>();
-let glyphs: { face: string; width: number; height: number; character: string }[] = [];
+let glyphs: HearthFace[] = [];
 const cleanups: (() => void)[] = [];
 const evidence: { scenario: string; scale: number; dpr: number; width: number; glyphs: number }[] = [];
 
-/** Follow both the original font atlas and its actual tinted copies. This
- * records real glyph draws, including draws inside retained bitmap caches. */
+/** Records the face of every letter really drawn, including draws inside
+ * retained bitmap caches. */
 function canvas(width: number, height: number): Canvas {
   const result = createCanvas(width, height), context = result.getContext('2d');
   const original = context.drawImage.bind(context);
   context.drawImage = ((...args: Parameters<typeof context.drawImage>) => {
-    const source = args[0], face = faces.get(source);
-    if (face && args.length === 9) {
-      const asset = face === 'font_5x7' ? art.pixel.font : art.pixel.headerFont;
-      const metrics = asset.font!;
-      if (args[3] === metrics.glyphSize[0] && args[4] === metrics.glyphSize[1]) {
-        const index = Math.floor(Number(args[2]) / metrics.cellSize[1]) * metrics.columns
-          + Math.floor(Number(args[1]) / metrics.cellSize[0]);
-        glyphs.push({ face, width: Number(args[3]), height: Number(args[4]), character: metrics.charset[index] ?? '?' });
-      } else if (Number(args[3]) === source.width && Number(args[4]) === source.height) faces.set(result, face);
-    }
+    const face = hearthFaceOfImage(args[0] as object); if (face) glyphs.push(face);
     return original(...args);
   }) as typeof context.drawImage;
   return result;
@@ -46,7 +38,6 @@ function canvas(width: number, height: number): Canvas {
 
 beforeAll(async () => {
   art = await uiTestArt();
-  faces.set(art.pixel.font.image, 'font_5x7'); faces.set(art.pixel.headerFont.image, 'font_8x12');
   vi.stubGlobal('document', { hidden: false, createElement: (tag: string) => {
     if (tag !== 'canvas') throw new Error(`Unexpected typography fixture DOM: ${tag}`);
     return canvas(1, 1);
@@ -78,10 +69,12 @@ function check(node: UiElement, scenario: string, options: { scale: UiScale; dpr
   }
   for (const element of tree(node)) expect(element.props['role'], `${scenario} ${element.id}`).not.toBe('special-heading');
   const image = canvas(Math.round(width * dpr), Math.round(height * dpr)); glyphs = [];
+  const drawn = vi.spyOn(pixelUi, 'drawPixelText');
   root.draw(image.getContext('2d') as unknown as CanvasRenderingContext2D, 0);
   expect(glyphs.length, `${scenario} painted text`).toBeGreaterThan(0);
-  expect(new Set(glyphs.map(glyph => `${glyph.face}:${glyph.width}x${glyph.height}`)), scenario).toEqual(new Set(['font_5x7:5x7']));
-  if (expectedText) expect(glyphs.map(glyph => glyph.character).join(''), scenario).toContain(expectedText);
+  expect(glyphs, scenario).not.toContain('title');
+  if (expectedText) expect(drawn.mock.calls.map(call => String(call[2])).join(' '), scenario).toContain(expectedText);
+  drawn.mockRestore();
   evidence.push({ scenario, scale, dpr, width, glyphs: glyphs.length });
   const directory = process.env['ORCHARD_MAP_TYPOGRAPHY_EVIDENCE'];
   if (directory && scale === 2 && dpr === 1.25) {
@@ -120,12 +113,12 @@ function checkSurface(surface: StudioCanvasToolSurface, scenario: string): void 
 }
 
 describe('production Studio typography', () => {
-  it('detects the forbidden large atlas in an explicit recorder calibration', () => {
-    const root = new UiRoot({ art, scale: 1 }); root.resize(240, 80);
+  it('detects the forbidden title face in an explicit recorder calibration', () => {
+    const root = new UiRoot({ art, scale: 2 }); root.resize(480, 160);
     root.mount(ui.text('Calibration', { role: 'special-heading' })); root.arrange(); glyphs = [];
-    root.draw(canvas(240, 80).getContext('2d') as unknown as CanvasRenderingContext2D, 0);
+    root.draw(canvas(480, 160).getContext('2d') as unknown as CanvasRenderingContext2D, 0);
     expect(glyphs.length).toBeGreaterThan(0);
-    expect(new Set(glyphs.map(glyph => `${glyph.face}:${glyph.width}x${glyph.height}`))).toEqual(new Set(['font_8x12:8x12']));
+    expect(new Set(glyphs)).toEqual(new Set(['title']));
     root.dispose();
   });
 
@@ -141,7 +134,7 @@ describe('production Studio typography', () => {
     checkSurface(h.rebuild(), `map-workspace-${workspace}`);
   });
 
-  it('draws the actual resize chooser and destructive-crop confirmation with 5x7 text', () => {
+  it('draws the actual resize chooser and destructive-crop confirmation in the reading face', () => {
     const h = map('/build/map/terrain-lab'); pressKit(h.surface(), 'map-resize-mode');
     let surface = h.rebuild(); expect(kitElement(surface, 'map-resize-edges-panel')).toBeDefined();
     for (const options of matrices) check(surface.kit!.overlays!, 'resize-chooser', options, 'Resize map');

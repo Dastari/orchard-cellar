@@ -1,6 +1,6 @@
 import { bootstrapContentRegistry, buildContentRegistry, type ContentRegistry } from '@orchard/sim';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
-import { CanvasTextEditor, uiFixed, ui, type UiElement } from '@orchard/ui/studio';
+import { CanvasTextEditor, measurePixelText, uiFixed, ui, type UiElement } from '@orchard/ui/studio';
 import type { StudioCanvasToolContext, StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
 import {
   studioLiveContentSnapshot,
@@ -38,7 +38,7 @@ const text = (value: string) => ui.text(value, { wrap: true, layout: { width: 'g
 // Wrap at each caption's natural width, including the kit button padding.
 const row = (...children: UiElement[]) =>
   ui.flex({ direction: 'row', wrap: true, width: 'grow', gap: 4, shrink: 0 },
-    children.map(child => child.setStyle({ basis: uiFixed(child.label.length * 6 + 16), shrink: 1 })));
+    children.map(child => child.setStyle({ basis: uiFixed(measurePixelText(child.label) + 16), shrink: 1 })));
 const panel = (children: UiElement[]) =>
   ui.scrollArea({ width: 'grow', height: 'grow', padding: 8, gap: 6 }, children);
 

@@ -1,3 +1,4 @@
+import { drawArt } from './art-density.js';
 import type { LoadedAsset } from './assets.js';
 import { drawPixelText, type PixelUi } from './pixel-ui.js';
 import { drawProgressBar, GREEN_PROGRESS_PALETTE, RED_PROGRESS_PALETTE } from './progress-bar.js';
@@ -37,7 +38,8 @@ export function drawGatewayFrame(
     align: 'right', color: '#91672e',
   });
   const appleFrame = uiAssetFrame(art.apple);
-  if (appleFrame !== null) context.drawImage(
+  if (appleFrame !== null) drawArt(
+    context,
     art.apple.image,
     appleFrame.x, appleFrame.y, appleFrame.width, appleFrame.height,
     GATEWAY_FRAME.apple.x, GATEWAY_FRAME.apple.y,

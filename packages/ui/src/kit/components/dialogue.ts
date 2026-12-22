@@ -60,7 +60,6 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), speech,
         ]), choices,
     ]);
-    body.setProps({ textCase: 'as-authored' });
     const frame = uiWindow({ id: 'game.dialogue', title: model.speaker.toUpperCase(), onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
     const scroll = frame.children[0]!;
     const choose = (id: string) => { if (model.choices.some(choice => choice.id === id))

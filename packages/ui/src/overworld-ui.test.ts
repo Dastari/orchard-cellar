@@ -1145,7 +1145,7 @@ describe('overworld inventory and system menu', () => {
   it('grows ribbons around their body-font labels without stretching their caps', () => {
     const font = { font: { cellSize: [6, 8], glyphSize: [5, 7], columns: 16, charset: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } };
     expect(ribbonWidth('MENU', font as unknown as PixelUi)).toBe(78);
-    expect(ribbonWidth('INVENTORY', font as unknown as PixelUi)).toBeGreaterThan(78);
+    expect(ribbonWidth('Preserving barrel', font as unknown as PixelUi)).toBeGreaterThan(78);
     expect(RIBBON_TEXT_TOP_OFFSET).toBe(5);
   });
 

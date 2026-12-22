@@ -4,7 +4,7 @@ import { containsPoint, type UiRect } from '../geometry.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
-import { drawOutlinedPixelText, fitPixelText } from '../pixel-ui.js';
+import { drawOutlinedPixelText, fitPixelText, measurePixelText } from '../pixel-ui.js';
 import { UI_ZONE_BANNER_HEIGHT, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
 import { uiHotbar } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
@@ -78,7 +78,7 @@ function place(node: UiElement, rect: UiRect): void {
 const compactTab: NonNullable<Parameters<typeof uiButton>[0]['face']> = (element, { context, art, hovered, focused, pressed }) => {
   const r = element.rect, text = String(element.props['label']), active = element.props['tone'] === 'primary';
   paintUiHudPlaque(context, art, r, { pressed, lit: hovered || focused });
-  const width = text.length * 6 - 1;
+  const width = measurePixelText(text);
   drawOutlinedPixelText(context, art.pixel, text, r.x + Math.floor((r.width - width) / 2), r.y + Math.floor((r.height - 7) / 2) + (pressed ? 1 : 0), { color: active ? UI_HUD_INK.gold : UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
 };
 /** The approved desktop row: three shortcuts, the ten-slot hotbar and the main hand. */
@@ -419,7 +419,7 @@ export class GameHud {
     const frameRects: UiRect[] = [];
     const frames = (hotbarX: number, targetRight: number) => {
       const targetX = Math.max(hotbarX + card.width + 4, targetRight - card.width);
-      const name = Math.min(108, Math.min(18, model.target?.name.length ?? 0) * 6 + 4, targetX - hotbarX);
+      const name = Math.min(108, measurePixelText(model.target?.name ?? '') + 4, targetX - hotbarX);
       const rects: [UiElement, UiRect][] = [[this.player, { x: hotbarX, y: cardY, ...card }], [this.hunger, { x: hotbarX + 4, y: cardY - 10, width: card.width - 8, height: 9 }],
         [this.target, { x: targetX, y: cardY, ...card }], [this.targetName, { x: targetX + card.width - name, y: cardY - 10, width: name, height: 9 }]];
       for (const [node, rect] of rects) { place(node, rect); frameRects.push(rect); }

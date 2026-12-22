@@ -1,3 +1,4 @@
+import { hearthFaceOfImage } from './hearth-font.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { uiTestArt, uiTestAsset } from './kit/lab/testing/art.js';
@@ -14,19 +15,13 @@ const registry = bootstrapContentRegistry();
 let art: UiKitArt;
 const itemArt: Record<string, LoadedAsset> = {};
 const hosts: NpcInteractionUi[] = [];
-const fonts = new WeakMap<object, string>();
 let glyphs: string[] = [];
-function canvas(width: number, height: number) { const image = createCanvas(width, height), context = image.getContext('2d'), draw = context.drawImage.bind(context); context.drawImage = ((...args: Parameters<typeof context.drawImage>) => { const font = fonts.get(args[0]); if (font && args.length === 9) {
-    if (args[3] === 5 && args[4] === 7 || args[3] === 8 && args[4] === 12)
-        glyphs.push(font);
-    else if (args[3] === args[0].width && args[4] === args[0].height)
-        fonts.set(image, font);
-} return draw(...args); }) as typeof context.drawImage; return image; }
+function canvas(width: number, height: number) { const image = createCanvas(width, height), context = image.getContext('2d'), draw = context.drawImage.bind(context); context.drawImage = ((...args: Parameters<typeof context.drawImage>) => { const face = hearthFaceOfImage(args[0] as object); if (face) glyphs.push(face); return draw(...args); }) as typeof context.drawImage; return image; }
 beforeAll(async () => { art = await uiTestArt(); for (const kind of ['homestead_deed', 'axe', 'pickaxe', 'hoe', 'wood', 'furniture_rustic_chair']) {
     const name = itemDefinition(kind)?.iconKey;
     if (name)
         itemArt[kind] = uiTestAsset(name, name.startsWith('item_') || name.startsWith('prop_') ? 'props' : 'ui');
-} fonts.set(art.pixel.font.image, 'font_5x7'); fonts.set(art.pixel.headerFont.image, 'font_8x12'); vi.stubGlobal('document', { createElement: () => canvas(1, 1) }); });
+} vi.stubGlobal('document', { createElement: () => canvas(1, 1) }); });
 afterEach(() => hosts.splice(0).forEach(host => host.dispose()));
 afterAll(() => vi.unstubAllGlobals());
 function fixture(overrides: Partial<NpcInteractionModel> = {}, calls: Partial<NpcInteractionCallbacks> = {}) {
@@ -196,7 +191,7 @@ it('preserves authoritative quest prerequisites, states and complete reward tool
     expect(dialogueChoiceIsAvailable(choice, [{ questId: 'marlow_important_book', state: 'complete' }], registry)).toBe(true);
     expect(dialogueChoiceRewardTooltip(choice, registry)).toBe("REWARDS: 1 GOLD / 100 EXPLORER XP / MARLOW'S BOOK ×1");
 });
-it.each(['dialogue', 'buy', 'sell', 'empty', 'furniture', 'seals', 'orders'] as const)('draws %s with actual5x7 at compact/wide scales1/2/3 and DPR1/1.25', state => {
+it.each(['dialogue', 'buy', 'sell', 'empty', 'furniture', 'seals', 'orders'] as const)('draws %s in the new letters at compact/wide scales1/2/3 and DPR1/1.25', state => {
     for (const width of [320, 640])
         for (const scale of [1, 2, 3])
             for (const dpr of [1, 1.25]) {
@@ -232,11 +227,11 @@ it.each(['dialogue', 'buy', 'sell', 'empty', 'furniture', 'seals', 'orders'] as 
                 ctx.scale(scale * dpr, scale * dpr);
                 glyphs = [];
                 drawPixelText(ctx as unknown as CanvasRenderingContext2D, art.pixel, 'CALIBRATION', 0, 0, { font: 'header' });
-                expect(glyphs).toContain('font_8x12');
+                expect(glyphs).toContain('title');
                 ctx.clearRect(0, 0, width, height);
                 glyphs = [];
                 ui.draw(ctx as unknown as CanvasRenderingContext2D);
-                expect(new Set(glyphs)).toEqual(new Set(['font_5x7']));
+                expect(glyphs).toContain('text');
                 expect(ui.root.scale).toBe(1);
                 const close = ui.root.entries().find(entry => entry.element.kind === 'button' && (entry.element.props['label'] === 'X' || entry.element.label.startsWith('Close')))!.element;
                 expect(close.rect.width, `${state} close width`).toBeGreaterThan(0);

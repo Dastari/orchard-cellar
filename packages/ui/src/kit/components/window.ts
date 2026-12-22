@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { selectAtlasFrame } from '../../sprite.js';
@@ -37,15 +38,15 @@ export function uiWindowRibbon(title: string, options: { readonly id?: string } 
     style: { height: uiFixed(21), shrink: 0 },
     measure(element) {
       const text = String(element.props['text']);
-      const width = Math.max(RIBBON_MIN, text.length * 6 - 1 + RIBBON_TAILS);
+      const width = Math.max(RIBBON_MIN, measurePixelText(text, 1, 'title') + RIBBON_TAILS);
       return { min: { width: RIBBON_MIN, height: 21 }, preferred: { width, height: 21 } };
     },
     paint(element, { context, art }) {
       if (!art) return;
       const r = element.rect; if (art.missingArt) { paintUiMissingArt(context, r, art); return; }
       paintRibbon(context, art.skin.feedback, r);
-      const text = fitPixelText(String(element.props['text']), Math.max(0, r.width - RIBBON_TAILS + 6), 1, art.pixel.font);
-      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, art.pixel.font)) / 2), r.y + RIBBON_FACE_TOP, { color: '#3f2832' });
+      const text = fitPixelText(String(element.props['text']), Math.max(0, r.width - RIBBON_TAILS + 6), 1, 'title');
+      drawPixelText(context, art.pixel, text, r.x + Math.floor((r.width - measurePixelText(text, 1, 'title')) / 2), r.y + RIBBON_FACE_TOP, { font: 'title', color: '#3f2832' });
     },
   });
 }
@@ -56,9 +57,9 @@ function paintRibbon(context: CanvasRenderingContext2D, family: UiLoadedSkinFami
   if (!entry || !source) return;
   const left = Math.floor(source.width / 2), right = source.width - left - 1, middle = Math.max(0, r.width - left - right);
   const image = entry.asset.image;
-  context.drawImage(image, source.x, source.y, left, source.height, r.x, r.y, left, source.height);
-  if (middle > 0) context.drawImage(image, source.x + left, source.y, 1, source.height, r.x + left, r.y, middle, source.height);
-  context.drawImage(image, source.x + left + 1, source.y, right, source.height, r.x + left + middle, r.y, right, source.height);
+  drawArt(context, image, source.x, source.y, left, source.height, r.x, r.y, left, source.height);
+  if (middle > 0) drawArt(context, image, source.x + left, source.y, 1, source.height, r.x + left, r.y, middle, source.height);
+  drawArt(context, image, source.x + left + 1, source.y, right, source.height, r.x + left + middle, r.y, right, source.height);
 }
 
 /** Station emblem: the machine's own art on a slot-faced plate, used inside the station header. */
@@ -121,7 +122,7 @@ export function uiWindow(options: UiWindowOptions): UiWindowElement {
       if (element.scroll.maxY > 0) paintUiScrollbar(element, context, art);
     },
   });
-  const window = new UiElement({ id: options.id, kind: 'window', label: options.title, props: { tone: 'primary', surface: 'wood_parchment', accent: options.accent ?? 'none', textCase: 'upper' },
+  const window = new UiElement({ id: options.id, kind: 'window', label: options.title, props: { tone: 'primary', surface: 'wood_parchment', accent: options.accent ?? 'none' },
     style: { display: 'stack', overflow: 'clip', alignSelf: 'center', maxHeight: { mode: 'percent', fraction: 1 }, maxWidth: { mode: 'percent', fraction: 1 } },
     // Reading order: title, body, footer, then the close button last in tab order.
     children: [content, header, ...(close ? [close] : [])],
@@ -201,6 +202,6 @@ export function paintUiSelector(context: CanvasRenderingContext2D, family: UiLoa
   for (const [cx, cy] of corners) {
     const sx = bx + cx * (bw - c), sy = by + cy * (bh - c);
     const dx = cx ? r.x + r.width + out - c : r.x - out, dy = cy ? r.y + r.height + out - c : r.y - out;
-    context.drawImage(entry.asset.image, sx, sy, c, c, dx, dy, c, c);
+    drawArt(context, entry.asset.image, sx, sy, c, c, dx, dy, c, c);
   }
 }

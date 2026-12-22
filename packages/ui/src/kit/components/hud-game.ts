@@ -47,7 +47,7 @@ export interface UiHudZoneOptions {
 export function uiHudZone(options: UiHudZoneOptions): UiElement {
   const flag: UiElement = new UiElement({ id: 'hud.zone', kind: 'hud-zone-flag', label: 'Zone', focusable: Boolean(options.onToggle), pointerMode: options.onToggle ? 'capture' : 'passthrough',
     style: { height: uiFixed(23), shrink: 0 },
-    measure() { const width = Math.max(96, options.title().length * 9 + 60); return { min: { width: 96, height: 23 }, preferred: { width, height: 23 } }; },
+    measure() { const width = Math.max(96, measurePixelText(options.title(), 1, 'header') + 60); return { min: { width: 96, height: 23 }, preferred: { width, height: 23 } }; },
     ...(options.onToggle ? pressable(options.onToggle) : {}),
     paint(element, { context, art }) {
       if (!art) return;
@@ -187,12 +187,12 @@ export function uiHudPlayerCard(options: UiHudPlayerCardOptions): UiElement {
 /** Coins on a parchment plate with the pack button: the purse is also the inventory shortcut. */
 export function uiHudPurse(options: { readonly balance: () => bigint; readonly onOpen: () => void }): UiElement {
   const coins = new UiElement({ kind: 'hud-coins', label: 'Purse', style: { height: uiFixed(16), shrink: 0 },
-    measure() { const purse = coinPurseFromBronze(options.balance()); const width = [purse.gold, purse.silver, purse.bronze].reduce((sum: number, value) => sum + 14 + String(value).length * 6 + 4, 0); return { min: { width, height: 16 }, preferred: { width, height: 16 } }; },
+    measure() { const purse = coinPurseFromBronze(options.balance()); const width = [purse.gold, purse.silver, purse.bronze].reduce((sum: number, value) => sum + 16 + measurePixelText(String(value)) + 4, 0); return { min: { width, height: 16 }, preferred: { width, height: 16 } }; },
     paint(element, { context, art }) {
       if (!art) return; const purse = coinPurseFromBronze(options.balance()); let x = element.rect.x;
       for (const [coin, value] of [['gold', purse.gold], ['silver', purse.silver], ['bronze', purse.bronze]] as const) {
         paintUiSkin(context, art.skin.icon, `coin.${coin}`, { x, y: element.rect.y + 1, width: 14, height: 14 });
-        drawPixelText(context, art.pixel, String(value), x + 15, element.rect.y + 5, { color: '#3f2832' }); x += 14 + String(value).length * 6 + 4;
+        drawPixelText(context, art.pixel, String(value), x + 15, element.rect.y + 5, { color: '#3f2832' }); x += 16 + measurePixelText(String(value)) + 4;
       }
     } });
   const bag = new UiElement({ id: 'hud.purse.inventory', kind: 'button', label: 'Inventory (I)', focusable: true, pointerMode: 'capture', style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 },
