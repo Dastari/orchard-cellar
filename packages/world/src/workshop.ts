@@ -7,6 +7,7 @@ import {
   readWorks,
   run,
   visual,
+  workshopRefusal,
   writeWorks,
   STEP_TICKS,
   type Command,
@@ -15,7 +16,9 @@ import {
   type MachineCatalogue,
   type Site,
   type Works,
+  type WorkshopRole,
   type Stack,
+  type Plan,
 } from '@orchard/sim/automation';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 
@@ -43,10 +46,16 @@ export interface WorkshopNews {
   readonly made: readonly Made[];
   readonly placed?: readonly string[];
   readonly boosted?: boolean;
+  /** Finished by the hand of somebody else than the owner. It counts for them, whoever built the machine. */
+  readonly byVisitor?: readonly Made[];
 }
 export interface WorkshopStore extends WorkshopScope {
   tick: bigint;
   row: WorkshopRow | null;
+  /** Who gives a command. Left out, only the owner may. */
+  role?: WorkshopRole;
+  /** Why the people here do not allow a new machine: somebody stands there, or could not get out any more. */
+  inTheWay?(plan: Plan): string | null;
   /** The works with today's skills of whoever gives a command. */
   trained?(works: Works): Works;
   /** Synchronous reducer transaction. Any write error must propagate and roll back all writes. */
@@ -249,16 +258,29 @@ export function workshopRow(works: Works, receipt: string, sleeping = false): Wo
   };
 }
 
+/** What a visitor's stroke counts as: the hand of nobody who has learned here. */
+const VISITING_HAND = -1;
+
 export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
-  const site = workshopSite(store);
-  requireValid(site.actor === store.claim.owner && site.loaded(store.spaceId), 'Workshop access denied');
+  const own = store.site.actor === store.claim.owner, role = store.role ?? (own ? 'owner' : null);
+  requireValid(role !== null && (role === 'owner') === own && store.site.loaded(store.spaceId), 'Workshop access denied');
   const request = parseWorkshopCommand(json, store.spaceId);
-  const receipt = JSON.stringify(request);
-  const { works: saved, made } = caughtUp(store), works = store.trained?.(saved) ?? saved;
-  // Revision fences all older receipts, including after dismantling the last machine.
-  if (store.row?.receipt === receipt) return { duplicate: true, works };
-  requireValid(request.revision === works.revision, 'Workshop changed, refresh and retry');
   const { action, revision } = request;
+  // Loading and cranking for somebody else must not make the owner's next command stale, so it leaves the revision
+  // alone. Nobody else's receipt can be overwritten by it either.
+  const lendsAHand = !own && (action.op === 'crank' || action.op === 'deposit');
+  const base = workshopSite(store);
+  // From here on somebody who may give this command stands in for the owner.
+  const site: Site = own ? base : { ...base, actor: store.claim.owner, boostReady: false, ...(action.op === 'crank' ? { character: VISITING_HAND } : {}) };
+  const receipt = own ? JSON.stringify(request) : JSON.stringify([store.site.actor, request]);
+  const { works: saved, made } = caughtUp(store), works = store.trained?.(saved) ?? saved;
+  if (!own) {
+    const refusal = workshopRefusal(role, works, action, store.machines);
+    if (refusal !== null) throw new Error('Workshop ' + action.op + ' failed: ' + refusal);
+  }
+  // Revision fences all older receipts, including after dismantling the last machine.
+  if (!lendsAHand && store.row?.receipt === receipt) return { duplicate: true, works };
+  requireValid(lendsAHand || request.revision === works.revision, 'Workshop changed, refresh and retry');
   const count =
     action.op === 'belts'
       ? 1 + Math.abs(action.start.tileX - action.end.tileX) + Math.abs(action.start.tileY - action.end.tileY)
@@ -271,22 +293,27 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
   const result =
     action.op === 'belts'
       ? buildBelts(works, revision, bag, site, action, () => null)
-      : command(works, revision, site, bag, action);
+      : command(works, lendsAHand ? works.revision : revision, site, bag, action);
   if (!result.ok) {
     const reason = 'reason' in result ? result.reason : result.error;
     throw new Error('Workshop ' + action.op + ' failed: ' + reason);
   }
+  const crowd = action.op === 'place' ? store.inTheWay?.(action.plan) ?? null : null;
+  if (crowd !== null) throw new Error('Workshop place failed: ' + crowd);
+  const done = 'made' in result ? result.made : [];
+  const next = lendsAHand ? { ...result.works, revision: works.revision } : result.works;
   store.commit(
-    workshopRow(result.works, receipt),
-    result.works,
+    workshopRow(next, lendsAHand ? store.row?.receipt ?? '' : receipt),
+    next,
     result.inventory === bag ? undefined : result.inventory,
     {
-      made: 'made' in result ? [...made, ...result.made] : made,
+      made: own ? [...made, ...done] : made,
+      ...(own ? {} : { byVisitor: done }),
       placed: action.op === 'place' ? [action.plan.kind] : [],
       boosted: action.op === 'boost',
     },
   );
-  return { duplicate: false, works: result.works };
+  return { duplicate: false, works: next };
 }
 
 /**

@@ -365,6 +365,8 @@ import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
+import VisitedMachineRow from "./visited_machine_table";
+import VisitedWorkshopRow from "./visited_workshop_table";
 import WillowCartRow from "./willow_cart_table";
 import WorldCampfireStateRow from "./world_campfire_state_table";
 import WorldChestRow from "./world_chest_table";
@@ -1588,6 +1590,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, VisibleWorldSpeechRow),
+  visitedMachine: __table({
+    name: 'visited_machine',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VisitedMachineRow),
+  visitedWorkshop: __table({
+    name: 'visited_workshop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VisitedWorkshopRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
