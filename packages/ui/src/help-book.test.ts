@@ -50,6 +50,9 @@ describe('production help book retained adapter', () => {
     expect(help).toContain('press F');
     expect(help).toContain('anvil');
     expect(help).toContain('5 bronze coins');
+    // Repair is the selected tool's F action, and takes a material as well as the fee (BUG-078).
+    expect(help).toContain('press F while facing an anvil');
+    expect(help).toContain('one piece of what the tool is made of');
     expect(help).not.toContain('C / V');
   });
 
