@@ -25,7 +25,7 @@ function world(machineKinds?: string[]) {
 }
 
 describe('making pieces at a trade bench', () => {
-  const goods = () => carried({ itemKind: 'iron_bar', quantity: 5 }, { itemKind: 'leather', quantity: 9 });
+  const goods = () => carried({ itemKind: 'iron_bar', quantity: 7 }, { itemKind: 'leather', quantity: 9 }, { itemKind: 'stick', quantity: 9 });
   it('makes as many as asked, and stops when the goods run out', () => {
     expect(makePieces(registry, goods(), sword, 1).pieces).toBe(1);
     const made = makePieces(registry, goods(), sword, 99);

@@ -1,0 +1,60 @@
+{
+  "name": "item_copper_plate",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...1111111......",
+        "...10002201111..",
+        "...100220200021.",
+        "..1002202000021.",
+        "..12222200000351",
+        "..12202000002321",
+        ".12202000004301.",
+        ".15020003332301.",
+        ".10200003453321.",
+        "122000003533421.",
+        "11333243333441..",
+        "..133333344441..",
+        ".1344400044421..",
+        "..11111333441...",
+        ".......111111..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#dd7a42",
+    "1": "#2a0d1c",
+    "2": "#ffdca6",
+    "3": "#3d1426",
+    "4": "#b04a30",
+    "5": "#fff6e2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_copper_plate.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_copper_plate.hd2.png"
+}

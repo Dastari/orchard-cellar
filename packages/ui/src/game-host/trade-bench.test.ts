@@ -17,7 +17,7 @@ const facts = (goods: readonly ItemStack[] = [], changes: Partial<TradeBenchFact
   carried: { hotbar: { id: 'hotbar', capacity: 10, slots: Array.from({ length: 10 }, () => null) },
     backpack: { id: 'backpack', capacity: 8, slots: Array.from({ length: 8 }, (_, index) => goods[index] ?? null) } }, ...changes,
 });
-const GOODS = [{ itemKind: 'iron_bar', quantity: 6 }, { itemKind: 'leather', quantity: 2 }];
+const GOODS = [{ itemKind: 'iron_bar', quantity: 6 }, { itemKind: 'leather', quantity: 2 }, { itemKind: 'stick', quantity: 4 }];
 function bench(screen: typeof DESKTOP, first: TradeBenchFacts) {
   const make = vi.fn(), close = vi.fn(), key = vi.fn(() => true), window = new TradeBenchWindow(art, { make, close, key });
   open.push(window); window.update(first, screen);
@@ -35,9 +35,9 @@ function bench(screen: typeof DESKTOP, first: TradeBenchFacts) {
 describe('what a trade bench offers', () => {
   it('shows needs, experience and the first piece bonus as the server counts them', () => {
     const sword = tradeBenchPieces(facts(GOODS)).find(({ id }) => id === 'arming_sword')!;
-    expect(sword).toMatchObject({ name: 'Arming Sword', group: 'Weapons', line: 'Smithing, level 10', quality: 'Plain', pieces: 2, experience: 145, firstBonus: 116 });
-    expect(sword.needs).toEqual([{ itemKind: 'iron_bar', name: 'Iron Bar', needed: 2, carried: 6 }, { itemKind: 'leather', name: 'Leather', needed: 1, carried: 2 }]);
-    expect(tradeBenchPieces(facts(GOODS, { made: new Set(['arming_sword']) })).find(({ id }) => id === 'arming_sword')).toMatchObject({ experience: 29, firstBonus: 0 });
+    expect(sword).toMatchObject({ name: 'Arming Sword', group: 'Weapons', line: 'Smithing, level 10', quality: 'Plain', pieces: 2, experience: 175, firstBonus: 140 });
+    expect(sword.needs).toEqual([{ itemKind: 'iron_bar', name: 'Iron Bar', needed: 3, carried: 6 }, { itemKind: 'leather', name: 'Leather', needed: 1, carried: 2 }, { itemKind: 'stick', name: 'Stick', needed: 1, carried: 4 }]);
+    expect(tradeBenchPieces(facts(GOODS, { made: new Set(['arming_sword']) })).find(({ id }) => id === 'arming_sword')).toMatchObject({ experience: 35, firstBonus: 0 });
   });
 });
 

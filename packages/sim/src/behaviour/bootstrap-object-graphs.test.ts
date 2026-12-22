@@ -61,7 +61,7 @@ describe('bootstrap authored object behaviour parity', () => {
     expect(objects.map(({ id }) => id)).toEqual([
       'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive',
       'object:camp_cooking_fire', 'object:campfire',
-      'object:chest', 'object:cooking_fire', 'object:coop', 'object:farmer_jane_memorial',
+      'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
       'object:fermentation_cask', 'object:fruit_press', 'object:furnace', 'object:greenhouse',
       'object:lantern', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
@@ -132,6 +132,7 @@ describe('bootstrap authored object behaviour parity', () => {
     ['object:fermentation_cask', ['station.cellar'], 'frame:fermentation'],
     ['object:fruit_press', ['station.press'], 'frame:press'],
     ['object:furnace', ['station.furnace'], 'frame:furnace'],
+    ['object:crucible', ['station.crucible'], 'frame:crucible'],
   ] as const)('preserves settle-then-open parity for %s', (definitionId, tags, frame) => {
     expect(effects(use(definitionId), snapshot(definitionId, {}, tags))).toEqual([
       { settleProcess: true }, { openFrame: frame },

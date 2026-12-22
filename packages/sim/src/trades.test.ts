@@ -16,7 +16,7 @@ const carried = (backpack: readonly (ItemStack | null)[], hotbar: readonly (Item
 describe('experience for making things', () => {
   it('counts the first piece of a kind five times', () => {
     const each = sword.experience!;
-    expect(each).toBe(29);
+    expect(each).toBe(35);
     expect(pieceResult(sword, 1, new Set())).toMatchObject({ itemKind: 'arming_sword', quality: 'common', experience: each * 5, firstBonus: each * 4 });
     expect(pieceResult(sword, 3, new Set())).toMatchObject({ quantity: 3, experience: each * 7 });
     expect(pieceResult(sword, 3, new Set(['arming_sword']))).toMatchObject({ experience: each * 3, firstBonus: 0 });
@@ -51,9 +51,9 @@ describe('a trade bench', () => {
   });
 
   it('takes the goods from the bag before the hot bar and puts the piece there', () => {
-    const made = makePiece(carried([{ itemKind: 'iron_bar', quantity: 1 }], [{ itemKind: 'iron_bar', quantity: 5 }, { itemKind: 'leather', quantity: 1 }]), sword, content);
+    const made = makePiece(carried([{ itemKind: 'iron_bar', quantity: 1 }], [{ itemKind: 'iron_bar', quantity: 5 }, { itemKind: 'leather', quantity: 1 }, { itemKind: 'stick', quantity: 1 }]), sword, content);
     if (!made.ok) throw new Error(made.code);
-    expect(made.containers.hotbar.slots[0]).toEqual({ itemKind: 'iron_bar', quantity: 4 });
+    expect(made.containers.hotbar.slots[0]).toEqual({ itemKind: 'iron_bar', quantity: 3 });
     const all = [...made.containers.hotbar.slots, ...made.containers.backpack.slots];
     expect(all.filter((stack) => stack?.itemKind === 'arming_sword')).toHaveLength(1);
     expect(all.some((stack) => stack?.itemKind === 'leather')).toBe(false);
@@ -63,7 +63,7 @@ describe('a trade bench', () => {
     const short = carried([{ itemKind: 'iron_bar', quantity: 1 }, { itemKind: 'leather', quantity: 1 }]);
     expect(makePiece(short, sword, content)).toEqual({ ok: false, code: 'recipe_inputs_missing' });
     const stone = { itemKind: 'stone', quantity: 1 }, full = carried(
-      [{ itemKind: 'iron_bar', quantity: 3 }, { itemKind: 'leather', quantity: 2 }, ...Array.from({ length: 6 }, () => stone)], Array.from({ length: 10 }, () => stone));
+      [{ itemKind: 'iron_bar', quantity: 4 }, { itemKind: 'leather', quantity: 2 }, { itemKind: 'stick', quantity: 2 }, ...Array.from({ length: 5 }, () => stone)], Array.from({ length: 10 }, () => stone));
     expect(makePiece(full, sword, content)).toEqual({ ok: false, code: 'recipe_output_blocked' });
   });
 
@@ -74,7 +74,7 @@ describe('a trade bench', () => {
   });
 
   it('says how often the goods are enough', () => {
-    const goods = carried([{ itemKind: 'iron_bar', quantity: 9 }, { itemKind: 'leather', quantity: 3 }]);
+    const goods = carried([{ itemKind: 'iron_bar', quantity: 9 }, { itemKind: 'leather', quantity: 3 }, { itemKind: 'stick', quantity: 4 }]);
     expect(benchPieces(benchNeeds(sword, goods))).toBe(3);
     expect(benchPieces([{ itemKind: 'x', needed: 1, carried: 5000 }])).toBe(BENCH_BATCH_MAXIMUM);
     expect(benchPieces([])).toBe(0);

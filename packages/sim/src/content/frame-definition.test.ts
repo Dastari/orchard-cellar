@@ -15,6 +15,7 @@ describe('authored frame definitions', () => {
       'frame:chest',
       'frame:cooking',
       'frame:crafting',
+      'frame:crucible',
       'frame:fermentation',
       'frame:furnace',
       'frame:hearth_stash',
