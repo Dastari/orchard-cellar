@@ -87,6 +87,7 @@ const RIMS: Readonly<Record<string, string>> = { smoked: 'iron', soot: 'stone', 
 interface HeroArt { readonly width: number; readonly height: number; readonly box: readonly [number, number, number, number]; readonly states: Readonly<Record<string, number>>; readonly pace?: number }
 export const UI_MACHINE_HEROES: Readonly<Record<Exclude<UiMachineHeroArt, 'steam_engine'> | 'campfire_spit' | 'boiler' | 'engine', HeroArt>> = {
   furnace: { width: 40, height: 80, box: [0, 5, 40, 79], states: { off: 1, ember: 1, burn: 5 } },
+  crucible: { width: 80, height: 100, box: [12, 19, 68, 95], states: { idle: 1, run: 8, done: 1 } },
   campfire: { width: 40, height: 80, box: [0, 28, 37, 79], states: { off: 1, ember: 1, burn: 8 } },
   campfire_spit: { width: 80, height: 80, box: [3, 14, 77, 80], states: { base: 1 } },
   cooking_fire: { width: 64, height: 88, box: [1, 3, 63, 86], states: { off: 1, burn: 8 } },

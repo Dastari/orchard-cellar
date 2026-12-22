@@ -6,8 +6,8 @@ import type { UiCraftingSnapshot } from '../crafting-frame.js';
 import { uiMachineCountdown, uiMachineRate, uiMachineSpan, type UiMachineAction, type UiMachineCard, type UiMachineGoods, type UiMachineLinkState, type UiMachineModel } from './model.js';
 
 /** The machine windows of the stations worked by hand: what the game knows about one, turned into plain data. */
-export type UiStationKind = 'furnace' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench';
-export const UI_STATION_KINDS: Readonly<Record<string, UiStationKind>> = { 'frame:furnace': 'furnace', 'frame:cooking': 'cooking_fire', 'frame:press': 'press', 'frame:fermentation': 'cask', 'frame:barrel': 'barrel', 'frame:crafting': 'workbench' };
+export type UiStationKind = 'furnace' | 'crucible' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench';
+export const UI_STATION_KINDS: Readonly<Record<string, UiStationKind>> = { 'frame:furnace': 'furnace', 'frame:crucible': 'crucible', 'frame:cooking': 'cooking_fire', 'frame:press': 'press', 'frame:fermentation': 'cask', 'frame:barrel': 'barrel', 'frame:crafting': 'workbench' };
 export interface UiStationFacts {
   readonly kind: UiStationKind; readonly id: string; readonly title: string;
   /** The station's own places by role, from its authored frame. */
@@ -28,6 +28,8 @@ export const UI_STATION_ACTIONS = { fuel: 'fuel', load: 'load', take: 'take', co
 /** The one slot name for places that are too many to draw at once. */
 export const UI_STATION_LIST = 'entity:all';
 export const stationSlot = (index: number) => `entity:${index}`;
+/** Everything one piece of work takes, in the order of the station's places. */
+export const processInputs = (process: ProcessContentDefinition) => [process.input, ...(process.moreInputs ?? [])];
 const slug = (id: string) => id.startsWith('item:') ? id.slice(5) : id;
 const lower = (name: string) => name.toLowerCase();
 /** "Iron Bar" reads "Iron bar" in a window. */
@@ -65,7 +67,7 @@ function chosen(facts: UiStationFacts, held: string | undefined): ProcessContent
 }
 
 export function uiStationModel(facts: UiStationFacts): UiMachineModel {
-  return settle(facts.kind === 'workbench' ? benchModel(facts) : facts.kind === 'barrel' ? barrelModel(facts) : facts.fire ? fireModel(facts, facts.fire) : timedModel(facts));
+  return settle(facts.kind === 'workbench' ? benchModel(facts) : facts.kind === 'barrel' ? barrelModel(facts) : facts.fire ? facts.kind === 'crucible' ? pourModel(facts, facts.fire) : fireModel(facts, facts.fire) : timedModel(facts));
 }
 
 // ---------- furnace, campfire, cooking fire: they burn something ----------
@@ -122,6 +124,31 @@ function fireModel(facts: UiStationFacts, fire: StationFireView): UiMachineModel
     running: working, cold: !working,
   };
 }
+/** The crucible is a furnace that takes several metals: the same fire, with a place and a need for each of them. */
+function pourModel(facts: UiStationFacts, fire: StationFireView): UiMachineModel {
+  const base = fireModel({ ...facts, kind: 'furnace' }, fire), recipe = facts.processes.find(p => p.id === fire.recipe?.id) ?? chosen(facts, fire.input?.itemKind) ?? facts.processes[0];
+  if (!recipe) return base;
+  const needs = processInputs(recipe).map(({ item, count: need }, at) => { const itemKind = slug(item), stack = facts.stack(facts.inputs[at] ?? 0); return { itemKind, name: facts.name(itemKind), need, stack, have: stack?.itemKind === itemKind ? stack.quantity : 0, inBag: facts.carried(itemKind) }; });
+  const working = fire.status === 'working', pours = Math.min(...needs.map(({ have, need }) => Math.floor(have / need))), short = needs.filter(({ have, need }) => have < need), all = (list: readonly string[]) => list.join(' and ');
+  const made = recipe.outputs[0]!, outKind = slug(made.item), outName = facts.name(outKind), loadable = needs.some(({ inBag }) => inBag > 0), unit = seconds(fire.recipe?.unitTicks ?? recipe.ticksPerUnit);
+  const load = act(UI_STATION_ACTIONS.load, 'Load', { icon: 'load', tone: 'green' as const }), out = fire.output, status = (): UiMachineModel['status'] => {
+    if (working) return { ...base.status, title: `Melting ${uiCountOf(made.count, outName)}`, text: pours > 1 ? 'The next pour follows by itself.' : 'This is the last pour.' };
+    if (fire.status === 'output_full') return { ...base.status, title: 'The mould is full' };
+    if (fire.status === 'no_fuel' || fire.status === 'unlit' || !short.length) return base.status;
+    if (out && short.length === needs.length) return { state: 'ready', title: `${uiCountOf(out.quantity, outName)} ${out.quantity === 1 ? 'is' : 'are'} ready`, text: 'Take them, or load more metal.', action: { ...act(UI_STATION_ACTIONS.collect, 'Collect', { icon: 'collect' }), tone: 'green' } };
+    return { state: 'needs', title: `${all(short.map(({ need, have, name }) => uiCountOf(need - have, name)))} missing`, text: `One pour needs ${all(needs.map(({ need, name }) => uiCountOf(need, name)))}.`, short: { title: short.length > 1 ? 'Metal is missing' : `${uiCountOf(short[0]!.need - short[0]!.have, short[0]!.name)} missing` }, ...(short.some(({ inBag }) => inBag > 0) ? { action: load } : {}) };
+  };
+  const words = (goods: (typeof needs)[number]) => goods.have < goods.need ? `needs ${goods.need}` : count(facts, goods.stack);
+  return { ...base, status: status(),
+    made: { itemKind: outKind, name: outName, rate: `Makes ${made.count} from ${all(needs.map(({ need, name }) => uiCountOf(need, name)))} in ${uiMachineSpan(unit)}`, shortRate: `Makes ${made.count} in ${uiMachineSpan(unit)}` },
+    inputs: needs.map((goods, at) => ({ slot: stationSlot(facts.inputs[at] ?? 0), itemKind: goods.itemKind, name: goods.name, short: goods.name.split(' ')[0]!, words: words(goods), have: goods.have, need: goods.need, linkState: base.inputs[0]!.linkState!, ...(goods.have < goods.need ? { tone: 'warn' as const } : {}) })),
+    bag: needs.map(({ itemKind, inBag }) => ({ itemKind, count: inBag, action: UI_STATION_ACTIONS.load })),
+    hero: { art: 'crucible', state: working ? 'run' : out && !pours ? 'done' : 'idle', room: 'fire', lit: true }, caption: 'Mixes metals',
+    // The fuel lasts for so many pours, not bars.
+    cards: base.cards.map((card, at) => at === 0 ? { ...card, parts: card.parts.map(part => part.kind === 'fuel' ? { ...part, line: part.line.replace(/^(Enough for \d+) bars?$/u, (_, start: string) => `${start} ${start.endsWith(' 1') ? 'pour' : 'pours'}`).replace('one bar', 'one pour') } : part) } : at !== 1 ? card : { ...card, parts: [{ kind: 'pair', name: 'Speed', value: uiMachineRate(unit, made.count) }, { kind: 'pair', name: 'All poured in', value: working ? uiMachineSpan(Math.ceil(unit - seconds(fire.work.doneTicks) + Math.max(0, fire.work.unitsPossible - 1) * unit)) : 'waiting', tone: working ? 'good' : 'text' },
+      { kind: 'pair', name: 'Still to make', value: pours ? uiCountOf(pours * made.count, outName.split(' ').at(-1)!) : 'none' }] }),
+    controls: { left: [...base.controls.left, act(UI_STATION_ACTIONS.load, 'Load metal', { icon: 'load', disabled: !loadable })], right: base.controls.right.map(action => action.id === UI_STATION_ACTIONS.take ? { ...action, label: 'Take metal out', disabled: needs.every(({ stack }) => !stack) } : action) } };
+}
 /** The fuel's place while the server has not said yet how the fire is. */
 function fuelPlace(facts: UiStationFacts, working: boolean): UiMachineCard {
   const fuel = facts.stack(facts.fuel!), kind = fuel?.itemKind ?? 'coal';
@@ -137,6 +164,7 @@ const TIMED = {
   press: { frame: 'workshop', caption: 'Presses and strains', needs: 'Each jug needs', link: 'arrow', art: 'press', run: 'run', put: 'Put in fruit', take: 'Take fruit out', empty: ['No fruit in the press', 'Put in grapes or any fruit from a tree.'] },
   cask: { frame: 'cellar', caption: 'Keep it cool, dark and closed', needs: 'One bottle needs', link: 'pipe', art: 'cask', run: 'rest', put: 'Put in must', take: 'Take must out', empty: ['The cask is empty', 'Put in 3 must for every bottle.'] },
   furnace: { frame: 'hearth', caption: 'Ore in, bars out', needs: 'One bar needs', link: 'arrow', art: 'furnace', run: 'burn', put: 'Load ore', take: 'Take ore out', empty: ['Nothing to smelt', 'Bring ore, clay or sand.'] },
+  crucible: { frame: 'hearth', caption: 'Mixes metals', needs: 'One pour needs', link: 'arrow', art: 'crucible', run: 'run', put: 'Load metal', take: 'Take metal out', empty: ['Nothing to melt', 'Bring copper bars and tin bars.'] },
   campfire: { frame: 'hearth', caption: 'Roasts fish and meat', needs: 'One meal needs', link: 'arrow', art: 'campfire', run: 'burn', put: 'Add food', take: 'Take food off', empty: ['Nothing to cook', 'Add raw fish or meat.'] },
   cooking_fire: { frame: 'hearth', caption: 'Roasts fish and meat', needs: 'One meal needs', link: 'arrow', art: 'cooking_fire', run: 'burn', put: 'Add food', take: 'Take food off', empty: ['Nothing to cook', 'Add raw fish or meat.'] },
 } as const;
@@ -167,7 +195,8 @@ function timedModel(facts: UiStationFacts): UiMachineModel {
   return { id: facts.id, title: facts.title, frame: look.frame, size: kind === 'campfire' ? 'small' : 'full',
     made: { ...(product ? { itemKind: product } : {}), name, rate: recipe ? `Makes ${recipe.outputs.length < 2 ? recipe.outputs[0]?.count ?? 1 : recipe.outputs.map(o => `${o.count} ${lower(facts.name(slug(o.item)))}`).join(' and ')}${per > 1 ? ` from ${per} ${uiManyOf(per, rawName)}` : ''} every ${uiMachineSpan(unit)}` : 'Nothing chosen',
       ...(recipe ? { shortRate: `Makes ${recipe.outputs[0]?.count ?? 1}${recipe.outputs.length > 1 ? ' of each' : ''} every ${uiMachineSpan(unit)}` } : {}) }, status: status(),
-    inputs: [{ slot: stationSlot(facts.inputs[0] ?? 0), ...(rawKind ? { itemKind: rawKind } : {}), name: rawName, words: count(facts, held), have, need: per, link: look.link, linkState: link(true) }],
+    inputs: [{ slot: stationSlot(facts.inputs[0] ?? 0), ...(rawKind ? { itemKind: rawKind } : {}), name: rawName, words: count(facts, held), have, need: per, link: look.link, linkState: link(true) },
+      ...(kind !== 'crucible' || !recipe ? [] : processInputs(recipe).slice(1).map(({ item, count: need }, at) => { const stack = facts.stack(facts.inputs[at + 1] ?? 0); return { slot: stationSlot(facts.inputs[at + 1] ?? 0), itemKind: slug(item), name: facts.name(slug(item)), words: count(facts, stack), have: stack?.quantity ?? 0, need, link: look.link, linkState: link(true) }; }))],
     outputs: outs.map(({ index, stack }, at): UiMachineGoods => { const item = stack?.itemKind ?? slug((recipe ?? facts.processes[0])?.outputs[at]?.item ?? ''); return { slot: stationSlot(index), ...(item ? { itemKind: item } : {}), name: item ? facts.name(item) : 'Output', short: item ? facts.name(item).split(' ').at(-1)! : 'Output', words: count(facts, stack), link: look.link, linkState: link(false), ...(outs.length === 1 ? room(facts, item || undefined, stack) : {}), ...(stuck(at) ? { tone: 'warn' as const } : {}) }; }),
     ...(rawKind ? { need: { label: look.needs, itemKind: rawKind, have, need: per }, bag: [{ itemKind: rawKind, count: facts.carried(rawKind), action: UI_STATION_ACTIONS.load }] } : {}), collect,
     hero: { art: look.art, state: working ? look.run : full ? 'blocked' : any && !have ? 'ready' : have ? 'loaded' : 'idle', room: kind === 'press' ? 'shop' : working && kind !== 'cask' ? 'fire' : 'vault', lit: working || kind !== 'cask' },

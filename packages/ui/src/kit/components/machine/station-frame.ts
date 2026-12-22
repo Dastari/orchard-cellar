@@ -14,7 +14,7 @@ import type { UiCraftingSnapshot } from '../crafting-frame.js';
 import type { UiWindowElement } from '../window.js';
 import { uiMachineBackpack } from './backpack.js';
 import { UI_MACHINE_WIDTHS, type UiMachineArrangement } from './layout.js';
-import { UI_STATION_ACTIONS as ACT, UI_STATION_KINDS, UI_STATION_LIST, stationSlot, uiStationModel, type UiStationFacts, type UiStationKind } from './stations.js';
+import { UI_STATION_ACTIONS as ACT, UI_STATION_KINDS, UI_STATION_LIST, processInputs, stationSlot, uiStationModel, type UiStationFacts, type UiStationKind } from './stations.js';
 import { uiMachineWindow } from './window.js';
 
 type Pane = UiContentFrameOptions['definition']['panes'][number];
@@ -93,12 +93,14 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   /** Puts one stack in, as Shift-click on it would: the first of these kinds the player carries. */
   const put = (kinds: Iterable<string | undefined>) => { for (const kind of kinds) { if (!kind) continue; for (const ref of carriedRefs()) if (ref.stack.itemKind === kind) { controller?.quickMove(ref); return; } } };
   const takeAll = (indexes: readonly number[]) => { for (const index of indexes) if (stackAt(entity, index)) controller?.quickMove({ container: entity, index }); };
-  const fuels = () => new Set([...FUELS, ...processes.flatMap(process => process.fuelPolicy?.acceptedItems ?? []).map(slug)]), raw = () => processes.map(process => slug(process.input.item));
+  const fuels = () => new Set([...FUELS, ...processes.flatMap(process => process.fuelPolicy?.acceptedItems ?? []).map(slug)]), raw = () => processes.flatMap(process => processInputs(process).map(({ item }) => slug(item)));
   const act = (id: string, event: { readonly shiftKey?: boolean }): void => {
     switch (id) {
       case 'bag': bagOpen = !bagOpen; place(); return;
       case ACT.fuel: { const now = options.station?.().fire; put([now?.fuel?.itemKind, now?.burning?.itemKind, ...fuels()]); return; }
-      case ACT.load: put([...roles.inputs.map(index => stackAt(entity, index)?.itemKind), machine.machine.need?.itemKind, machine.machine.bag?.[0]?.itemKind, ...[...raw()].sort((a, b) => (carried.get(b) ?? 0) - (carried.get(a) ?? 0))]); return;
+      // Several metals go in with one press: one stack of each that is short.
+      case ACT.load: if (roles.inputs.length > 1 && base === 'crucible') { for (const goods of machine.machine.inputs) if (goods.itemKind && (goods.have ?? 0) < (goods.need ?? 1)) put([goods.itemKind]); if (machine.machine.inputs.every(goods => (goods.have ?? 0) >= (goods.need ?? 1))) for (const goods of machine.machine.inputs) put([goods.itemKind]); return; }
+        put([...roles.inputs.map(index => stackAt(entity, index)?.itemKind), machine.machine.need?.itemKind, machine.machine.bag?.[0]?.itemKind, ...[...raw()].sort((a, b) => (carried.get(b) ?? 0) - (carried.get(a) ?? 0))]); return;
       case ACT.take: takeAll(roles.inputs); return;
       case ACT.collect: takeAll(roles.outputs.length ? roles.outputs : roles.inputs); return;
       case ACT.sort: if (entitySort()?.sortEnabled?.() !== false) entitySort()?.onSort?.(); return;

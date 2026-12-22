@@ -11,7 +11,7 @@ const carried = (stacks: readonly ItemStack[]): CarriedContainers => ({
   hotbar: { id: 'hotbar', capacity: 10, slots: Array.from({ length: 10 }, () => null) },
   backpack: { id: 'backpack', capacity: 24, slots: Array.from({ length: 24 }, (_, index) => stacks[index] ?? null) },
 });
-const GOODS: readonly ItemStack[] = [['iron_bar', 23], ['copper_ingot', 9], ['leather', 7], ['stick', 12], ['iron_piece', 14], ['coal', 6], ['string', 5]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number }));
+const GOODS: readonly ItemStack[] = [['iron_bar', 23], ['copper_bar', 9], ['leather', 7], ['stick', 12], ['iron_piece', 14], ['coal', 6], ['string', 5]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number }));
 /** Every item the anvil sheets show, so the renderer can load their pictures. */
 export const UI_LAB_BENCH_ITEMS: readonly string[] = [...new Set(tradeBenchPieces({ registry, station: 'anvil', title: '', carried: carried([]), made: new Set(), known: new Set(), ranks: {} })
   .flatMap(piece => [piece.output.itemKind, ...piece.needs.map(({ itemKind }) => itemKind)]))];
