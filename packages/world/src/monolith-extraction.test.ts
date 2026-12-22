@@ -19,7 +19,7 @@ describe('T12 monolith extraction', () => {
     const connect = between('export const onConnect =', 'export const onDisconnect =');
     expect(bootstrap).toContain('requireAuthorizedSender(');
     expect(bootstrap).toContain('ensurePrivateStateMigration(ctx)');
-    expect(connect).toContain('prepareConnection(ctx)');
+    expect(connect).toContain('prepareConnection(ctx, waiting)');
     expect(connect).toContain('findSurvivalSpawnTile(');
   });
 

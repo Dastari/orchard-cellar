@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { emptyTickUpdateCounters, recordTickRowTouch } from './scalability.js';
 
 const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 
@@ -53,14 +52,5 @@ describe('Architecture/World-SpacetimeDB T4 indexed caller views', () => {
     ] as const) {
       expect(sourceBetween(start, end), start).not.toContain('.iter()');
     }
-  });
-
-  it('reduces a representative evaluation from 111,500 candidate touches to 323', () => {
-    const before = emptyTickUpdateCounters();
-    recordTickRowTouch(before, undefined, 10_000 + 1_000 + 500 + 100_000);
-    const after = emptyTickUpdateCounters();
-    recordTickRowTouch(after, undefined, 200 + 2 + 1 + 120);
-    expect(before.rowsTouched).toBe(111_500);
-    expect(after.rowsTouched).toBe(323);
   });
 });

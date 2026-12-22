@@ -207,6 +207,17 @@ export const CharacterProfile = __t.object("CharacterProfile", {
 });
 export type CharacterProfile = __Infer<typeof CharacterProfile>;
 
+export const CharacterSpell = __t.object("CharacterSpell", {
+  id: __t.string(),
+  identity: __t.identity(),
+  spell: __t.string(),
+  learned: __t.bool(),
+  slot: __t.i8(),
+  readyTick: __t.u64(),
+  cooldownTicks: __t.u32(),
+});
+export type CharacterSpell = __Infer<typeof CharacterSpell>;
+
 export const ChatChannel = __t.object("ChatChannel", {
   id: __t.u64(),
   slug: __t.string(),
@@ -866,6 +877,41 @@ export type OwnCharacterAppearances = __Infer<typeof OwnCharacterAppearances>;
 export const OwnCharacterProfile = __t.object("OwnCharacterProfile", {});
 export type OwnCharacterProfile = __Infer<typeof OwnCharacterProfile>;
 
+export const OwnCharacterSheet = __t.object("OwnCharacterSheet", {
+  identity: __t.identity(),
+  health: __t.u32(),
+  healthMax: __t.u32(),
+  vigour: __t.u32(),
+  vigourMax: __t.u32(),
+  hunger: __t.u32(),
+  hungerMax: __t.u32(),
+  balanceBronze: __t.u64(),
+  place: __t.string(),
+  get held() {
+    return __t.array(OwnCharacterSheetItem);
+  },
+  get worn() {
+    return __t.array(OwnCharacterSheetPiece);
+  },
+});
+export type OwnCharacterSheet = __Infer<typeof OwnCharacterSheet>;
+
+export const OwnCharacterSheetItem = __t.object("OwnCharacterSheetItem", {
+  slot: __t.u8(),
+  itemKind: __t.string(),
+  quantity: __t.u16(),
+});
+export type OwnCharacterSheetItem = __Infer<typeof OwnCharacterSheetItem>;
+
+export const OwnCharacterSheetPiece = __t.object("OwnCharacterSheetPiece", {
+  slot: __t.u8(),
+  itemKind: __t.string(),
+});
+export type OwnCharacterSheetPiece = __Infer<typeof OwnCharacterSheetPiece>;
+
+export const OwnCharacterSheets = __t.object("OwnCharacterSheets", {});
+export type OwnCharacterSheets = __Infer<typeof OwnCharacterSheets>;
+
 export const OwnCharacterSkillTracks = __t.object("OwnCharacterSkillTracks", {});
 export type OwnCharacterSkillTracks = __Infer<typeof OwnCharacterSkillTracks>;
 
@@ -1012,6 +1058,18 @@ export type OwnShipHolds = __Infer<typeof OwnShipHolds>;
 
 export const OwnShipment = __t.object("OwnShipment", {});
 export type OwnShipment = __Infer<typeof OwnShipment>;
+
+export const OwnSpell = __t.object("OwnSpell", {
+  spell: __t.string(),
+  learned: __t.bool(),
+  slot: __t.i8(),
+  readyTick: __t.u64(),
+  cooldownTicks: __t.u32(),
+});
+export type OwnSpell = __Infer<typeof OwnSpell>;
+
+export const OwnSpells = __t.object("OwnSpells", {});
+export type OwnSpells = __Infer<typeof OwnSpells>;
 
 export const OwnStats = __t.object("OwnStats", {});
 export type OwnStats = __Infer<typeof OwnStats>;

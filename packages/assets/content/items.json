@@ -437,25 +437,6 @@
     }
   },
   {
-    "id": "item:beehive",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Beehive",
-    "icon": {
-      "asset": "prop_cf_bee_hive"
-    },
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "build.beehive"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 24
-    }
-  },
-  {
     "id": "item:beam",
     "kind": "item",
     "schemaVersion": 1,
@@ -473,6 +454,25 @@
     "economy": {
       "buy": null,
       "sell": 2
+    }
+  },
+  {
+    "id": "item:beehive",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Beehive",
+    "icon": {
+      "asset": "prop_cf_bee_hive"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "build.beehive"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
     }
   },
   {

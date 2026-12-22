@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Per-PR CI runs the same gates as `npm run check`, split into parallel jobs:
-# static checks, the coverage suite in shards (thresholds enforced once on the
-# merged report), and the exhaustive suite. Transitional generator/parity tests
+# static checks, the tests of packages/sim with coverage and its thresholds, all other tests in
+# shards balanced by measured time, and the client bundle with the exhaustive suite. Transitional generator/parity tests
 # and the legacy cooking release-gate test run nightly (nightly.yml) instead;
 # `npm run check` still runs everything for local and release gates.
 # See wiki Roadmap/Test Suite Review.
@@ -37,8 +37,8 @@ jobs:
       - run: npm run lifecycle:integrity
       - run: npm run content:validate
       - run: npm run build -w @orchard/world
-      - run: npm run typecheck
-      - run: npm run lint
+      - run: npm run typecheck:parallel
+      - run: npm run lint -- --concurrency auto
       - run: npm run assets:validate
 
   # Static world S6 (step 5): the game client bundle carries no island generator, map compiler or
@@ -56,20 +56,40 @@ jobs:
       - run: npm run client:chunks:check
         env:
           ORCHARD_REQUIRE_GENERATOR_FREE: '1'
+      # The exhaustive suite: tests with wall-clock budgets, one file at a time and without coverage.
+      # It has nothing to do with the bundle; both are short, so they share a machine.
+      - run: npm run test:ci:exhaustive
+        if: '!cancelled()'
 
+  # packages/sim with coverage: the thresholds of vitest.config.ts are enforced here.
+  test-sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run test:ci:coverage -- --reporter=blob --reporter=default
+      - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
+        with:
+          name: vitest-blob-sim
+          path: .vitest/blob/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  # Everything else. scripts/test-timings.json balances the shards.
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
-    env:
-      ORCHARD_COVERAGE_SHARD: '1'
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: npm run test:ci:coverage -- --shard=${{ matrix.shard }}/5 --reporter=blob --reporter=default
+      - run: npm run test:ci:rest -- --shard=${{ matrix.shard }}/3 --reporter=blob --reporter=default
       - uses: actions/upload-artifact@v7
+        if: '!cancelled()'
         with:
           name: vitest-blob-${{ matrix.shard }}
           path: .vitest/blob/
@@ -77,30 +97,9 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  coverage:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: vitest-blob-*
-          path: .vitest/blob/
-          merge-multiple: true
-      # Enforces the coverage thresholds from vitest.config.ts on the whole suite.
-      - run: npx vitest --merge-reports --coverage
-
-  exhaustive:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: npm run test:ci:exhaustive
-
   # Single status name kept for the release tooling and coordinators.
   check:
-    needs: [static, client-bundle, coverage, exhaustive]
+    needs: [static, client-bundle, test-sim, test]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -108,5 +107,5 @@ jobs:
         run: |
           test '${{ needs.static.result }}' = success
           test '${{ needs.client-bundle.result }}' = success
-          test '${{ needs.coverage.result }}' = success
-          test '${{ needs.exhaustive.result }}' = success
+          test '${{ needs.test-sim.result }}' = success
+          test '${{ needs.test.result }}' = success

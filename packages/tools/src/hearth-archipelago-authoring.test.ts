@@ -67,7 +67,7 @@ describe('Hearth archipelago composition', () => {
     for (const island of Object.values(HEARTH_ISLANDS)) {
       expect(mapCollisionAtPlane(map, island.arrival.tileX, island.arrival.tileY, 0)).toBe('open');
     }
-  }, 20_000);
+  });
   it('supports a player-sized outward and return route from the ferry across all terraces', () => {
     const compiled = compileMapDocument(terrainDocumentForMapV3(composeHearthArchipelago(createLiveIslandMapDocument()).document));
     const map = collisionMapForCompiledMapDocument(compiled);
@@ -110,7 +110,7 @@ describe('Hearth archipelago composition', () => {
       expect(edgeOpen(...current,...previous)).toBe(true);
       current = previous;
     }
-  }, 30_000);
+  });
   it('refuses to compose onto an unrelated map or a different generation baseline', () => {
     const base=createLiveIslandMapDocument();
     expect(()=>composeHearthArchipelago({ ...base,id: 'unrelated' })).toThrow('hearth_requires_pinned_live_island');
@@ -132,5 +132,5 @@ describe('Hearth archipelago composition', () => {
     expect(serializeMapDocumentV3(parseMapDocumentV3(encoded))).toBe(serializeMapDocumentV3(clean.document));
     expect(composeHearthArchipelago(clean.document).conflictingCells).toEqual([]);
     expect(composeHearthArchipelago(clean.document).document.transitions).toEqual(clean.document.transitions);
-  }, 20_000);
+  });
 });

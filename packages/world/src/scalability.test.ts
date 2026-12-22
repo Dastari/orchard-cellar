@@ -391,7 +391,8 @@ describe('Architecture/World-SpacetimeDB: stage-2 scalability rules', () => {
       source.indexOf('\nexport const onDisconnect'),
     );
     expect(bootstrap.indexOf('requireAuthorizedSender(')).toBeGreaterThanOrEqual(0);
-    expect(connect).toContain('prepareConnection(ctx)');
+    expect(connect).toContain('prepareConnection(ctx, waiting)');
+    expect(connect.indexOf('enterWorld(ctx')).toBeGreaterThan(connect.indexOf('prepareConnection(ctx'));
     expect(connect).toContain('findSurvivalSpawnTile(');
     expect(connect).not.toContain('Array.from({ length: 25 }');
   });

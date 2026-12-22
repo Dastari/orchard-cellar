@@ -309,7 +309,7 @@ describe('World/Map & Terrain: raised-terrain depth entries', () => {
       .find(({ contourLevel }) => contourLevel === 1);
     expect(corner?.plan.edgeRole).toBe('top_left');
     expect(corner?.plan.edgeSeamUnderlayFrame).toBeUndefined();
-  }, 20_000);
+  });
 
   it('World/Map & Terrain: replaces a south-facing cliff crossing with all four waterfall strata', () => {
     const width = 7;
@@ -478,7 +478,7 @@ describe('World/Map & Terrain: raised-terrain depth entries', () => {
     expect(stairFrameAt(stair.x, stair.y - 1, 2)).toBeNull();
     expect(stairFrameAt(stair.x, stair.y - 2, 2)).toBe(4);
     expect(stairFrameAt(stair.x, stair.y - 3, 3)).toBe(0);
-  }, 20_000);
+  });
 
   it('culls offscreen raised terrain and ladders while preserving stair flights, cutaway transparency and chunk cache reuse', () => {
     const width = 64;

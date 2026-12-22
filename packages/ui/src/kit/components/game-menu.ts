@@ -12,7 +12,7 @@ function menuUpdateLabel(status: PwaUpdateStatus): string {
 }
 
 export type UiGameMenuAction = 'resume' | 'skills' | 'quests' | 'character' | 'settings' | 'help' | 'developer' | 'fullscreen'
-  | 'check-update' | 'apply-update' | 'exit-delve' | 'sign-out' | 'quit' | 'outdoor-rewards';
+  | 'check-update' | 'apply-update' | 'exit-delve' | 'change-character' | 'sign-out' | 'quit' | 'outdoor-rewards';
 export interface UiGameMenuModel {
   readonly touchControls?: boolean;
   readonly outdoorRewardCount?: number;
@@ -45,6 +45,7 @@ export function uiGameMenu(options: UiGameMenuOptions): UiGameMenuElement {
     { id: 'fullscreen', icon: 'box', label: () => model.fullscreen && model.fullscreenAvailable !== false ? 'Windowed' : 'Fullscreen', tone: () => 'primary', action: () => 'fullscreen', disabled: () => model.fullscreenAvailable === false },
     { id: 'update', icon: 'load', label: () => menuUpdateLabel(status()), tone: () => status() === 'available' ? 'success' : 'primary', action: () => status() === 'available' ? 'apply-update' : 'check-update', visible: () => status() !== 'unsupported', disabled: () => status() === 'checking' || status() === 'updating' },
     { id: 'exit-delve', icon: 'left', label: () => 'Exit delve', tone: () => 'danger', action: () => 'exit-delve', visible: () => model.delveActive === true },
+    { id: 'change-character', icon: 'swap', label: () => 'Change character', tone: () => 'primary', action: () => 'change-character' },
     { id: 'sign-out', icon: 'lock', label: () => 'Sign out', tone: () => 'danger', action: () => 'sign-out' },
     { id: 'quit', icon: 'cross', label: () => 'Quit to title', tone: () => 'danger', action: () => 'quit' },
   ];

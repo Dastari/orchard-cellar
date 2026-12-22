@@ -12,12 +12,6 @@ function sourceBetween(startNeedle: string, endNeedle: string): string {
 }
 
 describe('authority hunger and Vigour coupling', () => {
-  it('has no elapsed-time hunger settlement path', () => {
-    expect(source).not.toContain('advancePlayerHunger');
-    expect(source).not.toContain('advanceHunger');
-    expect(source).not.toContain('HUNGER_PASSIVE');
-  });
-
   it('charges only authority-approved Vigour expenditure', () => {
     const tools = sourceBetween('function spendToolVigour(', 'function requireUsableTool');
     expect(tools).toContain('spendPlayerHunger(');

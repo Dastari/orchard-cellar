@@ -54,13 +54,14 @@ function table(key: string, rows: Row[] = []) {
     find: (value: unknown) => rows.find((row) => same(row[column], value)) ?? null,
     filter: (value: unknown) => rows.filter((row) => same(row[column], value)),
     update: (row: Row) => { rows[rows.findIndex((old) => same(old[column], row[column]))] = row; return row; },
+    delete: (value: unknown) => { const at = rows.findIndex((row) => same(row[column], value)); if (at >= 0) rows.splice(at, 1); return at >= 0; },
   });
   return { rows, [key]: by(key), by_account: by('account'), by_identity: by('identity'), insert: (row: Row) => { rows.push(row); return row; } };
 }
 
 describe('choosing, making and deleting characters', () => {
-  const connection = { isEqual: (other: unknown) => other === connection };
-  const names = ['accountCharacters', 'accountCharacterRow', 'createCharacter', 'enterAsCharacter', 'deleteCharacter', 'restoreCharacter'];
+  const connection = { isEqual: (other: unknown) => other === connection }, elsewhere = { isEqual: (other: unknown) => other === elsewhere };
+  const names = ['accountCharacters', 'accountCharacterRow', 'createCharacter', 'renameCharacter', 'setCharacterAppearance', 'enterAsCharacter', 'deleteCharacter', 'restoreCharacter'];
   const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true);
   const body = names.map((name) => file.statements.find((node) => (ts.isFunctionDeclaration(node) && node.name?.text === name)
     || (ts.isVariableStatement(node) && node.declarationList.declarations[0]!.name.getText(file) === name))!.getText(file)).join('\n').replaceAll('export const ', 'const ');
@@ -71,23 +72,32 @@ describe('choosing, making and deleting characters', () => {
     const calls: [string, Identity][] = [];
     const note = (name: string) => (ctx: { sender: Identity }) => { calls.push([name, ctx.sender]); };
     const db = {
-      membership: table('identity'), account_active_character: table('account'), connection_notice: table('connectionId'),
+      membership: table('identity'), account_active_character: table('account'),
+      connection_notice: table('connectionId', [{ connectionId: connection, identity: ACCOUNT, kind: 'motd' }]),
+      character_profile: table('identity', [{ identity: ACCOUNT, nameChosen: true }]),
       account_character: table('identity', [{ identity: ACCOUNT, account: ACCOUNT, number: 0 }]),
       player_public: table('identity', [{ identity: ACCOUNT, displayName: 'Hazel', online: true }]),
       connection_presence_v2: table('connectionId', [{ connectionId: connection, identity: ACCOUNT }]),
       player_combat_state: table('identity'), world_clock: table('id', [{ id: 0, authorityTick: 100n }]),
     };
-    const left: Identity[] = [];
+    const left: Identity[] = [], entries: Row[] = [];
     const deps = {
       ...rules, ...characters, SenderError: Error,
       t: new Proxy({}, { get: () => () => null }), APPEARANCE_ARGS: {}, spacetimedb: { reducer: (_args: unknown, action: unknown) => action },
       requireAuthorizedSender: () => {}, flushPlayerStatisticTime: () => {},
-      prepareCharacter: note('prepare'), changeAppearance: note('look'), enterWorld: note('enter'), settleLeavingCharacter: note('settle'),
+      prepareCharacter: (ctx: { sender: Identity }) => { note('prepare')(ctx); if (!db.character_profile.rows.some((row) => (row['identity'] as Identity).isEqual(ctx.sender))) db.character_profile.insert({ identity: ctx.sender, nameChosen: true }); },
+      changeAppearance: note('look'), settleLeavingCharacter: note('settle'),
+      enterWorld: (ctx: { sender: Identity }, entry: Row) => {
+        note('enter')(ctx); entries.push(entry); db.player_public.rows.find((row) => (row['identity'] as Identity).isEqual(ctx.sender))!['online'] = true;
+      },
       chooseCharacterName: (ctx: { sender: Identity }, name: string) => { db.player_public.rows.find((row) => (row['identity'] as Identity).isEqual(ctx.sender))!['displayName'] = name; },
-      takeCharacterOutOfWorld: (_ctx: unknown, identity: Identity) => { left.push(identity); },
+      freeCharacterName: (_ctx: unknown, name: string) => { if (name === 'Taken') throw new Error('display_name_taken'); return name; },
+      takeCharacterOutOfWorld: (_ctx: unknown, identity: Identity) => {
+        left.push(identity); db.player_public.rows.find((row) => (row['identity'] as Identity).isEqual(identity))!['online'] = false;
+      },
     };
     const reducers = new Function(...Object.keys(deps), code)(...Object.values(deps)) as Record<string, (ctx: unknown, args: Row) => void>;
-    const state = { db, calls, left, now: 1_000n, run(name: string, args: Row) {
+    const state = { db, calls, left, entries, now: 1_000n, run(name: string, args: Row) {
       reducers[name]!({ sender: ACCOUNT, senderAuth: {}, connectionId: connection, db, timestamp: { microsSinceUnixEpoch: state.now } }, args);
     } };
     return state;
@@ -131,6 +141,70 @@ describe('choosing, making and deleting characters', () => {
     w.db.player_combat_state.rows.push({ identity: ACCOUNT, kind: 'swing', readyTick: 101n });
     expect(() => w.run('enterAsCharacter', { number: 1 })).toThrow('combat_recovery');
     expect(w.left).toEqual([]);
+  });
+
+  /** This connection stands at the camp; whoever plays does so on another device. */
+  const atCamp = (played: boolean) => {
+    w.db.connection_notice.rows[0]!['kind'] = 'camp';
+    w.db.connection_presence_v2.rows.length = 0;
+    w.db.player_public.rows[0]!['online'] = played;
+    if (played) {
+      w.db.connection_presence_v2.rows.push({ connectionId: elsewhere, identity: ACCOUNT });
+      w.db.connection_notice.rows.push({ connectionId: elsewhere, identity: ACCOUNT, kind: 'motd' });
+    }
+  };
+
+  it('names the first character instead of making another while it has no name', () => {
+    w.db.character_profile.rows[0]!['nameChosen'] = false;
+    w.db.player_public.rows.length = 0;
+    make(w, 'Hazel');
+    expect(w.db.account_character.rows).toHaveLength(1);
+    expect(w.db.player_public.rows).toMatchObject([{ identity: ACCOUNT, displayName: 'Hazel', online: false }]);
+    expect(w.calls.map(([name, who]) => [name, who])).toEqual([['prepare', ACCOUNT], ['look', ACCOUNT]]);
+  });
+
+  it('enters from the camp: also as the one played last, and only then stands in the world', () => {
+    atCamp(false);
+    w.run('enterAsCharacter', { number: 0 });
+    expect(w.calls).toEqual([['enter', ACCOUNT]]);
+    expect(w.left).toEqual([]);
+    expect(w.db.connection_presence_v2.rows).toMatchObject([{ connectionId: connection, identity: ACCOUNT }]);
+    expect(w.db.connection_notice.rows).toMatchObject([{ connectionId: connection, kind: 'motd' }]);
+    expect(w.entries[0]).toMatchObject({ firstLiveConnection: true });
+  });
+
+  it('sends another device back to the camp when the account plays here instead', () => {
+    make(w, 'Rowan'); atCamp(true); w.calls.length = 0;
+    w.run('enterAsCharacter', { number: 0 });
+    expect(w.calls.map(([name]) => name)).toEqual(['settle', 'enter']);
+    expect(w.entries[0]).toMatchObject({ firstLiveConnection: false });
+    expect(w.left).toEqual([]);
+    expect(w.db.connection_notice.rows.map((row) => row['kind'])).toEqual(['motd', 'camp']);
+    expect(w.db.connection_presence_v2.rows).toMatchObject([{ connectionId: connection }]);
+    w = world(); make(w, 'Rowan'); atCamp(true); w.calls.length = 0;
+    w.run('enterAsCharacter', { number: 1 });
+    expect(w.left).toEqual([ACCOUNT]);
+    expect(w.db.connection_presence_v2.rows).toHaveLength(1);
+    expect((w.db.connection_presence_v2.rows[0]!['identity'] as Identity).isEqual(SECOND)).toBe(true);
+  });
+
+  it('renames and dresses any living character of the account', () => {
+    make(w, 'Rowan'); w.calls.length = 0;
+    w.run('renameCharacter', { number: 1, displayName: 'Isolde' });
+    expect(w.db.player_public.rows.at(-1)).toMatchObject({ displayName: 'Isolde' });
+    expect(() => w.run('renameCharacter', { number: 1, displayName: 'Taken' })).toThrow('display_name_taken');
+    expect(() => w.run('renameCharacter', { number: 2, displayName: 'Nobody' })).toThrow('character_not_found');
+    w.run('setCharacterAppearance', { number: 1, ...look });
+    expect(w.calls.map(([name, who]) => [name, who.isEqual(SECOND)])).toEqual([['look', true]]);
+  });
+
+  it('deletes the one played last once nobody plays it, even while it still stands in the world', () => {
+    atCamp(true);
+    expect(() => w.run('deleteCharacter', { number: 0, typedName: 'Hazel' })).toThrow('character_in_world');
+    w.db.connection_notice.rows.pop();
+    w.run('deleteCharacter', { number: 0, typedName: 'Hazel' });
+    expect(w.left).toEqual([ACCOUNT]);
+    expect(w.db.connection_presence_v2.rows).toEqual([]);
   });
 
   it('deletes only with the name typed and never the one being played, and restores for thirty days', () => {

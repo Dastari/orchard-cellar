@@ -17,7 +17,10 @@ import { Workshop, machineGrid, placement } from './workshop.js';
 import {
   cargo,
   drawWorkshop,
+  drawWorkshopGround,
   drawWorkshopIcon,
+  machineFootLine,
+  workshopDepthItems,
   loadWorkshopArt,
   machinePose,
   workshopFrame,
@@ -215,7 +218,7 @@ describe('Workshop world pass', () => {
         ctx.restore();
         expect(ctx.getImageData((i + 2) * 16, 0, 16, 16).data.some(Boolean)).toBe(true);
       });
-      drawWorkshop(context, camera, { ...works, machines: [...row, ...works.machines] }, machines, art, items, ms);
+      drawWorkshop(context, { camera, works: { ...works, machines: [...row, ...works.machines] }, catalogue: machines, art, items, ms });
       for (const m of row) expect(ctx.getImageData(m.tileX * 16, 48, 16, 16).data.some(Boolean)).toBe(true);
       return canvas.toBuffer('image/png');
     };
@@ -233,8 +236,8 @@ describe('Workshop world pass', () => {
       const saw = { ...machine('sawmill', 2, 4), state: state as Machine['state'] }, crusher = { ...machine('crusher', 6, 4), state: saw.state };
       expect(machinePose(saw, art.automation_sawmill!, saw)).toBe(pose);
       ctx.clearRect(0, 0, 160, 96);
-      drawWorkshop(ctx as unknown as CanvasRenderingContext2D, { spaceId: 1, scale: 1, cameraX: 0, cameraY: 0 },
-        { ...createWorks('a'), machines: [saw, crusher] }, machines, art, {}, 0);
+      drawWorkshop(ctx as unknown as CanvasRenderingContext2D, { camera: { spaceId: 1, scale: 1, cameraX: 0, cameraY: 0 },
+        works: { ...createWorks('a'), machines: [saw, crusher] }, catalogue: machines, art, items: {}, ms: 0 });
       const drawn = (x: number, y: number, width: number, height: number) => ctx.getImageData(x, y, width, height).data.some(Boolean);
       // The sawmill stands on tiles 2 to 4 and the crusher on 6 and 7; both rise above them and touch nothing beside or below.
       for (const tile of [2, 3, 4, 6, 7]) expect(drawn(tile * 16, 64, 16, 16)).toBe(true);
@@ -248,5 +251,30 @@ describe('Workshop world pass', () => {
     expect(machinePose(hopper, art.automation_hopper!)).toBe('idle_south');
     const done = { ...machine('sawmill', 2, 4), state: 'needs_input' as const, output: [{ kind: 'plank', count: 2 }] };
     expect(machinePose(done, art.automation_sawmill!, done)).toBe('done');
+  });
+  it('sorts machines that stand up with the people around them and leaves flat ones on the ground', async () => {
+    const art = await loadWorkshopArt(machines, async (name) => native(name));
+    const saw = machine('sawmill', 2, 4), hopper = machine('hopper', 6, 2, 'south'), belt = machine('belt_straight', 7, 2);
+    const wheel = machine('waterwheel', 8, 4, 'north');
+    // The bottom edge of the tiles each one stands on; the wheel turns in the water to the south of its axle.
+    expect([saw, hopper, belt, wheel].map((m) => machineFootLine(m, machines))).toEqual([80, 48, null, 96]);
+    expect(['shaft', 'splitter', 'merger', 'belt_corner'].map((kind) => machineFootLine(machine(kind, 1), machines))).toEqual([null, null, null, null]);
+    const camera = { spaceId: 1, scale: 1, cameraX: 0, cameraY: 0 };
+    const scene = { camera, works: { ...createWorks('a'), machines: [saw, hopper, belt] }, catalogue: machines, art, items: {}, ms: 0 };
+    const items = workshopDepthItems(scene);
+    expect(items.map(({ footY }) => footY)).toEqual([48, 80]);
+    expect(workshopDepthItems({ ...scene, camera: { ...camera, spaceId: 2 } })).toEqual([]);
+    const canvas = createCanvas(160, 96), ctx = canvas.getContext('2d');
+    const drawn = (x: number, y: number, width: number, height: number) => ctx.getImageData(x, y, width, height).data.some(Boolean);
+    // Each item paints its own machine and no other.
+    items[0]!.draw(ctx as unknown as CanvasRenderingContext2D);
+    expect([drawn(32, 32, 48, 48), drawn(96, 32, 16, 16), drawn(112, 32, 16, 16)]).toEqual([false, true, false]);
+    ctx.clearRect(0, 0, 160, 96);
+    drawWorkshopGround(ctx as unknown as CanvasRenderingContext2D, scene);
+    expect([drawn(32, 32, 48, 48), drawn(96, 32, 16, 16), drawn(112, 32, 16, 16)]).toEqual([false, false, true]);
+    // The outline of a new machine lies on free ground, and shows on top of a standing one it would overlap.
+    const outline = (tileX: number, tileY: number) => placement(snapshot(saw, hopper, belt), { kind: 'hopper', spaceId: 1, tileX, tileY, direction: 'south' }, false);
+    expect(workshopDepthItems({ ...scene, ghost: outline(5, 2) })).toHaveLength(2);
+    expect(workshopDepthItems({ ...scene, ghost: outline(3, 4) }).at(-1)).toMatchObject({ footY: 80, depthOffset: 1 });
   });
 });

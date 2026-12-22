@@ -208,4 +208,4 @@ it("keeps fixtures and foreign scenery and joins each lava lip to its receiving 
     expect(at(x, y).biome).toBe("volcanic_ash");
     expect(at(x, y).elevation ?? 0).toBe(z);
   }
-}, 30000);
+});

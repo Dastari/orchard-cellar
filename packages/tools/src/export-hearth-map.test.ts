@@ -26,7 +26,7 @@ it('writes a review manifest and complete candidate without replacing input or e
   expect(await readFile(input,'utf8')).toBe(bytes);
   await expect(exportHearthMap(input,output)).rejects.toThrow();
   expect(await readFile(join(output,'map.json'),'utf8')).toBe(map);
-},20000);
+});
 it('rejects silently discarded input fields before creating output',async()=>{
   const {input,output,bytes}=await fixture();await writeFile(input,JSON.stringify({...JSON.parse(bytes),unknownAuthoredData:'must not disappear'}));
   await expect(exportHearthMap(input,output)).rejects.toThrow('input_requires_lossless');
@@ -42,7 +42,7 @@ it('writes no candidate when saved terrain conflicts with the reviewed map',asyn
   await writeFile(input,JSON.stringify(map));
   await expect(exportHearthMap(input,output)).rejects.toThrow('cell:unreviewed:220,400');
   await expect(access(output)).rejects.toThrow();
-},20000);
+});
 
 it('rejects an invalid later animation frame that the runtime would cycle into',()=>{
   const frame={x:0,y:0,width:16,height:16,durationTicks:1};
@@ -55,7 +55,7 @@ it('rejects unknown saved legacy scenery states before creating output',async()=
   await writeFile(input,JSON.stringify(map));
   await expect(exportHearthMap(input,output)).rejects.toThrow('asset_frame_mismatch:prop_cf_chest:missing-state');
   await expect(access(output)).rejects.toThrow();
-},20000);
+});
 it('exports a customized ordinary landmark and records its resolved native source',async()=>{
   const {input,output,bytes}=await fixture();const map=JSON.parse(bytes);
   const house=map.landmarks.find((row:{kind:string})=>row.kind==='farm_house');
@@ -65,4 +65,4 @@ it('exports a customized ordinary landmark and records its resolved native sourc
   expect(saved.landmarks.find((row:{id:string})=>row.id===house.id)).toEqual(house);
   const manifest=JSON.parse(await readFile(join(output,'manifest.json'),'utf8'));
   expect(manifest.assetFileHashes['packages/assets/buildings/building_cf_farmhouse.sprite.json']).toMatch(/^[a-f0-9]{64}$/);
-},20000);
+});
