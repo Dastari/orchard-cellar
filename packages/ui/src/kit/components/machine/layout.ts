@@ -222,8 +222,13 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     m.cards.forEach((c, k) => { const size = k === m.cards.length - 1 ? left + wide - from : Math.round(space * (c.weight ?? 1) / sum); cardBox(k, from, y, size, tall); from += size + 4; });
   };
   const buttonRow = (left: number, y: number, wide: number) => {
-    let from = left; for (const a of buttons.left) from += control(a, from, y) + 4;
-    let end = left + wide; for (const a of [...buttons.right].reverse()) { const size = uiMachineButtonWidth(a, high); end -= size; control(a, end, y, size); end -= 5; }
+    // Larger letters may not fit side by side: first the symbols go, then the longest words are cut short.
+    const between = (n: number, gap: number) => Math.max(0, n - 1) * gap, spare = wide - between(buttons.left.length, 4) - between(buttons.right.length, 5) - (buttons.left.length && buttons.right.length ? 4 : 0);
+    let sides = [...buttons.left, ...buttons.right], sizes = sides.map(a => uiMachineButtonWidth(a, high)); const total = () => sizes.reduce((sum, size) => sum + size, 0);
+    if (total() > spare) { sides = sides.map(a => { if (a.round || !a.icon) return a; const word = { ...a }; delete (word as { icon?: unknown }).icon; return word; }); sizes = sides.map(a => uiMachineButtonWidth(a, high)); }
+    while (total() > spare && Math.max(...sizes) > high) { const most = sizes.indexOf(Math.max(...sizes)); sizes[most]! -= 1; }
+    let from = left; buttons.left.forEach((_, k) => { from += control(sides[k]!, from, y, sizes[k]) + 4; });
+    let end = left + wide; for (let k = sides.length - 1; k >= buttons.left.length; k--) { end -= sizes[k]!; control(sides[k]!, end, y, sizes[k]); end -= 5; }
   };
   const anyControls = buttons.left.length + buttons.right.length > 0;
   let y = top, height: number;

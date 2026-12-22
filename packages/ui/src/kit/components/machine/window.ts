@@ -1,5 +1,6 @@
 import type { ItemStack } from '@orchard/sim';
 import type { LoadedAsset } from '../../../assets.js';
+import { pixelTextKey, withPixelTextZoom } from '../../../pixel-ui.js';
 import { UiElement } from '../../runtime/element.js';
 import { uiFixed, type UiStyle } from '../../layout/box.js';
 import { uiElementGround } from '../art.js';
@@ -33,7 +34,7 @@ const TONES: Readonly<Record<NonNullable<UiMachineAction['tone']>, UiTone>> = { 
  * It draws what `UiMachineModel` says and keeps the host's item slots, so drag, split, tap and tooltips stay theirs. */
 export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindowElement {
   let model = options.model, arrangement: UiMachineArrangement = options.arrangement ?? model.size ?? 'full', room: UiMachineRoom = {};
-  let shape = '', layout: UiMachineLayout = layoutUiMachine(model, arrangement, room);
+  let shape = '', letters = pixelTextKey(), layout: UiMachineLayout = layoutUiMachine(model, arrangement, room);
   const slots = new Map<string, UiElement>(), buttons = new Map<string, UiElement>(), shown = new WeakMap<UiElement, string>();
   const place = (element: UiElement, r: { x: number; y: number; width: number; height: number }) => {
     const at = `${r.x},${r.y},${r.width},${r.height}`; if (shown.get(element) === at) return; shown.set(element, at);
@@ -51,6 +52,8 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
   const items = uiSlotArt({ artwork: options.artwork, iconAnimation: options.iconAnimation });
   const body = new UiElement({ id: `${model.id}.machine`, kind: 'machine', label: model.title, get animated() { return model.running; },
     style: { display: 'stack', shrink: 0 },
+    // A phone shows this window twice as large, with other letters. The parts are placed with the letters they are drawn in.
+    measure() { if (letters !== pixelTextKey()) { letters = pixelTextKey(); refresh(); } const size = { width: layout.width, height: layout.height }; return { min: size, preferred: size }; },
     paint(element, { context, art, now, reducedMotion }) {
       if (!art || art.missingArt) return; const r = element.rect, spec = UI_FRAME_SPECS[model.frame];
       context.save(); context.translate(r.x, r.y);
@@ -85,8 +88,9 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
   };
   const window = uiWindow({ id: model.id, title: model.title, frame: model.frame, flush: true, onClose: options.onClose, children: [body] });
   if (options.layout) window.setStyle(options.layout);
-  const key = () => `${arrangement}:${room.width ?? ''}:${room.height ?? ''}:${room.bag ?? ''}:${uiMachineShape(model)}`;
-  const refresh = () => { const next = key(); if (next !== shape) { shape = next; window.setWindowTitle(model.title); apply(); } window.setProps({ cold: model.cold === true }, false); body.label = [model.title, model.status.title, model.status.text].filter(Boolean).join('. '); body.invalidateRoot?.(false); };
+  const key = () => `${letters}:${arrangement}:${room.width ?? ''}:${room.height ?? ''}:${room.bag ?? ''}:${uiMachineShape(model)}`;
+  // A newer model also comes between two frames, when the letters are those of the screen and not of this window.
+  const refresh = () => { const next = key(); if (next !== shape) { shape = next; window.setWindowTitle(model.title); withPixelTextZoom(([1, 2] as const).find(zoom => withPixelTextZoom(zoom, pixelTextKey) === letters) ?? 1, apply); } window.setProps({ cold: model.cold === true }, false); body.label = [model.title, model.status.title, model.status.text].filter(Boolean).join('. '); body.invalidateRoot?.(false); };
   const arrange: UiMachineWindowElement['arrange'] = (next, space = {}) => { if (next === arrangement && space.width === room.width && space.height === room.height && space.bag === room.bag) return; arrangement = next; room = space; refresh(); };
   refresh();
   return Object.defineProperties(Object.assign(window, { arrange, updateMachine: (next: UiMachineModel) => { model = next; refresh(); } }), {

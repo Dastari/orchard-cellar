@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { setPixelTextDensity, withPixelTextZoom } from '../../../pixel-ui.js';
 import type { UiKitArt } from '../art.js';
 import { UI_MACHINE_SAMPLES, uiMachineSample } from '../../lab/machine-samples.js';
 import { uiTestArt } from '../../lab/testing/art.js';
@@ -13,6 +14,27 @@ beforeAll(async () => { art = await uiTestArt(); });
 const samples = Object.entries(UI_MACHINE_SAMPLES).flatMap(([machine, states]) => Object.keys(states).map(state => [machine, state] as const));
 type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 const meet = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Interface scale and screen: a desktop, a sharp screen at interface scale 1, and a plain one at scale 1. */
+const DENSITIES = [[2, 1], [1, 2], [1, 1]] as const;
+it.each(samples)('%s, %s: its parts stay clear of each other in every size of letters', (machine, state) => {
+  const { model } = uiMachineSample(machine, state), found: string[] = [];
+  try { for (const [scale, dpr] of DENSITIES) { setPixelTextDensity(scale, dpr); for (const arrangement of [model.size ?? 'full', 'phone', 'wide'] as UiMachineArrangement[]) {
+    const layout = layoutUiMachine(model, arrangement, { bag: true }), boxes = [...layout.slots.map(s => ({ name: s.key, ...s.rect, height: Math.min(28, s.rect.height) })), ...layout.controls.map(c => ({ name: c.action.label, ...c.rect }))];
+    boxes.forEach((a, k) => boxes.slice(k + 1).forEach(b => { if (meet(a, b)) found.push(`${scale}x${dpr} ${arrangement}: ${a.name} on ${b.name}`); }));
+  } } } finally { setPixelTextDensity(2, 1); }
+  expect(found).toEqual([]);
+});
+
+it('places its parts with the letters it is drawn in, also between two frames', () => {
+  const { model } = uiMachineSample('furnace', 'working'), window = uiMachineWindow({ model, arrangement: 'phone', slot: () => new UiElement({ kind: 'slot' }) }), root = new UiRoot({ art, scale: 1 });
+  try {
+    setPixelTextDensity(1, 2); root.setZoom(2); root.resize(390, 844, 2); root.mount(window); root.arrange();
+    const drawn = withPixelTextZoom(2, () => layoutUiMachine(window.machine, 'phone', {}));
+    expect(window.machineLayout.controls).toEqual(drawn.controls);
+    window.updateMachine({ ...model, inputNote: 'Bring more' }); expect(window.machineLayout.controls.map(c => c.rect.width)).toEqual(drawn.controls.map(c => c.rect.width));
+  } finally { root.dispose(); setPixelTextDensity(2, 1); }
+});
 
 describe('one layout for every machine', () => {
   it.each(samples)('%s, %s: the slots and buttons stand inside the window and clear of each other', (machine, state) => {
