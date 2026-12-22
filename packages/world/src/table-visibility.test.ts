@@ -19,7 +19,7 @@ const PUBLIC_TABLES = [
   'world_item', 'world_chest', 'world_placeable', 'world_hive', 'world_merchant',
   // Creatures and combat.
   'world_npc', 'world_wildlife_profile', 'outdoor_enemy_profile', 'rogue_enemy_profile', 'enemy_attack',
-  'world_projectile', 'world_combat_target', 'magic_cast',
+  'world_projectile', 'world_combat_target', 'magic_cast', 'spell_state',
   // Travellers as others see them: who gathers light, and who has just come out where. Never what they carry or have woken.
   'travel_cast', 'travel_passage',
 ];

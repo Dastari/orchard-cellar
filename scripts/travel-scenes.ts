@@ -32,4 +32,16 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     const moments = [500, 1500, 2400, 2700, 2900, 3100, 3300, 3500, 3800, 4200, 4800]; await Promise.all([cas.film('go', moments), dot.film('come', moments)]);
     await cas.key('KeyE'); await stage.sleep(700); await cas.shot('window-rest');
   },
+  /** Blink over open ground, and against a wall: `TRAVEL_BLINK=x,y` is where it starts. */
+  async blinkspell(stage) {
+    const [x = 392, y = 404] = (process.env['TRAVEL_BLINK'] ?? '').split(',').map(Number), fay = await stage.join(`Fay${tag}`); await fay.look(3);
+    await fay.lever('bag', 'staff_orb', 1, 4); await fay.lever('spell', 'magic_ways_blink|blink', 1, 8); await fay.to(x, y); await fay.light(12); await stage.sleep(600); await fay.shot('blink-bar');
+    const from = fay.at(); await fay.key('Digit9'); await fay.point(3, 0); await fay.film('blink-go', [60, 160, 260, 380, 520, 700, 1000]); console.log('blink', JSON.stringify(from), JSON.stringify(fay.at()));
+  },
+  /** Home from the island, and what the traveller is told there. */
+  async hearthspell(stage) {
+    const gus = await stage.join(`Gus${tag}`); await gus.look(3); await gus.lever('bag', 'staff_orb', 1, 4); await gus.lever('spell', 'magic_ways_hearth|hearth_recall', 1, 8);
+    await gus.to(394, 404); await gus.light(21); await gus.key('Digit9'); await stage.sleep(700); await gus.shot('hearth-none'); await gus.lever('home', 'Gus', 60, 60); await stage.sleep(700);
+    const from = gus.at(); await gus.key('Digit9'); await gus.film('hearth-go', [1000, 4000, 7000, 7700, 8000, 8300, 8600, 9000, 9600, 10500]); console.log('hearth', JSON.stringify(from), JSON.stringify(gus.at()));
+  },
 };
