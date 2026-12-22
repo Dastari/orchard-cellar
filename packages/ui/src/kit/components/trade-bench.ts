@@ -10,8 +10,9 @@ import { uiButton } from './button.js';
 import { uiList, uiTabFace, uiTabStrip } from './collections.js';
 import { paintUiItemPicture, uiSlot } from './inventory.js';
 import { uiFlex, uiScrollArea } from './layout.js';
-import { paintUiKitIcon, paintUiRowWash, paintUiStrip, uiCard, uiFact, uiHeading, uiTabWidth, UI_TAB_HEIGHT } from './parts.js';
+import { paintUiKitIcon, paintUiRowWash, paintUiStrip, uiCard, uiFact, uiHeading, uiSunkFace, uiTabWidth, UI_TAB_HEIGHT } from './parts.js';
 import { uiCountOf } from './machine/stations.js';
+import { uiScrollFade } from './scroll-fade.js';
 import { uiSlotArt } from './slot-art.js';
 import { uiText } from './text.js';
 import { uiWindow, type UiWindowElement } from './window.js';
@@ -98,18 +99,19 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     selected: model.selected ? [model.selected] : [], initialActive: Math.max(0, shown().findIndex(piece => piece.id === model.selected)), initialScrollY: scroll, render: row,
     onSelect: (_ids, piece) => choose(piece.id), onActivate: piece => make(piece, 1),
     onActiveChange: index => { const piece = shown()[index]; if (piece && piece.id !== model.selected) choose(piece.id); } });
-  const listHost = uiFlex({ direction: 'column', width: 'grow', grow: 1 });
+  const listHost = uiScrollFade({ area: () => list, face: uiSunkFace(UI_GROUNDS.smoked) }, []);
   const empty = uiText('', { wrap: true, align: 'center', layout: { alignSelf: 'stretch' } });
   const listSide = uiCard({ kind: 'sunk', layout: { padding: { left: 2, right: 2, top: 2, bottom: 2 }, gap: 0, shrink: 0 }, children: [listHost] });
 
-  const need = (part: UiTradeBenchPiece['needs'][number]): UiElement => new UiElement({ kind: 'bench-need', label: `${part.name}: ${part.carried} of ${part.needed}`, style: { height: uiFixed(17), alignSelf: 'stretch', shrink: 0 },
+  const need = (part: UiTradeBenchPiece['needs'][number]): UiElement => new UiElement({ kind: 'bench-need', label: `${uiCountOf(part.needed, part.name)}, you have ${part.carried}`, style: { height: uiFixed(17), alignSelf: 'stretch', shrink: 0 },
     paint(element, { context, art }) {
       if (!art || art.missingArt) return; const r = element.rect, ground = uiElementGround(element) ?? UI_GROUNDS.smoked, enough = part.carried >= part.needed;
       paintUiItemPicture(context, items, part.itemKind, r.x, r.y, 16, enough ? {} : { dim: .6 });
-      const count = `${part.carried} / ${part.needed}`, width = measurePixelText(count, 1, 'bold'), end = r.x + r.width;
+      // What it takes stands in front; what you carry is a quiet note at the end of the line.
+      const have = `have ${part.carried}`, width = measurePixelText(have), end = r.x + r.width;
       paintUiKitIcon(context, art, enough ? 'check' : 'warn', end - 10, r.y + 3, enough ? ground.good : ground.warn);
-      drawPixelText(context, art.pixel, count, end - 13 - width, r.y + 5, { font: 'bold', color: enough ? ground.good : ground.warn });
-      drawPixelText(context, art.pixel, fitPixelText(part.name, Math.max(0, end - 17 - width - r.x - 19), 1, 'body'), r.x + 19, r.y + 5, { color: ground.text });
+      drawPixelText(context, art.pixel, have, end - 13 - width, r.y + 5, { color: enough ? ground.muted : ground.warn });
+      drawPixelText(context, art.pixel, fitPixelText(uiCountOf(part.needed, part.name), Math.max(0, end - 17 - width - r.x - 19), 1, 'body'), r.x + 19, r.y + 5, { color: ground.text });
     } });
   const quiet = (value: string, tone: 'muted' | 'good' | 'accent' = 'muted', layout?: UiStyle): UiElement => {
     const text = uiText(value, { wrap: true, layout: { alignSelf: 'stretch', ...layout } }); text.setProps({ ink: UI_GROUNDS.smoked[tone] }); return text;
@@ -129,7 +131,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const makeAll = uiButton({ id: `${model.id}.make-all`, label: 'Make all', size: 'sm', tone: 'primary', layout: compact, onPress: () => { const piece = chosen(); make(piece, piece?.pieces ?? 0); } });
   const makeOne = uiButton({ id: `${model.id}.make`, label: 'Make', icon: 'tools', size: 'sm', tone: 'primary', layout: compact, onPress: () => make(chosen(), 1) });
   const controls = uiFlex({ direction: 'row', gap: 4, justify: 'end', align: 'center', alignSelf: 'stretch', shrink: 0 }, [makeAll, makeOne]);
-  const right = uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [about, status, controls]);
+  const aboutHost = uiScrollFade({ area: () => about, face: UI_GROUNDS.smoked.face }, [about]);
+  const right = uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [aboutHost, status, controls]);
   const columns = uiFlex({ direction: 'row', gap: GAP, shrink: 0 }, [listSide, right]);
   const body = uiFlex({ direction: 'column', gap: 0, shrink: 0 }, [strip, columns]);
 
@@ -139,7 +142,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     return [
       uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [picture, uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1 }, [
         uiText(piece.name, { role: 'header', wrap: true, maxLines: 2, layout: { alignSelf: 'stretch' } }), quiet(piece.line)])]),
-      uiHeading('It needs', { icon: 'list' }), ...piece.needs.map(need),
+      // A low screen has room for two needs only without the heading, and the lines speak for themselves.
+      ...(low() ? [] : [uiHeading('It needs', { icon: 'list' })]), ...piece.needs.map(need),
       uiHeading('You get', { icon: 'collect' }),
       uiFact({ name: 'Quality', value: piece.quality }),
       ...(piece.output.quantity > 1 ? [uiFact({ name: 'At once', value: String(piece.output.quantity) })] : []),
@@ -164,7 +168,9 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     const rows = shown(), key = JSON.stringify(rows.map(piece => [piece.id, piece.name, piece.pieces > 0, piece.locked]));
     if (!fresh && key === listKey) { list.setProps({ selected: model.selected ? [model.selected] : [] }, false); return; }
     const height = listSide.style.height, visible = typeof height === 'object' && height.mode === 'fixed' ? height.size : 0;
-    const scroll = fresh ? Math.max(0, (rows.findIndex(piece => piece.id === model.selected) + .5) * rowsHeight().size - visible / 2) : list.scroll.y; listKey = key; for (const child of [...listHost.children]) if (child !== empty) child.dispose();
+    // The chosen line stands near the middle, and the list opens on whole lines.
+    const line = rowsHeight().size, before = Math.round((visible / line - 1) / 2);
+    const scroll = fresh ? Math.max(0, rows.findIndex(piece => piece.id === model.selected) - before) * line : list.scroll.y; listKey = key; for (const child of [...listHost.children]) if (child !== empty) child.dispose();
     list = makeList(scroll); empty.setProps({ text: tab === READY ? 'You carry too little for any of these yet.' : 'Nothing is made here yet.', ink: UI_GROUNDS.smoked.muted });
     listHost.replaceChildren(rows.length ? [list] : [empty]);
   };
@@ -188,7 +194,9 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     updateBench(next: UiTradeBenchModel) { model = next; window.setWindowTitle(next.title); refresh(); },
     arrangeBench(width: number, height: number, touch: boolean) {
       if (width === room.width && height === room.height && touch === room.touch) return;
-      const fresh = touch !== room.touch; room = { width, height, touch }; place(); if (fresh) refresh(true);
+      const fresh = touch !== room.touch, wasLow = low(); room = { width, height, touch }; place();
+      if (low() !== wasLow) pieceKey = '';
+      if (fresh || !pieceKey) refresh(fresh);
     },
   });
 }
