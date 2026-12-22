@@ -63,11 +63,13 @@ window.renderSong = async (song, sampleRate, passes, report) => {
   limiter.release.value = 0.18;
   music.connect(master).connect(limiter).connect(context.destination);
   const mixer = new MusicMixer(context, music);
+  await mixer.samples.prepare(context, compiled, '/packages/assets/music/');
   const deck = mixer.createDeck(compiled);
   deck.fadeTo(1, 0.001, 0, 1);
   let voices = 0;
   const sequencer = new Sequencer({
     currentTime: () => 0,
+    setIntensity: (level, at, beat) => deck.setIntensity(level, at, beat),
     playVoice: (voice) => { voices += 1; deck.playVoice(voice); },
     setInterval: () => null,
     clearInterval: () => undefined,
@@ -89,6 +91,7 @@ window.renderSong = async (song, sampleRate, passes, report) => {
     song: song.name,
     seconds: Math.round(seconds * 10) / 10,
     voices,
+    decodedBytes: mixer.samples.decodedBytes,
     renderSpeed: Math.round(seconds * 1000 / renderMs * 10) / 10,
     ...levelStats(left, right, sampleRate),
   };

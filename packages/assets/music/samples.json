@@ -1,0 +1,218 @@
+[
+  {
+    "file": "timpani_54.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Percussion/Timpani/Timpani2_Hit_v3_rr1_Sum.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_48.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C3_mf_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_48_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C3_pp_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_60.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C4_mf_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_60_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C4_pp_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_72.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C5_mf_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_72_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_C5_pp_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_43.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G2_mf_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_43_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G2_pp_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_55.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G3_mf_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_55_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G3_pp_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_67.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G4_mf_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_67_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G4_pp_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_79.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G5_mf_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "upright_79_soft.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Upright%20Nr1/UR1_G5_pp_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "spiccato_57.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/spic/spic_A2_v2_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "spiccato_36.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/spic/spic_C1_v2_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "spiccato_50.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/spic/spic_D2_v2_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "spiccato_43.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/spic/spic_G1_v2_RR1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, tail fade, MP3 80 kbps"
+  },
+  {
+    "file": "cello_57.wav",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_A2_v1_1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, 250 ms loop crossfade, PCM16"
+  },
+  {
+    "file": "cello_71.wav",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_B3_v1_1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, 250 ms loop crossfade, PCM16"
+  },
+  {
+    "file": "cello_50.wav",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_D2_v1_1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, 250 ms loop crossfade, PCM16"
+  },
+  {
+    "file": "cello_64.wav",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_E3_v1_1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, 250 ms loop crossfade, PCM16"
+  },
+  {
+    "file": "cello_43.wav",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Cello%20Section/susvib/susvib_G1_v1_1.wav",
+    "author": "Sam Gossner and Simon Dalzell, VSCO 2 CE. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Trim, mono, high-pass, level, 24 kHz, 250 ms loop crossfade, PCM16"
+  }
+]

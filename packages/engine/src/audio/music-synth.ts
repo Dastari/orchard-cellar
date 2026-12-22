@@ -1,4 +1,5 @@
 import type { CompiledChannel, CompiledSong, ScheduledVoice } from './sequencer.js';
+import { SampleBank } from './sample-bank.js';
 import type { Instrument } from './types.js';
 
 /**
@@ -67,6 +68,7 @@ export interface MusicMixerInputs {
 }
 
 export class MusicMixer {
+  readonly samples = new SampleBank();
   readonly inputs: MusicMixerInputs;
   readonly noise: AudioBuffer;
   private readonly reverbReturn: GainNode;
@@ -195,6 +197,7 @@ export class MusicDeck {
   private readonly strips: readonly ChannelStrip[];
   private readonly sources = new Set<AudioScheduledSourceNode>();
   private disposed = false;
+  private sampleEnds: number[] = [];
 
   constructor(private readonly mixer: MusicMixer, readonly song: CompiledSong) {
     const context = mixer.context;
@@ -207,9 +210,9 @@ export class MusicDeck {
     });
     this.fades = fades;
     const [dryFade, reverbFade, chorusFade, delayFade] = fades as [GainNode, GainNode, GainNode, GainNode];
-    this.strips = song.channels.map((channel) => {
+    this.strips = song.channels.map((channel, index) => {
       const input = context.createGain();
-      input.gain.value = channel.level;
+      input.gain.value = song.source.channels[index]?.layer ? 0 : channel.level;
       const panner = context.createStereoPanner();
       panner.pan.value = channel.pan;
       input.connect(panner).connect(dryFade);
@@ -220,7 +223,7 @@ export class MusicDeck {
         panner.connect(send).connect(fade);
       }
       let lfo: OscillatorNode | null = null;
-      if (channel.instrument.vibrato) {
+      if (!channel.sample && channel.instrument.vibrato) {
         lfo = context.createOscillator();
         lfo.frequency.value = channel.instrument.vibrato.rateHz;
         lfo.start();
@@ -238,11 +241,28 @@ export class MusicDeck {
     }
   }
 
+  /** One beat of smoothing on the same transport, before all sends. */
+  setIntensity(level: number, at: number, beatSeconds: number): void {
+    this.strips.forEach(({ input }, index) => {
+      const threshold = this.song.source.channels[index]!.layer;
+      if (!threshold) return;
+      input.gain.setTargetAtTime(level >= threshold ? this.song.channels[index]!.level : 0, at, beatSeconds / 5);
+    });
+  }
+
   playVoice(voice: ScheduledVoice): void {
     if (this.disposed) return;
     const index = this.song.channels.indexOf(voice.channel);
     const strip = this.strips[index];
     if (!strip) return;
+    if (voice.channel.sample) {
+      // Count overlapping voices, not the entire future look-ahead window.
+      this.sampleEnds = this.sampleEnds.filter(end => end > voice.start);
+      if (this.sampleEnds.length < 24) {
+        this.sampleEnds.push(this.mixer.samples.play(this.mixer.context, voice, strip.input, this.sources));
+      }
+      return;
+    }
     playInstrumentVoice(this.mixer.context, this.mixer.noise, voice.channel, voice, strip, this.sources);
   }
 

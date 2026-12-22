@@ -95,6 +95,7 @@ class SongPlayback {
     this.deck = mixer.createDeck(compiled);
     this.sequencer = new Sequencer({
       currentTime: () => context.currentTime,
+      setIntensity: (level, at, beat) => this.deck.setIntensity(level, at, beat),
       playVoice: (voice) => this.deck.playVoice(voice),
       setInterval: (callback, milliseconds) => window.setInterval(callback, milliseconds),
       clearInterval: (handle) => window.clearInterval(handle as number),
@@ -437,7 +438,11 @@ export class AudioBus implements GameAudio {
   private loadSong(name: string): Promise<CompiledSong> {
     let promise = this.songCache.get(name);
     if (!promise) {
-      promise = loadJson<SongSource>(songUrl(name)).then(compileSong);
+      promise = loadJson<SongSource>(songUrl(name)).then(compileSong).then(async song => {
+        if (!this.context || !this.mixer) throw new Error('Audio context unavailable');
+        await this.mixer.samples.prepare(this.context, song);
+        return song;
+      });
       promise.catch(() => this.songCache.delete(name));
       this.songCache.set(name, promise);
     }

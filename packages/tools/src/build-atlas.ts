@@ -113,7 +113,8 @@ async function copyJsonAssets(folder: 'maps' | 'music' | 'sfx'): Promise<void> {
   await mkdir(target, { recursive: true });
   const entries = await readdir(source, { withFileTypes: true }).catch(() => []);
   for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
-    if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+    const musicSample = folder === 'music' && /\.(mp3|wav)$/u.test(entry.name);
+    if (!entry.isFile() || (!musicSample && !entry.name.endsWith('.json'))) continue;
     await writeFile(new URL(entry.name, target), await readFile(new URL(entry.name, source)));
   }
 }

@@ -113,7 +113,18 @@ export interface InstrumentOverrides {
 }
 
 /** `[step, note, lengthInSteps, velocity?]`; velocity is 0–1 and defaults to 0.8. */
-export type SongNote = readonly [step: number, note: string, length: number, velocity?: number];
+export interface RowEffects {
+  /** Fractions of one step, then number of evenly spaced attacks. */
+  readonly delay?: number;
+  readonly retrigger?: number;
+  readonly slideCents?: number;
+  readonly vibratoCents?: number;
+  /** Gain multiplier at note off. */
+  readonly endVolume?: number;
+}
+
+export type SampleName = 'upright' | 'cello' | 'spiccato' | 'timpani';
+export type SongNote = readonly [step: number, note: string, length: number, velocity?: number, effects?: RowEffects];
 
 export interface SongPattern {
   readonly steps: number;
@@ -121,6 +132,9 @@ export interface SongPattern {
 }
 
 export interface SongChannel {
+  readonly sample?: SampleName;
+  /** Minimum intensity for this layer. Zero is always on. */
+  readonly layer?: number;
   readonly patch: PatchName;
   readonly vol: number;
   readonly patterns: readonly string[];
@@ -143,6 +157,9 @@ export interface SongFx {
 }
 
 export interface SongSource {
+  readonly tempo?: readonly (readonly [step: number, bpm: number])[];
+  /** Optional conductor track for auditions. Live games can drive the same deck gains. */
+  readonly intensity?: readonly (readonly [step: number, level: number])[];
   readonly name: string;
   readonly bpm: number;
   readonly swing: number;

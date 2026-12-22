@@ -11,6 +11,8 @@ import {
   type RaisedTerrainStairFrames,
 } from '@orchard/sim';
 import { assetsRoot, loadAssets, loadPalette, readJson } from './assets/load.js';
+import { compileSong } from '@orchard/engine/audio/sequencer';
+import type { SongSource } from '@orchard/engine/audio/types';
 import { validateAudioAssignment } from '@orchard/engine/audio/music-director';
 import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { compileBakedShadow } from './assets/baked-shadow.js';
@@ -45,6 +47,8 @@ function validateSongs(songs: readonly unknown[], errors: string[]): void {
   for (const value of songs) {
     if (!isRecord(value) || typeof value['name'] !== 'string') { errors.push('music: invalid song object'); continue; }
     const name = value['name'];
+    try { compileSong(value as unknown as SongSource); }
+    catch (error) { errors.push(name + ' tracker: ' + String(error)); }
     if (typeof value['bpm'] !== 'number' || value['bpm'] < 72 || value['bpm'] > 96) errors.push(`${name}: bpm must be 72-96`);
     if (typeof value['swing'] !== 'number' || value['swing'] < 0 || value['swing'] > 0.12) errors.push(`${name}: swing must be 0-0.12`);
     const kind = value['kind'] ?? 'theme';
@@ -70,10 +74,10 @@ function validateSongs(songs: readonly unknown[], errors: string[]): void {
     for (const [patternName, patternValue] of Object.entries(value['patterns'])) {
       if (!isRecord(patternValue) || typeof patternValue['steps'] !== 'number' || !Array.isArray(patternValue['notes'])) { errors.push(`${name}:${patternName} invalid pattern`); continue; }
       for (const note of patternValue['notes']) {
-        if (!Array.isArray(note) || (note.length !== 3 && note.length !== 4) || typeof note[0] !== 'number' || typeof note[1] !== 'string' || typeof note[2] !== 'number'
+        if (!Array.isArray(note) || (note.length < 3 || note.length > 5) || typeof note[0] !== 'number' || typeof note[1] !== 'string' || typeof note[2] !== 'number'
           || note[0] < 0 || note[2] <= 0 || note[0] + note[2] > patternValue['steps']
           || !/^[A-G](?:#|b)?-?\d$/u.test(note[1])
-          || (note.length === 4 && (typeof note[3] !== 'number' || note[3] < 0 || note[3] > 1))) errors.push(`${name}:${patternName} invalid note`);
+          || (note.length >= 4 && (typeof note[3] !== 'number' || note[3] < 0 || note[3] > 1))) errors.push(`${name}:${patternName} invalid note`);
       }
     }
   }
