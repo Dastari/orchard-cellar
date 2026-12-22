@@ -1,3 +1,4 @@
+import { drawArt } from './art-density.js';
 import type { LoadedAsset } from './assets.js';
 import type { UiPoint, UiRect } from './geometry.js';
 import { uiAssetFrame, type UiSkin } from './skin.js';
@@ -118,14 +119,16 @@ function drawResourceFill(
     context.save();
     context.translate(rect.x + rect.width, 0);
     context.scale(-1, 1);
-    context.drawImage(
+    drawArt(
+      context,
       asset.image,
       source.x, source.y, source.width, source.height,
       0, rect.y, rect.width, rect.height,
     );
     context.restore();
   } else {
-    context.drawImage(
+    drawArt(
+      context,
       asset.image,
       source.x, source.y, source.width, source.height,
       rect.x, rect.y, rect.width, rect.height,
@@ -174,10 +177,10 @@ export class PlayerResourceFrame {
     if (mirrored) {
       context.translate(layout.frame.x + layout.frame.width, layout.frame.y);
       context.scale(-1, 1);
-      context.drawImage(this.skin.barFrame.image, frame.x, frame.y, frame.width, frame.height,
+      drawArt(context, this.skin.barFrame.image, frame.x, frame.y, frame.width, frame.height,
         0, 0, layout.frame.width, layout.frame.height);
     } else {
-      context.drawImage(this.skin.barFrame.image, frame.x, frame.y, frame.width, frame.height,
+      drawArt(context, this.skin.barFrame.image, frame.x, frame.y, frame.width, frame.height,
         layout.frame.x, layout.frame.y, layout.frame.width, layout.frame.height);
     }
     context.restore();

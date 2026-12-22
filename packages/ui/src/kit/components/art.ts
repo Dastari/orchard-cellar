@@ -1,4 +1,5 @@
 import { UI_TONE_FACES, resolveUiTextContrast } from '../skin/contrast.js';
+import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import { loadPixelUi, type PixelUi } from '../../pixel-ui.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { nineSlicePatches } from '../../nine-slice.js';
@@ -36,6 +37,8 @@ export function uiElementTextContrast(element: UiElement) {
   return resolveUiTextContrast('neutral');
 }
 const surfaceCache = new Map<string, HTMLCanvasElement | OffscreenCanvas>();
+/** Enough for one full screen of frames at twice the native pixels. */
+const SURFACE_PIXELS = 8_000_000;
 const skinIds = new WeakMap<object, number>(); let nextSkinId = 0, cachedPixels = 0;
 function skinCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas | null {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height);
@@ -63,31 +66,33 @@ export function paintUiSkin(context: CanvasRenderingContext2D, skin: UiLoadedSki
         const s = patch.source, d = patch.destination;
         if (!fill && s.x >= source.x + slice[0] && s.x < source.x + source.width - slice[2]
           && s.y >= source.y + slice[1] && s.y < source.y + source.height - slice[3]) continue;
-        target.drawImage(entry.asset.image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
+        drawArt(target, entry.asset.image, s.x, s.y, s.width, s.height, d.x, d.y, d.width, d.height);
       }
     };
     // Assemble tiled source pixels before device scaling. Separate fractional-DPR
     // draw calls expose hairline seams between otherwise adjacent tile patches.
     let identity = skinIds.get(entry); if (identity === undefined) { identity = ++nextSkinId; skinIds.set(entry, identity); }
-    const cacheKey = `${identity}:${rect.width}:${rect.height}:${fill}`;
+    const density = artSurfaceDensity(context, entry.asset.image);
+    const cacheKey = `${identity}:${rect.width}:${rect.height}:${fill}${density === 1 ? '' : `:${density}:${artDetailVersion()}`}`;
     let canvas = surfaceCache.get(cacheKey);
     if (!canvas) {
-      const created = skinCanvas(rect.width, rect.height);
+      const created = skinCanvas(rect.width * density, rect.height * density);
       const target = created?.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
       if (!created || !target) { draw(context, rect); return; }
-      target.imageSmoothingEnabled = false; draw(target, { ...rect, x: 0, y: 0 }); canvas = created;
-      const pixels = rect.width * rect.height;
-      if (pixels <= 2_000_000) {
-        if (cachedPixels + pixels > 2_000_000) { surfaceCache.clear(); cachedPixels = 0; }
+      target.imageSmoothingEnabled = false; if (density > 1) target.scale(density, density); draw(target, { ...rect, x: 0, y: 0 }); canvas = created;
+      const pixels = rect.width * rect.height * density * density;
+      if (pixels <= SURFACE_PIXELS) {
+        if (cachedPixels + pixels > SURFACE_PIXELS) { surfaceCache.clear(); cachedPixels = 0; }
         surfaceCache.set(cacheKey, canvas); cachedPixels += pixels;
       }
     }
-    context.drawImage(canvas, rect.x, rect.y);
+    if (density === 1) context.drawImage(canvas, rect.x, rect.y);
+    else context.drawImage(canvas, rect.x, rect.y, rect.width, rect.height);
 
   } else {
     const scale = Math.max(1, Math.floor(Math.min(rect.width / source.width, rect.height / source.height)));
     const width = source.width * scale, height = source.height * scale;
-    context.drawImage(entry.asset.image, source.x, source.y, source.width, source.height,
+    drawArt(context, entry.asset.image, source.x, source.y, source.width, source.height,
       rect.x + Math.floor((rect.width - width) / 2), rect.y + Math.floor((rect.height - height) / 2), width, height);
   }
 }

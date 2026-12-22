@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
@@ -39,7 +40,7 @@ function paintFlag(context: CanvasRenderingContext2D, art: NonNullable<Parameter
   for (let row = 0; row < 3; row++) {
     let sx = source.x, tx = r.x;
     for (let column = 0; column < 3; column++) {
-      if (width[column]! > 0 && height[row]! > 0) context.drawImage(entry.asset.image, sx, sy, columns[column]!, rows[row]!, tx, ty, width[column]!, height[row]!);
+      if (width[column]! > 0 && height[row]! > 0) drawArt(context, entry.asset.image, sx, sy, columns[column]!, rows[row]!, tx, ty, width[column]!, height[row]!);
       sx += columns[column]!; tx += width[column]!;
     }
     sy += rows[row]!; ty += height[row]!;

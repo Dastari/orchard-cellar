@@ -1,3 +1,4 @@
+import { drawArt } from '../../art-density.js';
 import type { UiRect } from '../../geometry.js';
 import { uiScrollThumb } from '../layout/scroll.js';
 import type { UiElement } from '../runtime/element.js';
@@ -49,13 +50,13 @@ function paintPill(context: CanvasRenderingContext2D, entry: UiLoadedSkinFamily[
   if (vertical) {
     // The vertical art is 16px wide with the rail in columns 5-10.
     const sx = source.x + Math.floor((source.width - UI_SCROLL_RAIL) / 2), bottom = source.y + source.height - TRAIL;
-    context.drawImage(image, sx, source.y, UI_SCROLL_RAIL, LEAD, rect.x, rect.y, UI_SCROLL_RAIL, LEAD);
-    context.drawImage(image, sx, source.y + LEAD, UI_SCROLL_RAIL, 1, rect.x, rect.y + LEAD, UI_SCROLL_RAIL, length - LEAD - TRAIL);
-    context.drawImage(image, sx, bottom, UI_SCROLL_RAIL, TRAIL, rect.x, rect.y + length - TRAIL, UI_SCROLL_RAIL, TRAIL);
+    drawArt(context, image, sx, source.y, UI_SCROLL_RAIL, LEAD, rect.x, rect.y, UI_SCROLL_RAIL, LEAD);
+    drawArt(context, image, sx, source.y + LEAD, UI_SCROLL_RAIL, 1, rect.x, rect.y + LEAD, UI_SCROLL_RAIL, length - LEAD - TRAIL);
+    drawArt(context, image, sx, bottom, UI_SCROLL_RAIL, TRAIL, rect.x, rect.y + length - TRAIL, UI_SCROLL_RAIL, TRAIL);
     return;
   }
   const right = source.x + source.width - TRAIL;
-  context.drawImage(image, source.x, source.y, LEAD, UI_SCROLL_RAIL, rect.x, rect.y, LEAD, UI_SCROLL_RAIL);
-  context.drawImage(image, source.x + LEAD, source.y, 1, UI_SCROLL_RAIL, rect.x + LEAD, rect.y, length - LEAD - TRAIL, UI_SCROLL_RAIL);
-  context.drawImage(image, right, source.y, TRAIL, UI_SCROLL_RAIL, rect.x + length - TRAIL, rect.y, TRAIL, UI_SCROLL_RAIL);
+  drawArt(context, image, source.x, source.y, LEAD, UI_SCROLL_RAIL, rect.x, rect.y, LEAD, UI_SCROLL_RAIL);
+  drawArt(context, image, source.x + LEAD, source.y, 1, UI_SCROLL_RAIL, rect.x + LEAD, rect.y, length - LEAD - TRAIL, UI_SCROLL_RAIL);
+  drawArt(context, image, right, source.y, TRAIL, UI_SCROLL_RAIL, rect.x + length - TRAIL, rect.y, TRAIL, UI_SCROLL_RAIL);
 }
