@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, hearthInteriorCollision } from '@orchard/sim';
+import { bootstrapContentRegistry, hearthInteriorCollision, runtimeHearthInteriorForSpace } from '@orchard/sim';
 import { staffedTownCandidate, townKey, type TownPackage } from '@orchard/sim/living/towns';
 import type { WorldReducerContext } from './index.js';
 import * as navigation from './resident-route.js';
@@ -34,7 +34,8 @@ function fixture() {
     { id: 'inn', spaceId, tileX: enter!.toTileX, tileY: enter!.toTileY },
     { id: 'kitchen', spaceId, tileX: 16, tileY: 21 },
   ];
-  town.rooms = [{ ...town.rooms[0]!, bed: 'furniture_rustic_bed:6:6' }];
+  const bed = runtimeHearthInteriorForSpace(registry, spaceId)!.furniture.find((f) => f.kind.endsWith('_bed'))!;
+  town.rooms = [{ ...town.rooms[0]!, bed: bed.id }];
   const staged = { town: target, revision: 1, raw: '' };
   publishTown(target, JSON.stringify({ ...pkg, expectedRevision: null }), {
     authorized: () => true,
