@@ -7,7 +7,7 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
 import { paintUiSkin } from './art.js';
 import { uiFlex } from './layout.js';
-import { uiText, uiTextLines } from './text.js';
+import { uiTextLines } from './text.js';
 import { UI_BAR_HEIGHT, paintUiBar, paintUiCheck, paintUiHeadingRule, paintUiRowWash, uiHeading, type UiBarKind, type UiKitIconName } from './parts.js';
 import { uiBookWindow, type UiBookWindowElement } from './book-window.js';
 

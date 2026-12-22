@@ -11,7 +11,7 @@ import { scrollUiElement } from './kit/layout/scroll.js';
 import { SkillTreeUi, skillWindowRect, type SkillTreeModel } from './skill-tree-ui.js';
 
 let art: UiKitArt;
-const pictures = vi.fn((_name: string) => new Promise<CanvasImageSource>(() => {}));
+const pictures = vi.fn<(name: string) => Promise<CanvasImageSource>>(() => new Promise(() => {}));
 beforeAll(async () => { art = await uiTestArt(); });
 beforeEach(() => { pictures.mockClear(); useSkillPictures(pictures); setPixelTextDensity(2, 1); });
 const views: SkillTreeUi[] = [];
