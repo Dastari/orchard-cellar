@@ -1,23 +1,18 @@
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, ImageData } from '@napi-rs/canvas';
+import { appearanceLook, drawPlayerFigure } from '@orchard/engine/player-figure';
+import { actorPose, lookSheets, wardrobeArt } from '@orchard/ui/wardrobe';
+import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { drawWorldResident, playerLook, warmResidentSheets } from './gameplay-residents.js';
 import { magicScene } from './overworld-magic.js';
 
-const snapshot = {
-  identityHex: 'viewer',
-  appearances: new Map([
-    [
-      'peer',
-      { hairKind: 'hair_4_ginger', shirtKind: 'farmer_red', shoesKind: 'brown', pantsKind: 'farmer_blue' },
-    ],
-  ]),
-} as unknown as Parameters<typeof playerLook>[0];
-
+const stored = { hairKind: 'hair_4_ginger', shirtKind: 'farmer_red', shoesKind: 'brown', pantsKind: 'farmer_blue' };
 beforeAll(async () => {
-  await warmResidentSheets();
+  vi.stubGlobal('fetch', await wardrobeFetch());
+  vi.stubGlobal('ImageData', ImageData);
   vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+  await wardrobeArt.load();
 });
 afterAll(() => vi.unstubAllGlobals());
 
@@ -38,21 +33,23 @@ const charge = {
   cells: 0,
 } as MagicCast;
 
-it.each([
-  ['ash_staff', 15],
-  ['ash_wand', 8],
-] as const)('attaches %s to the remote player through mirrored poses', (focus, rise) => {
+it.each(['ash_staff', 'ash_wand'])('starts a spell at the tip of the %s in the hand of the drawn player', async (focus) => {
   const ctx = createCanvas(128, 80).getContext('2d') as unknown as CanvasRenderingContext2D;
-  const look = playerLook(snapshot, 'peer', focus);
+  const look = appearanceLook(stored, focus);
+  await Promise.all(lookSheets(look, wardrobeArt.wardrobe!).map((sheet) => wardrobeArt.request(sheet)));
   for (const facing of ['right', 'left', 'up', 'down'] as const) {
-    const side = facing === 'left' ? -1 : 1;
-    const pose = drawWorldResident(ctx, look, 64, 52, facing, false, 0, 0, 0, 1)!;
-    const anchors = new Map([['peer', { x: 64, y: 52, ...pose }]]);
-    const row = { ...charge, focus, aimX: (64 + side * 46) * U };
+    const pose = actorPose(look, { facing, moving: false, frame: 0 }, wardrobeArt.wardrobe);
+    const drawn = drawPlayerFigure(ctx, look, pose, facing === 'left', { x: 64, y: 52, cameraX: 0, cameraY: 0, zoom: 1 })!;
+    const anchors = new Map([['peer', { x: 64, y: 52, ...drawn }]]);
+    const row = { ...charge, focus, aimX: (64 + (facing === 'left' ? -46 : 46)) * U };
     const [cast] = magicScene([row], 1, 13n, anchors, () => 0);
-    expect(cast!.hand).toEqual(pose.hand);
-    if (facing === 'down') expect(pose.hand).toEqual({ x: 59, y: 40 });
-    expect(cast!.frame.head).toEqual({ x: pose.hand.x + side * 5, y: pose.hand.y - rise });
+    expect(cast!.hand).toEqual(drawn.hand);
+    expect(cast!.frame.head).toEqual(drawn.tip);
+    expect(drawn.tip!.y).toBeLessThan(drawn.hand.y - 6);
+    // The figure already holds it, so the spell does not draw a second one.
+    expect(cast!.drawFocus).toBe(false);
+    const [bare] = magicScene([row], 1, 13n, new Map([['peer', { x: 64, y: 52 }]]), () => 0);
+    expect(bare!.drawFocus).toBe(true);
   }
 });
 

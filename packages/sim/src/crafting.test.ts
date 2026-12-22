@@ -80,8 +80,8 @@ describe('Systems/Crafting: fence joins', () => {
     expect(placeableHasInterface('fermentation_cask', 'fermentation')).toBe(true);
     expect(placeableInterface('campfire')).toBeNull();
     const registry = bootstrapContentRegistry();
-    expect(runtimePlaceableSlotCapacity(registry, 'cooking_fire')).toBe(2);
-    expect(runtimePlaceableSlotCapacity(registry, 'camp_cooking_fire')).toBe(2);
+    expect(runtimePlaceableSlotCapacity(registry, 'cooking_fire')).toBe(3);
+    expect(runtimePlaceableSlotCapacity(registry, 'camp_cooking_fire')).toBe(3);
     expect(runtimePlaceableSlotCapacity(registry, 'furnace')).toBe(3);
     expect(runtimePlaceableSlotCapacity(registry, 'barrel')).toBe(8);
     expect(runtimePlaceableSlotCapacity(registry, 'fruit_press')).toBe(3);

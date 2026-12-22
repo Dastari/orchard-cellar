@@ -1,4 +1,4 @@
-import type { PlaceableContainerCell, WorldPlaceable } from '@orchard/world-bindings/types';
+import type { PlaceableContainerCell, StationFire, WorldPlaceable } from '@orchard/world-bindings/types';
 import type { KeyedStore } from './keyed-store.js';
 
 /**
@@ -14,6 +14,7 @@ import type { KeyedStore } from './keyed-store.js';
 export class ActivePlaceableSession<Chest, ChestSlot> {
   private activeRow: WorldPlaceable | null = null;
   private chestView: Chest | null = null;
+  private fireRow: StationFire | null = null;
 
   constructor(
     private readonly slots: KeyedStore<number, PlaceableContainerCell>,
@@ -26,6 +27,10 @@ export class ActivePlaceableSession<Chest, ChestSlot> {
   ) {}
 
   get active(): WorldPlaceable | null { return this.activeRow; }
+  /** The fire of the open furnace or campfire (`own_open_station_fire`). */
+  get stationFire(): StationFire | null {
+    return this.fireRow !== null && this.fireRow.placeableId === this.activeRow?.id ? this.fireRow : null;
+  }
   get activeChest(): Chest | null { return this.chestView; }
 
   /** A session opened or changed (insert or update of the active row). */
@@ -55,8 +60,18 @@ export class ActivePlaceableSession<Chest, ChestSlot> {
     this.slots.delete(row.index); this.chestSlots.delete(row.index);
   }
 
+  setStationFire(row: StationFire): void { this.fireRow = row; }
+
+  /** Ignored when a newer row of the same or another station has already arrived. */
+  deleteStationFire(row: StationFire): void {
+    const current = this.fireRow;
+    if (current !== null && current.placeableId === row.placeableId && current.anchorTick === row.anchorTick
+      && current.status === row.status) this.fireRow = null;
+  }
+
   /** Rebuilds the session from a fresh subscription snapshot. */
-  hydrate(active: WorldPlaceable | null, rows: Iterable<PlaceableContainerCell>): void {
+  hydrate(active: WorldPlaceable | null, rows: Iterable<PlaceableContainerCell>, fire: StationFire | null = null): void {
+    this.fireRow = fire;
     this.slots.clear();
     for (const row of rows) if (row.placeableId === active?.id) this.slots.set(row.index, row);
     if (active === null) { this.activeRow = null; this.chestView = null; this.chestSlots.clear(); }
@@ -64,7 +79,7 @@ export class ActivePlaceableSession<Chest, ChestSlot> {
   }
 
   reset(): void {
-    this.activeRow = null; this.chestView = null;
+    this.activeRow = null; this.chestView = null; this.fireRow = null;
     this.slots.clear(); this.chestSlots.clear();
   }
 

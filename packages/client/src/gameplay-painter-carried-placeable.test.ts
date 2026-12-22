@@ -1,5 +1,3 @@
-import { createCanvas } from '@napi-rs/canvas';
-import { warmResidentSheets } from './gameplay-residents.js';
 import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL } from '@orchard/sim';
 import type { ContentRegistry } from '@orchard/sim';
 import type { PointLight } from '@orchard/engine/lighting';
@@ -12,7 +10,7 @@ const engine = vi.hoisted(() => ({
   actionVisualForDirection: vi.fn(() => null),
   avatarAnimationForDirection: vi.fn(() => 'idle'),
   drawAuthoredOverworldObject: vi.fn(() => true),
-  drawOverworldAvatar: vi.fn(),
+  drawOverworldAvatar: vi.fn<(...parts: unknown[]) => unknown>(() => undefined),
   drawOverworldPlaceable: vi.fn(),
 }));
 
@@ -76,6 +74,7 @@ function renderCarried(
       profiles: new Map([['abc', { online: true }]]),
       playerJumps: new Map(),
       appearances: new Map(),
+      playerCells: { container: () => [] },
       content: { registry },
       chests: [],
       combatTargets: [],
@@ -158,27 +157,19 @@ describe('authored carried-placeable presentation', () => {
     for (const mock of Object.values(engine)) mock.mockClear();
   });
 
-  it.each(['abc', 'other'])('draws the snapshot avatar at depth and projects its grip for viewer %s', async viewer => {
-    await warmResidentSheets();
-    vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+  it.each([undefined, { hand: { x: 1, y: 3 }, tip: { x: 5, y: 2 }, holding: true }])('draws the dressed player at depth and projects the hand it reports (%j)', drawn => {
+    engine.drawOverworldAvatar.mockReturnValueOnce(drawn);
     const anchors = new Map();
-    const context = { drawImage: vi.fn() };
-    try {
-      const { queue } = renderCarried(arbitraryRegistry(), '', undefined, {
-        renderedPlayerAnchors: anchors, context, projectionAt: () => 4, selectedItem: () => 'sword',
-      }, {
-        identityHex: viewer, playerCells: { container: () => [] },
-        appearances: new Map([['abc', { hairKind: 'hair_1_brown', shirtKind: 'farmer_green',
-          pantsKind: 'farmer_blue', shoesKind: 'brown' }]]),
-      });
-      expect(context.drawImage).not.toHaveBeenCalled();
-      queue[0]!.draw();
-      expect(context.drawImage).toHaveBeenCalledOnce();
-      expect(engine.drawOverworldAvatar).not.toHaveBeenCalled();
-      expect(anchors.get('abc')).toMatchObject({ x: 2, y: -1, hand: { x: -3, y: -13 } });
-      expect(anchors.get('abc').tip !== undefined).toBe(viewer === 'abc');
-      expect(engine.drawAuthoredOverworldObject).toHaveBeenCalledOnce();
-    } finally { vi.unstubAllGlobals(); }
+    const { queue } = renderCarried(arbitraryRegistry(), '', undefined, { renderedPlayerAnchors: anchors, projectionAt: () => 4, selectedItem: () => 'sword' }, {
+      appearances: new Map([['abc', { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_blue', shoesKind: 'brown' }]]),
+      playerCells: { container: () => [{ index: 1, itemKind: 'hearth_rare_head', quantity: 1 }] },
+    });
+    expect(engine.drawOverworldAvatar).not.toHaveBeenCalled();
+    queue[0]!.draw();
+    expect(engine.drawOverworldAvatar).toHaveBeenCalledOnce();
+    expect(engine.drawOverworldAvatar.mock.calls[0]![12]).toMatchObject({ wardrobe: { shirt: 'farmer_green', worn: { head: { piece: 'head_hearth_rare' } }, held: { design: 'sword_iron' } } });
+    expect(anchors.get('abc')).toEqual(drawn ? { x: 2, y: -1, hand: { x: 1, y: -1 }, tip: { x: 5, y: -2 }, holding: true } : { x: 2, y: -1 });
+    expect(engine.drawAuthoredOverworldObject).toHaveBeenCalledOnce();
   });
 
   it.each(['object:totally_unrelated_machine', ''])(

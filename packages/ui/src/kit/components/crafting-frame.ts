@@ -126,7 +126,7 @@ export function uiCraftingFrame(options: UiCraftingFrameOptions): UiCraftingFram
     snapshot = next; if (next.selected) selected = next.selected;
     for (const grid of grids) grid.invalidate();
     for (const result of results) { result.setDisabled(!next.output || Boolean(next.requirement)); result.invalidate(); }
-    const reasonText = next.requirement ? next.requirement.charAt(0) + next.requirement.slice(1).toLowerCase() : '';
+    const reasonText = next.requirement ?? '';
     for (const reason of reasons) { if (reason.props['text'] !== reasonText) reason.setProps({ text: reasonText }); reason.setStyle({ visible: Boolean(reasonText) }); }
     if (changed) book?.updateRecipeBook(entries());
   };

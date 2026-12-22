@@ -47,7 +47,7 @@ it.each(['boat', 'orchard_sloop'])('offers E to board a freshly placed %s even w
   const { targetBoat, interactionPrompt, npc, snapshot } = boatFixture(kind);
   expect(targetBoat(snapshot)).toBe(npc);
   const prompt = interactionPrompt({ kind: 'boat', npc }, snapshot);
-  expect(worldActionPrompt(prompt, '[F] LAUNCH BOAT')).toBe('[E] BOARD BOAT  [F] LAUNCH BOAT');
+  expect(worldActionPrompt(prompt, '[F] Launch boat')).toBe('[E] Board boat  [F] Launch boat');
   expect(targetBoat({ ...snapshot, npcs: [{ ...npc, rider: {} }] })).toBeNull();
   expect(targetBoat({ ...snapshot, npcs: [{ ...npc, health: 0 }] })).toBeNull();
   npc.x++;
@@ -59,16 +59,16 @@ it.each(['boat', 'orchard_sloop'])('shows the purse route only for touch players
   const target = { kind: 'boat', npc };
   const withHold = { ...snapshot, shipHolds: new Map([[npc.id, { id: npc.id }]]) };
   touchControls.available = true;
-  expect(interactionPrompt(target, withHold)).toBe('[E] BOARD BOAT');
+  expect(interactionPrompt(target, withHold)).toBe('[E] Board boat');
   localMount.mockReturnValue(npc);
-  expect(interactionPrompt(target, snapshot)).toBe('[E] LEAVE BOAT');
+  expect(interactionPrompt(target, snapshot)).toBe('[E] Leave boat');
   const prompt = interactionPrompt(target, withHold);
-  expect(prompt).toBe('[E] LEAVE BOAT  TAP PURSE FOR CARGO');
+  expect(prompt).toBe('[E] Leave boat  Tap purse for cargo');
   expect(worldActionPrompt(prompt, null)).toBe(prompt);
   expect(worldActionPrompt(prompt, prompt)).toBe(prompt);
-  expect(worldActionPrompt(prompt, '[F] EAT APPLE')).toBe(`${prompt}  [F] EAT APPLE`);
+  expect(worldActionPrompt(prompt, '[F] Eat Apple')).toBe(`${prompt}  [F] Eat Apple`);
   touchControls.available = false;
-  expect(interactionPrompt(target, withHold)).toBe('[E] LEAVE BOAT  [I] CARGO');
+  expect(interactionPrompt(target, withHold)).toBe('[E] Leave boat  [I] Cargo');
 });
 
 it('does not offer E for a horse twenty tiles away, but offers it within two tiles', () => {

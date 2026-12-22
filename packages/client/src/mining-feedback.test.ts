@@ -41,8 +41,8 @@ describe('mining feedback', () => {
   });
 
   it('names the pickaxe a vein needs only when that helps', () => {
-    expect(miningToolNeeded(registry, vein('ore_gold'), 'pickaxe')).toBe('NEEDS COPPER PICKAXE');
-    expect(miningToolNeeded(registry, vein('ore_gold'), null)).toBe('NEEDS COPPER PICKAXE');
+    expect(miningToolNeeded(registry, vein('ore_gold'), 'pickaxe')).toBe('Needs Copper Pickaxe');
+    expect(miningToolNeeded(registry, vein('ore_gold'), null)).toBe('Needs Copper Pickaxe');
     expect(miningToolNeeded(registry, vein('ore_gold'), 'copper_pickaxe')).toBeNull();
     // Starter-tier nodes say nothing unless a pickaxe that can't work them is in hand.
     expect(miningToolNeeded(registry, vein('ore_copper'), null)).toBeNull();

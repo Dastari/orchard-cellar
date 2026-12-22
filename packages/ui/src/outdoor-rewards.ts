@@ -55,8 +55,8 @@ export class OutdoorRewards {
     }).catch((error:unknown)=>{
       if(request!==this.request)return;this.pendingId=null;
       const message=error instanceof Error?error.message:String(error);
-      this.error=message.includes('reward_inventory_full')?'MAKE SPACE IN YOUR BAGS, THEN RETRY.'
-        :message.includes('descent_inventory_locked')?'COLLECT AFTER LEAVING THE DELVE.':'COULD NOT COLLECT. PLEASE TRY AGAIN.';
+      this.error=message.includes('reward_inventory_full')?'Make space in your bags, then retry.'
+        :message.includes('descent_inventory_locked')?'Collect after leaving the delve.':'Could not collect. Please try again.';
     });
   }
   private sync(frame:UiRect){const layout=outdoorRewardsLayout(frame);this.scroll.setMetrics(this.selected()?.items.length??0,layout.visibleRows);this.scroll.setBounds(layout.scroll);return layout;}
@@ -81,23 +81,23 @@ export class OutdoorRewards {
   draw(context:CanvasRenderingContext2D,frame:UiRect):void {
     const layout=this.sync(frame),entry=this.selected(),width=Math.max(1,Math.floor((frame.width-40)/6));
     const text=(value:string,x:number,y:number,color='#4d2e22')=>drawPixelText(context,this.fonts,value.slice(0,width),x,y,{color});
-    if(entry===undefined){text('NO RESERVED REWARDS',frame.x+18,frame.y+40);text('CLEAR CAMPS TO EARN MATERIALS.',frame.x+18,frame.y+57);return;}
-    text(entry.title.toUpperCase(),frame.x+18,frame.y+34);
-    text(`${entry.experience} COMBAT XP ALREADY EARNED`,frame.x+18,frame.y+47,'#6b4428');
-    text(`REWARD ${this.entries.findIndex(row=>row.id===entry.id)+1} OF ${this.entries.length}`,frame.x+18,frame.y+60,'#6b4428');
+    if(entry===undefined){text('No reserved rewards',frame.x+18,frame.y+40);text('Clear camps to earn materials.',frame.x+18,frame.y+57);return;}
+    text(entry.title,frame.x+18,frame.y+34);
+    text(`${entry.experience} Combat XP already earned`,frame.x+18,frame.y+47,'#6b4428');
+    text(`Reward ${this.entries.findIndex(row=>row.id===entry.id)+1} of ${this.entries.length}`,frame.x+18,frame.y+60,'#6b4428');
     context.save();context.beginPath();context.rect(layout.list.x,layout.list.y,layout.list.width-14,layout.list.height);context.clip();
     entry.items.slice(this.scroll.position,this.scroll.position+layout.visibleRows).forEach((item,index)=>{
       const y=layout.list.y+index*22;this.drawItem(context,{x:layout.list.x,y,width:20,height:20},item.itemKind);
-      text(`${item.quantity} ${item.label.toUpperCase()}`.slice(0,Math.floor((layout.list.width-40)/6)),layout.list.x+25,y+6);
+      text(`${item.quantity} ${item.label}`.slice(0,Math.floor((layout.list.width-40)/6)),layout.list.x+25,y+6);
     });
-    if(!entry.valid)text('REWARD DATA UNAVAILABLE',layout.list.x,layout.list.y+4);
-    else if(entry.items.length===0)text('NO ITEMS IN THIS CLEAR.',layout.list.x,layout.list.y+4);
+    if(!entry.valid)text('Reward data unavailable',layout.list.x,layout.list.y+4);
+    else if(entry.items.length===0)text('No items in this clear.',layout.list.x,layout.list.y+4);
     context.restore();this.scroll.draw(context);
-    text(this.error||(this.blocked?'COLLECT AFTER LEAVING THE DELVE.':'ITEMS STAY SAVED UNTIL COLLECTED.'),frame.x+18,layout.collect.y-15,this.error?'#9b352d':'#6b4428');
+    text(this.error||(this.blocked?'Collect after leaving the delve.':'Items stay saved until collected.'),frame.x+18,layout.collect.y-15,this.error?'#9b352d':'#6b4428');
     const index=this.entries.findIndex(row=>row.id===entry.id);
-    drawButton(context,this.skin,this.fonts,layout.previous,{label:'PREV',state:index===0?'disabled':'idle'});
-    drawButton(context,this.skin,this.fonts,layout.next,{label:'NEXT',state:index===this.entries.length-1?'disabled':'idle'});
+    drawButton(context,this.skin,this.fonts,layout.previous,{label:'Prev',state:index===0?'disabled':'idle'});
+    drawButton(context,this.skin,this.fonts,layout.next,{label:'Next',state:index===this.entries.length-1?'disabled':'idle'});
     const disabled=this.blocked||!entry.valid||this.pendingId!==null||this.collectedId===entry.id;
-    drawButton(context,this.skin,this.fonts,layout.collect,{label:this.pendingId===entry.id?'COLLECTING':this.collectedId===entry.id?'COLLECTED':entry.items.length===0?'DISMISS':'COLLECT',tone:'success',state:disabled?'disabled':'idle'});
+    drawButton(context,this.skin,this.fonts,layout.collect,{label:this.pendingId===entry.id?'Collecting':this.collectedId===entry.id?'Collected':entry.items.length===0?'Dismiss':'Collect',tone:'success',state:disabled?'disabled':'idle'});
   }
 }
