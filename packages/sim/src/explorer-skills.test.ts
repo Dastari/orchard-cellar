@@ -92,9 +92,9 @@ describe('explorer skills', () => {
     expect([discoverRegion(second, 0), discoverRegion(second, 675)]).toEqual([null, null]);
   });
   it('reads progression rows stored before discoveries earned experience', () => {
-    const { discover_region: _region, gather_honeycomb: _honeycomb, animal_produce: _produce, ...awards } = BOOTSTRAP_PROGRESSION.awards;
-    expect(parseProgressionDefinition({ ...BOOTSTRAP_PROGRESSION, awards }).awards).toEqual(BOOTSTRAP_PROGRESSION.awards);
-    const { fish_catch: _fish, ...broken } = BOOTSTRAP_PROGRESSION.awards;
-    expect(() => parseProgressionDefinition({ ...BOOTSTRAP_PROGRESSION, awards: broken })).toThrow();
+    const without = (...names: string[]) => ({ ...BOOTSTRAP_PROGRESSION,
+      awards: Object.fromEntries(Object.entries(BOOTSTRAP_PROGRESSION.awards).filter(([name]) => !names.includes(name))) });
+    expect(parseProgressionDefinition(without('discover_region', 'gather_honeycomb', 'animal_produce')).awards).toEqual(BOOTSTRAP_PROGRESSION.awards);
+    expect(() => parseProgressionDefinition(without('fish_catch'))).toThrow();
   });
 });

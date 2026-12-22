@@ -178,6 +178,13 @@ export interface FarmingSkillEffects {
   readonly barreling: number;
   readonly harvestFestival: boolean;
   readonly soilWhisperer: boolean;
+  readonly grafting: boolean;
+  readonly masterAngler: number;
+  readonly masterForester: number;
+  readonly animalFriend: number;
+  readonly herdKeeper: number;
+  readonly beekeeping: boolean;
+  readonly hiveKeeper: number;
 }
 
 /** Farming capabilities follow authored metadata, including renamed nodes. */
@@ -193,6 +200,10 @@ export function farmingSkillEffects(
     masterGrower: rank('farming_master_grower') > 0, barreling: rank('farming_barreling'),
     harvestFestival: rank('farming_harvest_festival') > 0,
     soilWhisperer: rank('farming_soil_whisperer') > 0,
+    grafting: rank('farming_grafting') > 0,
+    masterAngler: rank('farming_master_angler'), masterForester: rank('farming_master_forester'),
+    animalFriend: rank('farming_animal_friend'), herdKeeper: rank('farming_herd_keeper'),
+    beekeeping: rank('farming_beekeeping') > 0, hiveKeeper: rank('farming_hive_keeper'),
   };
 }
 

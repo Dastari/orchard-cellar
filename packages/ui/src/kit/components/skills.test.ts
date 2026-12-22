@@ -71,7 +71,13 @@ it('uses authored level caps, XP thresholds and respec costs after content chang
 
 it('leaves planned skills out unless the player already spent points on them', () => {
  const root = new UiRoot({ scale: 1 }); root.resize(800, 600);
- const model: SkillTreeModel = { nodes: SKILL_NODE_DEFINITIONS, tracks: [{ track: 'explorer', experience: 10000n, spentPoints: 0, bonusPoints: 1, respecCount: 0 }], ranks: [], balanceBronze: 0n };
+ // Every shipped skill works, so this tree keeps only the built Explorer skills it had while the others were planned.
+ const built = new Set(['explorer_root', 'surefooted', 'steeplechase', 'cliff_climber', 'cartographer']);
+ const nodes = SKILL_NODE_DEFINITIONS.map(node => {
+  if (node.track !== 'explorer' || built.has(node.id)) return node;
+  const planned: { -readonly [Key in keyof typeof node]: (typeof node)[Key] } = { ...node }; delete planned.implemented; return planned;
+ });
+ const model: SkillTreeModel = { nodes, tracks: [{ track: 'explorer', experience: 10000n, spentPoints: 0, bonusPoints: 1, respecCount: 0 }], ranks: [], balanceBronze: 0n };
  const purchase = vi.fn(); const frame = uiSkills({ model, purchase, reset: vi.fn() }); root.mount(frame); root.arrange();
  const element = (id: string) => root.entries().map(entry => entry.element).find(node => node.id === id);
  const labels = () => root.entries().map(entry => entry.element.label).join('\n');

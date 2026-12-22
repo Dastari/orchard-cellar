@@ -154,6 +154,20 @@ export const AdminWorldValidationReport = __t.object("AdminWorldValidationReport
 });
 export type AdminWorldValidationReport = __Infer<typeof AdminWorldValidationReport>;
 
+export const AnimalFriend = __t.object("AnimalFriend", {
+  npcId: __t.u64(),
+  identity: __t.identity(),
+  untilTick: __t.u64(),
+});
+export type AnimalFriend = __Infer<typeof AnimalFriend>;
+
+export const AnimalProduce = __t.object("AnimalProduce", {
+  npcId: __t.u64(),
+  identity: __t.identity(),
+  readyTick: __t.u64(),
+});
+export type AnimalProduce = __Infer<typeof AnimalProduce>;
+
 export const BowCharge = __t.object("BowCharge", {
   identity: __t.identity(),
   startedTick: __t.u64(),
@@ -827,6 +841,12 @@ export type OwnAdminMutationPreviews = __Infer<typeof OwnAdminMutationPreviews>;
 
 export const OwnAdminWorldValidationReports = __t.object("OwnAdminWorldValidationReports", {});
 export type OwnAdminWorldValidationReports = __Infer<typeof OwnAdminWorldValidationReports>;
+
+export const OwnAnimalFriends = __t.object("OwnAnimalFriends", {});
+export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
+
+export const OwnAnimalProduce = __t.object("OwnAnimalProduce", {});
+export type OwnAnimalProduce = __Infer<typeof OwnAnimalProduce>;
 
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),

@@ -114,6 +114,13 @@
         "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "bowDrawTime",
+            "value": -1000,
+            "context": "ranged"
+          }
+        ],
         "id": "steady_draw",
         "iconAsset": "icon_skill_steady_draw",
         "track": "combat",
@@ -130,16 +137,16 @@
         "maxRank": 3,
         "pointCost": 1,
         "requiresLevel": 3,
-        "implemented": true,
-        "effectsPerRank": [
-          {
-            "target": "bowDrawTime",
-            "value": -1000,
-            "context": "ranged"
-          }
-        ]
+        "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "criticalChance",
+            "value": 2000,
+            "context": "ranged"
+          }
+        ],
         "id": "critical_eye",
         "iconAsset": "icon_skill_critical_eye",
         "track": "combat",
@@ -156,16 +163,16 @@
         "maxRank": 3,
         "pointCost": 1,
         "requiresLevel": 4,
-        "implemented": true,
-        "effectsPerRank": [
-          {
-            "target": "criticalChance",
-            "value": 2000,
-            "context": "ranged"
-          }
-        ]
+        "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "swingSpeed",
+            "value": -1000,
+            "context": "melee"
+          }
+        ],
         "id": "quick_recovery",
         "iconAsset": "icon_skill_quick_recovery",
         "track": "combat",
@@ -182,14 +189,7 @@
         "maxRank": 3,
         "pointCost": 1,
         "requiresLevel": 3,
-        "implemented": true,
-        "effectsPerRank": [
-          {
-            "target": "swingSpeed",
-            "value": -1000,
-            "context": "melee"
-          }
-        ]
+        "implemented": true
       },
       {
         "id": "power_swing",
@@ -236,6 +236,13 @@
         ]
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "maxHealth",
+            "value": 500,
+            "context": "global"
+          }
+        ],
         "id": "battle_hardened",
         "iconAsset": "icon_skill_battle_hardened",
         "track": "combat",
@@ -254,13 +261,6 @@
         "pointCost": 1,
         "requiresLevel": 6,
         "implemented": true,
-        "effectsPerRank": [
-          {
-            "target": "maxHealth",
-            "value": 500,
-            "context": "global"
-          }
-        ],
         "capabilities": [
           "combat_guard_recovery"
         ]
@@ -384,6 +384,13 @@
         "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "sprintSpeed",
+            "value": 200,
+            "context": "global"
+          }
+        ],
         "id": "trailblazer",
         "iconAsset": "icon_skill_trailblazer",
         "track": "explorer",
@@ -400,14 +407,7 @@
         ],
         "maxRank": 5,
         "pointCost": 1,
-        "implemented": true,
-        "effectsPerRank": [
-          {
-            "target": "sprintSpeed",
-            "value": 200,
-            "context": "global"
-          }
-        ]
+        "implemented": true
       },
       {
         "gearBoostable": true,
@@ -531,6 +531,13 @@
         ]
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "vigourRegen",
+            "value": 800,
+            "context": "global"
+          }
+        ],
         "id": "second_wind",
         "iconAsset": "icon_skill_second_wind",
         "track": "explorer",
@@ -547,14 +554,7 @@
         "maxRank": 3,
         "pointCost": 1,
         "requiresLevel": 3,
-        "implemented": true,
-        "effectsPerRank": [
-          {
-            "target": "vigourRegen",
-            "value": 800,
-            "context": "global"
-          }
-        ]
+        "implemented": true
       },
       {
         "id": "night_eyes",
@@ -645,6 +645,13 @@
         "implemented": true
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "sprintVigourCost",
+            "value": -2000,
+            "context": "global"
+          }
+        ],
         "id": "horizon_chaser",
         "iconAsset": "icon_skill_horizon_chaser",
         "track": "explorer",
@@ -662,14 +669,7 @@
         "maxRank": 1,
         "pointCost": 3,
         "requiresLevel": 10,
-        "implemented": true,
-        "effectsPerRank": [
-          {
-            "target": "sprintVigourCost",
-            "value": -2000,
-            "context": "global"
-          }
-        ]
+        "implemented": true
       },
       {
         "id": "cartographer",
@@ -912,7 +912,7 @@
         "iconAsset": "icon_skill_grafting",
         "track": "farming",
         "name": "Grafting",
-        "description": "Improve and specialize mature orchard trees.",
+        "description": "Every fruit tree you pick or fell gives 1 more fruit.",
         "position": [
           -140,
           70
@@ -924,7 +924,11 @@
         "maxRank": 1,
         "pointCost": 2,
         "requiresLevel": 6,
-        "specialization": "farming"
+        "specialization": "farming",
+        "implemented": true,
+        "capabilities": [
+          "farming_grafting"
+        ]
       },
       {
         "id": "barreling",
@@ -1256,7 +1260,7 @@
         "iconAsset": "icon_skill_master_angler",
         "track": "farming",
         "name": "Master Angler",
-        "description": "Improve difficult catches and rare fish odds.",
+        "description": "Fish bite half a second sooner per rank, and each rank adds 5% to your chance of a better catch.",
         "position": [
           280,
           140
@@ -1267,7 +1271,11 @@
         "maxRank": 3,
         "pointCost": 2,
         "requiresLevel": 9,
-        "specialization": "fishing"
+        "specialization": "fishing",
+        "implemented": true,
+        "capabilities": [
+          "farming_master_angler"
+        ]
       },
       {
         "gearBoostable": true,
@@ -1323,7 +1331,7 @@
         "iconAsset": "icon_skill_master_forester",
         "track": "farming",
         "name": "Master Forester",
-        "description": "Improve timber yields without exhausting groves.",
+        "description": "Trees you fell have a 15% chance per rank to give double wood, and their stumps grow back an hour sooner per rank.",
         "position": [
           -540,
           140
@@ -1334,7 +1342,11 @@
         "maxRank": 3,
         "pointCost": 2,
         "requiresLevel": 9,
-        "specialization": "woodcutting"
+        "specialization": "woodcutting",
+        "implemented": true,
+        "capabilities": [
+          "farming_master_forester"
+        ]
       },
       {
         "id": "animal_bond",
@@ -1381,7 +1393,7 @@
         "iconAsset": "icon_skill_animal_friend",
         "track": "farming",
         "name": "Animal Friend",
-        "description": "Calm and train suitable animals as pets.",
+        "description": "Make friends with a cow, sheep, pig, chicken or rooster and it follows you for 5 minutes. Each rank lets 1 more animal follow you.",
         "position": [
           40,
           120
@@ -1393,14 +1405,18 @@
         "maxRank": 2,
         "pointCost": 2,
         "requiresLevel": 8,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_animal_friend"
+        ]
       },
       {
         "id": "herd_keeper",
         "iconAsset": "icon_skill_herd_keeper",
         "track": "farming",
         "name": "Herd Keeper",
-        "description": "Unlock selective breeding and advanced animal care.",
+        "description": "Gather wool from sheep and feathers from birds without harming them. Each animal gives 1 per rank once a day.",
         "position": [
           40,
           260
@@ -1411,14 +1427,18 @@
         "maxRank": 2,
         "pointCost": 2,
         "requiresLevel": 12,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_herd_keeper"
+        ]
       },
       {
         "id": "beekeeping",
         "iconAsset": "icon_skill_beekeeping",
         "track": "farming",
         "name": "Beekeeping",
-        "description": "Gather honey safely from tended hives.",
+        "description": "Gather honeycomb from wild hives, and craft beehives for your farm. Press honeycomb into beeswax.",
         "position": [
           160,
           -20
@@ -1430,14 +1450,18 @@
         "maxRank": 1,
         "pointCost": 2,
         "requiresLevel": 5,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_beekeeping"
+        ]
       },
       {
         "id": "hive_keeper",
         "iconAsset": "icon_skill_hive_keeper",
         "track": "farming",
         "name": "Hive Keeper",
-        "description": "Improve hive calm, capacity, and honey yield.",
+        "description": "Combs fill 15% faster per rank, and you can take 2 more honeycomb from a hive at a time per rank.",
         "position": [
           160,
           120
@@ -1448,7 +1472,11 @@
         "maxRank": 3,
         "pointCost": 1,
         "requiresLevel": 8,
-        "specialization": "animal_husbandry"
+        "specialization": "animal_husbandry",
+        "implemented": true,
+        "capabilities": [
+          "farming_hive_keeper"
+        ]
       },
       {
         "id": "ore_sense",

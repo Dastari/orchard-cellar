@@ -243,6 +243,18 @@ import {
   runtimeObjectCarry,
   runtimeChestObjectDefinition,
   runtimeRecipeSkillSatisfied,
+  ANIMAL_CARE_REACH_FIXED,
+  ANIMAL_FRIEND_TICKS,
+  ANIMAL_PRODUCE_TICKS,
+  animalCareAction,
+  animalProduceQuantity,
+  anglerCatchModifiers,
+  beehiveHoneycombs,
+  foresterDoublesWood,
+  foresterStumpProgress,
+  graftedFruitQuantity,
+  stepFollowingWildlife,
+  wildHiveHoneycombs,
   homesteadRoleAtLeast,
   isHomesteadMemberRole,
   type HomesteadEffectiveRole,
@@ -339,7 +351,7 @@ import {
   hearthResourceInstallationGeometry, hearthResourceInstallationRoutes, initialHearthResourceState, hearthGatheringContentReady, beginHearthResourceDepletion, planHearthResourceRespawn, hearthResourceGeometryAllows,
   FISH_POOL_RESOURCE_ID_BASE,
   FISH_POOL_MIN_SPACING_TILES,
-  FISHING_CAST_TICKS,
+  fishingCastTicks,
   miningWorkPerHit,
   resolveMiningLoot,
   resolveMiningRockBonus,
@@ -2308,6 +2320,18 @@ const player_region_discovery = table(
   { id: t.string().primaryKey(), identity: t.identity(), spaceId: t.u16(), regions: t.array(t.u8()) },
 );
 
+/** Animal Friend: the animals now following a player. A row ends with its time, so a player has at most two. */
+const animal_friend = table(
+  { name: 'animal_friend', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
+  { npcId: t.u64().primaryKey(), identity: t.identity(), untilTick: t.u64() },
+);
+
+/** Herd Keeper: when an animal can next give wool or feathers, and who gathered from it last. */
+const animal_produce = table(
+  { name: 'animal_produce', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
+  { npcId: t.u64().primaryKey(), identity: t.identity(), readyTick: t.u64() },
+);
+
 /** Instanced quest props are not public rows. The owning player subscribes to
  * a view, preventing another client from discovering or spoofing the book. */
 const quest_world_item = table(
@@ -3402,6 +3426,8 @@ const spacetimedb = schema({
   player_skill_track,
   player_skill_node,
   player_region_discovery,
+  animal_friend,
+  animal_produce,
   quest_world_item,
   player_quest_reach_presence,
   player_quest_flag,
@@ -8344,6 +8370,18 @@ export const ownKnownRecipes = spacetimedb.view(
   (ctx) => [...ctx.db.player_known_recipe.by_identity.filter(ctx.sender)],
 );
 
+export const ownAnimalFriends = spacetimedb.view(
+  { name: 'own_animal_friends', public: true },
+  t.array(animal_friend.rowType),
+  (ctx) => [...ctx.db.animal_friend.by_identity.filter(ctx.sender)],
+);
+
+export const ownAnimalProduce = spacetimedb.view(
+  { name: 'own_animal_produce', public: true },
+  t.array(animal_produce.rowType),
+  (ctx) => [...ctx.db.animal_produce.by_identity.filter(ctx.sender)],
+);
+
 export const ownInventoryCursor = spacetimedb.view(
   { name: 'own_inventory_cursor', public: true },
   t.option(inventory_cursor.rowType),
@@ -11515,6 +11553,20 @@ function raisePlayerSystemLifecycleEvent(
     snapshot,
     (message) => new SenderError(message),
   );
+}
+
+/** The animals walking after players this tick. Reads only the online players' own rows, and ends friendships whose time is up. */
+function followedAnimals(
+  ctx: WorldReducerContext, players: readonly PlayerPositionRow[], authorityTick: bigint,
+): ReadonlyMap<bigint, PlayerPositionRow> {
+  const followed = new Map<bigint, PlayerPositionRow>();
+  for (const player of players) {
+    for (const row of [...ctx.db.animal_friend.by_identity.filter(player.identity)]) {
+      if (row.untilTick > authorityTick) followed.set(row.npcId, player);
+      else ctx.db.animal_friend.npcId.delete(row.npcId);
+    }
+  }
+  return followed;
 }
 
 /** Stepping into another region of the island. The bitmap is read only on such a step, never every tick. */
@@ -20269,7 +20321,9 @@ function insertWorldPlaceable(
     cookStartTick: undefined,
     cookStartedBy: undefined,
     cookInputKind: undefined,
-    processStartTick: undefined,
+    // A beehive has no processor: this is the tick its combs have been filling since.
+    processStartTick: definition.components.farming?.beehive === undefined
+      ? undefined : ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
     processStartedBy: undefined,
     processInputKind: undefined,
     definitionId,
@@ -21012,7 +21066,8 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
       || placeable.smeltStartTick !== undefined
       || placeable.barrelSealedTick !== undefined
       || placeable.cookStartTick !== undefined
-      || placeable.processStartTick !== undefined) {
+      || (placeable.processStartTick !== undefined
+        && authoredPlaceableDefinition(ctx, placeable)?.components.farming?.beehive === undefined)) {
       throw new SenderError('placeable_not_empty');
     }
     const record = ctx.db.world_placeable_build.placeableId.find(placeable.id);
@@ -22917,9 +22972,9 @@ function pickOrchardFruit(
   const result = orchardHarvestResult(registry, resource, position.x, position.y, authorityTick);
   if (result !== 'ok') throw new SenderError(result);
   const harvest = runtimeResourceDefinition(registry, resource)!.fruitHarvest!;
-  const drops = [{ itemKind: harvest.item.slice('item:'.length), quantity: harvest.quantity }];
-  const seed = fruitSeedDrop(registry, resource, drops,
-    farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender)).orchardSeedSaver,
+  const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
+  const drops = [{ itemKind: harvest.item.slice('item:'.length), quantity: graftedFruitQuantity(harvest.quantity, skills) }];
+  const seed = fruitSeedDrop(registry, resource, drops, skills.orchardSeedSaver,
     [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]);
   if (seed !== null) drops.push(seed);
   ctx.db.world_resource.id.update({ ...resource,
@@ -22937,6 +22992,117 @@ function pickOrchardFruit(
   recordPlayerStatistic(ctx, ctx.sender, 'resources_gathered', 1n, authorityTick, resource.kind);
   grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), 'orchard_harvest', harvest.quantity));
 }
+
+/** The checks every hands-on farm action shares. */
+function requireFarmHands(ctx: WorldReducerContext): { readonly position: PlayerPositionRow; readonly authorityTick: bigint } {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  const clock = ctx.db.world_clock.id.find(0);
+  if (position === null || clock === null) throw new SenderError('player_not_ready');
+  requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
+  if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  if (advancePlayerStats(ctx, ctx.sender, clock.authorityTick).healthCenti <= 0) throw new SenderError('player_not_alive');
+  return { position, authorityTick: clock.authorityTick };
+}
+
+/** Hands over what a farm action gathered, with its experience and statistic. */
+function giveFarmProduce(
+  ctx: WorldReducerContext, position: PlayerPositionRow, authorityTick: bigint,
+  itemKind: string, quantity: number, activity: 'gather_honeycomb' | 'animal_produce',
+): void {
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  applyLootDropsBehaviour(ctx, [{ itemKind, quantity }], {
+    x: position.x, y: position.y, spaceId: position.spaceId, authorityTick,
+    recipient: ctx.sender, inventoryFirst: true,
+    reservedUntilTick: authorityTick + MINING_DROP_RESERVATION_TICKS,
+    recordItemsObtained: true,
+  }, lootAuthorityDependencies);
+  recordPlayerStatistic(ctx, ctx.sender, 'resources_gathered', BigInt(quantity), authorityTick, itemKind);
+  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), activity, quantity));
+}
+
+function reachFarmTarget(ctx: WorldReducerContext, position: PlayerPositionRow, x: number, y: number): void {
+  if (Math.hypot(x - position.x, y - position.y) > ANIMAL_CARE_REACH_FIXED) throw new SenderError('target_out_of_range');
+  ctx.db.player_position.identity.update({ ...position,
+    facing: directionFromAim(x - position.x, y - position.y) ?? position.facing, actionKind: 'pickup',
+    actionStartedTick: nextActionStartedTick(position.actionStartedTick, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) });
+}
+
+/** Beekeeping: takes the filled combs from a wild hive, or from a beehive on a farm. */
+export const gatherHoneycomb = spacetimedb.reducer(
+  { kept: t.bool(), id: t.u64() },
+  (ctx, { kept, id }) => {
+    const { position, authorityTick } = requireFarmHands(ctx);
+    const skills = farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender));
+    if (!skills.beekeeping) throw new SenderError('beekeeping_required');
+    const centre = (tile: number) => tile * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
+    let combs: number, itemKind = 'honeycomb';
+    if (kept) {
+      const placed = ctx.db.world_placeable.id.find(id);
+      const beehive = placed === null ? undefined : authoredPlaceableDefinition(ctx, placed)?.components.farming?.beehive;
+      if (placed === null || beehive === undefined || placed.carriedBy !== undefined
+        || placed.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
+      requireWorldModificationAuthorized(ctx, position);
+      reachFarmTarget(ctx, position, centre(placed.tileX), centre(placed.tileY));
+      const filled = beehiveHoneycombs(beehive, placed.processStartTick ?? 0n, authorityTick, skills);
+      combs = filled.combs; itemKind = beehive.produce.slice('item:'.length);
+      if (combs > 0) ctx.db.world_placeable.id.update({ ...placed, processStartTick: filled.fillingSinceTick });
+    } else {
+      const hive = ctx.db.world_hive.id.find(id);
+      if (hive === null || hive.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
+      reachFarmTarget(ctx, position, centre(hive.tileX), centre(hive.tileY));
+      const filled = wildHiveHoneycombs(hive.honey, skills);
+      combs = filled.combs;
+      if (combs > 0) ctx.db.world_hive.id.update({ ...hive, honey: filled.honey });
+    }
+    if (combs === 0) throw new SenderError('honeycomb_not_ready');
+    giveFarmProduce(ctx, position, authorityTick, itemKind, combs, 'gather_honeycomb');
+  },
+);
+
+/** Herd Keeper and Animal Friend: gathers wool or feathers when the animal has some, else makes or parts friends. */
+export const tendAnimal = spacetimedb.reducer(
+  { npcId: t.u64() },
+  (ctx, { npcId }) => {
+    const { position, authorityTick } = requireFarmHands(ctx);
+    const registry = contentRegistry(ctx);
+    const npc = ctx.db.world_npc.id.find(npcId);
+    const species = ctx.db.world_wildlife_profile.npcId.find(npcId)?.species;
+    const husbandry = species === undefined ? undefined : runtimeCreatureDefinition(registry, species)?.husbandry;
+    if (npc === null || husbandry === undefined || npc.health === 0 || npc.rider !== undefined
+      || npc.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
+    const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
+    const produce = ctx.db.animal_produce.npcId.find(npcId);
+    const friend = ctx.db.animal_friend.npcId.find(npcId);
+    const befriended = friend !== null && friend.untilTick > authorityTick;
+    const action = animalCareAction(husbandry, skills, {
+      produceReady: produce === null || produce.readyTick <= authorityTick,
+      following: befriended && friend.identity.isEqual(ctx.sender),
+    });
+    if (action === 'none') throw new SenderError('animal_skill_required');
+    if (action === 'wait') throw new SenderError('animal_not_ready');
+    reachFarmTarget(ctx, position, npc.x, npc.y);
+    if (action === 'gather') {
+      const next = { npcId, identity: ctx.sender, readyTick: authorityTick + ANIMAL_PRODUCE_TICKS };
+      if (produce === null) ctx.db.animal_produce.insert(next);
+      else ctx.db.animal_produce.npcId.update(next);
+      giveFarmProduce(ctx, position, authorityTick, husbandry.produce!.slice('item:'.length),
+        animalProduceQuantity(skills), 'animal_produce');
+      return;
+    }
+    if (befriended && !friend.identity.isEqual(ctx.sender)) throw new SenderError('animal_following_other');
+    if (friend !== null) ctx.db.animal_friend.npcId.delete(npcId);
+    if (action === 'release') return;
+    // Room for a new friend: the one that has followed longest goes home.
+    const friends = [...ctx.db.animal_friend.by_identity.filter(ctx.sender)]
+      .sort((left, right) => left.untilTick < right.untilTick ? -1 : left.untilTick > right.untilTick ? 1 : 0);
+    for (const old of friends.slice(0, Math.max(0, friends.length + 1 - skills.animalFriend))) {
+      ctx.db.animal_friend.npcId.delete(old.npcId);
+    }
+    ctx.db.animal_friend.insert({ npcId, identity: ctx.sender, untilTick: authorityTick + ANIMAL_FRIEND_TICKS });
+  },
+);
 
 export const gatherWorldResource = spacetimedb.reducer(
   { resourceId: t.u64() },
@@ -24815,6 +24981,8 @@ function applyHarvestResourceLifecycle(
     });
     const nextHealth = Math.max(0, resource.health - 1);
     const treeGrowthStage = normalizeTreeGrowthStage(resource.growthStage);
+    const masterForester = nextHealth === 0 && resourceDefinition.statistics.depletion === 'tree'
+      ? farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).masterForester : 0;
     const ripeFruitBeforeFell = nextHealth === 0
       && resourceDefinition.fruitHarvest !== undefined
       && orchardFruitStatus(resource, clock.authorityTick) === 'ok';
@@ -24823,7 +24991,7 @@ function applyHarvestResourceLifecycle(
       health: nextHealth,
       depleted: nextHealth === 0,
       regrowthProgress: nextHealth === 0 && resourceDefinition.regrowth?.enabled === true
-        ? 0
+        ? foresterStumpProgress(masterForester)
         : resource.regrowthProgress,
     });
     if (swing === undefined) wearInventoryTool(ctx, slot);
@@ -24866,6 +25034,11 @@ function applyHarvestResourceLifecycle(
       resource.id,
       resource.activationOrdinal,
     ], { values: { remainingHealth: nextHealth, treeGrowthStage } }).drops];
+    if (foresterDoublesWood(masterForester, [
+      ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, clock.authorityTick,
+    ])) drops.splice(0, drops.length, ...drops.map((drop) => (
+      runtimeItemHasTag(registry, drop.itemKind, 'material.wood') ? { ...drop, quantity: drop.quantity * 2 } : drop
+    )));
     let consumedFruitReadyAtTick: bigint | null = null;
     if (resourceDefinition.fruitHarvest !== undefined) {
       for (let i = drops.length - 1; i >= 0; i--) {
@@ -24874,9 +25047,9 @@ function applyHarvestResourceLifecycle(
       }
       if (ripeFruitBeforeFell) {
         const harvest = resourceDefinition.fruitHarvest;
-        drops.push({ itemKind: harvest.item.slice('item:'.length), quantity: harvest.quantity });
-        const ripeSeed = fruitSeedDrop(contentRegistry(ctx), resource, drops,
-          farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).orchardSeedSaver,
+        const skills = farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender));
+        drops.push({ itemKind: harvest.item.slice('item:'.length), quantity: graftedFruitQuantity(harvest.quantity, skills) });
+        const ripeSeed = fruitSeedDrop(contentRegistry(ctx), resource, drops, skills.orchardSeedSaver,
           [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]);
         if (ripeSeed !== null) drops.push(ripeSeed);
         consumedFruitReadyAtTick = clock.authorityTick + BigInt(harvest.cooldownTicks);
@@ -25065,7 +25238,8 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
   // concurrently. Once its row is gone, completion has no remaining effects.
   // Keep authorization and tool checks above this idempotent terminal state.
   if (cast === null) return;
-  if (clock.authorityTick - cast.startedTick < FISHING_CAST_TICKS) {
+  const masterAngler = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender)).masterAngler;
+  if (clock.authorityTick - cast.startedTick < fishingCastTicks(masterAngler)) {
     throw new SenderError('fishing_too_soon');
   }
   if (!mutate) return;
@@ -25145,7 +25319,8 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
     pool.id,
     pool.richness,
     'fishing.catch',
-  ], resolvedStats.attributes.dex, pool.richness, modifiers, poolDefinition.loot, characterBalance);
+  ], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler)],
+  poolDefinition.loot, characterBalance);
   const fishCaught = runtimeTaggedLootTotals(registry, catchResult.drops, 'food.fish');
   if (fishCaught === null) throw new SenderError('loot_item_definition_missing');
   ctx.db.fishing_cast.identity.delete(ctx.sender);
@@ -27414,6 +27589,7 @@ export const stepWorld = spacetimedb.reducer(
       if (worker && worker.rider === undefined) authoredDuty(worker, true);
     }
     const activeTraversal = runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active';
+    const animalFriends = followedAnimals(ctx, outdoorPlayers, authorityTick);
     for (const snapshotNpc of occupiedNpcs) {
       if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id)) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
@@ -27519,6 +27695,7 @@ export const stepWorld = spacetimedb.reducer(
           if (authorityTick < npc.nextDecisionTick) continue;
           const stats = runtimeResolveCreatureStats(wildlifeRegistry, wildlifeProfile.species);
           if (stats === null) continue;
+          if (animalFriends.has(npc.id)) ctx.db.animal_friend.npcId.delete(npc.id);
           const health = Math.ceil(stats.maxHealthCenti / 100);
           updateWorldNpc(ctx, {
             ...npc,
@@ -27579,6 +27756,32 @@ export const stepWorld = spacetimedb.reducer(
             authorityTick,
           });
           recordTickRowTouch(updateCounters, 'npcUpdates');
+          continue;
+        }
+        const friend = animalFriends.get(npc.id);
+        if (friend !== undefined && friend.spaceId === npc.spaceId) {
+          const stepped = stepFollowingWildlife({
+            id: npc.id,
+            position: { x: npc.x, y: npc.y },
+            home: { x: npc.homeX, y: npc.homeY },
+            facing: parseNpcFacing(npc.facing),
+            moving: npc.moving,
+            activity: npc.wanderDirection,
+            nextDecisionTick: Number(npc.nextDecisionTick),
+          }, { authorityTick: Number(authorityTick), collision: movement('ground', actor), friend });
+          updateRowWhenChanged(npc, {
+            ...npc,
+            x: stepped.position.x,
+            y: stepped.position.y,
+            chunkX: chunkAt(stepped.position.x),
+            chunkY: chunkAt(stepped.position.y),
+            facing: stepped.facing,
+            moving: stepped.moving,
+            wanderDirection: stepped.activity,
+            nextDecisionTick: BigInt(stepped.nextDecisionTick),
+            authorityTick,
+          }, ['x', 'y', 'chunkX', 'chunkY', 'facing', 'moving', 'wanderDirection', 'nextDecisionTick'],
+          updateCounters, 'npcUpdates', (next) => updateWorldNpc(ctx, next));
           continue;
         }
         if (!wildlifeActivityNearPlayers(npc.chunkX, npc.chunkY, wildlifePlayerChunks)) continue;

@@ -216,6 +216,15 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
     readonly snackTicks: number;
     readonly decisionOneIn: number;
   };
+  /** Present on animals a farmer can look after. */
+  readonly husbandry?: CreatureHusbandry;
+}
+
+export interface CreatureHusbandry {
+  /** Gathered from the living animal once per game day. */
+  readonly produce?: `item:${string}`;
+  /** The animal walks after a player it has befriended. */
+  readonly follows: boolean;
 }
 
 export interface CreaturePresentationDefinition {
@@ -740,6 +749,14 @@ function legacyCreatureAuthority(species:string){
   ...(huntable?{loot:`loot:wildlife_${species}` as `loot:${string}`}:{})};
 }
 
+function parseCreatureHusbandry(value: unknown, path: string): CreatureHusbandry {
+  const source = object(value, path);
+  return Object.freeze({
+    ...(source.produce === undefined ? {} : { produce: reference(source.produce, 'item', `${path}.produce`) }),
+    follows: boolean(source.follows, `${path}.follows`),
+  });
+}
+
 export function parseCreatureDefinition(value: string | unknown): CreatureContentDefinition {
   const source = sourceFor(value, 'creature');
   const species = string(source.species, '$.species');
@@ -769,6 +786,7 @@ export function parseCreatureDefinition(value: string | unknown): CreatureConten
     combat: legacy?.combat??parseCreatureCombat(source.combat, '$.combat'),
     panic: legacy?.panic??parseCreaturePanic(source.panic, '$.panic'),
     ...(hayFeeding === undefined ? {} : { hayFeeding }),
+    ...(source.husbandry === undefined ? {} : { husbandry: parseCreatureHusbandry(source.husbandry, '$.husbandry') }),
   });
 }
 
@@ -1271,7 +1289,8 @@ export function compiledCreatureProjection(definition: CreatureContentDefinition
     ignoresObstacles: definition.ignoresObstacles, combat: definition.combat,
     panic: definition.panic,
     ...(definition.behavior === undefined ? {} : { behavior: definition.behavior }),
-    ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }) };
+    ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }),
+    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }) };
 }
 
 export function compiledSpawnProjection(definition: SpawnContentDefinition) {
