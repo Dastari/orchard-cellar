@@ -79,6 +79,8 @@ export interface UiMachineModel {
 
 /** A time in words: "2 min", "1 min 30 s", "45 s", "3 h 20 min", "2 days". */
 export function uiMachineSpan(seconds: number): string {
+  // A powered saw takes less than a second: say 0.4 s, never 0 s.
+  if (seconds > 0 && seconds < 1) return `${Math.max(1, Math.round(seconds * 10)) / 10} s`;
   const s = Math.max(0, Math.round(seconds));
   const two = (a: number, unitA: string, b: number, unitB: string) => b ? `${a} ${unitA} ${b} ${unitB}` : `${a} ${unitA}`;
   if (s < 60) return `${s} s`;

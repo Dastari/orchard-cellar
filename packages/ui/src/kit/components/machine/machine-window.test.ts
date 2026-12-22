@@ -5,6 +5,7 @@ import { uiTestArt } from '../../lab/testing/art.js';
 import { UiElement } from '../../runtime/element.js';
 import { UiRoot } from '../../runtime/root.js';
 import { layoutUiMachine, UI_MACHINE_WIDTHS, uiMachineShape, type UiMachineArrangement } from './layout.js';
+import { uiMachineSpan } from './model.js';
 import { uiMachineWindow } from './window.js';
 
 let art: UiKitArt;
@@ -54,4 +55,8 @@ it('presses its buttons by the names in the model, and not the ones that are off
     if (action.disabled) expect(pressed).not.toHaveBeenCalled(); else expect(pressed).toHaveBeenCalledExactlyOnceWith(action.id);
   }
   root.dispose();
+});
+
+it('tells a time under a second in tenths, never as nothing', () => {
+  expect([0, 0.04, 0.4, 1, 59.6, 300].map(uiMachineSpan)).toEqual(['0 s', '0.1 s', '0.4 s', '1 s', '1 min', '5 min']);
 });
