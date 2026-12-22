@@ -1,4 +1,4 @@
-import { drawWorldResident, npcLook, residentActivity } from './gameplay-residents.js';
+import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -102,17 +102,21 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
           (snapshot.clock?.authorityTick ?? npc.authorityTick) - npc.authorityTick,
         )) * 8 / AUTHORITY_HZ))
         : horseAnimationFrame + Number(npc.id % 19n);
+      // A resident in bed is drawn, named and targeted on the pillow; anywhere else they lie on the floor.
+      const pillow = sleeping ? residentPillow(snapshot.content.registry, npc.spaceId, x, baseY) : null;
+      const top = pillow?.y ?? y;
       if (npc.health > 0) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },
         merchantWorldBounds(
-          art, x, y, facing, moving, fishermanActionFrame,
+          art, x, top, facing, moving, fishermanActionFrame,
           authoredKind, npc.wanderDirection, fishingCycle,
         ),
-        x, y, { halfWidth: 9, height: 24 },
+        x, top, { halfWidth: 9, height: 24 },
       ), x, y));
-      if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, top), name: npc.displayName });
       const drawMerchant = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
+        if (pillow && drawTuckedResident(context, npcLook(definition, gesture), pillow, cameraX, cameraY, scale)) return;
         if (!fishing && drawWorldResident(context, npcLook(definition, gesture), x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,

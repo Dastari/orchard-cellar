@@ -1,5 +1,12 @@
 import { webglWorldBackend } from '@orchard/engine/webgl/hooks';
-import { EQUIPMENT_SLOTS, type Direction, type NpcContentDefinition } from '@orchard/sim';
+import {
+  EQUIPMENT_SLOTS,
+  hearthInteriorNativePlacements,
+  runtimeHearthInteriorForSpace,
+  type ContentRegistry,
+  type Direction,
+  type NpcContentDefinition,
+} from '@orchard/sim';
 import { actionToolFlipsForDirection, characterSheetFacing } from '@orchard/sim/character-animation';
 import { receiverFrameSource } from '@orchard/engine/receiver-frame-source';
 import { groundSpriteSource } from '@orchard/engine/ground-light-source';
@@ -233,6 +240,35 @@ const gpuFrames = new Map<string, Cell>();
 let revision = 0;
 let sheets: Map<string, Sheet> | undefined;
 let pending: Promise<void> | undefined;
+// Row of the chin in the 64 px idle frame, whose feet stand on row 47.
+const SLEEPER_CHIN = 32;
+const bedsByRegistry = new WeakMap<ContentRegistry, Map<number, ReadonlyMap<string, number>>>();
+/** Residents rest from the floor tile below their bed. Returns the pillow
+ * position to draw them at, or null when no authored bed stands there. */
+export function residentPillow(registry: ContentRegistry, spaceId: number, x: number, y: number): Point | null {
+  let spaces = bedsByRegistry.get(registry);
+  if (!spaces) bedsByRegistry.set(registry, (spaces = new Map()));
+  let beds = spaces.get(spaceId);
+  if (!beds) {
+    const interior = runtimeHearthInteriorForSpace(registry, spaceId);
+    // A double bed's left pillow sits two pixels further inside its frame.
+    beds = new Map((interior ? hearthInteriorNativePlacements(registry, interior) : [])
+      .filter((item) => item.shape.id.endsWith('_bed'))
+      .map((item) => [item.tileX + ':' + item.tileY, item.shape.width % 2 === 0 ? 2 : 0]));
+    spaces.set(spaceId, beds);
+  }
+  const tileX = Math.floor(x / 16);
+  const tileY = Math.floor(y / 16);
+  // The bed's foot meets the top of this tile; its covers begin 19 px higher.
+  const inset = beds.get(tileX + ':' + (tileY - 1));
+  return inset === undefined ? null : { x: tileX * 16 + 8 + inset, y: tileY * 16 - 19 + 47 - SLEEPER_CHIN };
+}
+export function drawTuckedResident(context: CanvasRenderingContext2D, look: Look | undefined, pillow: Point,
+  cameraX: number, cameraY: number, scale: number) {
+  return drawWorldResident(context, look && { ...look, dress: { ...look.dress, pose: undefined } },
+    pillow.x, pillow.y, 'down', false, 0, cameraX, cameraY, scale, undefined, null, true);
+}
+
 export function warmResidentSheets() {
   return (pending ??= import('./gameplay-resident-sheets.js')
     .then((module) => {
@@ -243,7 +279,16 @@ export function warmResidentSheets() {
     }));
 }
 
-function cell(look: Look, motion: Motion, facing: Direction, index: number, portrait = false, gpu = false) {
+/** Keep the front-facing head, lower its eyelids and leave the rest under the covers. */
+function tuckIn(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement) {
+  for (const eye of [29, 33]) {
+    ctx.drawImage(image, eye, 29, 1, 1, eye, 30, 1, 1);
+    ctx.drawImage(image, 31, 29, 1, 1, eye, 29, 1, 1);
+  }
+  ctx.clearRect(0, SLEEPER_CHIN + 1, 64, 63 - SLEEPER_CHIN);
+}
+
+function cell(look: Look, motion: Motion, facing: Direction, index: number, portrait = false, gpu = false, tucked = false) {
   const frames = gpu ? gpuFrames : canvasFrames;
   if (typeof document === 'undefined') return;
   if (!sheets) {
@@ -281,6 +326,7 @@ function cell(look: Look, motion: Motion, facing: Direction, index: number, port
     side,
     index,
     portrait,
+    tucked,
   ].join('|');
   const cached = frames.get(key);
   if (cached) {
@@ -304,6 +350,7 @@ function cell(look: Look, motion: Motion, facing: Direction, index: number, port
   const ctx = image.getContext('2d');
   if (!ctx) return;
   paintResident(ctx, frame, ...frame.foot);
+  if (tucked) tuckIn(ctx, image);
   const result = { revision: ++revision, image, origin: frame.origin, tip: frame.tip };
   frames.set(key, result);
   return result;
@@ -353,6 +400,7 @@ export function drawWorldResident(
   scale: number,
   action?: string,
   actionFrame?: number | null,
+  tucked = false,
 ) {
   if (!look) return;
   let motion: Motion = moving ? 'walk' : 'idle';
@@ -368,7 +416,7 @@ export function drawWorldResident(
     index = moving ? clock % 5 : 0;
   }
   const gpu = webglWorldBackend(context);
-  const sprite = cell(look, motion, facing, index, false, !!gpu);
+  const sprite = cell(look, motion, facing, index, false, !!gpu, tucked);
   if (!sprite) return;
   const left = x - (actionToolFlipsForDirection(facing) ? 31 : 32);
   const top = y - 47;

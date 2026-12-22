@@ -5529,7 +5529,8 @@ function renderFrame(alpha = 1): void {
       context.restore();
     }
   }
-  explored?.draw(context, cameraX, cameraY, frame.layout.width, frame.layout.height, scale, localX, projectedLocalY);
+  explored?.draw(context, cameraX, cameraY, frame.layout.width, frame.layout.height, scale, localX, projectedLocalY,
+    frameAmbient);
   const finalWorldCompositeStartedAt = performance.now();
   renderer.compositeWorld();
   hasRenderedWorldFrame = true;

@@ -1,6 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
-import { warmResidentSheets } from './gameplay-residents.js';
-import { bootstrapContentRegistry, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
+import { residentPillow, warmResidentSheets } from './gameplay-residents.js';
+import { activeHearthInteriors, bootstrapContentRegistry, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { LoadedAsset } from '@orchard/ui';
@@ -133,6 +133,38 @@ describe('authored NPC painter authority', () => {
       result.queued[0]!.draw();
       expect(result.drawImage).toHaveBeenCalledOnce();
       expect(engine.drawOverworldMerchant).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('tucks a sleeping resident into the bed behind them and only lies them down elsewhere', async () => {
+    await warmResidentSheets();
+    vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    try {
+      const registry = bootstrapContentRegistry();
+      const interior = activeHearthInteriors(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
+      const bed = interior.furniture.find(item => item.kind.endsWith('_bed'))!;
+      const at = (tileX: number, tileY: number) => {
+        const x = tileX * 16 + 8, y = tileY * 16 + 8;
+        const npc = { ...worldNpc(), id: 999991n, kind: 'willow_innkeeper', displayName: 'Mara', wanderDirection: 'sleep',
+          spaceId: interior.spaceId, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL };
+        const result = renderNpc(registry, {}, { npc });
+        result.queued[0]!.draw();
+        const [image, , , , , , top] = result.drawImage.mock.calls[0]!;
+        const pixels = (image as ReturnType<typeof createCanvas>).getContext('2d').getImageData(0, 0, 64, 64).data;
+        const rows = [...Array(64).keys()].filter(row => pixels.subarray(row * 256, row * 256 + 256).some((v, i) => i % 4 === 3 && v > 0));
+        return { footY: result.queued[0]!.footY, y, first: top + rows[0]!, last: top + rows.at(-1)! };
+      };
+      const tucked = at(bed.tileX, bed.tileY + 1);
+      const bedBottom = (bed.tileY + 1) * 16;
+      // Only an upright head shows, between the headboard and the covers, sorted in front of the bed.
+      expect(tucked.last).toBe(bedBottom - 19);
+      expect(tucked.last - tucked.first).toBeLessThan(20);
+      expect(tucked.footY).toBe(tucked.y);
+      for (const room of activeHearthInteriors(registry)) for (const item of room.furniture)
+        if (item.kind.endsWith('_bed'))
+          expect(residentPillow(registry, room.spaceId, item.tileX * 16 + 8, item.tileY * 16 + 24), item.id).not.toBeNull();
+      const floor = at(bed.tileX, bed.tileY + 3);
+      expect(floor.last).toBeGreaterThan(floor.y - 16);
     } finally { vi.unstubAllGlobals(); }
   });
 

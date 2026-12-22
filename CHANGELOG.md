@@ -2,6 +2,17 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.95.0 / Game 0.67.0 / World 0.43.0 / Sim 0.45.0 — First-hour fixes
+
+- Hold a piece of furniture to see where it will go, then press F to place it.
+- Skills that are not built yet are hidden and no longer take points. A planned skill you already own stays visible, and resetting the tree returns its points. Surefooted and Cartographer can now be learned.
+- A knockout in the open world leaves you Winded: half Vigour recovery for 90 seconds. Delves still restore the vitals from before the run.
+- Bob names the fruit he needs and both buyers for the first bottle. The help book gives the right anvil key and repair cost.
+- Signing in no longer waits for artwork to load, so it can finish in a background tab.
+- Two always-on player views no longer rerun on every world tick. The game stops retrying in a loop when it cannot read a world message.
+- The experimental WebGL renderer can light the world on the GPU. It stays off by default.
+- Update Vitest to 5.1.2 and Vite to 8.4.5.
+
 ## Root 0.94.0 / Game 0.66.0 / World 0.42.1 — Field maps and Cinderwake
 
 - Craft a Pocket Compass at a workbench, then use it with coal and two pieces of leather to make a Field Map. Carry it and press M or tap MAP outdoors to see the places explored in this browser.
