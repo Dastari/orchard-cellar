@@ -368,6 +368,7 @@ import RogueEnemyProfileRow from "./rogue_enemy_profile_table";
 import RuntimeContentDefinitionsRow from "./runtime_content_definitions_table";
 import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
+import SpellStateRow from "./spell_state_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
@@ -650,6 +651,20 @@ const tablesSchema = __schema({
       { name: 'space_portal_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, SpacePortalRow),
+  spellState: __table({
+    name: 'spell_state',
+    indexes: [
+      { accessor: 'id', name: 'spell_state_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_space', name: 'spell_state_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'spell_state_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, SpellStateRow),
   travelCast: __table({
     name: 'travel_cast',
     indexes: [
@@ -1914,6 +1929,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "space_admin_flag": Omit<typeof tablesSchema.schemaType.tables["spaceAdminFlag"], "accessorName"> & { readonly accessorName: "space_admin_flag" };
     /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
     readonly "space_portal": Omit<typeof tablesSchema.schemaType.tables["spacePortal"], "accessorName"> & { readonly accessorName: "space_portal" };
+    /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
+    readonly "spell_state": Omit<typeof tablesSchema.schemaType.tables["spellState"], "accessorName"> & { readonly accessorName: "spell_state" };
     /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
     readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
     /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
@@ -1995,6 +2012,7 @@ const tableAccessorAliases = {
   "rogue_enemy_profile": "rogueEnemyProfile",
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
+  "spell_state": "spellState",
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
   "willow_cart": "willowCart",
@@ -2071,6 +2089,8 @@ export type Tables = __TablesBase & {
   readonly "space_admin_flag": __TablesBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
   readonly "space_portal": __TablesBase["spacePortal"];
+  /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
+  readonly "spell_state": __TablesBase["spellState"];
   /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
   readonly "travel_cast": __TablesBase["travelCast"];
   /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */

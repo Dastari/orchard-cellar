@@ -5,7 +5,7 @@ import { composeFigure, FIGURE_SIZE, heldTip, type FigureOptions } from './compo
 import { figureLayers, type FigureLayer } from './layers.js';
 import type { WardrobeLook } from './look.js';
 
-export interface FigurePose extends FigureOptions { readonly group: string; readonly index: number }
+export interface FigurePose extends FigureOptions { readonly group: string; readonly index: number; /** A staff or wand is at work: the tip is its head, not the point of a blade. */ readonly focus?: true }
 /** A last change to the finished pixels, for example the grey of a sleeping player's statue. Runs once per cached picture. */
 export interface FigureFinish { readonly key: string; readonly apply: (rgba: Uint8ClampedArray, width: number, height: number) => void }
 export interface Figure {

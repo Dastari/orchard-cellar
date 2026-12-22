@@ -11,7 +11,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
-import { aimSpell, castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
 import { SpellStage } from './spell-stage.js';
@@ -5387,7 +5387,7 @@ function renderFrame(alpha = 1): void {
   enqueueGameplayNpcs(painterContext);
   enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id),
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
-    castFocus: id => castFocus(network.magicCasts(), id, renderAuthorityTick) });
+    castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
@@ -5444,13 +5444,13 @@ function renderFrame(alpha = 1): void {
   }
   latestTargetableEntities = targetableEntities;
   // Lighting needs the spells before the depth pass. A hand and a tip are measured while the figures are drawn.
-  spellStage.update({ rows: network.magicCasts(), book: spellBook(snapshot.content.registry), reducedFlashes: readReducedFlashes(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
+  spellStage.update({ rows: network.magicCasts(), states: network.spellStates(), book: spellBook(snapshot.content.registry), reducedFlashes: readReducedFlashes(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
     project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight, own: snapshot.identityHex ?? undefined,
     centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches,
     // Fire clings to what it hit, wherever that runs.
-    target: id => {
+    target: (id, fallen) => {
       const npc = snapshot.npcs.get(id), display = npcDisplay.get(id);
-      if (npc === undefined || npc.health <= 0) return undefined;
+      if (npc === undefined || npc.health <= 0 && !fallen) return undefined;
       const at = display === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(id) ?? display, display, alpha);
       return { x: at.x / FIXED_UNITS_PER_PIXEL, y: at.y / FIXED_UNITS_PER_PIXEL };
     } });

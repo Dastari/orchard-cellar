@@ -24,11 +24,11 @@ export function spellBudgetIssues(row: SpellContentDefinition): readonly string[
   const check = (rule: keyof typeof WORDS, value: number) => {
     if (value > SPELL_BUDGET[rule] + 1e-9) issues.push(`${value.toFixed(2)} ${WORDS[rule]}, at most ${SPELL_BUDGET[rule]}`);
   };
-  const hit = (n.damageCenti + n.damagePerIntCenti * INTELLIGENCE) / 100, held = n.holdTicks / TICKS, targets = Math.max(1, n.targets);
+  const hit = (n.damageCenti + n.damagePerIntCenti * INTELLIGENCE) / 100, held = (n.holdTicks + n.slowTicks * n.slowPercent / 100) / TICKS, targets = Math.max(1, n.targets);
   check('mana', mana);
   if (hit > 0 && row.harms !== true) issues.push('does damage but is not marked as harmful');
   switch (row.budget) {
-    case 'single': check('single', per(hit + (n.burnCenti * n.burns + n.jumpCenti) / 100 + held * SPELL_BUDGET.holdDamage)); break;
+    case 'single': check('single', per(hit + (n.burnCenti * n.burns + n.jumpCenti * Math.max(0, targets - 1)) / 100 + held * SPELL_BUDGET.holdDamage)); break;
     case 'area': check('areaEach', per(hit)); check('areaAll', per(hit * targets)); check('single', per(hit * Math.max(1, n.strikesPerTarget))); break;
     case 'heal': check('heal', per(n.healCenti / 100)); break;
     case 'hold': check('holdPerMana', per(held * targets)); check('holdShare', n.holdTicks / Math.max(1, n.cooldownTicks)); break;

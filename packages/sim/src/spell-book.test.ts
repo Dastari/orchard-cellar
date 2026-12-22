@@ -28,14 +28,15 @@ it('uses the existing curve, branch prerequisites, point spending and rank caps'
 const book = spellBook(registry), fire = book.spells.get('fire')!;
 const trained = (of: ContentRegistry, ranks: Record<string, number>, spell: string) => trainedSpellNumbers(of, ranks, book.spells.get(spell)!);
 
+const FIRST = ['fire', 'rain', 'wisp'];
 it('keeps the first three spells exactly as they were before they had rows', () => {
-  expect([...book.spells].map(([id, { name, price, cooldownTicks, castTicks, target, icon }]) => [id, name, price.manaCenti, cooldownTicks, castTicks, target.kind, target.range, icon])).toEqual([
+  expect([...book.spells].filter(([id]) => FIRST.includes(id)).map(([id, { name, price, cooldownTicks, castTicks, target, icon }]) => [id, name, price.manaCenti, cooldownTicks, castTicks, target.kind, target.range, icon])).toEqual([
     ['fire', 'Firebolt', 1200, 28, 6, 'enemy', 224, 'magic_fire_mastery'], ['rain', 'Summon Rain', 2400, 60, 6, 'tile', 208, 'magic_rain_mastery'],
     ['wisp', 'Wisp Light', 800, 40, 6, 'self', undefined, 'magic_wisp_mastery']]);
   expect([[...book.primers], [...book.scrolls]]).toEqual([[['aether_primer', ['fire', 'rain', 'wisp']]], [['wisp_scroll', 'wisp']]]);
 });
 it('reads the shipped rows while the active content has none', () => {
-  expect([...spellBook({ ...registry, spells: new Map() }).spells.keys()]).toEqual(['fire', 'rain', 'wisp']);
+  expect([...spellBook({ ...registry, spells: new Map() }).spells.keys()]).toEqual([...book.spells.keys()]);
 });
 
 it('preserves base casts with old, orphaned or retired skill data', () => {
@@ -60,12 +61,33 @@ it('applies each branch to its own spell, within the base mana and recovery budg
   }
 });
 
+it('gives a spell that a skill teaches its numbers at the first rank, and more for each further one', () => {
+  const all = { magic_fire_mastery: 1, magic_fire_refund: 1, magic_rain_mastery: 1, magic_rain_refund: 1, magic_wisp_mastery: 1, magic_wisp_refund: 1 };
+  const at = (spell: string, ranks: Record<string, number>) => trained(registry, { ...all, ...ranks }, spell);
+  expect([1, 2].map(rank => at('kindle', { magic_fire_kindle: rank }).fuelTicks)).toEqual([3000, 6000]);
+  expect([1, 2].map(rank => at('spark', { magic_storm_spark: rank }).targets)).toEqual([2, 3]);
+  expect([1, 2, 3].map(rank => { const n = at('quicken_growth', { magic_rain_quicken: rank }); return [n.targets, n.fruitTrees]; })).toEqual([[1, 0], [3, 0], [5, 1]]);
+  expect([1, 2, 3].map(rank => at('frost_shard', { magic_rain_quicken: 1, magic_rain_frost_shard: rank }).damageCenti)).toEqual([700, 900, 1100]);
+  expect([1, 2, 3].map(rank => at('mend', { magic_wisp_mend: rank }).healCenti)).toEqual([1800, 2100, 2400]);
+});
+it('lets Focused Mind and Green Hands train every spell of their roads, after everything else', () => {
+  const trains = (capability: string) => [...book.spells.values()].filter(({ training }) => training.some(row => row.capability === capability)).map(({ id }) => id);
+  const of = (...roads: string[]) => [...book.spells.values()].filter(({ road }) => roads.includes(road)).map(({ id }) => id);
+  expect(trains('magic_storm_focused_mind')).toEqual(of('fire', 'storm'));
+  expect(trains('magic_rain_green_hands')).toEqual(of('rain'));
+  const ranks = { magic_storm_spark: 1, magic_storm_focused_mind: 3, magic_fire_mastery: 1, magic_fire_refund: 1, magic_fire_tempo: 3 };
+  expect(trained(registry, ranks, 'fire').cooldownTicks).toBe(Math.round(22 * .85));
+  const green = Object.fromEntries(['mastery', 'refund', 'tempo', 'recovery', 'green_hands'].map(id => [`magic_rain_${id}`, 2]));
+  expect(trained(registry, green, 'rain').manaCenti).toBe(1920);
+});
+
 it('keeps every spell within the budget of the wiki, and says where one is not', () => {
   for (const row of book.spells.values()) expect(spellBudgetIssues(row), row.id).toEqual([]);
   const row = (change: Partial<SpellContentDefinition>) => spellBudgetIssues({ ...fire, ...change });
   expect(row({ price: { manaCenti: 1000 } })).toEqual(['1.70 damage per Mana, at most 1.55']);
   expect(row({ price: { manaCenti: 12_000 } })).toEqual(['120.00 Mana, at most 100']);
   expect(row({ harms: false })).toEqual(['does damage but is not marked as harmful']);
+  expect(row({ numbers: { damageCenti: 1400, slowTicks: 80, slowPercent: 60 } })).toEqual(['2.17 damage per Mana, at most 1.55']);
   expect(row({ budget: 'help' })).toEqual(['hits, heals or holds, so it needs the budget for that']);
   expect(row({ budget: 'area', numbers: { damageCenti: 800, targets: 6 } })).toEqual(['4.00 damage per Mana on all, at most 3']);
   const quiet = { harms: false, numbers: { healCenti: 1800, holdTicks: 40, targets: 3 } };
@@ -82,7 +104,7 @@ it('refuses a row that says too little or too much', () => {
     { ...fire, numbers: { damageCenti: 900 } }, { ...fire, numbers: { ...fire.numbers, damge: 1 } }, { ...fire, spellKind: 'missile' },
     { ...fire, target: { kind: 'enemy', prompt: 'an enemy' } }, { ...fire, target: { kind: 'enemy', range: 224 } }, { ...fire, target: { kind: 'self', range: 16 } },
     { ...fire, target: { kind: 'object', range: 32, prompt: 'a fire' } }, { ...fire, training: [{ capability: 'combat_multishot', ranks: 1, adds: { speed: 1 } }] },
-    { ...fire, training: [{ capability: 'magic_fire_mastery', ranks: 1, adds: {} }] }, { ...fire, learn: { primer: 'aether_primer' } }, { ...fire, sparkle: true },
+    { ...fire, training: [{ capability: 'magic_fire_mastery', ranks: 1, adds: {} }] }, { ...fire, training: [{ capability: 'magic_fire_mastery', ranks: 1 }] }, { ...fire, learn: { primer: 'aether_primer' } }, { ...fire, sparkle: true },
   ]) expect(() => parseContentDefinition('spell', broken)).toThrow();
 });
 it('finds what a row alone cannot tell', () => {

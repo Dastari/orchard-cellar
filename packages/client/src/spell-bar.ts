@@ -1,6 +1,8 @@
-import type { ItemStack, Spell, SpellBook, SpellContentDefinition } from '@orchard/sim';
+import type { Direction, ItemStack, Spell, SpellBook, SpellContentDefinition, SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
+import { directionFromAim } from '@orchard/sim/ranged';
 import type { SpellBarEntry } from '@orchard/ui';
+import type { CastGesture } from '@orchard/ui/wardrobe';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
 const TICKS_PER_SECOND = 20;
@@ -32,12 +34,16 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
   return entries.sort((left, right) => left.row.order - right.row.order);
 }
 
-/** The staff or wand to draw in a character's hand while they cast; null when they hold what they held. A scroll is
- * drawn by the spell itself. */
-export function castFocus(casts: Iterable<MagicCast>, ownerHex: string, tick: bigint): string | null {
+/** How a character stands while they cast: the staff or wand in their hand, drawn back or raised, and where they look. */
+export interface CastStance { readonly focus: string; readonly gesture: CastGesture; /** The spell has left the hand. */ readonly released: boolean; /** Null: they look where they looked. */ readonly facing: Direction | null }
+/** Null when they stand as always. A scroll is drawn by the spell itself. */
+export function castStance(casts: Iterable<MagicCast>, ownerHex: string, tick: bigint, book: SpellBook): CastStance | null {
   for (const cast of casts) {
     if (cast.owner.toHexString() !== ownerHex || !Object.hasOwn(focuses, cast.focus)) continue;
-    if (tick >= cast.start && (!cast.release || tick < cast.release + CAST_HOLD_TICKS)) return cast.focus;
+    if (tick >= cast.start && (!cast.release || tick < cast.release + CAST_HOLD_TICKS)) {
+      const kind = book.spells.get(cast.spell)?.target.kind;
+      return { focus: cast.focus, gesture: kind !== undefined && THROWN.has(kind) ? 'thrust' : 'call', released: cast.release > 0n, facing: directionFromAim(cast.aimX - cast.x, cast.aimY - cast.y) };
+    }
   }
   return null;
 }
@@ -83,7 +89,9 @@ export function aimSpell({ target }: SpellContentDefinition, { point, npc, playe
 }
 
 /** How long the staff or wand stays in hand after a spell leaves it. */
-const CAST_HOLD_TICKS = 6n;
+const CAST_HOLD_TICKS = 10n;
+/** Spells that are thrown at something; the others are called up. */
+const THROWN: ReadonlySet<SpellTargetKind> = new Set(['enemy', 'fallen', 'direction', 'object']);
 
 export interface SpellCasterDeps {
   /** Casts at the pointer, or on the caster. */

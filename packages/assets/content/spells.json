@@ -55,6 +55,13 @@
         "adds": {
           "recoveryTicks": -1
         }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
       }
     ],
     "harms": true,
@@ -62,11 +69,231 @@
     "budget": "single",
     "effect": "fire",
     "sounds": {
-      "release": "tool_swing",
-      "impact": "tool_clink"
+      "release": "spell_fire",
+      "impact": "spell_fire_hit"
     },
     "learn": {
       "primer": "item:aether_primer"
+    }
+  },
+  {
+    "id": "spell:frost_shard",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Frost Shard",
+    "road": "rain",
+    "order": 320,
+    "icon": "magic_rain_frost_shard",
+    "spellKind": "bolt",
+    "target": {
+      "kind": "enemy",
+      "range": 192,
+      "prompt": "an enemy"
+    },
+    "price": {
+      "manaCenti": 1400
+    },
+    "castTicks": 6,
+    "cooldownTicks": 40,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 700,
+      "damagePerIntCenti": 50,
+      "slowTicks": 80,
+      "slowPercent": 40,
+      "speed": 12
+    },
+    "training": [
+      {
+        "capability": "magic_rain_frost_shard",
+        "ranks": 3,
+        "above": 1,
+        "adds": {
+          "damageCenti": 200
+        }
+      },
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 10,
+    "budget": "single",
+    "effect": "frost_shard",
+    "sounds": {
+      "release": "spell_frost",
+      "impact": "spell_frost_hit"
+    },
+    "learn": {
+      "skill": "magic_rain_frost_shard"
+    }
+  },
+  {
+    "id": "spell:kindle",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Kindle",
+    "road": "fire",
+    "order": 110,
+    "icon": "magic_fire_kindle",
+    "spellKind": "kindle",
+    "target": {
+      "kind": "object",
+      "range": 96,
+      "prompt": "a fire, a furnace or a torch",
+      "objects": [
+        "campfire",
+        "cooking_fire",
+        "camp_cooking_fire",
+        "furnace",
+        "standing_torch",
+        "furniture_rustic_hearth",
+        "furniture_rustic_parlour_stove",
+        "furniture_rustic_cooking_range"
+      ]
+    },
+    "price": {
+      "manaCenti": 1000
+    },
+    "castTicks": 6,
+    "cooldownTicks": 120,
+    "recoveryTicks": 5,
+    "numbers": {
+      "fuelTicks": 3000
+    },
+    "training": [
+      {
+        "capability": "magic_fire_kindle",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "fuelTicks": 3000
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "practice": 5,
+    "budget": "help",
+    "effect": "kindle",
+    "sounds": {
+      "release": "spell_fire",
+      "impact": "spell_kindle"
+    },
+    "learn": {
+      "skill": "magic_fire_kindle"
+    }
+  },
+  {
+    "id": "spell:mend",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Mend",
+    "road": "light",
+    "order": 410,
+    "icon": "magic_wisp_mend",
+    "spellKind": "mend",
+    "target": {
+      "kind": "friend",
+      "range": 96,
+      "prompt": "a friend, or the ground for yourself"
+    },
+    "price": {
+      "manaCenti": 2000
+    },
+    "castTicks": 12,
+    "cooldownTicks": 200,
+    "recoveryTicks": 5,
+    "numbers": {
+      "healCenti": 1800,
+      "durationTicks": 120
+    },
+    "training": [
+      {
+        "capability": "magic_wisp_mend",
+        "ranks": 3,
+        "above": 1,
+        "adds": {
+          "healCenti": 300
+        }
+      }
+    ],
+    "practice": 15,
+    "budget": "heal",
+    "effect": "mend",
+    "sounds": {
+      "release": "spell_mend"
+    },
+    "learn": {
+      "skill": "magic_wisp_mend"
+    }
+  },
+  {
+    "id": "spell:quicken_growth",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Quicken Growth",
+    "road": "rain",
+    "order": 310,
+    "icon": "magic_rain_quicken",
+    "spellKind": "growth",
+    "target": {
+      "kind": "tile",
+      "range": 96,
+      "prompt": "a crop on wet soil"
+    },
+    "price": {
+      "manaCenti": 2000
+    },
+    "castTicks": 20,
+    "cooldownTicks": 80,
+    "recoveryTicks": 5,
+    "numbers": {
+      "targets": 1,
+      "radiusTiles": 1
+    },
+    "training": [
+      {
+        "capability": "magic_rain_quicken",
+        "ranks": 3,
+        "above": 1,
+        "adds": {
+          "targets": 2
+        }
+      },
+      {
+        "capability": "magic_rain_quicken",
+        "ranks": 3,
+        "from": 3,
+        "adds": {
+          "fruitTrees": 1
+        }
+      },
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "practice": 8,
+    "budget": "help",
+    "effect": "quicken",
+    "sounds": {
+      "impact": "spell_grow"
+    },
+    "learn": {
+      "skill": "magic_rain_quicken"
     }
   },
   {
@@ -129,6 +356,13 @@
         "adds": {
           "recoveryTicks": -1
         }
+      },
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
       }
     ],
     "openSky": true,
@@ -140,6 +374,61 @@
     },
     "learn": {
       "primer": "item:aether_primer"
+    }
+  },
+  {
+    "id": "spell:spark",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Spark",
+    "road": "storm",
+    "order": 200,
+    "icon": "magic_storm_spark",
+    "spellKind": "arc",
+    "target": {
+      "kind": "enemy",
+      "range": 128,
+      "prompt": "an enemy"
+    },
+    "price": {
+      "manaCenti": 800
+    },
+    "castTicks": 4,
+    "cooldownTicks": 16,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 400,
+      "damagePerIntCenti": 40,
+      "jumpCenti": 400,
+      "targets": 2,
+      "radiusTiles": 3
+    },
+    "training": [
+      {
+        "capability": "magic_storm_spark",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "targets": 1
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 10,
+    "budget": "single",
+    "effect": "spark",
+    "sounds": {
+      "release": "spell_spark"
+    },
+    "learn": {
+      "skill": "magic_storm_spark"
     }
   },
   {

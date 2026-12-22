@@ -15,6 +15,7 @@ import {
 import { SPELL_BEHAVIOURS } from './spell-kinds.js';
 import { interruptMagic, requestMagic, stepMagic } from './overworld-magic.js';
 import type { MagicServices, WorldReducerContext } from './index.js';
+import { enemyPace, enemySteps } from './spell-state.js';
 
 function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
   const registry: ContentRegistry = more.length === 0 ? bootstrapContentRegistry()
@@ -51,10 +52,19 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const casts = new Map<bigint, ReturnType<WorldReducerContext['db']['magic_cast']['insert']>>();
   type Cast = NonNullable<ReturnType<WorldReducerContext['db']['magic_cast']['id']['find']>>;
   const npc = { id: 5n, x: T * 5.5, y: p.y, spaceId: TOPSIDE_SPACE_ID, health: 9, authorityTick: 0n };
+  /** More enemies near the first one. */
+  const others: (typeof npc)[] = [];
+  const npcs = () => [npc, ...others];
+  type State = NonNullable<ReturnType<WorldReducerContext['db']['spell_state']['id']['find']>>;
+  const states = new Map<string, State>();
+  const setState = (row: State) => { states.set(row.id, row); return row; };
+  const fire = { placeableId: 9n, burningKind: undefined as string | undefined, burnTicksLeft: 0, fuelPermille: 1_000 };
+  const sky = { raining: false };
   /** The delve run of the caster and that of the enemy. */
   const delve: { caster: { id: bigint } | null; enemy: { runId: bigint } | null } = { caster: null, enemy: null };
-  const friend = { ...p, identity: { toHexString: () => 'ab'.repeat(32) }, x: T * 4.5 };
-  const placed = { id: 9n, kind: 'campfire', tileX: 4, tileY: 2, spaceId: TOPSIDE_SPACE_ID, carriedBy: undefined };
+  const friend = { ...p, identity: { toHexString: () => 'ab'.repeat(32), isEqual: () => false }, x: T * 4.5 };
+  const placed = { id: 9n, kind: 'campfire', tileX: 4, tileY: 2, spaceId: TOPSIDE_SPACE_ID, carriedBy: undefined, lit: false, definitionId: 'object:campfire', stateJson: '{}', open: false };
+  const trees: { id: bigint; tileX: number; tileY: number; depleted: boolean; growthStage: number; regrowthProgress: number; fruitReadyAtTick: bigint }[] = [];
   const soil = { watered: false, wateredAtTick: 0n };
   const crop = {
     owner,
@@ -75,7 +85,14 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
       magic_practice: { insert: save, id: { find: (id: string) => marks.get(id), update: save } },
       player_position: { identity: { find: (id: object) => id === owner ? p : friend, update: (row: object) => Object.assign(p, row) } },
       rogue_enemy_profile: { npcId: { find: () => delve.enemy } },
-      world_placeable: { id: { find: (id: bigint) => id === placed.id ? placed : null } },
+      outdoor_enemy_profile: { npcId: { find: () => delve.enemy ? null : {} } },
+      world_placeable: {
+        id: { find: (id: bigint) => id === placed.id ? placed : null, update: (row: object) => Object.assign(placed, row) },
+        by_chunk: { filter: ([, x, y]: number[]) => x === 0 && y === 0 ? [placed] : [] },
+      },
+      world_campfire_state: { id: { find: () => null } },
+      station_fire: { placeableId: { find: (id: bigint) => id === fire.placeableId ? fire : null, update: (row: object) => Object.assign(fire, row) } },
+      spell_state: { insert: setState, iter: () => states.values(), id: { find: (id: string) => states.get(id) ?? null, update: setState, delete: (id: string) => states.delete(id) } },
       player_stats: identity(stats),
       player_public: identity({ online: true }),
       player_survival: identity({ selectedSlot: 33 }),
@@ -91,7 +108,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
       },
       player_container_cell: { by_identity_container: { filter: () => bag } },
       world_clock: { id: { find: () => clock } },
-      world_npc: { id: { find: () => npc } },
+      world_npc: { id: { find: (id: bigint) => npcs().find(row => row.id === id) ?? null }, by_chunk: { filter: ([, x, y]: number[]) => x === 0 && y === 0 ? npcs() : [] } },
       world_soil: {
         id: {
           find: (id: string) => (id === '5,2' ? soil : null),
@@ -101,9 +118,10 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
       world_crop: {
         id: {
           find: (id: string) => (id === '5,2' ? crop : null),
-          update: vi.fn(),
+          update: (row: object) => Object.assign(crop, row),
         },
       },
+      world_resource: { id: { update: (row: { id: bigint }) => Object.assign(trees.find(({ id }) => id === row.id)!, row) } },
       magic_cast: {
         insert: (row: Cast) => casts.set(1n, { ...row, id: 1n }),
         iter: () => casts.values(),
@@ -137,7 +155,12 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     mountedNpcFor: () => null,
     advancePlayerStats: () => stats,
     combatRecovery: vi.fn(),
-    resolvedStatsForRow: () => ({ attributes: { int: 10 } }),
+    resolvedStatsForRow: () => ({ attributes: { int: 10 }, maxHealthCenti: 10_000 }),
+    settleProcessorPlaceable: (_ctx: unknown, row: object) => row,
+    isAuthoredLandmarkPlaceable: () => false,
+    rainFallsIn: () => sky.raining,
+    resourcesNear: () => trees,
+    fruitCooldownTicks: () => 4_000n,
     outdoorEnemyDamageAllowed: () => true,
     damageOutdoorEnemy: damage,
     collisionForSpace: () => collision,
@@ -161,6 +184,11 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     spellRows,
     ready: (spell: string) => spellRows.get('caster:' + spell)?.readyTick,
     npc,
+    others,
+    states,
+    fire,
+    sky,
+    trees,
     delve,
     friend,
     placed,
@@ -298,6 +326,8 @@ it('allows an untrained scroll exactly once at release, follows across chunks an
 });
 it('rechecks LOS and ownership and only waters confirmed dry cells', () => {
   const f = fixture();
+  // Nobody to rain on: only the crops count.
+  f.npc.health = 0;
   f.collision.blocked[2 * 12 + 4] = 1;
   expect(() => f.send('rain')).toThrow();
   f.collision.blocked.fill(0);
@@ -362,6 +392,8 @@ it('snapshots Firebolt perks at release and grants no XP for zero damage', () =>
 it('reaches the outer ring only at rank three and keeps its mask through a respec', () => {
   const ranks = { magic_rain_mastery: 2 };
   const f = fixture(ranks);
+  // Nobody to rain on: only the crops count.
+  f.npc.health = 0;
   f.npc.x -= 2 * T;
   expect(() => f.send('rain')).toThrow();
   ranks.magic_rain_mastery = 3;
@@ -414,15 +446,15 @@ it('has one behaviour for each kind of spell', () => {
   expect(Object.keys(SPELL_BEHAVIOURS).sort()).toEqual(Object.keys(SPELL_KINDS).sort());
 });
 it('casts a new spell of a known kind from its row alone, for as long as its skill is trained', () => {
-  const spark: SpellContentDefinition = { ...FIRE, id: 'spell:spark', order: 150, castTicks: 2, cooldownTicks: 16, price: { manaCenti: 800 },
+  const spark: SpellContentDefinition = { ...FIRE, id: 'spell:dart', order: 150, castTicks: 2, cooldownTicks: 16, price: { manaCenti: 800 },
     numbers: { damageCenti: 300, damagePerIntCenti: 50, speed: 24 }, training: [], learn: { skill: 'magic_spark' } };
   const ranks: Record<string, number> = {}, f = fixture(ranks, [spark]);
-  expect(() => f.send('spark')).toThrow('You have not learned this spell');
+  expect(() => f.send('dart')).toThrow('You have not learned this spell');
   ranks['magic_spark'] = 1;
-  f.send('spark');
+  f.send('dart');
   f.step(12);
   expect(f.casts.get(1n)).toMatchObject({ release: 12n, power: 800 });
-  expect([f.stats.manaCenti, f.ready('spark')]).toEqual([4200, 28n]);
+  expect([f.stats.manaCenti, f.ready('dart')]).toEqual([4200, 28n]);
   f.step(60);
   // It does not burn: one hit and it is over.
   expect(f.damage).toHaveBeenCalledTimes(1);
@@ -491,4 +523,113 @@ it('works in the caster’s own delve without touching the locked bag or teachin
   // Neither the enemies of another run nor those behind a wall.
   f.delve.enemy = { runId: 4n }; expect(() => f.send('fire')).toThrow('Blocked');
   f.delve.enemy = { runId: 3n }; f.collision.blocked[2 * 12 + 4] = 1; expect(() => f.send('fire')).toThrow('Blocked');
+});
+
+const RANKS = { magic_fire_mastery: 1, magic_fire_refund: 1, magic_fire_kindle: 1, magic_storm_spark: 1, magic_rain_mastery: 1, magic_rain_refund: 1,
+  magic_rain_quicken: 1, magic_rain_frost_shard: 1, magic_wisp_mastery: 1, magic_wisp_refund: 1, magic_wisp_mend: 1 };
+it('lights a fire and feeds it once in five minutes', () => {
+  const f = fixture(RANKS), cast = () => { f.stats.manaCenti = 5000; f.send('kindle', f.clock.authorityTick, { target: 9n }); f.step(Number(f.clock.authorityTick) + 20); };
+  cast();
+  expect([f.placed.lit, f.fire.burnTicksLeft, f.fire.burningKind]).toEqual([true, 3000, 'plank']);
+  f.step(400);
+  expect(cast).toThrow('This fire was fed a short while ago');
+  // Out again: it can be lit, but takes no more fuel.
+  f.placed.lit = false;
+  cast();
+  expect([f.placed.lit, f.fire.burnTicksLeft]).toEqual([true, 3000]);
+  f.step(7000);
+  cast();
+  expect(f.fire.burnTicksLeft).toBe(6000);
+  // What holds no fuel, such as a torch, is only lit.
+  f.fire.placeableId = 0n;
+  f.step(14_000);
+  expect(cast).toThrow('It burns already');
+});
+it('lets a spark jump to the next enemy, and twice as far to a wet one', () => {
+  const f = fixture(RANKS), other = { ...f.npc, id: 6n, x: f.npc.x + T * 5 }, third = { ...f.npc, id: 7n, x: f.npc.x + T * 2, health: 0 };
+  f.others.push(other, third);
+  f.send('spark');
+  f.step(20);
+  expect(f.damage.mock.calls.map(call => [(call[1] as { id: bigint }).id, call[3]])).toEqual([[5n, 800]]);
+  f.states.set('npc:6|wet', { id: 'npc:6|wet', subject: 'npc:6', kind: 'wet', until: 1000n } as never);
+  f.step(60);
+  f.send('spark');
+  f.step(80);
+  expect(f.damage.mock.calls.slice(1).map(call => [(call[1] as { id: bigint }).id, call[3]])).toEqual([[5n, 800], [6n, 400]]);
+});
+it('writes down whom a spark struck, for the painter', () => {
+  const f = fixture(RANKS);
+  f.others.push({ ...f.npc, id: 6n, x: f.npc.x + T });
+  f.send('spark');
+  f.step(15);
+  expect(f.casts.get(1n)).toMatchObject({ release: 14n, impact: 15n, cells: 2, subject: '5,6' });
+});
+it('makes enemies wet with rain, which puts out their burning and slows them more in the cold', () => {
+  const f = fixture(RANKS);
+  f.send('rain');
+  f.step(50);
+  expect(f.states.get('npc:5|wet')).toMatchObject({ kind: 'wet', subject: 'npc:5' });
+  f.send('fire');
+  f.step(100);
+  expect(f.damage).toHaveBeenCalledTimes(1);
+  f.send('frost_shard');
+  f.step(130);
+  expect(f.states.get('npc:5|slowed')).toMatchObject({ amount: 70 });
+  f.step(500);
+  expect(f.states.size).toBe(0);
+  f.stats.manaCenti = 5000;
+  f.send('frost_shard');
+  f.step(530);
+  expect(f.states.get('npc:5|slowed')).toMatchObject({ amount: 40, until: f.states.get('npc:5|slowed')!.since + 80n });
+  expect(enemyPace({ spell_state: { id: { find: (id: string) => f.states.get(id) ?? null } } } as never, 5n, 530n)).toBe(60);
+});
+it('puts out open fires with rain, and needs something to rain on', () => {
+  const f = fixture();
+  f.soil.watered = true; f.soil.wateredAtTick = 10n;
+  f.placed.lit = true;
+  const there = { x: T * 4.5, y: T * 2.5 };
+  f.send('rain', 10n, there);
+  f.step(50);
+  expect(f.placed.lit).toBe(false);
+  f.npc.x = T * 10.5;
+  f.step(100);
+  expect(() => f.send('rain', 100n, there)).toThrow('Rain needs dry crops of yours, a fire or an enemy there');
+});
+it('mends a friend a part each second, and stops when they are whole or leave', () => {
+  const f = fixture(RANKS);
+  f.send('mend');
+  f.step(22 + 60);
+  expect(f.stats.healthCenti).toBe(1900);
+  f.step(300);
+  expect([f.stats.healthCenti, f.states.size]).toEqual([2800, 0]);
+  f.stats.healthCenti = 9_900; f.stats.manaCenti = 5000;
+  f.send('mend');
+  f.step(600);
+  expect(f.stats.healthCenti).toBe(10_000);
+  expect(() => f.send('mend')).toThrow('Nothing to mend there');
+  // Oneself once and a friend twice as much, each once a day.
+  f.stats.healthCenti = 1000; f.stats.manaCenti = 5000;
+  f.send('mend', 600n, { subject: f.friend.identity.toHexString() });
+  f.step(900);
+  expect(f.xp.mock.calls.map(call => call[3])).toEqual([15n, 30n]);
+});
+it('grows a crop one stage a day on wet soil only, and fruit trees at the last rank', () => {
+  const ranks: Record<string, number> = { ...RANKS }, f = fixture(ranks), whole = cropDefinition('beetroot')!.growthTicks;
+  const cast = () => { f.stats.manaCenti = 5000; f.send('quicken_growth'); f.step(Number(f.clock.authorityTick) + 100); };
+  expect(cast).toThrow('The soil is dry. Water it first');
+  f.soil.watered = true; f.soil.wateredAtTick = 10n;
+  cast();
+  expect(f.crop.growthTicks).toBeGreaterThanOrEqual(whole / 4n);
+  expect(f.crop.growthTicks).toBeLessThan(whole / 4n + 100n);
+  expect(f.casts.size).toBe(0);
+  expect(cast).toThrow('It grew by magic today. Come back tomorrow');
+  ranks['magic_rain_quicken'] = 3;
+  f.trees.push({ id: 1n, tileX: 5, tileY: 1, depleted: false, growthStage: 1, regrowthProgress: 6, fruitReadyAtTick: 0n },
+    { id: 2n, tileX: 6, tileY: 2, depleted: false, growthStage: 3, regrowthProgress: 24, fruitReadyAtTick: 9_000n });
+  cast();
+  expect(f.trees.map(({ growthStage, regrowthProgress, fruitReadyAtTick }) => [growthStage, regrowthProgress, fruitReadyAtTick])).toEqual([[2, 15, 0n], [3, 24, 8_000n]]);
+});
+it('leaves out steps of a slowed enemy evenly', () => {
+  const db = { spell_state: { id: { find: () => ({ amount: 40, until: 1000n }) } } } as never;
+  expect(Array.from({ length: 100 }, (_, tick) => Number(enemySteps(db, 5n, BigInt(tick)))).reduce((a, b) => a + b)).toBe(60);
 });
