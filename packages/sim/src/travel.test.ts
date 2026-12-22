@@ -72,6 +72,21 @@ describe('blink', () => {
     const elevations = new Int16Array(100); for (let i = 0; i < 100; i += 1) if (i % 10 > 4) elevations[i] = 1;
     expect(blinkTarget(start, tileAnchor(8, 2), { ...open(10), elevations, terrainTransitions: [] })!.x).toBeLessThan(5 * T);
   });
+  /** A strip of water, one tile wide, down the whole of a field; `ford` is a row without any. */
+  const brook = (ford = -1): CollisionMap => { const wet = new Uint8Array(144); for (let y = 0; y < 12; y += 1) if (y !== ford) wet[y * 12 + 3] = 1; return { ...open(12), blocked: wet, horseJumpableTerrain: wet }; };
+  it('goes over a brook to ground that could also be reached on foot, and never ends in the water', () => {
+    const end = blinkTarget(start, tileAnchor(8, 2), brook(9))!; expect(end.x).toBe(start.x + 3 * T); expect(positionCollides(end, brook(9))).toBe(false);
+    const near = blinkTarget(start, tileAnchor(3, 2), brook(9)); if (near !== null) expect(positionCollides(near, brook(9))).toBe(false);
+  });
+  it('does not go over water to a place one could not walk to', () => { expect(blinkTarget(start, tileAnchor(8, 2), brook())).toBeNull(); });
+  it('goes over a stump that it knows as one, but not over a crate of the same size', () => {
+    const stump = { left: 3 * T + 2, right: 4 * T - 2, top: 2 * T, bottom: 3 * T }, field = { ...open(12), obstacles: [stump] };
+    expect(blinkTarget(start, tileAnchor(8, 2), field, 3, [{ ...stump }])!.x).toBe(start.x + 3 * T); expect(blinkTarget(start, tileAnchor(8, 2), field)).toBeNull();
+  });
+  it('stops at a gate behind a stump', () => {
+    const stump = { left: 3 * T + 2, right: 4 * T - 2, top: 2 * T, bottom: 3 * T }, gate = { left: 4 * T, right: 4 * T + 40, top: 0, bottom: 12 * T };
+    expect(blinkTarget(start, tileAnchor(8, 2), { ...open(12), obstacles: [stump, gate] }, 3, [stump])).toBeNull();
+  });
 });
 
 describe('the place of a portal', () => {

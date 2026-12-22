@@ -1,5 +1,5 @@
 import type { ContentRegistry } from './content/registry.js';
-import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, terrainPlaneAtPosition } from './movement.js';
+import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, positionCollidesObstacle, positionCollidesOnlyHorseJumpableTerrain, positionCollidesTerrain, terrainPlaneAtPosition } from './movement.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Vec2Fixed } from './state.js';
 
 /**
@@ -123,16 +123,47 @@ export function travelLanding(place: { tileX: number; tileY: number }, map: Coll
 /** Where people come out who travel to this stone: on the ground before it. */
 export const lodestoneArrival = (stone: Pick<Lodestone, 'tileX' | 'tileY'>): { tileX: number; tileY: number } => ({ tileX: stone.tileX, tileY: stone.tileY + 2 });
 
-/** The end of a Blink: as far as the way is open, up to `tiles`, in a straight line. Null when not even one step is. Water,
- *  walls, fences, gates and edges stop it, because every step of the way must be one that could be walked. */
-export function blinkTarget(from: Vec2Fixed, aim: Vec2Fixed, map: CollisionMap, tiles: number = TRAVEL.blink.tiles): Vec2Fixed | null {
-  const dx = aim.x - from.x, dy = aim.y - from.y, length = Math.hypot(dx, dy); if (length < TILE_SIZE_FIXED / 4) return null;
-  const reach = Math.min(length, tiles * TILE_SIZE_FIXED), steps = Math.ceil(reach / (TILE_SIZE_FIXED / 8)); let at = from, best: Vec2Fixed | null = null;
-  for (let i = 1; i <= steps; i += 1) {
-    const next = { x: Math.round(from.x + dx / length * reach * i / steps), y: Math.round(from.y + dy / length * reach * i / steps) };
-    if (positionCollides(next, map) || !movementPositionAllowed(at, next, map)) break; at = next; if (reach * i / steps >= TILE_SIZE_FIXED * .75) best = next;
+const sameBox = (a: CollisionObstacle, b: CollisionObstacle): boolean => a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
+/** Looks for a way on foot, the shortest guess first, and gives up after so many tiles. */
+const WAY_TILES = 700, WAY_FAR = 24;
+function walkable(from: Vec2Fixed, to: Vec2Fixed, map: CollisionMap): boolean {
+  const start = anchorTile(from), end = anchorTile(to), key = (x: number, y: number): string => `${x},${y}`, near = (x: number, y: number): number => Math.abs(x - end.tileX) + Math.abs(y - end.tileY);
+  const reach = (WAY_FAR + 2) * TILE_SIZE_FIXED, close: CollisionMap = { ...map, obstacles: (map.obstacles ?? []).filter(box => box.right >= from.x - reach && box.left <= from.x + reach && box.bottom >= from.y - reach && box.top <= from.y + reach) };
+  const seen = new Set([key(start.tileX, start.tileY)]), open: { x: number; y: number; at: Vec2Fixed; steps: number; cost: number }[] = [{ x: start.tileX, y: start.tileY, at: from, steps: 0, cost: near(start.tileX, start.tileY) }];
+  for (let looked = 0; open.length > 0 && looked < WAY_TILES; looked += 1) {
+    let best = 0; for (let i = 1; i < open.length; i += 1) if (open[i]!.cost < open[best]!.cost) best = i;
+    const here = open.splice(best, 1)[0]!; if (here.x === end.tileX && here.y === end.tileY) return true;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const x = here.x + dx, y = here.y + dy, name = key(x, y); if (seen.has(name) || Math.max(Math.abs(x - start.tileX), Math.abs(y - start.tileY)) > WAY_FAR) continue;
+      const at = tileAnchor(x, y), last = x === end.tileX && y === end.tileY; if (!walks(here.at, at, close) && !(last && walks(here.at, to, close))) continue;
+      seen.add(name); open.push({ x, y, at, steps: here.steps + 1, cost: here.steps + 1 + near(x, y) });
+    }
   }
-  return best;
+  return false;
+}
+/**
+ * The end of a Blink: as far towards `aim` as the way is open, up to `tiles`, or null when not even one step is.
+ * Walls, fences, gates and edges of the land stop it. A brook or something out of `natural` (trees, stumps, rocks) does
+ * not, as long as there is level ground behind it to which one could also have walked.
+ */
+export function blinkTarget(from: Vec2Fixed, aim: Vec2Fixed, map: CollisionMap, tiles: number = TRAVEL.blink.tiles, natural: readonly CollisionObstacle[] = []): Vec2Fixed | null {
+  const dx = aim.x - from.x, dy = aim.y - from.y, length = Math.hypot(dx, dy); if (length < TILE_SIZE_FIXED / 4) return null;
+  const reach = Math.min(length, tiles * TILE_SIZE_FIXED), steps = Math.ceil(reach / (TILE_SIZE_FIXED / 8)), plane = terrainPlaneAtPosition(from, map), far = reach + 2 * TILE_SIZE_FIXED;
+  const near = (map.obstacles ?? []).filter(box => box.right >= from.x - far && box.left <= from.x + far && box.bottom >= from.y - far && box.top <= from.y + far);
+  const local: CollisionMap = { ...map, obstacles: near }, bare: CollisionMap = { ...map, obstacles: near.filter(box => !natural.some(other => sameBox(box, other))) };
+  let at = from, stood = true, over = false; const ends: { readonly point: Vec2Fixed; readonly over: boolean }[] = [];
+  for (let i = 1; i <= steps; i += 1) {
+    const next = { x: Math.round(from.x + dx / length * reach * i / steps), y: Math.round(from.y + dy / length * reach * i / steps) }, stands = !positionCollides(next, local);
+    if (map.clearance && !map.clearance(next)) break;
+    if (stands && stood) { if (!movementPositionAllowed(at, next, local)) break; }
+    else {
+      over = true; if (terrainPlaneAtPosition(next, map) !== plane) break;
+      if (!stands && (positionCollidesObstacle(next, bare) || positionCollidesTerrain(next, bare) && !positionCollidesOnlyHorseJumpableTerrain(next, bare))) break;
+    }
+    at = next; stood = stands; if (stands && reach * i / steps >= TILE_SIZE_FIXED * .75) ends.push({ point: next, over });
+  }
+  for (const end of ends.reverse()) if (!end.over || walkable(from, end.point, map)) return end.point;
+  return null;
 }
 
 /** Why a door of light may not stand on that tile, or null. `near`: doors, beds, counters and stones, in tiles. */
