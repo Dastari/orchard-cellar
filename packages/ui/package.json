@@ -6,6 +6,8 @@
   "exports": {
     "./willow-cart-render": "./src/willow-cart-render.ts",
     "./resident-kit": "./src/resident-kit.ts",
+    "./wardrobe": "./src/wardrobe/index.ts",
+    "./wardrobe/testing": "./src/wardrobe/testing.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
     "./studio": "./src/studio-entry.ts"

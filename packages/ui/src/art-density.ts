@@ -21,6 +21,11 @@ export function artDetailVersion(): number { return version; }
 export function onArtDetailReady(listener: () => void): () => void {
   listeners.add(listener); return () => { listeners.delete(listener); };
 }
+/** Tells every retained surface that better art can be drawn now: a detail image, or a sheet of the wardrobe. */
+export function announceArt(): void {
+  version += 1;
+  for (const listener of listeners) listener();
+}
 /** Ties denser copies to a page image. A band is fetched when it is first drawn large enough to show. */
 export function registerArtDetail(image: CanvasImageSource, source: ArtDetailSource): void {
   if (details.has(image as object)) return;
@@ -31,8 +36,7 @@ function request(level: ArtLevel): Promise<CanvasImageSource> {
   if (level.loading !== undefined) return level.loading;
   const loading = level.loading = level.load();
   loading.then(image => {
-    level.image = image; version += 1;
-    for (const listener of listeners) listener();
+    level.image = image; announceArt();
   }, (error: unknown) => { console.warn('Detail art failed to load; keeping the native art', error); });
   return loading;
 }
