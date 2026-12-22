@@ -1,6 +1,6 @@
 import type { SkillTrack } from '@orchard/sim';
 import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
-import { SKILL_TRACKS, ownedSkillNodesWithPrerequisites, availableSkillPoints, skillExperienceForLevel, skillLevelForExperience, skillNodeIsImplemented, skillPurchaseRejectionForNodes, skillRespecCostBronze } from '@orchard/sim/skill-trees';
+import { SKILL_TRACKS, ownedSkillNodesWithPrerequisites, availableSkillPoints, playableSkillNodes, skillExperienceForLevel, skillLevelForExperience, skillNodeIsImplemented, skillPurchaseRejectionForNodes, skillRespecCostBronze } from '@orchard/sim/skill-trees';
 import type { SkillTreeModel, SkillTreeCallbacks } from '../../skill-tree-ui.js';
 import type { LoadedAsset } from '../../assets.js';
 import { UiElement } from '../runtime/element.js';
@@ -49,8 +49,12 @@ function skillButton(options: UiButtonOptions, commandKey?: () => string): UiEle
 const modelKey = (player: SkillTreeModel) =>
   JSON.stringify({ ...player, nodes: undefined }, (_key, value) => typeof value === 'bigint' ? value.toString() : value);
 
+/** Planned skills stay out of the window unless the player already spent points on them. */
+const playable = (model: SkillTreeModel): SkillTreeModel => ({ ...model,
+  nodes: playableSkillNodes(model.nodes, Object.fromEntries(model.ranks.map(entry => [entry.nodeId, entry.rank]))) });
+
 export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
-  let model = options.model, track = options.track ?? 'explorer', selected: string | null = null;
+  let authored = options.model, model = playable(authored), track = options.track ?? 'explorer', selected: string | null = null;
   let catalogKey = JSON.stringify(model.nodes), currentModelKey = '';
   let graph: UiSkillGraphElement;
   let listMode = false;
@@ -134,7 +138,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     const node = selectedNode();
     title.setProps({ text: node?.name ?? 'Select a skill' }); emblem.invalidate(); pips.label = node && !node.root ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : ''; pips.invalidate();
     cost.setProps({ text: node && !node.root ? `Cost ${node.pointCost} point${node.pointCost === 1 ? '' : 's'}` : '' });
-    live.setProps({ text: node ? skillNodeIsImplemented(node) ? '' : 'Planned skill. No effect yet.' : '' });
+    live.setProps({ text: node ? skillNodeIsImplemented(node) ? '' : 'Planned skill. No effect yet. Reset the tree to get its points back.' : '' });
     rank.setProps({ text: node?.root ? 'Always owned' : node ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : '' });
     const equipment = model.equipmentSkills;
     gear.setProps({ text: node?.gearBoostable && equipment ? `${equipment.trained[node.id] ?? 0} TRAINED + ${equipment.bonuses[node.id] ?? 0} GEAR = ${equipment.effective[node.id] ?? 0} EFFECTIVE (MAX ${equipment.maximums[node.id] ?? node.maxRank})` : '' });
@@ -142,7 +146,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       ? 'Select a row to inspect or learn.'
       : 'Gold: available. Green: owned. Drag to pan or open List.') });
     const owned = ownedSkillNodesWithPrerequisites(model.nodes, ranks());
-    const name = (id: string) => model.nodes.find(candidate => candidate.id === id)?.name ?? id;
+    const name = (id: string) => authored.nodes.find(candidate => candidate.id === id)?.name ?? id;
     const missing = node?.prerequisites?.filter(id => !owned.has(id)) ?? [];
     requirements.setProps({ text: [
       node?.requiresLevel ? `REQUIRES LEVEL ${node.requiresLevel}` : '',
@@ -307,9 +311,12 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     } });
   const updateSkills = (next: SkillTreeModel) => {
     const nextKey = modelKey(next);
-    const nextCatalog = next.nodes === model.nodes ? catalogKey : JSON.stringify(next.nodes);
+    // Ranks decide which planned skills show, so an unchanged player on the same registry has the same tree.
+    if (nextKey === currentModelKey && next.nodes === authored.nodes) return;
+    const shown = playable(next), nextCatalog = JSON.stringify(shown.nodes);
+    authored = next;
     if (nextKey === currentModelKey && nextCatalog === catalogKey) return;
-    currentModelKey = nextKey; model = next;
+    currentModelKey = nextKey; model = shown;
     if (nextCatalog !== catalogKey) {
       catalogKey = nextCatalog; if (!selectedNode()) selected = null; rebuildGraph(true);
     }

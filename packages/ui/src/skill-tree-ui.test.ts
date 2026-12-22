@@ -60,7 +60,7 @@ describe('production retained skills adapter', () => {
   });
   it('never retargets an action release after selection, authority or catalog changes', () => {
     const f = fixture(); f.press('skill:measured_stride'); const p = f.point('skills.learn');
-    f.ui.root.pointer({ type: 'down', point: p, button: 0, pointerId: 1 }); f.press('skill:trailblazer');
+    f.ui.root.pointer({ type: 'down', point: p, button: 0, pointerId: 1 }); f.press('skill:surefooted');
     f.ui.root.pointer({ type: 'up', point: p, button: 0, pointerId: 1 }); expect(f.purchase).not.toHaveBeenCalled();
     f.press('skill:measured_stride'); const next = f.point('skills.learn'); f.ui.root.pointer({ type: 'down', point: next, button: 0, pointerId: 2 });
     f.ui.update({ ...model(), balanceBronze: 99n }); f.ui.root.pointer({ type: 'up', point: next, button: 0, pointerId: 2 }); expect(f.purchase).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe('production retained skills adapter', () => {
       expect(action.clip).toEqual(action.rect); expect(action.rect.y + action.rect.height).toBeLessThanOrEqual(180);
     }
     f.ui.selectTrack('farming');
-    const distant = f.node('skill:master_forester'); f.ui.root.focus.set(distant); f.ui.root.arrange(); expect(distant.clip).toEqual(distant.rect);
+    const distant = f.node('skill:greenhouse_charter'); f.ui.root.focus.set(distant); f.ui.root.arrange(); expect(distant.clip).toEqual(distant.rect);
     expect(f.node('skills.details').scroll.maxY).toBeGreaterThan(0);
   });
   it('keeps primary graph pan ownership when a second touch targets a detail action', () => {
@@ -187,19 +187,19 @@ it('pages long details and moves between a selected node and Learn without trave
   root.key({ key: 'Tab', shiftKey: true }); root.arrange();
   expect(root.focus.current?.id).toBe('skill:measured_stride');
   root.key({ key: 'Tab' }); root.arrange();
-  expect(root.focus.current?.id).toBe('skill:keen_senses');
+  expect(root.focus.current?.id).toBe('skill:surefooted');
   expect(f.purchase).not.toHaveBeenCalled();
 });
 
 it('names a required parent without suggesting a later skill can bypass it', () => {
   const initial = model();
   const nodes = initial.nodes.map(node => node.id === 'measured_stride'
-    ? { ...node, prerequisites: ['trailblazer'], connects: ['trailblazer', 'keen_senses'] } : node);
+    ? { ...node, prerequisites: ['surefooted'], connects: ['surefooted', 'cliff_climber'] } : node);
   const f = fixture(640, 360, { ...initial, nodes });
   f.press('skill:measured_stride');
   expect(f.node('skills.learn').disabled).toBe(true);
   const labels = f.ui.root.entries().map(entry => entry.element.label).join('\n');
-  expect(labels).toContain('Requires: Trailblazer');
+  expect(labels).toContain('Requires: Surefooted');
   expect(labels).not.toContain('Learn a linked skill');
 });
 
