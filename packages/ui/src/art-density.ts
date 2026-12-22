@@ -175,11 +175,11 @@ const MIB = 1024 * 1024;
 export const WORLD_ART_IDLE_MS = 4000;
 const RETRY_MS = 30_000, REFUSAL_MS = 500;
 /** Decoded detail the world may keep at once: less on a phone or a computer with little memory. */
-export function defaultWorldArtBudget(host: { readonly deviceMemory?: number; readonly coarse: boolean }): number {
+export function defaultWorldArtBudget(host: { readonly deviceMemory?: number | undefined; readonly coarse: boolean }): number {
   return (host.coarse || (host.deviceMemory ?? 8) <= 4 ? 64 : 160) * MIB;
 }
 /** What this device says about itself, for `defaultWorldArtBudget`. */
-export function artHost(): { readonly deviceMemory?: number; readonly coarse: boolean } {
+export function artHost(): { readonly deviceMemory?: number | undefined; readonly coarse: boolean } {
   return { deviceMemory: typeof navigator === 'undefined' ? undefined : (navigator as { deviceMemory?: number }).deviceMemory,
     coarse: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches };
 }
