@@ -89,7 +89,7 @@ export function aimSpell({ target }: SpellContentDefinition, { point, npc, playe
 }
 
 /** How long the staff or wand stays in hand after a spell leaves it. */
-const CAST_HOLD_TICKS = 6n;
+const CAST_HOLD_TICKS = 10n;
 /** Spells that are thrown at something; the others are called up. */
 const THROWN: ReadonlySet<SpellTargetKind> = new Set(['enemy', 'fallen', 'direction', 'object']);
 

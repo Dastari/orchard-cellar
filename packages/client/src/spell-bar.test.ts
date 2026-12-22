@@ -60,8 +60,8 @@ it('draws the staff or wand from the start of a charge until just after the rele
   const stance = (over: Partial<MagicCast>, who = 'me', tick = 12n) => castStance([cast(over)], who, tick, book);
   expect(stance({})).toEqual({ focus: 'ash_wand', gesture: 'thrust', released: false, facing: null });
   expect(stance({}, 'other')).toBeNull();
-  expect(stance({ release: 16n }, 'me', 21n)).toMatchObject({ focus: 'ash_wand', released: true });
-  expect(stance({ release: 16n }, 'me', 22n)).toBeNull();
+  expect(stance({ release: 16n }, 'me', 25n)).toMatchObject({ focus: 'ash_wand', released: true });
+  expect(stance({ release: 16n }, 'me', 26n)).toBeNull();
   expect(stance({ focus: 'wisp_scroll' })).toBeNull();
   // They turn to what they aim at, throw what flies and call up the rest.
   expect(stance({ aimX: 40 })?.facing).toBe('left'); expect(stance({ aimY: 900 })?.facing).toBe('down');
