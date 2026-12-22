@@ -1,6 +1,7 @@
 import { chunkWindowForView, chunkWindowKey, chunkWindowTileBounds } from '@orchard/engine/chunk-terrain-window';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { drawAnimatedTerrain, type AnimatedTerrainArt } from '@orchard/engine/animated-terrain';
+import { NEW_MOON_NIGHT_AMBIENT } from '@orchard/engine/lighting';
 import { createCanvas } from '@napi-rs/canvas';
 import { terrainProjectedDepthAtFoot, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
@@ -189,6 +190,30 @@ it('skips a fully visible viewport, masks live pixels outside sight and scrolls 
     expect(pixel(1023, 0)).toEqual([13, 20, 33, 255]);
   }
   expect(createElement).toHaveBeenCalledTimes(2);
+});
+
+it('darkens the fog with the scene at night, leaves the sight circle clear and restores it by day', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  const ctx = createCanvas(1024, 1024).getContext('2d');
+  const memory = new Exploration(96, 64);
+  memory.observe({ x: 9, y: 32 }, land(), map(true), homes);
+  const paint = (ambient?: { r: number; g: number; b: number }) => {
+    ctx.fillStyle = '#ff00ff';
+    ctx.fillRect(0, 0, 1024, 1024);
+    memory.draw(ctx as unknown as CanvasRenderingContext2D, 0, 0, 1024, 1024, 1, 640, 640, ambient);
+    const pixel = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
+    return { player: pixel(640, 640), roof: pixel(136, 520), unknown: pixel(1010, 20) };
+  };
+  const day = paint();
+  expect(paint({ r: 255, g: 255, b: 255 })).toEqual(day);
+  const night = paint(NEW_MOON_NIGHT_AMBIENT);
+  expect(night.player).toEqual([255, 0, 255, 255]);
+  const lit = [NEW_MOON_NIGHT_AMBIENT.r, NEW_MOON_NIGHT_AMBIENT.g, NEW_MOON_NIGHT_AMBIENT.b];
+  for (const place of ['roof', 'unknown'] as const) {
+    expect(night[place][3]).toBe(255);
+    lit.forEach((level, i) => expect(Math.abs(night[place][i]! - day[place][i]! * level / 255)).toBeLessThanOrEqual(1));
+  }
+  expect(paint()).toEqual(day);
 });
 
 it('remembers player construction until the site is visited, excluding furniture and interior objects', () => {
