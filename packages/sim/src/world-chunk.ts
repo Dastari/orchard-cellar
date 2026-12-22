@@ -203,14 +203,53 @@ function hexDigest(digest: Uint8Array): string {
 export function worldChunkHash(bytes: Uint8Array): string {
   return hexDigest(sha256(bytes));
 }
-/** Canonical keys; authored list order is deliberately preserved. */
-export function canonicalChunkJson(value: unknown): string {
+/** Sorts keys the plain way: one replacer call per value. Right for every input, slow for whole maps. */
+function canonicalJsonByReplacer(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) => {
     if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
       return Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
     }
     return item;
   });
+}
+const NOT_PLAIN = Symbol('not plain JSON data');
+/** The same data with sorted keys, copying only what was out of order; NOT_PLAIN when it holds `toJSON` or boxed values. */
+function withSortedKeys(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  // Packed number arrays write their indices in order already, and are too long to walk here.
+  if (ArrayBuffer.isView(value)) return value;
+  if (typeof (value as { toJSON?: unknown }).toJSON === 'function'
+    || value instanceof Number || value instanceof String || value instanceof Boolean) return NOT_PLAIN;
+  if (Array.isArray(value)) {
+    let copy: unknown[] | undefined;
+    for (let index = 0; index < value.length; index += 1) {
+      const item: unknown = value[index];
+      if (item === null || typeof item !== 'object') continue;
+      const sorted = withSortedKeys(item);
+      if (sorted === NOT_PLAIN) return NOT_PLAIN;
+      if (sorted !== item) (copy ??= value.slice())[index] = sorted;
+    }
+    return copy ?? value;
+  }
+  const source = value as Record<string, unknown>, keys = Object.keys(source);
+  let ordered = true;
+  for (let index = 1; index < keys.length && ordered; index += 1) ordered = keys[index - 1]! < keys[index]!;
+  let replaced: Map<string, unknown> | undefined;
+  for (const key of keys) {
+    const item = source[key];
+    if (item === null || typeof item !== 'object') continue;
+    const sorted = withSortedKeys(item);
+    if (sorted === NOT_PLAIN) return NOT_PLAIN;
+    if (sorted !== item) (replaced ??= new Map<string, unknown>()).set(key, sorted);
+  }
+  if (ordered && replaced === undefined) return value;
+  if (!ordered) keys.sort();
+  return Object.fromEntries(keys.map(key => [key, replaced?.has(key) === true ? replaced.get(key) : source[key]]));
+}
+/** Canonical keys; authored list order is deliberately preserved. */
+export function canonicalChunkJson(value: unknown): string {
+  const sorted = withSortedKeys(value);
+  return sorted === NOT_PLAIN ? canonicalJsonByReplacer(value) : JSON.stringify(sorted);
 }
 function validInteger(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value); }
 function object(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' && !Array.isArray(value); }
