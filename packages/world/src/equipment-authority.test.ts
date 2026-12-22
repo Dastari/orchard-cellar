@@ -80,7 +80,7 @@ function fixture(ranks:Record<string,number>={}) {
     'setInput','brokenGuardTicks','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
-    'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','carriedInventoryFor',
+    'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
     'carriedAmmunitionRows','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
     ...sim,...playerCellDependencies,visibleGear,settleMovementRun,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),

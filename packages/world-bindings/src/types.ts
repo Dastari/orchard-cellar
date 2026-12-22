@@ -1280,6 +1280,14 @@ export const PlayerQuestReachPresence = __t.object("PlayerQuestReachPresence", {
 });
 export type PlayerQuestReachPresence = __Infer<typeof PlayerQuestReachPresence>;
 
+export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
+  id: __t.string(),
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  regions: __t.byteArray(),
+});
+export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
+
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
   placeableId: __t.u64(),

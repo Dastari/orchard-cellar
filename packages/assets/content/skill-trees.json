@@ -388,7 +388,7 @@
         "iconAsset": "icon_skill_trailblazer",
         "track": "explorer",
         "name": "Trailblazer",
-        "description": "Gain 2% more top speed while running per rank.",
+        "description": "Run 2% faster per rank.",
         "position": [
           -92,
           -52
@@ -399,7 +399,15 @@
           "surefooted"
         ],
         "maxRank": 5,
-        "pointCost": 1
+        "pointCost": 1,
+        "implemented": true,
+        "effectsPerRank": [
+          {
+            "target": "sprintSpeed",
+            "value": 200,
+            "context": "global"
+          }
+        ]
       },
       {
         "gearBoostable": true,
@@ -436,7 +444,7 @@
         "iconAsset": "icon_skill_keen_senses",
         "track": "explorer",
         "name": "Keen Senses",
-        "description": "Notice hidden caves and secret passages from farther away.",
+        "description": "Entrances to caves, cellars and buildings within 20 tiles per rank show on your minimap, even through the fog.",
         "position": [
           92,
           -52
@@ -447,14 +455,18 @@
           "field_notes"
         ],
         "maxRank": 3,
-        "pointCost": 1
+        "pointCost": 1,
+        "implemented": true,
+        "capabilities": [
+          "explorer_keen_senses"
+        ]
       },
       {
         "id": "pathfinder",
         "iconAsset": "icon_skill_pathfinder",
         "track": "explorer",
         "name": "Pathfinder",
-        "description": "Move faster on roads, tracks, and well-worn paths.",
+        "description": "Walk and run 5% faster per rank on dirt and paved ground.",
         "position": [
           -158,
           -112
@@ -465,7 +477,11 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "explorer_pathfinder"
+        ]
       },
       {
         "id": "surefooted",
@@ -519,7 +535,7 @@
         "iconAsset": "icon_skill_second_wind",
         "track": "explorer",
         "name": "Second Wind",
-        "description": "Recover Vigour sooner after a long run.",
+        "description": "Regain Vigour 8% faster per rank.",
         "position": [
           -48,
           -164
@@ -530,14 +546,22 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true,
+        "effectsPerRank": [
+          {
+            "target": "vigourRegen",
+            "value": 800,
+            "context": "global"
+          }
+        ]
       },
       {
         "id": "night_eyes",
         "iconAsset": "icon_skill_night_eyes",
         "track": "explorer",
         "name": "Night Eyes",
-        "description": "See farther in darkness and notice dim landmarks.",
+        "description": "Nights, caves and dim rooms look brighter to you. Each rank removes 12% of the darkness.",
         "position": [
           50,
           -164
@@ -548,14 +572,18 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 3
+        "requiresLevel": 3,
+        "implemented": true,
+        "capabilities": [
+          "explorer_night_eyes"
+        ]
       },
       {
         "id": "cave_whisperer",
         "iconAsset": "icon_skill_cave_whisperer",
         "track": "explorer",
         "name": "Cave Whisperer",
-        "description": "Reveal subtler signs of hidden caves on the landscape.",
+        "description": "Stand still for a second and an arrow points to the nearest cave or cellar entrance within 200 tiles. Below ground and indoors it points to the nearest way out.",
         "position": [
           158,
           -112
@@ -567,14 +595,18 @@
         ],
         "maxRank": 1,
         "pointCost": 2,
-        "requiresLevel": 5
+        "requiresLevel": 5,
+        "implemented": true,
+        "capabilities": [
+          "explorer_cave_whisperer"
+        ]
       },
       {
         "id": "field_notes",
         "iconAsset": "icon_skill_field_notes",
         "track": "explorer",
         "name": "Field Notes",
-        "description": "Discoveries grant more Explorer experience.",
+        "description": "Setting foot in a new part of the island gives 20% more Explorer experience per rank.",
         "position": [
           154,
           24
@@ -585,7 +617,11 @@
         ],
         "maxRank": 3,
         "pointCost": 1,
-        "requiresLevel": 4
+        "requiresLevel": 4,
+        "implemented": true,
+        "capabilities": [
+          "explorer_field_notes"
+        ]
       },
       {
         "id": "steeplechase",
@@ -613,7 +649,7 @@
         "iconAsset": "icon_skill_horizon_chaser",
         "track": "explorer",
         "name": "Horizon Chaser",
-        "description": "Keep full running speed for longer journeys.",
+        "description": "Running uses 20% less Vigour.",
         "position": [
           -92,
           -218
@@ -625,7 +661,15 @@
         ],
         "maxRank": 1,
         "pointCost": 3,
-        "requiresLevel": 10
+        "requiresLevel": 10,
+        "implemented": true,
+        "effectsPerRank": [
+          {
+            "target": "sprintVigourCost",
+            "value": -2000,
+            "context": "global"
+          }
+        ]
       },
       {
         "id": "cartographer",
@@ -655,7 +699,7 @@
         "iconAsset": "icon_skill_deep_pockets",
         "track": "explorer",
         "name": "Deep Pockets",
-        "description": "Unlock additional carried-storage space.",
+        "description": "Carry 2 more backpack slots per rank.",
         "position": [
           176,
           96
@@ -667,7 +711,11 @@
         ],
         "maxRank": 4,
         "pointCost": 1,
-        "requiresLevel": 8
+        "requiresLevel": 8,
+        "implemented": true,
+        "capabilities": [
+          "explorer_deep_pockets"
+        ]
       }
     ]
   },

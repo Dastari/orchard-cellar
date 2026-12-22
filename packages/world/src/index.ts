@@ -91,6 +91,7 @@ import {
   hearthAttackImpactsSeparated, hearthWardenDesiredPhase, hearthWardenAttack, WARDEN_PHASE_CUE_TICKS, type HearthWardenPhase,
   hearthEnemyAttack, hearthEnemyMovement, hearthEnemyStepDistance, type HearthEncounterDefinition,
   combatSkillEffects, bowDrawTimeMs, bowDrawProgressMs, resolveBowVolley, rotatedShot, MULTISHOT_VIGOUR_PERCENT,
+  explorerSkillEffects, pathfinderSpeedPermille, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
   piercingVelocity, piercingTarget, PIERCING_FLIGHT_TICKS, guardRaise, guardBreakRecoveryTicks, enemyAttackInterruptible,
   powerSwingReady, powerSwingDamageCenti, BLADE_RHYTHM_EFFECT,
   CombatRegionPolicy, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
@@ -840,17 +841,27 @@ function accessibleInventoryContainerCapacity(
   return accessibleBackpackCapacity(equippedCapacity, debugBackpackSlots);
 }
 
-/** Backpack capacity granted by the bag in the equipment Bag cell (equipment index 4). */
+type SkillRankReadContext = { readonly db: {
+  readonly player_skill_node: { readonly by_identity: Pick<WorldReducerContext['db']['player_skill_node']['by_identity'], 'filter'> };
+} };
+
+/** Backpack capacity granted by the bag in the equipment Bag cell (equipment index 4), plus the Deep Pockets slots. */
 function equippedInventoryCapacity(
-  ctx: ContentReadContext,
+  ctx: ContentReadContext & SkillRankReadContext,
   cells: Iterable<{ readonly container: string; readonly index: number; readonly itemKind: string; readonly quantity: number }>,
+  identity: WorldReducerContext['sender'],
 ): number {
+  const pockets = deepPocketsRank(ctx, identity);
   for (const cell of cells) {
     if (cell.container !== 'equipment' || cell.index !== 4 || cell.quantity <= 0) continue;
-    return runtimeItemInventoryCapacity(contentRegistry(ctx), cell.itemKind)
-      ?? DEFAULT_BACKPACK_CAPACITY;
+    return pocketedBagCapacity(runtimeItemInventoryCapacity(contentRegistry(ctx), cell.itemKind)
+      ?? DEFAULT_BACKPACK_CAPACITY, pockets);
   }
-  return DEFAULT_BACKPACK_CAPACITY;
+  return pocketedBagCapacity(DEFAULT_BACKPACK_CAPACITY, pockets);
+}
+
+function deepPocketsRank(ctx: ContentReadContext & SkillRankReadContext, identity: WorldReducerContext['sender']): number {
+  return explorerSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, identity)).deepPockets;
 }
 
 function playerDebugBackpackSlots(
@@ -860,7 +871,7 @@ function playerDebugBackpackSlots(
   return ctx.db.player_survival.identity.find(identity)?.debugBackpackSlots ?? 0;
 }
 
-type CarriedInventoryReadContext = ContentReadContext & { readonly db: {
+type CarriedInventoryReadContext = ContentReadContext & SkillRankReadContext & { readonly db: {
   readonly player_container_cell: { readonly by_identity: Pick<WorldReducerContext['db']['player_container_cell']['by_identity'], 'filter'> };
   readonly player_survival: { readonly identity: Pick<WorldReducerContext['db']['player_survival']['identity'], 'find'> };
 } };
@@ -871,7 +882,7 @@ type CarriedInventoryReadContext = ContentReadContext & { readonly db: {
 function carriedInventoryFor(ctx: CarriedInventoryReadContext, identity: WorldReducerContext['sender']) {
   const cells = [...ctx.db.player_container_cell.by_identity.filter(identity)].filter(row => isCarriedContainer(row.container));
   const debugBackpackSlots = ctx.db.player_survival.identity.find(identity)?.debugBackpackSlots ?? 0;
-  return { cells, backpackCapacity: accessibleInventoryContainerCapacity('backpack', equippedInventoryCapacity(ctx, cells), debugBackpackSlots) };
+  return { cells, backpackCapacity: accessibleInventoryContainerCapacity('backpack', equippedInventoryCapacity(ctx, cells, identity), debugBackpackSlots) };
 }
 
 /** The ammunition a bow may draw, hotbar first and then the backpack, each by index (BUG-068): the hotbar and the
@@ -2291,6 +2302,12 @@ const player_skill_node = table(
   },
 );
 
+/** Island regions a character has set foot in, one bitmap per space. Private: it only decides Explorer experience. */
+const player_region_discovery = table(
+  { name: 'player_region_discovery', indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }] },
+  { id: t.string().primaryKey(), identity: t.identity(), spaceId: t.u16(), regions: t.array(t.u8()) },
+);
+
 /** Instanced quest props are not public rows. The owning player subscribes to
  * a view, preventing another client from discovering or spoofing the book. */
 const quest_world_item = table(
@@ -3384,6 +3401,7 @@ const spacetimedb = schema({
   player_village_order_progress,
   player_skill_track,
   player_skill_node,
+  player_region_discovery,
   quest_world_item,
   player_quest_reach_presence,
   player_quest_flag,
@@ -5475,7 +5493,7 @@ function grantSkillExperience(
 }
 
 function playerSkillRanks(
-  ctx: WorldReducerContext,
+  ctx: SkillRankReadContext,
   identity: WorldReducerContext['sender'],
 ): Readonly<Record<string, number>> {
   return Object.fromEntries(
@@ -6454,7 +6472,7 @@ function loadPlayerInventory(
   const cells = carriedPlayerCellRows(ctx.db, identity);
   const byContainer = new Map<string, PlayerCellRow[]>();
   for (const cell of cells) byContainer.set(cell.container, [...(byContainer.get(cell.container) ?? []), cell]);
-  const carriedCapacity = equippedInventoryCapacity(ctx, cells);
+  const carriedCapacity = equippedInventoryCapacity(ctx, cells, identity);
   const debugBackpackSlots = playerDebugBackpackSlots(ctx, identity);
   const codec = runtimeStoredStackCodec(contentRegistry(ctx));
   const build = (id: CarriedContainerId): SparseContainerBuild<PlayerCellRow> => withSenderErrors(() => buildDenseContainer({
@@ -6524,7 +6542,7 @@ function writePlayerInventory(
   const beforeCapacity = carriedCapacity(before);
   const afterCapacity = carriedCapacity(after);
   if (afterCapacity < beforeCapacity && after.backpack?.slots
-    .slice(afterCapacity).some((stack) => stack !== null)) {
+    .slice(pocketedBagCapacity(afterCapacity, deepPocketsRank(ctx, owner))).some((stack) => stack !== null)) {
     throw new SenderError('backpack_in_use');
   }
   const codec = runtimeStoredStackCodec(registry);
@@ -11497,6 +11515,31 @@ function raisePlayerSystemLifecycleEvent(
     snapshot,
     (message) => new SenderError(message),
   );
+}
+
+/** Stepping into another region of the island. The bitmap is read only on such a step, never every tick. */
+function discoverPlayerRegion(
+  ctx: WorldReducerContext,
+  identity: WorldReducerContext['sender'],
+  from: { readonly x: number; readonly y: number; readonly spaceId: number },
+  to: { readonly x: number; readonly y: number },
+): void {
+  if (from.spaceId !== TOPSIDE_SPACE_ID) return;
+  const region = discoveryRegionAt(Math.floor(to.x / TILE_SIZE_FIXED), Math.floor(to.y / TILE_SIZE_FIXED));
+  if (region === null
+    || region === discoveryRegionAt(Math.floor(from.x / TILE_SIZE_FIXED), Math.floor(from.y / TILE_SIZE_FIXED))) return;
+  const id = JSON.stringify([identity.toHexString(), from.spaceId]);
+  const row = ctx.db.player_region_discovery.id.find(id);
+  const regions = discoverRegion(row === null ? undefined : Uint8Array.from(row.regions), region);
+  if (regions === null) return;
+  const next = { id, identity, spaceId: from.spaceId, regions: [...regions] };
+  if (row === null) ctx.db.player_region_discovery.insert(next);
+  else ctx.db.player_region_discovery.id.update(next);
+  const registry = contentRegistry(ctx);
+  grantSkillExperience(ctx, identity, 'explorer', discoveryExperience(
+    runtimeActivityExperience(registry, 'discover_region'),
+    explorerSkillEffects(registry, playerSkillRanks(ctx, identity)).fieldNotes,
+  ));
 }
 
 function raisePlayerWalkOntoEvent(
@@ -19305,8 +19348,14 @@ export const resetSkillTree = spacetimedb.reducer(
     const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
     if (wallet === null) throw new SenderError('wallet_not_ready');
     if (wallet.balanceBronze < cost) throw new SenderError('insufficient_funds');
+    const hadPockets = deepPocketsRank(ctx, ctx.sender) > 0;
     for (const row of [...ctx.db.player_skill_node.by_identity.filter(ctx.sender)]) {
       if (row.track === track) ctx.db.player_skill_node.id.delete(row.id);
+    }
+    if (hadPockets && deepPocketsRank(ctx, ctx.sender) === 0) {
+      // Writing the unchanged bag moves items in the closed slots to safe keeping, which returns them as space opens.
+      const inventory = loadPlayerInventory(ctx, ctx.sender);
+      writePlayerInventory(ctx, inventory, inventory.containers, inventory.containers);
     }
     if (cost > 0n) ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze - cost });
     ctx.db.player_skill_track.id.update({
@@ -26717,6 +26766,8 @@ export const stepWorld = spacetimedb.reducer(
           );
         let sprintStepsMoved = 0;
         let sprintCostCenti = 0;
+        const pathfinder = mounted || row.spaceId !== TOPSIDE_SPACE_ID || drained.intents.length === 0
+          ? 0 : explorerSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).pathfinder;
         for (const intent of drained.intents) {
           const nextSprintCost = sprintAbility === null
             ? 0
@@ -26734,9 +26785,10 @@ export const stepWorld = spacetimedb.reducer(
           const rogueMoveSpeed = mounted ? 0 : rogueUpgradeMagnitude(
             ctx, row.identity, 'move_speed',
           );
-          const movementSpeedPermille = canSprint && sprintAbility !== null
+          const movementSpeedPermille = pathfinderSpeedPermille(canSprint && sprintAbility !== null
             ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
-            : Math.min(2_000, 1_000 + rogueMoveSpeed);
+            : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
+            : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
           player = mounted
             ? movePlayerAtSpeed(player, intent.direction, movementCollision, mountedSpeed(mount?.kind))
             : movementSpeedPermille !== 1_000
@@ -26839,6 +26891,7 @@ export const stepWorld = spacetimedb.reducer(
           tickLifecycleHandlers,
           tickRegistrySnapshot,
         );
+        discoverPlayerRegion(ctx, row.identity, row, nextPosition);
       }
       const positionUpdated = updateRowWhenChanged(row, nextPosition, [
         'x', 'y', 'chunkX', 'chunkY', 'facing', 'moving',

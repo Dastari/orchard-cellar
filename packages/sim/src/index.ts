@@ -149,6 +149,7 @@ export * from './equipment-loadout.js';
 
 export * from './combat-actions.js';
 export * from './combat-skills.js';
+export * from './explorer-skills.js';
 
 export * from "./outdoor-encounters.js";
 
