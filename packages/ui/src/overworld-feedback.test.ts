@@ -57,8 +57,8 @@ function callbacks(): OverworldUiCallbacks {
 function fixture(touch=false) {
  const commands=callbacks();const ui=new OverworldUi({} as UiSkin,{} as PixelUi,{} as OverworldUiItemArt,commands);
  const model:OverworldUiModel={width:320,height:180,connected:true,playerCount:1,selectedSlot:0,inventory:[],hasBackpack:false,
- audioVolumes:{master:1,music:1,sfx:1},canAdministerWorld:false,dateLabel:'SPRING 1',timeLabel:'06:00',timeFraction:0,raining:false,weatherMode:'auto',
- prompt:'[E] USE',toast:'FULL INVENTORY',toastKind:'failure',touchControls:touch,contentRegistry:bootstrapContentRegistry(),
+ audioVolumes:{master:1,music:1,sfx:1},canAdministerWorld:false,dateLabel:'Spring 1',timeLabel:'06:00',timeFraction:0,raining:false,weatherMode:'auto',
+ prompt:'[E] Use',toast:'Full inventory',toastKind:'failure',touchControls:touch,contentRegistry:bootstrapContentRegistry(),
  skills:{nodes:SKILL_NODE_DEFINITIONS,tracks:[],ranks:[],balanceBronze:0n},skillPointNotice:{track:'farming',points:1}};
  ui.update(model);ui.enableRetainedFeedback();return {ui,commands,model};
 }
@@ -73,12 +73,12 @@ describe('production feedback parent',()=>{
  });
  it('projects the prompt once with the adopted HUD and preserves toast failure tone',()=>{
   const {ui}=fixture();ui.enableRetainedHud({} as UiKitArt);
-  expect(ui.feedbackHud(0)).toMatchObject({prompt:{text:'[E] USE'},tooltip:null,toast:{text:'FULL INVENTORY',tone:'danger'}});
+  expect(ui.feedbackHud(0)).toMatchObject({prompt:{text:'[E] Use'},tooltip:null,toast:{text:'Full inventory',tone:'danger'}});
   ui.openWindow='inventory';expect(ui.feedbackHud(0).prompt).toBeNull();ui.disposeRetainedHud();
  });
  it('names the hovered slot just above it, never over the window hotbar (owner item 7)',()=>{
   const {ui}=fixture(false);ui.openWindow='inventory';
-  vi.spyOn(ui,'tooltipText').mockReturnValue('LANTERN');
+  vi.spyOn(ui,'tooltipText').mockReturnValue('Lantern');
   const access=ui as unknown as {hoveredItem:()=>unknown;retainedMenus:unknown};
   vi.spyOn(access,'hoveredItem').mockReturnValue({itemKind:'lantern',quantity:1});
   const slot={x:200,y:150,width:28,height:31};
@@ -91,11 +91,11 @@ describe('production feedback parent',()=>{
   for(const touch of [false,true]){
    const {ui}=fixture(touch);ui.openWindow='inventory';
    const hover=vi.spyOn(ui as unknown as {hoveredItem:()=>unknown},'hoveredItem').mockReturnValue({itemKind:'furniture_rustic_bed',quantity:1});
-   const text=vi.spyOn(ui,'tooltipText').mockReturnValue('RUSTIC BED');
-   expect(ui.feedbackHud(0).tooltip?.text).toBe('RUSTIC BED\nPLACE IT INSIDE YOUR HOME');
-   text.mockReturnValue('REQUIRES WORKBENCH');expect(ui.feedbackHud(0).tooltip?.text).toBe('REQUIRES WORKBENCH');
-   text.mockReturnValue('LANTERN');hover.mockReturnValue({itemKind:'lantern',quantity:1});
-   expect(ui.feedbackHud(0).tooltip?.text).toBe('LANTERN');
+   const text=vi.spyOn(ui,'tooltipText').mockReturnValue('Rustic Bed');
+   expect(ui.feedbackHud(0).tooltip?.text).toBe('Rustic Bed\nPlace it inside your home');
+   text.mockReturnValue('Requires workbench');expect(ui.feedbackHud(0).tooltip?.text).toBe('Requires workbench');
+   text.mockReturnValue('Lantern');hover.mockReturnValue({itemKind:'lantern',quantity:1});
+   expect(ui.feedbackHud(0).tooltip?.text).toBe('Lantern');
    vi.restoreAllMocks();
   }
  });
@@ -103,11 +103,11 @@ describe('production feedback parent',()=>{
   // The iron sword's details need about 80px. A slot near the top of a short screen has far less room above it.
   const render=(width:number,height:number,slot:{x:number;y:number;width:number;height:number})=>{
    const {ui,model}=fixture(false);ui.update({...model,width,height});ui.openWindow='inventory';
-   vi.spyOn(ui,'tooltipText').mockReturnValue('IRON SWORD');
+   vi.spyOn(ui,'tooltipText').mockReturnValue('Iron Sword');
    const access=ui as unknown as {hoveredItem:()=>unknown;retainedMenus:unknown};
    vi.spyOn(access,'hoveredItem').mockReturnValue({itemKind:'sword',quantity:1,durability:70});
    access.retainedMenus={active:true,slotAt:()=>({ref:{container:'backpack',index:0},rect:slot})};
-   ui.feedbackHud(0);const hud=ui.feedbackHud(601);expect(hud.tooltip?.text).toContain('DURABILITY 70');
+   ui.feedbackHud(0);const hud=ui.feedbackHud(601);expect(hud.tooltip?.text).toContain('Durability 70');
    const host=new GameFeedback({} as UiKitArt,{onOpenSkillNotice(){},onDismissSkillNotice(){}});
    host.setBounds({worldWidth:width,worldHeight:height,hudWidth:width,hudHeight:height});
    host.update({sessionKey:'test',world:{nameplates:[],feedback:[],speech:[],hint:null,fishing:null},hud:{...hud,notice:null}});
@@ -130,18 +130,18 @@ describe('production feedback parent',()=>{
    const {ui}=fixture(touch);ui.openWindow='inventory';
    // Existing inventory authority supplies hovered item/text. Exercise the real
    // dwell, equipment-description projection, parent anchor and shared geometry.
-   vi.spyOn(ui,'tooltipText').mockReturnValue('IRON SWORD');
+   vi.spyOn(ui,'tooltipText').mockReturnValue('Iron Sword');
    const access=ui as unknown as {hoveredItem:()=>{itemKind:string;quantity:number;durability:number};touchInventoryTooltipRect:()=>{y:number;height:number}};
    vi.spyOn(access,'hoveredItem').mockReturnValue({itemKind:'sword',quantity:1,durability:70});
    const base=access.touchInventoryTooltipRect();
-   const first=ui.feedbackHud(0);expect(first.tooltip?.text).toBe('IRON SWORD');
+   const first=ui.feedbackHud(0);expect(first.tooltip?.text).toBe('Iron Sword');
    const hud=ui.feedbackHud(601);expect(hud.tooltip).not.toBeNull();
    const host=new GameFeedback({} as UiKitArt,{onOpenSkillNotice(){},onDismissSkillNotice(){}});
    host.setBounds({worldWidth:320,worldHeight:180,hudWidth:320,hudHeight:180});
    host.update({sessionKey:'test',world:{nameplates:[],feedback:[],speech:[],hint:null,fishing:null},hud:{...hud,notice:null}});
    const rect=host.roots.hud.entries().find(e=>e.element.id==='game.feedback.tooltip.frame')!.element.rect;
-   if(touch){expect(hud.tooltip?.text).toBe('IRON SWORD');expect(hud.tooltip?.anchor.y).toBe(base.y+base.height);}
-   else {expect(hud.tooltip?.text).toContain('DURABILITY 70');expect(rect.y).toBeGreaterThanOrEqual(4);expect(rect.y+rect.height).toBeLessThanOrEqual(base.y-4);}
+   if(touch){expect(hud.tooltip?.text).toBe('Iron Sword');expect(hud.tooltip?.anchor.y).toBe(base.y+base.height);}
+   else {expect(hud.tooltip?.text).toContain('Durability 70');expect(rect.y).toBeGreaterThanOrEqual(4);expect(rect.y+rect.height).toBeLessThanOrEqual(base.y-4);}
    host.dispose();vi.restoreAllMocks();
   }
  });

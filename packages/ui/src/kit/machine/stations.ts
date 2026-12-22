@@ -1,3 +1,4 @@
+import { sentenceCase } from '../../wording.js';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import { fuelBurnTicks, type ItemStack, type ProcessContentDefinition, type StationFireView, type TimingProjection } from '@orchard/sim';
 import type { UiCraftingSnapshot } from '../components/crafting-frame.js';
@@ -29,7 +30,6 @@ export const stationSlot = (index: number) => `entity:${index}`;
 const slug = (id: string) => id.startsWith('item:') ? id.slice(5) : id;
 const lower = (name: string) => name.toLowerCase();
 /** "Iron Bar" reads "Iron bar" in a window. */
-const sentence = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 const UNCOUNTED = /(ore|coal|wood|bread|must|pomace|sand|clay|corn|garlic|wheat|barley|spinach|lettuce|rice|cotton|flax|beef|pork|mutton|chicken|fish|leather|hide|glass|s)$/u;
 /** "3 grapes", "14 iron ore", "1 tomato". Names that are already many, or cannot be counted, stay as they are. */
 export function uiCountOf(count: number, name: string): string { return `${count} ${uiManyOf(count, name)}`; }
@@ -63,8 +63,7 @@ function chosen(facts: UiStationFacts, held: string | undefined): ProcessContent
   return best;
 }
 
-export function uiStationModel(given: UiStationFacts): UiMachineModel {
-  const facts = { ...given, name: (kind: string) => sentence(given.name(kind)) };
+export function uiStationModel(facts: UiStationFacts): UiMachineModel {
   return settle(facts.kind === 'workbench' ? benchModel(facts) : facts.kind === 'barrel' ? barrelModel(facts) : facts.fire ? fireModel(facts, facts.fire) : timedModel(facts));
 }
 
@@ -168,7 +167,7 @@ function timedModel(facts: UiStationFacts): UiMachineModel {
     made: { ...(product ? { itemKind: product } : {}), name, rate: recipe ? `Makes ${recipe.outputs.length < 2 ? recipe.outputs[0]?.count ?? 1 : recipe.outputs.map(o => `${o.count} ${lower(facts.name(slug(o.item)))}`).join(' and ')}${per > 1 ? ` from ${per} ${uiManyOf(per, rawName)}` : ''} every ${uiMachineSpan(unit)}` : 'Nothing chosen',
       ...(recipe ? { shortRate: `Makes ${recipe.outputs[0]?.count ?? 1}${recipe.outputs.length > 1 ? ' of each' : ''} every ${uiMachineSpan(unit)}` } : {}) }, status: status(),
     inputs: [{ slot: stationSlot(facts.inputs[0] ?? 0), ...(rawKind ? { itemKind: rawKind } : {}), name: rawName, words: count(facts, held), have, need: per, link: look.link, linkState: link(true) }],
-    outputs: outs.map(({ index, stack }, at): UiMachineGoods => { const item = stack?.itemKind ?? slug((recipe ?? facts.processes[0])?.outputs[at]?.item ?? ''); return { slot: stationSlot(index), ...(item ? { itemKind: item } : {}), name: item ? facts.name(item) : 'Output', short: item ? sentence(facts.name(item).split(' ').at(-1)!) : 'Output', words: count(facts, stack), link: look.link, linkState: link(false), ...(outs.length === 1 ? room(facts, item || undefined, stack) : {}), ...(stuck(at) ? { tone: 'warn' as const } : {}) }; }),
+    outputs: outs.map(({ index, stack }, at): UiMachineGoods => { const item = stack?.itemKind ?? slug((recipe ?? facts.processes[0])?.outputs[at]?.item ?? ''); return { slot: stationSlot(index), ...(item ? { itemKind: item } : {}), name: item ? facts.name(item) : 'Output', short: item ? facts.name(item).split(' ').at(-1)! : 'Output', words: count(facts, stack), link: look.link, linkState: link(false), ...(outs.length === 1 ? room(facts, item || undefined, stack) : {}), ...(stuck(at) ? { tone: 'warn' as const } : {}) }; }),
     ...(rawKind ? { need: { label: look.needs, itemKind: rawKind, have, need: per }, bag: [{ itemKind: rawKind, count: facts.carried(rawKind), action: UI_STATION_ACTIONS.load }] } : {}), collect,
     hero: { art: look.art, state: working ? look.run : full ? 'blocked' : any && !have ? 'ready' : have ? 'loaded' : 'idle', room: kind === 'press' ? 'shop' : working && kind !== 'cask' ? 'fire' : 'vault', lit: working || kind !== 'cask' },
     caption: look.caption, cards, controls: { left: [act(UI_STATION_ACTIONS.load, look.put, { icon: 'load', disabled: !loadable }), act(UI_STATION_ACTIONS.take, look.take, { disabled: !held })], right: [...(facts.actions ?? [])] }, running: working, cold: !working };
@@ -210,7 +209,7 @@ function benchModel(facts: UiStationFacts): UiMachineModel {
   const owned = (kind: string) => facts.carried(kind) + laid.reduce((sum, stack) => sum + (stack?.itemKind === kind ? stack.quantity : 0), 0);
   const list = [...needs].map(([kind, need]) => ({ kind: 'need' as const, itemKind: kind, name: facts.name(kind), have: owned(kind), need })), missing = list.find(item => item.have < item.need);
   const ready = bench.recipes.filter(r => (r.status ?? 'ready') === 'ready').length, recipes = act(UI_STATION_ACTIONS.recipes, 'Recipes', { icon: 'list' });
-  const status = (): UiMachineModel['status'] => locked && (output || planned) ? { state: 'locked', title: shown ? `${facts.name(shown.itemKind)}: not yet` : 'Not yet', text: locked.charAt(0) + locked.slice(1).toLowerCase() }
+  const status = (): UiMachineModel['status'] => locked && (output || planned) ? { state: 'locked', title: shown ? `${facts.name(shown.itemKind)}: not yet` : 'Not yet', text: sentenceCase(locked) }
     : able ? { state: 'ready', title: `Ready to make ${one(facts.name(output.itemKind))}`, text: 'Press Make, or take it from its place.', short: { text: 'Press Make, or take it.' }, action: act(UI_STATION_ACTIONS.makeAll, 'Make all') }
       : missing ? { state: 'needs', title: `${uiCountOf(missing.need - missing.have, missing.name)} missing`, text: 'Find some, or pick another recipe.' }
         : planned ? { state: 'needs', title: 'Lay out the pattern', text: 'The faint pictures show where things go.' }

@@ -1,3 +1,4 @@
+import { sentenceCase } from '../../wording.js';
 import { itemDefinition, type ItemStack, type ProcessContentDefinition, type StationFireView, type TimingProjection } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { resolveFramePaneSlots } from '../../content-frame.js';
@@ -80,12 +81,11 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   const name = (kind: string) => controls?.itemLabel?.({ itemKind: kind, quantity: 1 }) ?? definitionOf(kind)?.displayName ?? itemDefinition(kind)?.displayName ?? kind.replaceAll('_', ' ');
   const kindOf = (): UiStationKind => base === 'cooking_fire' && options.station?.().object === 'campfire' ? 'campfire' : base;
   const shown = (value?: { readonly state: string; readonly equals: boolean | number | string }) => !value || state[value.state] === value.equals;
-  const sentence = (label: string) => label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
   const entitySort = () => base === 'barrel' ? options.inventoryControls?.[entity] : undefined;
   const facts = (): UiStationFacts => { const live = options.station?.(), object = live?.object, kind = kindOf(), bench = options.bench?.crafting();
     return { kind, id: definition.id, title: heading(kind === 'campfire' ? 'Campfire' : object === 'camp_cooking_fire' ? 'Camp cooking fire' : definition.title), ...roles, stack: index => stackAt(entity, index), carried: kind => carried.get(kind) ?? 0, name,
       most: kind => definitionOf(kind)?.maxStack ?? itemDefinition(kind)?.maxStack, processes, fire: live?.fire, ...(timing ? { timing } : {}), sealed: state['sealed'] === true, ...(entitySort()?.onSort ? { sort: { disabled: state['sealed'] === true || entitySort()?.sortEnabled?.() === false } } : {}),
-      actions: (definition.buttons ?? []).filter(button => button.visibleWhen && shown(button.visibleWhen) && button.interaction !== 'seal').map(button => ({ id: button.interaction, label: sentence(button.label), tone: button.tone === 'danger' ? 'red' as const : 'peach' as const })),
+      actions: (definition.buttons ?? []).filter(button => button.visibleWhen && shown(button.visibleWhen) && button.interaction !== 'seal').map(button => ({ id: button.interaction, label: sentenceCase(button.label), tone: button.tone === 'danger' ? 'red' as const : 'peach' as const })),
       ...(state['processJobPending'] === true ? { job: { label: String(state['processJobLabel'] ?? 'Your batch'), progress: Number(state['processJobProgress'] ?? 0) } } : {}),
       ...(bench ? { bench, benchStack: index => stackAt(refs.get(`crafting:${index}`)?.container ?? 'crafting', index) } : {}) }; };
 

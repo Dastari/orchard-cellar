@@ -32,9 +32,9 @@ function withSpaces(spaces: ReadonlyMap<string, SpaceContentDefinition>): Conten
 describe('authored space portal prompts', () => {
   it('preserves the canonical authored tent threshold wording', () => {
     expect(authoredSpacePortalPrompt(base, portalRow('marlow_tent_enter')))
-      .toEqual({ authored: true, prompt: "ENTER MARLOW'S TENT" });
+      .toEqual({ authored: true, prompt: "Enter Marlow's Tent" });
     expect(authoredSpacePortalPrompt(base, portalRow('marlow_tent_exit')))
-      .toEqual({ authored: true, prompt: "LEAVE MARLOW'S TENT" });
+      .toEqual({ authored: true, prompt: "Leave Marlow's Tent" });
   });
 
   it('follows arbitrary portal kinds and renamed space definition ids', () => {
@@ -62,7 +62,7 @@ describe('authored space portal prompts', () => {
     const row = { ...portalRow('marlow_tent_enter'), kind: renamedPortalKind };
 
     expect(authoredSpacePortalPrompt(withSpaces(spaces), row))
-      .toEqual({ authored: true, prompt: "ENTER MARLOW'S TENT" });
+      .toEqual({ authored: true, prompt: "Enter Marlow's Tent" });
   });
 
   it('fails closed for missing, retired, ambiguous, or stale endpoint content', () => {
@@ -101,7 +101,7 @@ it('labels every village building entrance and exit from its active authored nam
     for(const portal of interior.portals??[]){
       const entering=portal.toSpace===interior.id;
       expect(authoredSpacePortalPrompt(base,portalRow(portal.portalKind))).toEqual({
-        authored:true,prompt:`${entering?'ENTER':'LEAVE'} ${interior.name.toUpperCase()}`,
+        authored:true,prompt:`${entering?'Enter':'Leave'} ${interior.name}`,
       });
     }
   }
@@ -110,7 +110,7 @@ it('labels every village building entrance and exit from its active authored nam
 it('shows the cliff approach and underground return without accepting stale landings', () => {
   const enter = portalRow('hearth_lobby_enter');
   const leave = portalRow('hearth_lobby_exit');
-  expect(authoredSpacePortalPrompt(base, enter)).toEqual({ authored: true, prompt: 'ENTER CLIFFSIDE DELVE LOBBY' });
-  expect(authoredSpacePortalPrompt(base, leave)).toEqual({ authored: true, prompt: 'LEAVE CLIFFSIDE DELVE LOBBY' });
+  expect(authoredSpacePortalPrompt(base, enter)).toEqual({ authored: true, prompt: 'Enter Cliffside Delve Lobby' });
+  expect(authoredSpacePortalPrompt(base, leave)).toEqual({ authored: true, prompt: 'Leave Cliffside Delve Lobby' });
   expect(authoredSpacePortalPrompt(base, { ...leave, toTileY: leave.toTileY - 1 }).prompt).toBeNull();
 });

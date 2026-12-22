@@ -15,7 +15,7 @@ import { UI_SLOT_INKS, uiItemFrame, uiSlotIconRect } from './inventory.js';
 it('retains recipe search while updating locks, forwards Shift craft and keeps ghosts out of authority', () => {
   const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
   const { controller } = uiLabInventory({ activate: vi.fn() }), craft = vi.fn(), select = vi.fn(), filter = vi.fn();
-  const initial: UiCraftingSnapshot = { recipes: [{ id: 'planks', label: '4 Wooden planks', detail: 'READY' }], selected: null, pattern: ['wood'], output: { itemKind: 'plank', quantity: 4 }, requirement: 'SKILL REQUIRED' };
+  const initial: UiCraftingSnapshot = { recipes: [{ id: 'planks', label: '4 Wooden planks', detail: 'Ready' }], selected: null, pattern: ['wood'], output: { itemKind: 'plank', quantity: 4 }, requirement: 'Skill required' };
   const frame = uiCraftingFrame({ definition, aliases: { crafting: 'crafting', backpack: 'backpack', hotbar: 'hotbar' }, registry: { items: new Map(), processes: new Map() }, controller,
     crafting: initial, onRecipe: select, onRecipeFilter: filter, onCraft: craft,
   });
@@ -66,15 +66,15 @@ it('shows why a locked recipe cannot be placed, on its book page and in the benc
   const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!;
   const { controller } = uiLabInventory({ activate: vi.fn() });
   const snapshot: UiCraftingSnapshot = { recipes: [
-    { id: 'lantern', label: 'Lantern', status: 'locked', reason: 'Requires tinkering rank 2', output: { itemKind: 'lantern', quantity: 1 }, ingredients: [] },
-    { id: 'chest', label: 'Chest', status: 'station', detail: 'WORKBENCH', reason: 'Requires a workbench within 2 tiles', output: { itemKind: 'chest', quantity: 1 }, ingredients: [] }],
-    selected: 'lantern', pattern: [], output: { itemKind: 'lantern', quantity: 1 }, requirement: 'REQUIRES TINKERING RANK 2' };
+    { id: 'lantern', label: 'Lantern', status: 'locked', reason: 'Requires Tinkering rank 2', output: { itemKind: 'lantern', quantity: 1 }, ingredients: [] },
+    { id: 'chest', label: 'Chest', status: 'station', detail: 'Workbench', reason: 'Requires a workbench within 2 tiles', output: { itemKind: 'chest', quantity: 1 }, ingredients: [] }],
+    selected: 'lantern', pattern: [], output: { itemKind: 'lantern', quantity: 1 }, requirement: 'Requires Tinkering rank 2' };
   const frame = uiCraftingFrame({ definition, aliases: { crafting: 'crafting', backpack: 'backpack', hotbar: 'hotbar' }, registry: { items: new Map(), processes: new Map() }, controller,
     crafting: snapshot, onRecipe: vi.fn(), onRecipeFilter: vi.fn(), onCraft: vi.fn() });
   const root = new UiRoot({ scale: 1 }); root.resize(1280, 720); root.mount(frame); frame.setCraftingViewport(1280, 720); frame.setRecipeBook(true); root.arrange(); root.arrange();
   const labels = () => root.entries().map(e => e.element.label);
   // Once on the book page (the recipe's reason) and once in the bench's status line (the host's requirement).
-  expect(labels()).toContain('Requires tinkering rank 2'); expect(labels().some(label => label.startsWith('Crafting. ') && label.includes('Requires tinkering rank 2'))).toBe(true);
+  expect(labels()).toContain('Requires Tinkering rank 2'); expect(labels().some(label => label.startsWith('Crafting. ') && label.includes('Requires Tinkering rank 2'))).toBe(true);
   expect(root.entries().find(e => e.element.label === 'Place in grid')!.element.disabled).toBe(true);
   const chest = root.entries().find(e => e.element.label.startsWith('Chest') && e.element.focusable)!.element;
   root.focus.set(chest, 'keyboard'); root.key({ key: 'Enter' }); root.arrange();
@@ -121,7 +121,7 @@ it.each([480, 640, 1280])('keeps the bench width stable when a workbench warning
   const root = new UiRoot({ scale: 1 }); root.resize(width, 400); root.mount(frame); frame.setCraftingViewport(width, 400); root.arrange(); root.arrange();
   const bench = frame.children[0]!;
   const before = bench.rect.width;
-  frame.updateCrafting({ ...snapshot, requirement: 'REQUIRES A WORKBENCH WITHIN 2 TILES OF WHERE YOU STAND, WITH A CLEAR PATH TO IT' }); root.arrange(); root.arrange();
+  frame.updateCrafting({ ...snapshot, requirement: 'Requires a workbench within 2 tiles of where you stand, with a clear path to it' }); root.arrange(); root.arrange();
   expect(bench.rect.width).toBe(before);
   expect(root.entries().some(entry => entry.element.label.includes('Requires a workbench within 2 tiles of where you stand, with a clear path to it'))).toBe(true);
   frame.updateCrafting(snapshot); root.arrange(); root.arrange(); expect(bench.rect.width).toBe(before);

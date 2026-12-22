@@ -68,7 +68,7 @@ describe('chat overlay helpers', () => {
   });
 
   it('labels the chat control on pointer devices without faking hover on touch', () => {
-    expect(chatToggleTooltipText(true, false)).toBe('CHAT');
+    expect(chatToggleTooltipText(true, false)).toBe('Chat');
     expect(chatToggleTooltipText(false, false)).toBeNull();
     expect(chatToggleTooltipText(true, true)).toBeNull();
   });

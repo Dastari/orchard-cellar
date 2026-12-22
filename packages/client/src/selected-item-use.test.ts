@@ -43,9 +43,9 @@ describe('selected item use lifecycle', () => {
   it('advertises direct use for authored foods and tea but not deliberately inedible food tags', () => {
     const items = bootstrapContentRegistry().items;
 
-    expect(selectedItemUsePrompt(items.get('item:apple')!)).toBe('[F] EAT APPLE');
-    expect(selectedItemUsePrompt(items.get('item:cooked_beef')!)).toBe('[F] EAT COOKED BEEF');
-    expect(selectedItemUsePrompt(items.get('item:orchard_tea')!)).toBe('[F] DRINK ORCHARD TEA');
+    expect(selectedItemUsePrompt(items.get('item:apple')!)).toBe('[F] Eat Apple');
+    expect(selectedItemUsePrompt(items.get('item:cooked_beef')!)).toBe('[F] Eat Cooked Beef');
+    expect(selectedItemUsePrompt(items.get('item:orchard_tea')!)).toBe('[F] Drink Orchard Tea');
     expect(selectedItemUsePrompt(items.get('item:raw_beef')!)).toBeNull();
     expect(selectedItemUsePrompt(items.get('item:preserved_apple')!)).toBeNull();
   });
@@ -53,7 +53,7 @@ describe('selected item use lifecycle', () => {
   it('uses generated code metadata without shipping callback source to the client', () => {
     const apple = { ...item([]), id: 'item:apple' as const, displayName: 'Apple' };
     expect(selectedItemUseAction(apple)?.id).toBe('item:apple.on_use');
-    expect(selectedItemUsePrompt(apple)).toBe('[F] EAT APPLE');
+    expect(selectedItemUsePrompt(apple)).toBe('[F] Eat Apple');
   });
 
   it('uses authored onUse presence as the direct-use capability', () => {
@@ -65,7 +65,7 @@ describe('selected item use lifecycle', () => {
       effects: [{ learnRecipes: ['recipe:wooden_pickaxe'] }],
     }]);
     expect(selectedItemUseAction(definition)?.id).toBe('read');
-    expect(selectedItemUsePrompt(definition)).toBe('[F] READ FIELD NOTES');
+    expect(selectedItemUsePrompt(definition)).toBe('[F] Read field notes');
   });
 
   it('leaves an inert item without code metadata or content onUse unusable', () => {
@@ -82,7 +82,7 @@ describe('selected item use lifecycle', () => {
       conditions: [],
       effects: [{ consumeSelected: 1 }],
     }]);
-    expect(selectedItemUsePrompt(definition, 'x')).toBe('[X] DRINK');
+    expect(selectedItemUsePrompt(definition, 'x')).toBe('[X] Drink');
   });
 
   it('resolves higher priority before stable handler id and falls back to USE', () => {
@@ -92,7 +92,7 @@ describe('selected item use lifecycle', () => {
       { id: 'a-high', verb: 'secondary', priority: 5, conditions: [], effects: [{ consumeSelected: 1 }] },
     ]);
     expect(selectedItemUseAction(definition)?.id).toBe('a-high');
-    expect(selectedItemUsePrompt(definition)).toBe('[F] USE FIELD NOTES');
+    expect(selectedItemUsePrompt(definition)).toBe('[F] Use Field Notes');
   });
 
   it('ignores lifecycle entries that are not direct secondary use', () => {
@@ -107,22 +107,22 @@ describe('selected item use lifecycle', () => {
     expect(selectedItemLifecycleAction(definition, 'useAt')).toBeNull();
     expect(selectedItemLifecycleAction(definition, 'equipmentUse')).toBeNull();
     expect(selectedItemLifecycleAction(definition, 'worldItemUse')).toBeNull();
-    expect(selectedItemLifecyclePrompt(definition, 'place')).toBe('[F] PLACE');
-    expect(selectedItemLifecyclePrompt(definition, 'useWith')).toBe('[F] REPAIR');
+    expect(selectedItemLifecyclePrompt(definition, 'place')).toBe('[F] Place');
+    expect(selectedItemLifecyclePrompt(definition, 'useWith')).toBe('[F] Repair');
   });
 
   it('advertises generated placement and repair capability from code-free metadata', () => {
     const registry = bootstrapContentRegistry();
     expect(selectedItemLifecyclePrompt(registry.items.get('item:workbench'), 'place'))
-      .toBe('[F] PLACE WORKBENCH');
+      .toBe('[F] Place Workbench');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:axe'), 'useWith'))
-      .toBe('[F] REPAIR WOODEN AXE (5 COPPER)');
+      .toBe('[F] Repair Wooden Axe (5 copper)');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:copper_axe'), 'useWith'))
-      .toBe('[F] REPAIR COPPER AXE (5 COPPER)');
+      .toBe('[F] Repair Copper Axe (5 copper)');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:sword'), 'secondary'))
-      .toBe('[F] USE SWORD');
+      .toBe('[F] Use sword');
     expect(selectedItemLifecyclePrompt(registry.items.get('item:sword'), 'useWith'))
-      .toBe('[F] REPAIR IRON SWORD (5 COPPER)');
+      .toBe('[F] Repair Iron Sword (5 copper)');
     expect(selectedItemLifecycleAction(registry.items.get('item:lantern'), 'equipmentUse'))
       .toMatchObject({
         id: 'item:lantern.equipment_use', verb: 'equipment_use', prompt: 'TOGGLE LANTERN',

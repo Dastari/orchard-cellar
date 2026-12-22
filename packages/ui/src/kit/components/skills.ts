@@ -1,3 +1,4 @@
+import { sentenceCase } from '../../wording.js';
 import type { SkillTrack } from '@orchard/sim';
 import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
 import { SKILL_TRACKS, ownedSkillNodesWithPrerequisites, availableSkillPoints, playableSkillNodes, skillExperienceForLevel, skillLevelForExperience, skillNodeIsImplemented, skillPurchaseRejectionForNodes, skillRespecCostBronze } from '@orchard/sim/skill-trees';
@@ -71,7 +72,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const canLearn = () => selected !== null && skillPurchaseRejectionForNodes(model.nodes, selected, { ...progress(), ranks: ranks() }, model.progression) === null;
   const canReset = () => progress().spentPoints > 0 && model.balanceBronze >= skillRespecCostBronze(progress().respecCount, model.progression);
   const commandKey = () => `${track}:${selected}:${modelKey(model)}`;
-  const trackName = (candidate: SkillTrack) => candidate[0]!.toUpperCase() + candidate.slice(1);
+  const trackName = (candidate: SkillTrack) => sentenceCase(candidate);
   const level = (candidate: SkillTrack) => skillLevelForExperience(model.tracks.find(entry => entry.track === candidate)?.experience ?? 0n, model.progression);
   const points = () => { const p = progress(); return availableSkillPoints(p.experience, p.spentPoints, p.bonusPoints, model.progression); };
   const capped = () => level(track) >= (model.progression ?? BOOTSTRAP_PROGRESSION).levelCap;
@@ -84,7 +85,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       drawPixelText(context, art.pixel, caption, r.x + Math.floor((r.width - measurePixelText(caption, 1, art.pixel.font)) / 2), r.y + (short ? 1 : 17), { color: '#743f39' });
       paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16);
     } });
-  const xp = uiLiveBookBar({ id: 'skills.xp', colour: 'gold', label: () => capped() ? 'MAX LEVEL' : `${xpSpan().value} / ${xpSpan().span} XP`, right: () => '',
+  const xp = uiLiveBookBar({ id: 'skills.xp', colour: 'gold', label: () => capped() ? 'Max level' : `${xpSpan().value} / ${xpSpan().span} XP`, right: () => '',
     fraction: () => capped() ? 1 : Number(xpSpan().value) / Number(xpSpan().span) });
   const title = uiText('', { role: 'label', wrap: true }), live = uiText('', { wrap: true });
   const rank = uiText('', { wrap: true }), gear = uiText('', { wrap: true }), description = uiText('', { wrap: true });
@@ -114,7 +115,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     },
   });
   const reset = skillButton({ id: 'skills.reset', label: 'Reset', ariaLabel: 'Reset tree', tone: 'danger', layout: { shrink: 0 }, onPress: () => { if (canReset()) options.reset(track); } }, commandKey);
-  const priority = skillButton({ id: 'skills.priority', label: 'PRIORITIZE GEAR', ariaLabel: 'Prioritize equipment skill', tone: 'primary', layout: { width: 'grow', shrink: 0 }, onPress: () => { const node = selectedNode(); if (node?.gearBoostable) options.prioritize?.(node.id); } }, commandKey);
+  const priority = skillButton({ id: 'skills.priority', label: 'Prioritize gear', ariaLabel: 'Prioritize equipment skill', tone: 'primary', layout: { width: 'grow', shrink: 0 }, onPress: () => { const node = selectedNode(); if (node?.gearBoostable) options.prioritize?.(node.id); } }, commandKey);
   const cost = uiText('', { wrap: true, layout: { grow: 1, basis: uiFixed(48) } });
   const tabs = new Map<SkillTrack, UiElement>();
   for (const candidate of SKILL_TRACKS) {
@@ -135,8 +136,8 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   const trackLabel = uiText('', { align: 'center', layout: { grow: 1 } });
   const refresh = () => {
     const p = progress(), count = points();
-    heading.label = `${track.toUpperCase()} LEVEL ${level(track)} · ${count} UNSPENT POINT${count === 1 ? '' : 'S'}`; heading.invalidate();
-    xp.label = capped() ? 'MAX LEVEL' : `${xpSpan().value} / ${xpSpan().span} XP`; xp.invalidate();
+    heading.label = `${trackName(track)} level ${level(track)} · ${count} unspent point${count === 1 ? '' : 's'}`; heading.invalidate();
+    xp.label = capped() ? 'Max level' : `${xpSpan().value} / ${xpSpan().span} XP`; xp.invalidate();
     graph.updateRanks(ranks(), selected);
     if (listMode) updateList();
     const node = selectedNode();
@@ -145,7 +146,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     live.setProps({ text: node ? skillNodeIsImplemented(node) ? '' : 'Planned skill. No effect yet. Reset the tree to get its points back.' : '' });
     rank.setProps({ text: node?.root ? 'Always owned' : node ? `Rank ${ranks()[node.id] ?? 0} of ${node.maxRank}` : '' });
     const equipment = model.equipmentSkills;
-    gear.setProps({ text: node?.gearBoostable && equipment ? `${equipment.trained[node.id] ?? 0} TRAINED + ${equipment.bonuses[node.id] ?? 0} GEAR = ${equipment.effective[node.id] ?? 0} EFFECTIVE (MAX ${equipment.maximums[node.id] ?? node.maxRank})` : '' });
+    gear.setProps({ text: node?.gearBoostable && equipment ? `${equipment.trained[node.id] ?? 0} trained + ${equipment.bonuses[node.id] ?? 0} gear = ${equipment.effective[node.id] ?? 0} effective (max ${equipment.maximums[node.id] ?? node.maxRank})` : '' });
     description.setProps({ text: node?.description ?? (listMode
       ? 'Select a row to inspect or learn.'
       : 'Gold: available. Green: owned. Drag to pan or open List.') });
@@ -153,7 +154,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     const name = (id: string) => authored.nodes.find(candidate => candidate.id === id)?.name ?? id;
     const missing = node?.prerequisites?.filter(id => !owned.has(id)) ?? [];
     requirements.setProps({ text: [
-      node?.requiresLevel ? `REQUIRES LEVEL ${node.requiresLevel}` : '',
+      node?.requiresLevel ? `Requires level ${node.requiresLevel}` : '',
       ...(node?.prerequisites ?? []).map(id => `${owned.has(id) ? 'Owned' : 'Requires'}: ${name(id)}`),
     ].filter(Boolean).join('\n') });
     const disconnected = node && !node.root && !node.connects.some(id => owned.has(id));
@@ -164,9 +165,9 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       : reason === 'skill_level_required' ? `Current level: ${level(track)}` : '' });
     for (const text of [live, rank, gear, requirements, connections, rejection]) text.setStyle({ visible: text.label !== '' });
     emblem.setStyle({ visible: Boolean(node) }); priority.setStyle({ visible: Boolean(node?.gearBoostable) });
-    priority.setProps({ label: model.skillPriority?.[0] === node?.id && node ? 'GEAR: FIRST' : 'PRIORITIZE GEAR' }).setDisabled(!node?.gearBoostable || !options.prioritize);
+    priority.setProps({ label: model.skillPriority?.[0] === node?.id && node ? 'Gear: first' : 'Prioritize gear' }).setDisabled(!node?.gearBoostable || !options.prioritize);
     const respec = skillRespecCostBronze(p.respecCount, model.progression);
-    resetCost.setProps({ text: `RESET COST ${respec / 10000n}G ${respec % 10000n / 100n}S ${respec % 100n}C` });
+    resetCost.setProps({ text: `Reset cost ${respec / 10000n}g ${respec % 10000n / 100n}s ${respec % 100n}b` });
     reset.setDisabled(!canReset()); learn.setProps({ label: node?.root ? 'Root owned' : node && (ranks()[node.id] ?? 0) >= node.maxRank ? 'Mastered' : 'Learn' }).setDisabled(!canLearn());
     trackLabel.setProps({ text: trackName(track) });
     for (const [candidate, tab] of tabs) tab.setProps({ selected: candidate === track });

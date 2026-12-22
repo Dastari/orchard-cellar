@@ -37,7 +37,7 @@ export function installGameplayProtocol(metrics: RenderMetrics): void {
         const results = [];
         const modes = overrides.mode ? [overrides.mode] : ['basic', 'classic', 'dynamic'] as const;
         for (const mode of modes) {
-          renderProtocolAction.label = `CAPTURING ${mode.toUpperCase()}`;
+          renderProtocolAction.label = `Capturing ${mode}`;
           results.push(await captureGameplayProtocol(metrics, game, {
             mode, commit: import.meta.env['VITE_RENDER_COMMIT'] ?? '',
             device: navigator.userAgent, scenario: 'perf59-season-matched-sunset-walking-v1',
@@ -63,7 +63,7 @@ export function installGameplayProtocol(metrics: RenderMetrics): void {
       }
       if (failed || assetRequestLog?.overflow) {
         api.error = failed ? failure instanceof Error ? failure.message : String(failure) : 'render_protocol_asset_requests_overflow';
-        api.result = null; renderProtocolAction.label = 'CAPTURE FAILED — RETRY';
+        api.result = null; renderProtocolAction.label = 'Capture failed — retry';
         throw new Error(api.error);
       }
       lastJson = JSON.stringify(api.result, null, 2);
@@ -75,21 +75,21 @@ export function installGameplayProtocol(metrics: RenderMetrics): void {
     if (busy) return;
     if (lastJson !== null) {
       void navigator.clipboard.writeText(lastJson).then(() => {
-        renderProtocolAction.label = 'COPIED — RUN AGAIN'; lastJson = null;
-      }).catch(() => { renderProtocolAction.label = 'COPY JSON AGAIN'; });
+        renderProtocolAction.label = 'Copied — run again'; lastJson = null;
+      }).catch(() => { renderProtocolAction.label = 'Copy JSON again'; });
       return;
     }
     const pending = api.run();
     if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
       const blob = pending.then((result) => new Blob([JSON.stringify(result, null, 2)], { type: 'text/plain' }));
       void navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]).then(() => {
-        renderProtocolAction.label = 'COPIED — RUN AGAIN'; lastJson = null;
+        renderProtocolAction.label = 'Copied — run again'; lastJson = null;
       }).catch(() => {
-        if (api.error === null) renderProtocolAction.label = 'COPY CAPTURE JSON';
+        if (api.error === null) renderProtocolAction.label = 'Copy capture JSON';
       });
     }
     void pending.then(() => {
-      if (lastJson !== null) renderProtocolAction.label = 'COPY CAPTURE JSON';
+      if (lastJson !== null) renderProtocolAction.label = 'Copy capture JSON';
     }).catch(() => {});
   };
 }

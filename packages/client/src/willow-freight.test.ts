@@ -6,9 +6,9 @@ import { freightView, nearWillowCart } from './willow-freight.js';
 describe('Bramble donation availability', () => {
   it('guides touch players to the cart before prompting them to tap the visible donation button', () => {
     const row = { motion: JSON.stringify(parked), item: 'apple', quantity: 0 };
-    expect(freightView(row, 'touch')?.name).toBe('BRAMBLE  APPROACH TO DONATE');
-    expect(freightView(row, 'touch-ready')?.name).toBe('BRAMBLE  TAP DONATE 2 APPLES');
-    expect(freightView(row)?.name).toBe('BRAMBLE  [SHIFT+J] DONATE 2 APPLES');
+    expect(freightView(row, 'touch')?.name).toBe('Bramble  Approach to donate');
+    expect(freightView(row, 'touch-ready')?.name).toBe('Bramble  Tap Donate 2 apples');
+    expect(freightView(row)?.name).toBe('Bramble  [Shift+J] Donate 2 apples');
   });
 
   it('uses the same two-tile pickup radius for the HUD button and Shift+J', () => {

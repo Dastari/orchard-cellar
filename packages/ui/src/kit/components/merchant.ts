@@ -1,3 +1,4 @@
+import { sentenceCase } from '../../wording.js';
 import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { boundedStepperValue } from '../../bounded-stepper.js';
@@ -131,7 +132,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
     const header = uiFlex({ direction: 'row', align: 'end', gap: 4, height: uiFixed(23), position: 'absolute', inset: { left: 8, right: 0, top: 0 } }, [
         tabsHost, uiFlex({ grow: 1 }, []), uiFlex({ padding: { bottom: 4, right: 16 } }, [input])]);
     const total = uiCurrency({ bronze: 0 }), purse = uiCurrency({ bronze: 0 });
-    const totalLabel = uiText('TOTAL', { role: 'label' });
+    const totalLabel = uiText('Total', { role: 'label' });
     const notice = uiText('', { wrap: true, layout: { width: uiFixed(LIST_WIDTH), maxWidth: fit } });
     const commit = uiButton({ id: 'merchant.commit', label: 'Buy', icon: 'check', ariaLabel: 'Commit merchant cart', tone: 'success', onPress: () => { if (model.canCommit && !model.pending)
             options.onCommit(); } });
@@ -154,7 +155,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         const registry = () => model.sell?.contentRegistry;
         const common = { artwork: options.artwork, allowSecondary: true, activateOn: 'up' as const, contentRegistry: registry,
             iconAnimation: (item: ItemStack) => registry()?.items.get(`item:${item.itemKind}`)?.icon.animation ?? itemDefinition(item.itemKind)?.iconAnimation ?? 'base' };
-        const pane = uiPlayerInventoryPane({ ...common, id: 'merchant.backpack', label: 'BACKPACK', container: 'backpack',
+        const pane = uiPlayerInventoryPane({ ...common, id: 'merchant.backpack', label: 'Backpack', container: 'backpack',
             // Every cell the bag opens (Uncapped Storage step 5); a capacity change rebuilds the pane.
             cells: Array.from({ length: model.sell?.capacity ?? 0 }, (_, index) => ({ id: String(index), index })), columns: 5, rows: 4,
             filterModel: sellFilter, capacity: () => model.sell?.capacity ?? 0, itemLabel: item => registry()?.items.get(`item:${item.itemKind}`)?.displayName ?? itemDefinition(item.itemKind)?.displayName ?? item.itemKind,
@@ -180,9 +181,9 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         }
         sellFilter.refresh();
     };
-    const totals = uiCard({ layout: { direction: 'row', align: 'center', gap: 6, padding: { left: 8, right: 8, top: 4, bottom: 4 }, width: uiFixed(LIST_WIDTH), maxWidth: fit }, children: [totalLabel, total, uiFlex({ grow: 1 }, []), uiText('PURSE', { role: 'label' }), purse] });
+    const totals = uiCard({ layout: { direction: 'row', align: 'center', gap: 6, padding: { left: 8, right: 8, top: 4, bottom: 4 }, width: uiFixed(LIST_WIDTH), maxWidth: fit }, children: [totalLabel, total, uiFlex({ grow: 1 }, []), uiText('Purse', { role: 'label' }), purse] });
     const buttons = uiFlex({ direction: 'row', gap: 4, justify: 'end', wrap: true, width: uiFixed(LIST_WIDTH), maxWidth: fit }, [back, seals, commit]);
-    const frame = uiWindow({ id: 'game.merchant', title: (model.title ?? `${model.speaker}'s wares`).toUpperCase(), onClose: options.onClose, footer: footerHost, layout: { direction: 'column', gap: 4, ...options.layout }, children: [
+    const frame = uiWindow({ id: 'game.merchant', title: sentenceCase(model.title ?? `${model.speaker}'s wares`), onClose: options.onClose, footer: footerHost, layout: { direction: 'column', gap: 4, ...options.layout }, children: [
             // Selling, the ledger (with its totals and buttons) and the pane sit side by side like a chest window's two
             // panes, 16 apart with their tops aligned, so the window keeps the inventory window's height.
             uiFlex({ direction: 'row', gap: 16, align: 'start' }, [
@@ -217,7 +218,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             } });
         const line = new UiElement({ kind: 'shop-row', label: `${row.name}, ${uiPurseLabel(BigInt(row.unitPrice))}`,
             style: { display: 'flex', direction: 'row', gap: 4, align: 'center', height: uiFixed(model.touch ? 38 : ROW_HEIGHT), alignSelf: 'stretch', shrink: 0, padding: { left: 2, right: 2 } },
-            children: [art, uiTooltip(`${row.name}${row.ownedQuantity === undefined ? '' : ` / OWNED ${row.ownedQuantity}`}`, name, { grow: 1, height: uiFixed(20) }), uiCurrency({ bronze: row.unitPrice }),
+            children: [art, uiTooltip(`${row.name}${row.ownedQuantity === undefined ? '' : ` / owned ${row.ownedQuantity}`}`, name, { grow: 1, height: uiFixed(20) }), uiCurrency({ bronze: row.unitPrice }),
                 uiFlex({ direction: 'row', align: 'center', shrink: 0 }, [minus, count, plus])],
             paint(element, { context, hovered }) {
                 const r = element.rect, quantity = current(row.itemKind)?.quantity ?? 0;
@@ -233,7 +234,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         model = next;
         if (editor.snapshot().value !== next.filter)
             editor.setValue(next.filter);
-        frame.setWindowTitle((next.title ?? `${next.speaker}'s wares`).toUpperCase());
+        frame.setWindowTitle(sentenceCase(next.title ?? `${next.speaker}'s wares`));
         // Folder tabs carry ids merchant.buy and merchant.sell; they rebuild only when the open tab changes.
         if (tabsHost.props['tab'] !== next.tab) {
             const focused = tabsHost.children.flatMap(child => child.children).some(tab => tab.props['focused']);

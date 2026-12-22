@@ -53,6 +53,7 @@
     "music:render": "tsx src/render-music.ts",
     "import": "tsx src/import-image.ts",
     "restore-native": "tsx src/restore-native-palettes.ts",
+    "import:wardrobe": "tsx src/import-wardrobe.ts",
     "extract:premium-icons": "tsx src/extract-premium-icons.ts",
     "ui:assets": "tsx src/copy-ui-public.ts",
     "actions:baseline": "tsx src/action-baseline.ts"

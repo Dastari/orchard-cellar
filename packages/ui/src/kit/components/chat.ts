@@ -159,7 +159,7 @@ export function uiChat(options: UiChatOptions): UiChatElement {
     },
   });
   // Beside the icon, not below it, so the hint never covers the first line of an open chat log (owner request 2026-09-28).
-  const toggleTip = uiTooltip(() => model.touch ? '' : 'CHAT', toggle, undefined, { side: 'right' });
+  const toggleTip = uiTooltip(() => model.touch ? '' : 'Chat', toggle, undefined, { side: 'right' });
   // Log, command list and typing line are one sheet of glass while chat is open.
   const sheet = new UiElement({ kind: 'chat-sheet', props: { ground: 'glass' }, style: { display: 'flex', direction: 'column', gap: 0, width: 'grow', height: 'grow', minHeight: uiFixed(0) }, children: [panel, suggestions, inputPanel],
     paint(element, { context, art }) {

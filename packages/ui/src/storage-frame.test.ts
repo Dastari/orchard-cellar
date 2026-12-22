@@ -6,21 +6,21 @@ import {
 } from './storage-frame.js';
 
 const CHEST_SPEC: StorageFrameSpec = {
-  title: 'CHEST',
+  title: 'Chest',
   style: 'wood_parchment',
   preferredWidth: 380,
   resizable: true,
   panes: [
-    { id: 'chest', label: 'CHEST', columns: 4, rows: 4 },
-    { id: 'backpack', label: 'INVENTORY', columns: 5, rows: 4, columnGap: 3 },
+    { id: 'chest', label: 'Chest', columns: 4, rows: 4 },
+    { id: 'backpack', label: 'Inventory', columns: 5, rows: 4, columnGap: 3 },
   ],
-  hotbar: { label: 'HOT BAR', columns: 9 },
+  hotbar: { label: 'Hot bar', columns: 9 },
 };
 
 describe('storage frame composition', () => {
   it('centers a single fixed inventory above a wider hotbar', () => {
     const layout = layoutStorageFrame({ width: 480, height: 270 }, {
-      title: 'BARREL', style: 'wood', panes: [{ id: 'barrel', label: 'BARREL', columns: 4, rows: 2 }],
+      title: 'Barrel', style: 'wood', panes: [{ id: 'barrel', label: 'Barrel', columns: 4, rows: 2 }],
       hotbar: { columns: 9 },
     });
     expect(layout.frame.width).toBeGreaterThanOrEqual(layout.hotbar!.region.width + 34);
@@ -64,11 +64,11 @@ describe('storage frame composition', () => {
 
   it('shares surplus width between flexible panes while fixed grids retain their size', () => {
     const layout = layoutStorageFrame({ width: 600, height: 300 }, {
-      title: 'CRAFTING', style: 'parchment', preferredWidth: 520,
+      title: 'Crafting', style: 'parchment', preferredWidth: 520,
       panes: [
-        { id: 'craft', label: 'CRAFTING', columns: 3, rows: 3 },
-        { id: 'recipes', label: 'RECIPES', columns: 1, rows: 1, minWidth: 100, sizing: 'flex', alignment: 'start' },
-        { id: 'pack', label: 'BACKPACK', columns: 5, rows: 4, columnGap: 3 },
+        { id: 'craft', label: 'Crafting', columns: 3, rows: 3 },
+        { id: 'recipes', label: 'Recipes', columns: 1, rows: 1, minWidth: 100, sizing: 'flex', alignment: 'start' },
+        { id: 'pack', label: 'Backpack', columns: 5, rows: 4, columnGap: 3 },
       ],
       hotbar: { columns: 9 },
     });

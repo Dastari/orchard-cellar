@@ -36,16 +36,16 @@ export const INVENTORY_SLOT_COUNT = CRAFTING_SLOT_OFFSET + CRAFTING_SLOT_COUNT;
 /** Stable paper-doll indices. Body is appended; Pack and Watch retain identity.
  * Tags resolve against the active content registry in both UI and authority. */
 export const EQUIPMENT_SLOTS = [
-  { index: 0, id: 'neck', label: 'NECK', iconAnimation: 'neck', requiredTags: ['gear.neck'] },
-  { index: 1, id: 'head', label: 'HEAD', iconAnimation: 'head', requiredTags: ['gear.head'] },
-  { index: 2, id: 'watch', label: 'WATCH', iconAnimation: 'ring', requiredTags: ['gear.ring','utility.time'] },
-  { index: 3, id: 'main_hand', label: 'MAIN HAND', iconAnimation: 'main_hand', requiredTags: ['gear.hand','item.weapon'] },
-  { index: 4, id: 'backpack', label: 'PACK', iconAnimation: 'body', requiredTags: ['gear.back','container.backpack'] },
-  { index: 5, id: 'off_hand', label: 'OFF HAND', iconAnimation: 'off_hand', requiredTags: ['gear.off_hand'] },
-  { index: 6, id: 'hands', label: 'HANDS', iconAnimation: 'hands', requiredTags: ['gear.hands'] },
-  { index: 7, id: 'legs', label: 'LEGS', iconAnimation: 'legs', requiredTags: ['gear.legs'] },
-  { index: 8, id: 'feet', label: 'FEET', iconAnimation: 'feet', requiredTags: ['gear.feet'] },
-  { index: 9, id: 'body', label: 'BODY', iconAnimation: 'body', requiredTags: ['gear.body'] },
+  { index: 0, id: 'neck', label: 'Neck', iconAnimation: 'neck', requiredTags: ['gear.neck'] },
+  { index: 1, id: 'head', label: 'Head', iconAnimation: 'head', requiredTags: ['gear.head'] },
+  { index: 2, id: 'watch', label: 'Watch', iconAnimation: 'ring', requiredTags: ['gear.ring','utility.time'] },
+  { index: 3, id: 'main_hand', label: 'Main Hand', iconAnimation: 'main_hand', requiredTags: ['gear.hand','item.weapon'] },
+  { index: 4, id: 'backpack', label: 'Pack', iconAnimation: 'body', requiredTags: ['gear.back','container.backpack'] },
+  { index: 5, id: 'off_hand', label: 'Off Hand', iconAnimation: 'off_hand', requiredTags: ['gear.off_hand'] },
+  { index: 6, id: 'hands', label: 'Hands', iconAnimation: 'hands', requiredTags: ['gear.hands'] },
+  { index: 7, id: 'legs', label: 'Legs', iconAnimation: 'legs', requiredTags: ['gear.legs'] },
+  { index: 8, id: 'feet', label: 'Feet', iconAnimation: 'feet', requiredTags: ['gear.feet'] },
+  { index: 9, id: 'body', label: 'Body', iconAnimation: 'body', requiredTags: ['gear.body'] },
 ] as const;
 export const ACTIVE_EQUIPMENT_SLOTS = EQUIPMENT_SLOTS;
 export type ActiveEquipmentSlotId = (typeof ACTIVE_EQUIPMENT_SLOTS)[number]['id'];

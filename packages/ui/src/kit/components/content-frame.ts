@@ -1,3 +1,4 @@
+import { sentenceCase } from '../../wording.js';
 import { uiHeading } from './parts.js';
 import { frameCapacities, uiFramePaneCells } from './frame-cells.js';
 import { uiIsStationFrame, uiStationFrame, type UiStationLive } from '../machine/station-frame.js';
@@ -65,10 +66,10 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
     const timer = 'timing' in pane.bind ? uiTiming({ timing: options.timing ?? { status: 'idle', reason: null, stage: null, progress: 0, remainingActiveTicks: null, nextTransitionTick: null, confidence: 'estimated' } }) : null;
     if (timer !== null && custom === undefined) timers.push(timer);
     const content = custom ?? timer ?? (bindings.length ? (pane.kind === 'paper_doll' ? uiPaperDoll : controls ? uiInventoryPanel : uiInventoryGrid)({ id: `preview.${definition.id}.pane.${pane.id}`, container: bindings[0]!.containerId, cells: uiFramePaneCells(definition, pane, bindings), columns: pane.columns ?? 'auto', slotSize: 'sm', controller: options.controller, artwork: options.artwork, iconAnimation: options.iconAnimation, contentRegistry: options.contentRegistry, ...controls })
-      : pane.kind === 'bar' ? uiMeter({ label: pane.label ?? 'Progress', value: 'state' in pane.bind ? Number(options.state?.[pane.bind.state] ?? 0) : options.progress ?? 0, tone: 'success' })
-        : uiText('state' in pane.bind ? String(options.state?.[pane.bind.state] ?? '') : pane.label ?? ''));
+      : pane.kind === 'bar' ? uiMeter({ label: sentenceCase(pane.label ?? 'Progress'), value: 'state' in pane.bind ? Number(options.state?.[pane.bind.state] ?? 0) : options.progress ?? 0, tone: 'success' })
+        : uiText('state' in pane.bind ? String(options.state?.[pane.bind.state] ?? '') : sentenceCase(pane.label ?? '')));
     const body = uiFlex({ id: `pane:${pane.id}`, width: 'grow', basis: uiFixed(pane.minWidth ?? Math.max(80, (pane.columns ?? 1) * 36)), gap: 4 }, [
-      ...(options.onPaneSelect ? [uiButton({ label: pane.label ?? pane.id, size: 'sm', onPress: () => options.onPaneSelect?.(pane.id) })] : pane.label ? [uiHeading(pane.label)] : []), content,
+      ...(options.onPaneSelect ? [uiButton({ label: sentenceCase(pane.label ?? pane.id), size: 'sm', onPress: () => options.onPaneSelect?.(pane.id) })] : pane.label ? [uiHeading(sentenceCase(pane.label))] : []), content,
     ]); body.setProps({ pane: pane.id, bindings });
     refresh.push(() => {
       const display = shown(pane.visibleWhen) ? 'flex' : 'none';
@@ -82,7 +83,7 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
     return body;
   });
   const actions = uiFlex({ direction: 'row', gap: 4, wrap: true }, (definition.buttons ?? []).map(button => {
-    const action = uiButton({ label: button.label, tone: button.tone === 'default' ? 'neutral' : button.tone, onPress: () => options.onInvoke?.(button.interaction) });
+    const action = uiButton({ label: sentenceCase(button.label), tone: button.tone === 'default' ? 'neutral' : button.tone, onPress: () => options.onInvoke?.(button.interaction) });
     refresh.push(() => {
       const display = shown(button.visibleWhen) ? 'flex' : 'none';
       if (action.style.display !== display) action.setStyle({ display });
@@ -93,7 +94,7 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
     const display = actions.children.some(child => child.visible) ? 'flex' : 'none';
     if (actions.style.display !== display) actions.setStyle({ display });
   });
-  const frame = uiFrame({ id: definition.id, style: definition.style, header: { title: definition.title, closable: Boolean(options.onClose), onClose: options.onClose },
+  const frame = uiFrame({ id: definition.id, style: definition.style, header: { title: frameTitle(options), closable: Boolean(options.onClose), onClose: options.onClose },
     resizable: definition.resizable ? { handles: 'all', min: { width: 96, height: 96 } } : undefined,
     layout: { width: 'grow', height: 'grow', gap: 8, overflow: 'scroll-y', ...options.layout }, children: [
       uiScrollArea({ width: 'grow', height: 'grow', minHeight: uiFixed(64), gap: 8 }, [uiFlex({ direction: 'row', wrap: true, width: 'grow', gap: 8 }, panes), ...(actions.children.length ? [actions] : []),
@@ -109,8 +110,8 @@ function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameEleme
 }
 
 type Pane = FrameContentDefinition['panes'][number];
-/** Game copy is sentence case: "Cancel batch", "Collect to confirm". */
-const sentenceCase = (text: string) => text ? text.charAt(0) + text.slice(1).toLowerCase() : text;
+/** The authored frame title in sentence case. A station names itself (machine/station-frame.ts). */
+const frameTitle = (options: UiContentFrameOptions): string => sentenceCase(options.definition.title);
 
 /** The approved game layouts: a fitted wood (or crate) window with the entity's side on the left,
  * the scrolling backpack on the right and the hotbar centred under a carved divider. */
@@ -153,9 +154,9 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   // Pending private jobs (cooking batches) read their label and progress from frame state.
   const stateLine = (pane: Pane) => {
     // Authored bars bound to process progress read the live value; state bars and labels track frame state.
-    if (pane.kind === 'bar' && !('state' in pane.bind)) return visible(pane, uiMeter({ label: pane.label ?? 'Progress', value: () => typeof options.progress === 'function' ? options.progress() : options.progress ?? timing.progress, tone: 'warning', layout: { width: uiFixed(120) } }));
+    if (pane.kind === 'bar' && !('state' in pane.bind)) return visible(pane, uiMeter({ label: sentenceCase(pane.label ?? 'Progress'), value: () => typeof options.progress === 'function' ? options.progress() : options.progress ?? timing.progress, tone: 'warning', layout: { width: uiFixed(120) } }));
     if (!('state' in pane.bind)) return null; const key = pane.bind.state;
-    const node = pane.kind === 'bar' ? uiMeter({ label: pane.label ?? 'Progress', value: Number(state[key] ?? 0), tone: 'warning', layout: { width: uiFixed(120) } }) : uiText('', { wrap: true, align: 'center', layout: { width: uiFixed(140) } });
+    const node = pane.kind === 'bar' ? uiMeter({ label: sentenceCase(pane.label ?? 'Progress'), value: Number(state[key] ?? 0), tone: 'warning', layout: { width: uiFixed(120) } }) : uiText('', { wrap: true, align: 'center', layout: { width: uiFixed(140) } });
     refresh.push(() => { const display = shown(pane.visibleWhen) && (pane.kind === 'bar' || state[key]) ? 'flex' : 'none'; if (node.style.display !== display) node.setStyle({ display });
       if (pane.kind === 'bar') { const value = Number(state[key] ?? 0); if (node.props['value'] !== value) node.setProps({ value }); }
       else if (node.props['text'] !== String(state[key] ?? '')) node.setProps({ text: String(state[key] ?? '') }); });
@@ -168,10 +169,10 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
       const controls = options.inventoryControls?.[bindingsOf(pane)[0]!.containerId];
       const sort = controls?.onSort ? uiGlyphButton({ glyph: 'glyph.sort', id: `${definition.id}.pane.${pane.id}.sort`, label: 'Sort & stack', onPress: () => { if (controls.sortEnabled?.() !== false) controls.onSort!(); } }) : null;
       if (sort && controls?.sortEnabled) refresh.push(() => { const disabled = !controls.sortEnabled!(); if (sort.disabled !== disabled) sort.setDisabled(disabled); });
-      return visible(pane, uiStationSlot((pane.label ?? pane.id).toUpperCase(), sort ? uiFlex({ direction: 'row', gap: 4, align: 'start' }, [g, sort]) : g)); };
+      return visible(pane, uiStationSlot(sentenceCase(pane.label ?? pane.id), sort ? uiFlex({ direction: 'row', gap: 4, align: 'start' }, [g, sort]) : g)); };
     const inputs = entity.filter(pane => !pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
     const outputs = entity.filter(pane => pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
-    const status = () => sentenceCase(timingLabels(timing).status), time = () => timingLabels(timing).time.toLowerCase();
+    const status = () => timingLabels(timing).status, time = () => timingLabels(timing).time;
     const well = uiFlex({ width: uiFixed(72), height: uiFixed(80) }, []);
     const layout = uiStationLayout({
       inputs, outputs, machine: well, progress: timing.progress, status: status(),
@@ -190,14 +191,14 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     for (const pane of definition.panes) {
       if (pane === backpackPane) continue;
       const override = custom(pane); if (override) { children.push(override); continue; }
-      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); children.push(uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading((pane.label ?? 'Equipment').toUpperCase()),
+      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); children.push(uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading(sentenceCase(pane.label ?? 'Equipment')),
         uiPaperDoll({ ...common, id: `${definition.id}.pane.${pane.id}`, container: bindings[0]?.containerId ?? 'equipment', cells: cells(pane), portrait: options.portrait })])); continue; }
-      if (isEntity(pane)) { const node = panel(pane, (pane.label ?? pane.id).toUpperCase()); if (node) children.push(visible(pane, node)); continue; }
+      if (isEntity(pane)) { const node = panel(pane, sentenceCase(pane.label ?? pane.id)); if (node) children.push(visible(pane, node)); continue; }
       const line = stateLine(pane); if (line) children.push(line);
     }
     if (actions.length) children.push(uiFlex({ direction: 'column', gap: 4, justify: 'center' }, actions));
   }
-  if (backpackPane) { const node = panel(backpackPane, 'BACKPACK'); if (node) children.push(node); }
+  if (backpackPane) { const node = panel(backpackPane, 'Backpack'); if (node) children.push(node); }
   // The hotbar keeps one row of ten where it fits and breaks into rows of five on narrow screens.
   // It is the game's hotbar, selection included (green corners on the selected slot); digit keys stay with the host.
   const hotbar = definition.hotbar && options.aliases.hotbar ? uiPlayerHotbar({ ...common, container: options.aliases.hotbar, selected: options.hotbarSelected ?? (() => -1) }) : undefined;
@@ -213,7 +214,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const bodyChildren = options.slotActions
     ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start' }, children)]
     : children;
-  const frame = uiWindow({ id: definition.id, title: definition.title, frame: storage ? 'crate' : 'window', onClose: options.onClose,
+  const frame = uiWindow({ id: definition.id, title: frameTitle(options), frame: storage ? 'crate' : 'window', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),
     // and stack on screens too narrow for both.
     layout: bodyLayout, children: bodyChildren, footer: hotbar });

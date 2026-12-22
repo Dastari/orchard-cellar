@@ -139,7 +139,7 @@ describe('overworld retained UI layout', () => {
     expect(onlinePlayerListLabel({ displayName: 'Toby', self: false, idleMinutes: 12 }))
       .toBe('Toby  (idle 12 min)');
     expect(onlinePlayerListLabel({ displayName: 'Toby', self: true, idleMinutes: 12 }))
-      .toBe('Toby  (YOU)  (idle 12 min)');
+      .toBe('Toby  (you)  (idle 12 min)');
   });
 
   it('uses Z as a non-repeating full-interface toggle', () => {
@@ -168,7 +168,7 @@ describe('overworld retained UI layout', () => {
     const handlers={...callbacks(),claimOutdoorReward:vi.fn(()=>new Promise<void>(resolve=>{resolveClaim=resolve;}))};
     const ui=new OverworldUi({} as UiSkin,{} as PixelUi,{} as OverworldUiItemArt,handlers);
     const model={width:480,height:270,connected:true,playerCount:1,selectedSlot:0,inventory:[],hasBackpack:false,
-      audioVolumes:{master:1,music:1,sfx:1},canAdministerWorld:false,dateLabel:'SPRING 1',timeLabel:'06:00',timeFraction:0,
+      audioVolumes:{master:1,music:1,sfx:1},canAdministerWorld:false,dateLabel:'Spring 1',timeLabel:'06:00',timeFraction:0,
       raining:false,weatherMode:'auto' as const,prompt:null,toast:null,
       outdoorRewards:[{id:'claim',title:'Ash shore',experience:24,valid:true,items:[]}],outdoorRewardCount:1};
     ui.update(model);ui.handleKeyDown('KeyO',false);expect(ui.openWindow).toBe('outdoor-rewards');
@@ -184,7 +184,7 @@ describe('overworld retained UI layout', () => {
     const travelHearthFerry=vi.fn().mockResolvedValue(undefined);
     const ui=new OverworldUi({} as UiSkin,{} as PixelUi,{} as OverworldUiItemArt,{...callbacks(),travelHearthFerry});
     ui.update({width:480,height:270,connected:true,playerCount:1,selectedSlot:0,inventory:[],hasBackpack:false,
-      audioVolumes:{master:1,music:1,sfx:1},canAdministerWorld:false,dateLabel:'SPRING 1',timeLabel:'06:00',timeFraction:0,
+      audioVolumes:{master:1,music:1,sfx:1},canAdministerWorld:false,dateLabel:'Spring 1',timeLabel:'06:00',timeFraction:0,
       raining:false,weatherMode:'auto',prompt:null,toast:null,
       contentRegistry:buildContentRegistry(bootstrapContentRows()).registry});
     ui.openFerry('orchard');expect(ui.openWindow).toBe('ferry');
@@ -201,7 +201,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
       skills: retainedSkillModel(),
       skillPointNotice: { track: 'farming', points: 1 },
@@ -229,7 +229,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
       skills: retainedSkillModel(),
       skillPointNotice: { track: 'combat', points: 1 },
@@ -249,7 +249,7 @@ describe('overworld retained UI layout', () => {
       width: 800, height: 500, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
       statistics: { statistics: [] }, skills: retainedSkillModel(),
       character: {
@@ -278,7 +278,7 @@ describe('overworld retained UI layout', () => {
     const roots = ui.enableRetainedCharacter({} as UiKitArt), root = roots.skills;
     const model = { width: 640, height: 400, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false, audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto' as const,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto' as const,
       prompt: null, toast: null, skills: retainedSkillModel() };
     ui.update(model); ui.openSkillTrack('explorer');
     const node = (id: string) => { root.arrange(); const element = root.entries().find(entry => entry.element.id === id)?.element; expect(element, id).toBeDefined(); return element!; };
@@ -336,7 +336,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false, contentRegistry,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const equipment = [(ui as unknown as { itemSlots: ItemSlotTable }).itemSlots.slot('equipment', 0)];
@@ -443,7 +443,7 @@ describe('overworld retained UI layout', () => {
         { index: 1, itemKind: 'wood', quantity: 1 },
       ], furnaceProgress: 0.5, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const internal = ui as unknown as {
@@ -538,7 +538,7 @@ describe('overworld retained UI layout', () => {
       - (layout.quitButton.y + layout.quitButton.height)).toBe(18);
     expect(layout.developerButton.width).toBe(0);
     expect(layout.updateButton.width).toBe(0);
-    expect(SYSTEM_MENU_TITLE).toBe('GAME MENU');
+    expect(SYSTEM_MENU_TITLE).toBe('Game menu');
   });
 
   it('keeps the system menu content-sized on wide viewports', () => {
@@ -597,7 +597,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -618,7 +618,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -637,16 +637,16 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, moonPhase: 'full_moon',
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0, moonPhase: 'full_moon',
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
     ui.pointerMove({ x: layout.craftingButton.x + 5, y: layout.craftingButton.y + 5 });
-    expect(ui.tooltipText()).toBe('CRAFTING');
+    expect(ui.tooltipText()).toBe('Crafting');
     ui.pointerMove({ x: layout.currency.x + 5, y: layout.currency.y + 5 });
-    expect(ui.tooltipText()).toBe('BACKPACK');
+    expect(ui.tooltipText()).toBe('Backpack');
     ui.pointerMove({ x: layout.moonPhase.x + 5, y: layout.moonPhase.y + 5 });
-    expect(ui.tooltipText()).toBe('FULL MOON');
+    expect(ui.tooltipText()).toBe('Full Moon');
   });
 
   it('keeps action failures visible independently of prompts and item tooltips', () => {
@@ -655,18 +655,18 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 3 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
-      raining: false, weatherMode: 'auto', prompt: '[E] OPEN CHEST',
-      toast: 'NOT ENOUGH INVENTORY SPACE', toastKind: 'failure',
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
+      raining: false, weatherMode: 'auto', prompt: '[E] Open chest',
+      toast: 'Not enough inventory space', toastKind: 'failure',
     });
 
-    expect(ui.tooltipText()).toBe('[E] OPEN CHEST');
-    expect(ui.notificationText()).toBe('NOT ENOUGH INVENTORY SPACE');
+    expect(ui.tooltipText()).toBe('[E] Open chest');
+    expect(ui.notificationText()).toBe('Not enough inventory space');
 
     const hotbar = overworldUiLayout(480, 270).slots[0]!;
     ui.pointerMove({ x: hotbar.x + 4, y: hotbar.y + 4 });
-    expect(ui.tooltipText()).toBe('WOOD');
-    expect(ui.notificationText()).toBe('NOT ENOUGH INVENTORY SPACE');
+    expect(ui.tooltipText()).toBe('Wood');
+    expect(ui.notificationText()).toBe('Not enough inventory space');
   });
 
   it('routes a click on the 0-labelled final slot to hotbar index 9', () => {
@@ -676,7 +676,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const slot = overworldUiLayout(480, 270).slots[HOTBAR_SLOT_COUNT - 1]!;
@@ -690,7 +690,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 12', timeLabel: '14:35', timeFraction: 0.6,
+      dateLabel: 'Spring 12', timeLabel: '14:35', timeFraction: 0.6,
       moonPhase: 'waxing_crescent', moonIlluminationPerMille: 250,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
@@ -704,14 +704,14 @@ describe('overworld retained UI layout', () => {
       inventory: [{ container: 'equipment' as const, index: 2, itemKind: 'watch', quantity: 1 }],
       hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 12', timeLabel: '14:35', timeFraction: 0.6,
+      dateLabel: 'Spring 12', timeLabel: '14:35', timeFraction: 0.6,
       moonPhase: 'waxing_crescent', moonIlluminationPerMille: 250,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     expect(hasEquippedWatch([{ container: 'equipment', index: 2, itemKind: 'watch', quantity: 1 }])).toBe(true);
-    expect(ui.tooltipText()).toBe('TIME 14:35 · SPRING 12 · WAXING CRESCENT');
-    expect(watchStatusLabel('14:35', 'SPRING 12', 'waxing_crescent'))
-      .toBe('Time 14:35 · SPRING 12 · Waxing Crescent');
+    expect(ui.tooltipText()).toBe('Time 14:35 · Spring 12 · Waxing Crescent');
+    expect(watchStatusLabel('14:35', 'Spring 12', 'waxing_crescent'))
+      .toBe('Time 14:35 · Spring 12 · Waxing Crescent');
   });
 
   it('grants time display through the active ring capability rather than the watch kind', () => {
@@ -737,7 +737,7 @@ describe('overworld retained UI layout', () => {
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: true,
       lightingQuality: 'basic', lightingModel: 'unified',
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', windDirectionMode: 'auto', windDirectionLabel: 'SE',
       prompt: null, toast: null,
     });
@@ -769,7 +769,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 3, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.openWindow = 'system';
@@ -781,7 +781,7 @@ describe('overworld retained UI layout', () => {
       x: layout.settingsButton.x + layout.settingsButton.width / 2,
       y: layout.settingsButton.y + layout.settingsButton.height / 2,
     });
-    expect(ui.tooltipText()).toBe('SETTINGS');
+    expect(ui.tooltipText()).toBe('Settings');
   });
 
   it('keeps all anchored UI inside a narrow viewport', () => {
@@ -803,7 +803,7 @@ describe('overworld retained UI layout', () => {
       width: 360, height: 180, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const button = overworldUiLayout(360, 180).mobileMenuButton;
@@ -818,7 +818,7 @@ describe('overworld retained UI layout', () => {
       width: 600, height: 900, connected: true, touchControls: true,
       playerCount: 1, selectedSlot: 0, inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const button = overworldUiLayout(600, 900).mobileMenuButton;
@@ -842,7 +842,7 @@ describe('overworld retained UI layout', () => {
     ui.update({ width, height, connected: true, touchControls: true,
       playerCount: 1, selectedSlot: 0, inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null });
     const layout = overworldUiLayout(width, height);
     expect([layout.craftingButton.width, layout.craftingButton.height])
@@ -869,7 +869,7 @@ describe('overworld retained UI layout', () => {
       width: 600, height: 900, connected: true,
       playerCount: 1, selectedSlot: 0, inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(600, 900);
@@ -890,7 +890,7 @@ describe('overworld retained UI layout', () => {
       width, height, connected: true, touchControls: true,
       playerCount: 1, selectedSlot: 0, inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update(model);
@@ -917,7 +917,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false, fullscreen: false, fullscreenAvailable: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.openWindow = 'system';
@@ -941,7 +941,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false, fullscreen: true, fullscreenAvailable: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', pwaUpdateStatus: 'current', prompt: null, toast: null,
     });
     ui.openWindow = 'system';
@@ -957,7 +957,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update({ ...base, pwaUpdateStatus: 'current' });
@@ -980,7 +980,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
       pwaUpdateStatus: 'available' as const,
     };
@@ -1014,7 +1014,7 @@ describe('overworld retained UI layout', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'backpack' as const, index: 0, itemKind: 'wood', quantity: 2, durability: 0, lit: false }], hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.openWindow = 'inventory';
@@ -1072,7 +1072,7 @@ describe('overworld retained UI layout', () => {
         portrait: { kind: 'npc', npcKind: 'horse', species: 'horse', variant: 0 },
       },
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1144,7 +1144,7 @@ describe('overworld retained UI layout', () => {
 describe('overworld inventory and system menu', () => {
   it('grows ribbons around their body-font labels without stretching their caps', () => {
     const font = { font: { cellSize: [6, 8], glyphSize: [5, 7], columns: 16, charset: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' } };
-    expect(ribbonWidth('MENU', font as unknown as PixelUi)).toBe(78);
+    expect(ribbonWidth('Menu', font as unknown as PixelUi)).toBe(78);
     expect(ribbonWidth('Preserving barrel', font as unknown as PixelUi)).toBeGreaterThan(78);
     expect(RIBBON_TEXT_TOP_OFFSET).toBe(5);
   });
@@ -1183,7 +1183,7 @@ describe('overworld inventory and system menu', () => {
     const inventory=[{container:'equipment' as const,index:MAIN_HAND_EQUIPMENT_INDEX,itemKind:'hearth_common_sword',quantity:1,durability:250}];
     ui.update({width:480,height:270,connected:true,playerCount:1,selectedSlot:0,inventory,
       hasBackpack:false,timeFraction:0,prompt:null,toast:null,audioVolumes:{master:1,music:1,sfx:1},
-      canAdministerWorld:false,dateLabel:'SPRING 1',timeLabel:'06:00',raining:false,weatherMode:'auto'});
+      canAdministerWorld:false,dateLabel:'Spring 1',timeLabel:'06:00',raining:false,weatherMode:'auto'});
     const button=overworldUiLayout(480,270).weaponShortcut;
     ui.pointerDown({x:button.x+10,y:button.y+10},0,{});
     expect(handlers.selectHotbar).toHaveBeenCalledWith(MAIN_HAND_SELECTED_SLOT);
@@ -1227,7 +1227,7 @@ describe('overworld inventory and system menu', () => {
         width, height: 300, connected: true, playerCount: 1, selectedSlot: 0,
         inventory: [{ container: 'crafting' as const, index: 0, itemKind: 'wood', quantity: 1 }], hasBackpack: true, contentRegistry, knownRecipeIds: ['planks'],
         audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-        dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+        dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
         raining: false, weatherMode: 'auto', prompt: null, toast: null,
       });
       ui.openWindow = 'inventory';
@@ -1261,7 +1261,7 @@ describe('overworld inventory and system menu', () => {
       })),
       hasBackpack: true, backpackSlotCapacity: 20,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(360, 270);
@@ -1291,7 +1291,7 @@ describe('overworld inventory and system menu', () => {
         cursorStack: cursorQuantity > 0 ? { itemKind: 'wood', quantity: cursorQuantity } : null,
         hasBackpack: true, backpackSlotCapacity: capacity,
         audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-        dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+        dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
         raining: false, weatherMode: 'auto', prompt: null, toast: null,
       });
       const layout = overworldUiLayout(360, 270);
@@ -1469,7 +1469,7 @@ describe('overworld inventory and system menu', () => {
         width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
         inventory: [], openChestInventory: [], openPlaceableInventory: [], hasBackpack: true,
         audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-        dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+        dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
         raining: false, weatherMode: 'auto', prompt: null, toast: null,
       });
     };
@@ -1492,7 +1492,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, touchControls: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1508,7 +1508,7 @@ describe('overworld inventory and system menu', () => {
       playerCount: 1, selectedSlot: 0, inventory: [],
       cursorStack: { itemKind: 'wood', quantity: 3 }, hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.pointerMove({ x: 120, y: 90 });
@@ -1526,7 +1526,7 @@ describe('overworld inventory and system menu', () => {
       inventory: [{ container: 'backpack' as const, index: 0, itemKind: 'wood', quantity: 3 }],
       openChestInventory: [], hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1546,7 +1546,7 @@ describe('overworld inventory and system menu', () => {
       width: 640, height: 400, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], openChestInventory: [], hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const original = overworldUiLayout(640, 400).chestStorageFrame;
@@ -1605,7 +1605,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false, delveActive: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
 
@@ -1632,7 +1632,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1699,7 +1699,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.openWindow = 'system';
@@ -1719,7 +1719,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'axe', quantity: 1 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1747,7 +1747,7 @@ describe('overworld inventory and system menu', () => {
       audioVolumes: { master: 0.8, music: 0.7, sfx: 0.35 },
       audioBackground: { music: false, sounds: true },
       canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.openWindow = 'settings';
@@ -1777,7 +1777,7 @@ describe('overworld inventory and system menu', () => {
       audioVolumes: { master: 0.8, music: 0.7, sfx: 0.35 },
       nameplatesVisible: false,
       canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.openWindow = 'settings';
@@ -1804,7 +1804,7 @@ describe('overworld inventory and system menu', () => {
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, lightingModel: solver, lightingQuality: quality,
       canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.openWindow = 'settings';
@@ -1838,7 +1838,7 @@ describe('overworld inventory and system menu', () => {
       inventory: [], hasBackpack: false,
       audioVolumes: { master: 0.8, music: 0.7, sfx: 0.35 },
       canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update(model);
@@ -1860,7 +1860,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'axe', quantity: 1 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1881,7 +1881,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'axe', quantity: 1 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1901,7 +1901,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 9 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270); const source = layout.inventoryHotbarSlots[0]!; const target = layout.craftingSlots[0]!;
@@ -1925,7 +1925,7 @@ describe('overworld inventory and system menu', () => {
       ],
       hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -1945,15 +1945,15 @@ describe('overworld inventory and system menu', () => {
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 3 }, { container: 'crafting' as const, index: 3, itemKind: 'wood', quantity: 1 }],
       hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
     const hotbar = layout.inventoryHotbarSlots[0]!;
     ui.pointerMove({ x: hotbar.x + 4, y: hotbar.y + 4 });
-    expect(ui.tooltipText()).toBe('WOOD');
+    expect(ui.tooltipText()).toBe('Wood');
     ui.pointerMove({ x: layout.craftingResult.x + 4, y: layout.craftingResult.y + 4 });
-    expect(ui.tooltipText()).toBe('WOODEN PLANKS');
+    expect(ui.tooltipText()).toBe('Wooden Planks');
   });
 
   it.each(['bow', 'axe', 'sword', 'pickaxe'])('keeps the %s tooltip label to its name without durability or stat lines', kind => {
@@ -1964,18 +1964,18 @@ describe('overworld inventory and system menu', () => {
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: kind, quantity: 1, durability: 7 }, { container: 'crafting' as const, index: 3, itemKind: 'wood', quantity: 1 }],
       hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
     const hotbar = layout.inventoryHotbarSlots[0]!;
     ui.pointerMove({ x: hotbar.x + 4, y: hotbar.y + 4 });
     expect(ui.tooltipText()).not.toContain('7');
-    expect(ui.tooltipText()).not.toContain('DAMAGE');
+    expect(ui.tooltipText()).not.toContain('Damage');
     expect(ui.tooltipText()).not.toContain('\n');
     expect(ui.tooltipText()?.toLowerCase()).toContain(kind);
     ui.pointerMove({ x: layout.craftingResult.x + 4, y: layout.craftingResult.y + 4 });
-    expect(ui.tooltipText()).toBe('WOODEN PLANKS');
+    expect(ui.tooltipText()).toBe('Wooden Planks');
   });
 
   it('uses number keys to swap hovered slots and Q / Control-Q to throw stacks', () => {
@@ -1986,7 +1986,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'backpack' as const, index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const slot = overworldUiLayout(480, 270).backpackSlots[0]!;
@@ -2007,7 +2007,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], cursorStack: { itemKind: 'wood', quantity: 8 }, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     expect(ui.pointerDown({ x: 2, y: 2 }, 2)).toBe(true);
@@ -2023,7 +2023,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], cursorStack: { itemKind: 'wood', quantity: 8 }, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const frame = overworldUiLayout(480, 270).craftingWindow;
@@ -2042,7 +2042,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 3 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2073,7 +2073,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2100,7 +2100,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2136,7 +2136,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2165,7 +2165,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270); const source = layout.inventoryHotbarSlots[0]!;
@@ -2177,7 +2177,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], cursorStack: { itemKind: 'wood', quantity: 8 }, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const first = layout.craftingSlots[0]!;
@@ -2197,7 +2197,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], cursorStack: { itemKind: 'plank', quantity: 10 }, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2236,7 +2236,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const slot = overworldUiLayout(480, 270).inventoryHotbarSlots[0]!;
@@ -2259,7 +2259,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], cursorStack: null, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     ui.pointerDown(point, 0);
@@ -2277,7 +2277,7 @@ describe('overworld inventory and system menu', () => {
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }, { container: 'hotbar' as const, index: 1, itemKind: 'wood', quantity: 9 }],
       openChestInventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const hotbar = overworldUiLayout(480, 270).chestHotbarSlots;
@@ -2301,7 +2301,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       cursorStack: { itemKind: 'stone', quantity: 5 }, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update({
@@ -2343,7 +2343,7 @@ describe('overworld inventory and system menu', () => {
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }, { container: 'hotbar' as const, index: 1, itemKind: 'wood', quantity: 9 }],
       cursorStack: { itemKind: 'wood', quantity: 5 }, openChestInventory: [], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const hotbar = overworldUiLayout(480, 270).chestHotbarSlots;
@@ -2375,7 +2375,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'crafting' as const, index: 0, itemKind: 'wood', quantity: 25 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const result = overworldUiLayout(480, 270).craftingResult;
@@ -2397,7 +2397,7 @@ describe('overworld inventory and system menu', () => {
         { container: 'crafting' as const, index: 8, itemKind: 'stick', quantity: 1 },
       ], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     (ui as unknown as { selectedCraftingRecipeId: string }).selectedCraftingRecipeId = 'furniture_rustic_dining_table';
@@ -2420,11 +2420,11 @@ describe('overworld inventory and system menu', () => {
       inventory: [{ container: 'crafting' as const, index: 0, itemKind: 'wood', quantity: 1 }], hasBackpack: false,
       contentRegistry: registry, knownRecipeIds: [] as string[],
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update(model);
-    expect(kitCraftResult(ui).hover()).toBe('LEARN THIS RECIPE FIRST');
+    expect(kitCraftResult(ui).hover()).toBe('Learn this recipe first');
     kitCraftResult(ui).press();
     expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
     ui.update({ ...model, knownRecipeIds:['planks'] });
@@ -2446,12 +2446,12 @@ describe('overworld inventory and system menu', () => {
       inventory: [{ container: 'crafting' as const, index: 0, itemKind: 'wood', quantity: 1 }], hasBackpack: false,
       contentRegistry: registry, knownRecipeIds: ['planks'],
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update(model);
     const skillName = registry.compiled.skillNodes.find(({ id }) => id === 'greenhouse_charter')!.name;
-    expect(kitCraftResult(ui).hover()).toBe(`REQUIRES ${skillName.toUpperCase()} RANK 1`);
+    expect(kitCraftResult(ui).hover()).toBe(`Requires ${skillName} rank 1`);
     kitCraftResult(ui).press();
     expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
     ui.update({ ...model, skills: { nodes: [], tracks: [], ranks: [{ nodeId: 'greenhouse_charter', rank: 1 }], balanceBronze: 0n } });
@@ -2475,13 +2475,13 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update({ ...model, nearbyCraftingStations: [] });
     const result = overworldUiLayout(480, 270).craftingResult;
     ui.pointerMove({ x: result.x + 4, y: result.y + 4 });
-    expect(ui.tooltipText()).toBe('REQUIRES A WORKBENCH WITHIN 2 TILES');
+    expect(ui.tooltipText()).toBe('Requires a Workbench within 2 tiles');
     ui.pointerDown({ x: result.x + 4, y: result.y + 4 }, 0, {});
     expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
 
@@ -2503,7 +2503,7 @@ describe('overworld inventory and system menu', () => {
       nearbyCraftingStations: ['workbench'],
       knownRecipeIds: [],
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const result = overworldUiLayout(480, 270).craftingResult;
@@ -2522,7 +2522,7 @@ describe('overworld inventory and system menu', () => {
       nearbyCraftingStations: [],
       knownRecipeIds: ['planks', 'sticks', 'torch', 'campfire', 'workbench'],
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const workbenchRow = overworldUiLayout(480, 270).craftingRecipeRows[4]!;
@@ -2546,7 +2546,7 @@ describe('overworld inventory and system menu', () => {
         inventory: [], hasBackpack: false, nearbyCraftingStations: [],
         knownRecipeIds: ['planks', 'sticks', 'torch', 'campfire', 'workbench'],
         audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-        dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+        dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
         raining: false, weatherMode: 'auto', prompt: null, toast: null,
       });
       const internal = ui as unknown as {
@@ -2627,13 +2627,13 @@ describe('overworld inventory and system menu', () => {
       inventory: [], hasBackpack: false, nearbyCraftingStations: [],
       knownRecipeIds: ['planks', 'fruit_press'],
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     // Registry projections are canonical-id ordered, so fruit_press precedes planks.
     const recipeRow = overworldUiLayout(480, 270).craftingRecipeRows[0]!;
     ui.pointerMove({ x: recipeRow.x + 2, y: recipeRow.y + 2 });
-    expect(ui.tooltipText()).toBe('REQUIRES A WORKBENCH WITHIN 2 TILES');
+    expect(ui.tooltipText()).toBe('Requires a Workbench within 2 tiles');
   });
 
   it('clears a selected recipe when clicking away and labels hovered ghost ingredients', () => {
@@ -2645,7 +2645,7 @@ describe('overworld inventory and system menu', () => {
       inventory: [], hasBackpack: false, nearbyCraftingStations: [],
       knownRecipeIds: ['workbench'],
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2654,7 +2654,7 @@ describe('overworld inventory and system menu', () => {
 
     const firstGhost = layout.craftingSlots[0]!;
     ui.pointerMove({ x: firstGhost.x + 8, y: firstGhost.y + 8 });
-    expect(ui.tooltipText()).toBe('WOODEN PLANKS');
+    expect(ui.tooltipText()).toBe('Wooden Planks');
 
     ui.pointerDown({ x: firstGhost.x + 8, y: firstGhost.y + 8 }, 0);
     const selected = ui as unknown as { selectedCraftingRecipeId: string | null };
@@ -2670,7 +2670,7 @@ describe('overworld inventory and system menu', () => {
       inventory: [], hasBackpack: false, nearbyCraftingStations: [],
       knownRecipeIds: ['planks', 'sticks', 'workbench'],
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const internal = ui as unknown as {
@@ -2691,7 +2691,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], cursorStack: { itemKind: 'plank', quantity: 10 }, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2716,7 +2716,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], cursorStack: { itemKind: 'plank', quantity: 9 }, hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2741,7 +2741,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'backpack' as const, index: 0, itemKind: 'wood', quantity: 3 }], hasBackpack: false,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const layout = overworldUiLayout(480, 270);
@@ -2761,7 +2761,7 @@ describe('overworld inventory and system menu', () => {
       width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [{ container: 'hotbar' as const, index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: true,
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
     });
     const source = overworldUiLayout(480, 270).inventoryHotbarSlots[0]!;
@@ -2783,7 +2783,7 @@ describe('mobile control settings', () => {
       inventory: [], hasBackpack: false, touchControls: true,
       touchControlPreferences: { swapped: false, bottomOffset: 0 },
       audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.openWindow = 'settings';
@@ -2817,14 +2817,14 @@ describe('integrated Cinder danger status', () => {
     const stacked = vi.spyOn(internals.zoneRibbon, 'drawStacked').mockImplementation(() => {});
     const model = {width, height: 180, connected: true, playerCount: 1, selectedSlot: 0,
       inventory: [], hasBackpack: false, audioVolumes: {master: 1, music: 1, sfx: 1}, canAdministerWorld: false,
-      dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0, raining: false,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0, raining: false,
       weatherMode: 'auto' as const, prompt: null, toast: null};
     const layout = overworldUiLayout(width, 180);
     expect(layout.status.x + layout.status.width).toBeLessThan(layout.minimap.x);
-    for (const [dangerNotice, label] of [['protected', 'PROTECTED'], ['boundary', 'DANGER NEAR'], ['hostile', 'HOSTILE']] as const) {
+    for (const [dangerNotice, label] of [['protected', 'Protected'], ['boundary', 'Danger near'], ['hostile', 'Hostile']] as const) {
       ui.update({...model, dangerNotice});
       internals.drawStatus({} as CanvasRenderingContext2D);
-      expect(stacked).toHaveBeenLastCalledWith({}, 'CINDERWAKE', label, layout.status);
+      expect(stacked).toHaveBeenLastCalledWith({}, 'Cinderwake', label, layout.status);
       ui.pointerDown({x: layout.status.x + 45, y: layout.status.y + 12}, 0);
       expect(internals.zoneCollapsed).toBe(true);
       ui.pointerDown({x: layout.collapsedZoneTab.x + 5, y: layout.collapsedZoneTab.y + 5}, 0);
@@ -2832,7 +2832,7 @@ describe('integrated Cinder danger status', () => {
     }
     ui.update({...model, dangerNotice: null});
     ui.pointerMove({x: layout.status.x + 45, y: layout.status.y + 12});
-    expect(ui.tooltipText() ?? '').not.toContain('ENEM');
+    expect(ui.tooltipText() ?? '').not.toMatch(/enem/i);
   });
 });
 
@@ -2843,7 +2843,7 @@ it('reuses authored frame geometry across HUD updates and refreshes it when layo
     width: 640, height: 360, connected: true, playerCount: 3, selectedSlot: 0,
     inventory: [], hasBackpack: true, contentRegistry: bootstrapContentRegistry(),
     audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-    dateLabel: 'SPRING 1', timeLabel: '06:00', timeFraction: 0,
+    dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
     raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
   };
   ui.update(base);

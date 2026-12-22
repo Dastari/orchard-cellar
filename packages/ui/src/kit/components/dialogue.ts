@@ -60,7 +60,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), speech,
         ]), choices,
     ]);
-    const frame = uiWindow({ id: 'game.dialogue', title: model.speaker.toUpperCase(), frame: 'letter', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
+    const frame = uiWindow({ id: 'game.dialogue', title: model.speaker, frame: 'letter', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
     const scroll = frame.children[0]!;
     const choose = (id: string) => { if (model.choices.some(choice => choice.id === id))
         options.choose(id); };
@@ -74,7 +74,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     const updateDialogue = (next: UiDialogueModel) => {
         const scopeChanged = next.id !== model.id;
         model = next;
-        frame.setWindowTitle(model.speaker.toUpperCase());
+        frame.setWindowTitle(model.speaker);
         if (scopeChanged) {
             scroll.scroll.y = 0; scroll.scroll.x = 0;
         }

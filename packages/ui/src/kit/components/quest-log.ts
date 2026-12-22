@@ -99,7 +99,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
   const ordered = () => [...entries.filter(entry => entry.state !== 'complete'), ...entries.filter(entry => entry.state === 'complete')];
   const current = () => entries.find(entry => entry.id === selected);
   const rows = new Map<string, { readonly key: string; readonly element: UiElement }>();
-  const activeLabel = uiPageLabel('ACTIVE', 'list'), completedLabel = uiPageLabel('COMPLETED', 'check');
+  const activeLabel = uiPageLabel('Active', 'list'), completedLabel = uiPageLabel('Completed', 'check');
   const empty = uiText('No active quests', { wrap: true, layout: { alignSelf: 'stretch' } });
 
   const move = (step: number | 'first' | 'last') => {
@@ -169,8 +169,8 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
     if (!quest) { detailColumn.append(uiText('Quests you accept are written here.', { wrap: true, layout: { alignSelf: 'stretch' } })); return; }
     headingHost.append(uiWrappedPageHeading(quest.title, quest.giver ? `From ${quest.giver}` : undefined));
     detailColumn.append(uiText(quest.summary, { wrap: true, layout: { alignSelf: 'stretch' } }));
-    if (quest.state === 'complete') detailColumn.append(uiPageLabel('READY TO TURN IN', 'check'));
-    if (quest.objectives.length) detailColumn.append(uiPageLabel('OBJECTIVES', 'list'));
+    if (quest.state === 'complete') detailColumn.append(uiPageLabel('Ready to turn in', 'check'));
+    if (quest.objectives.length) detailColumn.append(uiPageLabel('Objectives', 'list'));
     for (const objective of quest.objectives) {
       const progress = objective.progress ?? '';
       // Multi-item progress ("1/3 Apple, 0/2 Pear") gets its own wrapped line instead of crushing the label.
@@ -179,7 +179,7 @@ export function uiQuestLog(options: UiQuestLogOptions): UiQuestLogElement {
         .append(uiText(progress, { role: 'caption', wrap: true, layout: { alignSelf: 'stretch', padding: { left: CHECK_INDENT } } }));
     }
     if (quest.rewards.length) {
-      detailColumn.append(uiCard({ title: 'REWARDS', icon: 'box', layout: { alignSelf: 'stretch' }, children: quest.rewards.map(reward =>
+      detailColumn.append(uiCard({ title: 'Rewards', icon: 'box', layout: { alignSelf: 'stretch' }, children: quest.rewards.map(reward =>
         uiFlex({ direction: 'row', gap: 4, alignSelf: 'stretch' }, [uiKitIcon('plus', { ink: '#22593e' }), uiText(reward, { wrap: true, layout: { grow: 1, basis: uiFixed(0) } })])) }));
     }
   };
