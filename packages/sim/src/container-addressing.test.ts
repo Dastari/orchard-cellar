@@ -37,7 +37,8 @@ describe('container-scoped addressing', () => {
     for (const { container, offset, count } of LEGACY_GLOBAL_SLOT_LAYOUT) {
       expect(container === 'stash').toBe(false);
       expect(offset).toBe(inventoryContainerSlotOffset(container as 'hotbar'));
-      expect(count).toBe(inventoryContainerSlotCount(container as 'hotbar'));
+      // Equipment has grown past the numbering: the cloak has a cell but no global slot.
+      expect(count).toBe(container === 'equipment' ? 10 : inventoryContainerSlotCount(container as 'hotbar'));
     }
   });
 
@@ -60,10 +61,15 @@ describe('container-scoped addressing', () => {
   });
 
   it('keeps equipment indices equal to the paper-doll indices', () => {
-    for (const slot of EQUIPMENT_SLOTS) {
+    EQUIPMENT_SLOTS.forEach((slot, index) => expect(slot.index).toBe(index));
+    for (const slot of EQUIPMENT_SLOTS.filter(({ index }) => index < 10)) {
       expect(legacyGlobalSlotToCell(equippedInventorySlot(slot.index))).toEqual({ container: 'equipment', index: slot.index });
     }
     expect(EQUIPMENT_SLOTS[MAIN_HAND_EQUIPMENT_INDEX]!.id).toBe('main_hand');
+    expect(EQUIPMENT_SLOTS[10]!.id).toBe('cloak');
+    expect(playerContainerCell('equipment', 10)).toEqual({ container: 'equipment', index: 10 });
+    expect(cellToLegacyGlobalSlot({ container: 'equipment', index: 10 })).toBeNull();
+    expect(legacyGlobalSlotToCell(40)).toEqual({ container: 'crafting', index: 0 });
   });
 
   it('names the Main Hand selected slot without layout arithmetic, and keeps the legacy alias', () => {
@@ -80,7 +86,7 @@ describe('container-scoped addressing', () => {
   it('validates u32 indices and fixed container sizes', () => {
     expect(PLAYER_CONTAINERS).toEqual(['hotbar', 'backpack', 'equipment', 'crafting', 'stash']);
     expect([fixedPlayerContainerCapacity('hotbar'), fixedPlayerContainerCapacity('equipment'), fixedPlayerContainerCapacity('crafting')])
-      .toEqual([10, 10, 9]);
+      .toEqual([10, 11, 9]);
     expect(fixedPlayerContainerCapacity('backpack')).toBeNull();
     expect(fixedPlayerContainerCapacity('stash')).toBeNull();
     expect(containerCellIndex(U32_MAX)).toBe(U32_MAX);

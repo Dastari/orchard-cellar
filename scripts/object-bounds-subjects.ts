@@ -4,7 +4,7 @@ import {
   bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectResolvedFrame, hearthInteriorNativePlacements, hearthLobbyFurnitureObstacles,
   activeHearthInteriors, activeHearthLobbyDefinition, hearthFurnitureShapeForPlaceable,
   survivalDecorationObstacle, FIXED_UNITS_PER_PIXEL as U, type CollisionObstacle, type MapDocumentV3, type MapObjectInstance, type MapPrefabDocumentV2,
-  type MapLandmarkInstance, fixtureObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles, mapLandmarkFeetObstacles, mapObjectCollisionObstacles,
+  type MapLandmarkInstance, objectBounds, fixtureObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles, mapLandmarkFeetObstacles, mapObjectCollisionObstacles,
 } from '@orchard/sim';
 import { NATURAL_OBJECT_ASSET_ALIASES, isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
 import { mapObjectConnectionMasks } from '@orchard/sim/connected-objects';
@@ -12,6 +12,7 @@ import { clientLiveRowObstacles } from '../packages/engine/src/collision.js';
 import { LEGACY_LANDMARK_ASSET_NAMES } from '../packages/engine/src/legacy-landmark-assets.js';
 import { overworldPoiDecorationDepthY } from '../packages/engine/src/overworld-art.js';
 import type { FrameRef } from '../packages/tools/src/bounds/pixels.js';
+import { machineDrawingNames } from '../packages/tools/src/bounds/check.js';
 
 /** Pixels from the object's anchor: x from the tile centre, y from the foot line. Right and bottom are exclusive. */
 export type Box = readonly [left: number, top: number, right: number, bottom: number];
@@ -170,7 +171,15 @@ function fixtureSubjects(): Subject[] {
   return subjects;
 }
 
+/** Workshop machines, in the first pose of each drawing. */
+function machineSubjects(): Subject[] {
+  return [...machineDrawingNames(registry)].flatMap(([, assets]) => assets.map((asset): Subject => {
+    const bounds = objectBounds(asset);
+    return { id: `machine:${asset}`, group: 'machines', label: asset.replace('automation_', ''), pictures: [picture(asset)], boxes: bounds?.feet ?? [], depth: bounds?.line ?? null };
+  }));
+}
+
 export function objectBoundsSubjects(mapPath: string): readonly Subject[] {
   const document = JSON.parse(readFileSync(mapPath, 'utf8')) as MapDocumentV3;
-  return [...mapSubjects(document), ...placeableSubjects(), ...resourceSubjects(), ...landmarkSubjects(), ...fixtureSubjects()];
+  return [...mapSubjects(document), ...placeableSubjects(), ...resourceSubjects(), ...landmarkSubjects(), ...fixtureSubjects(), ...machineSubjects()];
 }

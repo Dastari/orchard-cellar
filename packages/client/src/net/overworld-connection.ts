@@ -1,3 +1,4 @@
+import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { atlasPackDeliveryEnabled, loadAtlasPacks } from '@orchard/ui';
 import { parseChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
 import { ChunkRuntimeController, type ChunkAuthorityGate, type ChunkRuntimeSource, type ChunkView } from '../chunk-runtime-controller.js';
@@ -1481,7 +1482,7 @@ export class OverworldConnection {
   setCharacterName(displayName: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.setDisplayName({ displayName }));
   }
-  setAppearance(appearance: { readonly hairKind: string; readonly shirtKind: string; readonly pantsKind: string; readonly shoesKind: string }): Promise<void> {
+  setAppearance(appearance: PlayerAppearanceSelection): Promise<void> {
     return this.reducer((connection) => connection.reducers.setAppearance(appearance));
   }
   prioritizeEquipmentSkill(nodeId:string):Promise<void> {

@@ -7,8 +7,9 @@ import type { UiRect } from '../../geometry.js';
 import { selectAtlasFrame } from '../../sprite.js';
 import { PLAYER_RIG_CORE_ASSETS, PLAYER_RIG_HAIR_ASSETS, PLAYER_RIG_PANTS_ASSETS, PLAYER_RIG_SHIRT_ASSETS, PLAYER_RIG_SHOE_ASSETS, playerRigAssetEntry } from '../../player-rig-assets.js';
 export const UI_CHARACTER_PORTRAIT_ASSETS = [PLAYER_RIG_CORE_ASSETS.base[0],PLAYER_RIG_CORE_ASSETS.hands[0],...[...PLAYER_RIG_HAIR_ASSETS,...PLAYER_RIG_PANTS_ASSETS,...PLAYER_RIG_SHIRT_ASSETS,...PLAYER_RIG_SHOE_ASSETS].map(entry=>entry[1])] as const;
+/** The figure of the old atlas, shown until the wardrobe has arrived. It knows only the old hair. */
 export function uiCharacterPortraitAssets(appearance: PlayerAppearanceSelection): readonly string[] {
-  return [PLAYER_RIG_CORE_ASSETS.base[0],playerRigAssetEntry(PLAYER_RIG_PANTS_ASSETS,appearance.pantsKind)[1],playerRigAssetEntry(PLAYER_RIG_SHIRT_ASSETS,appearance.shirtKind)[1],playerRigAssetEntry(PLAYER_RIG_SHOE_ASSETS,appearance.shoesKind)[1],PLAYER_RIG_CORE_ASSETS.hands[0],playerRigAssetEntry(PLAYER_RIG_HAIR_ASSETS,appearance.hairKind)[1]];
+  return [PLAYER_RIG_CORE_ASSETS.base[0],playerRigAssetEntry(PLAYER_RIG_PANTS_ASSETS,appearance.pantsKind)[1],playerRigAssetEntry(PLAYER_RIG_SHIRT_ASSETS,appearance.shirtKind)[1],playerRigAssetEntry(PLAYER_RIG_SHOE_ASSETS,appearance.shoesKind)[1],PLAYER_RIG_CORE_ASSETS.hands[0],(PLAYER_RIG_HAIR_ASSETS.find(([kind])=>kind===appearance.hairKind)??PLAYER_RIG_HAIR_ASSETS[0]!)[1]];
 }
 /** Actor pixels only. The parent kit viewport owns clipping and all controls. */
 export function paintUiCharacterPortrait(context:CanvasRenderingContext2D,appearance:PlayerAppearanceSelection,facing:Direction,bounds:UiRect,asset:(name:string)=>LoadedAsset|undefined):void {

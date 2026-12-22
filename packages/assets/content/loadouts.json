@@ -48,12 +48,27 @@
     ],
     "appearance": {
       "hairKinds": [
-        "hair_1_brown",
-        "hair_2_black",
-        "hair_3_blonde",
-        "hair_4_ginger",
-        "hair_5_grey",
-        "hair_6_brown"
+        "mop",
+        "quiff",
+        "crest",
+        "flicked_bob",
+        "long",
+        "pinned_bun",
+        "curly_short",
+        "side_swept",
+        "undercut",
+        "mohawk",
+        "afro",
+        "dreadlocks",
+        "balding",
+        "bald",
+        "bob",
+        "bun",
+        "ponytail",
+        "long_straight",
+        "long_wavy",
+        "shoulder_braid",
+        "twin_braids"
       ],
       "shirtKinds": [
         "farmer_green",
@@ -76,6 +91,47 @@
         "blue",
         "green",
         "red"
+      ],
+      "hairColours": [
+        "brown",
+        "black",
+        "umber",
+        "auburn",
+        "ginger",
+        "blonde",
+        "grey",
+        "white",
+        "teal",
+        "rose"
+      ],
+      "skins": [
+        "fair",
+        "light",
+        "tan",
+        "brown",
+        "deep",
+        "ebony"
+      ],
+      "eyes": [
+        "natural",
+        "brown",
+        "blue",
+        "green",
+        "hazel",
+        "amber",
+        "umber",
+        "dark",
+        "grey",
+        "violet"
+      ],
+      "beards": [
+        "none",
+        "stubble",
+        "short",
+        "full",
+        "long_braided",
+        "moustache",
+        "goatee"
       ]
     },
     "abilities": [

@@ -1,3 +1,4 @@
+import { sameAppearance, settledAppearance } from '@orchard/sim/appearance';
 import type { StudioLiveRows } from './outliners.js';
 
 /** Studio is an authoring surface, not the authoritative movement renderer.
@@ -40,10 +41,7 @@ export function studioDynamicRowsEqual(left: DynamicStudioRows, right: DynamicSt
       || row.online !== candidate.online) return false;
     if (row.appearance === candidate.appearance) return true;
     if (row.appearance === undefined || candidate.appearance === undefined) return false;
-    return row.appearance.hairKind === candidate.appearance.hairKind
-      && row.appearance.shirtKind === candidate.appearance.shirtKind
-      && row.appearance.pantsKind === candidate.appearance.pantsKind
-      && row.appearance.shoesKind === candidate.appearance.shoesKind;
+    return sameAppearance(settledAppearance(row.appearance), settledAppearance(candidate.appearance));
   });
 }
 

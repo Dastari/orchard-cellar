@@ -10,6 +10,13 @@ export interface PlayerAppearanceCatalogDefinition {
   readonly shirtKinds: readonly string[];
   readonly pantsKinds: readonly string[];
   readonly shoesKinds: readonly string[];
+  /** Omitted in packs from before the wardrobe, like the three below; those offer only the plain ones. */
+  readonly hairColours?: readonly string[];
+  readonly skins?: readonly string[];
+  /** `natural` = the eyes that belong to the skin tone. */
+  readonly eyes?: readonly string[];
+  /** `none` = no beard. */
+  readonly beards?: readonly string[];
 }
 
 export interface SprintAbilityContentDefinition {
@@ -135,6 +142,10 @@ function parseAppearanceCatalog(value: unknown, path: string): PlayerAppearanceC
     shirtKinds: stringCatalog(source.shirtKinds, `${path}.shirtKinds`),
     pantsKinds: stringCatalog(source.pantsKinds, `${path}.pantsKinds`),
     shoesKinds: stringCatalog(source.shoesKinds, `${path}.shoesKinds`),
+    ...(source.hairColours === undefined ? {} : { hairColours: stringCatalog(source.hairColours, `${path}.hairColours`) }),
+    ...(source.skins === undefined ? {} : { skins: stringCatalog(source.skins, `${path}.skins`) }),
+    ...(source.eyes === undefined ? {} : { eyes: stringCatalog(source.eyes, `${path}.eyes`) }),
+    ...(source.beards === undefined ? {} : { beards: stringCatalog(source.beards, `${path}.beards`) }),
   });
 }
 

@@ -5,6 +5,7 @@ import {
   type ContentRegistry, type FootBox, type ObjectBounds,
 } from '@orchard/sim';
 import { isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
+import machineDrawings from '../../../assets/props/automation_mapping.json' with { type: 'json' };
 import { SpritePixels, drawnFoot, type DrawnFoot } from './pixels.js';
 
 /** A player's box, from their own foot line: 8 wide, 12 to 6 above it. */
@@ -71,8 +72,23 @@ export function objectsWithoutBounds(registry: ContentRegistry): readonly string
   for (const kind of landmarks) if (kind !== 'farm_fence' && objectBoundsForKind(kind) === null) problems.push(`${kind}: a solid landmark without an entry in object-bounds.json`);
   return problems;
 }
+/** Every drawing a workshop machine has: its row's own look, or one for each direction from before rows had one. */
+export function machineDrawingNames(registry: ContentRegistry): ReadonlyMap<string, readonly string[]> {
+  const older = machineDrawings as Readonly<Record<string, Readonly<Record<string, { readonly asset: string }>>>>;
+  return new Map([...registry.machines.values()].filter(({ retired }) => retired !== true).map(({ id, look }) => (
+    [id, look ? [look.asset] : [...new Set(Object.values(older[id.slice('machine:'.length)] ?? {}).map(({ asset }) => asset))]])));
+}
+/** Machines that stand up from their tile and state no foot area, so the game would draw them flat under everybody. */
+export function machinesWithoutBounds(registry: ContentRegistry, pictures: SpritePixels): readonly string[] {
+  return [...machineDrawingNames(registry)].flatMap(([id, assets]) => (assets.length === 0 ? [`${id}: has no drawing`] : assets.flatMap(asset => {
+    const frame = pictures.frame({ asset, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame);
+    if (foot === null) return [`${id}: there is no drawing ${asset}`];
+    // Belts, shafts, splitters and mergers lie within one tile; people step over them.
+    return foot.body.bottom - foot.body.top > 16 && objectBounds(asset) === null ? [`${id}: ${asset} stands up, but has no entry in object-bounds.json`] : [];
+  })));
+}
 export function objectBoundsProblems(registry = bootstrapContentRegistry(), pictures = new SpritePixels()): readonly string[] {
-  const problems: string[] = [...objectsWithoutBounds(registry)];
+  const problems: string[] = [...objectsWithoutBounds(registry), ...machinesWithoutBounds(registry, pictures)];
   for (const [name, bounds] of Object.entries(OBJECT_BOUNDS)) {
     problems.push(...boundsRuleProblems(name, bounds));
     const frame = pictures.frame({ asset: name, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame);

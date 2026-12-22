@@ -44,6 +44,7 @@ const FILE_BY_KIND = {
   encounter: 'encounters.json',
   world_rules: 'world-rules.json',
   gear: 'gear.json',
+  machine: 'machines.json',
 } as const satisfies Readonly<Record<BootstrapContentKind, string>>;
 
 export interface BootstrapContentFile {

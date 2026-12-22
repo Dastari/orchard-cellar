@@ -17,4 +17,8 @@ export default __t.row({
   pantsKind: __t.string().name("pants_kind"),
   shoesKind: __t.string().name("shoes_kind"),
   visibleGear: __t.string().name("visible_gear"),
+  hairColour: __t.string().name("hair_colour"),
+  skin: __t.string(),
+  eyes: __t.string(),
+  beard: __t.string(),
 });

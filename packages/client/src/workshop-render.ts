@@ -1,17 +1,31 @@
+import { objectBounds } from '@orchard/sim';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import {
+  footprint,
   key,
   offset,
-  parts,
   rotate,
   visual,
   type Machine,
+  type MachineCatalogue,
+  type MachineState,
   type Plan,
   type Tile,
   type Works,
 } from '@orchard/sim/automation';
-import mapping from '../../assets/props/automation_mapping.json' with { type: 'json' };
-import { incomingSide, outputs, type WorkshopPreview } from './workshop.js';
+import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
+import { incomingSide, machineGrid, outputs, type WorkshopPreview } from './workshop.js';
+
+interface MachineArt {
+  readonly asset: string;
+  readonly icon: string;
+  readonly idle: string;
+  readonly run: string;
+  /** Centre of the machine's first tile in the drawing. */
+  readonly rootCenter: readonly number[];
+}
+/** Machines from before a row could name its own look. By machine and direction; `<direction>_left` is a belt that is fed from its other side. */
+const mapping: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> = mappingJson;
 
 export interface WorkshopCamera {
   spaceId: number;
@@ -20,12 +34,15 @@ export interface WorkshopCamera {
   scale: number;
 }
 export type WorkshopArt = Readonly<Record<string, LoadedAsset>>;
+/** The art of every machine in the content: a new row with a `look` needs nothing here. */
 export async function loadWorkshopArt(
+  machines: MachineCatalogue,
   load: (name: string) => Promise<LoadedAsset> = loadGeneratedAsset,
 ): Promise<WorkshopArt> {
-  const names = new Set(
-    parts.flatMap((kind) => Object.values(mapping[kind]).flatMap((row) => [row.asset, row.icon])),
-  );
+  const names = new Set([
+    ...Object.values(mapping).flatMap((rows) => Object.values(rows).flatMap((row) => [row.asset, row.icon])),
+    ...[...machines.machines.values()].flatMap(({ definition: { look } }) => (look ? [look.asset, look.icon] : [])),
+  ]);
   return Object.fromEntries(await Promise.all([...names].map(async (name) => [name, await load(name)])));
 }
 
@@ -50,17 +67,16 @@ export function workshopBuildTile(camera: WorkshopCamera, x: number, y: number, 
 }
 
 type Grid = ReadonlyMap<string, Machine>;
-export function workshopFrame(p: Plan, grid: Grid, input?: Plan['direction']) {
-  if (p.kind === 'belt_corner' && (input ?? incomingSide(p, grid)) === rotate(p.direction, -1))
-    return mapping.belt_corner[`${p.direction}_left`];
-  return mapping[p.kind][p.direction];
+export function workshopFrame(p: Plan, grid: Grid, machines: MachineCatalogue, input?: Plan['direction']): MachineArt | undefined {
+  const rows = mapping[p.kind], left = rows?.[`${p.direction}_left`];
+  return left && (input ?? incomingSide(p, grid, machines)) === rotate(p.direction, -1) ? left : rows?.[p.direction];
 }
 
-export function cargo(m: Machine, grid: Grid) {
-  const { item, progressFraction } = visual(m);
+export function cargo(m: Machine, grid: Grid, machines: MachineCatalogue) {
+  const { item, progressFraction } = visual(m, machines);
   if (!item) return null;
-  const out = outputs(m);
-  const side = progressFraction < 0.5 ? incomingSide(m, grid) : out[m.cursor % out.length]!;
+  const out = outputs(m, machines);
+  const side = progressFraction < 0.5 ? incomingSide(m, grid, machines) : out[m.cursor % out.length]!;
   const end = offset(m, side);
   const distance = Math.abs(progressFraction - 0.5) * 16;
   return {
@@ -96,77 +112,170 @@ function sprite(
     );
 }
 
-export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt, kind: Plan['kind']) {
+const POSES: Partial<Record<MachineState, string>> = {
+  working: 'run', low_power: 'run', output_full: 'blocked', no_power: 'unpowered', no_fuel: 'unpowered', no_water: 'unpowered',
+};
+/** The animation of a machine with a `look`. One that is drawn for each direction has it at the end of the name. */
+export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine): string {
+  const made = m !== undefined && m.state !== 'off' && m.output.length > 0;
+  const pose = (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
+  return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => asset.metadata.animations[name]) ?? 'idle';
+}
+
+export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt, machines: MachineCatalogue, kind: Plan['kind']) {
   ctx.imageSmoothingEnabled = false;
-  sprite(ctx, art[mapping[kind].east.icon], 'base', 0, 0, 0, 1);
+  const icon = machines.machines.get(kind)?.definition.look?.icon ?? mapping[kind]?.east?.icon;
+  if (icon) sprite(ctx, art[icon], 'base', 0, 0, 0, 1);
+}
+
+/** The middle of the bottom edge of the tiles a machine stands on, in world pixels. */
+function machineAnchor(p: Plan, machines: MachineCatalogue) {
+  const cells = machines.machines.get(p.kind)?.at[p.direction].cells ?? [{ x: 0, y: 0 }], columns = cells.map((cell) => cell.x);
+  return {
+    middle: p.tileX * 16 + (Math.min(...columns) + Math.max(...columns) + 1) * 8,
+    bottom: (p.tileY + Math.max(...cells.map((cell) => cell.y)) + 1) * 16,
+  };
+}
+/** The foot line at which people change from behind a machine to in front of it. Null for belts, shafts and
+ * everything else that lies on the ground: people are always drawn over those. */
+export function machineFootLine(p: Plan, machines: MachineCatalogue): number | null {
+  const asset = machines.machines.get(p.kind)?.definition.look?.asset ?? mapping[p.kind]?.[p.direction]?.asset;
+  const bounds = asset === undefined ? null : objectBounds(asset);
+  return bounds === null ? null : machineAnchor(p, machines).bottom + bounds.line;
+}
+
+export interface WorkshopDepthItem {
+  readonly footY: number;
+  readonly depthOffset?: number;
+  readonly tie: string;
+  readonly elevationLayer: number;
+  readonly depthPhase: 'entity';
+  readonly draw: (ctx: CanvasRenderingContext2D) => void;
 }
 
 /** Camera offsets in world pixels. Pass art.itemIcons from the active overworld art. */
-export function drawWorkshop(
-  ctx: CanvasRenderingContext2D,
-  camera: WorkshopCamera,
-  works: Works,
-  art: WorkshopArt,
-  items: WorkshopArt,
-  ms: number,
-  ghost?: WorkshopPreview | null,
-  selectedId?: number,
-) {
+export interface WorkshopScene {
+  readonly camera: WorkshopCamera;
+  readonly works: Works;
+  readonly catalogue: MachineCatalogue;
+  readonly art: WorkshopArt;
+  readonly items: WorkshopArt;
+  readonly ms: number;
+  readonly ghost?: WorkshopPreview | null;
+  readonly selectedId?: number | undefined;
+}
+
+function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, selectedId }: WorkshopScene) {
   const { scale, spaceId } = camera;
   const x = (v: number) => Math.round(v * scale) - Math.round(camera.cameraX * scale);
   const y = (v: number) => Math.round(v * scale) - Math.round(camera.cameraY * scale);
   const machines = works.machines.filter((m) => m.spaceId === spaceId).sort((a, b) => a.tileY - b.tileY);
-  const grid = new Map(machines.map((m) => [key(m), m]));
-  const draw = (p: Plan, running: boolean, input?: Plan['direction']) => {
-    const row = workshopFrame(p, grid, input);
+  const grid = machineGrid(machines, catalogue);
+  const draw = (ctx: CanvasRenderingContext2D, p: Plan, m?: Machine, input?: Plan['direction']) => {
+    const spec = catalogue.machines.get(p.kind), look = spec?.definition.look && art[spec.definition.look.asset];
+    if (look) {
+      const { middle, bottom } = machineAnchor(p, catalogue);
+      sprite(ctx, look, machinePose(p, look, m), ms, x(middle - look.anchor[0]), y(bottom - 1 - look.anchor[1]), scale);
+      return;
+    }
+    const row = workshopFrame(p, grid, catalogue, input);
+    if (!row) return;
     sprite(
       ctx,
       art[row.asset],
-      running ? row.run : row.idle,
+      m?.state === 'working' || m?.state === 'low_power' ? row.run : row.idle,
       ms,
       x(p.tileX * 16 + 8 - row.rootCenter[0]!),
       y(p.tileY * 16 + 8 - row.rootCenter[1]!),
       scale,
     );
   };
-  const mark = (t: Tile, color: string) => {
+  const mark = (ctx: CanvasRenderingContext2D, t: Tile, color: string, columns = 1, rows = 1) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = scale;
-    ctx.strokeRect(x(t.tileX * 16) + scale / 2, y(t.tileY * 16) + scale / 2, 15 * scale, 15 * scale);
+    ctx.strokeRect(x(t.tileX * 16) + scale / 2, y(t.tileY * 16) + scale / 2, (columns * 16 - 1) * scale, (rows * 16 - 1) * scale);
   };
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  for (const m of machines) draw(m, m.status === 'running');
-  for (const m of machines) {
-    const parcel = cargo(m, grid);
+  /** The goods on a machine, and its outline when it is selected or full. */
+  const goods = (ctx: CanvasRenderingContext2D, m: Machine) => {
+    const parcel = cargo(m, grid, catalogue);
     if (parcel) sprite(ctx, items[parcel.item], 'base', 0, x(parcel.x - 4), y(parcel.y - 4), scale / 2);
-    if (m.status === 'jammed' || m.id === selectedId) mark(m, m.status === 'jammed' ? '#ff8f5e' : '#ffe98a');
-  }
-  if (ghost && ghost.plan.spaceId === spaceId) {
+    if (m.state === 'output_full' || m.id === selectedId) {
+      const tiles = catalogue.machines.get(m.kind)?.definition.look ? footprint(m, catalogue) : [m];
+      const xs = tiles.map(({ tileX }) => tileX), ys = tiles.map(({ tileY }) => tileY), left = Math.min(...xs), top = Math.min(...ys);
+      mark(ctx, { spaceId, tileX: left, tileY: top }, m.state === 'output_full' ? '#ff8f5e' : '#ffe98a', Math.max(...xs) - left + 1, Math.max(...ys) - top + 1);
+    }
+  };
+  const outline = (ctx: CanvasRenderingContext2D) => {
+    if (!ghost || ghost.plan.spaceId !== spaceId) return;
     ctx.globalAlpha *= 0.65;
     if (ghost.pieces) {
       for (const piece of ghost.pieces) {
-        const plan: Plan = {
-          ...piece,
-          kind: piece.shape === 'corner' ? 'belt_corner' : 'belt_straight',
-          direction: piece.output,
-        };
-        draw(plan, false, piece.input);
+        const kind = piece.shape === 'corner' ? catalogue.belts.corner : catalogue.belts.straight;
+        if (kind) draw(ctx, { ...piece, kind, direction: piece.output }, undefined, piece.input);
       }
-    } else draw(ghost.plan, false);
-    for (const tile of ghost.tiles) mark(tile, ghost.error ? '#ff8f5e' : '#b4e07c');
-    const ports = outputs(ghost.plan);
-    if (ghost.plan.kind !== 'waterwheel') ports.push(incomingSide(ghost.plan, grid));
+    } else draw(ctx, ghost.plan);
+    for (const tile of ghost.tiles) mark(ctx, tile, ghost.error ? '#ff8f5e' : '#b4e07c');
+    const ports = outputs(ghost.plan, catalogue);
+    if (catalogue.machines.get(ghost.plan.kind)?.engine.type !== 'wheel') ports.push(incomingSide(ghost.plan, grid, catalogue));
+    const at = catalogue.machines.get(ghost.plan.kind)?.at[ghost.plan.direction];
     for (const d of ports) {
-      const end = offset(ghost.plan, d);
-      ctx.fillStyle = outputs(ghost.plan).includes(d) ? '#ffe98a' : '#7cc0e8';
+      const out = outputs(ghost.plan, catalogue).includes(d);
+      // The belt or shaft may meet another tile than the first one.
+      const port = [...(out ? at?.goodsOut ?? [] : at?.goodsIn ?? []), ...(at?.shaftOut ?? []), ...(at?.shaftIn ?? [])].find(({ side }) => side === d);
+      const start = { ...ghost.plan, tileX: ghost.plan.tileX + (port?.x ?? 0), tileY: ghost.plan.tileY + (port?.y ?? 0) };
+      const end = offset(start, d);
+      ctx.fillStyle = out ? '#ffe98a' : '#7cc0e8';
       ctx.fillRect(
-        x((end.tileX + ghost.plan.tileX) * 8 + 6),
-        y((end.tileY + ghost.plan.tileY) * 8 + 6),
+        x((end.tileX + start.tileX) * 8 + 6),
+        y((end.tileY + start.tileY) * 8 + 6),
         4 * scale,
         4 * scale,
       );
     }
-  }
-  ctx.restore();
+  };
+  /** The line of the standing machine the new one would overlap, whose picture would otherwise hide the outline. */
+  const outlineLine = () => {
+    const lines = ghost?.plan.spaceId !== spaceId ? [] : ghost.tiles.flatMap((tile) => {
+      const under = grid.get(key(tile)), line = under ? machineFootLine(under, catalogue) : null;
+      return line === null ? [] : [line];
+    });
+    return lines.length === 0 ? null : Math.max(...lines);
+  };
+  const within = (paint: (ctx: CanvasRenderingContext2D) => void) => (ctx: CanvasRenderingContext2D) => {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    paint(ctx);
+    ctx.restore();
+  };
+  return { machines, draw, goods, outline, outlineLine, within };
+}
+
+/** What people are always drawn over: belts, shafts, their goods, and the outline of a new machine on free ground. */
+export function drawWorkshopGround(ctx: CanvasRenderingContext2D, scene: WorkshopScene) {
+  const { machines, draw, goods, outline, outlineLine, within } = workshopPainter(scene);
+  const flat = machines.filter((m) => machineFootLine(m, scene.catalogue) === null);
+  within(() => {
+    for (const m of flat) draw(ctx, m, m);
+    for (const m of flat) goods(ctx, m);
+    if (outlineLine() === null) outline(ctx);
+  })(ctx);
+}
+
+/** The machines that stand up, for the world's painter to sort between the people around them. */
+export function workshopDepthItems(scene: WorkshopScene): WorkshopDepthItem[] {
+  const { machines, draw, goods, outline, outlineLine, within } = workshopPainter(scene);
+  const place = { elevationLayer: 0, depthPhase: 'entity' as const }, line = outlineLine();
+  return [
+    ...machines.flatMap((m) => {
+      const footY = machineFootLine(m, scene.catalogue);
+      return footY === null ? [] : [{ ...place, footY, tie: `machine:${m.id}`, draw: within((ctx) => { draw(ctx, m, m); goods(ctx, m); }) }];
+    }),
+    ...(line === null ? [] : [{ ...place, footY: line, depthOffset: 1, tie: 'machine:outline', draw: within(outline) }]),
+  ];
+}
+
+/** A whole workshop with nobody in it. */
+export function drawWorkshop(ctx: CanvasRenderingContext2D, scene: WorkshopScene) {
+  drawWorkshopGround(ctx, scene);
+  for (const item of workshopDepthItems(scene).sort((a, b) => a.footY - b.footY)) item.draw(ctx);
 }

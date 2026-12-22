@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createWorks, parts } from '@orchard/sim/automation';
-import { TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
+import { bootstrapMachineCatalogue, createWorks } from '@orchard/sim/automation';
+import { TILE_SIZE_FIXED, bootstrapContentRegistry, type CollisionMap } from '@orchard/sim';
 import { createEnterprise } from '../../sim/src/living/enterprise.js';
 import { industryHud, pointerInFrame, workshopWire, type IndustryNetwork } from './industry.js';
 import type { OverworldView } from './net/overworld-connection.js';
@@ -24,7 +24,7 @@ describe('shared industry controls', () => {
     }
   });
   it('sends the exact part and orientation while leaving space and ownership to authority', () => {
-    for (const kind of parts) {
+    for (const kind of bootstrapMachineCatalogue().machines.keys()) {
       const plan = { kind, direction: 'south' as const, spaceId: 10002, tileX: 512, tileY: 516 };
       expect(JSON.parse(workshopWire({ op: 'place', plan }, 9))).toEqual({
         op: 'place',
@@ -155,6 +155,7 @@ describe('shared industry controls', () => {
             },
           },
         ),
+        content: { registry: bootstrapContentRegistry() },
         cellarExcavations: new Map(),
         playerCells: { carried: () => [] },
       } as unknown as OverworldView;

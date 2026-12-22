@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { command, createWorks, step, type Site } from './automation/index.js';
+import { bootstrapMachineCatalogue, command, createWorks, step, type Site } from './automation/index.js';
 import { estateSiteCheck } from './industrial-layout.js';
 import { buildBelts, previewTracks, transferFreight, serviceFreightStops } from './industrial-transfer.js';
 import { Railway, type RailWorld, type Transfer } from './railway/index.js';
@@ -19,6 +19,7 @@ const check = estateSiteCheck({
 const site: Site = {
   actor,
   automated: true,
+  machines: bootstrapMachineCatalogue(),
   reachable: () => true,
   terrain: (t) => (check(t) ? 'blocked' : 'floor'),
   loaded: (s) => s === spaceId,

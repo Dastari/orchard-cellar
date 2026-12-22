@@ -1,4 +1,4 @@
-import { accepts, command, key, rotate, type Site, type Works } from './automation/index.js';
+import { accepts, command, key, loads, rotate, total, type Machine, type Site, type Works } from './automation/index.js';
 import { add, siteError } from './automation/model.js';
 import { maxStackFor, type ContainerSnapshot } from './item-containers.js';
 import { planRun, type RunRequest, type SiteBlock, type SiteTile } from './industrial-layout.js';
@@ -25,6 +25,8 @@ export function buildBelts(
   if (expected !== works.revision) return { ok: false as const, reason: 'stale', tile: request.start };
   const result = planRun(request, check);
   if (!result.ok) return result;
+  const { straight, corner } = site.machines.belts;
+  if (!straight || !corner) return { ok: false as const, reason: 'invalid', tile: request.start };
   for (const piece of result.pieces) {
     const placement = command(works, works.revision, site, inventory, {
       op: 'place',
@@ -32,7 +34,7 @@ export function buildBelts(
         spaceId: piece.spaceId,
         tileX: piece.tileX,
         tileY: piece.tileY,
-        kind: piece.shape === 'corner' ? 'belt_corner' : 'belt_straight',
+        kind: piece.shape === 'corner' ? corner : straight,
         direction: piece.output,
       },
     });
@@ -67,6 +69,12 @@ export function previewTracks(
   return { ok: true as const, pieceCount: run.pieces.length, changes: [...changed].map((id) => network[id]!) };
 }
 
+/** A receiving hopper faces away from the car to feed its belt. A bin takes cargo from every side. */
+function unloads(m: Machine, site: Site, port?: { direction: Machine['direction'] }) {
+  const engine = site.machines.machines.get(m.kind)?.engine;
+  return engine?.type === 'store' && engine.freight === 'unload'
+    && (!port || !engine.passesOn || rotate(port.direction, 2) === m.direction);
+}
 /** The train, receipt and workshop stock must be saved in one transaction.
  * A loader faces the freight car. A receiving hopper faces away to feed its belt.
  * A bin can receive cargo without forwarding it. No intermediate inventory exists. */
@@ -99,13 +107,14 @@ export function transferFreight(
   const ok = railway.transfer(actor, request, (port, flow) => {
     if (!m.enabled || works.revision !== expectedRevision) return null;
     if (flow === 'load') {
-      if (m.kind !== 'loader' || port.direction !== m.direction) return null;
+      if (!loads(m, site.machines) || port.direction !== m.direction) return null;
     } else {
-      if (m.kind !== 'bin' && !(m.kind === 'hopper' && rotate(port.direction, 2) === m.direction)) return null;
-      if (!accepts(m, request.stack)) return null;
+      if (!unloads(m, site, port)) return null;
+      if (!accepts(m, request.stack, site.machines)) return null;
     }
     // Machine buffers count units. Rail cars count inventory slots.
     for (const item of m.input) {
+      if (item.medium !== undefined || item.filled !== undefined) continue;
       const limit = maxStackFor(item.kind);
       if (!limit || limit <= 1) return null;
       for (let count = item.count; count > 0; count -= limit) {
@@ -116,7 +125,8 @@ export function transferFreight(
   });
   if (!ok) return null;
   if (Object.hasOwn(state.receipts, '$' + request.id)) return { works, state, duplicate: true };
-  const updated = { ...m, input: [] as typeof m.input };
+  // Freight cars take plain goods only; anything else stays where it is.
+  const updated = { ...m, input: m.input.filter((s) => s.medium !== undefined || s.filled !== undefined) };
   for (const stack of bin.stacks) add(updated.input, stack.kind, stack.count);
   return {
     duplicate: false,
@@ -145,15 +155,15 @@ export function serviceFreightStops(
     for (const [car, wagon] of vehicle.cars.entries()) {
       if (wagon.kind !== 'freight_car') continue;
       for (const machine of works.machines) {
-        if (flow === 'load' ? machine.kind !== 'loader' : machine.kind !== 'hopper' && machine.kind !== 'bin')
+        if (!(flow === 'load' ? loads(machine, site.machines) : unloads(machine, site)))
           continue;
         const direction = toward(machine, wagon.at);
         if (!direction) continue;
         const source = flow === 'load' ? machine.input[0] : wagon.cargo.stacks[0];
         if (!source) continue;
-        const capacity = flow === 'load' ? 32 : 32 - machine.input.reduce((n, s) => n + s.count, 0);
+        const capacity = flow === 'load' ? source.count : (site.machines.machines.get(machine.kind)?.room.input ?? 0) - total(machine.input);
         const count = Math.min(source.count, maxStackFor(source.kind) ?? 0, capacity);
-        if (!count) continue;
+        if (count <= 0) continue;
         // The arrival edge is the durable replay fence. This reserved ID
         // cannot be sent by a player and is discarded before persistence.
         const id = 'arrival/automatic';
