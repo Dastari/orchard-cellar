@@ -11,7 +11,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
-import { aimSpell, castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
 import { SpellStage } from './spell-stage.js';
@@ -5351,7 +5351,7 @@ function renderFrame(alpha = 1): void {
   enqueueGameplayNpcs(painterContext);
   enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt,
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
-    castFocus: id => castFocus(network.magicCasts(), id, renderAuthorityTick) });
+    castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,

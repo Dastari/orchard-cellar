@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, spellBook, type Spell, type SpellContentDefinition } from '@orchard/sim';
 import type { MagicCast } from '@orchard/world-bindings/types';
-import { aimSpell, castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { aimSpell, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 
 const book = spellBook(bootstrapContentRegistry()), of = (spell: string) => book.spells.get(spell)!;
 const row = (spell: string, slot = 0, readyTick = 0n) => ({ spell, slot, learned: true, readyTick, cooldownTicks: 40 });
@@ -56,12 +56,16 @@ describe('SpellCaster', () => {
 });
 
 it('draws the staff or wand from the start of a charge until just after the release, never a scroll', () => {
-  const cast = (over: Partial<MagicCast>) => ({ owner: { toHexString: () => 'me' }, spell: 'fire', focus: 'ash_wand', start: 10n, release: 0n, ...over }) as unknown as MagicCast;
-  expect(castFocus([cast({})], 'me', 12n)).toBe('ash_wand');
-  expect(castFocus([cast({})], 'other', 12n)).toBeNull();
-  expect(castFocus([cast({ release: 16n })], 'me', 21n)).toBe('ash_wand');
-  expect(castFocus([cast({ release: 16n })], 'me', 22n)).toBeNull();
-  expect(castFocus([cast({ focus: 'wisp_scroll' })], 'me', 12n)).toBeNull();
+  const cast = (over: Partial<MagicCast>) => ({ owner: { toHexString: () => 'me' }, spell: 'fire', focus: 'ash_wand', start: 10n, release: 0n, x: 100, y: 100, aimX: 100, aimY: 100, ...over }) as unknown as MagicCast;
+  const stance = (over: Partial<MagicCast>, who = 'me', tick = 12n) => castStance([cast(over)], who, tick, book);
+  expect(stance({})).toEqual({ focus: 'ash_wand', gesture: 'thrust', released: false, facing: null });
+  expect(stance({}, 'other')).toBeNull();
+  expect(stance({ release: 16n }, 'me', 21n)).toMatchObject({ focus: 'ash_wand', released: true });
+  expect(stance({ release: 16n }, 'me', 22n)).toBeNull();
+  expect(stance({ focus: 'wisp_scroll' })).toBeNull();
+  // They turn to what they aim at, throw what flies and call up the rest.
+  expect(stance({ aimX: 40 })?.facing).toBe('left'); expect(stance({ aimY: 900 })?.facing).toBe('down');
+  expect(['fire', 'spark', 'frost_shard', 'kindle', 'rain', 'wisp', 'mend', 'quicken_growth'].map(spell => stance({ spell })?.gesture)).toEqual([...Array<string>(4).fill('thrust'), ...Array<string>(4).fill('call')]);
   expect([chargingSpell([cast({})], 'me'), chargingSpell([cast({ release: 16n })], 'me'), chargingSpell([cast({})], null)]).toEqual(['fire', null, null]);
 });
 
