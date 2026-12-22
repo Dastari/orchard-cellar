@@ -3,6 +3,7 @@ import { bootstrapDefinitionsOfKind } from '../content/bootstrap-pack-loader.js'
 import { RECIPES } from '../recipes.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import {
+  bootstrapMachineCatalogue,
   command,
   createWorks,
   step,
@@ -12,11 +13,14 @@ import {
   total,
   type Site,
   type Direction,
-  type Part,
+  type Machine,
   type RailBin,
+  STEP_TICKS,
   type Works,
 } from './index.js';
+const machines = bootstrapMachineCatalogue();
 const site: Site = {
+  machines,
   actor: 'a',
   automated: true,
   loaded: () => true,
@@ -25,7 +29,7 @@ const site: Site = {
     tileX < 0 ? null : { owner: 'a', type: spaceId === 1 ? 'plot' : 'mine', id: 'lot' },
   terrain: ({ tileX, tileY }) => (tileX === 0 && tileY === 0 ? 'water' : 'floor'),
 };
-function plan(kind: Part, tileX: number, tileY = 0, direction: Direction = 'east', spaceId = 1) {
+function plan(kind: string, tileX: number, tileY = 0, direction: Direction = 'east', spaceId = 1) {
   return { kind, tileX, tileY, direction, spaceId };
 }
 function run(w: Works, n: number, s = site) {
@@ -72,6 +76,8 @@ function setup() {
     },
   };
 }
+/** Steps of work the lit piece is still good for. */
+const steam = (m: Machine) => m.burning!.left / (STEP_TICKS * machines.machines.get(m.kind)!.burnPermille);
 describe('estate workshops', () => {
   it('snaps, rotates and checks every occupied tile, reach, terrain and claims', () => {
     const f = setup();
@@ -122,13 +128,13 @@ describe('estate workshops', () => {
     f.feed(a, 'wood', 2);
     f.feed(b, 'wood', 2);
     f.tick(2);
-    expect([f.get(a).progress, f.get(b).progress]).toEqual([2, 2]);
+    expect([f.get(a).progress, f.get(b).progress]).toEqual([4000, 4000]);
     f.send({ op: 'stop', id: shaft });
     f.tick(5);
-    expect(f.get(a).status).toBe('no_power');
+    expect(f.get(a).state).toBe('no_power');
     f.send({ op: 'start', id: shaft });
     f.tick(1, { ...site, terrain: () => 'floor' });
-    expect(f.get(a).progress).toBe(2);
+    expect(f.get(a).progress).toBe(4000);
     f.tick(6);
     expect([total(f.get(a).output), total(f.get(b).output)]).toEqual([4, 4]);
   });
@@ -140,16 +146,16 @@ describe('estate workshops', () => {
     f.put('bin', 4);
     f.feed(mill, 'wood', 9);
     f.tick();
-    expect(f.get(boiler).status).toBe('no_fuel');
+    expect(f.get(boiler).state).toBe('no_fuel');
     f.feed(boiler, 'coal');
     f.tick(5, { ...site, terrain: () => 'floor' });
-    expect(f.get(boiler).status).toBe('dry');
+    expect(f.get(boiler).state).toBe('no_water');
     f.tick(65);
     expect(f.get(mill).input[0]?.count).toBe(1);
-    expect(f.get(boiler).steam).toBe(0);
+    expect(f.get(boiler).burning).toBeNull();
     f.feed(boiler, 'coal');
     f.tick(100);
-    expect(f.get(boiler).steam).toBe(56);
+    expect(steam(f.get(boiler))).toBe(56);
   });
   it('matches the press process, preserves both products across replay and freezes unloaded mines', () => {
     expect(bootstrapDefinitionsOfKind('process').find((p) => p.id === 'process:press_apple')).toMatchObject({
@@ -168,6 +174,7 @@ describe('estate workshops', () => {
     const snap = JSON.parse(JSON.stringify(f.w));
     f.tick(500, { ...site, loaded: (space) => space === 1 });
     expect(f.w.machines).toEqual(snap.machines);
+    snap.tick = f.w.tick;
     f.tick(11600);
     expect(run(snap, 11600).machines).toEqual(f.w.machines);
     expect(f.get(id).output).toEqual([
@@ -189,7 +196,7 @@ describe('estate workshops', () => {
     f.feed(left, 'apple', 16);
     f.feed(right, 'apple', 16);
     f.tick(10000);
-    expect(f.w.machines.some((m) => m.status === 'jammed')).toBe(true);
+    expect(f.w.machines.some((m) => m.state === 'output_full')).toBe(true);
     for (const id of [left, right]) f.send({ op: 'withdraw', id, stack: { kind: 'apple', count: 16 } });
     f.tick(10000);
     for (const id of [left, right]) expect(total(f.get(id).input)).toBe(32);
@@ -207,7 +214,7 @@ describe('estate workshops', () => {
       loader = f.put('loader', 4);
     f.feed(hopper, 'wood', 2);
     f.tick(10);
-    expect(visual(f.get(belt))).toMatchObject({ item: 'plank', progressFraction: 0.25 });
+    expect(visual(f.get(belt), machines)).toMatchObject({ item: 'plank', progressFraction: 0.25 });
     f.tick(100);
     const bin: RailBin = {
       owner: 'a',
@@ -247,11 +254,11 @@ describe('estate workshops', () => {
     f.feed(mill, 'wood');
     f.feed(other, 'wood');
     f.tick();
-    expect(f.get(boiler).status).toBe('dry');
-    expect(f.get(boiler).input[0]?.count).toBe(1);
+    expect(f.get(boiler).state).toBe('no_water');
+    expect(f.get(boiler).fuel).toEqual([{ kind: 'coal', count: 1 }]);
     f.send({ op: 'stop', id: wheel });
     f.tick();
-    expect(f.get(boiler).steam).toBe(63);
+    expect(steam(f.get(boiler))).toBe(63);
     f.tick(7, { ...site, terrain: () => 'floor' });
     expect(total(f.get(other).output)).toBe(4);
   });

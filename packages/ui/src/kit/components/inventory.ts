@@ -607,9 +607,9 @@ export function uiHotbar(options: UiInventoryGridOptions & { readonly selected?:
   applySelection(initial); return grid;
 }
 /** Equipment arranged around the wearer: armour down the left, accessories down the right and
- * both hands beneath the portrait well. Every slot keeps its logical binding. */
+ * both hands beneath the portrait well with the cloak between them. Every slot keeps its logical binding. */
 export const UI_PAPER_DOLL_LAYOUT = {
-  left: ['head', 'neck', 'body', 'backpack'], right: ['hands', 'legs', 'feet', 'watch'], hands: ['main_hand', 'off_hand'],
+  left: ['head', 'neck', 'body', 'backpack'], right: ['hands', 'legs', 'feet', 'watch'], hands: ['main_hand', 'cloak', 'off_hand'],
 } as const satisfies Record<string, readonly (typeof EQUIPMENT_SLOTS)[number]['id'][]>;
 export function uiPaperDoll(options: UiInventoryGridOptions & { readonly portrait?: UiElement }): UiElement {
   const byIndex = new Map((options.cells ?? EQUIPMENT_SLOTS.map((slot): UiInventoryCell => ({ id: slot.id, index: slot.index }))).map((cell, index) => [cell.index ?? index, cell]));

@@ -85,7 +85,7 @@ function fixture(initialRanks: Readonly<Record<string, number>> = {}) {
     contentRegistry: () => custom.registry,
     runtimeSkillNodeDefinition, runtimeSkillPurchaseRejection,
     ensurePlayerSkillTrack: () => progress,
-    playerSkillRanks: playerRanks,
+    playerSkillRanks: playerRanks, deepPocketsRank: () => 0,
     playerSkillNodeId: (identity: string, nodeId: string) => `${identity}:${nodeId}`,
     recordPlayerStatistic: () => { writes.push('statistic'); },
     isSkillTrack, skillRespecCostBronze, runtimeProgression,

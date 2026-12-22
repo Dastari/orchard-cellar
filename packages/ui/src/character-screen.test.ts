@@ -13,7 +13,7 @@ let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); });
 const screens: CharacterScreen[] = [];
 afterEach(() => { screens.splice(0).forEach(screen => screen.dispose()); vi.unstubAllGlobals(); });
-const appearance = { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' } as const;
+const appearance = { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' } as const;
 const catalog = runtimePlayerAppearanceCatalog(bootstrapContentRegistry())!;
 function model(): CharacterScreenModel {
   return { playerId: 'self', displayName: 'Mara', appearance, appearanceCatalog: catalog,
@@ -36,8 +36,8 @@ describe('production retained character adapter', () => {
   it('keeps full frame bounds inside compact and wide viewports and cycles authored appearance', () => {
     expect(progressionWindowRect(800, 500)).toEqual({ x: 60, y: 55, width: 680, height: 390 });
     for (const [width, height] of [[320, 180], [360, 270], [800, 500]]) { const r = progressionWindowRect(width!, height!); expect(r.x).toBeGreaterThanOrEqual(0); expect(r.y).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(width!); expect(r.y + r.height).toBeLessThanOrEqual(height!); }
-    expect(cycleAppearanceValue(appearance, catalog, 'hairKind', 1).hairKind).toBe('hair_2_black');
-    expect(cycleAppearanceValue(appearance, catalog, 'hairKind', -1).hairKind).toBe('hair_6_brown');
+    expect(cycleAppearanceValue(appearance, catalog, 'hairKind', 1).hairKind).toBe('quiff');
+    expect(cycleAppearanceValue(appearance, catalog, 'hairKind', -1).hairKind).toBe('twin_braids');
   });
   it('bounds the progression frame at viewport edges and keeps normal layouts byte-for-byte equivalent', () => {
     for (const [width, height] of [[0, 0], [8, 8], [12, 12], [320, 180], [340, 250], [352, 262], [1280, 720]]) {
@@ -54,10 +54,10 @@ describe('production retained character adapter', () => {
   it('issues one appearance command on release and keeps focus/draft across authority updates and resize', () => {
     const f = fixture(), root = f.screen.root, button = f.node(nextHair), p = f.point(nextHair);
     root.pointer({ type: 'down', point: p, pointerId: 1, button: 0 }); expect(f.setAppearance).not.toHaveBeenCalled();
-    root.pointer({ type: 'up', point: p, pointerId: 1, button: 0 }); expect(f.setAppearance).toHaveBeenCalledExactlyOnceWith({ ...appearance, hairKind: 'hair_2_black' });
+    root.pointer({ type: 'up', point: p, pointerId: 1, button: 0 }); expect(f.setAppearance).toHaveBeenCalledExactlyOnceWith({ ...appearance, hairKind: 'quiff' });
     f.screen.update({ ...model(), health: 9000 }); f.screen.setBounds(progressionWindowRect(360, 270), 360, 270);
     expect(f.node(nextHair)).toBe(button); expect(root.focus.current).toBe(button); expect(root.scale).toBe(1);
-    expect(root.entries().some(entry => entry.element.label === 'Black')).toBe(true);
+    expect(root.entries().some(entry => entry.element.label === 'Quiff')).toBe(true);
     root.pointer({ type: 'down', point: f.point(nextHair), pointerId: 2, button: 0 }); root.pointer({ type: 'cancel', point: f.point(nextHair), pointerId: 2, button: 0 }); expect(f.setAppearance).toHaveBeenCalledOnce();
   });
   it('rolls back a rejected current preview to latest authority, while ignoring superseded rejections', async () => {
@@ -66,16 +66,16 @@ describe('production retained character adapter', () => {
     const f = fixture(set); f.press(nextHair); f.press(nextHair);
     rejects[0]!(new Error('older rejected')); await Promise.resolve();
     const latest = set.mock.calls[1]![0] as CharacterScreenModel['appearance'];
-    const latestLabel = latest.hairKind.replace(/^hair_\d+_/, '').replace(/^./, letter => letter.toUpperCase());
+    const latestLabel = latest.hairKind.replace(/^./, letter => letter.toUpperCase());
     expect(f.screen.root.entries().some(entry => entry.element.label === latestLabel)).toBe(true);
-    f.screen.update({ ...model(), appearance: { ...appearance, hairKind: 'hair_6_brown' } });
+    f.screen.update({ ...model(), appearance: { ...appearance, hairKind: 'twin_braids' } });
     rejects[1]!(new Error('latest rejected')); await Promise.resolve(); f.screen.root.arrange();
-    expect(f.screen.root.entries().some(entry => entry.element.label === 'Brown')).toBe(true);
+    expect(f.screen.root.entries().some(entry => entry.element.label === 'Twin braids')).toBe(true);
     f.press(nextHair); expect(set).toHaveBeenLastCalledWith(appearance);
   });
   it('follows external appearance authority when no preview is pending', () => {
     const f = fixture();
-    const next = { ...appearance, hairKind: 'hair_3_blonde' };
+    const next = { ...appearance, hairKind: 'crest' };
     f.screen.update({ ...model(), appearance: next });
     f.press(nextHair);
     expect(f.setAppearance).toHaveBeenLastCalledWith(cycleAppearanceValue(next, catalog, 'hairKind', 1));
@@ -104,14 +104,14 @@ describe('production retained character adapter', () => {
     requests[1]!.resolve(); await Promise.resolve();
     f.screen.update({ ...model(), health: 9000 }); expect(paint()).toEqual(newest);
     f.screen.update({ ...model(), appearance: newest }); expect(paint()).toEqual(newest);
-    const external = { ...appearance, hairKind: 'hair_6_brown' };
+    const external = { ...appearance, hairKind: 'twin_braids' };
     f.screen.update({ ...model(), appearance: external }); expect(paint()).toEqual(external);
   });
   it('reconciles a settled request with a differing authoritative result', async () => {
     let resolve!: () => void;
     const f = fixture(vi.fn(() => new Promise<void>(accept => { resolve = accept; })));
     f.press(nextHair); resolve(); await Promise.resolve();
-    const authoritative = { ...appearance, hairKind: 'hair_6_brown' };
+    const authoritative = { ...appearance, hairKind: 'twin_braids' };
     f.screen.update({ ...model(), appearance: authoritative }); f.press(nextHair);
     expect(f.setAppearance).toHaveBeenLastCalledWith(cycleAppearanceValue(authoritative, catalog, 'hairKind', 1));
   });
@@ -119,7 +119,7 @@ describe('production retained character adapter', () => {
     const requests: { resolve: () => void; reject: (error: Error) => void }[] = [];
     const set = vi.fn<(_: CharacterScreenModel['appearance']) => Promise<void>>(() => new Promise<void>((resolve,reject) => requests.push({resolve,reject})));
     const f = fixture(set); f.press(nextHair);
-    const other = { ...model(), playerId: 'other', appearance: { ...appearance, hairKind: 'hair_4_red' } };
+    const other = { ...model(), playerId: 'other', appearance: { ...appearance, hairKind: 'unknown_hair' } };
     f.screen.update(other); f.press(nextHair); const pending = set.mock.calls[1]![0];
     requests[0]!.reject(new Error('previous player')); await Promise.resolve();
     f.screen.update({ ...other, health: 9000 }); f.press(nextHair);
@@ -132,7 +132,7 @@ describe('production retained character adapter', () => {
     const accepted = set.mock.calls[1]![0];
     f.screen.update({ ...model(), appearance: accepted });
     rejects[0]!(new Error('old refused')); rejects[1]!(new Error('late transport failure after snapshot')); await Promise.resolve();
-    const external = { ...appearance, hairKind: 'hair_6_brown' };
+    const external = { ...appearance, hairKind: 'twin_braids' };
     f.screen.update({ ...model(), appearance: external }); f.press(nextHair);
     expect(set).toHaveBeenLastCalledWith(cycleAppearanceValue(external, catalog, 'hairKind', 1));
   });
@@ -186,16 +186,16 @@ describe('production retained character adapter', () => {
     f.screen.update({ ...model(), playerId: 'new' }); f.screen.setBounds(progressionWindowRect(640, 400), 640, 400); f.screen.focus();
     f.screen.root.pointer({ type: 'up', point: p, pointerId: 2, button: 0 }); expect(f.setAppearance).toHaveBeenCalledOnce();
     reject(new Error('old connection')); await Promise.resolve(); expect(f.screen.root).toBe(root); expect(f.screen.active).toBe(true);
-    f.press(nextHair); expect(f.setAppearance).toHaveBeenLastCalledWith({ ...appearance, hairKind: 'hair_2_black' });
+    f.press(nextHair); expect(f.setAppearance).toHaveBeenLastCalledWith({ ...appearance, hairKind: 'quiff' });
   });
   it('paints authoritative equipment through the existing read-only renderer and real portrait callback', () => {
     const f = fixture(); f.screen.root.focus.set(null); scrollUiElement(f.node('character.content'), 0, 0); f.screen.root.arrange();
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
     f.screen.draw(createCanvas(640, 400).getContext('2d') as unknown as CanvasRenderingContext2D);
     expect(f.drawDoll).toHaveBeenCalled(); expect(f.drawDoll.mock.calls[0]![1]).toEqual(appearance);
-    expect(f.drawItem).toHaveBeenCalledTimes(10); expect(f.drawItem.mock.calls.map(call => call[2].slot).sort()).toEqual(EQUIPMENT_SLOTS.map(slot => slot.index).sort());
+    expect(f.drawItem).toHaveBeenCalledTimes(11); expect(f.drawItem.mock.calls.map(call => call[2].slot).sort()).toEqual(EQUIPMENT_SLOTS.map(slot => slot.index).sort());
     expect(f.drawItem.mock.calls[0]![2]).toMatchObject({ quantity: 3, durability: 17, lit: false });
-    const slots = f.screen.root.entries().filter(entry => entry.element.kind === 'slot'); expect(slots).toHaveLength(10);
+    const slots = f.screen.root.entries().filter(entry => entry.element.kind === 'slot'); expect(slots).toHaveLength(11);
     expect(slots.every(entry => !entry.element.focusable)).toBe(true);
   });
   it('delegates navigation/close and preserves compact scrolling and long labels', () => {

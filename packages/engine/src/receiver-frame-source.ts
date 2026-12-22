@@ -195,6 +195,8 @@ export function withWorldReceiverLight(context: CanvasRenderingContext2D, cache:
     slot.color = previousColor;
   }
 }
+/** The light on the thing that is drawn now, for painters that fill rectangles instead of copying frames. */
+export function receiverColor(context: CanvasRenderingContext2D): RgbColor | undefined { return receivers.get(context)?.color; }
 export function receiverFrameSource(context: CanvasRenderingContext2D, source: AssetFrameSource): AssetFrameSource {
   const receiver = receivers.get(context);
   if (receiver?.cache === undefined || receiver.color === undefined) return source;

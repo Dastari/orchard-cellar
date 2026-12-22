@@ -1,5 +1,5 @@
 import { DEFAULT_UI_SCALE, fittedUiScale } from '@orchard/engine/display';
-import type { Machine, Stack, Works } from '@orchard/sim/automation';
+import { bootstrapMachineCatalogue, staffable, type Machine, type MachineCatalogue, type Stack, type Works } from '@orchard/sim/automation';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '@orchard/sim/time';
 import { loadUiKitArt, UiRoot, type UiKitArt } from '@orchard/ui/game';
 import {
@@ -58,6 +58,8 @@ export interface EnterpriseClientSnapshot {
   readonly walletBronze: number;
   readonly tick: number;
   readonly candidates: readonly EnterpriseClientCandidate[];
+  /** The machines of the active content. */
+  readonly machines?: MachineCatalogue;
   readonly statusMessage?: string | null;
   readonly statusTone?: EnterpriseStatusTone;
   readonly busy?: boolean;
@@ -75,7 +77,6 @@ export type EnterpriseSend = (commandJson: string) => void;
 const atHour = (hour: number, minute = 0) =>
   Math.round(dayProgressAtClockTime(hour, minute) * AUTHORITY_TICKS_PER_DAY);
 
-const STAFFABLE_KINDS = new Set<Machine['kind']>(['hand_mill', 'mill', 'press', 'boiler']);
 const ENTERPRISE_KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slider', 'cursor', 'kit'] as const;
 const DECIMAL_UINT_PATTERN = /^\d+$/;
 
@@ -356,6 +357,7 @@ export function previewEnterpriseOffer(
   candidate: EnterpriseClientCandidate,
   draft: EnterpriseUiOfferDraft,
   tick: number,
+  machines: MachineCatalogue = bootstrapMachineCatalogue(),
 ): EnterpriseUiOfferPreview {
   const duration = Math.max(ENTERPRISE_LIMITS.minShiftTicks, draft.shiftEndTick - draft.shiftStartTick);
   const hours = Math.max(1, Math.ceil(duration / ENTERPRISE_LIMITS.minShiftTicks));
@@ -378,7 +380,7 @@ export function previewEnterpriseOffer(
   }
   const machine = works.machines.find((m) => m.id === draft.machineId);
   if (!machine) return refuse('machine_not_found', `Workshop machine #${draft.machineId} not found.`);
-  if (!STAFFABLE_KINDS.has(machine.kind)) {
+  if (!staffable(machines.machines.get(machine.kind))) {
     return refuse('machine_unsupported', `Machine type ${machine.kind} cannot be staffed.`);
   }
   if (activeContracts.some((c) => c.machineId === draft.machineId)) {
@@ -446,6 +448,7 @@ export function buildEnterpriseUiModel(
   snapshot: EnterpriseClientSnapshot,
   presets: readonly EnterpriseUiShiftPreset[] = defaultEnterpriseShiftPresets(),
 ): EnterpriseUiModel {
+  const catalogue = snapshot.machines ?? bootstrapMachineCatalogue();
   const {
     state,
     works,
@@ -463,7 +466,7 @@ export function buildEnterpriseUiModel(
   const staffedMachine = new Map(activeContracts.map((c) => [c.machineId, c.residentName]));
 
   const machines = works.machines
-    .filter((m) => STAFFABLE_KINDS.has(m.kind))
+    .filter((m) => staffable(catalogue.machines.get(m.kind)))
     .map((m) => ({
       id: m.id,
       label: `${titleCase(m.kind)} #${m.id}`,
@@ -477,7 +480,7 @@ export function buildEnterpriseUiModel(
   const machineLabelById = new Map(
     works.machines.map((m) => [
       m.id,
-      `${titleCase(m.kind)} #${m.id} (${stockSummary(m.input)} -> ${stockSummary(m.output)})`,
+      `${titleCase(m.kind)} #${m.id} (${stockSummary([...m.input, ...m.fuel])} -> ${stockSummary(m.output)})`,
     ]),
   );
 
@@ -564,7 +567,7 @@ export function buildEnterpriseUiModel(
           minimumWageBronze: 0,
         };
       }
-      return previewEnterpriseOffer(state, works, candidate, draft, tick);
+      return previewEnterpriseOffer(state, works, candidate, draft, tick, catalogue);
     },
   };
 }
@@ -588,8 +591,9 @@ export function enterpriseTriggerSummary(snapshot: EnterpriseClientSnapshot | nu
 export function enterpriseMachineStaffSummary(
   snapshot: EnterpriseClientSnapshot | null,
   machine: Pick<Machine, 'id' | 'kind'>,
+  machines: MachineCatalogue = snapshot?.machines ?? bootstrapMachineCatalogue(),
 ): { readonly supported: boolean; readonly staffed: boolean; readonly detailLine: string | null; readonly buttonLabel: string } {
-  if (!STAFFABLE_KINDS.has(machine.kind)) {
+  if (!staffable(machines.machines.get(machine.kind))) {
     return { supported: false, staffed: false, detailLine: null, buttonLabel: 'Staff & Treasury' };
   }
   if (!snapshot) {
@@ -790,6 +794,7 @@ export interface EnterpriseOverlaySyncInput {
   readonly sessionGeneration: number;
   readonly snapshotJson: string | null;
   readonly fallbackWorks?: Works;
+  readonly machines?: MachineCatalogue;
   readonly canManage: boolean;
   readonly hidden: boolean;
 }
@@ -957,7 +962,7 @@ export class EnterpriseOverlayHost {
   }
 
   sync(input: EnterpriseOverlaySyncInput): void {
-    const { owner, spaceId, sessionGeneration, snapshotJson, fallbackWorks, canManage, hidden } = input;
+    const { owner, spaceId, sessionGeneration, snapshotJson, fallbackWorks, machines, canManage, hidden } = input;
     if (!canManage) {
       this.clear();
       return;
@@ -1001,7 +1006,7 @@ export class EnterpriseOverlayHost {
     }
 
     const worksStamp = fallbackWorks
-      ? `${fallbackWorks.owner}:${fallbackWorks.revision}:${fallbackWorks.machines.length}`
+      ? `${fallbackWorks.owner}:${fallbackWorks.revision}:${fallbackWorks.tick}:${fallbackWorks.machines.length}`
       : '';
 
     if (snapshotJson === null) {
@@ -1047,7 +1052,7 @@ export class EnterpriseOverlayHost {
         this.parseError = null;
         this.stale = false;
         this.staleReason = null;
-        this.latestSnapshot = parsed.snapshot;
+        this.latestSnapshot = { ...parsed.snapshot, ...(machines ? { machines } : {}) };
         this.reconcileFeedbackFromSnapshot(parsed.snapshot);
         if (wasStale && !this.statusMessage) {
           this.statusMessage = 'Workshop business state refreshed.';

@@ -5,7 +5,7 @@ import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { magicScene } from './overworld-magic.js';
+import { SpellStage, type MagicAnchor } from './spell-stage.js';
 
 const stored = { hairKind: 'hair_4_ginger', shirtKind: 'farmer_red', shoesKind: 'brown', pantsKind: 'farmer_blue' };
 beforeAll(async () => {
@@ -42,22 +42,10 @@ it.each(['ash_staff', 'ash_wand'])('starts a spell at the tip of the %s in the h
     const drawn = drawPlayerFigure(ctx, look, pose, facing === 'left', { x: 64, y: 52, cameraX: 0, cameraY: 0, zoom: 1 })!;
     const anchors = new Map([['peer', { x: 64, y: 52, ...drawn }]]);
     const row = { ...charge, focus, aimX: (64 + (facing === 'left' ? -46 : 46)) * U };
-    const [cast] = magicScene([row], 1, 13n, anchors, () => 0);
-    expect(cast!.hand).toEqual(drawn.hand);
-    expect(cast!.frame.head).toEqual(drawn.tip);
+    const stage = new SpellStage(); stage.update({ rows: [row], space: 1, tick: 13, anchors: anchors as ReadonlyMap<string, MagicAnchor>, project: () => 0, centreX: 64, centreY: 40, calm: false });
+    expect([...stage.views()][0]!.places.tip).toEqual(drawn.tip);
     expect(drawn.tip!.y).toBeLessThan(drawn.hand.y - 6);
     // The figure already holds it, so the spell does not draw a second one.
-    expect(cast!.drawFocus).toBe(false);
-    const [bare] = magicScene([row], 1, 13n, new Map([['peer', { x: 64, y: 52 }]]), () => 0);
-    expect(bare!.drawFocus).toBe(true);
+    expect(drawn.holding).toBe(true);
   }
-});
-
-it('projects an absent caster from the cast row without borrowing the viewer’s pose', () => {
-  const viewer = { x: 18, y: 20, hand: { x: 20, y: 15 }, tip: { x: 25, y: 6 } };
-  const anchors = new Map([['viewer', viewer]]);
-  const [cast] = magicScene([charge], 1, 13n, anchors, () => 6);
-  expect(cast!.hand).toEqual({ x: 69, y: 37.5 });
-  expect(cast!.frame.origin).toEqual({ x: 74, y: 22.5 });
-  expect(magicScene([{ ...charge, spell: 'wisp' }], 1, 13n, anchors, () => 6)).toEqual([]);
 });

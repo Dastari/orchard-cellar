@@ -253,7 +253,7 @@ describe('overworld retained UI layout', () => {
       raining: false, weatherMode: 'auto', prompt: null, toast: null,
       statistics: { statistics: [] }, skills: retainedSkillModel(),
       character: {
-        playerId: 'self', displayName: 'Farmer', appearance: { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' },
+        playerId: 'self', displayName: 'Farmer', appearance: { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' },
         appearanceCatalog: runtimePlayerAppearanceCatalog(bootstrapContentRegistry())!,
         baseAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, resolvedAttributes: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
         health: 100, maxHealth: 100, mana: 100, maxMana: 100, vigour: 100, maxVigour: 100, tracks: [], effects: [], equipment: [],

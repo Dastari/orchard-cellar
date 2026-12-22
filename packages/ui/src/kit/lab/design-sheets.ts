@@ -29,6 +29,7 @@ import { selectAtlasFrame } from '../../sprite.js';
 import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
 import { uiLabGameOptions } from './game-mock.js';
+import { UI_LAB_WORKS } from './machine-works.js';
 import { UI_MACHINE_SAMPLES, uiLabMachine, uiLabMachineSheet, uiMachineSample, uiLabStation } from './machine-samples.js';
 
 export const DESIGN_VIEWPORTS = {
@@ -49,7 +50,7 @@ export interface DesignSheet {
   build(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement;
 }
 
-const APPEARANCE = { hairKind: 'hair_1_brown', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown' } as const;
+const APPEARANCE = { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'light', eyes: 'natural', beard: 'none' } as const;
 const centred = (ui: UiFactory, child: UiElement) => ui.flex({ width: 'grow', height: 'grow', justify: 'center', align: 'center' }, [child]);
 const section = (ui: UiFactory, label: string, children: readonly UiElement[]) => ui.flex({ direction: 'column', gap: 4, shrink: 0 }, [ui.text(label, { role: 'label' }), ...children]);
 
@@ -491,7 +492,7 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'inventory', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, inventoryWindow(ui, mocks)) },
   { id: 'crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, false)) },
   { id: 'crafting-book-dialog', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => centred(ui, ui.flex({ direction: viewport === 'phone' ? 'column' : 'row', gap: 8, align: 'center' }, [recipeBook(mocks, true), craftingWindow(ui, mocks, true)])) },
-  ...Object.keys(UI_MACHINE_SAMPLES).flatMap((machine): DesignSheet[] => { const powered = machine === 'sawmill' || machine === 'engine'; return [
+  ...Object.keys(UI_MACHINE_SAMPLES).flatMap((machine): DesignSheet[] => { const powered = machine in UI_LAB_WORKS; return [
     { id: `machine-${machine}`, viewports: ['desktop'], build: (ui, mocks) => centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { bag: !powered })) },
     { id: `machine-${machine}-phone`, viewports: ['phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => { const vp = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { arrangement: viewport === 'phone-window' ? 'phone' : 'wide', room: vp })); } },
     { id: `machine-${machine}-states`, viewports: ['sheet'], build: (_ui, mocks) => uiLabMachineSheet(mocks, Object.keys(UI_MACHINE_SAMPLES[machine as keyof typeof UI_MACHINE_SAMPLES]).slice(1).map(state => [machine, state])) }]; }),

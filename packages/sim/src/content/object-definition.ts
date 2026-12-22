@@ -158,6 +158,8 @@ export interface ObjectFarmingComponent {
   readonly irrigation?: { readonly radiusTiles: number };
   /** Seasonal protection applies to the containing homestead, not solid building tiles. */
   readonly seasonProtection?: 'homestead';
+  /** A kept beehive: bees fill one comb per interval until it is full. */
+  readonly beehive?: { readonly produce: ItemDefinitionId; readonly ticksPerComb: number; readonly capacity: number };
 }
 
 interface ObjectDamageableRewards {
@@ -866,9 +868,10 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
   const furniture = components.furniture === undefined
     ? undefined : array(components.furniture, '$.components.furniture');
   const irrigation = farming?.irrigation === undefined ? undefined : record(farming.irrigation, '$.components.farming.irrigation');
+  const beehive = farming?.beehive === undefined ? undefined : record(farming.beehive, '$.components.farming.beehive');
   if (farming !== undefined) {
-    if (Object.keys(farming).some((key) => key !== 'irrigation' && key !== 'seasonProtection')
-      || (irrigation === undefined && farming.seasonProtection === undefined)) {
+    if (Object.keys(farming).some((key) => key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive')
+      || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined)) {
       fail('$.components.farming', 'expected a supported farming capability');
     }
     if (farming.seasonProtection !== undefined && farming.seasonProtection !== 'homestead') {
@@ -876,6 +879,9 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
     }
     if (irrigation !== undefined && Object.keys(irrigation).some((key) => key !== 'radiusTiles')) {
       fail('$.components.farming.irrigation', 'unsupported irrigation field');
+    }
+    if (beehive !== undefined && Object.keys(beehive).some((key) => key !== 'produce' && key !== 'ticksPerComb' && key !== 'capacity')) {
+      fail('$.components.farming.beehive', 'unsupported beehive field');
     }
   }
   if (damageable !== undefined) {
@@ -1115,6 +1121,11 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
           radiusTiles: integer(irrigation.radiusTiles, '$.components.farming.irrigation.radiusTiles', 0, 32),
         } }),
         ...(farming.seasonProtection === undefined ? {} : { seasonProtection: 'homestead' as const }),
+        ...(beehive === undefined ? {} : { beehive: {
+          produce: itemId(beehive.produce, '$.components.farming.beehive.produce'),
+          ticksPerComb: integer(beehive.ticksPerComb, '$.components.farming.beehive.ticksPerComb', 1, 1_000_000),
+          capacity: integer(beehive.capacity, '$.components.farming.beehive.capacity', 1, 32),
+        } }),
       } }),
       ...(damageable === undefined ? {} : { damageable: (() => {
         const rewards = {

@@ -80,6 +80,5 @@ export function equipmentDescriptionLines(
     }
   }
   if (previousItem!==undefined && previousItem.id!==item.id) lines.push(`Replaces ${previousItem.displayName}`);
-  if (item.tags.includes('item.armor')) lines.push('Appearance: standard outfit');
   return lines;
 }

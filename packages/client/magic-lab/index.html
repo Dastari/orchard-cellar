@@ -141,8 +141,8 @@
           </nav>
           <canvas
             tabindex="0"
-            width="352"
-            height="192"
+            width="704"
+            height="384"
             aria-label="Practice clearing with target and garden"
           ></canvas>
           <footer>
@@ -152,20 +152,10 @@
           <div id="result" role="status"></div>
         </section>
         <aside>
-          <h2>Effect designer</h2>
-          <label
-            >Colour ramp<select id="palette">
-              <option value="fire">Cinder</option>
-              <option value="rain">Storm</option>
-              <option value="wisp">Moonstone</option>
-            </select></label
-          >
-          <label
-            >Particle limit<output></output><input type="range" id="budget" min="0" max="180"
-          /></label>
-          <label>Spread %<output></output><input type="range" id="spread" min="10" max="180" /></label>
-          <label>Glow %<output></output><input type="range" id="glow" min="0" max="100" /></label>
-          <button id="restore">Defaults</button> <button id="save">Save JSON</button>
+          <h2>Stage</h2>
+          <label>Night %<input type="range" id="night" min="0" max="100" value="70" /></label>
+          <label>Speed %<input type="range" id="speed" min="10" max="100" value="100" /></label>
+          <label><input type="checkbox" id="calm" /> Reduced motion and flashes</label>
           <hr />
           <button id="cast">Cast</button>
           <p id="hint"></p>

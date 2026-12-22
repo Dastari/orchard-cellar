@@ -308,6 +308,7 @@ export const UI_SKIN_MANIFEST = {
     "silhouette.legs": {"asset":"ui_orchard_equipment_silhouettes","group":"legs","index":0,"sizing":"fixed","size":[16,16]},
     "silhouette.feet": {"asset":"ui_orchard_equipment_silhouettes","group":"feet","index":0,"sizing":"fixed","size":[16,16]},
     "silhouette.body": {"asset":"ui_orchard_equipment_silhouettes","group":"body","index":0,"sizing":"fixed","size":[16,16]},
+    "silhouette.cloak": {"asset":"ui_orchard_equipment_silhouettes","group":"cloak","index":0,"sizing":"fixed","size":[16,16]},
     "peach.bag": {"asset":"ui_cf_kit_equipment_peach","group":"bag","index":0,"sizing":"fixed","size":[16,16]},
     "peach.head": {"asset":"ui_cf_kit_equipment_peach","group":"head","index":0,"sizing":"fixed","size":[16,16]},
     "peach.ring": {"asset":"ui_cf_kit_equipment_peach","group":"ring","index":0,"sizing":"fixed","size":[16,16]},

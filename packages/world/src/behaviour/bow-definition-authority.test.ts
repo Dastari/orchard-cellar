@@ -34,7 +34,7 @@ describe('authored ranged-weapon authority', () => {
     expect(authority).toContain('actionKind: ranged.avatarAction');
     expect(authority).toContain('equippedKind: selected.itemKind');
     expect(authority).toContain('weaponItemKind: selected.itemKind');
-    expect(authority).toContain('ammunitionItemKind: ranged.ammunitionItemKind');
+    expect(authority).toContain("ammunitionItemKind: flight.conjured ? '' : ranged.ammunitionItemKind");
     expect(authority).toContain('projectileKind: ranged.projectileKind');
     expect(authority).toContain("'tool_uses', 1n, clock.authorityTick, selected.itemKind");
     expect(authority).not.toContain("selected?.itemKind !== 'bow'");
