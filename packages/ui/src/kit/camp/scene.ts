@@ -131,6 +131,9 @@ export class CampScene {
     for (const [x, y, phase] of sheet.stars) cell('star', 4, (phase + (frame >> 2)) % 4, x - 4, y - 4);
     drift('mist0', frame / 6); lay('mid'); drift('mist1', -frame / 4);
     this.layGround(context, sheet, state, low, i % 4, places);
+    // a tall window looks below the painted ground: the grass goes on, turned over
+    const painted = sheet.layers['ground']!, end = painted[5] + painted[3], more = Math.min(painted[3] >> 2, window.top + window.high - end);
+    if (more > 0) { context.save(); context.translate(0, end * 2); context.scale(1, -1); context.beginPath(); context.rect(window.left, end - more, window.wide, more); context.clip(); this.layGround(context, sheet, state, low, i % 4, places); context.restore(); }
     lay('wisps', Math.round(14 * Math.sin(frame / 240 * TAU))); lay('near');
     // everything that stands in the clearing, from back to front
     const things: { readonly z: number; readonly draw: () => void }[] = [];

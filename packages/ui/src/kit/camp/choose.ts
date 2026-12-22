@@ -16,15 +16,19 @@ const even = (value: number): number => Math.round(value / 2) * 2;
 // ---------- the camp behind it ----------
 export interface Backdrop { readonly scene: CampScene; readonly pictures: CampPictures }
 const WORDMARK = { width: 344, height: 50 };
-export function wordmark(c: CampUi, pictures: CampPictures, x: number, y: number, { zoom = 1, center = false }: { readonly zoom?: number; readonly center?: boolean } = {}): void {
+export function wordmark(c: CampUi, pictures: CampPictures, x: number, y: number, { zoom = 1, center = false, room = c.width - 12 }: { readonly zoom?: number; readonly center?: boolean; readonly room?: number } = {}): void {
   const image = pictures.get('wordmark');
-  if (image) c.picture(image, 0, 0, WORDMARK.width, WORDMARK.height, Math.round(center ? x - WORDMARK.width * zoom / 2 : x), y, zoom);
+  if (!image) return;
+  if (WORDMARK.width * zoom <= room) { c.picture(image, 0, 0, WORDMARK.width, WORDMARK.height, Math.round(center ? x - WORDMARK.width * zoom / 2 : x), y, zoom); return; }
+  // the narrowest phones: a little smaller than painted is better than cut off
+  const h = Math.round(WORDMARK.height * room / WORDMARK.width), { context } = c, smooth = context.imageSmoothingEnabled;
+  context.imageSmoothingEnabled = true; context.drawImage(image, 0, 0, WORDMARK.width, WORDMARK.height, Math.round(center ? x - room / 2 : x), y + ((WORDMARK.height - h) >> 1), room, h); context.imageSmoothingEnabled = smooth;
 }
 /** Where the soles of the one in front stand. */
 export function footOf(c: CampUi, shape: CampShape, dockTop: number, zoom: number, aside = false): { readonly x: number; readonly y: number } {
   if (shape === 'desk') return { x: c.width / 2, y: c.height - 82 * zoom };
   if (shape === 'upright') return { x: c.width / 2 + 25, y: dockTop - 12 };
-  return { x: (aside ? -186 : 300) + Math.max(0, (c.width - 844) / 4), y: c.height / 2 + 179 };
+  return { x: (aside ? -186 : 300) + (c.width - 844) * (c.width > 844 ? .25 : aside ? 0 : .35), y: c.height / 2 + 179 };
 }
 export function camp(c: CampUi, { scene }: Backdrop, state: Omit<CampSceneState, 'shape' | 'hour'> & Partial<Pick<CampSceneState, 'hour'>>, dockTop = 0, aside = false): CampShape {
   const shape = campShape(c.width, c.height);
@@ -300,7 +304,7 @@ function upright(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampC
   dock(c, plan.dock, { handle: { id: 'handle', label: 'More about this character', run: () => deeds.open('sheet') } });
   who(c, plan.x, plan.dock + 26, plan.w, character, deeds, model.open === 'menu');
   if (strip) notice(c, plan.x, plan.dock + 70, plan.w, strip); else if (character.sheet) vitals(c, plan.x, plan.dock + 80, plan.w, character.sheet);
-  heads(c, plan.x, plan.main - 74, plan.w, model, deeds, { still });
+  heads(c, plan.x, plan.main - 74, plan.w, model, deeds, { still, s: Math.min(52, Math.floor((plan.w - 20) / 12) * 2) });
   goOn(c, model, deeds, { x: plan.x, y: plan.main, w: plan.w, h: 56 });
 }
 
@@ -324,7 +328,7 @@ function flat(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
     return;
   }
   const box = flatBox(c);
-  camp(c, back, sceneOf(model)); wordmark(c, back.pictures, Math.max(16, even(box.x / 2 - 172 + 52)), 8);
+  camp(c, back, sceneOf(model)); wordmark(c, back.pictures, Math.max(8, Math.min(even(box.x / 2 - 172 + 52), box.x - 352)), 8, { room: box.x - 16 });
   if (!character) {
     const w = 300, x = even(c.width - sideRoom(c) - w), y = even(c.height / 2 - 40);
     quiet(c, { id: 'more', label: 'More', x: even(c.width - sideRoom(c) - 44), y: 14, w: 44, h: 44, run: () => deeds.open('menu') }, { icon: 'more', see: .7 });
@@ -332,7 +336,7 @@ function flat(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
     return;
   }
   people(c, back, model, deeds, 0, box.x - 14, false, still);
-  if (model.farm && c.height > 370) over(c, even(box.x / 2 + 52), 64, `${model.farm}, shared by all of them`, { face: 'small', align: 'center' });
+  if (model.farm && c.height > 370) over(c, even(Math.min(box.x / 2 + 52, box.x - 16 - measureText(`${model.farm}, shared by all of them`, 'small') / 2)), 64, `${model.farm}, shared by all of them`, { face: 'small', align: 'center' });
   const f = panel(c, box.x, box.y, FLAT.w, box.h, { title: character.name, beam: moreOn(c, deeds, model.open === 'menu') }), enter = even(box.y + box.h - 66);
   gripOn(c, box.x, even(box.y + 146), { label: 'More about this character', run: () => deeds.open('sheet') });
   flatInside(c, f, enter, model, deeds, character, strip, still);
