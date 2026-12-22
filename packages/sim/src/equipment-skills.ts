@@ -1,5 +1,5 @@
 import { ownedSkillNodesWithPrerequisites, type SkillNodeDefinition } from './skill-trees.js';
-import type { SkillRankEffect } from './skill-gear-metadata.js';
+import { skillEffectApplies, type SkillRankEffect } from './skill-gear-metadata.js';
 import type { Modifier } from './modifiers.js';
 
 export const EQUIPMENT_SKILL_RANK_BUDGET = 4;
@@ -88,7 +88,7 @@ export function modifiersForEffectiveSkillRanks(
   return definitions.flatMap((node): Modifier[] => {
     const rank=resolution.effective[node.id]??0;
     if(node.implemented!==true || rank<=0 || !Number.isSafeInteger(rank)) return [];
-    return (node.effectsPerRank??[]).filter(effect=>effect.context==='global' || effect.context===context)
+    return (node.effectsPerRank??[]).filter(effect=>skillEffectApplies(effect.context,context))
       .map((effect,index)=>({ id:`skill.${node.id}.${index}`,target:effect.target,layer:'pctAdd',
         value:rank*effect.value,source:'skill' }));
   });

@@ -3,7 +3,11 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import {
   bootstrapContentRegistry,
+  anglerCatchModifiers,
+  farmingSkillEffects,
   FISHING_CAST_TICKS,
+  fishingCastTicks,
+  resolveFishingLoot,
   runtimeCharacterCombatBalance,
   resolveStatsWithProfile,
   runtimeResourceDefinition,
@@ -14,6 +18,7 @@ import {
   selectedSlotCell,
   type ContentRegistry,
   type LootDrop,
+  type Modifier,
 } from '@orchard/sim';
 import { legacySlotCellTable, playerCellDependencies, type LegacySlotRow } from './player-cells.fixture.js';
 
@@ -37,6 +42,7 @@ function fixture(options: {
   readonly registry?: ContentRegistry;
   readonly drops?: readonly LootDrop[];
   readonly personal?: boolean;
+  readonly masterAngler?: number;
 } = {}) {
   const sender = { toHexString: () => 'fishing-player' };
   let cast: { poolId: bigint; startedTick: bigint; targetTileX: number; targetTileY: number } | null = {
@@ -48,6 +54,7 @@ function fixture(options: {
   const clock = { authorityTick: 1n + FISHING_CAST_TICKS };
   const state = { authorized: true, ready: true, usable: true, occupied: false, mounted: false };
   const writes: string[] = [];
+  const catchModifiers: Modifier[] = [];
   const experience: Array<{track: string; amount: bigint}> = [];
   const statistics: Array<{ kind: string; delta: bigint; subject?: string }> = [];
   let fish = 0;
@@ -71,7 +78,8 @@ function fixture(options: {
     requireAuthorizedSender: () => { if (!state.authorized) throw new Error('unauthorized'); },
     contentRegistry: () => registry,
     activeCharacterCombatBalance: () => runtimeCharacterCombatBalance(registry),
-    runtimeResourceDefinition, runtimeToolDefinition, runtimeToolSpecialization, FISHING_CAST_TICKS,
+    runtimeResourceDefinition, runtimeToolDefinition, runtimeToolSpecialization, fishingCastTicks, farmingSkillEffects, anglerCatchModifiers,
+    playerSkillRanks: () => ({ master_angler: options.masterAngler ?? 0 }),
     requireUsableTool: () => { if (!state.usable) throw new Error('tool_broken'); },
     handsOccupiedFor: () => state.occupied,
     mountedNpcFor: () => state.mounted ? {} : null,
@@ -82,9 +90,10 @@ function fixture(options: {
     ensurePlayerStats: () => ({ str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }),
     activePlayerModifiers: () => [],
     resolveStats: () => ({ attributes: { dex: 1 } }), resolveStatsWithProfile,
-    resolveFishingLoot: () => ({
-      drops: options.drops ?? [{ itemKind: 'raw_fish', quantity: 1 }],
-    }),
+    resolveFishingLoot: (...input: Parameters<typeof resolveFishingLoot>) => {
+      catchModifiers.push(...input[4]!);
+      return { drops: options.drops ?? [{ itemKind: 'raw_fish', quantity: 1 }] };
+    },
     runtimeTaggedLootTotals,
     applyLootDropsBehaviour: () => { fish += 1; writes.push('loot'); },
     lootAuthorityDependencies: {}, MINING_DROP_RESERVATION_TICKS: 20n,
@@ -107,7 +116,7 @@ function fixture(options: {
     ...Object.values(dependencies),
   ) as (context: typeof ctx, mutate?: boolean) => void;
   return {
-    state, selected, writes, clock, statistics, experience, pool,
+    state, selected, writes, catchModifiers, clock, statistics, experience, pool,
     fish: () => fish,
     cast: () => cast,
     startNewCast: () => { cast = { poolId: 7n, startedTick: clock.authorityTick, targetTileX: 3, targetTileY: 4 }; },
@@ -117,6 +126,16 @@ function fixture(options: {
 }
 
 describe('fishing reel terminal completion', () => {
+  it.each([[0, 80n], [1, 70n], [3, 50n]] as const)('lands the catch sooner and better at Master Angler rank %i', (rank, ticks) => {
+    const early = fixture({ masterAngler: rank });
+    early.clock.authorityTick = 1n + ticks - 1n;
+    expect(() => early.complete()).toThrow('fishing_too_soon');
+    early.clock.authorityTick += 1n;
+    early.complete();
+    expect(early.fish()).toBe(1);
+    expect(early.catchModifiers.map(({ target, value }) => [target, value])).toEqual(rank === 0 ? [] : [['checkBonus', rank]]);
+  });
+
   it('trains the Farming fishing specialization once on catch and depletion', () => {
     const test = fixture(); test.pool.richness = 1; test.complete();
     expect(test.experience).toEqual([{track: 'farming', amount: 5n}, {track: 'farming', amount: 10n}]);

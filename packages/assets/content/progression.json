@@ -80,6 +80,18 @@
       "seal_barrel": {
         "base": 5,
         "perUnit": 0
+      },
+      "discover_region": {
+        "base": 10,
+        "perUnit": 0
+      },
+      "gather_honeycomb": {
+        "base": 5,
+        "perUnit": 2
+      },
+      "animal_produce": {
+        "base": 4,
+        "perUnit": 2
       }
     }
   }

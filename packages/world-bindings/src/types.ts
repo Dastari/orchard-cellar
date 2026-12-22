@@ -154,12 +154,27 @@ export const AdminWorldValidationReport = __t.object("AdminWorldValidationReport
 });
 export type AdminWorldValidationReport = __Infer<typeof AdminWorldValidationReport>;
 
+export const AnimalFriend = __t.object("AnimalFriend", {
+  npcId: __t.u64(),
+  identity: __t.identity(),
+  untilTick: __t.u64(),
+});
+export type AnimalFriend = __Infer<typeof AnimalFriend>;
+
+export const AnimalProduce = __t.object("AnimalProduce", {
+  npcId: __t.u64(),
+  identity: __t.identity(),
+  readyTick: __t.u64(),
+});
+export type AnimalProduce = __Infer<typeof AnimalProduce>;
+
 export const BowCharge = __t.object("BowCharge", {
   identity: __t.identity(),
   startedTick: __t.u64(),
   itemKind: __t.string(),
   fullChargeCostCenti: __t.u32(),
   minimumSwingTicks: __t.u32(),
+  drawTimeMs: __t.u32(),
 });
 export type BowCharge = __Infer<typeof BowCharge>;
 
@@ -827,6 +842,12 @@ export type OwnAdminMutationPreviews = __Infer<typeof OwnAdminMutationPreviews>;
 export const OwnAdminWorldValidationReports = __t.object("OwnAdminWorldValidationReports", {});
 export type OwnAdminWorldValidationReports = __Infer<typeof OwnAdminWorldValidationReports>;
 
+export const OwnAnimalFriends = __t.object("OwnAnimalFriends", {});
+export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
+
+export const OwnAnimalProduce = __t.object("OwnAnimalProduce", {});
+export type OwnAnimalProduce = __Infer<typeof OwnAnimalProduce>;
+
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),
   number: __t.u8(),
@@ -1067,6 +1088,10 @@ export const PlayerCombatState = __t.object("PlayerCombatState", {
   facingX: __t.i32(),
   facingY: __t.i32(),
   elevation: __t.i16(),
+  guardRaisedTick: __t.u64(),
+  perfectUntilTick: __t.u64(),
+  perfectGuardTick: __t.u64(),
+  guardDrainCenti: __t.u32(),
 });
 export type PlayerCombatState = __Infer<typeof PlayerCombatState>;
 
@@ -1278,6 +1303,14 @@ export const PlayerQuestReachPresence = __t.object("PlayerQuestReachPresence", {
 });
 export type PlayerQuestReachPresence = __Infer<typeof PlayerQuestReachPresence>;
 
+export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
+  id: __t.string(),
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  regions: __t.byteArray(),
+});
+export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
+
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
   placeableId: __t.u64(),
@@ -1443,6 +1476,8 @@ export const ProjectileCharge = __t.object("ProjectileCharge", {
   chargeMs: __t.u16(),
   damageCenti: __t.u32(),
   critical: __t.bool(),
+  piercing: __t.bool(),
+  piercedNpcId: __t.u64(),
 });
 export type ProjectileCharge = __Infer<typeof ProjectileCharge>;
 

@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 22,
-  "bundleSha256": "725eb7e62f5e78d3f7d9daa4dc03f7a474c8d64e8536b3dc19f4dc66c31ca92b",
+  "revision": 23,
+  "bundleSha256": "cdae629315d7b742d483dd4ea156393ac993cb271734bbdd154fcff35a892f75",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -73,6 +73,15 @@
       "event": "onUse",
       "id": "item:barrel.place",
       "prompt": "PLACE BARREL",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:beehive",
+      "event": "onUse",
+      "id": "item:beehive.place",
+      "prompt": "PLACE BEEHIVE",
       "triggers": [
         "place"
       ]
@@ -699,6 +708,15 @@
       "prompt": "ESTABLISH HOMESTEAD",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:honeycomb",
+      "event": "onUse",
+      "id": "item:honeycomb.on_use",
+      "prompt": "EAT HONEYCOMB",
+      "triggers": [
+        "secondary"
       ]
     },
     {

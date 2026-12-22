@@ -1,12 +1,17 @@
 import { ContentParseError } from './content/parse-contract.js';
 
-export const SKILL_RANK_EFFECT_TARGETS = ['attackPower','rangedPower','toolVigourCost','sprintVigourCost'] as const;
-export const SKILL_RANK_EFFECT_CONTEXTS = ['global','weapon','farming','mining','fishing','woodcutting','exploration'] as const;
+export const SKILL_RANK_EFFECT_TARGETS = ['attackPower','rangedPower','toolVigourCost','sprintVigourCost',
+  'criticalChance','swingSpeed','bowDrawTime','maxHealth','sprintSpeed','vigourRegen'] as const;
+export const SKILL_RANK_EFFECT_CONTEXTS = ['global','weapon','melee','ranged','farming','mining','fishing','woodcutting','exploration'] as const;
 export interface SkillRankEffect {
   readonly target: typeof SKILL_RANK_EFFECT_TARGETS[number];
   /** Basis points per rank, in the existing additive percentage bucket. */
   readonly value: number;
   readonly context: typeof SKILL_RANK_EFFECT_CONTEXTS[number];
+}
+/** Does an authored effect count for the action being resolved? A 'weapon' effect covers swords and bows alike. */
+export function skillEffectApplies(effect: SkillRankEffect['context'], action: SkillRankEffect['context']): boolean {
+  return effect==='global' || effect===action || (effect==='weapon' && (action==='melee' || action==='ranged'));
 }
 export interface SkillGearMetadata {
   readonly gearBoostable?: true;
@@ -20,11 +25,14 @@ export function parseSkillGearMetadata(node: Record<string,unknown>, path: strin
   const fields=['gearBoostable','gearBonusCap','overcapLimit','effectsPerRank'];
   if(fields.every(key=>node[key]===undefined)) return {};
   const fail=(message: string): never => { throw new ContentParseError('invalid_type',path,message); };
-  if(node['gearBoostable']!==true || node['implemented']!==true || node['root']===true
+  // A node may carry numeric effects that equipment cannot raise; every equipment field then stays out.
+  const trainedOnly=node['effectsPerRank']!==undefined
+    && ['gearBoostable','gearBonusCap','overcapLimit'].every(key=>node[key]===undefined);
+  if((!trainedOnly && node['gearBoostable']!==true) || node['implemented']!==true || node['root']===true
     || node['passive']!==undefined) fail('equipment ranks require an implemented numeric node');
   const bonusCap=node['gearBonusCap'], overcap=node['overcapLimit'];
-  if(!Number.isSafeInteger(bonusCap) || (bonusCap as number)<1 || (bonusCap as number)>2
-    || !Number.isSafeInteger(overcap) || (overcap as number)<0 || (overcap as number)>2) fail('equipment rank limits must be within the reviewed cap of two');
+  if(!trainedOnly && (!Number.isSafeInteger(bonusCap) || (bonusCap as number)<1 || (bonusCap as number)>2
+    || !Number.isSafeInteger(overcap) || (overcap as number)<0 || (overcap as number)>2)) fail('equipment rank limits must be within the reviewed cap of two');
   const raw=node['effectsPerRank'];
   if(!Array.isArray(raw) || raw.length===0 || raw.length>4) fail('numeric rank effects are required');
   const effects=(raw as unknown[]).map((value): SkillRankEffect => {
@@ -36,5 +44,6 @@ export function parseSkillGearMetadata(node: Record<string,unknown>, path: strin
     return { target: effect['target'] as SkillRankEffect['target'], value: effect['value'] as number,
       context: effect['context'] as SkillRankEffect['context'] };
   });
+  if(trainedOnly) return { effectsPerRank: effects };
   return { gearBoostable: true, gearBonusCap: bonusCap as number, overcapLimit: overcap as number, effectsPerRank: effects };
 }
