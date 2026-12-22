@@ -1,10 +1,11 @@
+import { drawArt } from '../../art-density.js';
 import { containsPoint, type UiPoint } from '../../geometry.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_SIZE_METRICS, type UiControlSize, type UiShape, type UiTone } from '../tokens.js';
 import { resolveUiTextContrast } from '../skin/contrast.js';
-import { paintUiMissingArt, paintUiSkin, uiElementGround, uiElementTone } from './art.js';
+import { paintUiMissingArt, paintUiSkin, uiElementGround, uiElementTone, uiSkinFrame } from './art.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiKitIcon, type UiKitIconName } from './parts.js';
 /** A button's face never grows past its size, however tall its place: on a phone the rest is room for the finger. */
@@ -109,3 +110,13 @@ export function uiButton(options: UiButtonOptions): UiElement {
     },
   });
 }
+const ROUND_INKS: Readonly<Record<string, string>> = { primary: '#1c0e1b', success: '#fff6e0', danger: '#fff6e0', warning: '#2a0f14' };
+const ROUND_TONES: Readonly<Record<string, string>> = { primary: 'peach', success: 'green', danger: 'red', warning: 'gold' };
+/** A round button that shows its symbol: 16 on a desktop, 22 under a thumb. */
+export const uiRoundFace: UiButtonFace = (element, { context, art, hovered, focused, pressed, disabled }) => {
+  const r = element.rect, big = Math.min(r.width, r.height) >= 22, size = big ? 22 : 16, tone = String(element.props['tone'] ?? 'primary');
+  const left = r.x + Math.floor((r.width - size) / 2), top = r.y + Math.floor((r.height - size) / 2) - 1, key = `${big ? 'round44' : 'round32'}.${ROUND_TONES[tone] ?? 'peach'}.${disabled ? 'disabled' : pressed ? 'pressed' : 'idle'}`;
+  const entry = art.skin.kit[key], source = entry && uiSkinFrame(entry); if (entry && source) drawArt(context, entry.asset.image, source.x, source.y, source.width, source.height, left, top, source.width, source.height);
+  const name = element.props['icon'] as UiKitIconName | undefined, down = pressed || disabled ? 1 : 0; if (name) paintUiKitIcon(context, art, name, left + (size - 10) / 2, top + Math.floor((size - 10) / 2) + down, disabled ? '#f1e9da' : ROUND_INKS[tone] ?? '#1c0e1b');
+  if ((hovered || focused) && !disabled) { context.strokeStyle = focused ? '#fff6e0' : '#ffd35a'; context.lineWidth = 1; context.beginPath(); context.moveTo(left + 5, top + size + 2.5); context.lineTo(left + size - 5, top + size + 2.5); context.stroke(); }
+};

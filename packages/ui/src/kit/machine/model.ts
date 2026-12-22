@@ -1,0 +1,98 @@
+import type { UiFrameStyle } from '../skin/frame-styles.js';
+import type { UiStatusState } from '../skin/grounds.js';
+import type { UiBarKind, UiKitIconName } from '../components/parts.js';
+
+/** What a machine window shows, in plain data. One layout draws every machine from it, in one order: what is being made,
+ * one status line with the button that helps, input, machine and output, fuel or turning power beside production, and
+ * the controls. A part that is missing leaves no gap. The backpack is a window of its own beside it. */
+export interface UiMachineAction {
+  readonly id: string; readonly label: string; readonly icon?: UiKitIconName;
+  /** Only one button of a window is green: the one that helps now. */
+  readonly tone?: 'peach' | 'green' | 'red' | 'gold'; readonly disabled?: boolean;
+  /** A round button that shows its symbol only. */ readonly round?: boolean;
+}
+export type UiMachineLinkState = 'run' | 'empty' | 'stopped';
+export interface UiMachineGoods {
+  /** Names the item slot the host puts here. Goods without one are drawn on a card, as the powered machines have them. */
+  readonly slot?: string;
+  readonly itemKind?: string; readonly icon?: UiKitIconName;
+  readonly name: string;
+  /** The line under the name, for example "6 of 99" or "from Log bin". */
+  readonly words?: string; readonly tone?: 'muted' | 'warn' | 'bad' | 'good';
+  /** Drawn cold and dark. */ readonly off?: boolean;
+  /** A wax seal on the slot: nothing goes in or out. */ readonly sealed?: boolean;
+  /** How much there is and how much one piece of work needs. */
+  readonly have?: number; readonly need?: number;
+  /** What is stored, from 0 to 1, and the words under that bar. */
+  readonly fill?: number; readonly fillBar?: UiBarKind; readonly note?: string; readonly noteTone?: 'muted' | 'warn';
+  readonly link?: 'arrow' | 'belt' | 'pipe' | 'shaft'; readonly linkState?: UiMachineLinkState;
+  /** The rim of a card in trouble. */ readonly rim?: 'needs' | 'trouble' | 'full';
+}
+export interface UiMachineBagItem { readonly itemKind: string; readonly count: number; readonly action?: string }
+export interface UiMachineHero {
+  readonly art: UiMachineHeroArt; readonly state: string;
+  readonly room?: 'shop' | 'fire' | 'vault' | 'moon'; readonly lit?: boolean;
+  /** What hangs over the fire. */ readonly food?: string;
+  /** What a bench is making: its dark shape fills from below, 0 to 1. */
+  readonly over?: { readonly itemKind: string; readonly part: number };
+}
+export type UiMachineHeroArt = 'furnace' | 'campfire' | 'cooking_fire' | 'press' | 'cask' | 'barrel' | 'workbench' | 'sawmill' | 'steam_engine';
+export type UiMachineCardPart =
+  | { readonly kind: 'fuel'; readonly slot?: string; readonly itemKind: string; readonly count: number; readonly head: string; readonly line: string;
+      /** Share of the burning piece that is left. */ readonly left: number; readonly state: 'burn' | 'rest' | 'out' | 'new'; readonly enough: boolean }
+  | { readonly kind: 'supply'; readonly icon: UiKitIconName; readonly name: string; readonly value: string; readonly share: number; readonly bar: UiBarKind; readonly mark?: number; readonly note?: string; readonly short?: boolean }
+  | { readonly kind: 'pair'; readonly name: string; readonly value: string; readonly tone?: 'text' | 'good' | 'warn' | 'bad' }
+  | { readonly kind: 'chart'; readonly values: readonly number[]; readonly max?: number; readonly bar?: UiBarKind }
+  | { readonly kind: 'need'; readonly itemKind: string; readonly name: string; readonly have: number; readonly need: number };
+export interface UiMachineCard {
+  readonly title: string; readonly icon?: UiKitIconName; readonly parts: readonly UiMachineCardPart[];
+  readonly rim?: 'needs' | 'trouble' | 'full';
+  /** Share of the row, by weight. */ readonly weight?: number;
+}
+export interface UiMachineModel {
+  readonly id: string; readonly title: string; readonly frame: UiFrameStyle;
+  /** `full`: worked by hand, 302 wide. `belts`: 390 wide. `small`: a camp fire, 196 wide. */
+  readonly size?: 'full' | 'belts' | 'small';
+  readonly made?: { readonly itemKind?: string; readonly count?: number; readonly name: string; readonly rate: string; readonly action?: UiMachineAction };
+  readonly status: {
+    readonly state: UiStatusState; readonly icon?: UiKitIconName; readonly title: string; readonly text?: string;
+    readonly progress?: number; readonly time?: string; readonly action?: UiMachineAction;
+  };
+  readonly inputs: readonly UiMachineGoods[]; readonly outputs: readonly UiMachineGoods[];
+  /** The nine places of a workbench, by slot name, instead of the inputs. */ readonly grid?: readonly string[];
+  readonly inputTitle?: string; readonly outputTitle?: string;
+  /** What one piece of work needs, under a single input. */
+  readonly need?: { readonly label: string; readonly itemKind: string; readonly have: number; readonly need: number };
+  readonly bag?: readonly UiMachineBagItem[];
+  /** Under the inputs, in warning ink, instead of the need and the bag. */ readonly inputNote?: string;
+  /** The button under the outputs. */ readonly collect?: UiMachineAction;
+  readonly goesTo?: readonly { readonly words: string; readonly warn?: boolean }[];
+  readonly freeIn?: string; readonly freeOut?: string;
+  readonly hero: UiMachineHero; readonly caption?: string;
+  readonly cards: readonly UiMachineCard[];
+  readonly controls: { readonly left: readonly UiMachineAction[]; readonly right: readonly UiMachineAction[] };
+  /** Whether anything moves: the fire, the press, the arrows. */ readonly running: boolean;
+  /** The fire of a hearth frame is out: its stones do not glow. */ readonly cold?: boolean;
+}
+
+/** A time in words: "2 min", "1 min 30 s", "45 s", "3 h 20 min", "2 days". */
+export function uiMachineSpan(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const two = (a: number, unitA: string, b: number, unitB: string) => b ? `${a} ${unitA} ${b} ${unitB}` : `${a} ${unitA}`;
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return two(Math.floor(s / 60), 'min', s % 60, 's');
+  if (s < 172800) { const m = Math.round(s / 60); return two(Math.floor(m / 60), 'h', m % 60, 'min'); }
+  return `${Math.round(s / 86400)} days`;
+}
+/** A time that counts down in the corner of a strip: no seconds once there are more than ten minutes left. */
+export function uiMachineCountdown(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  return s > 600 && s < 3600 ? `${Math.ceil(s / 60)} min` : uiMachineSpan(s);
+}
+/** "12 an hour", "30 a min": how much a machine makes when nothing stops it. */
+export function uiMachineRate(secondsForOne: number, count = 1): string {
+  if (!(secondsForOne > 0)) return 'nothing yet';
+  const hour = 3600 / secondsForOne * count;
+  if (hour >= 600) return `${Math.round(hour / 60)} a min`;
+  return hour >= 1 ? `${Math.round(hour * 10) / 10} an hour` : `${Math.round(hour * 240) / 10} a day`;
+}

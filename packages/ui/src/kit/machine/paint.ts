@@ -1,0 +1,175 @@
+import { artSurfaceDensity, drawArt } from '../../art-density.js';
+import type { LoadedAsset } from '../../assets.js';
+import type { UiRect } from '../../geometry.js';
+import { drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
+import { paintUiSkin, uiSkinFrame, type UiKitArt } from '../components/art.js';
+import { uiItemFrame } from '../components/inventory.js';
+import { paintUiKitIcon, type UiKitIconName } from '../components/parts.js';
+import { uiMixInk, type UiGroundInks } from '../skin/grounds.js';
+import type { UiMachineHero, UiMachineHeroArt, UiMachineLinkState } from './model.js';
+
+/** What every painter of a machine window needs. `step` is the picture of the moving parts, 0 when nothing may move. */
+export interface UiMachinePaint {
+  readonly context: CanvasRenderingContext2D; readonly art: UiKitArt; readonly ground: UiGroundInks; readonly groundName: string;
+  readonly now: number; readonly still: boolean; readonly artwork?: Readonly<Record<string, LoadedAsset>>;
+  readonly itemAnimation?: (itemKind: string) => string | undefined;
+}
+export type UiMachineFont = 'body' | 'bold' | 'title';
+/** `y` of a painter is always the top of its capitals; lines stand this far apart. */
+export const UI_MACHINE_LINE = 9;
+export function text(p: UiMachinePaint, x: number, y: number, value: string, options: { readonly font?: UiMachineFont; readonly ink?: string; readonly align?: 'left' | 'right' | 'center'; readonly width?: number } = {}): number {
+  const font = options.font ?? 'body', line = options.width === undefined ? value : fitPixelText(value, Math.max(0, options.width), 1, font);
+  if (!line) return 0; const width = measurePixelText(line, 1, font);
+  const left = options.align === 'right' ? x - width : options.align === 'center' ? Math.round(x - width / 2) : x;
+  drawPixelText(p.context, p.art.pixel, line, left, y, { font, color: options.ink ?? p.ground.text }); return width;
+}
+/** At most `most` lines; the last one ends in dots when words are left over. */
+export function wrap(value: string, width: number, bold = false, most = 3): readonly string[] {
+  if (!value) return []; const font = bold ? 'bold' : 'body', lines = wrapPixelText(value, Math.max(8, width), 1, font);
+  return lines.length <= most ? lines : [...lines.slice(0, most - 1), fitPixelText(lines.slice(most - 1).join(' '), width, 1, font)];
+}
+export function icon(p: UiMachinePaint, name: UiKitIconName, x: number, y: number, ink: string): void { paintUiKitIcon(p.context, p.art, name, x, y, ink); }
+
+/** An item's picture in a square of `size`, whole pixels only. */
+export function itemPicture(p: UiMachinePaint, itemKind: string, x: number, y: number, size = 16, options: { readonly dim?: number; readonly from?: number } = {}): void {
+  const asset = p.artwork?.[itemKind], source = asset && uiItemFrame(asset, p.itemAnimation?.(itemKind)); if (!asset || !source) return;
+  const scale = size >= 32 ? Math.max(1, Math.floor(Math.min(size / source.width, size / source.height))) : Math.min(1, size / source.width, size / source.height);
+  const width = Math.round(source.width * scale), height = Math.round(source.height * scale), left = x + Math.floor((size - width) / 2), top = y + Math.floor((size - height) / 2);
+  p.context.save(); if (options.dim !== undefined) p.context.globalAlpha *= options.dim;
+  if (options.from !== undefined) { p.context.beginPath(); p.context.rect(x, y + size * options.from, size, size * (1 - options.from)); p.context.clip(); }
+  drawArt(p.context, asset.image, source.x, source.y, source.width, source.height, left, top, width, height); p.context.restore();
+}
+
+// ---------- the well a machine stands in ----------
+const ROOMS = {
+  shop: { wall: ['#8f5c34', '#b77f47', '#d6a05c', '#ecc07a'], joint: '#a56e3c', floor: ['#5e3626', '#7c4a2f', '#9a6239'] },
+  fire: { wall: ['#3b2024', '#5a2c26', '#843f28', '#b45f2e'], joint: '#2d181f', floor: ['#2b2028', '#443039', '#6b4038'] },
+  vault: { wall: ['#5b4a52', '#7d6660', '#a68b72', '#cdb089'], joint: '#4c3c47', floor: ['#3f3038', '#5a464a', '#786058'] },
+  moon: { wall: ['#231c50', '#302970', '#43409a', '#5a6cc0'], joint: '#1c1742', floor: ['#191436', '#2a2456', '#3d3a7c'] },
+  dusk: { wall: ['#33272f', '#43343a', '#574543', '#6d594d'], joint: '#2b2029', floor: ['#241b21', '#332830', '#463839'] },
+  dark: { wall: ['#2a1d22', '#2f2126', '#35262a', '#3a2a2d'], joint: '#251a1f', floor: ['#1f1519', '#281c20', '#2f2226'] },
+} as const;
+type Room = keyof typeof ROOMS;
+type Surface = HTMLCanvasElement | OffscreenCanvas;
+const rooms = new Map<string, Surface>();
+const mod = (a: number, b: number) => (a % b + b) % b;
+function paintRoom(context: CanvasRenderingContext2D, room: Room, width: number, height: number, unit: number): void {
+  // Drawn in art pixels: `unit` is one art pixel in the caller's units.
+  const w = Math.round(width / unit), h = Math.round(height / unit), skin = ROOMS[room], floor = Math.round(h * .24), top = h - floor, bricks = room !== 'shop' && room !== 'moon';
+  const dot = (x: number, y: number, dx: number, dy: number, ink: string) => { if (dx > 0 && dy > 0) { context.fillStyle = ink; context.fillRect(x * unit, y * unit, dx * unit, dy * unit); } };
+  const steps = [[1.12, 1], [.82, 2], [.52, 3]] as const;
+  dot(0, 0, w, top, skin.wall[0]);
+  for (let y = 0; y < top; y++) for (const [reach, at] of steps) {
+    const v = (y - top * .72) / (top * .86), half = reach * reach - v * v; if (half <= 0) continue;
+    const span = Math.min(w / 2, Math.sqrt(half) * w * .5), x0 = Math.ceil(w / 2 - span), x1 = Math.floor(w / 2 + span); dot(x0, y, x1 - x0, 1, skin.wall[at]);
+  }
+  context.globalAlpha = .55;
+  if (bricks) for (let y = 0; y < top; y++) { if (y % 14 === 0) dot(0, y, w, 1, skin.joint); else for (let x = mod(Math.floor(y / 14) % 2 * -14, 28); x < w; x += 28) dot(x, y, 1, 1, skin.joint); }
+  else if (room === 'shop') for (let x = 0; x < w; x += 26) dot(x, 0, 1, top, skin.joint);
+  else for (let k = 0; k < 14; k++) dot(mod(k * 61 + 17, w), mod(k * 37 + 11, Math.max(1, top - 20)), 1, 1, '#e8f4ff');
+  context.globalAlpha = 1;
+  dot(0, top, w, floor, skin.floor[1]);
+  for (let y = 1; y < floor; y++) { const v = (y - floor * .45) / (floor * .62), half = 1 - v * v; if (half > 0) { const span = Math.sqrt(half) * w * .44; dot(Math.ceil(w / 2 - span), top + y, Math.floor(span * 2), 1, skin.floor[2]); }
+    for (let x = mod(Math.round(w / 2), 24); x < w; x += 24) { const at = Math.round(w / 2 + (x - w / 2) * (1 + y * .012)); if (at >= 0 && at < w) dot(at, top + y, 1, 1, skin.floor[0]); } }
+  dot(0, top, w, 1, skin.floor[0]); dot(0, 0, w, 1, uiMixInk(skin.wall[0], '#0a0408', .35));
+}
+/** The lit room, kept per size and density: a window that is open draws it once. */
+function drawRoom(p: UiMachinePaint, room: Room, r: UiRect): void {
+  const sample = p.art.skin.kit['well.iron']; if (!sample) return;
+  const density = artSurfaceDensity(p.context, sample.asset.image), key = `${room}:${r.width}:${r.height}:${density}`;
+  let made = rooms.get(key);
+  if (!made) {
+    const width = Math.ceil(r.width * density), height = Math.ceil(r.height * density);
+    const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(width, height) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width, height }) : null;
+    const target = canvas?.getContext('2d') as CanvasRenderingContext2D | null;
+    if (!canvas || !target) { p.context.fillStyle = ROOMS[room].wall[1]; p.context.fillRect(r.x, r.y, r.width, r.height); return; }
+    target.scale(density, density); paintRoom(target, room, r.width, r.height, density > 1 ? .5 : 1);
+    if (rooms.size > 40) rooms.clear(); rooms.set(key, made = canvas);
+  }
+  p.context.drawImage(made, r.x, r.y, r.width, r.height);
+}
+const RIMS: Readonly<Record<string, string>> = { smoked: 'iron', soot: 'stone', oak: 'oak', rune: 'rune', glass: 'iron' };
+/** How large a machine's picture is, where it is in it (left, top, right, bottom) and how many pictures each state has. */
+interface HeroArt { readonly width: number; readonly height: number; readonly box: readonly [number, number, number, number]; readonly states: Readonly<Record<string, number>>; readonly pace?: number }
+export const UI_MACHINE_HEROES: Readonly<Record<Exclude<UiMachineHeroArt, 'steam_engine'> | 'campfire_spit' | 'boiler' | 'engine', HeroArt>> = {
+  furnace: { width: 40, height: 80, box: [0, 5, 40, 79], states: { off: 1, ember: 1, burn: 5 } },
+  campfire: { width: 40, height: 80, box: [0, 28, 37, 79], states: { off: 1, ember: 1, burn: 8 } },
+  campfire_spit: { width: 80, height: 80, box: [3, 14, 77, 80], states: { base: 1 } },
+  cooking_fire: { width: 64, height: 88, box: [1, 3, 63, 86], states: { off: 1, burn: 8 } },
+  press: { width: 64, height: 64, box: [4, 0, 56, 62], states: { idle: 1, loaded: 1, run: 4, ready: 1, blocked: 1 }, pace: 260 },
+  cask: { width: 40, height: 64, box: [2, 8, 30, 60], states: { idle: 1, loaded: 1, rest: 4, ready: 1 }, pace: 320 },
+  barrel: { width: 40, height: 64, box: [2, 19, 30, 60], states: { idle: 1, loaded: 1, rest: 1, ready: 1 } },
+  workbench: { width: 64, height: 64, box: [0, 12, 64, 62], states: { base: 1 } },
+  sawmill: { width: 96, height: 88, box: [0, 4, 96, 88], states: { idle: 1, run: 4, done: 1, blocked: 2 }, pace: 90 },
+  engine: { width: 32, height: 64, box: [0, 3, 32, 64], states: { idle: 1, run: 4 }, pace: 160 },
+  boiler: { width: 32, height: 64, box: [0, 3, 32, 64], states: { idle: 1, run: 4 }, pace: 160 },
+};
+function standHero(p: UiMachinePaint, name: keyof typeof UI_MACHINE_HEROES, state: string, middle: number, floor: number, room: UiRect, dim: boolean): void {
+  const hero = UI_MACHINE_HEROES[name], count = hero.states[state] ?? 0, group = count ? state : Object.keys(hero.states)[0]!, frames = hero.states[group]!;
+  const key = `hero.${name === 'engine' ? 'steam_engine' : name}.${group}.${p.still || frames < 2 ? 0 : Math.floor(p.now / (hero.pace ?? 130)) % frames}`;
+  const entry = p.art.skin.kit[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return;
+  const [x0, y0, x1, y1] = hero.box, wide = x1 - x0, tall = y1 - y0;
+  // Whole steps only, so a machine's pixels keep one size: small machines stand twice as large where there is room.
+  const scale = Math.max(1, Math.min(2, Math.floor(Math.min((room.width - 6) / wide, (floor - room.y - 3) / tall))));
+  const left = Math.round(middle - (x0 + wide / 2) * scale), top = Math.round(floor - y1 * scale);
+  p.context.save(); p.context.beginPath(); p.context.rect(room.x, room.y, room.width, room.height); p.context.clip();
+  if (dim) p.context.globalAlpha *= .45;
+  drawArt(p.context, entry.asset.image, source.x, source.y, source.width, source.height, left, top, hero.width * scale, hero.height * scale); p.context.restore();
+}
+function shadow(p: UiMachinePaint, middle: number, floor: number, half: number, lit: boolean): void {
+  p.context.fillStyle = lit ? '#3a2220' : '#170f13';
+  for (const [dy, share] of [[-3, .55], [-2, .8], [-1, .94], [0, 1], [1, .9], [2, .7]] as const) p.context.fillRect(Math.round(middle - half * share), floor + dy, Math.round(half * share * 2), 1);
+}
+export function paintWell(p: UiMachinePaint, r: UiRect, hero: UiMachineHero): void {
+  const inner = { x: r.x + 4, y: r.y + 4, width: r.width - 7, height: r.height - 9 }, lit = hero.lit !== false;
+  const burning = hero.state === 'burn' || hero.state === 'run' || hero.room !== 'fire';
+  drawRoom(p, lit ? hero.room === 'fire' && !burning ? 'dusk' : hero.room ?? 'shop' : 'dark', inner);
+  paintUiSkin(p.context, p.art.skin.kit, `well.${RIMS[p.groundName] ?? 'wood'}`, r);
+  const floor = inner.y + inner.height - Math.round(inner.height * .24 * .32), middle = inner.x + inner.width / 2;
+  if (hero.art === 'steam_engine') {
+    shadow(p, middle, floor, 34, lit); standHero(p, 'boiler', hero.state, middle - 17, floor, { ...inner, width: 38 * 1.5 }, !lit); standHero(p, 'engine', hero.state, middle + 17, floor, { ...inner, width: 60, x: middle }, !lit); return;
+  }
+  const box = UI_MACHINE_HEROES[hero.art].box; shadow(p, middle, floor, Math.min(inner.width / 2, (box[2] - box[0]) * .56 + 1), lit);
+  standHero(p, hero.art, hero.state, middle, floor, inner, !lit);
+  if (hero.food !== undefined) {
+    standHero(p, 'campfire_spit', 'base', middle, floor, { ...inner, width: Math.max(inner.width, 80) }, !lit);
+    itemPicture(p, hero.food, Math.round(middle - 12), floor - 66, 24);
+  }
+  if (hero.over) {
+    const at = { x: Math.round(middle - 16), y: inner.y + 3 }, part = Math.max(0, Math.min(1, hero.over.part));
+    itemPicture(p, hero.over.itemKind, at.x, at.y, 32, { dim: .28 });
+    if (part > 0) itemPicture(p, hero.over.itemKind, at.x, at.y, 32, { from: 1 - part });
+  }
+}
+
+// ---------- links ----------
+const LINK_PACE = 220;
+const step = (p: UiMachinePaint, state: UiMachineLinkState) => p.still || state !== 'run' ? 0 : Math.floor(p.now / LINK_PACE) % 4;
+function piece(p: UiMachinePaint, key: string, x: number, y: number): void {
+  const entry = p.art.skin.kit[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return;
+  drawArt(p.context, entry.asset.image, source.x, source.y, source.width, source.height, x, y, source.width, source.height);
+}
+/** Chevrons, a belt, a pipe or a shaft on the level from x0 to x1, its middle at y. */
+export function paintLevelLink(p: UiMachinePaint, kind: 'arrow' | 'belt' | 'pipe' | 'shaft', state: UiMachineLinkState, x0: number, x1: number, y: number): void {
+  const width = x1 - x0, frame = step(p, state);
+  if (kind === 'arrow') { const n = Math.max(1, Math.floor(width / 8)), left = Math.round(x0 + (width - n * 8) / 2); for (let k = 0; k < n; k++) piece(p, `link.arrow.${state}.${(frame - k + 8) % 4}`, left + k * 8, y - 10); return; }
+  const unit = kind === 'pipe' ? 24 : 8, height = kind === 'shaft' ? 13 : 20, key = kind === 'shaft' ? state === 'run' ? `shaft.run.${frame}` : 'shaft.stopped.0' : `link.${kind}.${state}.${frame}`;
+  p.context.save(); p.context.beginPath(); p.context.rect(x0, y - 12, width, 24); p.context.clip();
+  for (let x = x0; x < x1; x += unit) piece(p, key, x, y - Math.floor(height / 2)); p.context.restore();
+  const end = kind === 'belt' ? 'belt' : 'pipe'; piece(p, `port.${end}.right`, x0 - 8, y - 8); piece(p, `port.${end}.left`, x1 - 9, y - 8);
+}
+/** A belt with two bends from (x0, y0) to (x1, y1); level when the ends are near one height. */
+export function paintBeltLink(p: UiMachinePaint, kind: 'arrow' | 'belt' | 'pipe' | 'shaft', state: UiMachineLinkState, x0: number, y0: number, x1: number, y1: number): void {
+  if (Math.abs(y1 - y0) < 20 || kind !== 'belt') { paintLevelLink(p, kind, state, x0, x1, kind === 'belt' ? y1 : y0); return; }
+  const down = y1 > y0, frame = step(p, state), left = Math.floor((x0 + x1) / 2) - 10, top = Math.min(y0, y1) + 10, bottom = Math.max(y0, y1) - 10;
+  p.context.save(); p.context.beginPath(); p.context.rect(left, top, 20, bottom - top); p.context.clip();
+  for (let y = top; y < bottom; y += 8) piece(p, `link.belt.${state}.${down ? 's' : 'n'}.${frame}`, left, y); p.context.restore();
+  piece(p, `link.belt.${state}.${down ? 'es' : 'en'}.${frame}`, left, y0 - 10); piece(p, `link.belt.${state}.${down ? 'se' : 'ne'}.${frame}`, left, y1 - 10);
+  piece(p, 'port.belt.right', x0 - 8, y0 - 8); piece(p, 'port.belt.left', x1 - 9, y1 - 8);
+}
+
+// ---------- the burning piece ----------
+/** Step of the flame: 0 just lit, 7 nearly gone; null is cold ash. */
+export function paintFlame(p: UiMachinePaint, x: number, y: number, left: number | null): void {
+  piece(p, left === null ? 'flame.cold' : `flame.${Math.max(0, Math.min(7, Math.floor((1 - left) * 8)))}.${p.still ? 1 : Math.floor(p.now / 110) % 4}`, x, y);
+}

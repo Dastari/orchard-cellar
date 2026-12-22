@@ -5,12 +5,13 @@ import { UiElement } from '../runtime/element.js';
 import { CanvasTextEditor } from '../runtime/text-editor.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiInput } from './input.js';
-import { uiText } from './text.js';
 import { uiTooltip } from './tooltip.js';
-import { uiGlyph, uiGlyphButton } from './window.js';
+import { uiGlyph } from './window.js';
+import { uiButton, uiRoundFace } from './button.js';
 import { uiBindGridCell, uiHotbar, uiInventoryGrid, type UiInventoryCell, type UiInventoryGridOptions } from './inventory.js';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { uiFixed } from '../layout/box.js';
+import type { UiSpace } from '../tokens.js';
 import { scrollUiElement } from '../layout/scroll.js';
 import type { UiElementKey } from '../runtime/element.js';
 
@@ -22,6 +23,8 @@ export interface UiInventoryControls {
   readonly onFilter?: (value: string) => void;
   readonly onSort?: () => void;
   readonly itemLabel?: (item: ItemStack) => string;
+  /** Words in the empty search field. */ readonly filterPlaceholder?: string;
+  /** Room kept free for the scrollbar beside the slots. */ readonly gutter?: UiSpace;
   /** Rows shown before the grid scrolls. */
   readonly visibleRows?: number;
   /** Capacity belongs to the host; filtering never renumbers slot bindings. */
@@ -99,7 +102,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
   // Virtualised, spacers above and below the slots stand for the rows out of view, so the scroll range is every row.
   const above = new UiElement({ kind: 'spacer', style: { width: 'grow', height: uiFixed(0), shrink: 0 } });
   const below = new UiElement({ kind: 'spacer', style: { width: 'grow', height: uiFixed(0), shrink: 0 } });
-  const body = rows ? uiScrollArea({ scrollStyle: 'wood', label: `${options.container} slots`, height: uiFixed(rows * 33 - 2), padding: { right: 24 }, overflow: 'scroll-y',
+  const body = rows ? uiScrollArea({ scrollStyle: 'wood', label: `${options.container} slots`, height: uiFixed(rows * 33 - 2), padding: { right: options.gutter ?? 24 }, overflow: 'scroll-y',
     onScroll: () => place() }, virtual ? [above, grid, below] : [grid])
     : uiFlex({ width: 'grow' }, [grid]);
   /** Virtualised: shows the rows under the scroll offset. Each list position keeps one slot (position mod pool size)
@@ -165,8 +168,8 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
   };
   const sortReason = () => options.sortDisabledReason?.() ?? null;
   const sortAllowed = () => options.sortEnabled?.() !== false && sortReason() === null;
-  const sortButton = options.onSort ? uiGlyphButton({ glyph: 'glyph.sort', id: options.id ? `${options.id}.sort` : undefined,
-    label: 'Sort inventory', onPress: () => { if (sortAllowed()) options.onSort?.(); } }) : null;
+  const sortButton = options.onSort ? uiButton({ id: options.id ? `${options.id}.sort` : undefined, label: '', ariaLabel: 'Sort inventory', icon: 'sort', tone: 'primary', face: uiRoundFace,
+    layout: { width: uiFixed(18), height: uiFixed(20), padding: 0, minWidth: uiFixed(0), shrink: 0 }, onPress: () => { if (sortAllowed()) options.onSort?.(); } }) : null;
   const sort = sortButton && options.sortDisabledReason ? uiTooltip(() => sortReason() ?? 'Sort & stack', sortButton, { shrink: 0 }) : sortButton;
   // Without a controller there is no stacks revision: a filtered panel re-runs on every refresh.
   let previous: string | undefined, previousQuery = '', filtered = '', uncached = 0;
@@ -199,7 +202,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
     const indexes = new Set(shown.map(cell => cell.index));
     grid.children.forEach((child, index) => child.setStyle({ display: indexes.has(cells[index]!.index) ? 'stack' : 'none' }));
   };
-  const filter = options.showFilter === false ? null : uiInput({ id: options.id ? `${options.id}.filter` : undefined, label: 'Filter items', placeholder: 'Filter', editor,
+  const filter = options.showFilter === false ? null : uiInput({ id: options.id ? `${options.id}.filter` : undefined, label: 'Filter items', placeholder: options.filterPlaceholder ?? 'Filter', editor,
     clearable: true, size: 'md', leading: uiGlyph('glyph.search'), onChange(value) { options.onFilter?.(value); filterModel.refresh(); },
   });
   // Opening a window never parks the keyboard in its filter: the player clicks or tabs into it (BUG-064).
