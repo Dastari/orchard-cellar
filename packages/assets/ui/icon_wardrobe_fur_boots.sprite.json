@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_fur_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0..0..0...",
+        "...000100200300.",
+        "..0111444332550.",
+        "...0144343525660",
+        "...0144433552660",
+        "..0414345352560.",
+        "...7444335526860",
+        "...788483888887.",
+        "...7998ab8cd8e7.",
+        "..7f99abacaggg7.",
+        ".7fh9hbbaac8gg7.",
+        "7999hhbbaaadeg7.",
+        "7999hhaabca888g7",
+        "788d88di888dhhhj",
+        ".jaaaaaaaaajjjj.",
+        ".jjjjjjjjjj....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ffffff",
+    "2": "#574e60",
+    "3": "#ddd6c9",
+    "4": "#f3eee0",
+    "5": "#bbb1ae",
+    "6": "#8a8088",
+    "7": "#260d1a",
+    "8": "#3a1520",
+    "9": "#e99d52",
+    "a": "#593030",
+    "b": "#cc7638",
+    "c": "#9c4a2e",
+    "d": "#1f0e1c",
+    "e": "#6b2c26",
+    "f": "#f9c680",
+    "g": "#3b1b28",
+    "h": "#7a4a3c",
+    "i": "#a26c50",
+    "j": "#160916"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

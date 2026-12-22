@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_cook_apron",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        ".....010020.....",
+        ".....003300.....",
+        "....34444543....",
+        "..0.34445563.0..",
+        ".01034447763020.",
+        "0111077789702220",
+        "020a222277bba0b0",
+        ".0c377777777320.",
+        ".003d744667d300.",
+        "0cc4d744667d6220",
+        "0ca4d4777776da20",
+        ".011112222bbbb0.",
+        "..3d4d445d5d53..",
+        "..3d3d4d5d5d33..",
+        "...3.3333333.3.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#ffa184",
+    "2": "#dc4a42",
+    "3": "#332c3e",
+    "4": "#ffffff",
+    "5": "#f3eee0",
+    "6": "#ddd6c9",
+    "7": "#574e60",
+    "8": "#fff0c4",
+    "9": "#d9ac6d",
+    "a": "#420c26",
+    "b": "#b52a36",
+    "c": "#f56c55",
+    "d": "#bbb1ae"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

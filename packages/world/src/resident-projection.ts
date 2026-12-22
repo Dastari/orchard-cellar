@@ -27,13 +27,13 @@ export function publicPlayerDialogueCue(cue: ResidentDialogueCue) {
   };
 }
 
-/** What others see a player wear. The Pack, the pendant and the watch stay private, and so does a light in the off hand. */
+/** What others see a player wear. The Pack, the pendant and the watch stay private, and so does a light in the off hand; a shield and a quiver are seen. */
 const VISIBLE_SLOTS = new Set<ActiveEquipmentSlotId>(['head', 'body', 'legs', 'feet', 'hands', 'cloak', 'off_hand']);
 /** The visible worn kinds, comma separated. No instance data or unseen items belong in player_appearance. */
 export function visibleGear(equipment: Pick<ContainerSnapshot, 'slots'> | undefined, content: ItemContainerContentResolver): string {
   return EQUIPMENT_SLOTS.flatMap(({ id, index }) => {
     const item = equipment?.slots[index];
     return item && item.quantity > 0 && VISIBLE_SLOTS.has(id) && activeEquipmentSlotAccepts(index, item.itemKind, content)
-      && (id !== 'off_hand' || content.hasTag(item.itemKind, 'item.shield')) ? [item.itemKind] : [];
+      && (id !== 'off_hand' || content.hasTag(item.itemKind, 'item.shield') || content.hasTag(item.itemKind, 'item.quiver')) ? [item.itemKind] : [];
   }).join(',');
 }

@@ -1,6 +1,6 @@
 import './overworld-magic.css';
 import { defaults, paintMagic, ramps, type MagicFrame } from '@orchard/engine/pixel-magic';
-import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL as U, type MagicFocusKind } from '@orchard/sim';
 import { spells, WIDE_RAIN, type Spell, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
@@ -10,6 +10,8 @@ import type { MagicCast } from '@orchard/world-bindings/types';
 /** `holding`: the staff or wand is already part of the drawn character. */
 export type MagicAnchor = Point & { hand?: Point; tip?: Point; holding?: boolean };
 const followThroughTicks = 3;
+/** A replicated cast names its item only. Every staff has it in its name. */
+const isStaff = (focus: string): boolean => /(^|_)staff(_|$)/.test(focus);
 const styles = {
   fire: defaults('fire'),
   rain: defaults('rain'),
@@ -71,7 +73,7 @@ export function magicScene(
     const base: MagicAnchor = charging && actor ? actor : fixed;
     const side = c.aimX < c.x ? -1 : 1,
       lift = charging ? Math.min(1, age / 6) : 1;
-    const staff = c.focus === 'ash_staff',
+    const staff = isStaff(c.focus),
       scroll = c.focus === 'wisp_scroll';
     const launchHand = base.hand ?? {
       x: base.x + side * 5,
@@ -149,7 +151,7 @@ export function drawMagic(
         ctx.fillStyle = '#ffe5a0';
         ctx.fillRect(Math.round(hand.x) - 3, Math.round(hand.y) - 4, 7, 6);
       } else if (drawFocus) {
-        for (let i = focus === 'ash_staff' ? -10 : 0; i <= 16; i++) {
+        for (let i = isStaff(focus) ? -10 : 0; i <= 16; i++) {
           const x = Math.round(hand.x + ((tip.x - hand.x) * i) / 16),
             y = Math.round(hand.y + ((tip.y - hand.y) * i) / 16);
           ctx.fillRect(x, y, 2, 2);
@@ -196,14 +198,14 @@ export function spellBar(send: (spell: Command) => void) {
   }
   const actions: Command[] = ['fire', 'rain', 'wisp', 'cancel'];
   return {
-    update(item: string, blocked: boolean) {
+    update(item: string, blocked: boolean, focus: MagicFocusKind | null) {
       const next = blocked
         ? ''
         : item === 'aether_primer'
           ? 'learn'
           : item === 'wisp_scroll'
             ? 'scroll'
-            : ['ash_staff', 'ash_wand'].includes(item)
+            : focus !== null
               ? 'focus'
               : '';
       if (mode !== next) {

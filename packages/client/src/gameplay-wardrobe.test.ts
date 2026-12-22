@@ -37,3 +37,13 @@ it('has a look for every item that is worn or used in the hand, with a drawing o
   }
   expect(blank).toEqual([]);
 });
+it('uses every drawing of the wardrobe for some item, except the few that have no use in the game yet', async () => {
+  const { wardrobe } = await localWardrobe(), kinds = [...bootstrapContentRegistry().items.keys()].map(id => id.slice('item:'.length));
+  const pieces = new Set(kinds.map(kind => wornItemLook(kind)?.[1].piece)), designs = new Set(kinds.map(kind => heldItemLook(kind)?.design));
+  expect(Object.keys(wardrobe!.pieces).filter(piece => !pieces.has(piece))).toEqual([]);
+  expect(Object.keys(wardrobe!.held).filter(design => !designs.has(design)).sort()).toEqual(['basket_fruit', 'book_quill', 'bucket_milk', 'butterfly_net']);
+  expect(Object.keys(wardrobe!.quivers).filter(quiver => !kinds.includes(quiver))).toEqual([]);
+});
+it('shows a quiver on the back, of the owner and of others', () => {
+  expect(dressedAppearance(snapshot, 'peer', { ...stored, visibleGear: 'tricorn,quiver_hunter' }).wardrobe).toMatchObject({ worn: { head: { piece: 'head_tricorn' } }, quiver: { piece: 'quiver_hunter' } });
+});

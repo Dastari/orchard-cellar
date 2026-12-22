@@ -92,6 +92,8 @@ import {
 } from './outdoor-encounter-definition.js';
 
 import { CONTENT_SCHEMA_VERSION, ContentParseError, MAX_CONTAINER_CAPACITY, type ContentParseErrorCode } from './parse-contract.js';
+/** Gear-D1. */
+export const MAX_ITEM_LEVEL = 60;
 export { CONTENT_SCHEMA_VERSION, ContentParseError, MAX_CONTAINER_CAPACITY, type ContentParseErrorCode } from './parse-contract.js';
 
 export const SUPPORTED_CONTENT_KINDS = [
@@ -225,6 +227,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
   };
   readonly equip?: {
     readonly slot: string;
+    /** How good a fixed piece is, 1 to 60 (Gear-D1). Sets its base strength; shown in the description. */
+    readonly itemLevel?: number;
     /** One fixed +1 node rank; rarity supplies bounded over-cap permission. */
     readonly skillNode?: string;
     readonly avatarAction?: string;
@@ -704,6 +708,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
     } }),
     ...(equip === undefined ? {} : { equip: {
       slot: stringValue(equip.slot, '$.equip.slot'),
+      ...(equip.itemLevel === undefined ? {} : { itemLevel: integer(equip.itemLevel, '$.equip.itemLevel', 1, MAX_ITEM_LEVEL) }),
       ...(equip.skillNode === undefined ? {} : { skillNode: stringValue(equip.skillNode, '$.equip.skillNode') }),
       ...(equip.avatarAction === undefined ? {} : { avatarAction: stringValue(equip.avatarAction, '$.equip.avatarAction') }),
       ...(equip.avatarActionAsset === undefined ? {} : { avatarActionAsset: stringValue(equip.avatarActionAsset, '$.equip.avatarActionAsset') }),

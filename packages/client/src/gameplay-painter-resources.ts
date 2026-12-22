@@ -3,7 +3,7 @@ import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { naturalObjectId } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
-import { runtimeItemDefinition, runtimeResourceDefinition, runtimeIsRecoverableProjectileItem } from '@orchard/sim/content/runtime';
+import { runtimeItemDefinition, runtimeItemHasTag, runtimeResourceDefinition, runtimeIsRecoverableProjectileItem } from '@orchard/sim/content/runtime';
 import { cropGrowthAt } from '@orchard/sim/crops';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
@@ -318,9 +318,10 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     if (!inView) continue;
     const age = Number((snapshot.clock?.authorityTick ?? item.droppedAtTick) - item.droppedAtTick);
     const arcHeight = age >= 0 && age < 8 ? Math.round(Math.sin(age / 8 * Math.PI) * 8) : 0;
+    // A stone from a sling lies like any other stone.
     const landedArrowDirection = runtimeIsRecoverableProjectileItem(
       snapshot.content.registry, item.itemKind, item.durability,
-    )
+    ) && (item.itemKind === 'arrow' || runtimeItemHasTag(snapshot.content.registry, item.itemKind, 'ammo.arrow'))
       ? recoverableArrowDirection(item.durability)
       : null;
     enqueueWorldDepth(x, y, {

@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_leather_leggings",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...1111221111...",
+        "...1334254661...",
+        "...1777777771...",
+        ".118999a79abb11.",
+        "164cddd64d6ee461",
+        "111cddd64d6ee111",
+        "164899aaf9aab461",
+        "1147777gg7777411",
+        "1647dd6ggcd67461",
+        "1647dd6ggcd67461",
+        "1117dd7gg7dd7111",
+        "164897agg97ab461",
+        "116499agg9ab4611",
+        "111g99agg9abg111",
+        "...gggg..gggg..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#160916",
+    "2": "#fbe08c",
+    "3": "#a26c50",
+    "4": "#1f0e1c",
+    "5": "#c57a2b",
+    "6": "#593030",
+    "7": "#2a0f1a",
+    "8": "#e59f68",
+    "9": "#a04c36",
+    "a": "#73302a",
+    "b": "#4c1d22",
+    "c": "#d0a37c",
+    "d": "#7a4a3c",
+    "e": "#3b1b28",
+    "f": "#c97345",
+    "g": "#1e0b16"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

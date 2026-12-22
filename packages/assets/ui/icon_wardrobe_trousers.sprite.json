@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_trousers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...1111221111...",
+        "...1334254661...",
+        "...7888888887...",
+        "..79aaab8abcc7..",
+        "..798abb8ab8c7..",
+        "..7aaabbdaabc7..",
+        "..7abab77dabc7..",
+        "..7abab77dadc7..",
+        ".79abab77daccc7.",
+        ".79abab77daccc7.",
+        ".79abab77daccc7.",
+        ".79abab77dacbc7.",
+        ".79abbb77dacbc7.",
+        ".79abbb77dacbc7.",
+        "..77777..77777.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c1a18",
+    "1": "#1e0b16",
+    "2": "#fffbcc",
+    "3": "#c97345",
+    "4": "#2a0f1a",
+    "5": "#d4ac40",
+    "6": "#73302a",
+    "7": "#0a2430",
+    "8": "#0c3b40",
+    "9": "#cbf28e",
+    "a": "#3cb64a",
+    "b": "#1f8f48",
+    "c": "#13624b",
+    "d": "#86dc58"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

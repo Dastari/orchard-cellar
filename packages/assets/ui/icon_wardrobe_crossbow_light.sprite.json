@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_crossbow_light",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0000.........",
+        "..01111000..222.",
+        "...30001112242..",
+        "...3...0566782..",
+        "...33...067982..",
+        "....3...a79660..",
+        "....3..a7ba650..",
+        "....3.a7ba.0150.",
+        "....9a1ba...050.",
+        "....0cca....050.",
+        "...ab9933...010.",
+        "..adb2.33333030.",
+        ".adebf2......30.",
+        ".aeggf2.........",
+        "..aa22..........",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#f0d093",
+    "2": "#120f1f",
+    "3": "#ffffff",
+    "4": "#eef0ee",
+    "5": "#d9ac6d",
+    "6": "#4d2a2a",
+    "7": "#f3eee0",
+    "8": "#5c6179",
+    "9": "#574e60",
+    "a": "#240e1c",
+    "b": "#2f1220",
+    "c": "#b3804f",
+    "d": "#d17f49",
+    "e": "#a95838",
+    "f": "#8b91a1",
+    "g": "#7c372c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

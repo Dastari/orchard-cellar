@@ -39,7 +39,7 @@ export function equipmentDescriptionLines(
 ): readonly string[] | null {
   const item=registry.items.get(`item:${itemKind}`);
   if (item===undefined || item.retired===true || (item.combat===undefined && item.tool?.swing===undefined && !item.tags.includes('item.armor')
-    && !item.tags.includes('item.shield') && item.equip?.slot!=='neck')) return null;
+    && !item.tags.includes('item.shield') && item.equip?.slot!=='neck' && item.equip?.itemLevel===undefined)) return null;
   const content=itemContainerContentResolver(registry);
   const slot=EQUIPMENT_SLOTS.find(slot=>activeEquipmentSlotAccepts(slot.index,itemKind,content));
   if (slot===undefined) return null;
@@ -53,6 +53,7 @@ export function equipmentDescriptionLines(
   const before=compileEquipmentLoadout({registry,inventory,selectedSlot:previewSelected,trainedRanks,skillPriority});
   const after=compileEquipmentLoadout({registry,inventory:previewInventory,selectedSlot:previewSelected,trainedRanks,skillPriority});
   const lines=[item.displayName,`${sentenceCase(item.quality)} / ${slot.label}`];
+  if (item.equip?.itemLevel!==undefined) lines.push(`Item level ${item.equip.itemLevel}`);
   if (item.combat!==undefined) {
     const old=previousItem?.combat;
     const change=old?.attackKind===item.combat.attackKind?` (current ${old.baseDamageCenti/100})`:'';

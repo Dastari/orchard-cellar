@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_breeches",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "...0112222330...",
+        "...0112222330...",
+        "..456666666674..",
+        "..455686686774..",
+        ".455596766a7774.",
+        ".455997769aa774.",
+        ".455b9b79bab774.",
+        ".45599b44baa774.",
+        ".45b9b7449bab74.",
+        ".49babb44ab7bb4.",
+        ".0c6664..4666c0.",
+        "018c2d0..012ce20",
+        "00cc230..012cc00",
+        "..0000....0000..",
+        "..00........00.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#f56c55",
+    "2": "#dc4a42",
+    "3": "#b52a36",
+    "4": "#3e200f",
+    "5": "#fffbd2",
+    "6": "#5e3412",
+    "7": "#d6962a",
+    "8": "#fffbcc",
+    "9": "#fff08c",
+    "a": "#f8c84a",
+    "b": "#9c6216",
+    "c": "#420c26",
+    "d": "#ffa184",
+    "e": "#d4ac40"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

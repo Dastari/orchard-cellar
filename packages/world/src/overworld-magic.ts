@@ -1,6 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_TICKS_PER_DAY,
+  magicFocusKind,
   magicSkillEffects,
   combatSegmentObstructed,
   cropGrowthAt,
@@ -239,10 +240,10 @@ export function requestMagic(
         !slot.durability ||
         slot.container !== 'equipment' ||
         slot.index !== 3 ||
-        !['ash_staff', 'ash_wand'].includes(focus)
+        magicFocusKind(s.contentRegistry(ctx), focus) === null
       )
         throw new SenderError('Equip and select a wand or staff');
-      if (focus === 'ash_staff' && s.equipmentInventorySlot(ctx, owner, 5).quantity)
+      if (magicFocusKind(s.contentRegistry(ctx), focus) === 'staff' && s.equipmentInventorySlot(ctx, owner, 5).quantity)
         throw new SenderError('Staff needs both hands');
     }
     if (tick < book[spell]) throw new SenderError('Spell cooling down');
@@ -306,7 +307,7 @@ export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
         stats.healthCenti < book.chargeHealth ||
         (c.focus !== 'wisp_scroll' &&
           (!slot.durability || slot.container !== 'equipment' || slot.index !== 3)) ||
-        (c.focus === 'ash_staff' && s.equipmentInventorySlot(ctx, c.owner, 5).quantity) ||
+        (magicFocusKind(s.contentRegistry(ctx), c.focus) === 'staff' && s.equipmentInventorySlot(ctx, c.owner, 5).quantity) ||
         p.x !== c.x ||
         p.y !== c.y ||
         p.actionStartedTick > c.start ||

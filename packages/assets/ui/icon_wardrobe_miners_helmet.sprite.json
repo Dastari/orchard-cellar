@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_miners_helmet",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "......0120......",
+        "....00312300....",
+        "...0443333550...",
+        "..044367783520..",
+        "..04369999a320..",
+        ".041679b9c7a2d0.",
+        ".0113799cc73dd0.",
+        ".011587cc7addd0.",
+        ".01553a77a3ddd0.",
+        ".04300000000320.",
+        "11441110055222dd",
+        ".0011555222dd00.",
+        "...ef500002fe...",
+        "....eggeehhe....",
+        ".....eeeeee....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#f7ab6a",
+    "2": "#b04a30",
+    "3": "#3d1426",
+    "4": "#ffe2b4",
+    "5": "#dd7a42",
+    "6": "#ffffff",
+    "7": "#1d2140",
+    "8": "#94b2d2",
+    "9": "#fff08c",
+    "a": "#5f7fae",
+    "b": "#fffbd2",
+    "c": "#f8c84a",
+    "d": "#75292c",
+    "e": "#160916",
+    "f": "#1f0e1c",
+    "g": "#7a4a3c",
+    "h": "#593030"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

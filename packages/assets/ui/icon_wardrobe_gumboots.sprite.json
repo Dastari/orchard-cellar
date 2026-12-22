@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_gumboots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0000000000.",
+        "....01111122210.",
+        "....03344225216.",
+        "....67777777776.",
+        "....68899a7abb6.",
+        "....68899a7abb6.",
+        "....68899a7abb6.",
+        "....68899a7abb6.",
+        "...688899a79bb6.",
+        "..6888888a79bb6.",
+        ".6cc88888aa9bb6.",
+        "688888888aa7bbb6",
+        "6777777777777776",
+        "6dddddddddd51110",
+        "044422222220000.",
+        ".00000000000...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#8a8088",
+    "2": "#bbb1ae",
+    "3": "#f3eee0",
+    "4": "#ddd6c9",
+    "5": "#574e60",
+    "6": "#0a2430",
+    "7": "#0c3b40",
+    "8": "#86dc58",
+    "9": "#3cb64a",
+    "a": "#1f8f48",
+    "b": "#13624b",
+    "c": "#cbf28e",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -2,7 +2,8 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation, firstProjectileTerrainHit } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
-import { drawOverworldArrow } from '@orchard/engine/overworld-art';
+import { drawOverworldArrow, drawOverworldStone } from '@orchard/engine/overworld-art';
+import { runtimeItemHasTag } from '@orchard/sim/content/runtime';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { sampleLocalProjectilePrediction } from './overworld-prediction.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
@@ -20,8 +21,10 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     cameraY, scale, debugEntitiesHidden, snapshot, projectileDisplay,
     projectileFlightTicks, projectileHitProgress, renderTickClock, pendingBowProjectile, projectileCollision,
   } = input;
+  const isArrow = (kind: string): boolean => kind === 'arrow' || runtimeItemHasTag(snapshot.content.registry, kind, 'ammo.arrow');
   const enqueueProjectileVisual = (
     tie: string,
+    ammunition: string,
     physicalXFixed: number,
     physicalYFixed: number,
     velocityX: number,
@@ -47,7 +50,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     enqueueWorldDepth(physicalX, physicalY, {
       footY: foregroundDepthY ?? physicalY,
       tie,
-      draw: () => drawOverworldArrow(
+      draw: () => !isArrow(ammunition) ? drawOverworldStone(context, renderX, renderY, cameraX, cameraY, scale) : drawOverworldArrow(
         context,
         art,
         renderX,
@@ -105,6 +108,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
       : embeddedTarget.y / FIXED_UNITS_PER_PIXEL + 1;
     enqueueProjectileVisual(
       `projectile:${projectile.id}`,
+      projectile.ammunitionItemKind,
       physicalXFixed,
       physicalYFixed,
       velocity.x,
@@ -135,6 +139,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
       const displayedProgress = terrainHit === null ? progress : progress * terrainHit.fraction;
       enqueueProjectileVisual(
         `projectile:predicted:${pendingBowProjectile.token}`,
+        pendingBowProjectile.ammunitionItemKind,
         point.x,
         point.y,
         pendingBowProjectile.velocity.x,

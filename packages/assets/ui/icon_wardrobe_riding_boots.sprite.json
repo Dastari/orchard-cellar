@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_riding_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000000.",
+        "....01222134350.",
+        "....01222334360.",
+        "....01222234778.",
+        "....81277999aa8.",
+        ".....87bb979aa8.",
+        ".....8cbb979a8..",
+        ".....8cbb979a8..",
+        ".....877b977780.",
+        "....81dde7fg430.",
+        "..88714e4227778.",
+        ".8ccc777777baa8.",
+        "8bbbbbbbb9977778",
+        "877777777777778.",
+        "88888888aaa7778.",
+        ".......88888888."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#f9c680",
+    "2": "#cc7638",
+    "3": "#9c4a2e",
+    "4": "#3a1520",
+    "5": "#e99d52",
+    "6": "#6b2c26",
+    "7": "#14111d",
+    "8": "#0b0913",
+    "9": "#3c3745",
+    "a": "#262230",
+    "b": "#5b5464",
+    "c": "#877d8a",
+    "d": "#ffffff",
+    "e": "#abbcd6",
+    "f": "#2a2a4c",
+    "g": "#7c8bb4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

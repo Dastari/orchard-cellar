@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_greaves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..0000....0000..",
+        ".012110..011310.",
+        "4455550..0555544",
+        "4677780..0777894",
+        "4a6aa94..46aa9a4",
+        "4a6abac447adaea4",
+        "4afaae4..4faaea4",
+        "44a8ec4..48cca44",
+        ".46aae4..46aae4.",
+        ".499ge4..499ge4.",
+        ".499ge4..499ge4.",
+        ".499ge4..499ge4.",
+        ".499ge4..499ge4.",
+        ".4778c4..478gc4.",
+        "..47844..448c4..",
+        "...44......44..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#7c1830",
+    "2": "#dc4a42",
+    "3": "#b52a36",
+    "4": "#15152b",
+    "5": "#420c26",
+    "6": "#ffffff",
+    "7": "#fffbcc",
+    "8": "#d4ac40",
+    "9": "#94b2d2",
+    "a": "#1d2140",
+    "b": "#f99c1c",
+    "c": "#a87a2a",
+    "d": "#fff0a0",
+    "e": "#5f7fae",
+    "f": "#c9def0",
+    "g": "#3a4a78"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

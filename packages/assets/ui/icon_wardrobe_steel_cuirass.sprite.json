@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_steel_cuirass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00....00....",
+        "...010....020...",
+        ".00314444442300.",
+        ".01516788862130.",
+        "0236677669966330",
+        "0a3bb76ac69dd3e0",
+        ".0099996699d900.",
+        "...4b776699d4...",
+        "...4b77f999d4...",
+        "...0a77f999d0...",
+        "..013a7a8883g0..",
+        "..0133333333g0..",
+        "..01h3133g3gg0..",
+        "..0113133g3g30..",
+        ".0a388833888380.",
+        "..000000000000.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#a04c36",
+    "2": "#4c1d22",
+    "3": "#2a0f1a",
+    "4": "#15152b",
+    "5": "#e59f68",
+    "6": "#1d2140",
+    "7": "#c9def0",
+    "8": "#d4ac40",
+    "9": "#5f7fae",
+    "a": "#fffbcc",
+    "b": "#ffffff",
+    "c": "#a87a2a",
+    "d": "#3a4a78",
+    "e": "#f2da74",
+    "f": "#94b2d2",
+    "g": "#73302a",
+    "h": "#c97345"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

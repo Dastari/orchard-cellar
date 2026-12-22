@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_smith_apron",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        ".....010220.....",
+        "....03044030....",
+        "....45555554....",
+        "....46677894....",
+        "....46677894....",
+        "...4566778a94...",
+        "000aaaaaabcca000",
+        "0d5ae2aaaccca920",
+        "004fbca77aa89400",
+        "..4aa3a7788894..",
+        "..4a555aa88894..",
+        "..4a677aa88894..",
+        ".45a677aa888994.",
+        ".455aaaaa888994.",
+        ".44444444444444."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#f0d093",
+    "2": "#d9ac6d",
+    "3": "#4d2a2a",
+    "4": "#1e0b16",
+    "5": "#e59f68",
+    "6": "#c97345",
+    "7": "#a04c36",
+    "8": "#73302a",
+    "9": "#4c1d22",
+    "a": "#2a0f1a",
+    "b": "#eef0ee",
+    "c": "#8b91a1",
+    "d": "#fff0c4",
+    "e": "#1b1a2e",
+    "f": "#bfc4cb"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

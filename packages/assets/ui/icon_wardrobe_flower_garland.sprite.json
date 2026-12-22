@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_flower_garland",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00..00.....",
+        "....01100220....",
+        "...0111002220...",
+        "...0302334030...",
+        "..566761267665..",
+        ".589a6500569685.",
+        "5b6ac5....5ac6d5",
+        "55665......56655",
+        "5eb65......56d75",
+        ".5e110.88.01175.",
+        "..01ff099011f0..",
+        "..0ff99gga3ff0..",
+        "..56669ghc6665..",
+        "..5555aacc5555..",
+        "......8..8......",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#441038",
+    "1": "#ffeef3",
+    "2": "#f58cbc",
+    "3": "#6a1a50",
+    "4": "#d8569a",
+    "5": "#0a2430",
+    "6": "#0c3b40",
+    "7": "#1f8f48",
+    "8": "#332c3e",
+    "9": "#ffffff",
+    "a": "#f3eee0",
+    "b": "#cbf28e",
+    "c": "#ddd6c9",
+    "d": "#86dc58",
+    "e": "#3cb64a",
+    "f": "#ffc8dc",
+    "g": "#fffbd2",
+    "h": "#f8c84a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

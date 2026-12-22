@@ -30,7 +30,7 @@ it('only includes worn, slot-matched visible kinds in equipment order', () => {
   const content = { maxStackFor: () => 1, hasTag: (kind: string, tag: string) => (tags[kind] ?? []).includes(tag) };
   const tags: Record<string, readonly string[]> = {
     helm: ['gear.head'], pendant: ['gear.neck'], watch: ['gear.ring', 'utility.time'], sword: ['gear.hand', 'item.weapon'], pack: ['gear.back', 'container.backpack'],
-    kite_shield: ['gear.off_hand', 'item.shield'], lantern: ['gear.off_hand'], gloves: ['gear.hands'], boots: ['gear.feet'], shirt: ['gear.body'], cape: ['gear.cloak'],
+    kite_shield: ['gear.off_hand', 'item.shield'], lantern: ['gear.off_hand'], quiver_hunter: ['gear.off_hand', 'item.quiver'], gloves: ['gear.hands'], boots: ['gear.feet'], shirt: ['gear.body'], cape: ['gear.cloak'],
   };
   const all = [item('pendant'), item('helm'), item('watch'), item('sword'), item('pack'), item('kite_shield'), item('gloves', 0), item('boots'), item('boots'), item('shirt'), item('cape')];
   // Gloves: none left. Boots in the leg slot do not belong there. The pendant, the watch, the weapon and the pack are private.

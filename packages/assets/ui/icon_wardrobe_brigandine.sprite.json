@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_brigandine",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00....00....",
+        "..112200002211..",
+        ".13345556664771.",
+        "189944444444aa91",
+        "1837bbb44cde7791",
+        "1897fc4444ee7a91",
+        "1897bb4444de7a91",
+        "1837bcc44dee7791",
+        ".197bbb44cdeea1.",
+        ".111bc4444ee411.",
+        "...gbb4444deg...",
+        "...gbcc44deeg...",
+        "...gbbb44cdeg...",
+        "...ghhhhhhdhg...",
+        "...g66666666g...",
+        "...gggggggggg..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#332c3e",
+    "2": "#d0a37c",
+    "3": "#bbb1ae",
+    "4": "#420c26",
+    "5": "#7a4a3c",
+    "6": "#593030",
+    "7": "#574e60",
+    "8": "#ffffff",
+    "9": "#f3eee0",
+    "a": "#ddd6c9",
+    "b": "#f56c55",
+    "c": "#dc4a42",
+    "d": "#b52a36",
+    "e": "#7c1830",
+    "f": "#ffa184",
+    "g": "#2c081c",
+    "h": "#a26c50"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

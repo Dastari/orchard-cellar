@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_sabatons",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....000000000000",
+        "...0111111112330",
+        "...0144552262330",
+        "....04455226230.",
+        "....04475227730.",
+        ".....879977ab8..",
+        ".....8c99a7778..",
+        ".....8c7777dd78.",
+        "....87e7ff7dg78.",
+        "...8e7e7f7777b8.",
+        ".887e7ec7aa77b8.",
+        ".8e7e7ec7aa77b8.",
+        "8177a7aa7aa7778.",
+        "06a7777777777778",
+        "08bbbbbbbbb8888.",
+        "..888888888....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c1a18",
+    "1": "#fffbcc",
+    "2": "#a87a2a",
+    "3": "#75481f",
+    "4": "#f2da74",
+    "5": "#d4ac40",
+    "6": "#43241c",
+    "7": "#1d2140",
+    "8": "#15152b",
+    "9": "#94b2d2",
+    "a": "#5f7fae",
+    "b": "#3a4a78",
+    "c": "#c9def0",
+    "d": "#ffcb3a",
+    "e": "#ffffff",
+    "f": "#f99c1c",
+    "g": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
