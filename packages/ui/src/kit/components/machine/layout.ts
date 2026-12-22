@@ -150,8 +150,10 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
       add((p, model) => {
         const live = model[of][at] ?? g, edge = out ? right : left, align = out ? 'right' as const : 'left' as const;
         paintLevelLink(p, 'arrow', live.linkState ?? 'empty', out ? wellX + wellW : left + M.slot, out ? right - M.slot : wellX, row + 13);
-        const names = wrap(list.length > 1 ? live.short ?? live.name : live.name, 41, true, list.length > 1 ? 1 : 2); let v = row + 33; for (const line of names) { text(p, edge, v, line, { font: 'bold', align }); v += LINE; }
-        if (live.words && (list.length < 2 || live.tone === 'warn')) for (const line of list.length > 1 ? ['full'] : wrap(live.words, 41, false, 2)) { text(p, edge, v, line, { ink: p.ground[live.tone ?? 'muted'], align }); v += LINE; }
+        // One of several has a single line under it: "3 Copper" while that much is needed.
+        const lacks = list.length > 1 && live.tone === 'warn' && live.need !== undefined, short = live.short ?? live.name;
+        const names = wrap(lacks ? `${live.need} ${short}` : list.length > 1 ? short : live.name, 41, true, list.length > 1 ? 1 : 2); let v = row + 33; for (const line of names) { text(p, edge, v, line, { font: 'bold', align, ...(lacks ? { ink: p.ground.warn } : {}) }); v += LINE; }
+        if (live.words && !lacks && (list.length < 2 || live.tone === 'warn')) for (const line of list.length > 1 ? ['full'] : wrap(live.words, 41, false, 2)) { text(p, edge, v, line, { ink: p.ground[live.tone ?? 'muted'], align }); v += LINE; }
         if (!out && list.length < 2 && model.bag?.[0]) { text(p, edge, v + 3, `${model.bag[0].count} in`, { ink: p.ground.muted }); text(p, edge, v + 3 + LINE, 'your bag', { ink: p.ground.muted }); }
       });
     });
