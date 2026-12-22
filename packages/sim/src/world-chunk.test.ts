@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { decodeWorldChunk, encodeWorldChunk, sliceWorldChunkChannel, worldChunkHasAuthority, WORLD_CHUNK_AUTHORITY_CHANNELS, WORLD_CHUNK_OBSTACLE_TABLE_MAX_ROWS, WORLD_CHUNK_OBSTACLE_TILE_UNITS,
+import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, sliceWorldChunkChannel, worldChunkHasAuthority, WORLD_CHUNK_AUTHORITY_CHANNELS, WORLD_CHUNK_OBSTACLE_TABLE_MAX_ROWS, WORLD_CHUNK_OBSTACLE_TILE_UNITS,
   WORLD_CHUNK_STRIDE, type ChunkJson, type WorldChunk, type WorldChunkRecord, worldChunkHash } from './world-chunk.js';
 import { authorityChunkFixture } from './chunk-runtime.fixture.js';
 import { TILE_SIZE_FIXED } from './state.js';
-import { encodeWorldChunk as legacyEncodeWorldChunk } from './world-chunk.schema1-legacy.fixture.js';
+import { canonicalChunkJson as legacyCanonicalChunkJson, encodeWorldChunk as legacyEncodeWorldChunk } from './world-chunk.schema1-legacy.fixture.js';
 import { decodeWorldChunk as deployedDecodeWorldChunk } from './world-chunk.authority1-deployed.fixture.js';
 
 // Vitest runs in Node. Keep the simulation's browser-only type environment.
@@ -346,5 +346,39 @@ describe('authority schema 2: the obstacle table (BUG-044)', () => {
       ['authority ordinal below zero', value => { table(value).lists[2]!.rows[3] = 50; }, /authority record/u],
     ];
     for (const [name, edit, error] of cases) expect(() => decodeWorldChunk(withHeader(bytes, edit)), name).toThrow(error);
+  });
+});
+
+describe('canonicalChunkJson', () => {
+  const KEYS = ['b', 'a', 'Z', '10', '9', '', 'é', 'tileX', 'tileY', '__proto__', 'length', '01'];
+  function values(seed: number): () => number {
+    let state = seed;
+    return () => { state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0; return state / 2 ** 32; };
+  }
+  function build(next: () => number, depth: number): unknown {
+    const pick = Math.floor(next() * (depth > 0 ? 12 : 8));
+    if (pick < 8) return [null, true, -0, 1.5, 'text "é"', undefined, Number.NaN, () => 1][pick];
+    const size = Math.floor(next() * 5);
+    if (pick < 10) return Array.from({ length: size }, () => build(next, depth - 1));
+    return Object.fromEntries(Array.from({ length: size }, () => [KEYS[Math.floor(next() * KEYS.length)]!, build(next, depth - 1)]));
+  }
+  it('writes the same text as the deployed implementation, byte for byte, without changing its input', () => {
+    const next = values(20_261_222);
+    let reordered = 0;
+    for (let index = 0; index < 5_000; index += 1) {
+      const value = build(next, 5), before = JSON.stringify(value), text = canonicalChunkJson(value);
+      expect(text).toBe(legacyCanonicalChunkJson(value));
+      expect(JSON.stringify(value)).toBe(before);
+      if (text !== before) reordered += 1;
+    }
+    expect(reordered).toBeGreaterThan(300);
+  });
+  it('agrees on data that is not plain', () => {
+    class Point { readonly y = 2; readonly x = 1; }
+    const holes: unknown[] = [{ b: 1, a: 2 }]; holes[3] = 'end';
+    for (const value of [new Date(0), { b: new Date(0), a: 1 }, [new Point()], { m: new Map([['k', 1]]) }, new Uint8Array(12), holes,
+      { b: new Int16Array([-1, 2]), a: [new Uint8Array(0), new DataView(new ArrayBuffer(2))] }, [Object(1), Object('s'), Object(false)],
+      { b: { toJSON: () => ({ d: 1, c: 2 }) }, a: 0 }, Object.assign(Object.create(null) as object, { b: 1, a: 2 })])
+      expect(canonicalChunkJson(value)).toBe(legacyCanonicalChunkJson(value));
   });
 });
