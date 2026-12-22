@@ -1,5 +1,19 @@
-import { MagicEncounter, type Point, type Spell } from '../../sim/src/pixel-magic.js';
-import { paintMagic, type MagicStyle } from '../../engine/src/pixel-magic.js';
+import { distance, MagicEncounter, type Point, type Spell } from '../../sim/src/pixel-magic.js';
+import { BasicObjectLight } from '../../engine/src/basic-object-light.js';
+import type { PointLight } from '../../engine/src/lighting.js';
+import { installCanvasDetail } from '../../engine/src/world-detail.js';
+import type { WorldDepthItem } from '../../engine/src/renderer.js';
+import { FIXED_UNITS_PER_PIXEL as U } from '../../sim/src/index.js';
+import type { MagicCast } from '@orchard/world-bindings/types';
+import { SpellStage } from '../src/spell-stage.js';
+export const stage = new SpellStage();
+const light = new BasicObjectLight(), owner = { toHexString: () => 'caster' };
+/** The practice encounter's casts in the shape of the replicated rows. */
+function* rows(s: MagicEncounter): Generator<MagicCast> {
+  for (const c of s.casts) yield { id: BigInt(c.id), owner, spaceId: 1, spell: c.spell, focus: 'ash_staff', x: s.caster.x * U, y: s.caster.y * U, aimX: c.aim.x * U, aimY: c.aim.y * U,
+    start: BigInt(c.start), release: BigInt(c.release ?? 0), impact: BigInt(c.release === undefined ? 0 : c.impact ?? c.release + Math.max(1, Math.ceil(distance(c.origin, c.aim) / 12))), expires: 0n, power: 0, target: 0n,
+    cells: c.cells.reduce((mask, cell) => mask | 1 << Math.round((cell.x - c.aim.x) / 16) + 1 + (Math.round((cell.y - c.aim.y) / 16) + 1) * 3, 0) } as unknown as MagicCast;
+}
 export function garden() {
   const plots = Array.from({ length: 9 }, (_, i) => ({
     x: 216 + (i % 3) * 16,
@@ -13,13 +27,9 @@ export function garden() {
   ]);
 }
 
-export function render(
-  ctx: CanvasRenderingContext2D,
-  s: MagicEncounter,
-  styles: Record<Spell, MagicStyle>,
-  selected: Spell,
-  pointer?: Point,
-) {
+/** `night`: 0 is noon, 1 is midnight. Draws two pixels for each native one. */
+export function render(ctx: CanvasRenderingContext2D, s: MagicEncounter, tick: number, night: number, calm: boolean, selected: Spell, pointer?: Point) {
+  ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false;
   const box = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x), Math.round(y), w, h);
@@ -125,17 +135,12 @@ export function render(
   box(tip.x - 1, tip.y, 2, 16, '#aa7548');
   box(tip.x - 2, tip.y - 2, 5, 5, '#563958');
   box(tip.x - 1, tip.y - 1, 3, 3, '#ffe695');
-  const light = s.light;
-  if (light) {
-    const g = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
-    g.addColorStop(0, '#b9ffb998');
-    g.addColorStop(1, '#b9ffb900');
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, (light.until - s.tick) / 20);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 352, 192);
-    ctx.restore();
-  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); installCanvasDetail(ctx, 2);
+  const lights: PointLight[] = [], items: WorldDepthItem[] = [], shade = (day: number, dark: number) => Math.round(day + (dark - day) * night), ambient = { r: shade(255, 62), g: shade(255, 64), b: shade(255, 86) };
+  stage.update({ rows: rows(s), space: 1, tick, anchors: new Map([['caster', { x, y: y + 8, tip, hand: { x: tip.x, y: tip.y + 12 }, holding: true }]]), project: () => 0, own: 'caster', centreX: 176, centreY: 96, calm });
+  stage.enqueue(items, ctx, 0, 0, 2, 0); for (const item of items) item.draw();
+  stage.pushLights(lights); light.composite(ctx, 704, 384, 2, 0, 0, ambient, lights); stage.compose(ctx, 0, 0, 2, ambient, false);
+  ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.lineWidth = 1;
   if (pointer && selected !== 'wisp') {
     const { aim, reason } = s.preview(selected, pointer);
     ctx.strokeStyle = reason ? '#f28279' : '#aeeec6';
@@ -150,5 +155,5 @@ export function render(
     if (selected === 'rain') ctx.strokeRect(207.5, 111.5, 49, 49);
     if (selected === 'fire') ctx.strokeRect(242.5, 58.5, 27, 27);
   }
-  return paintMagic(ctx, s.casts, s.tick, light, styles);
+  return stage.lights;
 }

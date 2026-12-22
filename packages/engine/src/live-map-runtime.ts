@@ -12,11 +12,9 @@ import {
 } from './map-object-presentation.js';
 import {
   LIVE_ISLAND_MAP_ID,
-  MAP_PREFAB_COLLISION_RESOLUTION,
   SURVIVAL_WORLD_SEED,
   SURVIVAL_WORLD_SIZE,
   SURVIVAL_WORLD_VERSION,
-  TILE_SIZE_FIXED,
   TOPSIDE_SPACE_ID,
   activeSurvivalLandmarks,
   mapDocumentUsesSurvivalIslandBase,
@@ -24,8 +22,7 @@ import {
   runtimeTilesetResolver,
   survivalTerrainPlaneCollisionBytes,
   survivalTerrainTransitions,
-  mapObjectCollisionCells,
-  mapLandmarkCollisionObstacle,
+  authoredMapObstacles,
   parseMapDocumentV3,
   terrainDocumentForMapV3,
   type CollisionObstacle,
@@ -185,38 +182,14 @@ export function liveIslandTerrain(
   return cachedTerrain.terrain;
 }
 
-/** Convert every occupied 4x4 prefab sub-cell into the same fixed-point
- * collision rectangles used by prediction and server authority. */
+/** What the authored map blocks, as the fixed-point rectangles prediction and
+ * server authority use. Map objects block on the ground only, as on the server. */
 export function liveMapObjectCollisionObstacles(
   document: MapDocumentV3 | null,
   medium: MovementMedium = 'ground',
   registry?: ContentRegistry,
 ): readonly CollisionObstacle[] {
-  if (document === null) return [];
-  const subCellSize = TILE_SIZE_FIXED / MAP_PREFAB_COLLISION_RESOLUTION;
-  const obstacles: CollisionObstacle[] = [];
-  for (const object of document.objects) {
-    for (const cell of mapObjectCollisionCells(document, object)) {
-      for (let bit = 0; bit < MAP_PREFAB_COLLISION_RESOLUTION ** 2; bit += 1) {
-        if ((cell.collisionMask & (1 << bit)) === 0) continue;
-        const column = bit % MAP_PREFAB_COLLISION_RESOLUTION;
-        const row = Math.floor(bit / MAP_PREFAB_COLLISION_RESOLUTION);
-        const left = cell.tileX * TILE_SIZE_FIXED + column * subCellSize;
-        const top = cell.tileY * TILE_SIZE_FIXED + row * subCellSize;
-        obstacles.push({
-          left,
-          top,
-          right: left + subCellSize - 1,
-          bottom: top + subCellSize - 1,
-        });
-      }
-    }
-  }
-  for (const landmark of document.landmarks) {
-    const obstacle = mapLandmarkCollisionObstacle(landmark, medium, registry);
-    if (obstacle !== null) obstacles.push(obstacle);
-  }
-  return obstacles;
+  return document === null ? [] : authoredMapObstacles(document, medium, registry).map(({ obstacle }) => obstacle);
 }
 
 /** Map-object presentation lives in `map-object-presentation.ts`, which reads

@@ -6,10 +6,11 @@ import {
   type CollisionMap,
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
-import { footprint, machineCatalogue, readWorks, type Command, type Tile } from '@orchard/sim/automation';
+import { footprint, machineCatalogue, readWorks, type Command, type MachineCatalogue, type Tile } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
+import { accountHexOf } from './camp-session.js';
 import type { OverworldConnection, OverworldView } from './net/overworld-connection.js';
 import {
   EnterpriseOverlayHost,
@@ -21,12 +22,14 @@ import { WorkshopLabels } from './workshop-labels.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
 import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
 import {
-  drawWorkshop,
+  drawWorkshopGround,
   loadWorkshopArt,
   workshopBuildTile,
+  workshopDepthItems,
   workshopTile,
   type WorkshopArt,
   type WorkshopCamera,
+  type WorkshopScene,
 } from './workshop-render.js';
 
 export function workshopWire(action: Command | BeltRun, revision: number) {
@@ -197,10 +200,10 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
   function clear() {
     resetWorkshopSession(true);
   }
-  function openArt() {
+  function openArt(catalogue: MachineCatalogue) {
     if (art || loading) return;
     loading = true;
-    void loadWorkshopArt()
+    void loadWorkshopArt(catalogue)
       .then((a) => {
         art = a;
       })
@@ -335,7 +338,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
           works,
           selected,
           site: {
-            actor: id,
+            actor: accountHexOf(id),
             machines: catalogue,
             automated: workshop.automated,
             loaded: (s) => s === spaceId,
@@ -364,7 +367,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
         for (const cell of snapshot.playerCells.carried()) if (cell.itemKind === kind) n += cell.quantity;
         return n;
       };
-      openArt();
+      openArt(current.site.machines);
       if (art && !panel) {
         panel = workshopPanel(control, art, enterpriseHooks);
         menu.append(panel.element);
@@ -471,20 +474,23 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     if (changed || click) panel.refresh();
     return true;
   }
+  function scene(sprites: OverworldArt, now: number): WorkshopScene | null {
+    return scope && camera && current && art ? {
+      camera, works: current.works, catalogue: current.site.machines, art, items: sprites.itemIcons, ms: now,
+      ghost: menu.open && !host.hidden ? control.ghost : null,
+      selectedId: menu.open ? control.machine?.id : undefined,
+    } : null;
+  }
+  /** Machines that stand up, for the painter to sort with the people around them. */
+  function depthItems(sprites: OverworldArt, now: number) {
+    const shown = scene(sprites, now);
+    return shown ? workshopDepthItems(shown) : [];
+  }
+  /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
-    if (current && art)
-      drawWorkshop(
-        ctx,
-        camera,
-        current.works,
-        current.site.machines,
-        art,
-        sprites.itemIcons,
-        now,
-        menu.open && !host.hidden ? control.ghost : null,
-        menu.open ? control.machine?.id : undefined,
-      );
+    const shown = scene(sprites, now);
+    if (shown) drawWorkshopGround(ctx, shown);
     ctx.save();
     ctx.scale(camera.scale, camera.scale);
     rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, (context, id, x, y, direction) => {
@@ -506,6 +512,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     label,
     clear,
     draw,
+    depthItems,
     pointer,
     cancel,
     get targeting() {

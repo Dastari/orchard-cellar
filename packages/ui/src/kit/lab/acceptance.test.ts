@@ -8,6 +8,8 @@ import { uiFixed } from '../layout/box.js';
 import { UiLabCamera } from './camera.js';
 import { furnaceSpecimen } from './specimens/furnace.js';
 import { uiTestAsset, uiTestArt } from './testing/art.js';
+/** Main-thread processor time: a busy machine cannot spend this budget for us, as it can with a wall clock. */
+const cpuMs = (): number => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1_000; };
 let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); }); afterAll(() => vi.unstubAllGlobals());
 it('remeasures furnace columns after allocation and repacks slots at three widths and scales', () => {
@@ -30,7 +32,7 @@ it('paints the registered inventory window under 4ms at 2x', () => {
   const root = new UiRoot({ art, scale: 2 }); root.resize(720, 520); root.mount(furnaceSpecimen.build(ui, {}, { activate() {} }));
   const canvas = createCanvas(720, 520), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
   for (let i = 0; i < 8; i++) root.draw(context, 0);
-  const samples = Array.from({ length: 21 }, () => { const start = performance.now(); root.draw(context, 0); return performance.now() - start; }).sort((a, b) => a - b);
+  const samples = Array.from({ length: 21 }, () => { const start = cpuMs(); root.draw(context, 0); return cpuMs() - start; }).sort((a, b) => a - b);
   console.info(`Inventory paint at 2x: ${samples[10]!.toFixed(3)}ms`); expect(samples[10]).toBeLessThan(4); root.dispose();
 });
 it('keeps camera anchoring and bounded pan independent of UI scale', () => {

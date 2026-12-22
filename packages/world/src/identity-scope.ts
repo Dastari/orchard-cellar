@@ -108,6 +108,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   active_dialogue: { identity: 'character' },
   farm_activity: { identity: 'character' },
   spell_book: { identity: 'character' },
+  character_spell: { identity: 'character' },
   magic_cast: { owner: 'character' },
   bow_charge: { identity: 'character' },
   fishing_cast: { identity: 'character' },

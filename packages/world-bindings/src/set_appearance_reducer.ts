@@ -15,4 +15,8 @@ export default {
   shirtKind: __t.string(),
   pantsKind: __t.string(),
   shoesKind: __t.string(),
+  hairColour: __t.string(),
+  skin: __t.string(),
+  eyes: __t.string(),
+  beard: __t.string(),
 };

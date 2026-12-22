@@ -56,7 +56,7 @@ function run(
   slots: readonly (ItemStack | null)[],
   authorityTick: bigint,
   contentRegistry: ContentRegistry = registry,
-  bonuses: { estateRank: number; barrelingRank: number; crank?: number } = { estateRank: 0, barrelingRank: 0 },
+  bonuses: { estateRank: number; barrelingRank: number; crank?: number; machineCharacter?: () => never } = { estateRank: 0, barrelingRank: 0 },
 ) {
   let current = row;
   const slotRows = slots.map((stack, slot) => ({
@@ -112,6 +112,7 @@ function run(
     homesteadUpgradeRank: () => bonuses.estateRank,
     barrelingRank: () => bonuses.barrelingRank,
     farmIndustry: () => ({ crank: bonuses.crank ?? 0 }),
+    ...(bonuses.machineCharacter ? { machineCharacter: bonuses.machineCharacter } : {}),
     processCompleted: (_ctx, completedPlaceable, unitsSettled) => completions.push({
       placeableId: completedPlaceable.id,
       unitsSettled,
@@ -256,6 +257,11 @@ describe('data-backed processor authority adapter', () => {
       ]);
     expect(settled.result.smeltStartTick).toBe(10n + FURNACE_SMELT_TICKS * 2n);
     expect(settled.experience).toEqual([{ identity, amount: 40n, track: 'industry' }]);
+    // For the character who built it, or whoever stands in for a deleted one.
+    const other = { toHexString: () => 'other' } as never;
+    expect(run(placeable('furnace', { smeltStartTick: 10n }), [
+      { itemKind: 'iron_ore', quantity: 3 }, { itemKind: 'wood', quantity: 3 }, null,
+    ], 10n + FURNACE_SMELT_TICKS, registry, { estateRank: 0, barrelingRank: 0, machineCharacter: () => other }).experience).toEqual([{ identity: other, amount: 20n, track: 'industry' }]);
     expect(settled.statistics).toEqual([]);
     expect(settled.completions).toEqual([{ placeableId: 7n, unitsSettled: 2 }]);
   });

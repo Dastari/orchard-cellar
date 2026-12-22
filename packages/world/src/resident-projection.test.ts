@@ -27,23 +27,17 @@ it('only includes worn, slot-matched visible kinds in equipment order', () => {
     quantity,
     durability: 123,
   });
-  expect(
-    visibleGear({
-      slots: [
-        item('private'),
-        item('hearth_common_head'),
-        null,
-        item('iron_sword'),
-        null,
-        null,
-        item('hearth_epic_hands', 0),
-        item('hearth_common_feet'),
-        item('hearth_rare_feet'),
-        item('hearth_legendary_body'),
-      ],
-    }),
-  ).toBe('hearth_common_head,hearth_rare_feet,hearth_legendary_body');
-  expect(visibleGear()).toBe('');
+  const content = { maxStackFor: () => 1, hasTag: (kind: string, tag: string) => (tags[kind] ?? []).includes(tag) };
+  const tags: Record<string, readonly string[]> = {
+    helm: ['gear.head'], pendant: ['gear.neck'], watch: ['gear.ring', 'utility.time'], sword: ['gear.hand', 'item.weapon'], pack: ['gear.back', 'container.backpack'],
+    kite_shield: ['gear.off_hand', 'item.shield'], lantern: ['gear.off_hand'], gloves: ['gear.hands'], boots: ['gear.feet'], shirt: ['gear.body'], cape: ['gear.cloak'],
+  };
+  const all = [item('pendant'), item('helm'), item('watch'), item('sword'), item('pack'), item('kite_shield'), item('gloves', 0), item('boots'), item('boots'), item('shirt'), item('cape')];
+  // Gloves: none left. Boots in the leg slot do not belong there. The pendant, the watch, the weapon and the pack are private.
+  expect(visibleGear({ slots: all }, content)).toBe('helm,kite_shield,boots,shirt,cape');
+  expect(visibleGear({ slots: all.map((slot, index) => index === 5 ? item('lantern') : slot) }, content)).toBe('helm,boots,shirt,cape');
+  expect(visibleGear(undefined, content)).toBe('');
+  expect(visibleGear({ slots: [] }, content)).toBe('');
 });
 
 it('projects public social visits while keeping private activities and diagnostics out of public cues', () => {

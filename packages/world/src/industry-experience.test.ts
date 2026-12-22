@@ -18,14 +18,16 @@ const DAY = 1_728_000n;
 /** The rows the module needs, and a workshop that writes to them like the world does. */
 function world() {
   const industry = new Map<string, { identity: Identity; machineKinds: string[]; boostTick: bigint | undefined }>();
-  const living = new Set([account.toHexString(), second.toHexString()]);
+  const deleted = new Set<string>();
   const earned = new Map<string, bigint>();
   const ranks = new Map<string, Record<string, number>>();
   let tick = 1n, played = account;
   const save = (row: { identity: Identity; machineKinds: string[]; boostTick: bigint | undefined }) => industry.set(row.identity.toHexString(), row);
   const ctx = { db: {
     world_clock: { id: { find: () => ({ authorityTick: tick }) } },
-    player_public: { identity: { find: (id: Identity) => (living.has(id.toHexString()) ? {} : null) } },
+    // The first character of an account may have no row, and a deleted one keeps its own.
+    account_character: { identity: { find: (id: Identity) => (id.isEqual(account) && !deleted.has(id.toHexString()) ? null
+      : { deletedAt: deleted.has(id.toHexString()) ? {} : undefined }) } },
     account_active_character: { account: { find: () => ({ identity: played }) } },
     player_industry: { identity: { find: (id: Identity) => industry.get(id.toHexString()) ?? null, update: save }, insert: save },
     workshop: { spaceId: { find: (id: number) => (id === 1 ? store.row : null) } },
@@ -59,7 +61,7 @@ function world() {
   const at = (next: bigint) => { tick = next; store.tick = next; };
   const works = (): Works => loadWorkshop(store);
   return {
-    ctx, deps, store, ranks, works, at, living, industry,
+    ctx, deps, store, ranks, works, at, deleted, industry,
     play(identity: Identity, as: number) { worker = identity; number = as; played = identity; },
     send(op: string, fields: object = {}) {
       store.site.character = number;
@@ -108,7 +110,7 @@ describe('industry experience', () => {
     expect(w.earned(account)).toBe(206n);
   });
 
-  it('credits the character who built the machine, with that character’s skills, and the one being played when they are gone', () => {
+  it('credits the character who built the machine, with that character’s skills, and the one being played when they are deleted', () => {
     const w = world();
     w.play(second, 1);
     mill(w);
@@ -118,12 +120,27 @@ describe('industry experience', () => {
     stepWorkshop(w.store);
     expect(w.earned(second)).toBe(206n);
     expect(w.earned(account)).toBe(0n);
-    expect(machineCharacter(w.ctx.db, account, 1).isEqual(second)).toBe(true);
-    w.living.delete(second.toHexString());
+    expect(machineCharacter(w.ctx.db, second).isEqual(second)).toBe(true);
+    w.deleted.add(second.toHexString());
     w.send('deposit', { id: 2, kind: 'wood', count: 2 });
     w.at(6_000n);
     stepWorkshop(w.store);
     expect(w.earned(account)).toBe(2n);
+  });
+
+  it('keeps the machines, skills and bonuses of two characters of one account apart in one workshop', () => {
+    const w = world();
+    w.ranks.set(account.toHexString(), { ind_gears: 1 });
+    w.ranks.set(second.toHexString(), { ind_wind: 3 });
+    mill(w);
+    w.play(second, 1);
+    w.send('place', { kind: 'mill', tileX: 4, tileY: 0, direction: 'east' });
+    // The first mill is new to the second character, who also loads the mill of the first one.
+    expect([w.earned(account), w.earned(second)]).toEqual([200n, 100n]);
+    expect(w.works().skills).toEqual({ 0: { gears: 1 }, 1: { wind: 3 } });
+    w.at(3_000n);
+    stepWorkshop(w.store);
+    expect([w.earned(account), w.earned(second)]).toEqual([206n, 100n]);
   });
 
   it('gives a workshop new skills when they are learned and takes them back when the tree is reset', () => {

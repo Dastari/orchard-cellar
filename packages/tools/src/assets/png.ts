@@ -1,15 +1,9 @@
-import { deflateSync, inflateSync } from 'node:zlib';
+import { crc32, deflate, deflateSync, inflateSync } from 'node:zlib';
+import { promisify } from 'node:util';
+
+const deflateAsync = promisify(deflate);
 
 const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-
-function crc32(buffer: Buffer): number {
-  let crc = 0xffffffff;
-  for (const byte of buffer) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
 
 function chunk(type: string, data: Buffer): Buffer {
   const name = Buffer.from(type, 'ascii');
@@ -20,7 +14,9 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, name, data, checksum]);
 }
 
-export function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
+interface RawPng { readonly header: Buffer; readonly scanlines: Buffer }
+
+function rawPng(width: number, height: number, rgba: Uint8Array): RawPng {
   if (rgba.length !== width * height * 4) throw new Error('RGBA buffer has the wrong length');
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
@@ -33,12 +29,23 @@ export function encodePng(width: number, height: number, rgba: Uint8Array): Buff
     scanlines[target] = 0;
     scanlines.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), target + 1);
   }
-  return Buffer.concat([
-    SIGNATURE,
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(scanlines, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
+  return { header, scanlines };
+}
+
+function finishPng({ header }: RawPng, compressed: Buffer): Buffer {
+  return Buffer.concat([SIGNATURE, chunk('IHDR', header), chunk('IDAT', compressed), chunk('IEND', Buffer.alloc(0))]);
+}
+
+export function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
+  const raw = rawPng(width, height, rgba);
+  return finishPng(raw, deflateSync(raw.scanlines, { level: 9 }));
+}
+
+/** The same bytes as `encodePng`, compressed on the libuv thread pool. `rgba` is copied before this returns, so the
+ * caller may keep painting on it. */
+export async function encodePngAsync(width: number, height: number, rgba: Uint8Array): Promise<Buffer> {
+  const raw = rawPng(width, height, rgba);
+  return finishPng(raw, await deflateAsync(raw.scanlines, { level: 9 }));
 }
 
 export interface DecodedPng {

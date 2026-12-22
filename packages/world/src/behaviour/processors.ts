@@ -86,6 +86,8 @@ export interface ProcessorBehaviourDependencies {
   /** Industry skills on an estate, like `barrelingRank`: those of the character the owner plays. */
   readonly farmIndustry?: (ctx: WorldReducerContext, spaceId: number) => Pick<IndustrySkillEffects, 'crank'>;
   readonly industrySkills?: (ctx: WorldReducerContext, identity: WorldIdentity) => Pick<IndustrySkillEffects, 'pour'>;
+  /** Who gets the experience of a machine somebody built or started. */
+  readonly machineCharacter?: (ctx: WorldReducerContext, builder: WorldIdentity) => WorldIdentity;
   readonly stationFireRates?: (
     ctx: WorldReducerContext, kind: 'furnace' | 'campfire', owner: WorldIdentity | undefined,
   ) => FireRates | undefined;
@@ -336,7 +338,7 @@ export function settleProcessorPlaceableBehaviour(
       ? placeable.barrelSealedBy ?? placeable.placedBy
       : placeable.processStartedBy ?? placeable.placedBy;
   if (producer !== undefined && machineExperience > 0) {
-    dependencies.grantSkillExperience(ctx, producer, 'industry', BigInt(machineExperience));
+    dependencies.grantSkillExperience(ctx, dependencies.machineCharacter?.(ctx, producer) ?? producer, 'industry', BigInt(machineExperience));
   }
   if (producer !== undefined && completionRewards !== null && completionRewards !== undefined) {
     if (completionRewards.experience !== undefined) dependencies.grantSkillExperience(

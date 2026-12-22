@@ -70,7 +70,7 @@ describe('map editor terrain initialization', () => {
 
     expect(second).toBe(first);
     expect(elapsed).toBeLessThan(5);
-  }, 20_000);
+  });
 
   it('limits the trusted validation fast path to untouched production terrain', () => {
     const document = createLiveIslandMapDocument();
@@ -97,7 +97,7 @@ describe('map editor terrain initialization', () => {
       ...bootstrap,
       provenance: { ...bootstrap.provenance, generatorSeed: 42 },
     })).toBe(false);
-  }, 20_000);
+  });
 
   it('compiles preview terrain against the keyed active live tileset resolver', () => {
     const source = bootstrapTilesetDefinitions().find(({ familyId }) => familyId === 'stone_1')!;
@@ -134,7 +134,7 @@ describe('map editor terrain initialization', () => {
     expect(decoded.horseJumpableTerrain).toEqual(terrain.horseJumpableTerrain);
     expect(decoded.biomes).toEqual(terrain.biomes);
     expect(decoded.elevations).toEqual(terrain.elevations);
-  }, 20_000);
+  });
 
   it('copies and transfers the optional authored farmland mask through the worker wire', () => {
     const base = migrateMapDocumentV2(createEmptyMapDocument({
@@ -164,7 +164,7 @@ describe('map editor terrain initialization', () => {
     const decoded = await decodeMapEditorTerrainAsync(encoded.wire);
     expect(decoded.blocked).toEqual(terrain.blocked);
     expect(decoded.horseJumpableTerrain).toEqual(terrain.horseJumpableTerrain);
-  }, 20_000);
+  });
 
   it('cancels stale chunked traversal adoption before doing more UI-thread work', async () => {
     vi.useFakeTimers();
@@ -177,7 +177,7 @@ describe('map editor terrain initialization', () => {
     } finally {
       vi.useRealTimers();
     }
-  }, 20_000);
+  });
 
   it('derives overview layers and authored influence before the worker result is adopted', async () => {
     const base = migrateMapDocumentV2(createEmptyMapDocument({

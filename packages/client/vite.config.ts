@@ -46,7 +46,7 @@ export function clientStudioBoundary(): Plugin {
           // barrels or their authored demo models. Check every emitted chunk.
           if (/^(?:lab\/|index\.ts$)/.test(kit) || /\.test\.ts$/.test(kit)) return true;
           if (/^(?:components\/(?:index|workbench|frame-designer|game-surface|layer-inspector|layer-row|schema-form|reference-picker)|runtime\/(?:frame-designer|recording-canvas))\.ts$/.test(kit)) return true;
-          return kit !== 'tokens.ts' && !/^(?:components|runtime|layout|skin)\//.test(kit);
+          return kit !== 'tokens.ts' && !/^(?:camp|components|runtime|layout|skin)\//.test(kit);
         }))].sort();
       if (forbidden.length > 0) {
         this.error(`Studio modules leaked into the game build. Keep @orchard/ui/studio imports in Studio:\n${forbidden.join('\n')}`);

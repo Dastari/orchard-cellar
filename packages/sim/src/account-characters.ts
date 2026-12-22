@@ -92,3 +92,17 @@ export function planCharacterRestore(
   if (characterRestoreMicrosLeft(character, nowMicros) === 0n) return refuse('character_restore_expired');
   return living(characters).length >= ACCOUNT_CHARACTER_LIMIT ? refuse('character_limit') : accept(character);
 }
+
+/** A connection whose number begins with this mark waits at the camp: nobody is put into the world until a character is
+ * chosen. The client picks the number of its own connection, so nothing has to be stored before it connects, and a
+ * client that knows nothing of the camp enters the world at once, as it always did. */
+const CAMP_MARK = 0x43616d7057616974n; // "CampWait"
+const CAMP_SHIFT = 64n;
+/** What `connection_notice.kind` says about such a connection; in the world it is `motd`. */
+export const CAMP_NOTICE = 'camp';
+export function campConnectionId(random: bigint): bigint {
+  return CAMP_MARK << CAMP_SHIFT | random & (1n << CAMP_SHIFT) - 1n;
+}
+export function waitsAtCamp(connectionId: bigint): boolean {
+  return connectionId >> CAMP_SHIFT === CAMP_MARK;
+}

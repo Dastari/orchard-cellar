@@ -15,16 +15,24 @@ export function itemsAccessForConnection(
   return routeAccess === 'write' ? 'write' : 'read_only';
 }
 
+/** The canvas asks for the head on every paint, and verifying it reads every definition. A subscription change
+ * replaces these objects, so the same head and rows give the same verified snapshot. */
+const verifiedHeads = new WeakMap<object, { readonly rows: StudioConnectionView['contentDefinitions']; readonly snapshot: ItemsContentHeadSnapshot }>();
+
 export function itemsHeadFromConnection(view: StudioConnectionView): ItemsContentHeadSnapshot | null {
   const head = view.contentHead;
   if (head === null || head === undefined || head.packId !== 'live') return null;
+  const known = verifiedHeads.get(head);
+  if (known !== undefined && known.rows === view.contentDefinitions) return known.snapshot;
   const sourceRows = Object.freeze((view.contentDefinitions ?? []).map(({ id, kind, slug, json }) =>
     Object.freeze({ id, kind, slug, json })));
   if (sourceRows.length !== head.definitionCount) throw new Error('items_content_head_count_mismatch');
-  return verifyItemsContentHeadSnapshot({
+  const snapshot = verifyItemsContentHeadSnapshot({
     packId: 'live', revision: head.revision, contentHash: head.contentHash,
     engineVersion: head.engineVersion, definitions: [], sourceRows,
   });
+  verifiedHeads.set(head, { rows: view.contentDefinitions, snapshot });
+  return snapshot;
 }
 
 export function itemsHistoryFromConnection(view: StudioConnectionView): readonly ContentRevisionRecord[] {

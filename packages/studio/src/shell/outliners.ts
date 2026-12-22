@@ -1,3 +1,4 @@
+import type { StoredPlayerAppearance } from '@orchard/sim/appearance';
 import type { StudioSelection } from './selection.js';
 import type { AdminJsonObject } from '@orchard/sim';
 
@@ -43,7 +44,7 @@ export interface StudioLiveRows {
   readonly surfaces?: readonly { readonly id: bigint; readonly spaceId: number; readonly kind: string; readonly tileX: number; readonly tileY: number; readonly elevation?: number }[];
   readonly npcs: readonly { readonly id: bigint; readonly spaceId: number; readonly kind: string; readonly definitionId?: string; readonly displayName?: string; readonly x?: number; readonly y?: number; readonly homeX?: number; readonly homeY?: number; readonly riderIdentity?: string; readonly facing?: string; readonly moving?: boolean; readonly wanderDirection?: string; readonly health?: number; readonly species?: string; readonly variant?: number }[];
   readonly homesteads: readonly { readonly spaceId: number; readonly owner: { toHexString(): string }; readonly ownerName?: string; readonly tileX?: number; readonly tileY?: number; readonly elevation?: number; readonly sizeTier?: number; readonly accessMode?: string }[];
-  readonly players: readonly { readonly identity: { toHexString(): string }; readonly spaceId: number; readonly displayName?: string; readonly x?: number; readonly y?: number; readonly facing?: string; readonly moving?: boolean; readonly equippedKind?: string; readonly online?: boolean; readonly appearance?: { readonly hairKind: string; readonly shirtKind: string; readonly pantsKind: string; readonly shoesKind: string } }[];
+  readonly players: readonly { readonly identity: { toHexString(): string }; readonly spaceId: number; readonly displayName?: string; readonly x?: number; readonly y?: number; readonly facing?: string; readonly moving?: boolean; readonly equippedKind?: string; readonly online?: boolean; readonly appearance?: StoredPlayerAppearance }[];
 }
 
 function entityNode(id: string, label: string, entityKind: string, spaceId: number): StudioOutlinerNode {

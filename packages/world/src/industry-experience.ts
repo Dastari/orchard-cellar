@@ -4,7 +4,7 @@ import {
 } from '@orchard/sim';
 import type { Made, MachineCatalogue, Works } from '@orchard/sim/automation';
 
-import { characterOf, playedCharacter } from './account-characters.js';
+import { accountOf, characterOf, playedCharacter } from './account-characters.js';
 import type { WorldReducerContext } from './index.js';
 import { loadWorkshop, stepWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
 
@@ -15,17 +15,17 @@ import { loadWorkshop, stepWorkshop, workshopRow, type WorkshopStore } from './w
  * nothing counts twice and no timer is needed. */
 
 type Actor = WorldReducerContext['sender'];
-type IndustryDb = Pick<WorldReducerContext['db'], 'player_industry' | 'player_public' | 'account_active_character' | 'world_clock'>;
+type IndustryDb = Pick<WorldReducerContext['db'], 'player_industry' | 'account_character' | 'account_active_character' | 'world_clock'>;
 export interface IndustryDependencies {
   readonly contentRegistry: (ctx: WorldReducerContext) => ContentRegistry;
   readonly ranks: (ctx: WorldReducerContext, identity: Actor) => Readonly<Record<string, number>>;
   readonly grantSkillExperience: (ctx: WorldReducerContext, identity: Actor, track: SkillTrack, amount: bigint) => void;
 }
 
-/** The character a machine works for. When that one is gone, the character the account plays. */
-export function machineCharacter(db: Pick<IndustryDb, 'player_public' | 'account_active_character'>, account: Actor, number: number): Actor {
-  const builder = characterOf(account, number);
-  return db.player_public.identity.find(builder) === null ? playedCharacter(db, account) : builder;
+/** Who gets the experience of a machine: the character who built or started it, whichever one the account plays now.
+ * When that one was deleted, the character the account plays, or played last. */
+export function machineCharacter(db: Pick<IndustryDb, 'account_character' | 'account_active_character'>, builder: Actor): Actor {
+  return db.account_character.identity.find(builder)?.deletedAt === undefined ? builder : playedCharacter(db, accountOf(builder));
 }
 
 export function industrySkills(deps: IndustryDependencies, ctx: WorldReducerContext, identity: Actor): IndustrySkillEffects {
@@ -41,7 +41,7 @@ export function creditMade(deps: IndustryDependencies, ctx: WorldReducerContext,
     if (amount > 0n) earned.set(by, (earned.get(by) ?? 0n) + amount);
   }
   for (const [number, amount] of earned) {
-    deps.grantSkillExperience(ctx, machineCharacter(ctx.db, account, number), 'industry', amount);
+    deps.grantSkillExperience(ctx, machineCharacter(ctx.db, characterOf(account, number)), 'industry', amount);
   }
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACCOUNT_CHARACTER_LIMIT, CHARACTER_RESTORE_MICROS, accountOfIdentity, characterIdentity, characterRestoreMicrosLeft,
-  isAccountIdentity, planCharacterCreation, planCharacterDeletion, planCharacterEntry, planCharacterRestore,
+  ACCOUNT_CHARACTER_LIMIT, CHARACTER_RESTORE_MICROS, accountOfIdentity, campConnectionId, characterIdentity, characterRestoreMicrosLeft,
+  isAccountIdentity, planCharacterCreation, planCharacterDeletion, planCharacterEntry, planCharacterRestore, waitsAtCamp,
   type AccountCharacter,
 } from './account-characters.js';
 
@@ -55,5 +55,15 @@ describe('character places', () => {
     const full = [...people(6), { number: 6, name: 'Tam', deletedAtMicros: 1_000n }];
     expect(planCharacterRestore(full, 6, 2_000n)).toEqual({ ok: false, code: 'character_limit' });
     expect(characterRestoreMicrosLeft(people(1)[0]!, 5n)).toBe(0n);
+  });
+});
+
+describe('a connection that waits at the camp', () => {
+  it('is told from others by its own number', () => {
+    expect(waitsAtCamp(campConnectionId(0n))).toBe(true);
+    expect(waitsAtCamp(campConnectionId((1n << 128n) - 1n))).toBe(true);
+    expect(campConnectionId(5n)).not.toBe(campConnectionId(6n));
+    expect(campConnectionId((1n << 200n) - 1n) < 1n << 128n).toBe(true);
+    expect(waitsAtCamp(0x1234n)).toBe(false);
   });
 });

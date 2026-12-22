@@ -28,4 +28,4 @@ it.skipIf(!directory)('round-trips every reviewed Cinderwake choice and exposes 
     expect(animated.has(item.key), item.key).toBe(item.visual.kind === 'animation');
     if (item.category === 'tiles') expect(exact.has(prefab.id), item.key).toBe(true);
   }
-}, 30000);
+});

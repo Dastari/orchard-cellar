@@ -12,6 +12,7 @@ import {
   SIM_TICKS_PER_SECOND,
   SURVIVAL_WORLD_SIZE,
   TILE_SIZE_FIXED,
+  type CollisionObstacle,
   TILE_INTERACTION_REACH_FIXED,
   TOPSIDE_SPACE_ID,
   isGatherableResourceKind,
@@ -24,6 +25,8 @@ import {
   survivalBiomeAt,
   survivalResourceBlocksMovement,
   survivalResourceObstacle,
+  standingObjectObstacles,
+  CHEST_ASSET,
   runtimeSpaceDefinition,
   runtimeResourceDefinition,
   runtimeResourceObstacle,
@@ -298,10 +301,11 @@ export interface AuthorityPlacedChest {
   readonly carriedBy?: unknown;
 }
 
+/** One standing placed object with the boxes `placedObjectObstacles` gives it. */
 export interface AuthorityPlaceableObstacle {
   readonly tileX: number;
   readonly tileY: number;
-  readonly blocksMovement: boolean;
+  readonly obstacles: readonly CollisionObstacle[];
 }
 
 export interface AuthorityExcavatedTile {
@@ -422,23 +426,12 @@ export function createAuthoritySpaceCollisionMap(
   for (const chest of medium === 'ground' ? chests : []) {
     if (chest.carriedBy !== undefined || chest.tileX < 0 || chest.tileY < 0
       || chest.tileX >= terrain.width || chest.tileY >= terrain.height) continue;
-    obstacles.push({
-      left: chest.tileX * TILE_SIZE_FIXED,
-      top: chest.tileY * TILE_SIZE_FIXED,
-      right: (chest.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (chest.tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    obstacles.push(...standingObjectObstacles(CHEST_ASSET, chest.tileX, chest.tileY));
   }
   for (const placeable of medium === 'ground' ? placeables : []) {
-    if (!placeable.blocksMovement
-      || placeable.tileX < 0 || placeable.tileY < 0
+    if (placeable.tileX < 0 || placeable.tileY < 0
       || placeable.tileX >= terrain.width || placeable.tileY >= terrain.height) continue;
-    obstacles.push({
-      left: placeable.tileX * TILE_SIZE_FIXED,
-      top: placeable.tileY * TILE_SIZE_FIXED,
-      right: (placeable.tileX + 1) * TILE_SIZE_FIXED - 1,
-      bottom: (placeable.tileY + 1) * TILE_SIZE_FIXED - 1,
-    });
+    obstacles.push(...placeable.obstacles);
   }
   return {
     width: terrain.width,

@@ -69,7 +69,7 @@ describe('incremental map surface flood fill', () => {
     expect(yieldCount).toBeGreaterThanOrEqual(
       Math.floor((832 * 832 - 1) / MAP_EDITOR_FLOOD_FILL_BATCH_SIZE),
     );
-  }, 20_000);
+  });
 
   it('cancels at a yield boundary without returning partial points', async () => {
     const document = flatMap(832, 832);

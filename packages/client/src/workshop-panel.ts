@@ -95,7 +95,7 @@ export function workshopPanel(controller: Workshop, art: WorkshopArt, enterprise
     });
     const icon = document.createElement('canvas');
     icon.width = icon.height = 16;
-    drawWorkshopIcon(icon.getContext('2d')!, art, kind);
+    drawWorkshopIcon(icon.getContext('2d')!, art, machines, kind);
     const price = document.createElement('small');
     price.textContent = workshopCost(cost(kind, machines));
     b.prepend(icon);
