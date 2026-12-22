@@ -2,19 +2,18 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { describe, it, expect, vi } from 'vitest';
 import {
+  bootstrapMachineCatalogue,
   command,
   createWorks,
-  key,
-  parts,
+  emptyMachine,
   step,
   type Direction,
-  type Part,
   type Site,
   type Works,
   type Machine,
 } from '@orchard/sim/automation';
 import type { LoadedAsset } from '@orchard/ui';
-import { Workshop, placement } from './workshop.js';
+import { Workshop, machineGrid, placement } from './workshop.js';
 import {
   cargo,
   drawWorkshop,
@@ -26,7 +25,10 @@ import {
 } from './workshop-render.js';
 import palette from '../../assets/palette.json' with { type: 'json' };
 
+const machines = bootstrapMachineCatalogue();
+const parts = machines.offered.map(({ kind }) => kind);
 const site: Site = {
+  machines,
   actor: 'a',
   automated: true,
   claim: (t) => ({
@@ -38,23 +40,8 @@ const site: Site = {
   loaded: () => true,
   reachable: () => true,
 };
-function machine(kind: Part, tileX: number, tileY = 2, direction: Direction = 'east', spaceId = 1): Machine {
-  return {
-    kind,
-    tileX,
-    tileY,
-    direction,
-    spaceId,
-    id: tileX * 100 + tileY,
-    enabled: true,
-    status: 'idle',
-    progress: 0,
-    power: 0,
-    steam: 0,
-    cursor: 0,
-    input: [],
-    output: [],
-  };
+function machine(kind: string, tileX: number, tileY = 2, direction: Direction = 'east', spaceId = 1): Machine {
+  return emptyMachine({ kind, tileX, tileY, direction, spaceId, id: tileX * 100 + tileY });
 }
 function snapshot(...machines: Machine[]) {
   return {
@@ -189,9 +176,9 @@ describe('Workshop world pass', () => {
     inlet.input = [{ kind: 'wood', count: 1 }];
     let { works } = snapshot(inlet, machine('belt_corner', 2), machine('bin', 3));
     function parcel(w: Works) {
-      const grid = new Map(w.machines.map((m) => [key(m), m]));
-      expect(workshopFrame(w.machines[1]!, grid).run).toBe(side === 'north' ? 'run_east_left' : 'run_east');
-      return cargo(w.machines[1]!, grid);
+      const grid = machineGrid(w.machines, machines);
+      expect(workshopFrame(w.machines[1]!, grid, machines)?.run).toBe(side === 'north' ? 'run_east_left' : 'run_east');
+      return cargo(w.machines[1]!, grid, machines);
     }
     expect(parcel(works)).toBeNull();
     for (const [x, y] of [
@@ -226,7 +213,7 @@ describe('Workshop world pass', () => {
         ctx.restore();
         expect(ctx.getImageData((i + 2) * 16, 0, 16, 16).data.some(Boolean)).toBe(true);
       });
-      drawWorkshop(context, camera, { ...works, machines: [...row, ...works.machines] }, art, items, ms);
+      drawWorkshop(context, camera, { ...works, machines: [...row, ...works.machines] }, machines, art, items, ms);
       for (const m of row) expect(ctx.getImageData(m.tileX * 16, 48, 16, 16).data.some(Boolean)).toBe(true);
       return canvas.toBuffer('image/png');
     };
