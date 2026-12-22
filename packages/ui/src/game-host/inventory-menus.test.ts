@@ -661,7 +661,8 @@ describe('production retained processor authority bridge',()=>{
       const empty={...source,state:{...source.state!,slots:source.state!.slots.map(()=>null)}};
       f.update({activeFrameTiming:projectTiming(empty,120n)});
       expect(text()).toContain('Add inputs');
-      expect(text().some(value=>typeof value==='string' && value.endsWith(' left'))).toBe(false);
+      // No time left on work that is not there. The fire keeps its own ("Embers, 2:20 left").
+      expect(text().some(value=>typeof value==='string' && value.endsWith(' left') && !value.startsWith('Embers, '))).toBe(false);
       f.update({connected:false}); expect(f.ui.retainedInventoryActive).toBe(false);
       f.update({connected:true,activeFrameTiming:projectTiming(source,120n)});
       expect(text()).toContain('In progress'); expect(meter.props['value']).toBe(projectTiming(source,120n).progress);
