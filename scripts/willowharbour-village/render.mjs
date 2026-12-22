@@ -1,4 +1,3 @@
-/* global URL */
 /* global window */
 /**
  * Pictures of a map draft, drawn by the game's own world pass.
