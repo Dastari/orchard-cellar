@@ -79,6 +79,7 @@ import {runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
+import { delveOffers } from './delve-offers.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
 import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
@@ -6120,7 +6121,7 @@ function renderFrame(alpha = 1): void {
   delveRewards.update(snapshot.rogueRun && network.gameplayReady ? {
     sessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.rogueRun.id}:${snapshot.rogueRun.roomNumber}`,
     visible: overworldUi.openWindow === null, run: snapshot.rogueRun,
-    offers: [...snapshot.rogueRewardOffers], registry: snapshot.content.registry, width: uiWidth, height: uiHeight,
+    offers: delveOffers(snapshot.rogueRewardOffers), registry: snapshot.content.registry, width: uiWidth, height: uiHeight,
   } : null);
   canvas.classList.toggle('update-prompt-active', overworldUi.blockingUpdatePromptVisible);
   if (homesteadPaletteRegistry !== snapshot.content.registry) {

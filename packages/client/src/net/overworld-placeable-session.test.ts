@@ -166,4 +166,19 @@ describe('OverworldConnection placeable session through the SDK callbacks (BUG-0
     expect(network.view().activeChest).toBeNull();
     expect(network.view().openChestSlots.size).toBe(0);
   });
+
+  it('keeps the doors of a delve room that replace the last room\'s doors in one transaction', async () => {
+    const network = new OverworldConnection('owner', () => undefined, 'http://example.test', 'world', new LatencyInjector(0, 0));
+    networks.push(network); await flush();
+    const connection = connections[0]!;
+    await hydrate(connection); connection.subscriptions[4]?.applied(); await flush();
+    const doors = connection.table('ownRogueRoomExits');
+    const door = (room: number, slotIndex: number): Row => ({ id: `2:${room}:${slotIndex}`, runId: 2n, slot: slotIndex, direction: 'north', destinationKind: 'combat', label: 'Battle', tileX: 16, tileY: 2 });
+    for (const index of [0, 1]) doors.inserted[0]?.({ event: { id: 'cleared' } }, door(0, index));
+    // A Sanctuary has its own doors open at once: they arrive before the old room's doors go.
+    for (const index of [0, 1]) doors.inserted[0]?.({ event: { id: 'sanctuary' } }, door(1, index));
+    for (const index of [0, 1]) doors.deleted[0]?.({ event: { id: 'sanctuary' } }, door(0, index));
+    await flush();
+    expect([...network.view().rogueRoomExits].map(row => row.id)).toEqual(['2:1:0', '2:1:1']);
+  });
 });

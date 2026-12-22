@@ -291,8 +291,8 @@ export interface OverworldView {
   readonly questWorldItems: ReadonlyKeyedStore<string, QuestWorldItem>;
   readonly thought: PlayerThought | null;
   readonly rogueRun: RogueRun | null;
-  readonly rogueRoomExits: ReadonlyKeyedStore<number, RogueRoomExit>;
-  readonly rogueRewardOffers: ReadonlyKeyedStore<number, RogueRewardOffer>;
+  readonly rogueRoomExits: ReadonlyKeyedStore<string, RogueRoomExit>;
+  readonly rogueRewardOffers: ReadonlyKeyedStore<string, RogueRewardOffer>;
   readonly rogueRunUpgrades: ReadonlyKeyedStore<string, RogueRunUpgrade>;
   readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: WorldEnvironment | null; readonly wind: WorldWind | null;
 }
@@ -603,8 +603,9 @@ export class OverworldConnection {
   private readonly questWorldItems = new KeyedStore<string, QuestWorldItem>();
   private thought: PlayerThought | null = null;
   private rogueRun: RogueRun | null = null;
-  private readonly rogueRoomExits = new KeyedStore<number, RogueRoomExit>();
-  private readonly rogueRewardOffers = new KeyedStore<number, RogueRewardOffer>();
+  // By row id, not slot: the next room's row arrives before the last room's row in the same slot goes.
+  private readonly rogueRoomExits = new KeyedStore<string, RogueRoomExit>();
+  private readonly rogueRewardOffers = new KeyedStore<string, RogueRewardOffer>();
   private readonly rogueRunUpgrades = new KeyedStore<string, RogueRunUpgrade>();
   private wallet: PlayerWallet | null = null;
   private tradeSession: PlayerTradeSession | null = null;
@@ -2509,12 +2510,12 @@ export class OverworldConnection {
     connection.db.ownRogueRun.onInsert((context, row) => incoming(context.event.id, () => setRogueRun(row)));
     connection.db.ownRogueRun.onUpdate((context, _old, row) => incoming(context.event.id, () => setRogueRun(row)));
     connection.db.ownRogueRun.onDelete((context) => incoming(context.event.id, () => setRogueRun(null)));
-    connection.db.ownRogueRoomExits.onInsert((context, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.slot, row)));
-    connection.db.ownRogueRoomExits.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.slot, row)));
-    connection.db.ownRogueRoomExits.onDelete((context, row) => incoming(context.event.id, () => this.rogueRoomExits.delete(row.slot)));
-    connection.db.ownRogueRewardOffers.onInsert((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.slot, row)));
-    connection.db.ownRogueRewardOffers.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.slot, row)));
-    connection.db.ownRogueRewardOffers.onDelete((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.delete(row.slot)));
+    connection.db.ownRogueRoomExits.onInsert((context, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.id, row)));
+    connection.db.ownRogueRoomExits.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.id, row)));
+    connection.db.ownRogueRoomExits.onDelete((context, row) => incoming(context.event.id, () => this.rogueRoomExits.delete(row.id)));
+    connection.db.ownRogueRewardOffers.onInsert((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.id, row)));
+    connection.db.ownRogueRewardOffers.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRewardOffers.set(row.id, row)));
+    connection.db.ownRogueRewardOffers.onDelete((context, row) => incoming(context.event.id, () => this.rogueRewardOffers.delete(row.id)));
     connection.db.ownRogueRunUpgrades.onInsert((context, row) => incoming(context.event.id, () => this.rogueRunUpgrades.set(row.id, row)));
     connection.db.ownRogueRunUpgrades.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRunUpgrades.set(row.id, row)));
     connection.db.ownRogueRunUpgrades.onDelete((context, row) => incoming(context.event.id, () => this.rogueRunUpgrades.delete(row.id)));
@@ -2823,8 +2824,8 @@ export class OverworldConnection {
     this.thought = [...connection.db.ownPlayerThought.iter()][0] ?? null;
     this.effects.clear(); for (const row of connection.db.ownEffects.iter()) this.effects.set(row.id, row);
     this.rogueRun = [...connection.db.ownRogueRun.iter()][0] ?? null;
-    this.rogueRoomExits.clear(); for (const row of connection.db.ownRogueRoomExits.iter()) this.rogueRoomExits.set(row.slot, row);
-    this.rogueRewardOffers.clear(); for (const row of connection.db.ownRogueRewardOffers.iter()) this.rogueRewardOffers.set(row.slot, row);
+    this.rogueRoomExits.clear(); for (const row of connection.db.ownRogueRoomExits.iter()) this.rogueRoomExits.set(row.id, row);
+    this.rogueRewardOffers.clear(); for (const row of connection.db.ownRogueRewardOffers.iter()) this.rogueRewardOffers.set(row.id, row);
     this.rogueRunUpgrades.clear(); for (const row of connection.db.ownRogueRunUpgrades.iter()) this.rogueRunUpgrades.set(row.id, row);
     this.characterProfile = [...connection.db.ownCharacterProfile.iter()][0] ?? null;
     this.membership = [...connection.db.ownMembership.iter()][0] ?? null;
