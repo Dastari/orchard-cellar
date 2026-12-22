@@ -2802,6 +2802,13 @@
         ]
       },
       {
+        "effectsPerRank": [
+          {
+            "target": "maxMana",
+            "value": 500,
+            "context": "global"
+          }
+        ],
         "id": "magic_wisp_deep_well",
         "iconAsset": "icon_skill_magic_wisp_deep_well",
         "track": "magic",
@@ -2820,13 +2827,6 @@
         "implemented": true,
         "prerequisites": [
           "magic_wisp_mend"
-        ],
-        "effectsPerRank": [
-          {
-            "target": "maxMana",
-            "value": 500,
-            "context": "global"
-          }
         ]
       }
     ]
