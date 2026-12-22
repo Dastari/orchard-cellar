@@ -11,6 +11,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - E opens the machine or the freight car next to you, as it does with a chest or a furnace, and always the nearest one. You no longer need the Workshop menu for that.
 - Escape closes one workshop or railway panel after the other; only then does it open the game menu.
 - A crank turns no faster than a hand can.
+- A water wheel turns in any water, also in the shallows you can wade through. Put it on the bank of your homestead with the water behind it.
+- The Workshop and Railway buttons are round like the others and stand in the same row, on phones too. Their menus have the same frame as the machine windows, and you can walk on while one is open.
 - Chests, fences, stations and other solid things can no longer be put down where they would close somebody in.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel

@@ -17,7 +17,8 @@ import { connectWorld, withTimeout, type WorldConnection } from './chunk-authori
  *   rules    what a stranger, a worker and a builder may do; what blocks the way; who is never shut in
  *   train    a train past the machines, its rider and somebody who watches
  *   browser  the owner and the visitor in the real client, on a desktop and on a phone, with screenshots
- *   windows  the window of every kind of machine and of a freight car, opened with E, on three screens; Escape
+ *   windows  the window of every kind of machine and of a freight car, opened with E, on three screens; the wheel at the
+ *            bank of the plot; the buttons and menus of the workshop and the railway; Escape
  * VISITORS_PHASES picks some of them; `phone` is the browser without the desktop part.
  */
 const [host, database, pageUrl, work, playwright, shots] = process.argv.slice(2) as [string, string, string, string, string, string];
@@ -38,6 +39,12 @@ const token = (who: string) => readFileSync(join(work, who + '-token'), 'utf8').
 const machines = bootstrapMachineCatalogue();
 /** The crank in the window of the hand mill, on the desktop. */
 const CRANK = [933, 609] as const;
+/** Where the water of the plot begins, a place without any, and where somebody stands to build the wheel there. */
+const BANK = { wheel: { tileX: 60, tileY: 58, direction: 'east' }, dry: { tileX: 63, tileY: 58, direction: 'east' }, by: { x: 60, y: 60 } } as const;
+/** The buttons of the homestead in the row of the game, which is painted, on each of the three screens. */
+const BUTTONS = {
+  desktop: { workshop: [201, 678], railway: [255, 678] }, phone: { workshop: [100, 822], railway: [127, 822] }, 'phone-sideways': { workshop: [100, 368], railway: [127, 368] },
+} as const;
 class Client {
   #pulse: ReturnType<typeof setInterval>;
   #sequence = BigInt(Date.now());
@@ -384,14 +391,14 @@ async function corner(boss: Client, owner: Client, s: State) {
   await place('steam_engine', 57, 61);
   await at(60, 62);
   const crusher = await place('crusher', 58, 62, 'east', ['stone', 20]);
-  // No plot has water, so the wheel is put where a station gives some. Only this throwaway world knows such a wheel.
-  const works = [...owner.db.ownWorkshop.iter()][0]!, stored = JSON.parse(works.stateJson) as { revision: number; machines: Record<string, unknown>[] };
-  let next = Math.max(...standing().map(({ id }) => id)) + 1;
+  // The wheel stands on the bank of the plot, in the shallows people wade through, and nowhere else.
+  const { wheel, dry, by } = BANK;
+  await at(by.x, by.y);
   if (!standing().some((m) => m.kind === 'waterwheel')) {
-    const add = (kind: string, tileY: number, more = {}) => stored.machines.push({ id: next++, kind, spaceId: s.spaceId, tileX: 56, tileY, direction: 'south', ...more });
-    add('waterwheel', 63); add('shaft', 64); add('mill', 65, { input: [{ kind: 'wood', count: 30 }] });
-    stored.revision += 3;
-    await sql(`UPDATE workshop SET state_json = '${JSON.stringify(stored)}' WHERE space_id = ${s.spaceId}`);
+    assert.match(String(await owner.act({ op: 'place', kind: 'waterwheel', ...dry })), /dry/, 'a wheel on dry land');
+    await place('waterwheel', wheel.tileX, wheel.tileY, wheel.direction);
+    await place('shaft', wheel.tileX + 1, wheel.tileY);
+    await place('mill', wheel.tileX + 2, wheel.tileY, 'east', ['wood', 30]);
     await until('the wheel', () => standing().some((m) => m.kind === 'waterwheel' && m.state === 'working'));
   }
   pass(`built a corner with everything that has a window (${standing().length} pieces)`);
@@ -440,7 +447,7 @@ async function browser(boss: Client, s: State) {
     const settled = async (page: any, x: number, y: number) => { for (let i = 0; i < 60; i++) { const me = await stands(page); if (Math.hypot(me.x - x, me.y - y) < 1.2) break; await sleep(100); } await sleep(500); };
     const displayName = (kind: string) => machines.machines.get(kind)?.definition.displayName ?? 'Freight Car';
     const spots = [
-      ['crusher', 'crusher', 60, 62], ['water-wheel', 'waterwheel', 55, 63], ['hand-mill', 'hand_mill', 61, 76], ['belt', 'belt_straight', 60, 69],
+      ['crusher', 'crusher', 60, 62], ['water-wheel', 'waterwheel', 60, 57], ['hand-mill', 'hand_mill', 61, 76], ['belt', 'belt_straight', 60, 69],
       ['bin', 'bin', 64, 70], ['boiler', 'boiler', 56, 60], ['freight', 'freight_car', 52, 62],
     ] as const;
     const only = process.env['VISITORS_SCREENS']?.split(',');
@@ -462,15 +469,35 @@ async function browser(boss: Client, s: State) {
         await sleep(200);
         assert.equal(await title(page), null, 'Escape closes ' + label);
       }
+      await stand(BANK.by.x, BANK.by.y);
+      await settled(page, BANK.by.x + 0.5, BANK.by.y + 0.5);
+      await shot(page, `${screen}-bank`);
+      const menu = () => page.evaluate(`document.querySelector('.industry-dock').hidden`).then((hidden: boolean) => !hidden) as Promise<boolean>;
+      const press = async (button: 'workshop' | 'railway') => {
+        const [x, y] = BUTTONS[screen][button];
+        if (!phone) {
+          await page.mouse.move(x, y);
+          await sleep(900);
+          await shot(page, `${screen}-tooltip-${button}`);
+        }
+        await (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+        await sleep(900);
+        assert.equal(await menu(), true, `the ${button} button on ${screen}`);
+      };
+      await press('railway');
+      await shot(page, `${screen}-railway-menu`);
+      // On a desktop one menu takes the place of the other; on a phone the open menu lies over the buttons.
+      if (phone) {
+        await page.keyboard.press('Escape');
+        await sleep(300);
+        assert.equal(await menu(), false);
+      }
       // A shaft lies among machines, so it is opened from the build menu.
-      await stand(55, 64);
-      await settled(page, 55.5, 64.5);
-      await page.click('.workshop-menu summary');
-      await sleep(600);
-      await touch(page, 56, 64, phone);
+      await press('workshop');
+      await shot(page, `${screen}-workshop-menu`);
+      await touch(page, BANK.wheel.tileX + 1, BANK.wheel.tileY, phone);
       assert.equal(await title(page), displayName('shaft'));
       await shot(page, `${screen}-shaft`);
-      const menu = () => page.evaluate(`document.querySelector('.workshop-menu').open`) as Promise<boolean>;
       await page.keyboard.press('Escape');
       await sleep(200);
       assert.deepEqual([await title(page), await menu()], [null, true]);
