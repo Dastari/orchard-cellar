@@ -1,20 +1,20 @@
 /** Spells that are only proposed: definitions in the same language as the live ones. Nothing here is part of the game. */
 import { burstArt, cloudArt, flameArt, orbArt, puffArt, ringArt, scorchArt, starArt } from '@orchard/engine/spell-effect-art';
 import { SPELL_RAMPS } from '@orchard/engine/spell-effect-catalogue';
-import { helixArt, iceArt, shardArt, sigilArt } from '@orchard/engine/spell-effect-shapes';
+import { sigilArt } from '@orchard/engine/spell-effect-shapes';
 import { frostShard, mend, spark } from '@orchard/engine/spell-effects-roads';
 import type { SpellArt, SpellEffect, SpellRamp } from '@orchard/engine/spell-effects';
 
 export { frostShard, mend, spark };
-import { ashArt, blotArt, boneRing, dentArt, flameRing, graveArt, helixArt, iceArt, meteorArt, mistArt, ribsArt, shadeArt, shaftArt, shardArt, shellArt, shroudArt, sigilArt, sliverArt, strandArt } from './proposal-art.js';
+import { ashArt, blotArt, boneRing, dentArt, flameRing, graveArt, meteorArt, mistArt, ribsArt, shadeArt, shaftArt, shellArt, shroudArt, sigilArt, sliverArt, strandArt } from './proposal-art.js';
 
 const { fire: FIRE, ember: EMBER, smoke: SMOKE } = SPELL_RAMPS;
-const BOLT: SpellRamp = ['#2a2f78', '#4a62d8', '#7fa4ff', '#c4dcff', '#ffffff'], ICE: SpellRamp = ['#1c3a66', '#2f6ba6', '#58a6d8', '#94d6f0', '#d2f4fb', '#ffffff'], MEND: SpellRamp = ['#2f5a1e', '#5f9a2a', '#a9cf3e', '#f0e06a', '#fff6bc', '#ffffff'],
+const BOLT: SpellRamp = ['#2a2f78', '#4a62d8', '#7fa4ff', '#c4dcff', '#ffffff'],
   WARD: SpellRamp = ['#5a3a14', '#a8701c', '#e8b03a', '#ffdf86', '#fff6d2', '#ffffff'], TRAVEL: SpellRamp = ['#0f3a44', '#1f6f74', '#3fb3a8', '#7ff0d8', '#c9fff0', '#ffffff'], THUNDER: SpellRamp = ['#10131f', '#1b2033', '#2a3148', '#3d4762', '#586482', '#7d8aa6'], LIT: SpellRamp = ['#39426e', '#5a6aa6', '#8ea4e0', '#bcd0ff', '#e4efff', '#ffffff'],
-  SCAR: SpellRamp = ['#14141c', '#262838', '#3a4a86', '#5f86e8', '#a8c8ff', '#e6f0ff'], RIME: SpellRamp = ['#5f8fb4', '#86b8d4', '#aad6e8', '#cdeef6', '#ecfcff', '#ffffff'];
+  SCAR: SpellRamp = ['#14141c', '#262838', '#3a4a86', '#5f86e8', '#a8c8ff', '#e6f0ff'];
 /** Ichor has one tone and no light of its own. What it touches keeps a pale edge. */
 const INK: SpellRamp = Array.from({ length: 6 }, () => '#010201'), PALE: SpellRamp = ['#3d3c32', '#6e6b59', '#a29d84', '#d2ccb0', '#f3eed6'], FOG: SpellRamp = ['#434d42', '#5f6b5c', '#83907c', '#aab59e', '#d6decb'], BONE: SpellRamp = ['#1a1a15', '#7b7261', '#b9b196', '#efe8cc'], SOIL: SpellRamp = ['#17110f', '#33241d', '#523a2a', '#765640', '#010201'];
-const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, ICE_LIGHT = [150, 216, 255] as const, MEND_LIGHT = [255, 236, 176] as const, WARD_LIGHT = [255, 210, 120] as const, TRAVEL_LIGHT = [178, 232, 236] as const, DRINK = [104, 107, 112] as const, ASH_LIGHT = [214, 222, 204] as const;
+const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, WARD_LIGHT = [255, 210, 120] as const, TRAVEL_LIGHT = [178, 232, 236] as const, DRINK = [104, 107, 112] as const, ASH_LIGHT = [214, 222, 204] as const;
 /** A player's soles lie this far above the anchor that a spell is aimed at. */
 const SOLES = -8;
 const effect = (id: string, ramp: SpellRamp, after: number, layers: SpellEffect['layers'], lights: SpellEffect['lights'], more: Partial<SpellEffect> = {}): SpellEffect => ({ id, ramp, path: 'straight', aimLift: 8, after, layers, lights, ...more });

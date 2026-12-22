@@ -75,8 +75,8 @@ export class SpellLights {
   private offer(light: SpellLight, x: number, y: number, row: number, strength: number, rank: number, options: SpellLightOptions): void {
     const dark = light.dark === true, first = dark ? MAX_SPELL_LIGHTS : 0, used = dark ? this.shades : this.count, room = dark ? MAX_SPELL_SHADES : MAX_SPELL_LIGHTS;
     let slot = -1;
-    // Many bolts on one target are one light.
-    for (let i = first; i < first + used; i += 1) { const other = this.pool[i]!; if (other.colour === light.colour && Math.abs(other.worldX - x) < 14 && Math.abs(other.worldY - y) < 14) { if (other.rank >= rank) return; slot = i; break; } }
+    // Many bolts on one target are one light: the brighter one, for a cast may fade while the state it left still shines.
+    for (let i = first; i < first + used; i += 1) { const other = this.pool[i]!; if (other.colour === light.colour && Math.abs(other.worldX - x) < 14 && Math.abs(other.worldY - y) < 14) { rank = Math.max(rank, other.rank); if (other.glow * other.radiusTiles >= strength * light.tiles) { other.rank = rank; return; } slot = i; break; } }
     if (slot < 0 && used < room) { slot = first + used; if (dark) this.shades += 1; else this.count += 1; }
     if (slot < 0) { let least = rank; for (let i = first; i < first + used; i += 1) if (this.pool[i]!.rank < least) { least = this.pool[i]!.rank; slot = i; } }
     if (slot < 0) return;
@@ -101,7 +101,7 @@ export class SpellLights {
     const day = (ambient.r * .3 + ambient.g * .59 + ambient.b * .11) / 255;
     context.save(); context.imageSmoothingEnabled = smooth;
     context.globalCompositeOperation = 'multiply';
-    for (let i = 0; i < this.count; i += 1) { const light = this.pool[i]!; if (!isWarm(light.colour!)) continue; context.globalAlpha = Math.min(1, light.glow); this.disc(context, camera, light, 'warmth'); }
+    for (let i = 0; i < this.count; i += 1) { const light = this.pool[i]!; if (!isWarm(light.colour!)) continue; context.globalAlpha = Math.min(1, light.glow) * (1 - day * .22); this.disc(context, camera, light, 'warmth'); }
     context.globalCompositeOperation = 'lighter';
     for (let i = 0; i < this.count; i += 1) { const light = this.pool[i]!; context.globalAlpha = Math.min(1, light.glow) * (.55 + day * .45); this.disc(context, camera, light, 'glow'); }
     context.globalCompositeOperation = 'multiply';
@@ -110,7 +110,7 @@ export class SpellLights {
   }
   private disc(context: CanvasRenderingContext2D, camera: SpellCamera, light: Candidate, kind: PoolKind): void {
     // The same 4 px grid as the light system, pinned to the world.
-    const texels = Math.max(3, Math.round(light.radiusTiles * (kind === 'dark' ? 4 : 3) * Math.min(1.15, .55 + light.glow * .45))), disc = poolDisc(light.colour!, texels, kind); if (disc === null) return;
+    const texels = Math.max(3, Math.round(light.radiusTiles * (kind === 'glow' ? 3 : 4) * Math.min(1.15, .55 + light.glow * .45))), disc = poolDisc(light.colour!, texels, kind); if (disc === null) return;
     const left = Math.round(light.worldX / 4) * 4 - texels * 4, top = Math.round(light.worldY / 4) * 4 - texels * 4, { scale } = camera, side = texels * 8;
     context.drawImage(disc, 0, 0, texels * 2, texels * 2, Math.round((left - camera.x) * scale), Math.round((top - camera.y) * scale), side * scale, side * scale);
   }
@@ -120,7 +120,7 @@ type PoolKind = 'glow' | 'dark' | 'warmth';
 const isWarm = (colour: SpellLight['colour']): boolean => colour[0] > colour[1] * 1.2 && colour[1] > colour[2];
 const discs: Readonly<Record<PoolKind, Map<SpellLight['colour'], (HTMLCanvasElement | undefined)[]>>> = { glow: new Map(), dark: new Map(), warmth: new Map() };
 /** What is left of green and blue in the heart of a fire's light. */
-const WARMTH = [1, .62, .55] as const;
+const WARMTH = [1, .58, .48] as const;
 function poolDisc(colour: SpellLight['colour'], texels: number, kind: PoolKind): HTMLCanvasElement | null {
   const ofKind = discs[kind], dark = kind === 'dark'; let sizes = ofKind.get(colour); if (sizes === undefined) ofKind.set(colour, sizes = []);
   const known = sizes[texels]; if (known !== undefined) return known;

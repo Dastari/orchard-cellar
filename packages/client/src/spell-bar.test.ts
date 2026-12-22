@@ -15,6 +15,9 @@ describe('spell bar entries', () => {
       { spell: 'fire', row: of('fire'), slot: 1, lack: 'mana', cooldown: null },
       { spell: 'wisp', row: of('wisp'), slot: 2, lack: null, cooldown: { fraction: 0.25, seconds: 0.5 } },
     ]);
+    const cheaper = of('rain').training.find(training => training.percent?.manaCenti !== undefined)!, rain = (manaCenti: number, trained?: ReadonlyMap<string, number>) =>
+      spellBarEntries([row('rain')], { ...state, manaCenti, trained }, book)[0]!.lack;
+    expect([rain(2300), rain(2400), rain(2300, new Map([[cheaper.capability, cheaper.ranks]]))]).toEqual(['mana', null, null]);
     expect(spellBarEntries([row('wisp')], { ...state, carried: [{ ...wand, durability: 0 }] }, book)[0]!.lack).toBe('tool');
     expect(spellBarEntries([row('wisp')], { ...state, carried: [{ ...wand, container: 'stash' }] }, book)[0]!.lack).toBe('tool');
     const staff = { ...wand, itemKind: 'ash_staff' };

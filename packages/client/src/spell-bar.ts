@@ -1,4 +1,4 @@
-import { TILE_SIZE_FIXED, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
+import { spellNumbers, TILE_SIZE_FIXED, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
 import { directionFromAim } from '@orchard/sim/ranged';
 import type { SpellBarEntry } from '@orchard/ui';
@@ -11,6 +11,8 @@ export interface OwnSpell { readonly spell: string; readonly learned: boolean; r
 export interface CasterState {
   readonly tick: bigint;
   readonly manaCenti: number;
+  /** Ranks of what the character learned: training can make a spell cheaper. */
+  readonly trained?: ReadonlyMap<string, number>;
   readonly carried: readonly CarriedFocus[];
   readonly offHand: ItemStack | null | undefined;
 }
@@ -27,7 +29,7 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
     if (!learned || !row) continue;
     const left = Number(readyTick - state.tick);
     entries.push({
-      spell, row, slot, lack: !focus ? 'tool' : state.manaCenti < row.price.manaCenti ? 'mana' : null,
+      spell, row, slot, lack: !focus ? 'tool' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
       cooldown: left > 0 ? { fraction: Math.min(1, left / Math.max(1, cooldownTicks)), seconds: left / TICKS_PER_SECOND } : null,
     });
   }

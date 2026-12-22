@@ -1,5 +1,5 @@
 /** Drawings of spells with a shape of their own. Same rules as `spell-effect-art.ts`: hard tones, native pixels, one function per drawing. */
-import { rimNoise, spellNoise } from './spell-effect-art.js';
+import { spellNoise } from './spell-effect-art.js';
 import { spellChance, type SpellArt } from './spell-effects.js';
 const TAU = Math.PI * 2, clamp = (v: number, low = 0, high = 1): number => v < low ? low : v > high ? high : v, ease = (p: number): number => 1 - (1 - p) ** 2.2;
 type Tones = readonly [number, number];

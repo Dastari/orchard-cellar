@@ -4,7 +4,7 @@ import { SPELL_RAMPS } from './spell-effect-ramps.js';
 import type { SpellEffect, SpellRamp } from './spell-effects.js';
 
 /** The spells of the roads Fire, Storm, Rain and Light that come after the first three, and what spells leave on someone. */
-const { fire: FIRE, ember: EMBER, smoke: SMOKE, water: WATER, bolt: BOLT, ice: ICE, rime: RIME, scar: SCAR, mend: MEND, leaf: LEAF } = SPELL_RAMPS;
+const { fire: FIRE, water: WATER, bolt: BOLT, ice: ICE, rime: RIME, scar: SCAR, mend: MEND, leaf: LEAF } = SPELL_RAMPS;
 const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, ICE_LIGHT = [150, 216, 255] as const, MEND_LIGHT = [255, 236, 176] as const;
 /** A player's soles lie this far above the anchor that a spell is aimed at. */
 const SOLES = -8;
@@ -29,7 +29,7 @@ export const kindle = effect('kindle', FIRE, 60, [...gather('kindle', [1, 7], 2.
   { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'front', art: flameArt('kindle-rise', 25, 7, [1, 7], 8, 157), every: 1.2, from: 2, to: 13, fade: 4 },
   { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', count: 15, life: 20, burst: true, radius: [2, 12], squash: .5, rise: 24, sway: 3, tone: [6, 1], size: [1.5, .5] },
   { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', count: 8, life: 18, from: 6, to: 54, radius: [1, 6], squash: .5, rise: 26, sway: 3, tone: [5, 1], size: [1, .5], decorative: true },
-], [glow(FIRE_LIGHT, 3), { phase: 'flight', at: 'head', colour: FIRE_LIGHT, tiles: 3.4, curve: [0, 1, 60, 1] }, { phase: 'impact', at: 'aim', colour: [255, 200, 120], tiles: 5.6, curve: [0, 1.5, 4, 1.2, 16, .7, 40, 0], flicker: .1 }], { aimLift: 4, aim: 'point' });
+], [glow(FIRE_LIGHT, 3), { phase: 'flight', at: 'head', colour: FIRE_LIGHT, tiles: 3.4, curve: [0, 1, 60, 1] }, { phase: 'impact', at: 'aim', colour: FIRE_LIGHT, tiles: 5.6, curve: [0, 1.5, 4, 1.2, 16, .7, 40, 0], flicker: .1 }], { aimLift: 4, aim: 'point' });
 
 const crackle = (id: string): SpellEffect['layers'] => [
   { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 9, life: 3, radius: [3, 13], tone: [4, 1], size: [1, .5], look: 'star', decorative: true },

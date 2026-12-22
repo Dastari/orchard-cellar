@@ -13,6 +13,16 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Magic works everywhere: in houses, cellars, caves, the Cellar Delve and on farms. Summon Rain still needs open sky. In the Delve a spell costs only Mana: the staff or wand does not wear, scrolls stay unread and nothing is learned, because your bags are locked there.
 - No spell harms anyone or anything in Willowharbour. Light works there as before.
 - Settings, Access: "Reduced flashes" makes spells and hits glow instead of flash. It works beside your device's own setting for reduced motion.
+- Five new spells. Learn them in the skill window; they take a free hotbar slot.
+  - **Kindle** (Fire, level 4) lights a fire from afar and feeds it. The same fire takes more fuel only after a while.
+  - **Spark** (Storm, level 8) strikes an enemy and jumps to the next one.
+  - **Quicken Growth** (Rain, level 5) makes watered crops grow by a part of their time, each crop once a day.
+  - **Frost Shard** (Rain, level 8) hits an enemy and slows it.
+  - **Mend** (Light, level 4) gives you or a friend Health over six seconds.
+- Rain makes enemies wet: they stop burning, cold slows them more and a spark jumps farther to them. It also puts out open fires.
+- The Magic tree is now two landscapes: Fire, Storm and Rain in one, Light and Ways in the other. Three new passive skills: Focused Mind, Green Hands and Deep Well. The Tempo and Recovery skills cost one point instead of two; if you have them, the other point comes back.
+- Casters have poses of their own: they thrust the staff at an enemy and raise it to call something, and they look where they aim.
+- Firelight from spells is orange on grass, not green. The hotbar counts a trained spell's lower Mana price.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
@@ -37,6 +47,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - On a phone, chat opens again after its lines have faded.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
+- Workshop Eye also tells how long a furnace, fire, press or barrel near you still needs, without pointing at it.
+- The sign-in and loading pages show the release number, such as 0.98.0, instead of the game package's own number.
 
 ## Root 0.97.0 / Game 0.69.0 / World 0.45.0 / Sim 0.47.0 — Natural caves and new letters
 
