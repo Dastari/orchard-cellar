@@ -1,7 +1,7 @@
 import type { Direction } from '@orchard/sim';
 import { artDetailVersion } from '../../art-density.js';
 import sheetData from './camp-sheets.json' with { type: 'json' };
-import { campCanvas, type CampBrush, type CampCanvas } from './brush.js';
+import { campCanvas, campPixels, type CampBrush, type CampCanvas } from './brush.js';
 import { CAMP_BELT, CAMP_SOLES, campFigure, campShade, type CampArt, type CampLooks } from './figure.js';
 import type { CampHour, CampLight } from './light.js';
 import type { CampPictureName, CampPictures } from './pictures.js';
@@ -231,7 +231,7 @@ function colourMap(from: Readonly<Record<string, string>>): ReadonlyMap<number, 
 }
 function castShadows(context: CanvasRenderingContext2D, sheet: Sheet, hour: CampHour, casters: readonly (readonly [number, number, number])[],
   left: number, top: number, width: number, height: number): void {
-  const picture = context.getImageData(0, 0, width, height), { data } = picture, dim = colourMap(sheet.dim), foot = colourMap(sheet.foot), [fx, fy] = sheet.fire;
+  const picture = campPixels(context, width, height), { data } = picture, dim = colourMap(sheet.dim), foot = colourMap(sheet.foot), [fx, fy] = sheet.fire;
   const rays = casters.map(([x, y, half]) => {
     const dx = x - fx, dy = (y - fy) * 2.15, d = Math.hypot(dx, dy) || 1;
     return { ux: dx / d, uy: dy / d, d, half, reach: 74 * (.8 + d / 160) };

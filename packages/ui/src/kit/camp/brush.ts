@@ -20,6 +20,10 @@ export function campCanvas(width: number, height: number): { readonly canvas: Ca
   context.imageSmoothingEnabled = false;
   return { canvas, context };
 }
+/** The pixels of a small picture made with `campCanvas`, to light or outline it. The screen itself is never read. */
+export function campPixels(context: CampContext, width: number, height: number): ImageData {
+  return context.getImageData(0, 0, width, height);
+}
 
 const TEXT = '#fff6e0';
 const colours = new Map<Colour, number>();

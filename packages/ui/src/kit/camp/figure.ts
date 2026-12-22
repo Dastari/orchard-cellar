@@ -3,7 +3,7 @@ import { artDetailVersion } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';
 import { drawFigurePreview, heldItemLook, personLook, wardrobeFigures, wornItemLook, type WardrobeLook } from '../../wardrobe/index.js';
-import { campCanvas, type CampCanvas } from './brush.js';
+import { campCanvas, campPixels, type CampCanvas } from './brush.js';
 import { lightCampFigure, solidBounds, type CampLight } from './light.js';
 
 /** Every person of the camp's screens is drawn by `campFigure`, and nothing else here knows how a person is made: the
@@ -48,7 +48,7 @@ export function campFigure(looks: CampLooks, facing: Direction, scale: number, a
   const box = { x: 16 * scale, y: 8 * scale, width: 32 * scale, height: 40 * scale };
   if (!drawFigurePreview(context, wardrobeFigures, dressed(looks), facing, box))
     paintUiCharacterPortrait(context, looks, facing, box, name => { const asset = art(name); missing ||= asset === undefined; return asset; });
-  const image = context.getImageData(0, 0, size, size), [, top, , bottom] = solidBounds(image);
+  const image = campPixels(context, size, size), [, top, , bottom] = solidBounds(image);
   if (bottom <= top) return null;
   if (light !== undefined) {
     const data = context.createImageData(size, size);
@@ -81,7 +81,7 @@ export function campShade(scale: number, art: CampArt, looks: CampLooks): CampCa
   if (figure === null) return null;
   const key = `${scale}:${artDetailVersion()}`, known = outlines.get(key);
   if (known !== undefined) return known;
-  const { size } = figure, source = (figure.canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, size, size).data;
+  const { size } = figure, source = campPixels(figure.canvas.getContext('2d') as CanvasRenderingContext2D, size, size).data;
   const { canvas, context } = campCanvas(size, size), data = context.createImageData(size, size);
   const there = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size && source[(y * size + x) * 4 + 3] === 255;
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
