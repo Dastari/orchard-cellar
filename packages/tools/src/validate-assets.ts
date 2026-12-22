@@ -50,6 +50,11 @@ function validateSongs(songs: readonly unknown[], errors: string[]): void {
     try { compileSong(value as unknown as SongSource); }
     catch (error) { errors.push(name + ' tracker: ' + String(error)); }
     const dramatic = value['kind'] === 'combat' || ['dark', 'boss', 'combat'].includes(String(value['character']));
+    const track = value as unknown as SongSource;
+    if (!dramatic && Array.isArray(track.channels) && track.channels.some(c => ['grand', 'upright', 'cellos', 'violins', 'violas', 'basses'].includes(c?.sample ?? ''))
+      && (track.articulation === 'tight' || (Array.isArray(track.pedal) && track.pedal.length && track.pedal.every(p => p?.[1] === 'up')))) {
+      console.warn(name + ' is soft but disables piano sustain or long releases');
+    }
     const [low, high] = dramatic ? [20, 400] as const : [72, 96] as const;
     if (typeof value['bpm'] !== 'number' || value['bpm'] < low || value['bpm'] > high) errors.push(`${name}: bpm must be ${low}-${high}`);
     if (typeof value['swing'] !== 'number' || value['swing'] < 0 || value['swing'] > 0.12) errors.push(`${name}: swing must be 0-0.12`);

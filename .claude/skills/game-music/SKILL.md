@@ -21,3 +21,11 @@ Read [[Systems/Audio & Music]], [[Systems/Audio Inventory and Tracker Audition]]
 - Schedule sparse local details. The ambience work must include owls, crickets, cave drips and rain on leaves, roofs and water alongside existing birds and gusts.
 - Verify the source page for every file. Prefer CC0 or public domain. Only use CC BY where necessary, with visible game credit. Reject NC, ND, personal-only, ripped, ambiguous and unknown AI sources. Skip sign-ups. Isolate each download and never execute it. Keep raw material out of Git.
 - Match levels and room, trim and fade, check loops. Keep only processed browser-compatible samples and machine-readable source URL, author, licence, checked date and changes. Update music/samples.json or sfx/recordings/rights.json and keep the asset coverage test green.
+
+## Sustain and breathing room
+
+On 23 December 2026 the owner heard Willowharbour and asked that “the strings and pianos need to linger a bit longer and not abruptly cut out..” and added “This rule should generally apply to all softer slower paced music...”
+
+In a quiet cue, a fragment or a resting passage the tracker repedals once per bar by default. For harmony changes inside a bar write a pedal track such as `"pedal": [[0,"down"],[8,"half"],[13,"up"],[16,"down"]]`. Even another down clears the old bass. A half pedal shortens the hold. The release after damping is longer in the bass. Keep room for rests. Join bowed notes along one line, then shape the last bow with `endVolume`. Fast combat and metal can use tight articulation. Mark their quiet sections with intensity zero or one. Use the same dark room for the band and orchestra, with less send on fast parts and drums.
+
+Check the rendered envelope for a 20 dB fall within 30 ms from above −50 dBFS. Inspect stems where the mix may hide a cut. Chokes and the impact on death are deliberate exceptions. Match loudness for owner comparisons.

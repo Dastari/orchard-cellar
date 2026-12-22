@@ -1,4 +1,5 @@
 {
+ "markers": {"tonic": 2, "minor": true, "entryBar": 0, "phraseBars": 2, "exit": "calm"},
  "name": "audition_crossing",
  "kind": "piece",
  "loop": false,

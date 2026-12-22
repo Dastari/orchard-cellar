@@ -117,6 +117,11 @@ export interface RowEffects {
   /** Fractions of one step, then number of evenly spaced attacks. */
   readonly delay?: number;
   readonly retrigger?: number;
+  /** Start below/above the target, reach it over the first part of the note. */
+  readonly bendCents?: number;
+  readonly vibratoDelay?: number;
+  /** Skip the pick transient when the left hand carries the phrase. */
+  readonly legatoMs?: number;
   readonly slideCents?: number;
   readonly vibratoCents?: number;
   /** Gain multiplier at note off. */
@@ -124,7 +129,9 @@ export interface RowEffects {
 }
 
 export type SampleName = 'upright' | 'cello' | 'spiccato' | 'timpani'
-  | 'grand' | 'violins' | 'violas' | 'cellos' | 'basses' | 'shortViolins' | 'shortViolas'
+  | 'riff' | 'mute' | 'picked' | 'lead' | 'harmonic' | 'distant'
+  | 'lowtom' | 'hightom' | 'snare' | 'kick' | 'hat' | 'crash' | 'floor'
+  | 'knell' | 'keyOff' | 'grand' | 'violins' | 'violas' | 'cellos' | 'basses' | 'shortViolins' | 'shortViolas'
   | 'shortBasses' | 'harp' | 'horn' | 'drum';
 export type SongNote = readonly [step: number, note: string, length: number, velocity?: number, effects?: RowEffects];
 
@@ -134,6 +141,9 @@ export interface SongPattern {
 }
 
 export interface SongChannel {
+  readonly chokeGroup?: number;
+  /** Second microphone, doubled guitar, ornamental parts, etc. */
+  readonly optional?: boolean;
   readonly sample?: SampleName;
   /** Minimum intensity for this layer. Zero is always on. */
   readonly layer?: number;
@@ -159,8 +169,16 @@ export interface SongFx {
 }
 
 export interface SongSource {
+  readonly kind?: 'theme' | 'piece' | 'combat' | 'sting';
+  /** Repedal at each event even if the depth repeats. Default is one pedal per quiet bar. */
+  readonly pedal?: readonly (readonly [step: number, depth: 'down' | 'half' | 'up'])[];
+  readonly articulation?: 'flowing' | 'tight';
+  readonly markers?: import('./transitions.js').CueMarkers;
   readonly character?: 'dark' | 'boss' | 'combat';
-  readonly tempo?: readonly (readonly [step: number, bpm: number])[];
+  /** Optional 'linear' interpolates BPM in score space from the previous point. */
+  readonly tempo?: readonly (readonly [step: number, bpm: number, curve?: 'linear'])[];
+  /** Zero-based bar, numerator and denominator. BPM always counts quarters. */
+  readonly meter?: readonly (readonly [bar: number, beats: number, unit: number])[];
   /** Optional conductor track for auditions. Live games can drive the same deck gains. */
   readonly intensity?: readonly (readonly [step: number, level: number])[];
   readonly name: string;

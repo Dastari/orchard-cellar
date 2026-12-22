@@ -7,7 +7,7 @@ import {
   type MusicContext,
 } from './music-director.js';
 import { MusicMixer, type MusicDeck } from './music-synth.js';
-import { compileSong, Sequencer, type CompiledSong } from './sequencer.js';
+import { arrangeForDevice, compileSong, Sequencer, type CompiledSong } from './sequencer.js';
 import { playSynthSfx } from './sfx.js';
 import type { AmbienceTime, SfxSource, SongSource } from './types.js';
 
@@ -438,7 +438,9 @@ export class AudioBus implements GameAudio {
   private loadSong(name: string): Promise<CompiledSong> {
     let promise = this.songCache.get(name);
     if (!promise) {
-      promise = loadJson<SongSource>(songUrl(name)).then(compileSong).then(async song => {
+      promise = loadJson<SongSource>(songUrl(name)).then(source => compileSong(arrangeForDevice(
+        source, navigator.hardwareConcurrency, (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      ))).then(async song => {
         if (!this.context || !this.mixer) throw new Error('Audio context unavailable');
         await this.mixer.samples.prepare(this.context, song);
         return song;

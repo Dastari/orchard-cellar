@@ -1,4 +1,5 @@
 {
+ "markers": {"tonic": 7, "minor": false, "entryBar": 0, "phraseBars": 2, "exit": "calm"},
  "name": "audition_camp",
  "kind": "piece",
  "loop": false,

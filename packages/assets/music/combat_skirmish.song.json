@@ -1,4 +1,5 @@
 {
+ "markers": {"tonic": 4, "minor": true, "entryBar": 0, "phraseBars": 2, "exit": "combat"},
  "name": "combat_skirmish",
  "kind": "combat",
  "bpm": 96,

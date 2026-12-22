@@ -87,7 +87,10 @@ export class MusicMixer {
     convolver.buffer = createReverbImpulse(context);
     this.reverbReturn = context.createGain();
     this.reverbReturn.gain.value = DEFAULT_REVERB_RETURN;
-    reverbIn.connect(convolver).connect(this.reverbReturn).connect(bus);
+    const warmth = context.createBiquadFilter();
+    warmth.type = 'highpass';
+    warmth.frequency.value = 165;
+    reverbIn.connect(convolver).connect(warmth).connect(this.reverbReturn).connect(bus);
 
     // Two short modulated delays panned apart: classic ensemble chorus.
     const chorusIn = context.createGain();
@@ -197,7 +200,6 @@ export class MusicDeck {
   private readonly strips: readonly ChannelStrip[];
   private readonly sources = new Set<AudioScheduledSourceNode>();
   private disposed = false;
-  private sampleEnds: number[] = [];
 
   constructor(private readonly mixer: MusicMixer, readonly song: CompiledSong) {
     const context = mixer.context;
@@ -219,7 +221,8 @@ export class MusicDeck {
       for (const [amount, fade] of [[channel.sends.reverb, reverbFade], [channel.sends.chorus, chorusFade], [channel.sends.delay, delayFade]] as const) {
         if (amount <= 0) continue;
         const send = context.createGain();
-        send.gain.value = amount;
+        const dry = channel.sample && ['drum', 'timpani', 'shortBasses', 'spiccato'].includes(channel.sample);
+        send.gain.value = fade === reverbFade && dry ? amount * 0.35 : amount;
         panner.connect(send).connect(fade);
       }
       let lfo: OscillatorNode | null = null;
@@ -256,11 +259,7 @@ export class MusicDeck {
     const strip = this.strips[index];
     if (!strip) return;
     if (voice.channel.sample) {
-      // Count overlapping voices, not the entire future look-ahead window.
-      this.sampleEnds = this.sampleEnds.filter(end => end > voice.start);
-      if (this.sampleEnds.length < 24) {
-        this.sampleEnds.push(this.mixer.samples.play(this.mixer.context, voice, strip.input, this.sources));
-      }
+      this.mixer.samples.play(this.mixer.context, voice, strip.input, this.sources);
       return;
     }
     playInstrumentVoice(this.mixer.context, this.mixer.noise, voice.channel, voice, strip, this.sources);

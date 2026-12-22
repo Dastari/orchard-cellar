@@ -1,0 +1,10 @@
+{
+  "name": "journey_walk",
+  "journey": [
+    { "song": "draft_willowharbour", "until": 111 },
+    { "song": "draft_pine", "until": 90 },
+    { "song": "draft_pursuit", "kind": "combat", "step": 124, "until": 298 },
+    { "song": "draft_empty", "kind": "death" },
+    { "song": "audition_camp", "step": 128 }
+  ]
+}
