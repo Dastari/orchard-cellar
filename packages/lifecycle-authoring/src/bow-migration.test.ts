@@ -53,7 +53,7 @@ describe('authored bow lifecycle migration', () => {
     expect(client).toContain("function releaseBowShot()");
     expect(client).toContain("startPredictedAction('ranged_weapon', 450)");
     expect(client).toContain("audio.playSfx('tool_swing')");
-    expect(client).toContain("'Arrow loosed'");
+    expect(client).toContain('`${selectedAmmunitionLabel()} loosed`');
     expect(client).not.toContain("selectedItem(latestSnapshot) === 'bow'");
   });
 
