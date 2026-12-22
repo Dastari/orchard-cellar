@@ -50,7 +50,11 @@ type Inputs = Pick<GameplayPainterInputs,
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
-> & { passengerAt?: (local: boolean, x: number, y: number) => boolean };
+> & {
+  passengerAt?: (local: boolean, x: number, y: number) => boolean;
+  /** The staff or wand a casting player draws in place of what they hold (its light still shines). */
+  castFocus?: (playerId: string) => string | null;
+};
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayPlayers(input: Inputs): void {
@@ -179,7 +183,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       displayedDy,
       jumpPresentation !== null,
     );
-    const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, equipped, equippedLit);
+    const focus = offline ? null : input.castFocus?.(id) ?? null;
+    const shown = focus ?? equipped, shownLit = focus !== null || equippedLit;
+    const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, shown, shownLit);
     nameplates.push({
       x,
       y: y - playerProjection,
@@ -233,7 +239,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const defenseKind = !offline && defending ? player.actionKind : null;
         const actionKind = defenseKind !== null ? 'none' : presentedAction;
         const actionStartedTick = localAction?.startedTick ?? display?.actionStartedTick ?? player.actionStartedTick;
-        const heldLightEquipped = equippedLight !== undefined
+        const heldLightEquipped = focus === null && equippedLight !== undefined
           && equippedDefinition?.equip?.slot === 'off_hand';
         const carriesInFront = heldLightEquipped || carriedInFront(appearance.wardrobe, wardrobeArt.wardrobe);
         const walkAnimation = carriesInFront
@@ -338,9 +344,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             context, defenseKind, facing, x, y-playerProjection, cameraX, cameraY, scale);
           const anchors = drawOverworldAvatar(
             context, art, x, y, facing, moving, animation.locomotionFrame,
-            cameraX, cameraY, scale, actionFrame, actionVisual, appearance, equipped,
+            cameraX, cameraY, scale, actionFrame, actionVisual, appearance, shown,
             reducedMotionPreference.matches && !heldLightEquipped ? 0 : horseAnimationFrame,
-            equippedLit,
+            shownLit,
             offline ? 'stone' : 'normal',
           );
           if (anchors !== undefined && !offline) {

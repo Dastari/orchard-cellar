@@ -44,6 +44,7 @@ async function join(index: number) {
           tables.ownPlayerSkillTracks,
           tables.ownPlayerSkillNodes,
           tables.ownPlayerContainerCells,
+          tables.ownSpells,
         ]);
     }),
     15000,
@@ -69,6 +70,8 @@ const mastery = (world: WorldConnection) =>
   [...world.connection.db.ownPlayerSkillNodes.iter()].find((r) => r.nodeId === nodeId);
 const wand = (world: WorldConnection) =>
   [...world.connection.db.ownPlayerContainerCells.iter()].find((r) => r.itemKind === 'ash_wand');
+const bar = (world: WorldConnection) =>
+  Object.fromEntries([...world.connection.db.ownSpells.iter()].map((r) => [r.spell, r.slot]));
 const light = (world: WorldConnection) =>
   [...world.connection.db.magicCast.iter()].find((r) => r.spell === 'wisp' && r.release > 0n);
 try {
@@ -86,6 +89,16 @@ try {
     });
   await caster.connection.reducers.selectHotbar({ slot: 0 });
   await cast('learn');
+  await until('spells on the bar', () => Object.keys(bar(caster)).length === 3);
+  // The starter tools hold slots 1-5; the primer leaves slot 0 free.
+  assert.deepEqual(bar(caster), { fire: 0, rain: 6, wisp: 7 });
+  await caster.connection.reducers.setSpellSlot({ spell: 'wisp', slot: 0 });
+  await until('swapped spells', () => bar(caster).wisp === 0);
+  assert.deepEqual(bar(caster), { fire: 7, rain: 6, wisp: 0 });
+  await assert.rejects(caster.connection.reducers.setSpellSlot({ spell: 'fire', slot: 99 }));
+  await assert.rejects(viewer.connection.reducers.setSpellSlot({ spell: 'fire', slot: 0 }));
+  assert.deepEqual(bar(viewer), {});
+  console.log('PASS learned spells take free hotbar slots, swap, and refuse a bad slot or an unlearned spell');
   const before = clock();
   await caster.connection.reducers.selectHotbar({
     slot: MAIN_HAND_INVENTORY_SLOT,
@@ -107,7 +120,8 @@ try {
   assert.equal(track(caster).spentPoints, 1);
   assert.equal(mastery(caster)?.rank, 1);
   assert.equal(light(caster)?.id, first.id);
-  console.log('PASS reconnect retains XP, spent point, mastery and light');
+  assert.deepEqual(bar(caster), { fire: 7, rain: 6, wisp: 0 });
+  console.log('PASS reconnect retains XP, spent point, mastery, light and the hotbar layout');
   await until('cooldown', () => clock() >= first.release + 40n);
   await cast('wisp');
   await until(

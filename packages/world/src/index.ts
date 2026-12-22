@@ -29,6 +29,9 @@ import { checkManifest, freightAction, recoverManifest, shipmentNotice } from '.
 import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
+import {
+  character_spell, ensureLearnedSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellSlotRestrictions,
+} from './character-spells.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import {
   Railway,
@@ -3476,7 +3479,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice,
+  magic_cast, spell_book, magic_practice, character_spell,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -6482,6 +6485,7 @@ function putInventoryCell(ctx: Pick<WorldReducerContext, 'db'>, row: PlayerCellR
   requirePlayerContainerCells(ctx, row.identity);
   if (!isPlayerContainerId(row.container)) throw new SenderError('inventory_slot_missing');
   putPlayerCell(ctx.db, row.identity, row.container, row.index, row);
+  if (row.container === 'hotbar' && row.quantity > 0) settleSpellSlots(ctx.db, row.identity);
 }
 
 /** Single-cell runtime custody changes may alter selected or equipped benefits.
@@ -6528,10 +6532,12 @@ function wearInventoryTool(
 
 /** Dense snapshots of the four carried containers, built only from their occupied cells; `cells` is every carried cell
  * as stored. Cells at or past a container's capacity (a smaller bag, fewer debug slots) are left out of the snapshot and
- * spill to overflow on the next write. */
+ * spill to overflow on the next write. Hotbar cells that show a spell accept no item, except `placedByHand`: the one
+ * cell the player is placing an item on (see character-spells.ts). */
 function loadPlayerInventory(
   ctx: Pick<WorldReducerContext, 'db'>,
   identity: WorldReducerContext['sender'],
+  placedByHand?: number,
 ) {
   const cells = carriedPlayerCellRows(ctx.db, identity);
   const byContainer = new Map<string, PlayerCellRow[]>();
@@ -6539,12 +6545,14 @@ function loadPlayerInventory(
   const carriedCapacity = equippedInventoryCapacity(ctx, cells, identity);
   const debugBackpackSlots = playerDebugBackpackSlots(ctx, identity);
   const codec = runtimeStoredStackCodec(contentRegistry(ctx));
+  const spellSlots = spellSlotRestrictions(ctx.db, identity, placedByHand);
   const build = (id: CarriedContainerId): SparseContainerBuild<PlayerCellRow> => withSenderErrors(() => buildDenseContainer({
     id,
     capacity: accessibleInventoryContainerCapacity(id, carriedCapacity, debugBackpackSlots),
     cells: byContainer.get(id) ?? [],
     codec,
     ...(id === 'equipment' ? { restrictions: EQUIPMENT_SLOT_RESTRICTIONS } : {}),
+    ...(id === 'hotbar' && spellSlots ? { restrictions: spellSlots } : {}),
   }));
   const builds = { hotbar: build('hotbar'), backpack: build('backpack'), equipment: build('equipment'), crafting: build('crafting') };
   return {
@@ -6624,7 +6632,10 @@ function writePlayerInventory(
       }));
     // Only changed cells are written: an upsert per changed occupied cell, a delete per emptied cell.
     const writes = withSenderErrors(() => diffDenseContainer(build, nextContainer, codec));
-    if (applyPlayerContainerWrites(ctx.db, owner, id, writes)) changed = true;
+    if (applyPlayerContainerWrites(ctx.db, owner, id, writes)) {
+      changed = true;
+      if (id === 'hotbar' && writes.upserts.length > 0) settleSpellSlots(ctx.db, owner);
+    }
     // Items stranded past a shrunk container move to overflow custody; the drain returns them as space opens. A retired
     // item stays in its cell (the drain could never place it) and an over-maximum stack splits (spillPlayerCells).
     const spill = spillPlayerCells(ctx.db, owner, build, itemKind => runtimeMaxStack(registry, itemKind));
@@ -6643,7 +6654,10 @@ function writePlayerInventory(
  * hotbar size (equal to its legacy slot), then backpack index p - hotbar size. */
 function carriedPickupContainer(inventory: ReturnType<typeof loadPlayerInventory>): ContainerSnapshot {
   const { hotbar, backpack } = inventory.containers;
-  return { id: 'carried', capacity: hotbar.capacity + backpack.capacity, slots: [...hotbar.slots, ...backpack.slots] };
+  return {
+    id: 'carried', capacity: hotbar.capacity + backpack.capacity, slots: [...hotbar.slots, ...backpack.slots],
+    ...(hotbar.restrictions ? { restrictions: hotbar.restrictions } : {}),
+  };
 }
 
 /** Writes a changed `carriedPickupContainer` back through the sparse cells; returns the first changed position. */
@@ -6919,9 +6933,11 @@ export const closeHearthStash=spacetimedb.reducer({},ctx=>{
 
 /** Resolves the complete menu visible to this sender. Private active-menu rows
  * and reach checks prevent a forged container id from accessing remote data. */
-function loadOpenMenuInventory(ctx: WorldReducerContext): OpenMenuInventory {
+function loadOpenMenuInventory(
+  ctx: WorldReducerContext, placed?: { readonly container: string; readonly index: number },
+): OpenMenuInventory {
   requirePersistentInventoryAvailable(ctx, ctx.sender);
-  const inventory = loadPlayerInventory(ctx, ctx.sender);
+  const inventory = loadPlayerInventory(ctx, ctx.sender, placed?.container === 'hotbar' ? placed.index : undefined);
   const containers: Record<string, ContainerSnapshot> = { ...inventory.containers };
   const hold = riddenShipHold(ctx);
   const cargo = hold && withSenderErrors(() => cargoContainer(hold, runtimeStoredStackCodec(contentRegistry(ctx))));
@@ -8306,6 +8322,11 @@ export const ownPlayerPrediction = spacetimedb.view(
 export const ownCombatState = spacetimedb.view(
   { name: 'own_combat_state', public: true }, t.option(player_combat_state.rowType),
   (ctx) => ctx.db.player_combat_state.identity.find(ctx.sender) ?? undefined,
+);
+
+export const ownSpells = spacetimedb.view(
+  { name: 'own_spells', public: true }, t.array(ownSpellRow),
+  (ctx) => ownSpellRows(ctx.db, ctx.sender),
 );
 
 export const ownOutdoorRewards=spacetimedb.view(
@@ -14510,6 +14531,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     else ctx.db.inventory_migration.identity.update(currentMigration);
   }
   grantNewPlayerRecipeKnowledge(ctx, newPlayerLoadout);
+  ensureLearnedSpells(ctx.db, ctx.sender);
   const survivalMigration = ctx.db.player_survival_migration.identity.find(ctx.sender);
   if (survivalMigration === null || survivalMigration.hungerVersion < 1) {
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
@@ -19772,7 +19794,7 @@ export const inventoryCursorClick = spacetimedb.reducer(
   (ctx, request) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (request.button !== 'left' && request.button !== 'right') throw new SenderError('invalid_click_button');
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, request);
     const result = clickContainerSlot(menu.containers, playerInventoryCursor(ctx, ctx.sender), {
       container: request.container, index: request.index, button: request.button,
     }, activeItemContainerContent(ctx));
@@ -19844,7 +19866,7 @@ export const inventoryCursorSwapHotbar = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!isHotbarSlot(request.hotbarIndex)) throw new SenderError('index_out_of_capacity');
     if (request.container === 'hotbar' && request.index === request.hotbarIndex) return;
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, { container: 'hotbar', index: request.hotbarIndex });
     const source = menu.containers[request.container]?.slots[request.index] ?? null;
     const hotbar = menu.containers.hotbar!.slots[request.hotbarIndex] ?? null;
     if (source === null && hotbar === null) return;
@@ -19907,7 +19929,7 @@ type MenuDistributeRequest = Readonly<{
 }>;
 
 function moveOpenMenuItem(ctx: WorldReducerContext, request: MenuMoveRequest): void {
-  const menu = loadOpenMenuInventory(ctx);
+  const menu = loadOpenMenuInventory(ctx, { container: request.toContainer, index: request.toIndex });
   const result = moveItemStacks(menu.containers, request, activeItemContainerContent(ctx));
   if (!result.ok) throw new SenderError(result.code);
   writeOpenMenuInventory(ctx, menu, result.containers);
@@ -28169,7 +28191,7 @@ export const auditChunkAuthority = spacetimedb.procedure(
 
 const magicServices = {
   playerSkillRanks, contentRegistry, grantSkillExperience,
-  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
+  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, homesteadForSpace, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, combatRecovery,
@@ -28182,6 +28204,21 @@ export const castSpell = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
     requestMagic(ctx, magicServices, args);
+  },
+);
+
+const spellBarServices = {
+  loadPlayerInventory, writePlayerInventory, updateEquippedForIdentity, activeItemContainerContent,
+};
+export type SpellBarServices = typeof spellBarServices;
+
+/** Puts a learned spell on a hotbar slot, or takes it off the bar with slot -1. */
+export const setSpellSlot = spacetimedb.reducer(
+  { spell: t.string(), slot: t.i32() },
+  (ctx, { spell, slot }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    placeSpell(ctx, spellBarServices, spell, slot);
   },
 );
 function workshopCells(ctx: WorldReducerContext, spaceId: number) {

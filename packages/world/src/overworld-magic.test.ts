@@ -34,7 +34,12 @@ function fixture(ranks: Record<string, number> = {}) {
     quantity: 1,
     durability: 10,
   };
-  const book = { learned: true, fire: 0n, rain: 0n, wisp: 0n, lastRequest: 0n };
+  const book = { learned: true, lastRequest: 0n };
+  const offHand = { quantity: 0 };
+  const bag: (typeof slot)[] = [];
+  type SpellRow = ReturnType<WorldReducerContext['db']['character_spell']['insert']>;
+  const spellRows = new Map<string, SpellRow>();
+  const saveSpell = (row: SpellRow) => { spellRows.set(row.id, row); return row; };
   const clock = { authorityTick: 10n };
   const casts = new Map<bigint, ReturnType<WorldReducerContext['db']['magic_cast']['insert']>>();
   type Cast = NonNullable<ReturnType<WorldReducerContext['db']['magic_cast']['id']['find']>>;
@@ -66,6 +71,12 @@ function fixture(ranks: Record<string, number> = {}) {
       bow_charge: identity(),
       fishing_cast: identity(),
       spell_book: identity(book),
+      character_spell: {
+        insert: saveSpell,
+        by_identity: { filter: () => spellRows.values() },
+        id: { find: (id: string) => spellRows.get(id) ?? null, update: saveSpell },
+      },
+      player_container_cell: { by_identity_container: { filter: () => bag } },
       world_clock: { id: { find: () => clock } },
       world_npc: { id: { find: () => npc } },
       world_soil: {
@@ -98,9 +109,11 @@ function fixture(ranks: Record<string, number> = {}) {
     playerSkillRanks: () => ranks,
     grantSkillExperience: xp,
     selectedInventorySlot: () => slot,
-    equipmentInventorySlot: () => ({ quantity: 0 }),
+    equipmentInventorySlot: (_ctx: unknown, _id: unknown, index: number) =>
+      index === 5 ? offHand : slot.container === 'equipment' ? slot : { quantity: 0 },
+    hotbarAndBackpackCells: () => slot.container === 'equipment' ? bag : [slot, ...bag],
     writeInventorySlot: (_ctx: unknown, row: object) => Object.assign(slot, row),
-    wearInventoryTool: () => slot.durability--,
+    wearInventoryTool: (_ctx: unknown, row: typeof slot) => row.durability--,
     tradeForPlayer: () => null,
     handsOccupiedFor: () => false,
     mountedNpcFor: () => null,
@@ -125,6 +138,10 @@ function fixture(ranks: Record<string, number> = {}) {
     stats,
     p,
     book,
+    offHand,
+    bag,
+    spellRows,
+    ready: (spell: string) => spellRows.get('caster:' + spell)?.readyTick,
     npc,
     damage,
     soil,
@@ -144,22 +161,55 @@ function fixture(ranks: Record<string, number> = {}) {
     },
   };
 }
-it('requires a learned spell and a real main-hand focus', () => {
+it('requires a learned spell and a carried staff or wand', () => {
   for (const kind of ['ash_wand', 'ash_staff']) expect(activeEquipmentSlotAccepts(3, kind)).toBe(true);
   const f = fixture();
   f.book.learned = false;
-  expect(() => f.send('fire')).toThrow();
+  expect(() => f.send('fire')).toThrow('You have not learned this spell');
+  expect(() => f.send('learn')).toThrow('Hold a primer to read it');
   f.slot.itemKind = 'aether_primer';
   f.send('learn');
   expect(f.book.learned).toBe(true);
+  expect([...f.spellRows.values()].map(row => [row.spell, row.learned, row.slot]))
+    .toEqual([['fire', true, 0], ['rain', true, 1], ['wisp', true, 2]]);
   expect(f.slot.quantity).toBe(0);
   f.step(11);
-  Object.assign(f.slot, {
-    quantity: 1,
-    itemKind: 'ash_wand',
-    container: 'hotbar',
-  });
-  expect(() => f.send('fire')).toThrow();
+  expect(() => f.send('fire')).toThrow('You need a staff or wand');
+  Object.assign(f.slot, { quantity: 1, itemKind: 'aether_primer' });
+  expect(() => f.send('learn')).toThrow('You already know these spells');
+  expect(f.slot.quantity).toBe(1);
+});
+it('casts with a wand in the hotbar or bag while something else is held, and wears that wand', () => {
+  const f = fixture();
+  Object.assign(f.slot, { itemKind: 'stick', container: 'hotbar', index: 0 });
+  f.bag.push({ itemKind: 'ash_wand', container: 'backpack', index: 4, quantity: 1, durability: 7 });
+  f.send('fire');
+  expect(f.casts.get(1n)?.focus).toBe('ash_wand');
+  f.step(16);
+  expect(f.casts.get(1n)?.release).toBe(16n);
+  expect(f.bag[0]?.durability).toBe(6);
+  expect(f.slot).toMatchObject({ itemKind: 'stick', durability: 10 });
+});
+it('needs an empty off hand for a staff, at the start and at release', () => {
+  const f = fixture();
+  f.slot.itemKind = 'ash_staff';
+  f.offHand.quantity = 1;
+  expect(() => f.send('wisp')).toThrow('You need a staff or wand');
+  f.offHand.quantity = 0;
+  f.send('wisp');
+  f.offHand.quantity = 1;
+  f.step(20);
+  expect(f.casts.size).toBe(0);
+  expect(f.stats.manaCenti).toBe(5000);
+});
+it('never spends a held scroll for a spell cast from the bar', () => {
+  const f = fixture();
+  Object.assign(f.slot, { itemKind: 'wisp_scroll', container: 'hotbar', quantity: 3, durability: 0 });
+  expect(() => f.send('wisp')).toThrow('You need a staff or wand');
+  f.bag.push({ itemKind: 'ash_wand', container: 'backpack', index: 0, quantity: 1, durability: 7 });
+  f.send('wisp');
+  f.step(16);
+  expect(f.slot.quantity).toBe(3);
 });
 it('charges once, retains cooldown across retries and credits the original caster for hits and burns', () => {
   const f = fixture();
@@ -197,7 +247,8 @@ it('allows an untrained scroll exactly once at release, follows across chunks an
   const f = fixture();
   f.book.learned = false;
   Object.assign(f.slot, { itemKind: 'wisp_scroll', container: 'hotbar' });
-  f.send('wisp');
+  expect(() => f.send('wisp')).toThrow('You have not learned this spell');
+  f.send('scroll');
   f.step(15);
   expect(f.slot.quantity).toBe(1);
   f.step(16);
@@ -265,7 +316,7 @@ it('snapshots Firebolt perks at release and grants no XP for zero damage', () =>
   f.step(16);
   ranks.magic_fire_mastery = 0;
   expect(f.stats.manaCenti).toBe(3900);
-  expect(f.book.fire).toBe(40n);
+  expect(f.ready('fire')).toBe(40n);
   f.step(52);
   expect(f.damage.mock.calls[0]).toContain(1800);
   expect(f.damage).toHaveBeenCalledTimes(1);
@@ -282,7 +333,7 @@ it('reaches the outer ring only at rank three and keeps its mask through a respe
   f.step(16);
   ranks.magic_rain_mastery = 0;
   f.step(20);
-  expect(f.book.rain).toBe(61n);
+  expect(f.ready('rain')).toBe(61n);
   expect(f.casts.get(1n)?.power).toBe(1 << 14);
   expect(f.xp).toHaveBeenCalledTimes(1);
 });

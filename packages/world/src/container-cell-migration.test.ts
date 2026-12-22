@@ -334,6 +334,7 @@ describe('open-menu moves on container cells', () => {
       'playerInventoryCursor', 'writePlayerInventoryCursor', 'storedStack', 'storedDurability', 'storedLit',
     ], {
       ...sim, ...cells, SenderError: Error, contentRegistry: () => content,
+      spellSlotRestrictions: () => undefined, settleSpellSlots: () => {},
       requireAuthorizedSender: () => ({ role: 'player' }),
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
       checkManifest, riddenShipHold: () => hold ? { ...hold, owner: alice } : null,
@@ -541,6 +542,7 @@ describe('stranded retired items and over-maximum stacks: spill, drain, connect 
       'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'drainPlayerOverflowSafely', 'firstIndexRow', 'runOneHertzTickMaintenance',
     ], {
       ...sim, ...cells, SenderError: Error, contentRegistry: () => registry,
+      spellSlotRestrictions: () => undefined, settleSpellSlots: () => {},
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
       riddenShipHold: () => null,
       requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false,

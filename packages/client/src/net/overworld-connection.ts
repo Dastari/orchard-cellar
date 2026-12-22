@@ -1513,6 +1513,15 @@ export class OverworldConnection {
     return this.gameplayReady ? this.connection?.db.magicCast.iter() ?? [] : [];
   }
 
+  /** The character's known spells: hotbar slot and cooldown. */
+  ownSpells() {
+    return this.gameplayReady ? this.connection?.db.ownSpells.iter() ?? [] : [];
+  }
+
+  setSpellSlot(spell: string, slot: number): Promise<void> {
+    return this.reducer(connection => connection.reducers.setSpellSlot({ spell, slot }));
+  }
+
   castSpell(args: import('@orchard/world-bindings/types/reducers').CastSpellParams) {
     return this.reducer(connection => connection.reducers.castSpell(args));
   }
@@ -1681,6 +1690,7 @@ export class OverworldConnection {
       tables.ownPlayerStatistics,
       tables.ownEquipmentPreferences,
       tables.ownCombatState,
+      tables.ownSpells,
       tables.ownOutdoorRewards,
       tables.ownPlayerSkillTracks,
       tables.ownPlayerSkillNodes,

@@ -15,7 +15,9 @@ import { uiCraftingFrame, type UiCraftingFrameElement, type UiCraftingSnapshot }
 import { UiInventoryFilter, type UiInventoryControls } from '../kit/components/inventory-panel.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiSlotArt } from '../kit/components/slot-art.js';
-import { uiHeldStack, uiSlotDropTarget, type UiSlotOptions } from '../kit/components/inventory.js';
+import { uiHeldStack, uiInventoryGrid, uiSlotDropTarget, type UiSlotOptions, type UiSlotStatus } from '../kit/components/inventory.js';
+import { uiText } from '../kit/components/text.js';
+import { SPELL_CONTAINER } from '../spell-bar.js';
 
 export interface InventoryMenuSnapshot {
   readonly touchControls?: boolean;
@@ -38,6 +40,8 @@ export interface InventoryMenuSnapshot {
   readonly portrait?: (context: CanvasRenderingContext2D, bounds: UiRect) => void;
   /** The selected hotbar slot, shown on the window's footer hotbar. */
   readonly selectedHotbar?: number;
+  /** How many spells the character knows: above none, the window has a section of them to take one from. */
+  readonly spells?: number;
 }
 
 /** Presentation boundary. Every mutation remains in OverworldUi: slot gestures run in the kit's shared
@@ -57,6 +61,8 @@ export interface InventoryMenuAuthority {
   recipe(id: string): void;
   craft(all: boolean): void;
   label(item: ItemStack): string;
+  /** A spell cell's cooldown, and what is missing to cast it. */
+  slotStatus?(ref: UiInventorySlotRef): UiSlotStatus | null;
   iconAnimation(item: ItemStack): string;
   /** The live content registry, so slot wear bars read authored (published or Studio) durability. */
   contentRegistry?(): ContentRegistry | undefined;
@@ -86,6 +92,7 @@ export class InventoryMenus {
   /** The backpack cells the open window's pane was built with: every cell the bag opened then. A larger bag rebuilds
    * the window; a smaller one keeps the cells and the pane's capacity hides the rest (Uncapped Storage step 5). */
   private backpackCells = 0;
+  private spells = 0;
   private readonly filter = new UiInventoryFilter();
   /** The entity pane's own filter (a chest's contents), never shared with the backpack (BUG-065). */
   private readonly entityFilter = new UiInventoryFilter();
@@ -165,7 +172,7 @@ export class InventoryMenus {
       this.filter.editor.setValue(snapshot.filter); this.filter.refresh();
     }
     if (this.touchControls !== !!snapshot.touchControls || this.definition !== snapshot.definition || this.entityCapacity !== snapshot.entityCapacity
-      || snapshot.backpackCapacity > this.backpackCells) this.build(snapshot);
+      || snapshot.backpackCapacity > this.backpackCells || (snapshot.spells ?? 0) !== this.spells) this.build(snapshot);
     // The slots' rules and membership come from the frame, the content and the backpack's capacity. Only a change
     // there makes the slots re-check their drop verdicts; an ordinary frame re-checks nothing.
     const contentRegistry = this.authority.contentRegistry?.();
@@ -187,7 +194,7 @@ export class InventoryMenus {
     this.root.input.cancelPointers(); this.controller.cancel(); this.controller.clearRefusals();
     for (const child of [...this.root.tree.children]) child.dispose();
     this.root.tree.replaceChildren([]);
-    this.definition = snapshot.definition; this.entityCapacity = snapshot.entityCapacity; this.backpackCells = snapshot.backpackCapacity;
+    this.definition = snapshot.definition; this.entityCapacity = snapshot.entityCapacity; this.backpackCells = snapshot.backpackCapacity; this.spells = snapshot.spells ?? 0;
     // A different frame starts with an empty entity filter (BUG-065 review).
     if (this.entityFilter.editor.snapshot().value) { this.entityFilter.editor.setValue(''); this.entityFilter.refresh(); }
     const chest = snapshot.aliases.entity === 'chest';
@@ -229,6 +236,11 @@ export class InventoryMenus {
       onInvoke: (id: string) => this.authority.invoke(id), onClose: () => this.authority.close(),
       portrait: uiViewport({ label: 'Character preview', render: (context, bounds) => this.snapshot?.portrait?.(context, bounds) }),
       hotbarSelected: () => this.snapshot?.selectedHotbar ?? -1,
+      hotbarStatus: (index: number) => this.authority.slotStatus?.({ container: snapshot.aliases.hotbar ?? 'hotbar', index }) ?? null,
+      ...(this.spells > 0 ? { section: uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiText('Spells', { role: 'label' }),
+        uiInventoryGrid({ id: 'inventory.spells', container: SPELL_CONTAINER, count: this.spells, columns: Math.ceil(this.spells / 6), fixedColumns: true, controller: this.controller, artwork: snapshot.artwork,
+          iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.(),
+          cellStatus: index => this.authority.slotStatus?.({ container: SPELL_CONTAINER, index }) ?? null, layout: { width: 'fit', shrink: 0 } })]) } : {}),
     };
     this.frame = snapshot.crafting ? uiCraftingFrame({ ...options, crafting: snapshot.crafting,
       recipeFilter: snapshot.recipeFilter, onRecipe: id => this.authority.recipe(id),
