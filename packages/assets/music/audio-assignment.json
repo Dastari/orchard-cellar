@@ -6,7 +6,9 @@
   "entrySilenceSeconds": [20, 60],
   "fadeInSeconds": 3,
   "fadeOutSeconds": 6,
-  "stingerCooldownSeconds": 25
+  "stingerCooldownSeconds": 25,
+  "titleHandoff": true,
+  "placeHoldSeconds": 2
  },
  "rules": [
   {
@@ -15,22 +17,133 @@
    "priority": 1000,
    "when": { "scene": ["title"] },
    "mode": "continuous",
-   "cues": ["theme_title"],
+   "cues": ["audition_camp"],
    "fadeInSeconds": 2.5
   },
   {
-   "id": "combat",
-   "description": "An awake enemy is close or the player is trading blows. Enters fast, leaves smoothly.",
-   "priority": 900,
-   "when": { "scene": ["world"], "combat": true },
+   "id": "crypt_guardian",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 930,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "tags": [
+     "fight:guardian",
+     "delve:dungeon"
+    ]
+   },
    "mode": "combat",
-   "cues": ["combat_skirmish"],
-   "fadeInSeconds": 1.2,
-   "fadeOutSeconds": 3,
-   "exitHoldSeconds": 7,
-   "enterStinger": "sting_combat_start",
-   "exitStinger": "sting_combat_end",
-   "afterSilenceSeconds": [30, 90]
+   "cues": [
+    "draft_crypt"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "cavern_guardian",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 930,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "tags": [
+     "fight:guardian",
+     "delve:cave"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "draft_cavern"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "caldera_guardian",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 930,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "tags": [
+     "fight:guardian",
+     "delve:volcanic"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "draft_caldera"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "pursuit",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 920,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "tags": [
+     "fight:pressure"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "draft_pursuit"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "combat",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 900,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true
+   },
+   "mode": "combat",
+   "cues": [
+    "audition_crossing"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
   },
   {
    "id": "delve_volcanic",
@@ -106,7 +219,7 @@
    "priority": 100,
    "when": { "scene": ["world"] },
    "mode": "sparse",
-   "cues": [{ "song": "piece_dew", "weight": 2 }, "theme_spring"],
+   "cues": ["audition_day", "audition_crossing"],
    "silenceSeconds": [150, 360]
   }
  ]

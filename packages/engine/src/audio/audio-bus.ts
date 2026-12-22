@@ -8,6 +8,7 @@ import {
 } from './music-director.js';
 import { MusicMixer, type MusicDeck } from './music-synth.js';
 import { arrangeForDevice, compileSong, Sequencer, type CompiledSong } from './sequencer.js';
+import { bridge, inKey, markers, planJoin, RecoveryMusic } from './transitions.js';
 import { RecordedSounds, type WorldSound } from './recorded.js';
 import { playSynthSfx } from './sfx.js';
 import type { AmbienceTime, SfxSource, SongSource } from './types.js';
@@ -84,6 +85,8 @@ function loadMusicPlayback(): PersistedMusicPlayback | null {
 class SongPlayback {
   readonly deck: MusicDeck;
   readonly sequencer: Sequencer;
+  private liveLevel: number | null = null;
+  private startAt = 0;
 
   constructor(
     private readonly context: AudioContext,
@@ -96,22 +99,36 @@ class SongPlayback {
     this.deck = mixer.createDeck(compiled);
     this.sequencer = new Sequencer({
       currentTime: () => context.currentTime,
-      setIntensity: (level, at, beat) => this.deck.setIntensity(level, at, beat),
+      setIntensity: (level, at, beat) => this.deck.setIntensity(this.liveLevel ?? level, at, beat),
       playVoice: (voice) => this.deck.playVoice(voice),
       setInterval: (callback, milliseconds) => window.setInterval(callback, milliseconds),
       clearInterval: (handle) => window.clearInterval(handle as number),
     });
   }
 
-  start(fromStep: number, fadeSeconds: number, onEnded: () => void): void {
-    const at = this.context.currentTime + MUSIC_START_LATENCY_SECONDS;
+  start(fromStep: number, fadeSeconds: number, onEnded: () => void, at = this.context.currentTime + MUSIC_START_LATENCY_SECONDS): void {
+    this.startAt = at;
     this.deck.fadeTo(1, fadeSeconds, at, 0);
     this.sequencer.start(this.deck.song, { at, fromStep, loop: this.loop, onEnded });
   }
 
   positionSteps(): number { return this.sequencer.positionSteps(); }
 
-  fadeOut(seconds: number): void { this.deck.fadeTo(0, seconds); }
+  live(level: number): void {
+    if (level === this.liveLevel) return;
+    this.liveLevel = level;
+    const song = this.deck.song;
+    const now = this.context.currentTime;
+    const step = this.positionSteps();
+    const next = planJoin(song, song, step, 'combat');
+    const at = now <= this.startAt ? this.startAt : now + next.wait;
+    const beat = song.secondsAt(next.exit) - song.secondsAt(next.exit - song.beatAt(step));
+    this.deck.setIntensity(level, at, beat, true);
+  }
+
+  fadeOut(seconds: number, at = this.context.currentTime): void {
+    this.deck.fadeTo(0, seconds, at, at > this.startAt ? 1 : 0);
+  }
 
   dispose(): void {
     this.sequencer.stop();
@@ -252,6 +269,10 @@ export class AudioBus implements GameAudio {
   private analyser: AnalyserNode | null = null;
   private mixer: MusicMixer | null = null;
   private activePlayback: SongPlayback | null = null;
+  private readonly recovery = new RecoveryMusic();
+  private lament = false;
+  private liveLevel = 0;
+  private readonly bookmarks = new Map<string, number>();
   private readonly retiringPlaybacks = new Set<SongPlayback>();
   private readonly songCache = new Map<string, Promise<CompiledSong>>();
   private assignment: Promise<AudioAssignment> | null = null;
@@ -316,8 +337,37 @@ export class AudioBus implements GameAudio {
     this.runDirector();
   }
 
+  observeEncounter(frame: { defeated: boolean; interrupt: boolean; moving: boolean; intensity: number }): void {
+    if (!this.context || !this.mixer || this.manualSong) return;
+    this.liveLevel = frame.intensity;
+    if (frame.defeated) {
+      const now = this.musicNow();
+      this.lament = true;
+      this.director?.recover(now);
+      const tone = this.activePlayback ? markers(this.activePlayback.deck.song).tonic : 2;
+      void this.transitionToSong(this.recovery.choose(now), 0, 0.005, false, null, tone).catch(() => {
+        this.lament = false;
+        this.runDirector();
+      });
+    } else if (this.lament && this.recovery.interrupt(this.musicNow(), frame.moving, frame.interrupt)) {
+      this.endLament();
+    } else if (!this.lament && (this.activePlayback?.rule === 'combat'
+      || this.activePlayback?.song === 'audition_crossing')) {
+      this.activePlayback.live(this.liveLevel);
+    }
+  }
+
+  private endLament(): void {
+    this.lament = false;
+    this.musicTransitionGeneration++;
+    if (this.activePlayback) this.retirePlayback(this.activePlayback, 0.32);
+    this.activePlayback = null;
+    this.runDirector();
+  }
+
   async playSong(name: string): Promise<void> {
     songUrl(name);
+    if (this.lament) this.endLament();
     if (this.manualSong === name && this.activePlayback?.song === name) return;
     this.manualSong = name;
     if (!this.context || !this.mixer) return;
@@ -353,6 +403,8 @@ export class AudioBus implements GameAudio {
   }
 
   stop(): void {
+    this.lament = false;
+    this.bookmarks.clear();
     this.recorded?.stop();
     this.musicTransitionGeneration += 1;
     this.persistedPlayback = null;
@@ -520,7 +572,11 @@ export class AudioBus implements GameAudio {
   }
 
   private runDirector(): void {
-    if (this.director === null || this.manualSong !== null || this.pausedAtMs !== null || !this.context) return;
+    if (this.lament || this.director === null || this.manualSong !== null || this.pausedAtMs !== null || !this.context) return;
+    // The Crossing already contains the whole skirmish arrangement. Leave its
+    // transport running while the player moves between calm and ordinary combat.
+    if (this.activePlayback?.song === 'audition_crossing' && this.activePlayback.rule !== 'combat'
+      && this.musicContext.combat && !this.musicContext.tags.some(tag => tag.startsWith('fight:'))) return;
     this.execute(this.director.update(this.musicContext, this.musicNow()));
   }
 
@@ -539,41 +595,73 @@ export class AudioBus implements GameAudio {
     if (commands.length > 0) this.saveMusicPlayback();
   }
 
+  private async relatedCue(song: string, tonic?: number): Promise<CompiledSong> {
+    const original = await this.loadSong(song);
+    if (tonic === undefined || tonic === markers(original).tonic || !this.context || !this.mixer) return original;
+    const cue = compileSong(inKey(original.source, tonic));
+    await this.mixer.samples.prepare(this.context, cue);
+    return cue;
+  }
+
   private async playSting(song: string): Promise<void> {
     if (!this.context || !this.mixer) return;
-    const compiled = await this.loadSong(song);
-    if (!this.context || !this.mixer) return;
+    const current = this.activePlayback?.deck.song;
+    const compiled = await this.relatedCue(song, current && markers(current).tonic);
+    if (this.lament || !this.context || !this.mixer) return;
     const sting = new SongPlayback(this.context, this.mixer, song, compiled, false, null);
     sting.start(0, 0.02, () => this.retirePlayback(sting, MUSIC_TAIL_SECONDS));
     this.retiringPlaybacks.add(sting);
   }
 
-  private async transitionToSong(song: string, positionSteps: number, fadeSeconds: number, loop: boolean, rule: string | null): Promise<void> {
+  private async transitionToSong(song: string, positionSteps: number, fadeSeconds: number, loop: boolean, rule: string | null, tonic?: number): Promise<void> {
     if (!this.context || !this.mixer) return;
     this.pausedMusic = null;
     const generation = ++this.musicTransitionGeneration;
-    const compiled = await this.loadSong(song);
+    const compiled = await this.relatedCue(song, tonic);
     if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
     const previous = this.activePlayback;
     const playback = new SongPlayback(this.context, this.mixer, song, compiled, loop, rule);
+    const now = this.context.currentTime;
+    let start = now + MUSIC_START_LATENCY_SECONDS;
+    let entry = positionSteps;
+    if (previous && (rule !== null || this.lament)) {
+      const from = previous.deck.song;
+      const join = planJoin(from, compiled, previous.positionSteps(), rule === 'combat' ? 'combat' : markers(compiled).exit);
+      const exit = now + join.wait;
+      if (previous.rule && markers(from).exit === 'calm') {
+        this.bookmarks.set(previous.song, join.exit >= from.lengthSteps ? 0 : join.exit);
+      }
+      const pickup = bridge(join, compiled);
+      if (pickup) {
+        const link = new SongPlayback(this.context, this.mixer, pickup.source.name, pickup, false, null);
+        this.retiringPlaybacks.add(link);
+        link.start(0, 0.01, () => this.retirePlayback(link, 0.5), exit);
+      }
+      this.retirePlayback(previous, this.lament ? 0.034 : 0.24, exit);
+      start = exit + join.lead;
+      entry = positionSteps || (rule !== 'combat' ? this.bookmarks.get(song) : undefined) || join.entry;
+      fadeSeconds = Math.min(0.085, fadeSeconds);
+    } else if (previous) this.retirePlayback(previous, fadeSeconds);
     this.activePlayback = playback;
-    if (previous !== null) this.retirePlayback(previous, fadeSeconds);
-    playback.start(positionSteps, fadeSeconds, () => this.onMusicEnded(playback));
+    playback.start(entry, fadeSeconds, () => this.onMusicEnded(playback), start);
+    if (rule === 'combat' || (rule && song === 'audition_crossing')) playback.live(this.liveLevel);
     this.saveMusicPlayback();
   }
 
-  /** Fade a deck out and release its voices once silent. */
-  private retirePlayback(playback: SongPlayback, fadeSeconds: number): void {
-    playback.fadeOut(fadeSeconds);
+  private retirePlayback(playback: SongPlayback, fadeSeconds: number, at = this.context?.currentTime ?? 0): void {
+    playback.fadeOut(fadeSeconds, at);
     this.retiringPlaybacks.add(playback);
+    const delay = Math.max(0, at - (this.context?.currentTime ?? 0));
     window.setTimeout(() => {
       this.retiringPlaybacks.delete(playback);
       playback.dispose();
-    }, fadeSeconds * 1000 + 100);
+    }, (delay + fadeSeconds) * 1000 + 100);
   }
 
   private onMusicEnded(playback: SongPlayback): void {
     if (this.activePlayback !== playback) return;
+    if (markers(playback.deck.song).exit === 'death') this.lament = false;
+    this.bookmarks.delete(playback.song);
     this.activePlayback = null;
     // Let the last notes and reverb ring out naturally.
     this.retirePlayback(playback, MUSIC_TAIL_SECONDS);

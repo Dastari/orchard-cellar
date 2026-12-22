@@ -172,9 +172,9 @@ import {
   toggleFullscreenWithEscapeLock,
   type FullscreenControl,
 } from './fullscreen.js';
-import { AudioBus } from '@orchard/engine/audio/audio-bus';
+import { titleMusic } from './title-music.js';
 import { GameAudioEvents } from './game-audio.js';
-import { CombatMusicSignal, hostileWithin, worldMusicContext } from './music-context.js';
+import { CombatMusicSignal, EncounterMusic, hostileWithin, worldMusicContext } from './music-context.js';
 import { localProfilesEnabled, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
 import {
@@ -334,7 +334,7 @@ let hasRenderedWorldFrame = false;
 let worldGapStartedAt: number | null = null;
 /** What the last frame showed (debug seam for connection-gap acceptance, BUG-062). */
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
-const audio = new AudioBus(false);
+const audio = titleMusic.claim();
 const worldSounds = new GameAudioEvents(event => audio.emit(event));
 void audio.unlock().catch(() => undefined);
 
@@ -1047,7 +1047,10 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     portalTransitionStartedAtMs = performance.now();
     showResult(network.startRogueRun(), 'The cellar shifts below you');
   },
-  exitDelve: () => showResult(network.abandonRogueRun(), 'Delve exited'),
+  exitDelve: () => {
+    encounter.abandon(performance.now() / 1000);
+    showResult(network.abandonRogueRun(), 'Delve exited');
+  },
   toggleFullscreen,
   checkForClientUpdate: () => { void pwaClient.checkForUpdate(); },
   applyClientUpdate: () => pwaClient.applyUpdate(),
@@ -1814,6 +1817,7 @@ function activeTopsideLandmarks(snapshot: OverworldView) {
   return activeSurvivalLandmarks(snapshot.content.registry, TOPSIDE_SPACE_ID);
 }
 
+const encounter = new EncounterMusic();
 const musicCombat = new CombatMusicSignal();
 const MUSIC_COMBAT_RADIUS_FIXED = 6 * TILE_SIZE_FIXED;
 let musicStruckEnemy = false;
@@ -1845,9 +1849,18 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
     hostileNearby: player !== null && hostileWithin(enemies(), player, activeSpaceDefinition.spaceId, MUSIC_COMBAT_RADIUS_FIXED),
     struckEnemy: musicStruckEnemy,
   });
+  const defence = snapshot.combatState;
+  const live = encounter.observe({
+    time: performance.now() / 1000, space: activeSpaceDefinition.spaceId, health: snapshot.stats?.healthCenti,
+    moving: lastDirection !== 'idle', combat, struck: musicStruckEnemy, defence: defence ?? null, run: snapshot.rogueRun,
+    winded: defence?.kind === 'recovery' && defence.readyTick - defence.startedTick >= 60n
+      && [...snapshot.effects].some(effect => effect.effectKind === 'winded'),
+  });
   musicStruckEnemy = false;
-  audio.setMusicContext(worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat }));
-  return combat;
+  const context = worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat: live.active });
+  audio.observeEncounter(live);
+  audio.setMusicContext({ ...context, tags: [...context.tags ?? [], ...live.tags] });
+  return live.active;
 }
 
 /** Topside's map source, resolved once per frame section (static world S4e). Reset

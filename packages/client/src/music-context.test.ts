@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CombatMusicSignal, hostileWithin, musicSpaceContext, worldMusicContext } from './music-context.js';
+import { CombatMusicSignal, EncounterMusic, hostileWithin, musicSpaceContext, worldMusicContext } from './music-context.js';
 
 describe('music context from game state', () => {
   it('maps spaces to music zones and mood tags', () => {
@@ -40,5 +40,38 @@ describe('music context from game state', () => {
     expect(signal.observe({ nowMs: 5_000, hostileNearby: true, struckEnemy: false })).toBe(true);
     signal.reset();
     expect(signal.observe({ nowMs: 5_001, hostileNearby: false, struckEnemy: false })).toBe(false);
+  });
+});
+
+describe('live encounters', () => {
+  const frame = { time: 0, combat: false, struck: false, space: 0, moving: false, run: null, health: 800, winded: false, defence: null };
+  it('ignores ordinary weapon recovery and only signs a knockout once', () => {
+    const signal = new EncounterMusic();
+    const recovery = { ...frame, defence: { kind: 'recovery', startedTick: 50n, readyTick: 110n } };
+    signal.observe(frame);
+    expect(signal.observe(recovery).defeated).toBe(false);
+    expect(signal.observe({ ...recovery, winded: true }).defeated).toBe(true);
+    expect(signal.observe({ ...recovery, winded: true }).defeated).toBe(false);
+  });
+
+  it('separates a lost run from a voluntary exit and a reward', () => {
+    const signal = new EncounterMusic();
+    const guardian = { ...frame, run: { roomKind: 'boss', phase: 'combat', wave: 2 } };
+    expect(signal.observe(guardian).intensity).toBe(3);
+    expect(signal.observe(frame).defeated).toBe(true);
+    signal.observe({ ...guardian, run: { ...guardian.run, phase: 'reward' } });
+    expect(signal.observe(frame).defeated).toBe(false);
+    signal.observe(guardian);
+    signal.abandon(0);
+    expect(signal.observe(frame).defeated).toBe(false);
+  });
+
+  it('keeps ordinary skirmishes light until there is sustained pressure', () => {
+    const signal = new EncounterMusic();
+    const fight = { ...frame, combat: true };
+    expect(signal.observe(fight).intensity).toBe(1);
+    expect(signal.observe({ ...fight, time: 6 }).intensity).toBe(2);
+    expect(signal.observe({ ...fight, time: 19 }).tags).toContain('fight:pressure');
+    expect(signal.observe({ ...frame, time: 20 }).intensity).toBe(0);
   });
 });

@@ -245,10 +245,11 @@ export class MusicDeck {
   }
 
   /** One beat of smoothing on the same transport, before all sends. */
-  setIntensity(level: number, at: number, beatSeconds: number): void {
+  setIntensity(level: number, at: number, beatSeconds: number, replace = false): void {
     this.strips.forEach(({ input }, index) => {
       const threshold = this.song.source.channels[index]!.layer;
       if (!threshold) return;
+      if (replace) input.gain.cancelScheduledValues(at);
       input.gain.setTargetAtTime(level >= threshold ? this.song.channels[index]!.level : 0, at, beatSeconds / 5);
     });
   }

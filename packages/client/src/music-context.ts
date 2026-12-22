@@ -82,3 +82,48 @@ export function worldMusicContext(input: {
     tags,
   };
 }
+
+interface EncounterFrame {
+  readonly time: number;
+  readonly space: number;
+  readonly moving: boolean;
+  readonly combat: boolean;
+  readonly struck: boolean;
+  readonly health: number | undefined;
+  readonly winded: boolean;
+  readonly defence: { readonly kind: string; readonly startedTick: bigint; readonly readyTick: bigint } | null;
+  readonly run: { readonly phase: string; readonly roomKind: string; readonly wave: number } | null;
+}
+
+/** A restored health bar and a teleport arrive in the same network update.
+ * Watch the recovery signature and the previous run, never hold player input. */
+export class EncounterMusic {
+  private last: EncounterFrame | undefined;
+  private engagedAt: number | undefined;
+  private abandonUntil = -Infinity;
+  private recoveryTick: bigint | undefined;
+
+  abandon(now: number): void { this.abandonUntil = now + 12; }
+
+  observe(frame: EncounterFrame) {
+    const previous = this.last;
+    this.last = frame;
+    const { defence, run, time } = frame;
+    const longRecovery = defence?.kind === 'recovery' && defence.readyTick - defence.startedTick >= 60n;
+    const knockout = longRecovery && defence.startedTick !== this.recoveryTick && frame.winded;
+    if (longRecovery && frame.winded) this.recoveryTick = defence.startedTick;
+    const lost = previous?.run?.phase === 'combat' && !run && time > this.abandonUntil;
+    const defeated = !!previous && (knockout || lost || (frame.health === 0 && (previous.health ?? 0) > 0));
+    const boss = run?.phase === 'combat' && run.roomKind === 'boss';
+    const active = !defeated && (frame.combat || boss);
+    if (!active) this.engagedAt = undefined;
+    else this.engagedAt ??= time;
+    const elapsed = time - (this.engagedAt ?? time);
+    const pressure = active && (elapsed >= 18 || run?.roomKind === 'elite');
+    const tags = boss ? ['fight:guardian'] : pressure ? ['fight:pressure'] : [];
+    const interrupt = !defeated && !!previous
+      && (frame.struck || (active && !previous.combat) || frame.space !== previous.space);
+    return { defeated, interrupt, moving: frame.moving, active, tags,
+      intensity: !active ? 0 : boss && (run?.wave ?? 0) > 1 ? 3 : pressure ? 3 : elapsed >= 4 ? 2 : 1 };
+  }
+}

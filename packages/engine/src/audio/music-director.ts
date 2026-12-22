@@ -95,6 +95,8 @@ export interface AudioAssignment {
     readonly fadeOutSeconds: number;
     /** Minimum seconds between two plays of the same stinger. */
     readonly stingerCooldownSeconds: number;
+    readonly placeHoldSeconds?: number;
+    readonly titleHandoff?: boolean;
   };
   readonly rules: readonly MusicRule[];
 }
@@ -158,6 +160,8 @@ export class MusicDirector {
   private phase: MusicDirectorPhase = 'idle';
   private song: string | null = null;
   private gapEndsAt = 0;
+  private candidate: MusicRule | null = null;
+  private since = 0;
   private lastCombatAt = Number.NEGATIVE_INFINITY;
   private readonly lastSongByRule = new Map<string, string>();
   private readonly lastStingAt = new Map<string, number>();
@@ -205,9 +209,27 @@ export class MusicDirector {
     if (!context.combat && this.rule?.mode === 'combat'
       && now - this.lastCombatAt < (this.rule.exitHoldSeconds ?? 0)) effective = { ...context, combat: true };
     const next = selectMusicRule(this.assignment, effective);
+    // Never downgrade to a new fight score during an exit hold.
+    if (!context.combat && effective.combat) return commands;
+    const hold = this.assignment.defaults.placeHoldSeconds ?? 0;
+    if (next !== this.rule && hold > 0 && this.rule?.mode === 'sparse' && next?.mode === 'sparse') {
+      if (next !== this.candidate) { this.candidate = next; this.since = now; }
+      if (now - this.since < hold) return commands;
+    }
+    this.candidate = null;
     if (next !== this.rule) this.enterRule(next, now, commands);
     if (this.phase === 'gap' && now >= this.gapEndsAt && this.rule !== null) this.startPiece(this.rule, commands);
     return commands;
+  }
+
+  /** A knockout supersedes combat holds, stings and pending arrivals. */
+  recover(now: number): void {
+    this.lastCombatAt = -Infinity;
+    this.rule = null;
+    this.candidate = null;
+    this.song = null;
+    this.phase = 'idle';
+    this.gapEndsAt = now;
   }
 
   /** The bus reports that a non-looping piece finished naturally. */
@@ -239,6 +261,10 @@ export class MusicDirector {
       if (this.phase === 'playing') commands.push({ type: 'stop', fadeSeconds: previous?.fadeOutSeconds ?? this.assignment.defaults.fadeOutSeconds });
       this.phase = 'idle';
       this.song = null;
+      return;
+    }
+    if (this.assignment.defaults.titleHandoff && previous?.when.scene?.includes('title') && this.phase === 'playing') {
+      this.startPiece(next, commands);
       return;
     }
     // A piece that also belongs to the new rule keeps playing (e.g. walking indoors mid-phrase).

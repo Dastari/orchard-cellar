@@ -55,6 +55,7 @@ export function rememberedHero(storage = tabStorage()): CampHero | undefined {
 let leaveCamp: (() => void) | null = null;
 /** The camp keeps its connection until the world has one of its own, so the account is never gone in between. */
 export function keepCampUntilWorld(leave: () => void): void { leaveCamp = leave; }
+export function worldHandoffPending(): boolean { return leaveCamp !== null; }
 export function worldTookOver(): void { leaveCamp?.(); leaveCamp = null; }
 
 export type CampArrival = 'change' | 'elsewhere';
