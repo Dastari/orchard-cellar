@@ -44,6 +44,11 @@ export function purse(c: CampUi, right: number, y: number, balance: bigint): num
   for (const coin of shown.toReversed()) { x -= say(c, x, y, count(Number(all[coin])), { face: 'bold', colour: '#ffe08a', align: 'right' }) + 26; sprite(c, x, y - 7, `icon_cf_coin_${coin}`, 24); x -= 6; }
   return right - x - 6;
 }
+/** The same purse in words: "12 gold, 4 silver". */
+export function purseWords(balance: bigint): string {
+  const all = coinPurseFromBronze(balance), have = COINS.filter(coin => BigInt(all[coin]) > 0n).slice(0, 2);
+  return have.length === 0 ? '0 bronze' : have.map(coin => `${count(Number(all[coin]))} ${coin}`).join(', ');
+}
 /** The three meters in one line. 22 high. */
 function vitals(c: CampUi, x: number, y: number, w: number, sheet: CampSheet): void {
   const a = Math.floor((w - 20) / 3);

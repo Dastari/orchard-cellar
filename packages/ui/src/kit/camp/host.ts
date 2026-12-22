@@ -53,6 +53,7 @@ export class CampHost {
   readonly root: UiRoot;
   readonly scene: CampScene;
   frame = 0;
+  private wrote = false;
   private size: CampSize = { width: 1280, height: 720, density: 1 };
   private screen: CampScreen | null = null;
   private shown = '';
@@ -86,6 +87,7 @@ export class CampHost {
   update(): void {
     const { screen } = this;
     if (!screen || this.root.disposed) return;
+    this.wrote = this.writing;
     const layers = screen.layers.map(draw => {
       const found: Part[] = [];
       draw(new CampUi(this.dummy, this.view(), this.collecting(found), this.options.art));
@@ -154,7 +156,7 @@ export class CampHost {
   press(id: string): void { const part = this.parts.get(id), element = this.elements.get(id); if (part?.press && element && !element.disabled) part.press.run?.(); }
   dispose(): void { this.stopDetail(); this.root.dispose(); this.elements.clear(); this.parts.clear(); this.painters.length = 0; this.screen = null; }
 
-  private view(): CampUiView { return { ...this.size, touch: this.touch, frame: this.root.reducedMotion ? 2 : this.frame }; }
+  private view(): CampUiView { return { ...this.size, touch: this.touch, writing: this.wrote, frame: this.root.reducedMotion ? 2 : this.frame }; }
   private collecting(found: Part[]): CampHands {
     return {
       press: press => {
@@ -189,7 +191,7 @@ export class CampHost {
       element.dispose(); element = undefined;
     }
     if (!element) this.elements.set(id, element = part.write ? this.writable(part) : part.slot ? this.slot(part.slot) : this.pressable(part));
-    const label = part.press?.label ?? part.write?.label ?? part.slot?.label ?? '', { style } = element, x = part.x / 2, y = part.y / 2, w = part.w / 2, h = part.h / 2;
+    const label = part.press?.label ?? part.write?.label ?? part.slot?.label ?? '', { style } = element, x = Math.max(0, part.x) / 2, y = Math.max(0, part.y) / 2, w = Math.max(0, part.x / 2 + part.w / 2 - x), h = Math.max(0, part.y / 2 + part.h / 2 - y);
     const sized = (value: unknown): number | undefined => (value as { size?: number } | undefined)?.size, at = [style.inset?.left, style.inset?.top, style.width, style.height].map(sized);
     if (at[0] !== x || at[1] !== y || at[2] !== w || at[3] !== h) element.setStyle({ position: 'absolute', inset: { left: uiFixed(x), top: uiFixed(y) }, width: uiFixed(w), height: uiFixed(h) });
     if (element.disabled !== disabled) element.setDisabled(disabled);

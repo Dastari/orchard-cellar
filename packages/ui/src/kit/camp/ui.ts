@@ -38,6 +38,8 @@ export interface CampUiView {
   readonly width: number; readonly height: number; readonly density: number;
   /** Fingers: larger things to press. */
   readonly touch: boolean;
+  /** Somebody writes in a field, so on a phone the letters may cover the lower half. */
+  readonly writing?: boolean;
   /** Counts the camp's pictures, eight a second. */
   readonly frame: number;
 }

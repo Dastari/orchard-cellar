@@ -1,5 +1,8 @@
 import type { Direction, ItemStack, PlayerAppearanceSelection } from '@orchard/sim';
+import { CHARACTER_NAME_MIN_LENGTH, normalizeCharacterName } from '@orchard/sim/character-name';
 import type { UiSlotPlaceholder } from '../components/inventory.js';
+import type { CanvasTextEditor } from '../runtime/text-editor.js';
+import type { CampNote } from './parts.js';
 import type { CampShape } from './scene.js';
 import type { CampUi } from './ui.js';
 
@@ -55,3 +58,54 @@ export const footRoom = (c: Pick<CampUi, 'height'>): number => c.height >= 780 ?
 export const sideRoom = (c: Pick<CampUi, 'width' | 'touch'>): number => c.touch ? 47 : 16;
 export const levelLine = (character: Pick<CampCharacter, 'level' | 'title'>): string => `Level ${character.level} ${character.title}`;
 export const days = (count: number): string => count === 1 ? '1 day' : `${count} days`;
+
+// ---------- names ----------
+export interface CampNameState {
+  /** The name the server said somebody has already. */
+  readonly taken?: string;
+  readonly busy?: boolean; readonly away?: boolean;
+}
+export interface CampNameCheck { readonly note: CampNote; /** Why it cannot be used yet, for the button. */ readonly why?: string }
+const RULE = '3 to 20 letters';
+/** What stands under a name while it is written. Whether somebody has it already only the server knows, and says so
+ * when it is asked for. */
+export function nameCheck(value: string, { taken, busy, away }: CampNameState = {}): CampNameCheck {
+  if (away) return { note: ['wait', 'No answer yet. We keep asking.'], why: 'Waiting for the server' };
+  if (busy) return { note: ['wait', 'One moment…'], why: 'One moment' };
+  const plain = value.trim().replace(/\s+/gu, ' '), name = normalizeCharacterName(value);
+  if (plain === '') return { note: ['hint', RULE], why: 'Give a name first' };
+  if (plain.length < CHARACTER_NAME_MIN_LENGTH) return { note: ['bad', RULE], why: 'The name is too short' };
+  if (name === null) return { note: ['bad', 'Only plain letters and numbers'], why: 'Choose another name' };
+  if (taken !== undefined && normalizeCharacterName(taken)?.toLowerCase() === name.toLowerCase()) return { note: ['bad', 'That name is taken'], why: 'Choose another name' };
+  return { note: ['good', RULE] };
+}
+
+// ---------- looks ----------
+export type CampLooksPart = 'hairKind' | 'shirtKind' | 'pantsKind' | 'shoesKind';
+export type CampGarment = Exclude<CampLooksPart, 'hairKind'>;
+export interface CampLooksChoice { readonly kind: string; readonly word: string }
+export type CampLooksTab = 'hair' | 'clothes';
+export interface CampLooksModel extends CampNameState {
+  /** The one whose looks are changed; without it somebody new is made. */
+  readonly change?: CampCharacter;
+  readonly looks: PlayerAppearanceSelection; readonly facing: Direction;
+  readonly tab: CampLooksTab;
+  /** On a phone one kind of clothes is shown at a time. */
+  readonly garment: CampGarment;
+  readonly choices: Readonly<Record<CampLooksPart, readonly CampLooksChoice[]>>;
+  readonly name: CanvasTextEditor;
+  readonly problem?: string; readonly account?: string; readonly settings?: boolean;
+}
+export interface CampLooksDeeds {
+  tab(tab: CampLooksTab): void; garment(garment: CampGarment): void; pick(part: CampLooksPart, kind: string): void; turn(steps: number): void;
+  random(): void; undo(): void; save(): void; back(): void; settings(): void;
+}
+/** The word for a kind of the catalogue: farmer_white_brown is "White and brown". Two of one colour are counted. */
+export function looksChoices(kinds: readonly string[]): readonly CampLooksChoice[] {
+  const seen = new Map<string, number>();
+  return kinds.map(kind => {
+    const plain = kind.replace(/^(?:hair_\d+|farmer)_/u, '').split('_').join(' and '), word = plain.charAt(0).toUpperCase() + plain.slice(1), n = (seen.get(word) ?? 0) + 1;
+    seen.set(word, n);
+    return { kind, word: n === 1 ? word : `${word} ${n}` };
+  });
+}

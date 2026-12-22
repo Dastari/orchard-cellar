@@ -22,11 +22,14 @@ export const CAMP_SOLES = { x: 31.5, y: 39.4 } as const;
 /** Where the upper body ends: everything above it sinks with a breath. */
 export const CAMP_BELT = 34.4;
 
-const figures = new Map<string, CampFigure | null>();
+const figures = new Map<string, CampFigure>();
+/** Pixels of all the figures that are kept: enough for every screen, and little memory on a phone. */
+const KEPT_PIXELS = 9_000_000;
+let kept = 0;
 /** A person `scale` picture pixels to one of the cell's, in the light of its place or as it is. Null until the art is there. */
 export function campFigure(looks: PlayerAppearanceSelection, facing: Direction, scale: number, art: CampArt, light?: CampLight | 'moonlight'): CampFigure | null {
   const key = JSON.stringify([looks, facing, scale, light, artDetailVersion()]), known = figures.get(key);
-  if (known !== undefined) return known;
+  if (known !== undefined) { figures.delete(key); figures.set(key, known); return known; }
   const size = CELL * scale, { canvas, context } = campCanvas(size, size);
   // art arrives piece by piece: what is drawn before all of it is there is shown, but not kept
   let missing = false;
@@ -40,8 +43,8 @@ export function campFigure(looks: PlayerAppearanceSelection, facing: Direction, 
   }
   const figure = { canvas, size, top, whole: !missing };
   if (missing) return figure;
-  if (figures.size > 160) figures.clear();
-  figures.set(key, figure);
+  figures.set(key, figure); kept += size * size;
+  for (const [old, { size: its }] of figures) { if (kept <= KEPT_PIXELS) break; figures.delete(old); kept -= its * its; }
   return figure;
 }
 

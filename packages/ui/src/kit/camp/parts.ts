@@ -129,8 +129,9 @@ export function ring(c: CampUi, x: number, y: number, w: number, h: number, focu
   const [a, b] = focused ? ['#ffffff', '#cfe2ff'] : ['#ffe79a', '#e9a63a'];
   framed(c, `ring:${focused}:${JSON.stringify(corner)}`, x - 3, y - 3, w + 6, h + 6, 'r' in Object(corner) ? Math.ceil((corner as { r: number }).r) : 9, (W, H) => { const P = plate(W, H, corner); return (i, j) => { const r = P(i, j); return !r || r.d > 1 ? null : r.l > 0 ? a : b; }; });
 }
-export function heading(c: CampUi, x: number, y: number, w: number, words: string): number {
-  const a = x + say(c, x, y + 3, words, { face: 'bold', colour: LOOK.gold }) + 10, b = x + w;
+/** Words with a line behind them; `right` stands at its end. 22 high. */
+export function heading(c: CampUi, x: number, y: number, w: number, words: string, right = ''): number {
+  const a = x + say(c, x, y + 3, words, { face: 'bold', colour: LOOK.gold }) + 10, b = x + w - (right ? say(c, x + w, y + 3, right, { colour: LOOK.muted, align: 'right' }) + 8 : 0);
   if (b - a > 14) {
     c.fill(a, y + 8, b - a - 8, 1, '#5b4a4e'); c.fill(a, y + 9, b - a - 8, 1, '#0d0a14');
     c.pixels('gem', b - 9, y + 5, 7, 7, (i, j) => { const d = Math.abs(i - 3) + Math.abs(j - 3); return d > 3 ? null : d === 3 ? '#140e1c' : i + j < 6 ? BRASS.l : BRASS.s; });
