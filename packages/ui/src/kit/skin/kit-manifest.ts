@@ -139,4 +139,12 @@ export const UI_KIT_PIECES: Readonly<Record<string, UiSkinEntry>> = {
   ...piece('hero_sawmill', [96, 88], null, { idle: ['hero.sawmill.idle', 1], run: ['hero.sawmill.run', 4], done: ['hero.sawmill.done', 1], blocked: ['hero.sawmill.blocked', 2] }),
   ...piece('hero_steam_engine', [32, 64], null, { idle: ['hero.steam_engine.idle', 1], run: ['hero.steam_engine.run', 4] }),
   ...piece('hero_boiler', [32, 64], null, { idle: ['hero.boiler.idle', 1], run: ['hero.boiler.run', 4] }),
+  // The skill window: the workshop frame in oxblood and in blue steel, with the workshop's own title and close plaque.
+  ...piece('frame_war', [88, 88], [20, 20, 20, 20], { base: 'frame.war' }, true),
+  ...piece('title_workshop', [30, 18], [10, 0, 10, 0], { base: 'title.war' }),
+  ...piece('close', [16, 18], null, { workshop_idle: 'close.war.idle', workshop_hover: 'close.war.hover', workshop_pressed: 'close.war.pressed' }),
+  ...piece('frame_forge', [88, 88], [20, 20, 20, 20], { base: 'frame.forge' }, true),
+  ...piece('title_workshop', [30, 18], [10, 0, 10, 0], { base: 'title.forge' }),
+  ...piece('close', [16, 18], null, { workshop_idle: 'close.forge.idle', workshop_hover: 'close.forge.hover', workshop_pressed: 'close.forge.pressed' }),
+  ...piece('card_skills', [20, 20], [4, 4, 4, 4], { sunk_war: 'card.sunk.war', plank_war: 'card.plank.war', sunk_forge: 'card.sunk.forge', plank_forge: 'card.plank.forge' }),
 };

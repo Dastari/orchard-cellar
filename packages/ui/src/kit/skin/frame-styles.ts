@@ -1,7 +1,7 @@
 import type { UiGround } from './grounds.js';
 
 /** One frame for each job, so a glance says what kind of window is open (owner decision UI-D2). */
-export const UI_FRAME_STYLES = ['window', 'workshop', 'hearth', 'cellar', 'crate', 'book', 'notice', 'letter', 'glass', 'arcane'] as const;
+export const UI_FRAME_STYLES = ['window', 'workshop', 'hearth', 'cellar', 'crate', 'book', 'notice', 'letter', 'glass', 'arcane', 'war', 'forge'] as const;
 export type UiFrameStyle = typeof UI_FRAME_STYLES[number];
 export interface UiFrameStyleSpec {
   readonly job: string; readonly ground: UiGround;
@@ -26,4 +26,6 @@ export const UI_FRAME_SPECS: Readonly<Record<UiFrameStyle, UiFrameStyleSpec>> = 
   letter: { job: 'talk, mail, story', ground: 'paper', head: 5, inset: { left: 9, top: 9, right: 9, bottom: 9 }, padding: { left: 16, top: 24, right: 16, bottom: 16 }, title: { height: 17, pad: 10, min: 28, text: 4, ink: '#5a1a24' }, close: { right: 17, top: 2 } },
   glass: { job: 'over the world', ground: 'glass', head: 0, inset: { left: 3, top: 3, right: 3, bottom: 4 }, padding: { left: 8, top: 24, right: 8, bottom: 8 }, title: { height: 16, pad: 0, min: 0, text: 5, ink: '#f6c25a' }, close: { right: 17, top: 2 } },
   arcane: { job: 'runes, magic, portals', ground: 'rune', head: 4, inset: { left: 14, top: 14, right: 15, bottom: 15 }, padding: { left: 24, top: 24, right: 24, bottom: 24 }, title: { height: 18, pad: 16, min: 36, text: 5, ink: '#d8fff8' }, close: { right: 18, top: 7 } },
+  war: { job: 'the skills of combat', ground: 'war', head: 4, inset: { left: 12, top: 12, right: 11, bottom: 11 }, padding: { left: 16, top: 24, right: 16, bottom: 16 }, title: { height: 18, pad: 11, min: 30, text: 4, ink: '#36121a' }, close: { right: 18, top: 7 } },
+  forge: { job: 'the skills of industry', ground: 'forge', head: 4, inset: { left: 12, top: 12, right: 11, bottom: 11 }, padding: { left: 16, top: 24, right: 16, bottom: 16 }, title: { height: 18, pad: 11, min: 30, text: 4, ink: '#36121a' }, close: { right: 18, top: 7 } },
 };
