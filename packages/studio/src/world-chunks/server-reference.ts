@@ -70,7 +70,7 @@ export interface ServerLiveIslandReference {
 export interface ServerLiveCollisionRows {
   readonly resources: readonly { readonly id: bigint; readonly kind: string; readonly definitionId?: string; readonly tileX: number; readonly tileY: number; readonly depleted: boolean }[];
   readonly chests: readonly { readonly tileX: number; readonly tileY: number; readonly carriedBy?: unknown }[];
-  readonly placeables: readonly { readonly tileX: number; readonly tileY: number; readonly blocksMovement: boolean }[];
+  readonly placeables: readonly (sim.PlacedObjectRow & { readonly obstacles: readonly sim.CollisionObstacle[] })[];
 }
 
 type AuthorityCollision = typeof createAuthoritySpaceCollisionMap;

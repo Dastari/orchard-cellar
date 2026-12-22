@@ -47,7 +47,7 @@ describe('authored landmark decoration collision wiring', () => {
     expect(engineCollision).toContain('survivalDecorationObstacle(decoration, medium, contentRegistry)');
     // Static world S3-final: the compiled island (the chunk materializer's reference) authors them now.
     const compiledIsland = readFileSync(new URL('../../studio/src/world-chunks/compiled-island.ts', import.meta.url), 'utf8');
-    expect(compiledIsland).toContain('mapLandmarkCollisionObstacle(landmark, medium, registry)');
+    expect(compiledIsland).toContain('authoredMapObstacles(document, medium, registry)');
     expect(compiledIsland).toContain('survivalDecorationObstacle(decoration, medium, registry)');
     expect(world).not.toContain('survivalDecorationObstacle(decoration, medium, registry)');
   });

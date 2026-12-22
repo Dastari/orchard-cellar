@@ -1,6 +1,7 @@
 import {terrainPlaneCollisionBytesForElevationGrid} from './terrain-plane-collision.js';
 import {combatSegmentObstructed} from './combat-actions.js';
 import {collisionCellIndex,positionCollides,playerInteractionOrigin} from './movement.js';
+import {fixtureObstacles,footObstacles,objectBounds} from './object-bounds.js';
 import {FIXED_UNITS_PER_PIXEL,TILE_SIZE_FIXED,type Vec2Fixed,type CollisionMap} from './state.js';
 import {BOOTSTRAP_SPACE_DEFINITIONS} from './content/bootstrap-spaces.js';
 import type {ContentRegistry} from './content/registry.js';
@@ -111,7 +112,7 @@ export const HEARTH_LOBBY_PRACTICE_TARGET=Object.freeze({
 export const HEARTH_LOBBY_POINTS=Object.freeze(pointRecord(BOOTSTRAP_LOBBY_CONTENT.points));
 
 
-/** Permanent, non-blocking torches. Coordinates follow placed-item tile anchors.
+/** Permanent torches; only the post blocks. Coordinates follow placed-item tile anchors.
  * IDs seed presentation only; these are not mutable world placeable rows. */
 export const HEARTH_LOBBY_TORCHES=Object.freeze(BOOTSTRAP_LOBBY_CONTENT.torches.map(
   ([id,definitionId,kind,tileX,tileY])=>Object.freeze({id:BigInt(id),definitionId,kind,tileX,tileY}),
@@ -127,14 +128,17 @@ export const HEARTH_LOBBY_FURNITURE=Object.freeze(BOOTSTRAP_LOBBY_CONTENT.fixtur
 export function hearthLobbyFurnitureObstacles(
   registry?:ContentRegistry,spaceId:number=HEARTH_LOBBY_SPACE_ID,
 ){
-  const furniture=registry===undefined?HEARTH_LOBBY_FURNITURE
-    :runtimeHearthLobbyDefinition(registry,spaceId)?.furniture;
-  if(furniture===undefined)return [];
-  return furniture.map(item=>{
+  const lobby=registry===undefined?{furniture:HEARTH_LOBBY_FURNITURE,torches:HEARTH_LOBBY_TORCHES}
+    :runtimeHearthLobbyDefinition(registry,spaceId);
+  if(lobby===null)return [];
+  const torch=objectBounds('prop_cf_standing_torch')!;
+  return [...lobby.furniture.flatMap(item=>{
+    const feet=fixtureObstacles(item.kind,item.tileX,item.tileY);
+    if(feet!==null)return feet;
     const x=item.tileX*16+8,y=item.tileY*16;
-    return {left:(x-item.halfWidth)*FIXED_UNITS_PER_PIXEL,right:(x+item.halfWidth)*FIXED_UNITS_PER_PIXEL-1,
-      top:(y-item.depth)*FIXED_UNITS_PER_PIXEL,bottom:y*FIXED_UNITS_PER_PIXEL-1};
-  });
+    return [{left:(x-item.halfWidth)*FIXED_UNITS_PER_PIXEL,right:(x+item.halfWidth)*FIXED_UNITS_PER_PIXEL-1,
+      top:(y-item.depth)*FIXED_UNITS_PER_PIXEL,bottom:y*FIXED_UNITS_PER_PIXEL-1}];
+  }),...lobby.torches.flatMap(item=>footObstacles(torch.feet,item.tileX,item.tileY))];
 }
 
 /** Shared authored excavation: a southern arrival neck opens into a gathering

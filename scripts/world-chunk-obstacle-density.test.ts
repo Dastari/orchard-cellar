@@ -52,8 +52,9 @@ describe('chunk blobs under production-like prefab collision density (BUG-044)',
     const authored = chunk.records.filter(record => record.kind === 'authority.ground.obstacle' && (record.value as { sourceId: string }).sourceId.startsWith('object:'));
     expect(authored.length).toBeGreaterThan(6_000);
     expect(chunk.records.filter(record => record.kind === 'clientGround.obstacle').length).toBeGreaterThan(6_000);
-    expect(chunk.records.filter(record => record.kind === 'clientWater.obstacle').length).toBeGreaterThan(6_000);
-    // The same chunk in the version-1 encoding (every obstacle three times as JSON) breaks the cap.
+    // Map objects block on the ground only, in the client's channels as on the server.
+    expect(chunk.records.filter(record => record.kind === 'clientWater.obstacle').length).toBeLessThan(100);
+    // The same chunk in the version-1 encoding (every ground obstacle repeated as JSON) breaks the cap.
     expect(encodeWorldChunk({ ...chunk, authoritySchema: 1 }).length).toBeGreaterThan(CHUNK_RUNTIME_MAX_BLOB_BYTES);
   });
 

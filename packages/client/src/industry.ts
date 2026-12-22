@@ -19,12 +19,14 @@ import { RailwayClient, type RailProjection } from './railway.js';
 import { Workshop, type WorkshopSnapshot } from './workshop.js';
 import { workshopPanel, type WorkshopEnterpriseHooks } from './workshop-panel.js';
 import {
-  drawWorkshop,
+  drawWorkshopGround,
   loadWorkshopArt,
   workshopBuildTile,
+  workshopDepthItems,
   workshopTile,
   type WorkshopArt,
   type WorkshopCamera,
+  type WorkshopScene,
 } from './workshop-render.js';
 
 export function workshopWire(action: Command | BeltRun, revision: number) {
@@ -463,20 +465,23 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     if (changed || click) panel.refresh();
     return true;
   }
+  function scene(sprites: OverworldArt, now: number): WorkshopScene | null {
+    return scope && camera && current && art ? {
+      camera, works: current.works, catalogue: current.site.machines, art, items: sprites.itemIcons, ms: now,
+      ghost: menu.open && !host.hidden ? control.ghost : null,
+      selectedId: menu.open ? control.machine?.id : undefined,
+    } : null;
+  }
+  /** Machines that stand up, for the painter to sort with the people around them. */
+  function depthItems(sprites: OverworldArt, now: number) {
+    const shown = scene(sprites, now);
+    return shown ? workshopDepthItems(shown) : [];
+  }
+  /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
-    if (current && art)
-      drawWorkshop(
-        ctx,
-        camera,
-        current.works,
-        current.site.machines,
-        art,
-        sprites.itemIcons,
-        now,
-        menu.open && !host.hidden ? control.ghost : null,
-        menu.open ? control.machine?.id : undefined,
-      );
+    const shown = scene(sprites, now);
+    if (shown) drawWorkshopGround(ctx, shown);
     ctx.save();
     ctx.scale(camera.scale, camera.scale);
     rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, (context, id, x, y, direction) => {
@@ -490,6 +495,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void) 
     sync,
     clear,
     draw,
+    depthItems,
     pointer,
     cancel,
     get targeting() {

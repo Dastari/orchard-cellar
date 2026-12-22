@@ -11,6 +11,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Honeycomb comes from wild hives and from a beehive you can build.
 - Workshops make up for the time nobody was there, for up to 24 hours, as long as fuel, goods and room last. The powered press takes every fruit the Fruit Press takes.
 - Firebolt, Summon Rain and Wisp Light are redrawn and light up the ground, walls and people around them. A cancelled spell fizzles out, and scorched or wet ground fades afterwards.
+- Learned spells go on the hotbar like items. Press a slot to aim or cast; a staff or wand only has to be in your bags. The slot shows cooldown, too little Mana and a missing staff. The separate spell bar is gone.
+- Trees, houses, furniture, fences and machines block you where they stand on the ground, and people walk behind them correctly. 225 objects and views were corrected.
 - The interface is written in normal case instead of capitals.
 - The game's letters now include the middle dot and accented names.
 

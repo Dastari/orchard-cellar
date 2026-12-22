@@ -311,6 +311,8 @@ const PRE_EXTRACTION_STRUCTURAL_SEAM_DIGEST = '78799177788c0b958e490dddfaaaa2fcc
 // activeStationFire view for the machine windows. No drawing changes; the other four seams are unchanged.
 // Spells on the hotbar (wiki Roadmap/Magic Tree): overworld-ui.ts shows learned spells in hotbar slots through the
 // shared slot gestures, and ui/index.ts exports spell-bar.ts. spell-bar tests cover it; the other three are unchanged.
+// Collision audit: engine/collision.ts and engine/live-map-runtime.ts take their boxes from the shared foot areas
+// (sim object-bounds). object-bounds, collision and live-map-runtime tests cover it; the three ui seams are unchanged.
 const STRUCTURAL_SEAM_DIGEST = '2da873a1f404a3b24f8a28e04fb19ba0d498000e2f6aff01f38c935e83e18478';
 // Shared authored timing pane: optional projection model and game-safe kit bridge exports.
 // Review: wiki Systems/Weather & Time (timing clock domains); frame, settlement and bundle tests cover the seam.

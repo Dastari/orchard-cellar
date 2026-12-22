@@ -9,6 +9,7 @@ import {
   type SupportedContentDefinition,
   type SupportedContentKind,
 } from '@orchard/sim';
+import { objectBoundsProblems } from './bounds/check.js';
 
 const OUTPUT_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), '../../assets/content');
 
@@ -105,6 +106,9 @@ export async function exportBootstrapContent(
 async function main(): Promise<void> {
   const check = process.argv.includes('--check');
   const files = await exportBootstrapContent(OUTPUT_DIRECTORY, check);
+  // Where every solid object stands, compared with its drawing.
+  const bounds = check ? objectBoundsProblems() : [];
+  if (bounds.length > 0) throw new Error(`Objects and their ground areas disagree:\n${bounds.join('\n')}`);
   const count = files.reduce((sum, file) => sum + file.definitionCount, 0);
   console.log(`${check ? 'Validated' : 'Exported'} ${count} definitions in ${files.length} files at ${OUTPUT_DIRECTORY}.`);
 }
