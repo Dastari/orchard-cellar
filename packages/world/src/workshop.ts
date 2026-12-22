@@ -254,7 +254,7 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
   requireValid(site.actor === store.claim.owner && site.loaded(store.spaceId), 'Workshop access denied');
   const request = parseWorkshopCommand(json, store.spaceId);
   const receipt = JSON.stringify(request);
-  const saved = currentWorkshop(store), works = store.trained?.(saved) ?? saved;
+  const { works: saved, made } = caughtUp(store), works = store.trained?.(saved) ?? saved;
   // Revision fences all older receipts, including after dismantling the last machine.
   if (store.row?.receipt === receipt) return { duplicate: true, works };
   requireValid(request.revision === works.revision, 'Workshop changed, refresh and retry');
@@ -281,7 +281,7 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
     result.works,
     result.inventory === bag ? undefined : result.inventory,
     {
-      made: 'made' in result ? result.made : [],
+      made: 'made' in result ? [...made, ...result.made] : made,
       placed: action.op === 'place' ? [action.plan.kind] : [],
       boosted: action.op === 'boost',
     },
@@ -289,10 +289,23 @@ export function applyWorkshopCommand(store: WorkshopPlayer, json: string) {
   return { duplicate: false, works: result.works };
 }
 
-/** Time spent asleep has nothing to catch up on. */
+/**
+ * The workshop as it is now, for everything that changes it. Goods that are put in now must not count for the time
+ * before, so a workshop that is behind catches up first. What one budget cannot make up for is given up then.
+ * Time spent asleep has nothing to catch up on. */
 export function currentWorkshop(store: WorkshopStore): Works {
-  const works = loadWorkshop(store);
-  return store.row?.sleeping ? { ...works, tick: Number(store.tick) } : works;
+  return caughtUp(store).works;
+}
+/** The same, with the goods that were finished on the way. Whoever saves these works must pass them on, or nobody earns
+ * the experience for them. */
+export function caughtUp(store: WorkshopStore): { readonly works: Works; readonly made: readonly Made[] } {
+  const works = loadWorkshop(store), now = Number(store.tick);
+  if (store.row?.sleeping) return { works: { ...works, tick: now }, made: [] };
+  const from = Math.max(works.tick, now - store.machines.awayTicks), steps = Math.floor((now - from) / STEP_TICKS);
+  // One step behind is the usual state between two beats.
+  if (steps < 2) return { works: works.tick < from ? { ...works, tick: from } : works, made: [] };
+  const result = run({ ...works, tick: from }, workshopSite(store), steps, WORKSHOP_BUDGET);
+  return { works: result.steps < steps ? { ...result.works, tick: now } : result.works, made: result.made };
 }
 
 /** Machine updates one beat (100 ms) spends on workshops, about 7 ms. What is left over follows with the next beats. */

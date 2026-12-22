@@ -2,7 +2,7 @@ import { createWorks, footprint, machineCatalogue, readWorks, writeWorks } from 
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
-  applyPlayerWorkshopCommand, automationUnlocked, currentWorkshop, loadWorkshop, stepWorkshops,
+  applyPlayerWorkshopCommand, automationUnlocked, caughtUp, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
 import {
@@ -28623,10 +28623,11 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
     const store = server.workshopStore(position);
     if (riding || !q.port || !q.stack || !q.flow || q.workshopRevision === undefined ||
         !sameAccount(ctx.sender, home.owner) || !store.site.reachable(q.port)) throw new SenderError('workshop_access');
-    const result = transferFreight(rail.state, rail.world, currentWorkshop(store), { ...store.site, machines: store.machines }, q.workshopRevision,
+    const { works, made } = caughtUp(store);
+    const result = transferFreight(rail.state, rail.world, works, { ...store.site, machines: store.machines }, q.workshopRevision,
       { id: q.id, train: q.train, car: q.car, flow: q.flow, port: q.port, stack: q.stack });
     if (!result || result.duplicate) throw new SenderError('workshop_transfer_rejected');
-    store.commit(workshopRow(result.works, store.row!.receipt), result.works);
+    store.commit(workshopRow(result.works, store.row!.receipt), result.works, undefined, { made });
     Object.assign(rail.state, result.state);
   } else {
     const ok = applyRailCommand(
@@ -28674,8 +28675,8 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
     // A station can give a boiler water. Wake the workshop; the time it slept is not made up.
     const store = server.workshopStore();
     if (store.row?.sleeping) {
-      const works = currentWorkshop(store);
-      store.commit(workshopRow(works, store.row.receipt), works);
+      const { works, made } = caughtUp(store);
+      store.commit(workshopRow(works, store.row.receipt), works, undefined, { made });
     }
   }
   ctx.db.rail_receipt.insert({ id, commandJson });
@@ -28703,9 +28704,9 @@ function stepRailways(ctx: WorldReducerContext, spaces: Set<number>) {
     if (arrivals.length) {
       const store = server.workshopStore();
       if (store.row && store.site.automated) {
-        const before = currentWorkshop(store);
+        const { works: before, made } = caughtUp(store);
         const works = serviceFreightStops(rail, arrivals, before, { ...store.site, machines: store.machines });
-        if (works !== before) store.commit(workshopRow(works, store.row.receipt), works);
+        if (works !== before) store.commit(workshopRow(works, store.row.receipt), works, undefined, { made });
       }
     }
     const stateJson = JSON.stringify(rail.state);

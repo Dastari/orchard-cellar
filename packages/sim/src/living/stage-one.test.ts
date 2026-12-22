@@ -25,6 +25,7 @@ describe('Living World supply evidence', () => {
     expect(fish.methods).toMatchObject([
       { id: 'process:cook_fish', ticks: 800, fuelOptions: ['item:coal', 'item:wood', 'item:plank'] },
       { id: 'recipe:planks' },
+      { id: 'process:mill_planks' },
     ]);
     expect(fish.items[0]?.sources).toContainEqual({ kind: 'shop', id: 'shop:willow_cook' });
     expect(fish.items.find(item => item.id === 'item:raw_fish')?.sources).toContainEqual({ kind: 'loot', id: 'loot:fishing_pool' });

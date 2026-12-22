@@ -6,7 +6,7 @@ import type { Made, MachineCatalogue, Works } from '@orchard/sim/automation';
 
 import { characterOf, playedCharacter } from './account-characters.js';
 import type { WorldReducerContext } from './index.js';
-import { currentWorkshop, stepWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
+import { loadWorkshop, stepWorkshop, workshopRow, type WorkshopStore } from './workshop.js';
 
 /** Industry experience and the skills machines work with.
  *
@@ -104,7 +104,8 @@ export function refreshWorkshopSkills(
     if (!behind) continue;
     stepWorkshop(behind);
     // That may have written the row, so read it again. A workshop that slept for want of power may run now.
-    const store = storeOf(spaceId)!, works = currentWorkshop(store), next = withSkills(works, identity, skills);
+    const store = storeOf(spaceId)!, saved = loadWorkshop(store);
+    const works = store.row!.sleeping ? { ...saved, tick: Number(store.tick) } : saved, next = withSkills(works, identity, skills);
     if (next !== works) store.commit(workshopRow(next, store.row!.receipt), next);
   }
 }
