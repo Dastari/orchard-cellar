@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_leaf_blade",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............000",
+        "..........000110",
+        ".........0122130",
+        ".........024150.",
+        "........0241550.",
+        "........0215530.",
+        ".......0155300..",
+        "......011500....",
+        "....667830......",
+        "....987a0.......",
+        ".669b886........",
+        "7777cb96........",
+        "666aa9..........",
+        "...6a6..........",
+        "...6a6..........",
+        "...66..........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#bfc4cb",
+    "3": "#34364f",
+    "4": "#8b91a1",
+    "5": "#5c6179",
+    "6": "#241016",
+    "7": "#fbe08c",
+    "8": "#33171c",
+    "9": "#260d1a",
+    "a": "#c57a2b",
+    "b": "#6b2c26",
+    "c": "#e99d52"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leaf_blade.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leaf_blade.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

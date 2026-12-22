@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_kettle_hat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......0000......",
+        "....00123200....",
+        "...0112234440...",
+        "...0122234450...",
+        "..012221345550..",
+        "..672244355576..",
+        "..687778877786..",
+        ".67898a88b89876.",
+        ".07777777777770.",
+        "0222777777773330",
+        "0222444455533330",
+        "0111144455544440",
+        ".00000000000000.",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#bfc4cb",
+    "3": "#34364f",
+    "4": "#8b91a1",
+    "5": "#5c6179",
+    "6": "#1e0b16",
+    "7": "#1b1a2e",
+    "8": "#2a0f1a",
+    "9": "#d4ac40",
+    "a": "#c97345",
+    "b": "#a04c36"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_kettle_hat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_kettle_hat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

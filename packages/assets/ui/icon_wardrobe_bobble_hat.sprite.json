@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_bobble_hat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "......0120......",
+        ".....011230.....",
+        ".....012340.....",
+        "....55633655....",
+        "...5776666885...",
+        "..5779998888a5..",
+        "..579918828aa5..",
+        "..5911812823a5..",
+        ".5bb98888aaa335.",
+        "597976666668cca5",
+        "597989888aaacca5",
+        "577989888aaac8a5",
+        ".55879888a8c655.",
+        "...5555555555...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#f3eee0",
+    "2": "#ddd6c9",
+    "3": "#bbb1ae",
+    "4": "#8a8088",
+    "5": "#2c081c",
+    "6": "#420c26",
+    "7": "#ffa184",
+    "8": "#dc4a42",
+    "9": "#f56c55",
+    "a": "#b52a36",
+    "b": "#ffffff",
+    "c": "#7c1830"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bobble_hat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bobble_hat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

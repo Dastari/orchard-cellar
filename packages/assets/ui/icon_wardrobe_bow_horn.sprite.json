@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_bow_horn",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....0...........",
+        "...10...........",
+        "..10............",
+        ".020............",
+        ".020............",
+        "012000000.......",
+        "0131134550......",
+        ".0213246750.....",
+        ".0000008680.....",
+        "...9...0440.....",
+        "....9..0130.....",
+        ".....9.0320...10",
+        "......902200010.",
+        ".......0231120..",
+        ".......002200...",
+        ".........00....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1626",
+    "1": "#fff3d6",
+    "2": "#977059",
+    "3": "#6a4440",
+    "4": "#3b2230",
+    "5": "#c2cfde",
+    "6": "#5b6789",
+    "7": "#3c4366",
+    "8": "#262a47",
+    "9": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bow_horn.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bow_horn.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

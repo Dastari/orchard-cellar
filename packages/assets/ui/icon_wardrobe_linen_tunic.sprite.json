@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_linen_tunic",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00111100....",
+        "...0234556720...",
+        "..032348867270..",
+        "..032335577270..",
+        ".03323346772770.",
+        ".03323377772770.",
+        "0463222222227960",
+        ".00655abcadd900.",
+        "...088acca880...",
+        "...0222cc2220...",
+        "..0e3f3f7ffff0..",
+        "..04f33f7f7f90..",
+        "..044466669990..",
+        "..0000f77f0000..",
+        "......0000......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#1e0b16",
+    "2": "#574e60",
+    "3": "#f3eee0",
+    "4": "#cbf28e",
+    "5": "#a04c36",
+    "6": "#3cb64a",
+    "7": "#ddd6c9",
+    "8": "#4c1d22",
+    "9": "#1f8f48",
+    "a": "#2a0f1a",
+    "b": "#fffbcc",
+    "c": "#d4ac40",
+    "d": "#73302a",
+    "e": "#ffffff",
+    "f": "#bbb1ae"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_linen_tunic.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_linen_tunic.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

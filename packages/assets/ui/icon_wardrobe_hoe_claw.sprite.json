@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_hoe_claw",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........00.....",
+        ".......001100...",
+        "......00122230..",
+        ".....000222230..",
+        ".....000000030..",
+        "..........0420..",
+        ".........5620...",
+        "........5557....",
+        ".......5895.....",
+        "......5895......",
+        ".....ab95.......",
+        "....acc5........",
+        "...acda.........",
+        "..5aca..........",
+        "..5ba...........",
+        "..55............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#5c6179",
+    "2": "#1b1a2e",
+    "3": "#8b91a1",
+    "4": "#bfc4cb",
+    "5": "#240e1c",
+    "6": "#ffe2b4",
+    "7": "#2a0d1c",
+    "8": "#d17f49",
+    "9": "#7c372c",
+    "a": "#160916",
+    "b": "#2f1220",
+    "c": "#3b1b28",
+    "d": "#593030"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_hoe_claw.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_hoe_claw.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

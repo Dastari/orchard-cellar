@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_greathelm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "..001111122200..",
+        "..033111122330..",
+        "..011333333440..",
+        ".01112356374440.",
+        ".01182356374440.",
+        ".09333356333390.",
+        ".a555595696666a.",
+        ".a533355663336a.",
+        ".a533355663336a.",
+        ".03333356333330.",
+        "..012235637440..",
+        "..011235637440..",
+        "...0123563740...",
+        "....00356300....",
+        "......0000......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#c9def0",
+    "3": "#1d2140",
+    "4": "#5f7fae",
+    "5": "#ffcb3a",
+    "6": "#f99c1c",
+    "7": "#94b2d2",
+    "8": "#3a4a78",
+    "9": "#fff0a0",
+    "a": "#3a1018"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_greathelm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_greathelm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "name": "icon_wardrobe_arming_sword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............00",
+        ".............010",
+        "...........0010.",
+        "..........0120..",
+        ".........01330..",
+        "........01330...",
+        "..0....01340....",
+        ".010..01340.....",
+        "..01001340......",
+        "...015340.......",
+        "...66150........",
+        "...65640........",
+        ".06566040.......",
+        "0776...040......",
+        "0770....0.......",
+        ".00............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#5c6179",
+    "3": "#34364f",
+    "4": "#8b91a1",
+    "5": "#1b1a2e",
+    "6": "#1e0b16",
+    "7": "#420c26"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_arming_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_arming_sword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

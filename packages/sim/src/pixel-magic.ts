@@ -19,10 +19,21 @@ export const isSpell = (id: string): id is Spell => Object.hasOwn(spells, id);
 export const primers: Readonly<Record<string, readonly Spell[]>> = { aether_primer: ['fire', 'rain', 'wisp'] };
 /** The spell each scroll casts once, for anyone, without a staff or wand. */
 export const scrolls: Readonly<Record<string, Spell>> = { wisp_scroll: 'wisp' };
-/** Staffs and wands. A two-handed focus counts only while the off hand is empty. */
+/** Staffs, wands and spell books. A two-handed focus counts only while the off hand is empty. The tier is a tenth of
+ * the item level. */
 export const focuses: Readonly<Record<string, { readonly hands: 1 | 2; readonly tier: number }>> = {
   ash_staff: { hands: 2, tier: 0 },
   ash_wand: { hands: 1, tier: 0 },
+  wand_bone: { hands: 1, tier: 0 },
+  staff_crook: { hands: 2, tier: 0 },
+  wand_spiral: { hands: 1, tier: 1 },
+  staff_ringed: { hands: 2, tier: 1 },
+  wand_crystal: { hands: 1, tier: 1 },
+  spell_book: { hands: 1, tier: 2 },
+  staff_orb: { hands: 2, tier: 2 },
+  wand_star: { hands: 1, tier: 3 },
+  staff_winged: { hands: 2, tier: 3 },
+  staff_crystal: { hands: 2, tier: 3 },
 };
 export type CarriedFocus = Readonly<{
   itemKind: string; quantity: number; durability?: number | undefined; container: string; index: number;

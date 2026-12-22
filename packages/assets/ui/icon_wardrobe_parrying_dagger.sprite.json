@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_parrying_dagger",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".............01.",
+        "...........0010.",
+        "....2.....0130..",
+        "....42...01330..",
+        "...252..01330...",
+        "...252.01330....",
+        "...25201330.....",
+        "...2456330......",
+        "....76860.......",
+        "....79652225....",
+        "..27a77555522...",
+        ".2457..2222.....",
+        ".25b2...........",
+        ".222............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#241016",
+    "3": "#5c6179",
+    "4": "#fbe08c",
+    "5": "#c57a2b",
+    "6": "#0f3a4a",
+    "7": "#1e0b16",
+    "8": "#4cbfa6",
+    "9": "#33171c",
+    "a": "#c97345",
+    "b": "#965022"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_parrying_dagger.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_parrying_dagger.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

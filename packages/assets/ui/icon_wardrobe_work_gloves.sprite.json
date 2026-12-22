@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_work_gloves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        "...00123420.....",
+        "..04412343400...",
+        "..04312343420...",
+        "..0431234342000.",
+        "..03333333335520",
+        "..01155544223220",
+        "..0166666662320.",
+        "..011555442230..",
+        "..011555442230..",
+        "..03333333330...",
+        "..78888889997...",
+        "..7aaaaaaaaa7...",
+        "..7aaaaaaaaa7...",
+        "..79bcbbcbbd7...",
+        "...777777777...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#fff0c4",
+    "2": "#b3804f",
+    "3": "#4d2a2a",
+    "4": "#d9ac6d",
+    "5": "#f0d093",
+    "6": "#82513a",
+    "7": "#10163a",
+    "8": "#d6f3ff",
+    "9": "#8fd2fa",
+    "a": "#16204e",
+    "b": "#214488",
+    "c": "#4a9fe2",
+    "d": "#2b70bf"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_work_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_work_gloves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

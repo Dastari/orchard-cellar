@@ -1,0 +1,73 @@
+{
+  "name": "icon_wardrobe_work_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........000000..",
+        "....00001112210.",
+        "...034455221210.",
+        "...034455226667.",
+        "...7668666696a7.",
+        "...7666ba9696a7.",
+        "...cdd6ba9996a7.",
+        "...c666ba9696a7.",
+        "..7d666ba9696a7.",
+        ".efghiaba9966a7.",
+        "efjhh6baa9966aa7",
+        "7jjkk6bba9966667",
+        "7gggg66666612220",
+        "0555555555512220",
+        "055555550550000.",
+        ".0000000000....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#1f0e1c",
+    "2": "#3b1b28",
+    "3": "#a26c50",
+    "4": "#7a4a3c",
+    "5": "#593030",
+    "6": "#2a0f1a",
+    "7": "#1e0b16",
+    "8": "#5e3412",
+    "9": "#73302a",
+    "a": "#4c1d22",
+    "b": "#a04c36",
+    "c": "#3e200f",
+    "d": "#fffbd2",
+    "e": "#120f1f",
+    "f": "#eef0ee",
+    "g": "#1b1a2e",
+    "h": "#8b91a1",
+    "i": "#c97345",
+    "j": "#bfc4cb",
+    "k": "#5c6179"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_work_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_work_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

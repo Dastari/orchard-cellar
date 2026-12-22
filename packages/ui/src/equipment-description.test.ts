@@ -45,7 +45,8 @@ describe('equipment inspection',()=>{
       const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
       return `${mod.value>=0?'+':''}${Number((mod.value/100).toFixed(2))}${unit} ${mod.target}`;
     };
-    const mods=[...registry.items.values()].flatMap(item=>item.modifiers??[]);
+    // Attributes are whole points, which the old formatter did not know.
+    const mods=[...registry.items.values()].flatMap(item=>item.modifiers??[]).filter(({target})=>!['str','dex','con','int','wis','cha'].includes(target));
     expect(mods.length).toBeGreaterThan(0);
     for (const mod of mods) {
       expect(equipmentModifierLabel(mod).split(' ')[0]).toBe(legacy(mod).split(' ')[0]);

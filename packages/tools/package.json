@@ -55,6 +55,7 @@
     "restore-native": "tsx src/restore-native-palettes.ts",
     "import:machines": "tsx src/import-machine-art.ts",
     "import:wardrobe": "tsx src/import-wardrobe.ts",
+    "import:wardrobe-icons": "tsx src/import-wardrobe-icons.ts",
     "extract:premium-icons": "tsx src/extract-premium-icons.ts",
     "ui:assets": "tsx src/copy-ui-public.ts",
     "actions:baseline": "tsx src/action-baseline.ts"

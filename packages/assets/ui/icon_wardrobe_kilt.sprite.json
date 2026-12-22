@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_kilt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...1111221111...",
+        "..133345543331..",
+        "..166647746661..",
+        "..8999a99a9998..",
+        "..8b99c99c99d8..",
+        "..8b99e33699d8..",
+        "..8b99e3369f98..",
+        ".8g9d944449f9f8.",
+        ".8b9b944449d9d8.",
+        ".8b9b9a77a9d9d8.",
+        ".8h9b999999d9i8.",
+        ".8b9b9gbbb9d9d8.",
+        ".889b9gbbb9d988.",
+        "...8888888888...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c1a18",
+    "1": "#1e0b16",
+    "2": "#fffbcc",
+    "3": "#a04c36",
+    "4": "#2a0f1a",
+    "5": "#4c1d22",
+    "6": "#73302a",
+    "7": "#d4ac40",
+    "8": "#0a2430",
+    "9": "#0c3b40",
+    "a": "#5e3412",
+    "b": "#3cb64a",
+    "c": "#e59f68",
+    "d": "#1f8f48",
+    "e": "#c97345",
+    "f": "#13624b",
+    "g": "#86dc58",
+    "h": "#fff08c",
+    "i": "#d6962a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_kilt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_kilt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

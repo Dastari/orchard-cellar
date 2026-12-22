@@ -24,8 +24,60 @@ for (const [tier, head] of Object.entries(TIERS)) {
   HELD[`${tier}shovel`] = { design: 'spade_farm', way: `${head}/wood.ash/-/-` };
 }
 
+/** Items of their own design. Without a way they have the colours the design was drawn in. */
+const OWN_DESIGNS: Readonly<Record<string, string | readonly [design: string, way: string]>> = {
+  dirk: ['dirk', 'metal.bronze/metal.brass/cloth.green/leather.dark'], short_sword: ['short_sword', 'metal.bronze/metal.brass/cloth.red/wood.dark'],
+  arming_sword: ['arming_sword', 'metal.iron/metal.iron/cloth.red/leather.brown'], parrying_dagger: ['parrying_dagger', 'metal.iron/metal.bronze/cloth.teal/leather.brown'],
+  leaf_blade: ['leaf_blade', 'metal.iron/metal.bronze/cloth.green/leather.tan'], sabre: 'sabre', stiletto: 'stiletto',
+  broadsword: ['broadsword', 'metal.steel/metal.bronze/cloth.blue/leather.dark'], rapier: 'rapier', kris: ['kris', 'metal.silver/metal.gold/cloth.red/wood.dark'], flamberge: 'flamberge',
+  hunting_spear: ['hunting_spear', 'metal.bronze/metal.iron/cloth.red/wood.ash'], trident: ['trident', 'metal.iron/metal.brass/cloth.teal/wood.dark'], halberd: 'halberd',
+  tomahawk: 'tomahawk', bearded_axe: ['bearded_axe', 'metal.iron/metal.brass/cloth.red/wood.ash'], double_axe: 'double_axe', crescent_axe: 'crescent_axe',
+  club: 'club', flanged_mace: ['flanged_mace', 'metal.iron/metal.bronze/cloth.red/leather.black'], morning_star: ['morning_star', 'metal.steel/metal.brass/cloth.red/wood.dark'], war_hammer: 'war_hammer',
+  sling: 'sling', bow_short: 'bow_short', bow_long: 'bow_long', recurve_bow: 'bow_recurve', bow_horn: 'bow_horn', bow_vine: 'bow_vine', crossbow_light: 'crossbow_light', crossbow_heavy: 'crossbow_heavy',
+  staff_crook: 'staff_crook', staff_ringed: 'staff_ringed', staff_orb: 'staff_orb', staff_winged: 'staff_winged', staff_crystal: 'staff_crystal_claw',
+  wand_bone: 'wand_bone', wand_spiral: 'wand_spiral', wand_crystal: 'wand_crystal', wand_star: 'wand_star', spell_book: 'spell_book',
+  broom: 'broom', ladle: 'ladle', frying_pan: 'frying_pan', pitchfork: ['pitchfork', 'metal.bronze/wood.ash/metal.iron/-'], sickle: ['sickle', 'metal.bronze/wood.red/metal.brass/-'],
+  scythe: ['scythe', 'metal.iron/wood.ash/metal.steel/-'], leather_knife: ['knife', 'metal.bronze/metal.iron/cloth.red/wood.oak'],
+  hatchet: ['hatchet', 'metal.copper/metal.copper/cloth.red/wood.oak'], steel_axe: 'axe_bearded', axe_moon: 'axe_moon',
+  pick_smith: ['pick_smith', 'metal.iron/wood.oak/metal.brass/leather.brown'], pick_sun: 'pick_sun',
+  hoe_claw: ['hoe_claw', 'metal.iron/wood.oak/metal.copper/leather.dark'], hoe_swan: ['hoe_swan', 'metal.steel/wood.red/metal.silver/cloth.teal'],
+  shovel_round: ['shovel_round', 'metal.iron/wood.oak/metal.brass/cloth.red'], spade_tulip: ['spade_tulip', 'metal.steel/wood.dark/metal.gold/gem.emerald'],
+  bucket: 'pail_wood', can_copper: 'can_copper', rod_reel: 'rod_reel', torch_cage: 'torch_cage', lantern_paper: 'lantern_paper',
+};
+const entry = (value: string | readonly [string, string]): readonly [string, string?] => typeof value === 'string' ? [value] : value;
+for (const [kind, value] of Object.entries(OWN_DESIGNS)) { const [design, way] = entry(value); HELD[kind] = { design, ...(way === undefined ? {} : { way }) }; }
+
 const WORN: Record<string, readonly [WornSlot, WornChoice]> = {};
 for (const rank of RANKS) for (const slot of ['head', 'body', 'legs', 'feet', 'hands', 'shield'] as const) WORN[`hearth_${rank}_${slot}`] = [slot, { piece: `${slot}_hearth_${rank}` }];
 
+/** The pieces of each slot by item. An item has the name of its design unless it is written out. */
+const OWN_PIECES: Readonly<Record<Exclude<WornSlot, 'shield'>, readonly (string | readonly [kind: string, design: string, way?: string])[]>> = {
+  head: ['straw_hat', 'chefs_hat', 'tricorn', 'felt_cap', ['bobble_hat', 'wool_hat'], 'wizard_hat', 'crown', 'flower_garland', 'cooks_headscarf', 'bandana', 'cloth_hood', 'leather_cap',
+    'miners_helmet', 'kettle_hat', ['mail_coif', 'mail_coif', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'sallet', ['greathelm', 'greathelm', 'metal.steel/metal.gold/metal.copper/cloth.red']],
+  body: ['overalls', 'chef_jacket', 'smith_apron', 'linen_tunic', ['flannel', 'flannel_braces'], ['vest', 'sleeveless_vest'], 'long_robe', 'wrap_coat', ['studded_jerkin', 'leather_jerkin'], 'brigandine',
+    ['bronze_mail', 'scale_hauberk', 'metal.bronze/leather.brown/metal.brass/cloth.red'], ['steel_cuirass', 'breastplate'], ['iron_cuirass', 'full_cuirass', 'metal.iron/metal.bronze/cloth.red/leather.dark'], 'cook_apron'],
+  legs: ['kilt', 'trousers', ['dungarees', 'overalls'], 'breeches', 'long_skirt', 'leather_leggings', ['mail_chausses', 'mail_chausses', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'greaves'],
+  feet: ['sandals', 'gumboots', 'soft_shoes', 'work_boots', 'riding_boots', 'fur_boots', 'clogs', 'sabatons'],
+  hands: ['fingerless_gloves', 'wrist_wraps', 'work_gloves', 'leather_bracers', ['mail_mittens', 'mail_mittens', 'metal.iron/leather.brown/metal.brass/cloth.blue'], 'gauntlets'],
+  cloak: ['short_cape', 'hooded_cloak', 'ragged_mantle'],
+};
+for (const [slot, pieces] of Object.entries(OWN_PIECES) as [WornSlot, (typeof OWN_PIECES)['head']][]) for (const value of pieces) {
+  const [kind, design, way] = typeof value === 'string' ? [value, value, undefined] as const : value;
+  WORN[kind] = [slot, { piece: `${slot}_${design}`, ...(way === undefined ? {} : { way }) }];
+}
+const QUIVERS = new Set(['quiver_basket', 'quiver_hunter', 'quiver_bolts']);
+
+/** Items whose icon is the wardrobe's own drawing in the colours of the item: item kind, drawing and way. */
+export function wardrobeIcons(): readonly { readonly kind: string; readonly drawing: string; readonly way?: string }[] {
+  const icon = (kind: string, drawing: string, way?: string) => ({ kind, drawing, ...(way === undefined ? {} : { way }) });
+  return [
+    ...['ash_staff', 'ash_wand'].map(kind => icon(kind, `held_${HELD[kind]!.design}`)),
+    ...Object.keys(OWN_DESIGNS).map(kind => icon(kind, `held_${HELD[kind]!.design}`, HELD[kind]!.way)),
+    ...Object.entries(OWN_PIECES).flatMap(([, pieces]) => pieces.map(value => { const kind = typeof value === 'string' ? value : value[0], choice = WORN[kind]![1]; return icon(kind, `worn_${choice.piece}`, choice.way); })),
+    ...[...QUIVERS].map(kind => icon(kind, `held_${kind}`)),
+  ];
+}
 export function heldItemLook(kind: string): HeldChoice | undefined { return HELD[kind]; }
+/** A quiver is seen on the back while it is in the off hand slot. */
+export function quiverItemLook(kind: string): WornChoice | undefined { return QUIVERS.has(kind) ? { piece: kind } : undefined; }
 export function wornItemLook(kind: string): readonly [WornSlot, WornChoice] | undefined { return WORN[kind]; }

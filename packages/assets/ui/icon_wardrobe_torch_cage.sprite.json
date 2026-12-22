@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_torch_cage",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........0.......",
+        ".......010......",
+        "......0110......",
+        "....2.0130.2....",
+        "....22133122....",
+        "....24567542....",
+        ".....254452.....",
+        ".....266862.....",
+        "......2692......",
+        ".......22.......",
+        ".......22.......",
+        ".......ab.......",
+        ".......ab.......",
+        ".......ab.......",
+        ".......cc.......",
+        ".......cc......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#5a0814",
+    "1": "#ed7614",
+    "2": "#120f1f",
+    "3": "#ffa214",
+    "4": "#1b1a2e",
+    "5": "#7c0916",
+    "6": "#eef0ee",
+    "7": "#5c6179",
+    "8": "#8b91a1",
+    "9": "#a87a2a",
+    "a": "#4c1d22",
+    "b": "#1e0b16",
+    "c": "#2c1a18"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_torch_cage.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_torch_cage.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

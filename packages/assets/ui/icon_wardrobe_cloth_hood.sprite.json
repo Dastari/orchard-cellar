@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_cloth_hood",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......0000.....",
+        ".....001123000..",
+        "....04211253550.",
+        "...0422115553550",
+        "...0426666550550",
+        "..04267777688250",
+        "..029777777a8050",
+        "..029777777a8050",
+        "..029777777a1050",
+        "..029777777a1020",
+        "..029777777a100.",
+        "..05597777a110..",
+        ".022557bc758880.",
+        "0222553cc3588880",
+        "00dd55533aa66600",
+        "..000000000000.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#13624b",
+    "2": "#86dc58",
+    "3": "#0c3b40",
+    "4": "#cbf28e",
+    "5": "#3cb64a",
+    "6": "#804330",
+    "7": "#30141c",
+    "8": "#1f8f48",
+    "9": "#cf8f5a",
+    "a": "#aa6640",
+    "b": "#fffbcc",
+    "c": "#d4ac40",
+    "d": "#e6b27c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_cloth_hood.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_cloth_hood.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

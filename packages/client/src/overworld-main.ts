@@ -4371,7 +4371,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n);
     case 'gatherable': return `[E] Pick up ${target.presentation.promptLabel}`;
     case 'quest_item': return `[E] Pick up ${liveItemLabel(snapshot, target.item.itemKind)}`;
-    case 'embedded_arrow': return '[E] Recover arrow';
+    case 'embedded_arrow': return `[E] Recover ${liveItemLabel(snapshot, target.projectile.ammunitionItemKind).toLowerCase()}`;
     case 'crop': return `[E] Harvest ${runtimeCropDefinition(snapshot.content.registry, target.crop.cropKind)?.displayName ?? 'crop'}`;
     case 'rogue_entrance': return '[E] Begin a delve';
     case 'rogue_door': return `[E] Enter ${target.exit.label}`;
@@ -4451,7 +4451,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       showResult(network.pickupQuestWorldItem(target.item.id), 'Quest objective complete', startPredictedAction('pickup'));
       return;
     case 'embedded_arrow':
-      showResult(network.pickupEmbeddedArrow(target.projectile.id), 'Recovered arrow', startPredictedAction('pickup'));
+      showResult(network.pickupEmbeddedArrow(target.projectile.id), `Recovered ${liveItemLabel(latestSnapshot, target.projectile.ammunitionItemKind).toLowerCase()}`, startPredictedAction('pickup'));
       return;
     case 'crop':
       showResult(network.harvestCropTile(target.crop.tileX, target.crop.tileY), 'Crop harvested', startPredictedAction('pickup'));
@@ -6860,6 +6860,9 @@ function releaseBowShot(): void {
     ? null
     : {
         token,
+        ammunitionItemKind: runtimeRangedWeaponDefinition(
+          latestSnapshot.content.registry, selectedItem(latestSnapshot),
+        )?.ammunitionItemKind ?? 'arrow',
         origin: bowProjectileOrigin(predicted.position, normalizedAim, mounted),
         velocity: { x: shot.velocityX, y: shot.velocityY },
         lifetimeTicks: shot.lifetimeTicks,

@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_quiver_basket",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........0......",
+        "........11020...",
+        ".......1344562..",
+        ".......1645672..",
+        "......264167360.",
+        ".....2552001341.",
+        ".....877561341..",
+        "....899a75061...",
+        "....8b9ba772....",
+        "...89b9bba2.....",
+        "..89bb9998......",
+        ".899bbbb8.......",
+        ".8c9bb98........",
+        "..88b9c8........",
+        "....8c8.........",
+        ".....8.........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#0a2430",
+    "2": "#160916",
+    "3": "#86dc58",
+    "4": "#1f8f48",
+    "5": "#a26c50",
+    "6": "#f3eee0",
+    "7": "#593030",
+    "8": "#34191f",
+    "9": "#f0d093",
+    "a": "#4d2a2a",
+    "b": "#b3804f",
+    "c": "#82513a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_quiver_basket.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_quiver_basket.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

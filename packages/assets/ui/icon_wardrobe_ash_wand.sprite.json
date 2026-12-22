@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_ash_wand",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........0.......",
+        ".......010......",
+        ".......010......",
+        ".......020..3...",
+        ".......33..33...",
+        ".......33.343...",
+        "......5633710...",
+        "......58791220..",
+        "......57333000..",
+        ".....343........",
+        "....3493........",
+        "...3493.........",
+        "..3493..........",
+        "..393...........",
+        "..33............",
+        "..3............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#86dc58",
+    "2": "#3cb64a",
+    "3": "#240e1c",
+    "4": "#d17f49",
+    "5": "#26071f",
+    "6": "#ff6a58",
+    "7": "#2f1220",
+    "8": "#db3540",
+    "9": "#7c372c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ash_wand.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ash_wand.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_rapier",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...............0",
+        ".............01.",
+        "............010.",
+        "...........010..",
+        "..........010...",
+        ".........010....",
+        "........010.....",
+        ".......010......",
+        ".2.220010.......",
+        "33345640........",
+        ".2226620........",
+        "...76552........",
+        "..787542........",
+        "2247.22.........",
+        "2492992.........",
+        ".22222.........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#3a1018",
+    "3": "#fff0a0",
+    "4": "#5a1a1c",
+    "5": "#9c3812",
+    "6": "#ffcb3a",
+    "7": "#0b0913",
+    "8": "#262230",
+    "9": "#f99c1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_rapier.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_rapier.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_quiver_hunter",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........0....",
+        "..........121...",
+        ".........1341...",
+        ".........14110..",
+        "........021131..",
+        ".......5201341..",
+        "......560.121...",
+        ".....5766581....",
+        ".....9a6bb5.....",
+        "....9aa77b5.....",
+        "....9acc95......",
+        "...57cc9........",
+        "...9d79.........",
+        "..9a79..........",
+        "..9c9...........",
+        "...9............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#2c081c",
+    "2": "#f3eee0",
+    "3": "#f56c55",
+    "4": "#b52a36",
+    "5": "#34191f",
+    "6": "#f0d093",
+    "7": "#2a0f1a",
+    "8": "#574e60",
+    "9": "#1e0b16",
+    "a": "#c97345",
+    "b": "#b3804f",
+    "c": "#73302a",
+    "d": "#d9ac6d"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_quiver_hunter.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_quiver_hunter.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -6,7 +6,7 @@ import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
 import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
-import { WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
+import { focuses, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast } from '@orchard/world-bindings/types';
 
 /** Projected world pixels. `holding`: the staff or wand is already part of the drawn character. */
@@ -241,10 +241,10 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
   /** A figure without a wardrobe holds nothing, and nobody is drawn holding a scroll: show the thing itself. */
   private focus(context: CanvasRenderingContext2D, slot: Slot): void {
     const { actor, focus, side } = slot, scroll = focus === 'wisp_scroll'; if (!scroll && actor?.holding) return;
-    const { tip } = slot.view.places, { scale } = this.camera, hand = actor?.hand ?? { x: tip.x - side * 4, y: tip.y + (scroll ? 3 : focus === 'ash_staff' ? 15 : 8) };
+    const { tip } = slot.view.places, { scale } = this.camera, hand = actor?.hand ?? { x: tip.x - side * 4, y: tip.y + (scroll ? 3 : isStaff(focus) ? 15 : 8) };
     const px = (x: number, y: number, w: number, h: number, colour: string): void => { context.fillStyle = colour; context.fillRect(Math.round(x * scale) - Math.round(this.camera.x * scale), Math.round(y * scale) - Math.round(this.camera.y * scale), w * scale, h * scale); };
     if (scroll) { px(hand.x - 5, hand.y - 5, 11, 8, '#5a2726'); px(hand.x - 4, hand.y - 4, 9, 6, '#fde3b0'); px(hand.x - 2, hand.y - 3, 5, 1, '#1fa4cf'); px(hand.x - 2, hand.y - 1, 4, 1, '#1fa4cf'); px(hand.x - 5, hand.y - 6, 11, 2, '#cf9450'); return; }
-    const steps = Math.max(1, Math.ceil(Math.hypot(tip.x - hand.x, tip.y - hand.y))), below = focus === 'ash_staff' ? 9 : 2;
+    const steps = Math.max(1, Math.ceil(Math.hypot(tip.x - hand.x, tip.y - hand.y))), below = isStaff(focus) ? 9 : 2;
     for (const [grow, colour] of [[1, '#260f1c'], [0, '#b06436']] as const) for (let i = -below; i <= steps; i += 1) px(Math.round(hand.x + (tip.x - hand.x) * i / steps) - grow, Math.round(hand.y + (tip.y - hand.y) * i / steps) - grow, 1 + grow * 2, 1 + grow * 2, colour);
   }
   pushLights(lights: PointLight[]): void { this.lights.pushTo(lights); }
@@ -255,6 +255,7 @@ const { shine } = this; shine.calm = input.calm; shine.centreX = input.centreX; 
     for (const slot of this.slots) if (slot.used && !slot.hidden && slot.view.effect.aim !== undefined && spellPhaseTime(slot.view, 'charge') >= 0) this.marker(context, slot.view);
   }
 }
+const isStaff = (focus: string): boolean => Object.hasOwn(focuses, focus) && focuses[focus]!.hands === 2;
 /** A player's anchor lies this far below the soles, see `terrainContactWorldYForPlayer`. */
 const SHOES = 8;
 /** What is hit stands inside the blast: a figure's anchor may lie a little in front of the point. */
@@ -269,5 +270,5 @@ const slotIndex = (item: object): number => indices.get(item)!;
 function box(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, grow: number): void { context.fillRect(Math.round(x - grow), Math.round(y - grow), Math.round(w + grow * 2), Math.round(h + grow * 2)); }
 function focusTip(slot: { side: number; focus: string }, hand: Point, lift: number): Point {
   const scroll = slot.focus === 'wisp_scroll';
-  return { x: hand.x + slot.side * (scroll ? 1 : 3 + lift * 4), y: hand.y - (scroll ? 5 : slot.focus === 'ash_staff' ? 15 : 8) };
+  return { x: hand.x + slot.side * (scroll ? 1 : 3 + lift * 4), y: hand.y - (scroll ? 5 : isStaff(slot.focus) ? 15 : 8) };
 }

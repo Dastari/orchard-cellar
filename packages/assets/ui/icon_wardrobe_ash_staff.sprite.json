@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_ash_staff",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........000....",
+        "........01200...",
+        ".......0200.....",
+        "......013445....",
+        "......023675.10.",
+        "......0338650200",
+        "......03983120..",
+        ".....00333200...",
+        ".....a33bc0.....",
+        "....ad00ee......",
+        "...ada..........",
+        "..00a...........",
+        ".020............",
+        ".00.............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#240e1c",
+    "1": "#d17f49",
+    "2": "#7c372c",
+    "3": "#2f1220",
+    "4": "#ffd84f",
+    "5": "#3a1610",
+    "6": "#5c2410",
+    "7": "#fbb01e",
+    "8": "#a95838",
+    "9": "#f0ac68",
+    "a": "#260d1a",
+    "b": "#86dc58",
+    "c": "#3cb64a",
+    "d": "#6b2c26",
+    "e": "#0a2430"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ash_staff.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ash_staff.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

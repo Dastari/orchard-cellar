@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_pick_smith",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....000........",
+        ".....0120.......",
+        ".....011200.....",
+        "......011330....",
+        ".......033410...",
+        ".......044110...",
+        ".......5611120..",
+        "......575001120.",
+        ".....585...0110.",
+        "....985.....000.",
+        "...9a9..........",
+        "..9b9...........",
+        ".5b9............",
+        "585.............",
+        ".5.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#5c6179",
+    "2": "#bfc4cb",
+    "3": "#eef0ee",
+    "4": "#8b91a1",
+    "5": "#240e1c",
+    "6": "#43241c",
+    "7": "#7c372c",
+    "8": "#d17f49",
+    "9": "#1e0b16",
+    "a": "#c97345",
+    "b": "#4c1d22"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_pick_smith.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_pick_smith.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
