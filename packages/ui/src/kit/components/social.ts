@@ -1,5 +1,5 @@
 import { sentenceCase } from '../../wording.js';
-import { drawArt } from '../../art-density.js';
+import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import { containsPoint, type UiRect } from '../../geometry.js';
 import { drawOutlinedPixelText, drawPixelText, fitPixelText, measurePixelText, wrapPixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
@@ -184,14 +184,16 @@ export function uiMenuTab(options: { readonly id?: string; readonly label: strin
 
 const creamGlyphs = new Map<string, CanvasImageSource>();
 /** The authored glyph's pixels re-inked cream, for legibility on saturated button faces. */
-function creamGlyph(family: UiLoadedSkinFamily, key: string): CanvasImageSource | null {
-  const cached = creamGlyphs.get(key); if (cached) return cached;
+function creamGlyph(display: CanvasRenderingContext2D, family: UiLoadedSkinFamily, key: string): CanvasImageSource | null {
   const entry = family[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return null;
-  const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(16, 16) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: 16, height: 16 }) : null;
+  const density = artSurfaceDensity(display, entry.asset.image), size = 16 * density, name = density === 1 ? key : `${key}:${density}:${artDetailVersion()}`;
+  const cached = creamGlyphs.get(name); if (cached) return cached;
+  const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: size, height: size }) : null;
   const context = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined; if (!canvas || !context) return null;
+  if (density > 1) context.scale(density, density);
   drawArt(context, entry.asset.image, source.x, source.y, 16, 16, 0, 0, 16, 16);
   context.globalCompositeOperation = 'source-in'; context.fillStyle = '#fff6e0'; context.fillRect(0, 0, 16, 16);
-  creamGlyphs.set(key, canvas as CanvasImageSource); return canvas as CanvasImageSource;
+  creamGlyphs.set(name, canvas as CanvasImageSource); return canvas as CanvasImageSource;
 }
 
 /** Square mute toggle: green with the live speaker or note, red with the struck-out one when muted. */
@@ -203,7 +205,7 @@ export function uiMuteButton(options: { readonly id?: string; readonly label: st
     paint(element, { context, art, hovered, focused }) {
       if (!art) return; const r = element.rect, face = { x: r.x + Math.floor((r.width - 16) / 2), y: r.y + Math.floor((r.height - 16) / 2), width: 16, height: 16 }, state = hooks.pressed() ? 'pressed' : 'idle';
       const off = muted(); paintUiSkin(context, art.skin.button, `${off ? 'danger' : 'success'}.sm.square.${state}`, face);
-      const glyph = creamGlyph(art.skin.icon, `audio.${options.kind}.success`); if (glyph) context.drawImage(glyph, face.x, face.y + (hooks.pressed() ? 1 : 0));
+      const glyph = creamGlyph(context, art.skin.icon, `audio.${options.kind}.success`); if (glyph) context.drawImage(glyph, face.x, face.y + (hooks.pressed() ? 1 : 0), 16, 16);
       if (off) { context.fillStyle = '#fff6e0'; for (let i = 0; i < 10; i++) context.fillRect(face.x + 3 + i, face.y + 3 + i, 1, 1); }
       if (hovered || focused) paintUiSkin(context, art.skin.button, `outline.sm.square.${state}.${focused ? 'white' : 'gold'}`, face);
     } });

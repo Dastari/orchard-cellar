@@ -1,4 +1,4 @@
-import { drawArt } from '../../art-density.js';
+import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -143,12 +143,12 @@ function scratchCanvas(width: number, height: number): HTMLCanvasElement | Offsc
 }
 const silhouettes = new WeakMap<object, Map<string, CanvasImageSource>>();
 /** A flat silhouette of item art at its fitted size, cached per image, frame and size. */
-function itemSilhouette(image: CanvasImageSource, source: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, width: number, height: number): CanvasImageSource | null {
+function itemSilhouette(image: CanvasImageSource, source: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, width: number, height: number, density = 1): CanvasImageSource | null {
   let variants = silhouettes.get(image as object); if (!variants) { variants = new Map(); silhouettes.set(image as object, variants); }
-  const key = `${source.x},${source.y},${source.width},${source.height}:${width}x${height}`, cached = variants.get(key); if (cached) return cached;
-  const canvas = scratchCanvas(width, height), target = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined;
+  const key = `${source.x},${source.y},${source.width},${source.height}:${width}x${height}${density === 1 ? '' : `:${density}:${artDetailVersion()}`}`, cached = variants.get(key); if (cached) return cached;
+  const canvas = scratchCanvas(width * density, height * density), target = canvas?.getContext('2d') as CanvasRenderingContext2D | null | undefined;
   if (!canvas || !target) return null;
-  target.imageSmoothingEnabled = false; drawArt(target, image, source.x, source.y, source.width, source.height, 0, 0, width, height);
+  target.imageSmoothingEnabled = false; if (density > 1) target.scale(density, density); drawArt(target, image, source.x, source.y, source.width, source.height, 0, 0, width, height);
   target.globalCompositeOperation = 'source-in'; target.fillStyle = UI_SLOT_SILHOUETTE.ink; target.fillRect(0, 0, width, height);
   if (variants.size >= 64) variants.clear(); variants.set(key, canvas as CanvasImageSource); return canvas as CanvasImageSource;
 }
@@ -221,8 +221,8 @@ function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: Ui
   } else if (!locked && typeof body.placeholder === 'string') paintUiSkin(context, art.skin.equipment, `silhouette.${LEGACY_SILHOUETTES[body.placeholder] ?? body.placeholder}`, r);
   else if (!locked && typeof body.placeholder === 'object' && 'item' in body.placeholder) {
     const icon = resolveUiSlotIcon(slotArt, { itemKind: body.placeholder.item });
-    const at = icon && fitIcon(uiSlotIconRect(r), icon.source), silhouette = icon && at && itemSilhouette(icon.image, icon.source, at.width, at.height);
-    if (at && silhouette) { context.save(); context.globalAlpha *= UI_SLOT_SILHOUETTE.alpha; context.drawImage(silhouette, at.x, at.y); context.restore(); }
+    const at = icon && fitIcon(uiSlotIconRect(r), icon.source), silhouette = icon && at && itemSilhouette(icon.image, icon.source, at.width, at.height, artSurfaceDensity(context, icon.image));
+    if (at && silhouette) { context.save(); context.globalAlpha *= UI_SLOT_SILHOUETTE.alpha; context.drawImage(silhouette, at.x, at.y, at.width, at.height); context.restore(); }
   }
   if (body.hotkey) drawOutlinedPixelText(context, art.pixel, body.hotkey, r.x + 3, r.y + 3, UI_SLOT_INKS);
   if (locked) paintUiSlotBlockedMark(context, art, r, item !== null && item !== undefined, scale);
