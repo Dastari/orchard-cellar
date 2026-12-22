@@ -1,0 +1,1705 @@
+{
+ "nature_village_rock_a": {
+  "size": [
+   48,
+   40
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "any",
+  "note": "Coast boulders a on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_rock_b": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "Coast boulders b on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_rock_c": {
+  "size": [
+   64,
+   48
+  ],
+  "footprint": [
+   4,
+   1
+  ],
+  "facing": "any",
+  "note": "Coast boulders c on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_rock_d": {
+  "size": [
+   32,
+   24
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "Coast boulders d on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_rock_e": {
+  "size": [
+   48,
+   64
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "Coast boulders e on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_rock_f": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "any",
+  "note": "Coast boulders f on dry ground: lay several beside each other at the foot of a bank, their outlines overlap.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_searock_a": {
+  "size": [
+   48,
+   40
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "any",
+  "note": "The same boulders a standing in the sea: dark wet foot and surf that breathes, 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_searock_b": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "The same boulders b standing in the sea: dark wet foot and surf that breathes, 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_searock_c": {
+  "size": [
+   64,
+   48
+  ],
+  "footprint": [
+   4,
+   1
+  ],
+  "facing": "any",
+  "note": "The same boulders c standing in the sea: dark wet foot and surf that breathes, 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_searock_d": {
+  "size": [
+   32,
+   24
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "The same boulders d standing in the sea: dark wet foot and surf that breathes, 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_searock_e": {
+  "size": [
+   48,
+   64
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "The same boulders e standing in the sea: dark wet foot and surf that breathes, 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_searock_f": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "any",
+  "note": "The same boulders f standing in the sea: dark wet foot and surf that breathes, 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_seaweed": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   0,
+   0
+  ],
+  "facing": "any",
+  "note": "Tangle and shells left at the tide line.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_shoal": {
+  "size": [
+   32,
+   16
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "Rocks just under water: pale patch with broken foam, 4 frames. A sign for sailors.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "nature_village_tide_pool": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   2,
+   2
+  ],
+  "facing": "any",
+  "note": "Pool left by the tide among flat rocks: starfish, weed, a small crab. 4 frames of light on the water. Not solid in the middle, but rocks around: 2 x 2 solid.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_anchor": {
+  "size": [
+   32,
+   40
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Old ship anchor set up in a stone foot: the mark of the harbour.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_bean_row": {
+  "size": [
+   48,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "south",
+  "note": "Row of climbing beans on hazel poles.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_bellows": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "east",
+  "note": "Smith's bellows on a stand: 8 frames of one slow breath.",
+  "groups": {
+   "idle": 1,
+   "run": 8
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_bench_east": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   2
+  ],
+  "facing": "east",
+  "note": "Bench along a north-south edge, its back to the west: the sitter looks east.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_bench_north": {
+  "size": [
+   32,
+   24
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "north",
+  "note": "Bench seen from behind: whoever sits on it looks north. Pair of prop_cf_hearth_bench.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_bench_west": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   2
+  ],
+  "facing": "west",
+  "note": "Bench along a north-south edge, its back to the east: the sitter looks west.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_boat_ashore": {
+  "size": [
+   56,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "bow to the east",
+  "note": "Boat pulled up on the sand, a roller under its keel.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_boat_upturned": {
+  "size": [
+   48,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "keel up",
+  "note": "Boat turned over on trestles for tarring, pot and brush below.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_bollard": {
+  "size": [
+   16,
+   24
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "any",
+  "note": "Mooring bollard with a turn of rope.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_chopping_block": {
+  "size": [
+   32,
+   24
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Chopping block with the axe in it, split logs beside it.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_driftwood": {
+  "size": [
+   32,
+   16
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "any",
+  "note": "Bleached trunk with a forked root end.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_farm_gate": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Farm gate of split oak, standing open to the inside: two posts at the outer edges, the way between them is free. Passage 1 tile and more.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_fish_barrow": {
+  "size": [
+   40,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Fishmonger's slab: open crates of the morning catch on ice.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_flower_box": {
+  "size": [
+   32,
+   16
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Planted box that stands under a window, against the wall.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_flower_tub": {
+  "size": [
+   16,
+   24
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Half barrel full of flowers; pairs of them stand beside doors.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_fountain": {
+  "size": [
+   64,
+   64
+  ],
+  "footprint": [
+   3,
+   2
+  ],
+  "facing": "all sides",
+  "note": "Fountain of the square: wide stone basin with a dressed rim, a bowl on a pillar and a leaping bronze fish that spouts into it. 4 frames of falling water. Solid 3 x 2; one walks behind the bowl.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_garden_gate": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Garden gate, standing open to the inside: two posts at the outer edges, the way between them is free. Passage 1 tile and more.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_gull": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   0,
+   0
+  ],
+  "facing": "west",
+  "note": "Gull at rest: looks about, now and then shuffles its wings.",
+  "groups": {
+   "idle": 6
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_handcart": {
+  "size": [
+   48,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "west, handles to the right",
+  "note": "Hand cart, handles down, with two crates and a sack.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_harbour_board": {
+  "size": [
+   32,
+   40
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Board of the harbour office: a white anchor on blue, tide clock below.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_hay_cart": {
+  "size": [
+   64,
+   48
+  ],
+  "footprint": [
+   4,
+   2
+  ],
+  "facing": "east, shafts to the right",
+  "note": "Hay wagon at rest: high load of hay, fork stuck in it, shafts on the ground.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_lamp_garden": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Garden lamp: low birch post with a little roofed lantern, ivy at its foot.",
+  "groups": {
+   "base": 1,
+   "on": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_lamp_quay": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Quay lamp: storm lantern hanging from a tarred mooring post with a rope round its foot.",
+  "groups": {
+   "base": 1,
+   "on": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_lamp_yard": {
+  "size": [
+   16,
+   48
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Workshop lamp: riveted iron pole with a broad tin shade.",
+  "groups": {
+   "base": 1,
+   "on": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_lifebuoy": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Red and white lifebuoy on its post, at the head of a pier.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_lobster_pot": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "One lobster pot.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_lobster_pots": {
+  "size": [
+   40,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Stack of lobster pots with a coil of rope and a painted float. Stands against a shed or a quay edge.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_net_rack": {
+  "size": [
+   48,
+   40
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "south",
+  "note": "Fishing net hung to dry over a rack, cork floats along its hem.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_notice_board": {
+  "size": [
+   40,
+   40
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Village notice board with a little roof and pinned papers.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_picnic_table": {
+  "size": [
+   48,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "benches before and behind the table",
+  "note": "Long inn table with its benches fixed to it.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_rowboat_blue": {
+  "size": [
+   56,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "bow to the east",
+  "note": "Moored rowing boat with oars and a net; rides the swell in 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_rowboat_green": {
+  "size": [
+   56,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "bow to the east",
+  "note": "Moored rowing boat with oars and a net; rides the swell in 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_rowboat_red": {
+  "size": [
+   56,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "bow to the east",
+  "note": "Moored rowing boat with oars and a net; rides the swell in 4 frames.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_table_set": {
+  "size": [
+   48,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "both stools face the table",
+  "note": "Round garden table with a stool on either side and two mugs: one piece, so seats and table always line up.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_washing_line": {
+  "size": [
+   64,
+   40
+  ],
+  "footprint": [
+   4,
+   1
+  ],
+  "facing": "south",
+  "note": "Washing line between two posts; the posts are solid (first and last tile), one may walk under the washing. 6 frames of a light wind.",
+  "groups": {
+   "sway": 6
+  },
+  "from": "drawn for the village"
+ },
+ "prop_village_woodpile": {
+  "size": [
+   48,
+   32
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "south",
+  "note": "Split firewood under a lean-to roof, against a house wall.",
+  "groups": {
+   "base": 1
+  },
+  "from": "drawn for the village"
+ },
+ "structure_village_lighthouse": {
+  "size": [
+   64,
+   128
+  ],
+  "footprint": [
+   3,
+   2
+  ],
+  "facing": "south, door in the middle of the foot",
+  "note": "Lighthouse of the harbour. Solid foot 3 x 2 tiles, everything above it is walked behind. on: lamp and windows lit.",
+  "groups": {
+   "base": 1,
+   "on": 1
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_brick": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Lanes between the homes: brick with a soldier course. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_crag": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Way to the lighthouse: flat stones trodden into turf. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_deck": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Quay: deck boards on beams. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_mown": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Inn garden and orchard: short mown grass. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_quay_cap": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Coping on the edge tile. Frame = sides with water, N1 E2 S4 W8.",
+  "groups": {
+   "stone": 16,
+   "timber": 16
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_quay_front": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Front of a quay or pier, on the water tile south of the edge. _l, _r, _lr: its ends.",
+  "groups": {
+   "stone": 4,
+   "stone_l": 4,
+   "stone_r": 4,
+   "stone_lr": 4,
+   "timber": 4,
+   "timber_l": 4,
+   "timber_r": 4,
+   "timber_lr": 4
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_ruts": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "One wheel rut. Frame = four-way neighbour mask N1 E2 S4 W8. A cart leaves two of them, one tile row apart.",
+  "groups": {
+   "mask": 16
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_setts": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Square and market: grey setts with a dressed kerb. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_shingle": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Pebbles for a rocky shore, over sand.",
+  "groups": {
+   "base": 8
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_steps": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Stepping stones on a lawn: any frame beside any other.",
+  "groups": {
+   "base": 8
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_trail": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Forest: bare soil and fallen leaves. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_worn": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Quay: worn round cobble with sand in the joints. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "tile_village_yard": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Workshops: packed earth and gravel. Wheel ruts: village_ruts. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
+ "scenery_village_waterwheel": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "All four shipped wheels on one canvas. East and west: 2x1 tiles, the wheel tile in the water. North and south: 1x2 tiles, picture shifted 8 px so that the tile column is x 8..24. Blocked: a log in the paddles. Unpowered: dry, hung with weed.",
+  "groups": {
+   "run": 4
+  },
+  "from": "art/hd/out/supply/new/waterwheel"
+ },
+ "scenery_village_sawmill": {
+  "size": [
+   48,
+   44
+  ],
+  "footprint": [
+   3,
+   2
+  ],
+  "facing": "south",
+  "note": "The sawbench with a round blade that stands far above the table. Logs come in on the left, planks leave on the right. done: product waits, amber lamp. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, parts still, fire out, shaft collars grey, steady yellow warning diamond.",
+  "groups": {
+   "run": 4
+  },
+  "from": "art/hd/out/supply/new/sawmill"
+ },
+ "scenery_village_cargo_crane": {
+  "size": [
+   96,
+   88
+  ],
+  "footprint": [
+   2,
+   2
+  ],
+  "facing": "south",
+  "note": "Tiles are x 32..64, y 56..88; the jib reaches two and a half tiles to the named side, over a ship, wagon or building site. run frame 0: picks the crate up, frame 5: sets it on the roller table. One lamp post in every state: black bulb in idle and run. done: product waits, gold lamp. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, at rest, steady amber diamond.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/cargo_crane"
+ },
+ "scenery_village_net_winch": {
+  "size": [
+   40,
+   64
+  ],
+  "footprint": [
+   2,
+   2
+  ],
+  "facing": "south",
+  "note": "Tiles are x 4..36. Upper tile row on the shore (belt and shaft there), lower row over water; the net is cut at the water line, y 58.6. One lamp post in every state: black bulb in idle and run. done: product waits, gold lamp. blocked: contents in, parts frozen, red lamp blinks. unpowered: contents in, at rest, steady amber diamond. Side = where the product leaves; the shaft comes in on the other side.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/net_winch"
+ },
+ "scenery_village_trip_hammer": {
+  "size": [
+   48,
+   52
+  ],
+  "footprint": [
+   3,
+   2
+  ],
+  "facing": "south",
+  "note": "A heavy hammer on a long beam strikes the anvil. The cam wheel on the left presses the tail down and lets go. done: product waits, amber lamp. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, parts still, fire out, shaft collars grey, steady yellow warning diamond.",
+  "groups": {
+   "run": 4
+  },
+  "from": "art/hd/out/supply/new/trip_hammer"
+ },
+ "scenery_village_steam_engine": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "As automation_steam_engine. blocked: parts frozen, red round lamp blinks (jam). unpowered: parts at rest, steady amber diamond (nothing drives it, no fuel, no wind or no water).",
+  "groups": {
+   "run": 4
+  },
+  "from": "art/hd/out/supply/new/steam_engine"
+ },
+ "scenery_village_boiler": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "As automation_boiler. blocked: parts frozen, red round lamp blinks (jam). unpowered: parts at rest, steady amber diamond (nothing drives it, no fuel, no wind or no water).",
+  "groups": {
+   "run": 4
+  },
+  "from": "art/hd/out/supply/new/boiler"
+ },
+ "scenery_village_fruit_press": {
+  "size": [
+   32,
+   60
+  ],
+  "footprint": [
+   2,
+   2
+  ],
+  "facing": "south",
+  "note": "The slatted basket and screw of the fruit press. A bronze crown wheel on the screw turns and sinks with it, must runs into the jug. done: product waits, amber lamp. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, parts still, fire out, shaft collars grey, steady yellow warning diamond.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/power_press"
+ },
+ "scenery_village_millstone": {
+  "size": [
+   32,
+   54
+  ],
+  "footprint": [
+   2,
+   2
+  ],
+  "facing": "south",
+  "note": "Two millstones from the quern under a square grain hopper. The copper-bound runner stone turns, flour falls into the sack. done: product waits, amber lamp. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, parts still, fire out, shaft collars grey, steady yellow warning diamond.",
+  "groups": {
+   "run": 4
+  },
+  "from": "art/hd/out/supply/new/millstone"
+ },
+ "scenery_village_vats": {
+  "size": [
+   32,
+   58
+  ],
+  "footprint": [
+   2,
+   2
+  ],
+  "facing": "south",
+  "note": "Two casks grown to standing tuns. The rocking beam on top works both plungers in turn; bubbles climb behind the glasses. done: product waits, amber lamp. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, parts still, fire out, shaft collars grey, steady yellow warning diamond.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/fermenting_vat"
+ },
+ "scenery_village_windmill": {
+  "size": [
+   64,
+   96
+  ],
+  "footprint": [
+   2,
+   2
+  ],
+  "facing": "south",
+  "note": "A quarter turn of the sails is one loop, two shaft loops. Shaft leaves the lower right tile (west: lower left). idle: sails furled. blocked: parts frozen, red round lamp blinks (jam). unpowered: parts at rest, steady amber diamond (nothing drives it, no fuel, no wind or no water).",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/windmill"
+ },
+ "scenery_village_bell": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Bronze bell in a post frame. ring: one swing there and back, loop while the alarm lasts; the clapper hits on frames 2 and 6.",
+  "groups": {
+   "idle": 1
+  },
+  "from": "art/hd/out/supply/new/alarm_bell"
+ },
+ "scenery_village_bee_hive": {
+  "size": [
+   32,
+   40
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Two boxes on legs, linen under a copper-clad roof. run: three bees fly closed loops; done: a full comb and a honey pot stand in front.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/bee_hive"
+ },
+ "scenery_village_compost_bin": {
+  "size": [
+   32,
+   40
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Slatted bin. run: scraps tumble in, the heap rises, sinks and steams. done: dark crumbly earth with a sprout. Extra group fill: a quarter, half, three quarters and full, for showing the real level.",
+  "groups": {
+   "idle": 1
+  },
+  "from": "art/hd/out/supply/new/compost_bin"
+ },
+ "scenery_village_kiln": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Daubed clay bottle on a ring of stones. Fire in the mouth, glowing vents, smoke from the neck; finished bricks wait in the mouth and beside it.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/kiln"
+ },
+ "scenery_village_fish_trap": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Goes on a water tile. Woven basket tied to a stake, half under water. run: it rocks and a fish noses at the funnel; done: a big silver fish sits in the dark basket, its tail through the weave.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/fish_trap"
+ },
+ "scenery_village_ship_on_slip": {
+  "size": [
+   136,
+   96
+  ],
+  "footprint": [
+   8,
+   3
+  ],
+  "facing": "south",
+  "note": "The cargo sloop on her slip, same hull plan as cargo_sloop. frame: keel, stem and ribs. half: planked to the bilge, deck beams in. nearly: hull, deck and cabin done, mast still on the ground. Then launch the finished ship.",
+  "groups": {
+   "half": 1,
+   "frame": 1
+  },
+  "from": "art/hd/out/supply/new/site_ship"
+ },
+ "scenery_village_sawbench": {
+  "size": [
+   32,
+   40
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "A saw strained in a rough frame is pulled up and down through a log. Three stones hold the trestle down.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/sawbench"
+ },
+ "scenery_village_lathe": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Pole lathe: the treadle pulls the cord, the springy pole pulls it back. The work turns to and fro, shavings fly on the down stroke.",
+  "groups": {
+   "run": 8
+  },
+  "from": "art/hd/out/supply/new/treadle_lathe"
+ },
+ "scenery_village_smack": {
+  "size": [
+   88,
+   92
+  ],
+  "footprint": [
+   4,
+   2
+  ],
+  "facing": "south",
+  "note": "Open boat with a barked mainsail and a white jib; furled when idle. idle: at anchor, bobbing in 4 steps. run: under way. ripple (with idle) and wake (with run): the water round her and her ground shadow, drawn first, under the ship, same frame number. Footprint is for east and west; turn it for north and south. <name>_rig and <name>_front hold the rig and the near rail, drawn again over people on deck.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "art/hd/out/supply/new/fishing_smack"
+ },
+ "scenery_village_sloop": {
+  "size": [
+   136,
+   140
+  ],
+  "footprint": [
+   6,
+   2
+  ],
+  "facing": "south",
+  "note": "One mast, crates on deck; sails furled when idle. idle: at anchor, bobbing in 4 steps. run: under way. ripple (with idle) and wake (with run): the water round her and her ground shadow, drawn first, under the ship, same frame number. Footprint is for east and west; turn it for north and south. <name>_rig and <name>_front hold the rig and the near rail, drawn again over people on deck.",
+  "groups": {
+   "idle": 4
+  },
+  "from": "art/hd/out/supply/new/cargo_sloop"
+ },
+ "scenery_village_pine_giant": {
+  "size": [
+   80,
+   144
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Lay <name>_crown over <name>_trunk: same size, same anchor. The trunk is complete to its top, so the crown can fade or be left out while someone walks beneath it. Three trees: a straight, b old with a dead top, c slim and tallest. Bare lower trunk of 2.5 to 3.5 tiles.",
+  "groups": {
+   "a": 1,
+   "b": 1,
+   "c": 1
+  },
+  "from": "art/hd/out/supply/new/pine_giant"
+ },
+ "scenery_village_pine_young": {
+  "size": [
+   48,
+   92
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Lay <name>_crown over <name>_trunk: same size, same anchor. The trunk is complete to its top, so the crown can fade or be left out while someone walks beneath it. Two ages: small (2.5 tiles) and tall (5 tiles).",
+  "groups": {
+   "small": 1,
+   "tall": 1
+  },
+  "from": "art/hd/out/supply/new/pine_giant_young"
+ },
+ "scenery_village_giant_log": {
+  "size": [
+   112,
+   44
+  ],
+  "footprint": [
+   6,
+   1
+  ],
+  "facing": "south",
+  "note": "Fallen giants, six tiles long: whole with a sawn end, and hollow with a broken top. Blocks its lower row of tiles.",
+  "groups": {
+   "whole": 1,
+   "hollow": 1
+  },
+  "from": "art/hd/out/supply/new/pine_giant_log"
+ },
+ "scenery_village_giant_stump": {
+  "size": [
+   48,
+   34
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "What is left of a giant pine: just felled, and years later.",
+  "groups": {
+   "mossy": 1
+  },
+  "from": "art/hd/out/supply/new/pine_giant_stump"
+ },
+ "scenery_village_old_hardwood": {
+  "size": [
+   128,
+   118
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "Lay <name>_crown over <name>_trunk: same size, same anchor; the trunk is complete, so the crown can fade over the player. Old hardwood of the deep home woods: gnarled, hollow, eight tiles broad.",
+  "groups": {
+   "a": 1
+  },
+  "from": "art/hd/out/supply/new/hardwood_tree"
+ },
+ "scenery_village_shaft": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "As automation_shaft. blocked: collar red, blinking (overload). unpowered: collar bare iron.",
+  "groups": {
+   "east": 4,
+   "south": 4
+  },
+  "from": "art/hd/out/supply/new/shaft"
+ },
+ "scenery_village_conveyor": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Same picture and clock as automation_belt_straight. blocked: stopped chevrons blink red. unpowered: chevrons dull pewter.",
+  "groups": {
+   "east": 4,
+   "south": 4
+  },
+  "from": "art/hd/out/supply/new/conveyor"
+ },
+ "scenery_village_hopper": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Same picture and clock as automation_hopper. blocked: contents in, parts frozen, red round lamp blinks. unpowered: contents in, at rest, steady amber diamond.",
+  "groups": {
+   "run": 4
+  },
+  "from": "art/hd/out/supply/new/hopper"
+ },
+ "tile_village_rail": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "rail_straight, rail_corner and rail_switch in one sheet, then four ends, a single piece and the crossing. Group letters are the sides it opens to; a switch is from, straight on, branch and the way it is set. Pick by rail.paint.json.",
+  "groups": {
+   "we": 1,
+   "ns": 1,
+   "se": 1,
+   "ws": 1,
+   "en": 1,
+   "nw": 1,
+   "end_e": 1,
+   "end_w": 1,
+   "end_n": 1,
+   "end_s": 1
+  },
+  "from": "art/hd/out/supply/new/rail"
+ },
+ "scenery_village_minecart": {
+  "size": [
+   20,
+   24
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "rail_minecart with four more loads. front: near side, drawn again over whoever rides in it.",
+  "groups": {
+   "coal": 4
+  },
+  "from": "art/hd/out/supply/new/minecart"
+ },
+ "scenery_village_garden_arch": {
+  "size": [
+   32,
+   48
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "New: rose arch for garden gates; two posts, one tile wide passage.",
+  "groups": {
+   "base": 1
+  },
+  "from": "art/hd/out/structures/new/prop_decor_garden_arch"
+ },
+ "scenery_village_birdbath": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "New: stone bird bath with a small robin.",
+  "groups": {
+   "base": 1
+  },
+  "from": "art/hd/out/structures/new/prop_decor_birdbath"
+ },
+ "scenery_village_flower_cart": {
+  "size": [
+   32,
+   32
+  ],
+  "footprint": [
+   2,
+   1
+  ],
+  "facing": "south",
+  "note": "New: a hand cart planted with flowers, for squares and gardens.",
+  "groups": {
+   "base": 1
+  },
+  "from": "art/hd/out/structures/new/prop_decor_flower_cart"
+ },
+ "scenery_village_stall_fruit": {
+  "size": [
+   48,
+   48
+  ],
+  "footprint": [
+   3,
+   1
+  ],
+  "facing": "south",
+  "note": "Stocked market stall: baskets of apples, oranges and lemons. Same footprint as prop_cf_hearth_stall_*.",
+  "groups": {
+   "base": 1
+  },
+  "from": "art/hd/out/structures/new/structure_stall_fruit"
+ },
+ "scenery_village_steam_puff": {
+  "size": [
+   16,
+   32
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Free steam column for chimneys, kettles and locomotives; closed 8 frame loop, 1 px per frame.",
+  "groups": {
+   "rise": 8
+  },
+  "from": "art/hd/out/machines/new/fx_steam_puff"
+ },
+ "scenery_village_rock_mossy": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "Rock set in mossy: small, small, ridge, wide, mid, tall. Pick one per spot.",
+  "groups": {
+   "a": 1,
+   "b": 1,
+   "c": 1
+  },
+  "from": "art/hd/out/nature/new/nature_cf_rock_mossy"
+ },
+ "scenery_village_mill_sails": {
+  "size": [
+   80,
+   112
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": "south",
+  "note": "New: turning sails for building_cf_windmill. Put the anchor on the hub, 32,39.6 of the mill, above its walls. 8 frames are a quarter turn and loop; about 110 ms each. No shadow on purpose.",
+  "groups": {
+   "turn": 8
+  },
+  "from": "art/hd/out/structures/new/building_cf_windmill_sails"
+ }
+}
