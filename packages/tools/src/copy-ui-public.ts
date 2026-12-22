@@ -3,8 +3,8 @@ import { cp, mkdir } from 'node:fs/promises';
 import { workspaceRoot } from './assets/load.js';
 
 type Frontend = 'client' | 'studio';
-/** `lucide`: line icons; `skills`: the painted lands and small pictures of the skill window. */
-const UI_PUBLIC_FOLDERS = ['lucide', 'skills'] as const;
+/** `lucide`: line icons; `skills`: the painted lands and small pictures of the skill window; `travel`: what is seen through a door of light. */
+const UI_PUBLIC_FOLDERS = ['lucide', 'skills', 'travel'] as const;
 
 /** Build copies preserve the /ui/<folder> URLs; only this package owns the source. */
 export async function copyUiPublic(
