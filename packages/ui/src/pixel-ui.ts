@@ -77,13 +77,21 @@ function densityFor(uiScale: number, dpr: number): TextDensity {
   if (screen < 1.5) return { screen, size: 1, coarse: true };
   return { screen, size: uiScale >= 2 && Math.abs(screen / 3 - Math.round(screen / 3)) > .01 ? 1 / 2 : 2 / 3, coarse: false };
 }
-let density = densityFor(2, 1), revision = 0;
+let density = densityFor(2, 1), revision = 0, shown: readonly [uiScale: number, dpr: number] = [2, 1];
 /** Says how large the surface about to be laid out or painted is shown: whoever owns a canvas calls it before drawing. */
 export function setPixelTextDensity(uiScale: number, dpr = 1): void {
   const next = densityFor(uiScale, dpr);
   if (next.size !== density.size || next.coarse !== density.coarse) revision += 1;
-  density = next;
+  density = next; shown = [uiScale, dpr];
 }
+/** Runs a layout or a paint of something shown `zoom` times as large as the rest of its surface. */
+export function withPixelTextZoom<T>(zoom: number, run: () => T): T {
+  if (zoom === 1) return run();
+  const outer = density; density = densityFor(shown[0] * zoom, shown[1]);
+  try { return run(); } finally { density = outer; }
+}
+/** Which letters are in use now; text measures the same as long as this stays the same. */
+export function pixelTextKey(): number { return density.size + (density.coarse ? 8 : 0); }
 /** Changes when text starts to measure differently, so retained layouts know to measure again. */
 export function pixelTextRevision(): number { return revision; }
 

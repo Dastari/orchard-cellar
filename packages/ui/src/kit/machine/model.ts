@@ -16,7 +16,7 @@ export interface UiMachineGoods {
   /** Names the item slot the host puts here. Goods without one are drawn on a card, as the powered machines have them. */
   readonly slot?: string;
   readonly itemKind?: string; readonly icon?: UiKitIconName;
-  readonly name: string;
+  readonly name: string; /** The name on a phone, where two outputs stand above each other. */ readonly short?: string;
   /** The line under the name, for example "6 of 99" or "from Log bin". */
   readonly words?: string; readonly tone?: 'muted' | 'warn' | 'bad' | 'good';
   /** Drawn cold and dark. */ readonly off?: boolean;
@@ -45,7 +45,7 @@ export type UiMachineCardPart =
   | { readonly kind: 'chart'; readonly values: readonly number[]; readonly max?: number; readonly bar?: UiBarKind }
   | { readonly kind: 'need'; readonly itemKind: string; readonly name: string; readonly have: number; readonly need: number };
 export interface UiMachineCard {
-  readonly title: string; readonly icon?: UiKitIconName; readonly parts: readonly UiMachineCardPart[];
+  readonly title: string; /** The title on a phone. */ readonly short?: string; readonly icon?: UiKitIconName; readonly parts: readonly UiMachineCardPart[];
   readonly rim?: 'needs' | 'trouble' | 'full';
   /** Share of the row, by weight. */ readonly weight?: number;
 }
@@ -53,9 +53,10 @@ export interface UiMachineModel {
   readonly id: string; readonly title: string; readonly frame: UiFrameStyle;
   /** `full`: worked by hand, 302 wide. `belts`: 390 wide. `small`: a camp fire, 196 wide. */
   readonly size?: 'full' | 'belts' | 'small';
-  readonly made?: { readonly itemKind?: string; readonly count?: number; readonly name: string; readonly rate: string; readonly action?: UiMachineAction };
+  readonly made?: { readonly itemKind?: string; readonly count?: number; readonly name: string; readonly rate: string; /** The same in fewer words, for a phone. */ readonly shortRate?: string; readonly action?: UiMachineAction };
   readonly status: {
     readonly state: UiStatusState; readonly icon?: UiKitIconName; readonly title: string; readonly text?: string;
+    /** Fewer words for a phone. */ readonly short?: { readonly title?: string; readonly text?: string };
     readonly progress?: number; readonly time?: string; readonly action?: UiMachineAction;
   };
   readonly inputs: readonly UiMachineGoods[]; readonly outputs: readonly UiMachineGoods[];
@@ -84,10 +85,10 @@ export function uiMachineSpan(seconds: number): string {
   if (s < 172800) { const m = Math.round(s / 60); return two(Math.floor(m / 60), 'h', m % 60, 'min'); }
   return `${Math.round(s / 86400)} days`;
 }
-/** A time that counts down in the corner of a strip: no seconds once there are more than ten minutes left. */
+/** A time that counts down in the corner of a strip: no seconds while there are five minutes or more left. */
 export function uiMachineCountdown(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
-  return s > 600 && s < 3600 ? `${Math.ceil(s / 60)} min` : uiMachineSpan(s);
+  return s >= 300 && s < 3600 ? `${Math.ceil(s / 60)} min` : uiMachineSpan(s);
 }
 /** "12 an hour", "30 a min": how much a machine makes when nothing stops it. */
 export function uiMachineRate(secondsForOne: number, count = 1): string {

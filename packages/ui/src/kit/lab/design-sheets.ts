@@ -30,12 +30,16 @@ import { selectAtlasFrame } from '../../sprite.js';
 import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
 import { uiLabGameOptions } from './game-mock.js';
+import { UI_MACHINE_SAMPLES, uiLabMachine, uiLabMachineSheet, uiMachineSample } from './machine-samples.js';
 
 export const DESIGN_VIEWPORTS = {
   desktop: { width: 960, height: 540, pixel: 2 },
   laptop: { width: 683, height: 384, pixel: 2 },
   phone: { width: 390, height: 797, pixel: 2 },
   'phone-landscape': { width: 844, height: 390, pixel: 2 },
+  // Machine windows on a phone: the game draws them at twice the size, so a phone is half as wide in their pixels.
+  'phone-window': { width: 195, height: 398, pixel: 4 },
+  'phone-window-landscape': { width: 422, height: 195, pixel: 4 },
 } as const;
 export type DesignSheetViewport = keyof typeof DESIGN_VIEWPORTS;
 export interface DesignSheet {
@@ -525,6 +529,10 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'inventory', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, inventoryWindow(ui, mocks)) },
   { id: 'crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, false)) },
   { id: 'crafting-book-dialog', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => centred(ui, ui.flex({ direction: viewport === 'phone' ? 'column' : 'row', gap: 8, align: 'center' }, [recipeBook(mocks, true), craftingWindow(ui, mocks, true)])) },
+  ...Object.keys(UI_MACHINE_SAMPLES).flatMap((machine): DesignSheet[] => { const powered = machine === 'sawmill' || machine === 'engine'; return [
+    { id: `machine-${machine}`, viewports: ['desktop'], build: (ui, mocks) => centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { bag: !powered })) },
+    { id: `machine-${machine}-phone`, viewports: ['phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => { const vp = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { arrangement: viewport === 'phone-window' ? 'phone' : 'wide', room: vp })); } },
+    { id: `machine-${machine}-states`, viewports: ['desktop'], build: (_ui, mocks) => uiLabMachineSheet(mocks, Object.keys(UI_MACHINE_SAMPLES[machine as keyof typeof UI_MACHINE_SAMPLES]).slice(1).map(state => [machine, state])) }]; }),
   ...STATIONS.map((spec): DesignSheet => ({ id: `station-${spec.id}`, viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, stationWindow(ui, mocks, spec)) })),
   { id: 'crafting-book-expanded', viewports: ['desktop'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, true, recipeBook(mocks, false))) },
 ];

@@ -9,7 +9,7 @@ import { uiWindow, type UiWindowElement } from '../components/window.js';
 import { UI_FRAME_SPECS } from '../skin/frame-styles.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import type { UiTone } from '../tokens.js';
-import { layoutUiMachine, uiMachineShape, type UiMachineArrangement, type UiMachineLayout } from './layout.js';
+import { layoutUiMachine, uiMachineShape, type UiMachineArrangement, type UiMachineLayout, type UiMachineRoom } from './layout.js';
 import type { UiMachineAction, UiMachineModel } from './model.js';
 
 export interface UiMachineWindowOptions {
@@ -24,14 +24,14 @@ export interface UiMachineWindowOptions {
 export interface UiMachineWindowElement extends UiWindowElement {
   /** Shows a newer state. Bars and times only repaint; the parts move when the shape of the window changes. */
   updateMachine(model: UiMachineModel): void;
-  arrange(arrangement: UiMachineArrangement, room?: { readonly width?: number; readonly height?: number }): void;
+  arrange(arrangement: UiMachineArrangement, room?: UiMachineRoom): void;
   readonly machine: UiMachineModel; readonly machineLayout: UiMachineLayout;
 }
 const TONES: Readonly<Record<NonNullable<UiMachineAction['tone']>, UiTone>> = { peach: 'primary', green: 'success', red: 'danger', gold: 'warning' };
 /** One window for every machine: the furnace, a camp fire, the press, the casks, the bench, and later the powered ones.
  * It draws what `UiMachineModel` says and keeps the host's item slots, so drag, split, tap and tooltips stay theirs. */
 export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindowElement {
-  let model = options.model, arrangement: UiMachineArrangement = options.arrangement ?? model.size ?? 'full', room: { readonly width?: number; readonly height?: number } = {};
+  let model = options.model, arrangement: UiMachineArrangement = options.arrangement ?? model.size ?? 'full', room: UiMachineRoom = {};
   let shape = '', layout: UiMachineLayout = layoutUiMachine(model, arrangement, room);
   const slots = new Map<string, UiElement>(), buttons = new Map<string, UiElement>(), shown = new WeakMap<UiElement, string>();
   const place = (element: UiElement, r: { x: number; y: number; width: number; height: number }) => {
@@ -41,7 +41,9 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
   /** Pictures of things rather than places: what is made, and what waits in the bag. */
   const picture = (key: string): UiElement => {
     if (key === 'made') { const slot = uiSlot({ label: model.made?.name ?? 'Product', stack: () => model.made?.itemKind ? { itemKind: model.made.itemKind, quantity: model.made.count ?? 1 } : null, artwork: options.artwork, iconAnimation: options.iconAnimation }); slot.focusable = false; slot.pointerMode = 'passthrough'; return slot; }
-    const at = Number(key.slice(4)), item = () => model.bag?.[at];
+    // Goods that come by belt have no slot of their own: their picture stands in one that takes no input.
+    const [side, place] = key.split(':'); if (side === 'inputs' || side === 'outputs') { const goods = () => model[side][Number(place)]; const slot = uiSlot({ label: goods()?.name ?? '', stack: () => { const g = goods(); return g?.itemKind ? { itemKind: g.itemKind, quantity: g.have ?? 1 } : null; }, artwork: options.artwork, iconAnimation: options.iconAnimation }); slot.focusable = false; slot.pointerMode = 'passthrough'; return slot; }
+    const at = Number(place), item = () => model.bag?.[at];
     return uiSlot({ label: 'In your bag', stack: () => { const bag = item(); return bag && bag.count > 0 ? { itemKind: bag.itemKind, quantity: bag.count } : null; }, placeholder: { item: item()?.itemKind ?? '' }, artwork: options.artwork, iconAnimation: options.iconAnimation, activateOn: 'up',
       onPress: event => { const action = item()?.action; if (action) options.onAction?.(action, event); } });
   };
@@ -58,7 +60,7 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
     layout = layoutUiMachine(model, arrangement, room); const live: UiElement[] = [];
     for (const { key, rect } of layout.slots) {
       let slot = slots.get(key);
-      if (!slot) { const made = options.slot?.(key) ?? (key === 'made' || key.startsWith('bag:') ? picture(key) : undefined); if (!made) continue; slots.set(key, slot = made); }
+      if (!slot) { const made = options.slot?.(key) ?? (/^(made$|bag:|inputs:|outputs:)/u.test(key) ? picture(key) : undefined); if (!made) continue; slots.set(key, slot = made); }
       place(slot, rect); live.push(slot);
     }
     const seen = new Set<string>();
@@ -82,9 +84,9 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
   };
   const window = uiWindow({ id: model.id, title: model.title, frame: model.frame, flush: true, onClose: options.onClose, children: [body] });
   if (options.layout) window.setStyle(options.layout);
-  const key = () => `${arrangement}:${room.width ?? ''}:${room.height ?? ''}:${uiMachineShape(model)}`;
-  const refresh = () => { const next = key(); if (next !== shape) { shape = next; window.setWindowTitle(model.title); apply(); } window.setProps({ cold: model.cold === true }, false); body.invalidateRoot?.(false); };
-  const arrange: UiMachineWindowElement['arrange'] = (next, space = {}) => { if (next === arrangement && space.width === room.width && space.height === room.height) return; arrangement = next; room = space; refresh(); };
+  const key = () => `${arrangement}:${room.width ?? ''}:${room.height ?? ''}:${room.bag ?? ''}:${uiMachineShape(model)}`;
+  const refresh = () => { const next = key(); if (next !== shape) { shape = next; window.setWindowTitle(model.title); apply(); } window.setProps({ cold: model.cold === true }, false); body.label = [model.title, model.status.title, model.status.text].filter(Boolean).join('. '); body.invalidateRoot?.(false); };
+  const arrange: UiMachineWindowElement['arrange'] = (next, space = {}) => { if (next === arrangement && space.width === room.width && space.height === room.height && space.bag === room.bag) return; arrangement = next; room = space; refresh(); };
   refresh();
   return Object.defineProperties(Object.assign(window, { arrange, updateMachine: (next: UiMachineModel) => { model = next; refresh(); } }), {
     machine: { get: () => model }, machineLayout: { get: () => layout },

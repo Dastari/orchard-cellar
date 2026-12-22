@@ -1,5 +1,6 @@
 import { uiHeading } from './parts.js';
-import type { UiFrameStyle } from '../skin/frame-styles.js';
+import { frameCapacities, uiFramePaneCells } from './frame-cells.js';
+import { uiIsStationFrame, uiStationFrame, type UiStationLive } from '../machine/station-frame.js';
 import { uiTiming, timingFuelLabel, timingLabels } from './timing.js';
 import { uiGlyphButton, uiWindow } from './window.js';
 import { uiStationLayout, uiStationMachine, uiStationSlot, type UiStationMood } from './station.js';
@@ -18,6 +19,7 @@ import { uiInventoryGrid, uiItemImage, uiPaperDoll, type UiInventoryCell, type U
 import { uiSlotRulesFromRestriction } from './slot-rules.js';
 import { uiInventoryPanel, uiPlayerHotbar, uiPlayerInventoryPane, type UiInventoryControls } from './inventory-panel.js';
 import type { UiTone } from '../tokens.js';
+export { UI_STATION_PLACEHOLDERS, uiFramePaneCells } from './frame-cells.js';
 export interface UiContentFrameOptions {
   readonly definition: FrameContentDefinition; readonly aliases: FrameContainerAliases;
   /** The open entity's container size, for panes bound to `entitySlots: all` (they scroll through all of it). */
@@ -36,46 +38,18 @@ export interface UiContentFrameOptions {
   /** The selected hotbar slot, painted on the window's footer hotbar like the HUD's (-1 or omitted: none). */
   readonly slotActions?: UiElement;
   readonly hotbarSelected?: () => number;
+  /** What a station's machine window reads besides the slots and the timing. */
+  readonly station?: () => UiStationLive;
 }
 export interface UiContentFrameElement extends UiElement {
   /** Refresh authored state without replacing inventory controls or their editors. */
   updateTiming(timing: TimingProjection): void;
   updateState(state: NonNullable<UiContentFrameOptions['state']>): void;
 }
-/** Empty station slots show a flat silhouette of an item they take or make (owner decision 2026-09-27, render 03 A),
- * keyed by authored frame id and pane id, one item per slot in pane order (the last repeats). Presentation only:
- * what a slot accepts still comes from its restriction.
- * STOPGAP (S1, PR #219): placeholders belong in the frame content as an authored pane field, so Studio frames get
- * them too. That is a follow-up content-schema change (wiki Roadmap/Item Slot Component); this map then goes. */
-export const UI_STATION_PLACEHOLDERS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
-  'frame:furnace': { input: ['iron_ore'], fuel: ['wood'], output: ['iron_bar'] },
-  'frame:cooking': { input: ['raw_beef'], output: ['cooked_beef'] },
-  'frame:press': { input: ['apple'], output: ['must', 'pomace'] },
-  'frame:fermentation': { input: ['must'], output: ['bottles'] },
-};
-/** The rules the authority applies to a pane's slots, and nothing it does not: entity panes carry their resolved
- * frame restriction (the server's `frameRestrictions`, so a take-only output is `readOnly`), the equipment paper
- * doll carries the equipment slot rules, and other self panes carry none (the server ignores their restrictions). */
-function framePaneSlotRules(pane: FrameContentDefinition['panes'][number], binding: ResolvedFrameSlotBinding): UiInventoryCell['rules'] {
-  return uiSlotRulesFromRestriction(frameSlotAuthorityRestriction(pane, binding));
-}
-/** A frame pane's slot cells, with the rules and placeholders the slots paint and check (S1). */
-export function uiFramePaneCells(definition: Pick<FrameContentDefinition, 'id'>, pane: FrameContentDefinition['panes'][number], bindings: readonly ResolvedFrameSlotBinding[]): UiInventoryCell[] {
-  const placeholders = UI_STATION_PLACEHOLDERS[definition.id]?.[pane.id];
-  return bindings.map((binding, slot) => {
-    const rules = framePaneSlotRules(pane, binding), item = placeholders?.[Math.min(slot, placeholders.length - 1)];
-    return { id: String(binding.index), index: binding.index, ...(rules ? { rules } : {}), ...(item ? { placeholder: { item } } : {}) };
-  });
-}
 /** Frame definitions remain presentation data; the host retains write authority. The game renders the
  * approved designed layouts (station, storage, pack); the frame designer keeps the per-pane preview. */
-/** The open entity's size, or the frame's default (see frameDefaultEntityCapacity) for a preview. */
-function frameCapacities(options: Pick<UiContentFrameOptions, 'capacities' | 'definition' | 'registry'>) {
-  return { entity: options.capacities?.entity ?? frameDefaultEntityCapacity(options.definition, options.registry),
-    ...(options.capacities?.backpack === undefined ? {} : { backpack: options.capacities.backpack }) };
-}
 export function uiContentFrame(options: UiContentFrameOptions): UiContentFrameElement {
-  return options.onPaneSelect ? uiPaneContentFrame(options) : uiDesignedContentFrame(options);
+  return options.onPaneSelect ? uiPaneContentFrame(options) : uiIsStationFrame(options) ? uiStationFrame(options) : uiDesignedContentFrame(options);
 }
 /** Per-pane preview used by the frame designer: every pane is a selectable, labelled block. */
 function uiPaneContentFrame(options: UiContentFrameOptions): UiContentFrameElement {
@@ -145,8 +119,6 @@ type Pane = FrameContentDefinition['panes'][number];
 /** Game copy is sentence case: "Cancel batch", "Collect to confirm". */
 const sentenceCase = (text: string) => text ? text.charAt(0) + text.slice(1).toLowerCase() : text;
 
-/** The frame each authored station belongs to; everything else opens in the ordinary window. */
-export const UI_CONTENT_FRAME_STYLES: Readonly<Record<string, UiFrameStyle>> = { furnace: 'hearth', cooking: 'hearth', press: 'workshop', crafting: 'workshop', fermentation: 'cellar', barrel: 'cellar' };
 /** The approved game layouts: a fitted wood (or crate) window with the entity's side on the left,
  * the scrolling backpack on the right and the hotbar centred under a carved divider. */
 function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameElement {
@@ -249,7 +221,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const bodyChildren = options.slotActions
     ? [options.slotActions, uiFlex({ direction: 'row', wrap: true, gap: 16, align: 'start' }, children)]
     : children;
-  const frame = uiWindow({ id: definition.id, title: definition.title, frame: storage ? 'crate' : UI_CONTENT_FRAME_STYLES[definition.id] ?? 'window', onClose: options.onClose,
+  const frame = uiWindow({ id: definition.id, title: definition.title, frame: storage ? 'crate' : 'window', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),
     // and stack on screens too narrow for both.
     layout: bodyLayout, children: bodyChildren, footer: hotbar });

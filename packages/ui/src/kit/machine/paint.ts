@@ -109,8 +109,8 @@ function standHero(p: UiMachinePaint, name: keyof typeof UI_MACHINE_HEROES, stat
   const key = `hero.${name === 'engine' ? 'steam_engine' : name}.${group}.${p.still || frames < 2 ? 0 : Math.floor(p.now / (hero.pace ?? 130)) % frames}`;
   const entry = p.art.skin.kit[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return;
   const [x0, y0, x1, y1] = hero.box, wide = x1 - x0, tall = y1 - y0;
-  // Whole steps only, so a machine's pixels keep one size: small machines stand twice as large where there is room.
-  const scale = Math.max(1, Math.min(2, Math.floor(Math.min((room.width - 6) / wide, (floor - room.y - 3) / tall))));
+  // Half steps only, so a machine's pixels keep one size: small machines stand up to twice as large where there is room.
+  const scale = Math.max(1, Math.min(2, Math.floor(Math.min((room.width - 6) / wide, (floor - room.y - 3) / tall) * 2) / 2));
   const left = Math.round(middle - (x0 + wide / 2) * scale), top = Math.round(floor - y1 * scale);
   p.context.save(); p.context.beginPath(); p.context.rect(room.x, room.y, room.width, room.height); p.context.clip();
   if (dim) p.context.globalAlpha *= .45;
@@ -152,7 +152,7 @@ function piece(p: UiMachinePaint, key: string, x: number, y: number): void {
 /** Chevrons, a belt, a pipe or a shaft on the level from x0 to x1, its middle at y. */
 export function paintLevelLink(p: UiMachinePaint, kind: 'arrow' | 'belt' | 'pipe' | 'shaft', state: UiMachineLinkState, x0: number, x1: number, y: number): void {
   const width = x1 - x0, frame = step(p, state);
-  if (kind === 'arrow') { const n = Math.max(1, Math.floor(width / 8)), left = Math.round(x0 + (width - n * 8) / 2); for (let k = 0; k < n; k++) piece(p, `link.arrow.${state}.${(frame - k + 8) % 4}`, left + k * 8, y - 10); return; }
+  if (kind === 'arrow') { const pitch = width < 16 ? 6 : 8, n = Math.max(1, Math.floor(width / pitch)), left = Math.round(x0 + (width - (n - 1) * pitch - 8) / 2); for (let k = 0; k < n; k++) piece(p, `link.arrow.${state}.${(frame - k + 8) % 4}`, left + k * pitch, y - 10); return; }
   const unit = kind === 'pipe' ? 24 : 8, height = kind === 'shaft' ? 13 : 20, key = kind === 'shaft' ? state === 'run' ? `shaft.run.${frame}` : 'shaft.stopped.0' : `link.${kind}.${state}.${frame}`;
   p.context.save(); p.context.beginPath(); p.context.rect(x0, y - 12, width, 24); p.context.clip();
   for (let x = x0; x < x1; x += unit) piece(p, key, x, y - Math.floor(height / 2)); p.context.restore();
