@@ -32,7 +32,8 @@ export { changeWorldScale, readWorldScale, worldScaleSettingLabel, WORLD_SCALE_E
 import { renderProtocolAction } from './render-protocol-action.js';
 import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, CraftingStation, FrameDefinitionId, ItemDefinition, ItemStack, MoonPhase, MoveItemRequest, WeatherMode, WindDirectionMode } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
-import { spells, type Spell } from '@orchard/sim/pixel-magic';
+import type { Spell } from '@orchard/sim/spell-book';
+import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
 import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
@@ -1367,7 +1368,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -1403,7 +1404,7 @@ export class OverworldUi {
       frame: window === 'settings' ? this.layout.settingsWindow : window === 'developer' ? this.layout.developerWindow : this.layout.systemWindow,
       outdoorRewardCount: this.model.outdoorRewards?.length ?? 0,
       lightingMode: lightingSettingsMode(this.model), dynamicLighting: lightingSettingsMode(this.model) === 'dynamic',
-      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(),
+      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(),
       touchPreferences: this.model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES,
       renderProtocolLabel: renderProtocolAction.label,
     });
@@ -3931,9 +3932,13 @@ export class OverworldUi {
   /** Item art, or a spell's icon. */
   private artworkFor(itemKind: string): LoadedAsset | undefined {
     const spell = spellOfKind(itemKind);
-    return spell === null ? overworldItemArtwork(this.itemArt, itemKind, this.model.contentRegistry) : this.skin.skillIcons[spells[spell].icon] ?? this.itemArt.missing;
+    return spell === null ? overworldItemArtwork(this.itemArt, itemKind, this.model.contentRegistry) : this.skin.skillIcons[this.knownSpell(spell)?.row.icon ?? ''] ?? this.itemArt.missing;
   }
-  private stackLabel(itemKind: string): string | undefined { return spellLabel(itemKind) ?? this.itemDefinition(itemKind)?.displayName; }
+  private knownSpell(spell: Spell | null): SpellBarEntry | null { return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null; }
+  private stackLabel(itemKind: string): string | undefined {
+    const known = this.knownSpell(spellOfKind(itemKind));
+    return known ? spellLabel(known.row) : this.itemDefinition(itemKind)?.displayName;
+  }
   private slotStatus(ref: UiSlotRef): UiSlotStatus | null {
     const spell = spellOfKind(this.slotGestures.source.stack(ref)?.itemKind);
     return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null;
@@ -4291,8 +4296,8 @@ export class OverworldUi {
       ['Item labels', 'On'],
       ['UI safe area', 'Auto'],
     ] as const : [
-      ['Reduced motion', 'Off'],
-      ['Flash reduction', 'Off'],
+      ['Reduced motion', 'As on your device'],
+      ['Reduced flashes', readReducedFlashes() ? 'On' : 'Off'],
       ['High contrast', 'Off'],
       ['Chat text size', 'Normal'],
       ['Colour filter', 'None'],

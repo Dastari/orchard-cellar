@@ -11,8 +11,8 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
-import { castFocus, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
-import { spells, type Spell } from '@orchard/sim/pixel-magic';
+import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
+import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
 import { SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
@@ -24,7 +24,7 @@ import { cellFlagsWhere } from '@orchard/sim/cell-flags';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
-import { timingLabels } from '@orchard/ui';
+import { readReducedFlashes, timingLabels } from '@orchard/ui';
 import { hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
@@ -42,7 +42,7 @@ import { ammunitionFailures, ANVIL_FAILURES, failureToastText, RECIPE_PLACE_FAIL
 import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
-import { farmingSkillEffects, farmingCropDefinition } from '@orchard/sim';
+import { farmingSkillEffects, trainedSkillCapabilities, farmingCropDefinition } from '@orchard/sim';
 import { hearthDangerNotice } from '@orchard/sim';
 import { runtimeQuestDefinition } from '@orchard/sim';
 import { runtimeWorldPolicyBalance } from '@orchard/sim';
@@ -60,6 +60,10 @@ import { CombatRegionPolicy, hearthGatheringContentReady, runtimeHearthSupplyCac
 import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
+import { TravelClient, type TravelView } from './travel.js';
+import { SOLES } from './travel-stage.js';
+import { worldPointVisible } from '@orchard/engine/camera';
+import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
 import {facedHearthSeat} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles} from '@orchard/sim';
@@ -185,7 +189,7 @@ import {
   type OverworldView,
 } from './net/overworld-connection.js';
 import { AvatarAnimationController, LocalActionPresentation, FrameVisualTickClock, PresentationCorrection, ProjectileSnapshotBuffer, RemoteSnapshotBuffer, RenderTickClock, VisualTickClock, presentationAuthorityTick, type SampledProjectile, type SampledRemote } from './net/netcode.js';
-import { DEFAULT_PLAYER_APPEARANCE, drawOverworldPlaceable, drawPlayerHeadPortrait, drawPlayerPaperDoll, drawNpcPortrait, drawUiAsset, horseJumpPose, loadOverworldArt, type WorldVisualBounds } from '@orchard/engine/overworld-art';
+import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, drawOverworldPlaceable, drawPlayerHeadPortrait, drawPlayerPaperDoll, drawNpcPortrait, drawUiAsset, horseJumpPose, loadOverworldArt, type WorldVisualBounds } from '@orchard/engine/overworld-art';
 import { cameraAxisOffset, cameraAxisOffsetWithStartPadding } from '@orchard/engine/camera';
 import { snapGameplayCamera } from './gameplay-camera.js';
 import { clientLiveRowObstacles, createClientCollisionMap } from '@orchard/engine/collision';
@@ -404,24 +408,34 @@ function castSpellAtPointer(spell: Spell): void {
   const x = latestCameraX + (worldPointer?.x ?? 0) / latestRenderedZoom;
   const y = latestCameraY + (worldPointer?.y ?? 0) / latestRenderedZoom;
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
-  const enemy = target?.kind === 'npc' ? latestSnapshot.npcs.get(target.id) : undefined;
-  const kind = spells[spell].target;
-  if (kind === 'enemy' && !enemy) return setToast('Aim at an enemy', 'failure');
-  if (kind === 'ground' && !worldPointer) return setToast('Choose a place on the ground', 'failure');
+  const row = liveSpellBook().spells.get(spell);
+  if (!row) return;
   const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
-  sendMagic(spell, kind === 'enemy' && enemy ? { x: enemy.x, y: enemy.y, target: enemy.id }
-    : { x: Math.round(x * FIXED_UNITS_PER_PIXEL), y: Math.round((y + depth) * FIXED_UNITS_PER_PIXEL), target: 0n });
+  const tileX = Math.floor(x / 16), tileY = Math.floor((y + depth) / 16);
+  const aim = aimSpell(row, {
+    point: worldPointer ? { x: Math.round(x * FIXED_UNITS_PER_PIXEL), y: Math.round((y + depth) * FIXED_UNITS_PER_PIXEL) } : null,
+    npc: (target?.kind === 'npc' ? latestSnapshot.npcs.get(target.id) : undefined) ?? null,
+    player: target?.kind === 'player' ? target.id : null,
+    object: row.target.objects === undefined ? null : latestSnapshot.placeables.find(placed => placed.carriedBy === undefined
+      && placed.spaceId === activeSpaceDefinition.spaceId && placed.tileX === tileX && placed.tileY === tileY
+      && row.target.objects!.includes(placed.kind))?.id ?? null,
+  });
+  if (typeof aim === 'string') return setToast(aim, 'failure');
+  sendMagic(spell, row.spellKind === 'blink' ? { ...aim, ...blinkPoint(predicted.position, aim,
+    trainedSpellNumbers(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot), row).range * FIXED_UNITS_PER_PIXEL) } : aim);
 }
-function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n }, done?: () => void): void {
+function liveSpellBook() { return spellBook(latestSnapshot.content.registry); }
+function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, done?: () => void): void {
   if (!latestSnapshot.clock) return;
-  network.castSpell({ spell, observed: latestSnapshot.clock.authorityTick, ...at }).then(done, setFailureToast);
+  network.castSpellAt({ spell, observed: latestSnapshot.clock.authorityTick, ...at }).then(done, setFailureToast);
 }
 function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
   return spellBarEntries(network.ownSpells(), {
-    tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0, carried: snapshot.playerCells.carried(),
+    tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0,
+    trained: trainedSkillCapabilities(snapshot.content.registry, trainedSkillRanks(snapshot)), carried: snapshot.playerCells.carried(),
     offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
-  });
+  }, spellBook(snapshot.content.registry));
 }
 const spellCaster = new SpellCaster({
   cast: castSpellAtPointer, cancel: () => sendMagic('cancel'),
@@ -437,7 +451,7 @@ function pressHotbarSlot(slot: number): void {
 }
 /** F with a primer or a scroll selected reads it. */
 function readMagicItem(itemKind: string): boolean {
-  const request = magicItemRequest(itemKind);
+  const request = magicItemRequest(itemKind, liveSpellBook());
   if (request === null) return false;
   sendMagic(request, undefined, () => { if (request === 'learn') setToast('Spells learned. Find them on your hotbar', 'success', 180); });
   return true;
@@ -817,6 +831,27 @@ const npcHitFeedback = new Map<bigint, number>();
 const reducedMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const spellStage = new SpellStage();
 spellStage.sound = name => { void audio.playSfx(name).catch(() => undefined); };
+/** Lodestones and journeys by magic. */
+const travel = new TravelClient({ network, root: document.body,
+  tell: (message, good) => setToast(message, good ? 'success' : 'failure', 160), fail: setFailureToast,
+  suspend: () => { keys.clear(); releaseDefenseHold(); touchControls.reset(); worldTouchInput.reset(); void cancelBowChargePresentation(); clearPointerPresentation(); },
+  resume: () => canvas.focus(),
+  figure: (id, context, solesX, solesY, scale) => {
+    const player = latestSnapshot.players.get(id), facing = (id === latestSnapshot.identityHex ? predicted?.facing : undefined) ?? (player?.facing as Direction | undefined) ?? 'down';
+    const kind = player?.equippedKind ?? 'empty', look = dressedAppearance(latestSnapshot, id, latestSnapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, kind, true);
+    if (art !== null) drawOverworldAvatar(context, art, solesX, solesY + SOLES, facing, false, 0, 0, 0, scale, null, null, look, kind);
+  } });
+travel.stage.sound = (name, x, y) => {
+  const at = predicted?.position; if (at === undefined) return;
+  // Full beside it, fainter with every step, silent from twenty tiles on.
+  const gain = 1 - Math.hypot(x - at.x / FIXED_UNITS_PER_PIXEL, y - at.y / FIXED_UNITS_PER_PIXEL) / 340; if (gain > .05) void audio.playSfx(name, gain * gain).catch(() => undefined);
+};
+function travelView(snapshot: OverworldView, tick: number): TravelView {
+  const { registry } = snapshot.content;
+  return { registry, spaceId: activeSpaceDefinition.spaceId, own: snapshot.identityHex, tick,
+    carried: () => reachableCarriedRows(registry, snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets),
+    content: () => itemContainerContentResolver(registry), itemName: kind => liveItemLabel(snapshot, kind) };
+}
 const NPC_HIT_FLASH_MS = 140;
 const NPC_HIT_HOP_MS = 240;
 let pendingBowProjectile: PendingBowProjectile | null = null;
@@ -825,6 +860,8 @@ const renderTickClock = new RenderTickClock();
 const visualTickClock = new VisualTickClock();
 const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
+/** Whoever is a few steps further all of a sudden (Blink) is there at once; the view follows in a third of a second. */
+const cameraGlide = new PresentationCorrection(.32);
 const avatarAnimations = new Map<string, AvatarAnimationController>();
 const resourceHealth = new Map<bigint, number>();
 const resourceYieldProgress = new Map<bigint, number>();
@@ -1561,7 +1598,7 @@ const retainedPointers = new RetainedUiPointers(canvas, window, retainedUi, even
   overworldUi.systemCursorMove({ x, y });
 });
 import.meta.hot?.dispose(() => {
-  chart?.close();
+  chart?.close(); travel.closeWindow();
   gameFeedback.dispose(); touchControls.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
@@ -1818,7 +1855,7 @@ function updateDefenseHold(): void {
 }
 
 function directionFromKeys(): NetworkDirection {
-  if (industry.enterpriseOpen || overworldUi.openWindow !== null || overworldUi.blockingUpdatePromptVisible
+  if (industry.enterpriseOpen || travel.modal || overworldUi.openWindow !== null || overworldUi.blockingUpdatePromptVisible
     || characterNamePrompt.isActive || npcInteractionUi.active) return 'idle';
   if (touchControls.direction !== 'idle') return touchControls.direction;
   const up = keys.has('ArrowUp') || keys.has('KeyW');
@@ -2419,6 +2456,8 @@ function dynamicCollisionOverlays(snapshot: OverworldView): CollisionObstacle[] 
     obstacles.push(...standingObjectObstacles(definition.components.sprite?.asset, tileX, tileY));
   }
   for (const hive of snapshot.hives) obstacles.push(...hiveObstacles(hive));
+  const lodestones = lodestoneNetwork(snapshot.content.registry);
+  if (lodestones?.spaceId === activeSpaceDefinition.spaceId) obstacles.push(...lodestoneObstacles(lodestones));
   for (const surface of snapshot.surfaces) obstacles.push(...spaceSurfaceObstacles(snapshot.content.registry, surface));
   if (activeSpaceDefinition.generator === 'delve_lobby') obstacles.push(
     ...hearthLobbyFurnitureObstacles(snapshot.content.registry,activeSpaceDefinition.spaceId),
@@ -2723,7 +2762,10 @@ function update(): void {
       }
       if (predicted !== null && reconciliation.errorFixed > 0 && !reconciliation.hardSnap) {
         presentationCorrection.begin(predicted.position, reconciliation.player.position);
-      } else if (reconciliation.hardSnap) presentationCorrection.clear();
+      } else if (reconciliation.hardSnap) {
+        presentationCorrection.clear();
+        if (predicted !== null && travel.blinked()) cameraGlide.begin(predicted.position, reconciliation.player.position);
+      }
       predicted = reconciliation.player;
     }
   }
@@ -2758,6 +2800,7 @@ function update(): void {
   }
   previousPredicted = previous ?? predicted;
   presentationCorrection.advance(1 / SIM_TICKS_PER_SECOND);
+  cameraGlide.advance(1 / SIM_TICKS_PER_SECOND);
 
   network.drainPositionCommits((player) => {
     const id = player.identity.toHexString();
@@ -4344,6 +4387,8 @@ worldInteractions.register('existing-world-entities', snapshot => {
     payload: target,
   }));
 });
+worldInteractions.register('lodestone', snapshot => predicted === null || localMount(snapshot) !== null ? []
+  : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
   return farmLifeInteractions({
@@ -5213,12 +5258,13 @@ function renderFrame(alpha = 1): void {
   const viewportWidth = frame.layout.width / scale;
   const viewportHeight = frame.layout.height / scale;
   const worldPixels = activeSpaceDefinition.sizeTiles * 16;
+  const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
   const cameraX = snapGameplayCamera(
-    lightingPreview?.cameraX ?? cameraAxisOffset(localX, viewportWidth, worldPixels), scale,
+    lightingPreview?.cameraX ?? cameraAxisOffset(localX + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
   );
   const cameraY = snapGameplayCamera(
     // The plate of a Delve run hangs over the north wall, where a door may be.
-    lightingPreview?.cameraY ?? cameraAxisOffsetWithStartPadding(projectedLocalY, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
+    lightingPreview?.cameraY ?? cameraAxisOffsetWithStartPadding(projectedLocalY + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
   );
   latestCameraX = cameraX;
   latestCameraY = cameraY;
@@ -5378,9 +5424,9 @@ function renderFrame(alpha = 1): void {
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
   enqueueGameplayNpcs(painterContext);
-  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt,
+  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id),
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
-    castFocus: id => castFocus(network.magicCasts(), id, renderAuthorityTick) });
+    castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   const {
     terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
@@ -5452,18 +5498,28 @@ function renderFrame(alpha = 1): void {
   }
   latestTargetableEntities = targetableEntities;
   // Lighting needs the spells before the depth pass. A hand and a tip are measured while the figures are drawn.
-  spellStage.update({ rows: network.magicCasts(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
+  spellStage.update({ rows: network.magicCasts(), passing: id => travel.passing(id), states: network.spellStates(), book: spellBook(snapshot.content.registry), reducedFlashes: readReducedFlashes(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
     project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight, own: snapshot.identityHex ?? undefined,
     centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches,
     // Fire clings to what it hit, wherever that runs.
-    target: id => {
+    target: (id, fallen) => {
       const npc = snapshot.npcs.get(id), display = npcDisplay.get(id);
-      if (npc === undefined || npc.health <= 0) return undefined;
+      if (npc === undefined || npc.health <= 0 && !fallen) return undefined;
       const at = display === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(id) ?? display, display, alpha);
       return { x: at.x / FIXED_UNITS_PER_PIXEL, y: at.y / FIXED_UNITS_PER_PIXEL };
     } });
   spellStage.pushLights(pointLights);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
+  const journeys = travelView(snapshot, renderTickClock.renderTick);
+  travel.update(journeys, { tick: renderTickClock.renderTick, project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
+    viewerX: localX, viewerY: localY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient });
+  for (const stone of travel.stones(journeys)) {
+    if (!inSight(stone.x, stone.y)) continue;
+    if (stone.light !== null && worldPointVisible(stone.x, stone.y, painter.lightVisible)) pointLights.push(painter.projectedLight(stone.light, stone.y));
+    if (worldPointVisible(stone.x, stone.y, painter.visible)) painter.enqueueWorldDepth(stone.x, stone.y, { footY: stone.y, tie: `lodestone:${stone.id}`, draw: () => stone.draw(context, cameraX, cameraY, scale) });
+  }
+  travel.stage.pushLights(pointLights);
+  travel.stage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   latestLightCount = pointLights.length;
   renderMetrics.recordStage('painterBuild', performance.now() - painterBuildStartedAt);
   if (!lightingEffectsDisabled) {
@@ -5588,6 +5644,7 @@ function renderFrame(alpha = 1): void {
     renderMetrics.recordStage('lightingComposite', lightmap.compositeMs);
   }
   spellStage.compose(context, cameraX, cameraY, scale, frameAmbient, dynamicLighting);
+  travel.stage.compose(context, cameraX, cameraY, scale, frameAmbient, dynamicLighting);
   // Selection markers, tile reticles, aim guides and debug overlays are interface:
   // drawn after the lighting pass so night and shade never dim them. The unified
   // model lights each receiver as it draws, so it reaches the same result.
@@ -5854,7 +5911,7 @@ function renderFrame(alpha = 1): void {
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
-  ) ?? magicItemPrompt(selectedItem(snapshot), selectedContentDefinition?.displayName);
+  ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName);
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
     && nearbyCampfire?.targetKind === 'placeable'
@@ -5889,7 +5946,8 @@ function renderFrame(alpha = 1): void {
   // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
   const worldPrompt = furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
     : contextualPrompt ?? furniturePrompt;
-  const prompt = spellCaster.armed !== null ? spellTargetPrompt(spellCaster.armed, touchControls.available)
+  const armedSpell = spellCaster.armed === null ? undefined : spellBook(snapshot.content.registry).spells.get(spellCaster.armed);
+  const prompt = armedSpell !== undefined ? spellTargetPrompt(armedSpell, touchControls.available)
     : homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : worldPrompt;
@@ -6772,6 +6830,8 @@ function renderFrame(alpha = 1): void {
     uiContext.fillRect(0, 0, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale);
     uiContext.restore();
   }
+  const veil = travel.veil(performance.now());
+  if (veil > 0) { uiContext.save(); uiContext.globalAlpha = veil * (reducedMotionPreference.matches ? .5 : .85); uiContext.fillStyle = '#d6f4f2'; uiContext.fillRect(0, 0, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale); uiContext.restore(); }
   renderer.endUi();
   settleWorldArt(standInsBeforeFrame, performance.now());
   renderMetrics.recordStage('uiDraw', performance.now() - uiDrawStartedAt);
@@ -7139,7 +7199,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape' && documentIsFullscreen()) event.preventDefault();
 }, { capture: true });
 window.addEventListener('keydown', (event) => {
-  if (event.target === retainedText.input || industry.enterpriseOpen || chart) return;
+  if (event.target === retainedText.input || industry.enterpriseOpen || travel.modal || chart) return;
   if (event.code === 'KeyM' && !event.ctrlKey && !event.metaKey && !event.altKey && !touchControlsBlocked()) {
     if (!event.repeat) readChart();
     event.preventDefault(); return;
@@ -7755,7 +7815,7 @@ function dispatchTouchControlAction(action: TouchControlAction): void {
 }
 
 function touchControlsBlocked(): boolean {
-  return chart !== undefined || industry.enterpriseOpen || anotherModalBlocksIndustry();
+  return chart !== undefined || travel.modal || industry.enterpriseOpen || anotherModalBlocksIndustry();
 }
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
@@ -7972,7 +8032,7 @@ canvas.addEventListener('pointerdown', (event) => {
 function worldTouchActionAvailable(): boolean {
   // Hidden HUD alone allows world gestures; an open window, chat, or blocking
   // dialogue still owns input even if it appeared after this touch started.
-  return !industry.enterpriseOpen && worldClientReady() && overworldUi.openWindow === null && !chatOverlay.isOpen
+  return !industry.enterpriseOpen && !travel.modal && worldClientReady() && overworldUi.openWindow === null && !chatOverlay.isOpen
     && !chatInteractionBlocked() && latestSnapshot.rogueRun?.phase !== 'reward';
 }
 
@@ -8442,6 +8502,9 @@ Object.assign(window, {
       generation: network.sessionGeneration, presentation: lastFramePresentation, recoveryModal: lastFramePresentation === 'recovery' ? connectionRecoveryState() : null }),
     audioStatus: () => audio.getStatus(),
     predictedPosition: () => predicted === null ? null : { ...predicted.position },
+    travelStatus: () => ({ tick: renderTickClock.renderTick, stones: [...network.ownTravel()?.stones ?? []], word: network.ownTravel()?.word ?? '',
+      casts: [...network.travelCasts()].map(cast => ({ owner: cast.owner.toHexString(), kind: cast.kind, start: Number(cast.start), ends: Number(cast.ends), ready: cast.ready })),
+      passages: [...network.travelPassages()].map(row => ({ owner: row.owner.toHexString(), coming: row.coming, tick: Number(row.tick) })) }),
     remoteBufferDepths: () => [...remoteBuffers.entries()].map(([identity, buffer]) => ({ identity, depth: buffer.depth })),
     setWorldZoom: (zoom: number) => {
       worldZoom = Math.max(renderer.minimumZoom(activeSpaceDefinition.sizeTiles * 16), Math.min(MAX_WORLD_ZOOM, zoom));

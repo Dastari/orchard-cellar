@@ -163,6 +163,7 @@ export * from "./hearth-encounters.js";
 export * from "./hearth-enemy-behavior.js";
 export * from './hearth-warden.js';
 export * from './hearth-travel.js';
+export * from './travel.js';
 
 export * from './hearth-lobby.js';
 
@@ -201,7 +202,9 @@ export * from './hearth-stash-endpoints.js';
 export * from './hearth-danger-notice.js';
 
 export * from './farming-skills.js';
-export * from './magic-skills.js';
+export * from './protected-places.js';
+export * from './spell-book.js';
+export * from './spell-budget.js';
 export * from './fruit-seeds.js';
 
 export * from './orchard-harvest.js';
@@ -232,6 +235,7 @@ export * from './traversal-medium.js';
 export * from './content/world-rules-definition.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
+export * from './content/spell-definition.js';
 export * from './content/gear-catalogue.js';
 export * from './item-gear.js';
 export * from './content/runtime-traversal.js';

@@ -1,5 +1,5 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
 import { sloopArt, sloopHeading } from '@orchard/sim/boats';
@@ -2362,12 +2362,14 @@ export function drawOverworldAvatar(
   heldLightAnimationFrame = 0,
   heldLightLit = true,
   palette: AvatarPalette = "normal",
+  /** They cast a spell, and no other work is in hand. */
+  cast: ActorMotion["cast"] = null,
 ): DrawnFigure | undefined {
 
   const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
   const look = appearanceLook(appearance, heldItemKind, heldLightLit);
-  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame }, wardrobeArt.wardrobe);
+  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast }, wardrobeArt.wardrobe);
   const bodyPose = acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
     ...(moving && actionVisual.animation.startsWith("ranged_weapon_")
       ? { stride: { group: avatarAnimationForDirection(facing), index: locomotionFrame % 6, bob: bowLocomotionBobOffset(locomotionFrame) } } : {}) } : pose;

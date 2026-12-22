@@ -29,4 +29,5 @@ export default __t.row({
   target: __t.u64(),
   power: __t.u32(),
   cells: __t.u16(),
+  subject: __t.string(),
 });

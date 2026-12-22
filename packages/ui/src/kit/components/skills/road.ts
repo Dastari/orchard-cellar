@@ -38,7 +38,7 @@ function paintVeil(context: CanvasRenderingContext2D, road: SkillRoad, from: num
   context.restore();
 }
 function paintLand(context: CanvasRenderingContext2D, options: SkillRoadOptions, state: SkillTrackState): void {
-  const { road, skillIcons } = options, picture = skillPicture(`road-${road.id}`), me = standing(road, state.level);
+  const { road, skillIcons } = options, picture = skillPicture(`road-${road.land}`), me = standing(road, state.level);
   context.fillStyle = options.face; context.fillRect(0, 0, road.width, road.height);
   if (picture) context.drawImage(picture, 0, 0, 1196, 410, 0, 0, Math.max(1196, road.width), 410);
   if (me !== null) paintVeil(context, road, me, state.track === 'magic' ? '#080614' : '#100a14');
@@ -58,7 +58,7 @@ const stateKey = (state: SkillTrackState) => [...state.skills.values()].map(skil
 function drawLand(context: CanvasRenderingContext2D, options: SkillRoadOptions, state: SkillTrackState): void {
   const { road } = options, transform = context.getTransform(), scale = Math.min(3, Math.hypot(transform.a, transform.b) || 1);
   if (typeof document === 'undefined') { paintLand(context, options, state); return; }
-  const loaded = skillPicture(`road-${road.id}`) !== null, icons = [...road.places.keys()].filter(id => options.skillIcons?.[id]).length;
+  const loaded = skillPicture(`road-${road.land}`) !== null, icons = [...road.places.keys()].filter(id => options.skillIcons?.[id]).length;
   const key = [road.id, road.width, [...road.places.values()].map(place => `${place.x},${place.y}`).join(), state.level, scale, artDetailVersion(), pixelTextKey(), loaded, icons, options.face, stateKey(state)].join(';');
   if (kept?.key !== key) {
     const canvas = document.createElement('canvas'); canvas.width = Math.ceil(road.width * scale); canvas.height = Math.ceil(road.height * scale);

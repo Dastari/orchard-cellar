@@ -207,6 +207,28 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Use nearby doors, gates, portals and travel interactions with E. Read a ferry or doorway prompt before choosing a destination.',
     'Press E at a fence gate to open or close it. Keep paths and entrances clear when placing things.',
   ] },
+  { title: 'Lodestones', touchEntries: [
+    'Stand at a sleeping lodestone and tap E. Stand still for three seconds and it wakes.',
+    'Tap E at an awake stone and choose where to go. You need another stone that you have woken.',
+    'A journey costs 1 to 3 Essence. You pay when you leave.',
+    'Leave cargo and animals behind. At most two stacks of ore, wood or stone come along.',
+  ], entries: [
+    'Five old stones stand on the island. Press E at a sleeping one and stand still for three seconds to wake it. Every player wakes their own stones, and they stay awake.',
+    'Press E at an awake stone and choose another that you have woken. No magic is needed.',
+    'A journey costs Essence: 1 within a land, 2 to the next land and 3 to the furthest. You pay when you leave, so nothing is lost if you walk away.',
+    'Magic carries you, your gear and at most two stacks of heavy goods such as ore, wood or stone. Barrels, chests, carts and animals stay behind.',
+    'You cannot travel while mounted, in a trade, in a delve or within ten seconds of a fight. Wait two minutes between journeys.',
+    'Undead sometimes drop Arcane Essence. The creatures of Cinderwake drop Ember Essence, which pays just as well.',
+  ] },
+  { title: 'Ways of light', touchEntries: [
+    'Learn Hearth Recall and Blink in the Magic skills, then put them on your hotbar.',
+    'Hearth Recall takes you to your own hearth. Stand still for eight seconds.',
+    'Blink: tap its slot, then tap a place up to three tiles away.',
+  ], entries: [
+    'Hearth Recall (Magic 6) takes you to your own hearth from anywhere on the islands. Stand still for eight seconds; a step or a hit breaks it, and then it costs nothing. It rests for 20 minutes.',
+    'Blink (Magic 14) moves you at once, up to three tiles, four at rank 2. It crosses a brook or a fallen tree, never a wall, a gate or a cliff, and only goes where you could also walk.',
+    'The rules for lodestones count for Hearth Recall too: no fight in the last ten seconds, no delve, no cargo.',
+  ] },
   { title: 'Boats and cargo', touchEntries: [
     'Select a boat on the hotbar. Aim at open water near shore and tap F to launch.',
     'Move close until Board Boat appears. Tap E to board. Use the thumb pad to steer.',

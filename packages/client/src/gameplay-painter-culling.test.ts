@@ -314,7 +314,7 @@ describe('gameplay painter culling, edge equivalence and work counts', () => {
       cameraX: 0, cameraY: 0, scale: 1, reducedMotionPreference: { matches: true },
       frameLightingModel: 'classic', drawSouthFacingReceiver: () => undefined, objectPresentations: {},
     } as unknown as Parameters<typeof enqueueGameplayPlayers>[0]);
-    expect(anchors.get('remote-far')).toEqual({ x: 600, y: 600 });
+    expect(anchors.get('remote-far')).toEqual({ x: 600, y: 600, lift: 0 });
     expect(playerQueue).toHaveLength(0);
     expect(npcFind).not.toHaveBeenCalled();
 

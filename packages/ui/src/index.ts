@@ -36,6 +36,7 @@ export * from './npc-interaction-ui.js';
 export * from './orchard-backdrop.js';
 export * from './overworld-ui.js';
 export * from './spell-bar.js';
+export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
 export * from './player-cells.js';
 export * from './progress-bar.js';
 export * from './progression-tabs.js';

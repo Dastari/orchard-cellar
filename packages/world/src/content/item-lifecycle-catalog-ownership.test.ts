@@ -1,4 +1,4 @@
-import { primers, scrolls } from '@orchard/sim/pixel-magic';
+import { spellBook } from '@orchard/sim/spell-book';
 import { readFileSync } from 'node:fs';
 import {
   AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS,
@@ -215,10 +215,11 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[{learnRecipes:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
-  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell']);
-  expect(world).toContain('export const castSpell = spacetimedb.reducer');
+  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt']);
+  for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:wisp_scroll']);
-  expect([...Object.keys(primers), ...Object.keys(scrolls)].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
+  const { primers, scrolls } = spellBook(built.registry);
+  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
   for (const id of actionOwners.spellTransactions.itemIds) {
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);

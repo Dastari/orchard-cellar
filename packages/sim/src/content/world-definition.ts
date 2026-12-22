@@ -61,18 +61,6 @@ export const SKILL_NODE_CAPABILITIES = [
   'explorer_cave_whisperer',
   'explorer_field_notes',
   'explorer_deep_pockets',
-  'magic_fire_mastery',
-  'magic_fire_refund',
-  'magic_fire_tempo',
-  'magic_fire_recovery',
-  'magic_rain_mastery',
-  'magic_rain_refund',
-  'magic_rain_tempo',
-  'magic_rain_recovery',
-  'magic_wisp_mastery',
-  'magic_wisp_refund',
-  'magic_wisp_tempo',
-  'magic_wisp_recovery',
   'industry_belt',
   'industry_crank',
   'industry_wind',
@@ -92,7 +80,10 @@ export const SKILL_NODE_CAPABILITIES = [
   'sailing_stowage',
   'sailing_lantern',
 ] as const;
-export type SkillNodeCapability = (typeof SKILL_NODE_CAPABILITIES)[number];
+/** `magic_*` belongs to the spells: each `spell` row names what trains it, so a new spell needs no entry here. */
+export type SkillNodeCapability = (typeof SKILL_NODE_CAPABILITIES)[number] | `magic_${string}`;
+const isSkillNodeCapability = (value: string): value is SkillNodeCapability =>
+  (SKILL_NODE_CAPABILITIES as readonly string[]).includes(value) || /^magic(?:_[a-z0-9]+)+$/u.test(value);
 
 interface SkillNodeDefinition extends SkillGearMetadata {
   readonly id: string;
@@ -448,6 +439,12 @@ export type SpaceFerryDestinationDefinition = readonly [
   availabilityRegion: string, flags: number,
 ];
 
+/** A lodestone: id, name, the tile of its foot, the land it belongs to, what grows on it (grass, sand, fern, falls or
+ * ash), and the quest that must be done before anyone may arrive there, or an empty string. The first one stands at home. */
+export type SpaceLodestoneDefinition = readonly [
+  id: string, name: string, tileX: number, tileY: number, land: string, look: string, gate: string,
+];
+
 /** Compact authored personal-stash endpoint installed in the live map. */
 export type SpaceSupplyCacheDefinition = readonly [
   endpointId: string, objectDefinitionId: `object:${string}`,
@@ -475,6 +472,7 @@ export interface SpaceContentDefinition extends WorldDefinitionBase<'space', Spa
   readonly decorationCollision?: readonly SpaceDecorationCollisionProfile[];
   readonly decorationGenerator?: SpaceDecorationGeneratorDefinition;
   readonly ferry?: readonly SpaceFerryDestinationDefinition[];
+  readonly lodestones?: readonly SpaceLodestoneDefinition[];
   readonly supplyCache?: SpaceSupplyCacheDefinition;
   readonly landmarks?: readonly SpaceLandmarkDefinition[];
   readonly portals?: readonly SpacePortalContentDefinition[];
@@ -1141,6 +1139,19 @@ function parseFerryDestinations(value: unknown): readonly SpaceFerryDestinationD
   return Object.freeze(destinations);
 }
 
+const LODESTONE_LOOKS = ['grass', 'sand', 'fern', 'falls', 'ash'];
+function parseLodestones(value: unknown): readonly SpaceLodestoneDefinition[] {
+  const ids = new Set<string>();
+  return Object.freeze(array(value, '$.lodestones').map((entry, index) => {
+    const path = `$.lodestones[${index}]`, fields = compactTuple(entry, path, [7]), id = string(fields[0], `${path}[0]`);
+    if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id) || ids.has(id)) throw new ContentParseError('invalid_type', `${path}[0]`, 'expected unique lodestone id');
+    ids.add(id);
+    const look = string(fields[5], `${path}[5]`), gate = fields[6] === '' ? '' : reference(fields[6], 'quest', `${path}[6]`);
+    if (!LODESTONE_LOOKS.includes(look)) throw new ContentParseError('invalid_type', `${path}[5]`, 'unknown lodestone look');
+    return [id, string(fields[1], `${path}[1]`), integer(fields[2], `${path}[2]`), integer(fields[3], `${path}[3]`), string(fields[4], `${path}[4]`), look, gate] as const;
+  }));
+}
+
 function parseSupplyCache(value: unknown): SpaceSupplyCacheDefinition {
   const fields = compactTuple(value, '$.supplyCache', [9]);
   const endpointId = string(fields[0], '$.supplyCache[0]');
@@ -1159,7 +1170,7 @@ function parseSupplyCache(value: unknown): SpaceSupplyCacheDefinition {
 export function parseSpaceContentDefinition(value: string | unknown): SpaceContentDefinition {
   const source = sourceFor(value, 'space');
   const ambient = source.ambient === 'clock' ? 'clock' : (() => { const color = object(source.ambient, '$.ambient'); return { r: integer(color.r, '$.ambient.r'), g: integer(color.g, '$.ambient.g'), b: integer(color.b, '$.ambient.b') }; })();
-  return Object.freeze({ ...base(source, 'space'), spaceId: integer(source.spaceId, '$.spaceId'), name: string(source.name, '$.name'), sizeTiles: integer(source.sizeTiles, '$.sizeTiles', 1), generator: string(source.generator, '$.generator') as SpaceContentDefinition['generator'], environment: string(source.environment, '$.environment') as SpaceContentDefinition['environment'], ambient, weather: boolean(source.weather, '$.weather'), audioBed: string(source.audioBed, '$.audioBed') as SpaceContentDefinition['audioBed'], ...(source.ownerOnly === undefined ? {} : { ownerOnly: boolean(source.ownerOnly, '$.ownerOnly') }), ...(source.hearthLobby === undefined ? {} : { hearthLobby: parseHearthLobby(source.hearthLobby) }), ...(source.hearthInteriorCatalog === undefined ? {} : { hearthInteriorCatalog: parseHearthInteriorCatalog(source.hearthInteriorCatalog) }), ...(source.hearthInterior === undefined ? {} : { hearthInterior: parseHearthInterior(source.hearthInterior) }), ...(source.hearthInteriorFloors === undefined ? {} : { hearthInteriorFloors: parseHearthInteriorFloors(source.hearthInteriorFloors) }), ...(source.hearthInteriorWindows === undefined ? {} : {hearthInteriorWindows: array(source.hearthInteriorWindows,'$.hearthInteriorWindows').map((entry,index)=>compactTuple(entry,`$.hearthInteriorWindows[${index}]`,[2]).map((n)=>integer(n,'$.hearthInteriorWindows',0)) as [number,number])}), ...(source.runEntrances === undefined ? {} : { runEntrances: parseRunEntrances(source.runEntrances) }), ...(source.surfaces === undefined ? {} : { surfaces: array(source.surfaces, '$.surfaces').map((entry, index) => { const surface = object(entry, `$.surfaces[${index}]`); return { id: string(surface.id, `$.surfaces[${index}].id`), kind: string(surface.kind, `$.surfaces[${index}].kind`), tileX: integer(surface.tileX, `$.surfaces[${index}].tileX`, Number.MIN_SAFE_INTEGER), tileY: integer(surface.tileY, `$.surfaces[${index}].tileY`, Number.MIN_SAFE_INTEGER), capacity: integer(surface.capacity, `$.surfaces[${index}].capacity`, 1), footprint: surfaceFootprint(surface.footprint, `$.surfaces[${index}].footprint`) }; }) }), ...(source.decorationCollision === undefined ? {} : { decorationCollision: array(source.decorationCollision, '$.decorationCollision').map((entry, index) => decorationCollisionProfile(entry, `$.decorationCollision[${index}]`)) }), ...(source.decorationGenerator === undefined ? {} : { decorationGenerator: decorationGenerator(source.decorationGenerator, '$.decorationGenerator') }), ...(source.ferry === undefined ? {} : { ferry: parseFerryDestinations(source.ferry) }), ...(source.supplyCache === undefined ? {} : { supplyCache: parseSupplyCache(source.supplyCache) }), ...(source.landmarks === undefined ? {} : { landmarks: array(source.landmarks, '$.landmarks').map((entry, index) => { const landmark = object(entry, `$.landmarks[${index}]`); return { id: string(landmark.id, `$.landmarks[${index}].id`), label: string(landmark.label, `$.landmarks[${index}].label`), runtimeIdBase: string(landmark.runtimeIdBase, `$.landmarks[${index}].runtimeIdBase`), bounds: tileRectangle(landmark.bounds, `$.landmarks[${index}].bounds`), decorations: array(landmark.decorations, `$.landmarks[${index}].decorations`).map((rule, ruleIndex) => decorationRule(rule, `$.landmarks[${index}].decorations[${ruleIndex}]`)), ...(landmark.pathAreas === undefined ? {} : { pathAreas: array(landmark.pathAreas, `$.landmarks[${index}].pathAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].pathAreas[${areaIndex}]`)) }), ...(landmark.groundWalkableAreas === undefined ? {} : { groundWalkableAreas: array(landmark.groundWalkableAreas, `$.landmarks[${index}].groundWalkableAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].groundWalkableAreas[${areaIndex}]`)) }) }; }) }), ...(source.portals === undefined ? {} : { portals: array(source.portals, '$.portals').map((entry, index) => { const portal = object(entry, `$.portals[${index}]`); return { runtimeId: string(portal.runtimeId, `$.portals[${index}].runtimeId`), portalKind: string(portal.portalKind, `$.portals[${index}].portalKind`), fromSpace: reference(portal.fromSpace, 'space', `$.portals[${index}].fromSpace`), fromTileX: integer(portal.fromTileX, `$.portals[${index}].fromTileX`, Number.MIN_SAFE_INTEGER), fromTileY: integer(portal.fromTileY, `$.portals[${index}].fromTileY`, Number.MIN_SAFE_INTEGER), toSpace: reference(portal.toSpace, 'space', `$.portals[${index}].toSpace`), toTileX: integer(portal.toTileX, `$.portals[${index}].toTileX`, Number.MIN_SAFE_INTEGER), toTileY: integer(portal.toTileY, `$.portals[${index}].toTileY`, Number.MIN_SAFE_INTEGER) }; }) }) });
+  return Object.freeze({ ...base(source, 'space'), spaceId: integer(source.spaceId, '$.spaceId'), name: string(source.name, '$.name'), sizeTiles: integer(source.sizeTiles, '$.sizeTiles', 1), generator: string(source.generator, '$.generator') as SpaceContentDefinition['generator'], environment: string(source.environment, '$.environment') as SpaceContentDefinition['environment'], ambient, weather: boolean(source.weather, '$.weather'), audioBed: string(source.audioBed, '$.audioBed') as SpaceContentDefinition['audioBed'], ...(source.ownerOnly === undefined ? {} : { ownerOnly: boolean(source.ownerOnly, '$.ownerOnly') }), ...(source.hearthLobby === undefined ? {} : { hearthLobby: parseHearthLobby(source.hearthLobby) }), ...(source.hearthInteriorCatalog === undefined ? {} : { hearthInteriorCatalog: parseHearthInteriorCatalog(source.hearthInteriorCatalog) }), ...(source.hearthInterior === undefined ? {} : { hearthInterior: parseHearthInterior(source.hearthInterior) }), ...(source.hearthInteriorFloors === undefined ? {} : { hearthInteriorFloors: parseHearthInteriorFloors(source.hearthInteriorFloors) }), ...(source.hearthInteriorWindows === undefined ? {} : {hearthInteriorWindows: array(source.hearthInteriorWindows,'$.hearthInteriorWindows').map((entry,index)=>compactTuple(entry,`$.hearthInteriorWindows[${index}]`,[2]).map((n)=>integer(n,'$.hearthInteriorWindows',0)) as [number,number])}), ...(source.runEntrances === undefined ? {} : { runEntrances: parseRunEntrances(source.runEntrances) }), ...(source.surfaces === undefined ? {} : { surfaces: array(source.surfaces, '$.surfaces').map((entry, index) => { const surface = object(entry, `$.surfaces[${index}]`); return { id: string(surface.id, `$.surfaces[${index}].id`), kind: string(surface.kind, `$.surfaces[${index}].kind`), tileX: integer(surface.tileX, `$.surfaces[${index}].tileX`, Number.MIN_SAFE_INTEGER), tileY: integer(surface.tileY, `$.surfaces[${index}].tileY`, Number.MIN_SAFE_INTEGER), capacity: integer(surface.capacity, `$.surfaces[${index}].capacity`, 1), footprint: surfaceFootprint(surface.footprint, `$.surfaces[${index}].footprint`) }; }) }), ...(source.decorationCollision === undefined ? {} : { decorationCollision: array(source.decorationCollision, '$.decorationCollision').map((entry, index) => decorationCollisionProfile(entry, `$.decorationCollision[${index}]`)) }), ...(source.decorationGenerator === undefined ? {} : { decorationGenerator: decorationGenerator(source.decorationGenerator, '$.decorationGenerator') }), ...(source.ferry === undefined ? {} : { ferry: parseFerryDestinations(source.ferry) }), ...(source.lodestones === undefined ? {} : { lodestones: parseLodestones(source.lodestones) }), ...(source.supplyCache === undefined ? {} : { supplyCache: parseSupplyCache(source.supplyCache) }), ...(source.landmarks === undefined ? {} : { landmarks: array(source.landmarks, '$.landmarks').map((entry, index) => { const landmark = object(entry, `$.landmarks[${index}]`); return { id: string(landmark.id, `$.landmarks[${index}].id`), label: string(landmark.label, `$.landmarks[${index}].label`), runtimeIdBase: string(landmark.runtimeIdBase, `$.landmarks[${index}].runtimeIdBase`), bounds: tileRectangle(landmark.bounds, `$.landmarks[${index}].bounds`), decorations: array(landmark.decorations, `$.landmarks[${index}].decorations`).map((rule, ruleIndex) => decorationRule(rule, `$.landmarks[${index}].decorations[${ruleIndex}]`)), ...(landmark.pathAreas === undefined ? {} : { pathAreas: array(landmark.pathAreas, `$.landmarks[${index}].pathAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].pathAreas[${areaIndex}]`)) }), ...(landmark.groundWalkableAreas === undefined ? {} : { groundWalkableAreas: array(landmark.groundWalkableAreas, `$.landmarks[${index}].groundWalkableAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].groundWalkableAreas[${areaIndex}]`)) }) }; }) }), ...(source.portals === undefined ? {} : { portals: array(source.portals, '$.portals').map((entry, index) => { const portal = object(entry, `$.portals[${index}]`); return { runtimeId: string(portal.runtimeId, `$.portals[${index}].runtimeId`), portalKind: string(portal.portalKind, `$.portals[${index}].portalKind`), fromSpace: reference(portal.fromSpace, 'space', `$.portals[${index}].fromSpace`), fromTileX: integer(portal.fromTileX, `$.portals[${index}].fromTileX`, Number.MIN_SAFE_INTEGER), fromTileY: integer(portal.fromTileY, `$.portals[${index}].fromTileY`, Number.MIN_SAFE_INTEGER), toSpace: reference(portal.toSpace, 'space', `$.portals[${index}].toSpace`), toTileX: integer(portal.toTileX, `$.portals[${index}].toTileX`, Number.MIN_SAFE_INTEGER), toTileY: integer(portal.toTileY, `$.portals[${index}].toTileY`, Number.MIN_SAFE_INTEGER) }; }) }) });
 }
 
 function parseSkillPassives(value: unknown, path: string): SkillNodePassives {
@@ -1206,12 +1217,12 @@ export function parseSkillTreeDefinition(value: string | unknown): SkillTreeCont
     const capabilities = entry.capabilities === undefined ? undefined
       : array(entry.capabilities, `${path}.capabilities`).map((capability, capabilityIndex) => {
         const parsed = string(capability, `${path}.capabilities[${capabilityIndex}]`);
-        if (!(SKILL_NODE_CAPABILITIES as readonly string[]).includes(parsed)) {
+        if (!isSkillNodeCapability(parsed)) {
           throw new ContentParseError(
             'invalid_type', `${path}.capabilities[${capabilityIndex}]`, 'unsupported skill capability',
           );
         }
-        return parsed as SkillNodeCapability;
+        return parsed;
       });
     if (capabilities !== undefined && (capabilities.length === 0
       || capabilities.length > SKILL_NODE_CAPABILITIES.length

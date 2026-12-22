@@ -98,8 +98,8 @@ export const HEARTBEAT_INTERVAL_MS = 10_000;
  */
 export const HIDDEN_HEARTBEAT_LIMIT_MS = 4 * 60_000;
 const RTT_SAMPLE_CAPACITY = 256;
-const WORLD_REGION_RANGE_QUERIES = 18;
-const ROGUE_REGION_RANGE_QUERIES = 6;
+const WORLD_REGION_RANGE_QUERIES = 21;
+const ROGUE_REGION_RANGE_QUERIES = 8;
 export const MAX_VIEW_RADIUS = 9;
 export const REGION_CENTER_DEADBAND_TILES = 8;
 
@@ -1541,6 +1541,9 @@ export class OverworldConnection {
   magicCasts() {
     return this.gameplayReady ? this.connection?.db.magicCast.iter() ?? [] : [];
   }
+  spellStates() {
+    return this.gameplayReady ? this.connection?.db.spellState.iter() ?? [] : [];
+  }
 
   /** The character's known spells: hotbar slot and cooldown. */
   ownSpells() {
@@ -1551,9 +1554,19 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.setSpellSlot({ spell, slot }));
   }
 
-  castSpell(args: import('@orchard/world-bindings/types/reducers').CastSpellParams) {
-    return this.reducer(connection => connection.reducers.castSpell(args));
+  castSpellAt(args: import('@orchard/world-bindings/types/reducers').CastSpellAtParams) {
+    return this.reducer(connection => connection.reducers.castSpellAt(args));
   }
+
+  // ---- travel magic ----
+  /** What this character has woken, and when it may travel again. */
+  ownTravel() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTravel.iter() ?? []) return row; return undefined; }
+  travelCasts() { return this.gameplayReady ? this.connection?.db.travelCast.iter() ?? [] : []; }
+  travelPassages() { return this.gameplayReady ? this.connection?.db.travelPassage.iter() ?? [] : []; }
+  touchLodestone(stone: string, to: string): Promise<void> { return this.reducer(connection => connection.reducers.touchLodestone({ stone, to })); }
+  leaveLodestone(): Promise<void> { return this.reducer(connection => connection.reducers.leaveLodestone({})); }
+  travelLandReady(cast: bigint): Promise<void> { return this.reducer(connection => connection.reducers.travelLandReady({ cast })); }
+  prefetchLand(tileX: number, tileY: number): Promise<void> { return this.chunkRuntime?.prefetch(tileX, tileY) ?? Promise.resolve(); }
 
   private reducer(call: (connection: DbConnection) => Promise<unknown>): Promise<void> {
     const connection = this.connection;
@@ -1722,6 +1735,7 @@ export class OverworldConnection {
       tables.ownEquipmentPreferences,
       tables.ownCombatState,
       tables.ownSpells,
+      tables.ownTravel,
       tables.ownOutdoorRewards,
       tables.ownPlayerSkillTracks,
       tables.ownPlayerSkillNodes,
@@ -1816,6 +1830,16 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    // They follow their bearers from chunk to chunk, and there are few of them.
+    const spellStates = tables.spellState.where((row) => row.spaceId.eq(spaceId));
+    const travelCasts = tables.travelCast
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    const travelPassages = tables.travelPassage
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     const projectiles = tables.worldProjectile
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -1873,9 +1897,9 @@ export class OverworldConnection {
       this.content.state.registry,
     );
     const coreQueries = rogueInstance
-      ? [positions, playerJumps, projectiles, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
+      ? [positions, playerJumps, projectiles, magicCasts, spellStates, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
-          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, combatTargets,
+          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];

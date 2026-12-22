@@ -1,30 +1,38 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY,
-  magicSkillEffects,
-  combatSegmentObstructed,
-  cropGrowthAt,
-  CROP_WATERING_TICKS,
-  FIXED_UNITS_PER_PIXEL as U,
-  TILE_SIZE_FIXED as T,
-  TOPSIDE_SPACE_ID,
+  AUTHORITY_TICKS_PER_DAY, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
-import { bestFocus, distance, isSpell, primers, scrolls, spells, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
-import { sameAccount } from './account-characters.js';
+import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
 import { ensureLearnedSpells, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
+import { SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
+import { endSpellStates } from './spell-state.js';
+import { checkTarget, chooseTarget, type Refusal } from './spell-targets.js';
 
-// One high-water mark per caster and target, independent of cast lifetime or reconnects.
+/**
+ * The one path of every spell (wiki: Systems/Spells). A `spell` row says what it costs and whom it may be aimed at
+ * (`spell-targets.ts` reads that); its kind says what it does (`spell-kinds.ts`).
+ *
+ * A cast begins with `requestMagic`, gathers for the row's `castTicks` and is let go by `stepMagic`. Everything is
+ * checked at both ends. Until the release a step, a blow or an empty hand ends it and nothing is spent.
+ *
+ * Magic works in every place. Inside a delve the bag is locked, so there a spell costs Mana only: it wears no staff,
+ * reads no scroll and teaches nothing, and what it took is given back with the caster's other vitals at the end.
+ */
+
+// One high-water mark per caster and target, and for what a spell does to one thing once a day. Independent of cast
+// lifetime or reconnects.
 export const magic_practice = table(
   { name: 'magic_practice' },
   { id: t.string().primaryKey(), day: t.u64() },
 );
 
-function firstPracticeToday(ctx: Context, p: Player, tick: bigint, target: string): boolean {
-  const id = p.identity.toHexString() + ':' + target;
+function firstToday(ctx: Context, id: string, tick: bigint, mark = true): boolean {
   const day = tick / BigInt(AUTHORITY_TICKS_PER_DAY);
   const previous = ctx.db.magic_practice.id.find(id);
   if (previous && previous.day >= day) return false;
+  if (!mark) return true;
   if (previous) ctx.db.magic_practice.id.update({ id, day });
   else ctx.db.magic_practice.insert({ id, day });
   return true;
@@ -75,12 +83,11 @@ export const magic_cast = table(
     target: t.u64(),
     power: t.u32(),
     cells: t.u16(),
+    /** Whom or what the cast names besides `target`: the identity of a player, or something picked in a window. */
+    subject: t.string().default(''),
   },
 );
-type Cast = NonNullable<ReturnType<Context['db']['magic_cast']['id']['find']>>;
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
-const center = (v: number) => Math.floor(v / T) * T + T / 2;
-const aimOf = (c: Cast) => ({ x: c.aimX, y: c.aimY });
 function held(ctx: Context, s: MagicServices, p: Player) {
   const survival = ctx.db.player_survival.identity.find(p.identity);
   return survival && s.selectedInventorySlot(ctx, p.identity, survival.selectedSlot);
@@ -94,12 +101,21 @@ function carriedFocus(ctx: Context, s: MagicServices, p: Player, kind?: string) 
     !s.equipmentInventorySlot(ctx, p.identity, 5).quantity,
   );
 }
-function consume(ctx: Context, s: MagicServices, row: NonNullable<ReturnType<typeof held>>) {
-  s.writeInventorySlot(ctx, {
-    ...row,
-    quantity: row.quantity - 1,
-    itemKind: row.quantity === 1 ? 'empty' : row.itemKind,
-  });
+function consume(ctx: Context, s: MagicServices, row: NonNullable<ReturnType<typeof held>>, count = 1) {
+  s.writeInventorySlot(ctx, { ...row, quantity: row.quantity - count, itemKind: row.quantity === count ? 'empty' : row.itemKind });
+}
+/** The hotbar and bag cells that pay the row's items; null when they do not suffice. */
+function payment(ctx: Context, s: MagicServices, p: Player, items: readonly ItemQuantity[] = []) {
+  const cells = items.length === 0 ? [] : s.hotbarAndBackpackCells(ctx, p.identity), paid = [];
+  for (const { item, count } of items) {
+    let left = count;
+    for (const cell of cells) if (left > 0 && `item:${cell.itemKind}` === item && cell.quantity > 0) {
+      const taken = Math.min(left, cell.quantity);
+      paid.push({ cell, taken }); left -= taken;
+    }
+    if (left > 0) return null;
+  }
+  return paid;
 }
 function available(ctx: Context, s: MagicServices, p: Player, tick: bigint) {
   const id = p.identity;
@@ -115,85 +131,38 @@ function available(ctx: Context, s: MagicServices, p: Player, tick: bigint) {
     !ctx.db.bow_charge.identity.find(id) &&
     !ctx.db.fishing_cast.identity.find(id) &&
     state?.kind !== 'block' &&
-    (state?.readyTick ?? 0n) <= tick &&
-    outdoors(ctx, s, p)
+    (state?.readyTick ?? 0n) <= tick
   );
 }
-/** Magic works on the island and on farm land, not in houses, cellars or delves. */
-function outdoors(ctx: Context, s: MagicServices, p: Player) {
-  return p.spaceId === TOPSIDE_SPACE_ID || s.homesteadForSpace(ctx, p.spaceId)?.spaceId === p.spaceId;
-}
 export const NO_FOCUS = 'You need a staff or wand. A staff also needs an empty off hand';
-// The bit order is shared with the painter. Recompute eligibility at impact so
-// harvest, watering or permission changes during flight cannot be overwritten.
-function rain(
-  ctx: Context,
-  s: MagicServices,
-  p: Player,
-  origin: Point,
-  aim: Point,
-  tick: bigint,
-  wide: boolean,
-  apply = false,
-) {
-  const collision = s.collisionForSpace(ctx, p.spaceId);
-  if (combatSegmentObstructed(origin, aim, collision)) return 0;
-  let mask = 0;
-  let newTiles = 0;
-  const radius = wide ? 2 : 1, width = radius * 2 + 1;
-  for (let i = 0; i < width * width; i++) {
-    const tileX = Math.floor(aim.x / T) + (i % width) - radius,
-      tileY = Math.floor(aim.y / T) + Math.floor(i / width) - radius;
-    const id = s.worldSoilId(p.spaceId, tileX, tileY),
-      crop = ctx.db.world_crop.id.find(id),
-      soil = ctx.db.world_soil.id.find(id);
-    if (
-      !crop ||
-      !soil ||
-      !s.mutableFarmTileAuthorized(ctx, p, tileX, tileY) ||
-      (p.spaceId === TOPSIDE_SPACE_ID && !sameAccount(crop.owner, p.identity)) ||
-      s.cropAutomaticallyWatered(ctx, p.spaceId, tileX, tileY) ||
-      combatSegmentObstructed(origin, { x: tileX * T + T / 2, y: tileY * T + T / 2 }, collision)
-    )
-      continue;
-    const def = s.cropDefinitionForHomestead(ctx, p.spaceId, crop.cropKind);
-    if (!def || (soil.watered && soil.wateredAtTick + (def.wateringTicks ?? CROP_WATERING_TICKS) > tick))
-      continue;
-    mask |= 1 << i;
-    if (!apply) return mask;
-    const settled = cropGrowthAt(
-      def,
-      crop.growthTicks,
-      crop.growthUpdatedAtTick,
-      soil.wateredAtTick,
-      tick,
-      soil.watered,
-      false,
-      s.cropCalendarOffset(ctx),
-      s.cropGreenhouseProtected(ctx, p.spaceId),
-    );
-    ctx.db.world_crop.id.update({
-      ...crop,
-      growthTicks: settled.growthTicks,
-      growthUpdatedAtTick: tick,
-    });
-    ctx.db.world_soil.id.update({
-      ...soil,
-      watered: true,
-      wateredAtTick: tick,
-    });
-    if (firstPracticeToday(ctx, p, tick, `rain:${id}`)) newTiles++;
-  }
-  if (newTiles) s.grantSkillExperience(ctx, p.identity, 'magic', BigInt(newTiles) * 5n);
-  return mask;
+
+/** The spell a cast row stands for. A scroll is read without training. */
+function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCast, tick: bigint): SpellMoment | null {
+  const registry = s.contentRegistry(ctx), book = spellBook(registry), row = book.spells.get(cast.spell);
+  if (!row) return null;
+  const untrained = book.scrolls.has(cast.focus);
+  let numbers: SpellMoment['numbers'] | undefined;
+  return {
+    ctx, s, tick, cast, player, row,
+    get numbers() { return numbers ??= trainedSpellNumbers(registry, untrained ? {} : s.playerSkillRanks(ctx, cast.owner), row); },
+    onceToday: (name, mark) => firstToday(ctx, name, tick, mark),
+    practise(targets = ['']) {
+      if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;
+      const fresh = targets.filter(target => firstToday(ctx, `${cast.owner.toHexString()}:${target ? `${cast.spell}:${target}` : cast.spell}`, tick));
+      if (fresh.length > 0 && row.practice > 0) s.grantSkillExperience(ctx, cast.owner, 'magic', BigInt(fresh.length * row.practice));
+    },
+  };
 }
-function targetAllowed(ctx: Context, s: MagicServices, c: Cast, p: Player, tick: bigint, wide: boolean) {
-  const aim = aimOf(c);
-  if (!isSpell(c.spell) || distance(c, aim) > spells[c.spell].range * U) return false;
-  if (c.spell === 'wisp') return true;
-  if (c.spell === 'rain') return rain(ctx, s, p, c, aim, tick, wide) !== 0;
-  const npc = ctx.db.world_npc.id.find(c.target);
-  return npc && distance(npc, aim) <= 12 * U && s.outdoorEnemyDamageAllowed(ctx, npc, c.owner, c);
+/** The place and the aim, for the start and for the release; the answer is where the spell is aimed now. */
+function checkCast(moment: SpellMoment): Point | Refusal {
+  const { ctx, s, cast, row } = moment, registry = s.contentRegistry(ctx);
+  const safe = ({ x, y }: Point) => isProtectedPlace(registry, cast.spaceId, Math.floor(x / T), Math.floor(y / T));
+  if (row.openSky && s.activeSpaceDefinition(ctx, cast.spaceId, s.instanceForSpace(ctx, cast.spaceId))?.environment !== 'outdoor') {
+    return `${row.name} needs open sky`;
+  }
+  if (row.harms && (safe(cast) || safe({ x: cast.aimX, y: cast.aimY }))) return 'No magic that harms works in Willowharbour';
+  const aim = checkTarget(moment);
+  return typeof aim === 'string' ? aim : SPELL_BEHAVIOURS[row.spellKind].refuse?.(moment) ?? aim;
 }
 // A disconnect only interrupts the windup. Released effects, mana and the
 // replay watermark belong to the character and survive reconnection.
@@ -203,17 +172,16 @@ export function interruptMagic(ctx: Context) {
   }
 }
 
-export function requestMagic(
-  ctx: Context,
-  s: MagicServices,
-  {
-    spell: request,
-    x,
-    y,
-    observed,
-    target,
-  }: { spell: string; x: number; y: number; observed: bigint; target: bigint },
-) {
+export interface MagicRequest {
+  /** A learned spell, or `learn`, `scroll` or `cancel`. */
+  readonly spell: string;
+  readonly x: number;
+  readonly y: number;
+  readonly observed: bigint;
+  readonly target: bigint;
+  readonly subject?: string;
+}
+export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x, y, observed, target, subject = '' }: MagicRequest) {
   const owner = ctx.sender,
     p = ctx.db.player_position.identity.find(owner),
     tick = ctx.db.world_clock.id.find(0)?.authorityTick;
@@ -226,24 +194,21 @@ export function requestMagic(
   }
   if (observed > tick || tick - observed > 20n || observed <= (previous?.lastRequest ?? -1n))
     throw new SenderError('stale_cast');
-  if (!outdoors(ctx, s, p)) throw new SenderError('Magic only works outdoors');
   if (active || !available(ctx, s, p, tick)) throw new SenderError('Stand still with hands free');
+  const registry = s.contentRegistry(ctx), spells = spellBook(registry);
   const slot = held(ctx, s, p);
   const book = {
-    ...(previous ?? {
-      identity: owner,
-      learned: false,
-      chargeHealth: 0,
-      fire: 0n,
-      rain: 0n,
-      wisp: 0n,
-    }),
+    ...(previous ?? { identity: owner, learned: false, chargeHealth: 0, fire: 0n, rain: 0n, wisp: 0n }),
     lastRequest: observed,
   };
+  const scroll = request === 'scroll';
+  // The bag stays as it is inside a delve.
+  const delve = s.rogueRunForIdentity(ctx, owner) !== null;
+  if (delve && (scroll || request === 'learn')) throw new SenderError('descent_inventory_locked');
   if (request === 'learn') {
-    const taught = slot?.quantity ? primers[slot.itemKind] : undefined;
+    const taught = slot?.quantity ? spells.primers.get(slot.itemKind) : undefined;
     if (!slot || !taught) throw new SenderError('Hold a primer to read it');
-    ensureLearnedSpells(ctx.db, owner);
+    ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
     if (taught.every(spell => spellRow(ctx.db, owner, spell)?.learned)) throw new SenderError('You already know these spells');
     // The primer goes first, so the cell it held can take a spell.
     consume(ctx, s, slot);
@@ -251,147 +216,79 @@ export function requestMagic(
     book.learned = true;
   } else {
     // 'scroll' reads the selected scroll. A spell id casts a learned spell with a carried staff or wand.
-    const scroll = request === 'scroll';
-    const spell = scroll ? scrolls[slot?.quantity ? slot.itemKind : ''] : request;
+    const spell: Spell | undefined = scroll ? spells.scrolls.get(slot?.quantity ? slot.itemKind : '') : request;
     if (scroll && !spell) throw new SenderError('Hold a scroll to read it');
-    if (!spell || !isSpell(spell)) throw new SenderError('invalid_spell');
-    if (!scroll) ensureLearnedSpells(ctx.db, owner);
+    const row: SpellContentDefinition | undefined = spells.spells.get(spell ?? '');
+    if (!spell || !row) throw new SenderError('invalid_spell');
+    if (!scroll) ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
     const known = spellRow(ctx.db, owner, spell);
     if (!scroll && !known?.learned) throw new SenderError('You have not learned this spell');
     const source = scroll ? slot : carriedFocus(ctx, s, p);
     if (!source) throw new SenderError(NO_FOCUS);
-    const focus = source.itemKind;
     if (tick < (known?.readyTick ?? 0n)) throw new SenderError('Spell cooling down');
-    const stats = s.advancePlayerStats(ctx, owner, tick);
-    if (!stats.healthCenti || stats.manaCenti < spells[spell].cost) throw new SenderError('Not enough Mana');
-    const npc = spell === 'fire' ? ctx.db.world_npc.id.find(target) : null;
-    if (spell === 'fire' && (!npc || distance(npc, { x, y }) > 24 * U))
-      throw new SenderError('Aim at an enemy');
-    const aim = spell === 'wisp' ? p : (npc ?? { x: center(x), y: center(y) });
-    book.chargeHealth = stats.healthCenti;
-    const cast = {
-      id: 0n,
-      owner,
-      spaceId: p.spaceId,
-      chunkX: p.chunkX,
-      chunkY: p.chunkY,
-      spell,
-      focus,
-      x: p.x,
-      y: p.y,
-      aimX: aim.x,
-      aimY: aim.y,
-      start: tick,
-      release: 0n,
-      impact: 0n,
-      expires: 0n,
-      target: npc?.id ?? 0n,
-      power: 0,
-      cells: 0,
+    const cast: SpellCast = {
+      id: 0n, owner, spaceId: p.spaceId, chunkX: p.chunkX, chunkY: p.chunkY, spell, focus: source.itemKind,
+      x: p.x, y: p.y, aimX: p.x, aimY: p.y, start: tick, release: 0n, impact: 0n, expires: 0n, target: 0n, power: 0, cells: 0, subject: '',
     };
-    const wide = spell === 'rain' &&
-      magicSkillEffects(s.contentRegistry(ctx), s.playerSkillRanks(ctx, owner), spell).wideRain;
-    if (!targetAllowed(ctx, s, cast, p, tick, wide))
-      throw new SenderError(spell === 'rain' ? 'Rain needs dry crops of yours in reach' : 'Blocked, too far or no eligible target');
+    const moment = momentOf(ctx, s, p, cast, tick)!;
+    const stats = s.advancePlayerStats(ctx, owner, tick);
+    if (!stats.healthCenti || stats.manaCenti < moment.numbers.manaCenti) throw new SenderError('Not enough Mana');
+    if (row.price.items && (delve || !payment(ctx, s, p, row.price.items))) throw new SenderError(delve ? 'descent_inventory_locked' : `You lack what ${row.name} costs`);
+    const aim = chooseTarget(moment, { x, y, target, subject });
+    if (typeof aim === 'string') throw new SenderError(aim);
+    Object.assign(cast, { aimX: aim.x, aimY: aim.y, target: aim.target ?? 0n, subject: aim.subject ?? '' });
+    const checked = checkCast(moment);
+    if (typeof checked === 'string') throw new SenderError(checked);
+    Object.assign(cast, { aimX: checked.x, aimY: checked.y });
+    book.chargeHealth = stats.healthCenti;
     ctx.db.magic_cast.insert(cast);
   }
   if (previous) ctx.db.spell_book.identity.update(book);
   else ctx.db.spell_book.insert(book);
 }
+
+/** Lets a cast go once it has gathered, or ends it when its caster was disturbed. */
+function stepCharge(moment: SpellMoment): void {
+  const { ctx, s, tick, cast, player, row, numbers } = moment, casts = ctx.db.magic_cast;
+  const scroll = spellBook(s.contentRegistry(ctx)).scrolls.has(cast.focus), selected = scroll ? held(ctx, s, player) : null;
+  const slot = scroll ? (selected?.quantity && selected.itemKind === cast.focus ? selected : null) : carriedFocus(ctx, s, player, cast.focus);
+  const stats = ctx.db.player_stats.identity.find(cast.owner), book = ctx.db.spell_book.identity.find(cast.owner);
+  if (!book || !slot || !stats || stats.healthCenti < book.chargeHealth || player.x !== cast.x || player.y !== cast.y
+    || player.actionStartedTick > cast.start || !available(ctx, s, player, tick)) {
+    casts.id.delete(cast.id);
+    return;
+  }
+  if (tick < cast.start + BigInt(numbers.castTicks)) return;
+  const vitals = s.advancePlayerStats(ctx, cast.owner, tick), aim = checkCast(moment);
+  const paid = payment(ctx, s, player, row.price.items), delve = s.rogueRunForIdentity(ctx, cast.owner) !== null;
+  if (vitals.manaCenti < numbers.manaCenti || typeof aim === 'string' || !paid) {
+    casts.id.delete(cast.id);
+    return;
+  }
+  ctx.db.player_stats.identity.update({ ...vitals, manaCenti: vitals.manaCenti - numbers.manaCenti + numbers.refundCenti });
+  for (const { cell, taken } of paid) consume(ctx, s, cell, taken);
+  if (scroll) consume(ctx, s, slot);
+  else if (!delve) s.wearInventoryTool(ctx, slot);
+  startCooldown(ctx.db, cast.owner, cast.spell, tick, numbers.cooldownTicks);
+  s.combatRecovery(ctx, cast.owner, tick, tick + BigInt(numbers.recoveryTicks));
+  const behaviour = SPELL_BEHAVIOURS[row.spellKind], aimed = { ...cast, aimX: aim.x, aimY: aim.y };
+  if (behaviour.single) for (const old of [...casts.by_owner.filter(cast.owner)]) if (old.spell === cast.spell && old.id !== cast.id) casts.id.delete(old.id);
+  const { stayTicks, flightTicks, power = 0, cells = 0 } = behaviour.release({ ...moment, cast: aimed });
+  const flight = flightTicks ?? (numbers.speed ? Math.max(1, Math.ceil(distance(aimed, aim) / (numbers.speed * U))) : 0);
+  const impact = tick + BigInt(flight);
+  casts.id.update({ ...aimed, release: tick, impact, expires: impact + BigInt(stayTicks), power, cells });
+}
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;
-  for (const c of [...casts.iter()]) {
-    const p = ctx.db.player_position.identity.find(c.owner);
-    // Replacement wisps can remove an earlier row in this tick's snapshot.
-    if (c.spell === 'wisp' && !casts.id.find(c.id)) continue;
-    if (!p || p.spaceId !== c.spaceId || !isSpell(c.spell) || (c.expires && tick >= c.expires)) {
-      casts.id.delete(c.id);
-      continue;
-    }
-    const spell = c.spell;
-    if (!c.release) {
-      const scroll = Object.hasOwn(scrolls, c.focus);
-      const selected = scroll ? held(ctx, s, p) : null;
-      const slot = scroll ? (selected?.quantity && selected.itemKind === c.focus ? selected : null)
-          : carriedFocus(ctx, s, p, c.focus),
-        stats = ctx.db.player_stats.identity.find(c.owner),
-        book = ctx.db.spell_book.identity.find(c.owner);
-      if (
-        !book ||
-        !slot ||
-        !stats ||
-        stats.healthCenti < book.chargeHealth ||
-        p.x !== c.x ||
-        p.y !== c.y ||
-        p.actionStartedTick > c.start ||
-        !available(ctx, s, p, tick)
-      ) {
-        casts.id.delete(c.id);
-        continue;
-      }
-      if (tick < c.start + 6n) continue;
-      const rule = spells[spell],
-        vitals = s.advancePlayerStats(ctx, c.owner, tick);
-      const effects = magicSkillEffects(s.contentRegistry(ctx),
-        scroll ? {} : s.playerSkillRanks(ctx, c.owner), spell);
-      if (vitals.manaCenti < rule.cost || !targetAllowed(ctx, s, c, p, tick, effects.wideRain)) {
-        casts.id.delete(c.id);
-        continue;
-      }
-      ctx.db.player_stats.identity.update({
-        ...vitals,
-        manaCenti: vitals.manaCenti - rule.cost + effects.refundCenti,
-      });
-      if (scroll) consume(ctx, s, slot);
-      else s.wearInventoryTool(ctx, slot);
-      startCooldown(ctx.db, c.owner, spell, tick, effects.cooldown);
-      s.combatRecovery(ctx, c.owner, tick, tick + BigInt(effects.recoveryTicks));
-      const impact =
-        tick +
-        (spell === 'wisp' ? 0n : BigInt(Math.max(1, Math.ceil(distance(c, aimOf(c)) / (effects.speed * U)))));
-      if (spell === 'wisp') {
-        if (!scroll && firstPracticeToday(ctx, p, tick, 'wisp'))
-          s.grantSkillExperience(ctx, c.owner, 'magic', 20n);
-        for (const old of [...casts.by_owner.filter(c.owner)])
-          if (old.spell === spell && old.id !== c.id) casts.id.delete(old.id);
-      }
-      const power = spell === 'fire'
-        ? 900 + s.resolvedStatsForRow(ctx, vitals, c.owner, tick).attributes.int * 50 + effects.damageCenti
-        : 0;
-      casts.id.update({
-        ...c,
-        release: tick,
-        impact,
-        expires: impact + (spell === 'wisp' ? BigInt(effects.lightTicks) : 32n),
-        power,
-        cells: effects.wideRain ? WIDE_RAIN : 0,
-      });
-    } else if (spell === 'wisp') {
-      if (c.chunkX !== p.chunkX || c.chunkY !== p.chunkY)
-        casts.id.update({ ...c, chunkX: p.chunkX, chunkY: p.chunkY });
-    } else if (tick === c.impact && spell === 'rain') {
-      const wide = c.cells === WIDE_RAIN;
-      const mask = rain(ctx, s, p, c, aimOf(c), tick, wide, true);
-      casts.id.update(wide ? { ...c, power: mask } : { ...c, cells: mask });
-    } else if (spell === 'fire' && tick >= c.impact && (tick - c.impact) % 10n === 0n) {
-      const npc = ctx.db.world_npc.id.find(c.target);
-      if (!npc || (!c.cells && tick !== c.impact)) continue;
-      if (tick === c.impact && distance(npc, aimOf(c)) > 12 * U) continue;
-      const damage = s.damageOutdoorEnemy(
-        ctx,
-        npc,
-        c.owner,
-        tick === c.impact ? c.power : 100,
-        false,
-        tick,
-        c,
-        'magic',
-      );
-      if (tick === c.impact && damage > 0) {
-        if (firstPracticeToday(ctx, p, tick, `fire:${npc.id}`))
-          s.grantSkillExperience(ctx, c.owner, 'magic', 10n);
-        casts.id.update({ ...c, cells: 1 });
-      }
-    }
+  if (tick % 20n === 0n) endSpellStates(ctx.db, tick);
+  for (const { id } of [...casts.iter()]) {
+    // An earlier cast of this tick may have ended this one.
+    const cast = casts.id.find(id);
+    if (!cast) continue;
+    const player = ctx.db.player_position.identity.find(cast.owner);
+    const moment = player && player.spaceId === cast.spaceId && !(cast.expires && tick >= cast.expires) ? momentOf(ctx, s, player, cast, tick) : null;
+    if (!moment) casts.id.delete(id);
+    else if (!cast.release) stepCharge(moment);
+    else SPELL_BEHAVIOURS[moment.row.spellKind].tick?.(moment);
   }
 }

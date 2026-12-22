@@ -90,6 +90,8 @@ function validateSfx(sources: readonly unknown[], errors: string[]): void {
     }
     if (value['bus'] !== 'sfx' && value['bus'] !== 'ambience') errors.push(`${name}: invalid audio bus`);
     if (typeof value['synth']['frequencyHz'] !== 'number' || value['synth']['frequencyHz'] <= 0) errors.push(`${name}: invalid frequency`);
+    if (value['layers'] !== undefined && (!Array.isArray(value['layers']) || !value['layers'].every((layer: unknown) => isRecord(layer) && isRecord(layer['synth'])
+      && typeof layer['synth']['frequencyHz'] === 'number' && layer['synth']['frequencyHz'] > 0 && typeof layer['gainDb'] === 'number'))) errors.push(`${name}: every layer needs a synth with a frequency and a gainDb`);
     if (value['schedule'] !== undefined) {
       if (!isRecord(value['schedule'])) { errors.push(`${name}: schedule must be an object`); continue; }
       const time = value['schedule']['time'];
