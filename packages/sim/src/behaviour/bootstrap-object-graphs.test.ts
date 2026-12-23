@@ -75,7 +75,7 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
-    expect(scenery).toHaveLength(77);
+    expect(scenery).toHaveLength(99);
     const compiledIds = new Set<string>(PLACEABLE_HANDLER_REGISTRATIONS.map(({ id }) => id));
     for (const retiredId of [
       'placeable.fence-gate-toggle', 'placeable.campfire-toggle',
