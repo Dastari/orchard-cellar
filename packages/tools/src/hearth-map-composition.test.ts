@@ -14,7 +14,8 @@ const sha256=(value:string)=>createHash('sha256').update(value).digest('hex');
 it('preserves the reviewed map, prefab, and object composition hashes at the tools boundary',()=>{
   const document=compose(createLiveIslandMapDocument()).document!;
   // Reviewed workbench native dimensions/anchor change only its prefab; object positions remain stable.
-  expect(sha256(serializeMapDocumentV3ForTransport(document))).toBe('470c7e0b23d0de2995ca0bae4bd5a571fcc0fbace690c7d192f10481a14904c7');
+  // The trees of the art pass are taller and wider: only the size and pivot of eight tree prefabs change; every object, and the tile under each trunk, stays.
+  expect(sha256(serializeMapDocumentV3ForTransport(document))).toBe('b6175146cb8c37f19ccbfa9e92c0c4e343dcbfc39cd5e79f8b61ca1111eeda05');
   expect(sha256(JSON.stringify(document.prefabs))).toBe('1e0c1fa93299024180b88c2f0e3f493b5eb5bea215fec1762b1d2e7cf1112f43');
   expect(sha256(JSON.stringify(document.objects))).toBe('74dd1cba00c950f5fb631c8c2a6b5ee04c2b43e8a943b1210ad1f57bcbd0022c');
 });
