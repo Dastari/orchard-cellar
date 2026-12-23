@@ -11,6 +11,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Bob's farm is drawn anew: farmhouse, red barn, well, hay, scarecrow, trough, Jane's stone, flower pots, the wooden and white fences and the gate. The fences you build look the same way and meet without gaps.
 - Marlow's and Fin's camps are drawn anew: both tents, the camp fire in its ring of stones with a flame that climbs and throws sparks, the cooking fire with a pot under a tripod, log bench, stump seat, stool, folding chair and fishing rod. The barrels everywhere look the same way.
 - Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
+- 37 drawings for two new places on Cinderwake, a gate on the summit and a shore of ash: a keep, a stone arch over the sea, a wreck, half-buried houses, fire pillars and more. They are not on the map yet.
 
 ## Root 0.104.0 / Game 0.76.0 / World 0.51.0 / Sim 0.54.0 / Engine 0.45.0 / Assets 0.43.0 / UI 0.68.0 / Studio 0.30.0 — Marlow's camp, Willowharbour's green and harbour, lamps that keep the hours
 
