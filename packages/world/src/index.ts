@@ -3116,7 +3116,7 @@ const container = table(
   {
     id: t.u64().primaryKey().autoInc(),
     number: t.u64().unique(),
-    /** `packed`, `bag` or `hold`. */
+    /** `packed`, `pouch` or `hold`. */
     kind: t.string(),
     itemKind: t.string(),
     owner: t.identity(),
