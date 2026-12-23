@@ -10,8 +10,18 @@ import { TERRAIN_SURFACE_FAMILIES, TERRAIN_SURFACE_FAMILY_IDS } from './terrain-
  * whole-map indices), so the same value can later live inside a chunk record.
  */
 export const CELL_PART_BASE_SLOTS = ['surface', 'path', 'farmland', 'water'] as const;
+/** Painted terrain (wiki: Roadmap/Biomes and Terrain Sets), always with a family:
+ * - `ground`: which ground the tile shows, where it is another than its biome's usual one.
+ * - `order`: this tile's ground lies `over` or `under` its neighbours'. Without it the usual order of the grounds holds.
+ * - `layer:<kind>`: one more ground on top with a see-through edge; the family is its variety.
+ * - `path:<kind>`: a path on top of all grounds; the family is the land it was made for.
+ * - `forest`: dense forest of one kind of tree, the family. It blocks through the cell's `collision`.
+ * The list order of layers and paths is their order from bottom to top. */
+export const CELL_PART_PAINTED_SLOTS = ['ground', 'order', 'forest'] as const;
+export type CellPartPaintedSlot = typeof CELL_PART_PAINTED_SLOTS[number] | `layer:${string}` | `path:${string}`;
+export const CELL_PART_ORDERS = ['over', 'under'] as const;
 export type CellPartBaseSlot = typeof CELL_PART_BASE_SLOTS[number];
-export type CellPartSlot = CellPartBaseSlot | `contour:${number}` | `fringe:${string}`;
+export type CellPartSlot = CellPartBaseSlot | CellPartPaintedSlot | `contour:${number}` | `fringe:${string}`;
 
 export interface CellPartExact {
   /** Frame index in the slot's source atlas. */
@@ -31,7 +41,7 @@ export interface CellPart {
   readonly exact?: CellPartExact;
 }
 
-export const MAP_CELL_PARTS_MAXIMUM = 8;
+export const MAP_CELL_PARTS_MAXIMUM = 16;
 /** Matches the world's non-negative integer bound for legacy `frameIndex`, so
  * every publishable legacy override migrates to a parseable part. */
 export const CELL_PART_FRAME_MAXIMUM = 0x7fff_ffff;
@@ -39,6 +49,7 @@ const CONTOUR_LEVEL_LIMIT = 32;
 const PART_ID = /^[a-z0-9]+(?:_[a-z0-9]+)*$/u;
 const CONTOUR_SLOT = /^contour:(-?(?:0|[1-9][0-9]?))$/u;
 const FRINGE_SLOT = /^fringe:([a-z0-9]+(?:_[a-z0-9]+)*)$/u;
+const PAINTED_SLOT = /^(?:layer|path):[a-z0-9]+(?:_[a-z0-9]+)*$/u;
 const ROLE = /^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/u;
 const PART_KEYS = new Set(['slot', 'family', 'role', 'exact']);
 const EXACT_KEYS = new Set(['frame', 'quarterTurns', 'flipX']);
@@ -51,11 +62,16 @@ export function cellPartContourLevel(slot: string): number | null {
     ? level : null;
 }
 
+export function cellPartIsPainted(slot: string): slot is CellPartPaintedSlot {
+  return (CELL_PART_PAINTED_SLOTS as readonly string[]).includes(slot) || PAINTED_SLOT.test(slot);
+}
+
 export function cellPartSlotValid(slot: unknown): slot is CellPartSlot {
   if (typeof slot !== 'string' || slot.length > 64) return false;
   return (CELL_PART_BASE_SLOTS as readonly string[]).includes(slot)
     || cellPartContourLevel(slot) !== null
-    || FRINGE_SLOT.test(slot);
+    || FRINGE_SLOT.test(slot)
+    || cellPartIsPainted(slot);
 }
 
 function plainRecord(value: unknown): Record<string, unknown> | null {
@@ -92,6 +108,9 @@ export function parseCellPart(value: unknown): CellPart | null {
   const exact = candidate['exact'] === undefined ? undefined : parseExact(candidate['exact']);
   if (exact === null) return null;
   if (family === undefined && role === undefined && exact === undefined) return null;
+  // A painter draws these; there is no single frame to choose.
+  if (cellPartIsPainted(slot) && (family === undefined || exact !== undefined
+    || (slot === 'order' && !(CELL_PART_ORDERS as readonly string[]).includes(family)))) return null;
   return canonicalCellPart({
     slot,
     ...(family === undefined ? {} : { family: family as string }),

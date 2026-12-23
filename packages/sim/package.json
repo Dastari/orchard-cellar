@@ -19,6 +19,7 @@
     "./living/supply": "./src/living/supply.ts",
     "./living/towns": "./src/living/towns.ts",
     "./world-chunk": "./src/world-chunk.ts",
+    "./terrain-pictures": "./src/terrain-pictures.ts",
     "./chunk-runtime": "./src/chunk-runtime.ts",
     "./chunk-authority-mode": "./src/chunk-authority-mode.ts",
     "./world-chunk-document": "./src/world-chunk-document.ts",

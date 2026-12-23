@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cellPartExactAssetName,
   cellPartForTerrainAsset,
+  cellPartIsPainted,
   cellPartToTerrainOverride,
   effectiveCellParts,
   parseCellPart,
@@ -74,11 +75,21 @@ describe('cell part parsing', () => {
     ]) expect(parseCellPart(value)).toBeNull();
   });
 
+  it('takes the parts of painted terrain: order, layers, paths and forest, always with a family and never with a frame', () => {
+    const parts: readonly CellPart[] = [{ slot: 'ground', family: 'snow_deep' }, { slot: 'order', family: 'under' }, { slot: 'layer:snow_thin', family: 'plain' }, { slot: 'layer:moss', family: 'plain' },
+      { slot: 'path:brick', family: 'snow' }, { slot: 'forest', family: 'pine' }];
+    expect(parseCellParts(parts)).toEqual(parts);
+    expect(parts.map(({ slot }) => cellPartIsPainted(slot))).toEqual(parts.map(() => true));
+    expect(['surface', 'path', 'contour:1', 'fringe:grass_2', 'layer:', 'path:Brick'].some(cellPartIsPainted)).toBe(false);
+    for (const value of [{ slot: 'order', family: 'beside' }, { slot: 'order' }, { slot: 'forest' }, { slot: 'layer:moss', exact: { frame: 1 } }, { slot: 'path:brick', family: 'mossy', exact: { frame: 1 } },
+      { slot: 'layer:', family: 'plain' }, { slot: 'layer:Moss', family: 'plain' }]) expect(parseCellPart(value)).toBeNull();
+  });
+
   it('bounds the stack, keeps slots unique and allows one contour part', () => {
     const path: CellPart = { slot: 'path', exact: { frame: 1 } };
     expect(parseCellParts([path])).toEqual([path]);
     expect(parseCellParts([path, path])).toBeNull();
-    expect(parseCellParts(Array.from({ length: 9 }, (_, index) => ({ slot: `fringe:f${index}`, exact: { frame: 1 } })))).toBeNull();
+    expect(parseCellParts(Array.from({ length: 17 }, (_, index) => ({ slot: `fringe:f${index}`, exact: { frame: 1 } })))).toBeNull();
     expect(parseCellParts([
       { slot: 'contour:1', exact: { frame: 1 } }, { slot: 'contour:2', exact: { frame: 1 } },
     ])).toBeNull();
