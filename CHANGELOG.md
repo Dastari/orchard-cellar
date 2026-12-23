@@ -2,6 +2,12 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.102.1 / Game 0.74.1 / UI 0.67.1 — After the fifteen spells
+
+- A second click on **Put away** or **Quench** at the anvil no longer reaches **Make all**, which stood under the pointer the moment the list came back and used up all the metal in the bag.
+- The light of a short spell, such as Daybreak or Thunderclap, now shows also when the game is slow for a moment.
+- Studio: the side panel of the operator pages scrolls to its last button again, and stays where you scrolled it. "Set level" and the other player actions can be committed in a window of any height, and their preview lists only what changes.
+
 ## Root 0.102.0 / Game 0.74.0 / World 0.49.0 / Sim 0.52.0 / Engine 0.43.0 / Assets 0.41.0 / UI 0.67.0 / Studio 0.28.0 — Fifteen spells, doors of light and hot work
 
 - Twelve more spells for those who go further along the roads. Nine of them are in the skill window:

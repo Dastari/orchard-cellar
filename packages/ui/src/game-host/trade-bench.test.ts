@@ -114,6 +114,18 @@ describe('hot work at the anvil', () => {
     change({ hot: null }); expect(node('make')).toBeDefined(); expect(node('draw')).toBeUndefined();
   });
 
+  it('makes nothing with the second click of a double click that put the piece away', () => {
+    const { window, calls, node, tap, change, wait } = smithy(DESKTOP, { hot: hot({ brightTick: TICK, heats: 1 }) });
+    const { x, y, width, height } = node('put-down')!.rect, by = window.root.zoom, point = { x: (x + width / 2) * by, y: (y + height / 2) * by };
+    const click = () => { for (const type of ['down', 'up'] as const) window.root.pointer({ type, point, button: 0, pointerId: 1, pointerType: 'mouse' }); };
+    click(); expect(calls.putDown).toHaveBeenCalledOnce();
+    change({ hot: null }); wait(100); click(); tap('make'); tap('forge');
+    expect(calls.make).not.toHaveBeenCalled(); expect(calls.forge).not.toHaveBeenCalled();
+    // A moment later the buttons work, and a bench that was just opened never waits.
+    wait(500); tap('make'); expect(calls.make).toHaveBeenCalledOnce();
+    const fresh = smithy(DESKTOP, {}); fresh.tap('make'); expect(fresh.calls.make).toHaveBeenCalledOnce();
+  });
+
   it('keeps one press during a blow for the next, and lets it fall when the hammer is free', () => {
     const { calls, tap, wait } = smithy(PHONE, { hot: hot({ brightTick: TICK, heats: 1 }) });
     tap('draw'); wait(100); tap('flatten'); wait(100); tap('draw');
