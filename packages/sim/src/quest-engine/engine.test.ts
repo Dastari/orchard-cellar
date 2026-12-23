@@ -175,10 +175,19 @@ describe('a quest that is edited while players are in it', () => {
     expect(step.run.goals.a?.doneTick).toBe(101n);
     expect(Object.keys(refreshQuest(old, step.run, w.facts, 201n).run.goals)).toEqual(['a']);
   });
-  it('stands still when its stage is gone, instead of guessing', () => {
-    const game = play(old), without = { ...old, start: 'two', stages: [{ ...old.stages[0]!, id: 'two' }] };
-    expect(refreshQuest(without, game.run, game.w.facts, 200n)).toEqual({ run: game.run, changes: [], effects: [], again: false });
+  it('goes on from the first stage when the only stage it knew is gone, and gets nothing twice', () => {
+    const game = play(old), without = { ...old, start: 'two', onStart: [{ kind: 'giveItems', items: [{ itemKind: 'seed', count: 6 }] }], stages: [{ ...old.stages[0]!, id: 'two' }] } as QuestGraph;
+    game.w.count('kills', 'slime');
+    expect(questTopics(without, game.run)).toEqual(['stage']);
+    const step = refreshQuest(without, game.run, game.w.facts, 200n);
+    expect(step.run).toMatchObject({ stage: 'two', startedTick: 100n, goals: { a: { baseline: 1n } } }); expect(step.effects).toEqual([]);
+    // A hand-in that comes before the next look is not lost, only refused.
     expect(handInQuest(without, game.run, game.w.facts, 200n)).toEqual({ ok: false, reason: 'quest_stage_missing' });
+  });
+  it('goes on from the last stage of its road that is still there', () => {
+    const game = toTamsin(); game.choose('keep_silent'); expect(game.run.stage).toBe('hold');
+    const without: QuestGraph = { ...missingPage, stages: missingPage.stages.filter(({ id }) => id !== 'hold') };
+    expect(refreshQuest(without, game.run, game.w.facts, 9000n)).toMatchObject({ run: { stage: 'tamsin', road: game.run.road }, effects: [], changes: [{ kind: 'stage', from: 'hold', to: 'tamsin' }] });
   });
 });
 
