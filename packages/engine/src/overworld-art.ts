@@ -9,6 +9,7 @@ import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
 import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
+import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -2583,6 +2584,20 @@ export function drawOverworldAvatar(
  * shadow rows and transparent padding are not the ground contact. */
 export function humanoidShadowContactY(worldAnchorY: number): number { return worldAnchorY - 8; }
 
+/** The group and the picture of a person. Their work comes before anything else they could do at their place. */
+function personVisual(
+  asset: LoadedAsset, preferred: string, activity: string, moving: boolean, facing: 'up' | 'down' | 'right',
+  animationFrame: number, fishingCycle: boolean,
+): { readonly animation: string; readonly frameIndex: number } {
+  const work = workAnimation(asset, activity, moving, facing);
+  const animation = work ?? availableAnimation(asset, preferred);
+  // A cast is counted from the tick it began, and its painter keeps the time.
+  if (fishingCycle && activity.startsWith('fish')) {
+    return { animation, frameIndex: activity === 'fish' || activity === 'fish_wait' ? 1 : animationFrame };
+  }
+  return { animation, frameIndex: groupFrame(asset, animation, animationFrame) };
+}
+
 export function drawOverworldMerchant(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -2621,19 +2636,16 @@ export function drawOverworldMerchant(
       : moving
         ? avatarAnimationForDirection(facing)
         : idleAvatarAnimationForDirection(facing));
-  const visualFrame = fishingCycle
-    && (activity === 'fish' || activity === 'fish_wait')
-    ? 1
-    : animationFrame;
   const flip =
     facing === "left" || facing === "upLeft" || facing === "downLeft";
   const asset = authoredNpcArt(art, npcKind) ?? (npcKind === 'fisherman_fin' ? art.fishermanFinNpc
       : npcKind === 'farmer_bob' ? art.farmerBobNpc : npcKind === 'merchant' ? art.merchantNpc : art.missingItem);
+  const shown = personVisual(asset, animation, activity, moving, vertical, animationFrame, fishingCycle);
   drawAnchored(
     context,
     asset,
-    availableAnimation(asset, animation),
-    visualFrame,
+    shown.animation,
+    shown.frameIndex,
     x,
     y,
     cameraX,
@@ -2641,6 +2653,25 @@ export function drawOverworldMerchant(
     zoom,
     flip,
   );
+}
+
+/** Somebody in bed whose strip has a picture for it (`sleep_down`: the head only, down to the chin), drawn with the feet
+ * of the figure at (x, y). False for a strip without one. Off their bed they keep standing: a head alone lies on no floor. */
+export function drawOverworldSleeper(
+  context: CanvasRenderingContext2D,
+  art: OverworldArt,
+  npcKind: string,
+  x: number,
+  y: number,
+  animationFrame: number,
+  cameraX: number,
+  cameraY: number,
+  zoom: number,
+): boolean {
+  const asset = authoredNpcArt(art, npcKind);
+  if (asset?.metadata.animations.sleep_down === undefined) return false;
+  drawAnchored(context, asset, 'sleep_down', groupFrame(asset, 'sleep_down', animationFrame), x, y, cameraX, cameraY, zoom);
+  return true;
 }
 
 export function merchantWorldBounds(
@@ -2666,18 +2697,15 @@ export function merchantWorldBounds(
         ? `reel_${vertical}`
         : idleAvatarAnimationForDirection(facing)
     : moving ? avatarAnimationForDirection(facing) : idleAvatarAnimationForDirection(facing);
-  const visualFrame = fishingCycle
-    && (activity === 'fish' || activity === 'fish_wait')
-    ? 1
-    : animationFrame;
   const flip =
     facing === "left" || facing === "upLeft" || facing === "downLeft";
   const asset = authoredNpcArt(art, npcKind) ?? (npcKind === 'fisherman_fin' ? art.fishermanFinNpc
       : npcKind === 'farmer_bob' ? art.farmerBobNpc : npcKind === 'merchant' ? art.merchantNpc : art.missingItem);
+  const shown = personVisual(asset, animation, activity, moving, vertical, animationFrame, fishingCycle);
   return anchoredVisualBounds(
     asset,
-    availableAnimation(asset, animation),
-    visualFrame,
+    shown.animation,
+    shown.frameIndex,
     x,
     y,
     flip,
@@ -3179,22 +3207,24 @@ function resolveAuthoredWildlifeVisual(
   moving: boolean,
   animationFrame: number,
   inWater: boolean,
+  hitAgeMs = Number.POSITIVE_INFINITY,
 ): WildlifeVisual {
   const assetKey = presentation.visualCycle === 'capybara_water'
     ? `${presentation.assetFamily}_${capybaraVisualAtFrame(animationFrame + variant * 17, inWater)}`
     : presentation.assetFamily;
   const variants = art.wildlife[assetKey] ?? [];
   const asset = variants[variant % Math.max(1, variants.length)] ?? art.missingItem;
-  const animation = availableAnimation(asset, authoredWildlifeAnimationName(
-    presentation, facing, moving, activity,
-  ));
-  const authoredFps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
+  const flip = authoredWildlifeFlipsForDirection(presentation, facing);
+  const hit = hitFrame(asset, wildlifeDirection(facing), hitAgeMs);
+  if (hit !== null) return { asset, ...hit, flip };
+  const preferred = authoredWildlifeAnimationName(presentation, facing, moving, activity);
+  const animation = availableAnimation(asset, presentation.animationProfile === 'quadruped'
+    ? quadrupedAnimation(asset, preferred, wildlifeDirection(facing)) : preferred);
   return {
     asset,
     animation,
-    frameIndex: presentation.staticActivities.includes(activity)
-      ? 0 : Math.floor((animationFrame * authoredFps) / 8),
-    flip: authoredWildlifeFlipsForDirection(presentation, facing),
+    frameIndex: presentation.staticActivities.includes(activity) ? 0 : groupFrame(asset, animation, animationFrame),
+    flip,
   };
 }
 
@@ -3229,9 +3259,11 @@ export function drawAuthoredOverworldWildlife(
   presentation: RuntimeCreaturePresentation, variant: number, activity: string,
   x: number, y: number, facing: Direction, moving: boolean, animationFrame: number,
   cameraX: number, cameraY: number, zoom: number, inWater = false,
+  /** How long ago it was hit. */
+  hitAgeMs = Number.POSITIVE_INFINITY,
 ): void {
   const visual = resolveAuthoredWildlifeVisual(
-    art, presentation, variant, activity, facing, moving, animationFrame, inWater,
+    art, presentation, variant, activity, facing, moving, animationFrame, inWater, hitAgeMs,
   );
   drawAnchored(
     context, visual.asset, visual.animation, visual.frameIndex,
@@ -3391,8 +3423,7 @@ function rogueEnemyVisual(
         : moving ? (directional ? `walk_${cardinal}` : 'move')
           : directional ? `idle_${cardinal}` : 'idle';
   const animation = availableAnimation(asset, preferred);
-  const fps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
-  const frameIndex = Math.floor(animationFrame * fps / 8);
+  const frameIndex = groupFrame(asset, animation, animationFrame);
   return {
     asset,
     animation,

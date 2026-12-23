@@ -5,7 +5,8 @@ export const STREETLAMP_DEFINITION='object:hearth_streetlamp';
 export const STREETLAMP_ASSET='prop_cf_hearth_streetlamp';
 /** Lamps that are only drawn from the map. Nobody switches them; they follow the clock like a town lamp left on `auto`. */
 const SCENERY_LAMP_ASSETS:ReadonlySet<string>=new Set(['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse',
- 'prop_isle_old_oak','prop_isle_stone_door','prop_isle_stone_door_top','prop_isle_wagon','prop_isle_farm_gate','prop_isle_root_cellar','prop_isle_grave_lamp']);
+ 'prop_isle_old_oak','prop_isle_stone_door','prop_isle_stone_door_top','prop_isle_wagon','prop_isle_farm_gate','prop_isle_root_cellar','prop_isle_grave_lamp',
+ 'prop_willow_street_lamp','prop_willow_quay_lamp','prop_willow_crook_lamp','prop_willow_fountain','prop_willow_old_willow','building_willow_lighthouse']);
 /** True for map art with a `base` and an `on` drawing that the time of day chooses between. */
 export const isClockLampAsset=(assetName:string):boolean=>assetName===STREETLAMP_ASSET||SCENERY_LAMP_ASSETS.has(assetName);
 export type StreetlampMode='auto'|'on'|'off';

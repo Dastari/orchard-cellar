@@ -16,7 +16,8 @@ function randomRoom(seed: number): RoomPlanRoom {
   };
   const part = (): RoomShape => pick(4) === 0 ? [(6 + pick(5)) * 16, (9 + pick(4)) * 16, of([32, 40, 56])] : box();
   return { id: 'room', shapes: Array.from({ length: 1 + pick(6) }, part), solid: Array.from({ length: pick(4) }, () => { const [x, y] = box(); return [x, y, x + 16, y + 16] as const; }),
-    height: of([24, 48, 60]), wall: of(ROOM_WALLS), floor: of(ROOM_FLOORS), style: of(ART_STYLES), patches: pick(2) === 0 ? [] : [{ floor: of(ROOM_FLOORS), shapes: [part(), part()] }] };
+    height: of([24, 48, 60]), wall: of(ROOM_WALLS), floor: of(ROOM_FLOORS), style: of(ART_STYLES), patches: pick(2) === 0 ? [] : [{ floor: of(ROOM_FLOORS), shapes: [part(), part()] }],
+    ...(pick(2) === 0 ? {} : { worn: { seed, dust: 600, cracks: [{ points: [[90, 100], [140, 130], [150, 190]] as const, width: 8, seed }], roots: [{ at: [150, 150] as const, radius: 70, arms: 4, from: 0, to: 360, seed }] } }) };
 }
 const planOf = (...rooms: readonly RoomPlanRoom[]): RoomPlan => ({ arrival: [0, 0], exit: [0, 0], rooms, doors: [] });
 

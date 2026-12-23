@@ -69,7 +69,11 @@ owner=$(jq -r .identity identity-0.json)
 publish() {
   echo "Publishing $1"
   rm -rf "$work/packages"
-  git -C "$root" archive "$1" package.json scripts/chunk-authority-live-rows.ts scripts/content-head-release.ts scripts/world-rejoin-credentials.ts scripts/cooking-content-continuity.ts \
+  # What the module of before may not have yet.
+  local letters
+  letters=$(git -C "$root" ls-tree --name-only "$1" -- scripts/quest-letters.ts scripts/quest-letters-world.ts)
+  # shellcheck disable=SC2086
+  git -C "$root" archive "$1" $letters package.json scripts/chunk-authority-live-rows.ts scripts/content-head-release.ts scripts/world-rejoin-credentials.ts scripts/cooking-content-continuity.ts \
     scripts/chunk-fixture-publication.ts scripts/materialize-world-chunks.ts \
     packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui}/{src,package.json} \
     packages/lifecycle-authoring/{generated,source} packages/world/tsconfig.json \
@@ -121,6 +125,7 @@ run content
 stop
 start
 run restarted
+if git -C "$root" cat-file -e "$candidate:scripts/quest-letters.ts" 2>/dev/null; then run letters; fi
 if [[ ${QUEST_UPGRADE_STUDIO:-} == 1 ]]; then
   echo "Waiting for Studio: $host $database $work"
   until [[ -e studio-done ]]; do kill -0 "$pid"; sleep 1; done

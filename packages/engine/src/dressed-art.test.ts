@@ -52,10 +52,27 @@ describe('dressed pictures', () => {
     expect(pixels).toEqual(bendPixels({ width: 8, height: 5, data: plain.data }, bend, 1));
     expect(dress(new Given(), { style: 'tower', foot: 5 }, 1).pixels.width).toBe(8);
   });
+  it('cuts off what is taller than the wall it hangs on, and leaves the drawing itself alone', () => {
+    const plain = picture(4, 12, () => 0x808080), rows = ({ height, ...rest }: Pixels) => Array.from({ length: height }, (_, y) => filled({ height, ...rest }, 1, y));
+    for (const density of [1, 2]) {
+      const { pixels } = dress(plain, { style: 'tower', foot: 10 / density, tall: 7 / density }, density);
+      expect(rows(pixels)).toEqual(Array.from({ length: 12 }, (_, y) => y >= 3));
+    }
+    expect(rows(plain)).not.toContain(false);
+    expect(dress(plain, { style: 'tower', foot: 10, tall: 11 }, 1).pixels.data).toBe(plain.data);
+  });
   it('keeps the pace of the drawing for a placed piece, and draws it untouched where its row says no style', () => {
     const asset = (fps?: number) => ({ metadata: { animationMeta: fps === undefined ? {} : { base: { fps } } } }) as unknown as LoadedAsset, slow = asset(2);
     for (const style of [undefined, 'tower ', 'pink']) expect(placedPicture(slow, 'base', style, 1600)).toEqual({ asset: slow, animation: 'base', frame: 3 });
     expect(placedPicture(asset(), 'base', undefined, 1600).frame).toBe(12);
+  });
+  it('looks a colour up before the wall shades it, so that bone stays bone and light stays light in every style', () => {
+    const bend = { radius: 40, offset: 25, middleY: 0 };
+    for (const style of ['grave', 'frost'] as const) for (const colour of [0xe6cda4, 0xd49c36, 0xffa214]) {
+      const flat = artStyleMap(style)(colour), plain = picture(9, 1, () => colour), { pixels } = dress(plain, { style, bend, foot: 1 }, 1), wizards = dress(plain, { style: 'tower', bend, foot: 1 }, 1).pixels;
+      const at = Array.from({ length: pixels.width * pixels.height }, (_, k) => k).find(k => pixels.data[k * 4 + 3] === 255)!;
+      for (const [channel, shift] of [16, 8, 0].entries()) expect(Math.abs(pixels.data[at * 4 + channel]! - (flat >> shift & 255) * (wizards.data[at * 4]! / (colour >> 16))), style).toBeLessThan(2);
+    }
   });
   it('turns colours, lets shadows be and keeps light at full tone', () => {
     const lit = picture(2, 1, x => x === 0 ? 0xffa214 : 0x808080), bent = bendPixels(picture(9, 1, () => 0xffa214), { radius: 40, offset: 25, middleY: 0 }, 1);

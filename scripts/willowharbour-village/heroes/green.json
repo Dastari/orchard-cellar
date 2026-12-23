@@ -1,0 +1,61 @@
+{
+ "id": "green",
+ "label": "the green",
+ "window": [153, 368, 188, 408],
+ "ground": "4ff6cce3159f",
+ "heights": [
+  [371, 174, 182, 1], [372, 172, 184, 1], [373, 172, 184, 1], [374, 172, 184, 1], [375, 172, 184, 1], [376, 172, 184, 1],
+  [377, 172, 184, 1], [378, 172, 184, 1], [379, 172, 184, 1], [380, 172, 184, 1], [381, 175, 184, 1], [382, 175, 184, 1],
+  [383, 175, 184, 1], [384, 175, 184, 1], [385, 175, 183, 1], [386, 176, 182, 1]
+ ],
+ "stairs": [
+  { "level": 1, "left": 178, "width": 3, "upper": 386 }
+ ],
+ "paving": [
+  [382, 176, 182, null], [383, 175, 183, null], [384, 175, 183, null], [385, 176, 182, null], [382, 178, 180, "village_worn"], [383, 176, 182, "village_worn"],
+  [384, 176, 182, "village_worn"], [385, 176, 182, "village_worn"], [386, 178, 180, "village_worn"], [394, 167, 176, "village_mown"], [401, 164, 166, "village_mown"], [402, 163, 166, "village_mown"],
+  [403, 163, 166, "village_mown"], [401, 178, 180, "village_mown"], [402, 178, 181, "village_mown"], [403, 178, 181, "village_mown"], [407, 159, 161, null], [407, 164, 180, null]
+ ],
+ "swaps": [
+  { "was": "building_cf_hearth_inn", "at": [165, 389], "art": "building_willow_inn" },
+  { "was": "building_cf_hearth_guild", "at": [179, 381], "art": "building_willow_archive" },
+  { "was": "scenery_village_bell", "at": [176, 385], "art": "prop_willow_bell" },
+  { "was": "scenery_village_garden_arch", "at": [165, 393], "art": "prop_willow_rose_arch" },
+  { "was": "prop_village_fountain", "at": [172, 402], "art": "prop_willow_fountain" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [176, 383], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [183, 383], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [177, 388], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [181, 388], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [165, 397], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [170, 397], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [177, 397], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [159, 403], "art": "prop_willow_street_lamp", "to": [157, 403] },
+  { "was": "prop_cf_hearth_streetlamp", "at": [187, 403], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [169, 404], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [175, 404], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [166, 407], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [178, 407], "art": "prop_willow_street_lamp" }
+ ],
+ "gone": [
+  { "was": "scenery_village_birdbath", "at": [157, 387] },
+  { "was": "prop_cf_barrel", "at": [160, 389] },
+  { "was": "scenery_village_flower_cart", "at": [163, 402] },
+  { "was": "prop_village_bench_east", "at": [159, 402] },
+  { "was": "prop_village_bench_north", "at": [171, 406] },
+  { "was": "prop_village_bench_north", "at": [174, 406] },
+  { "was": "tree_cf_oak_mature", "at": [157, 396] },
+  { "was": "tree_cf_oak_mature", "at": [157, 401] }
+ ],
+ "moved": [
+  { "was": "prop_cf_barrel", "at": [171, 389], "to": [173, 390] },
+  { "was": "prop_village_washing_line", "at": [160, 384], "to": [157, 395] },
+  { "was": "tree_cf_fruit_mature", "at": [161, 378], "to": [164, 403] },
+  { "was": "tree_cf_birch_mature", "at": [169, 376], "to": [180, 403] }
+ ],
+ "things": [
+  { "art": "prop_willow_old_willow", "at": [157, 388] },
+  { "art": "prop_willow_dead_oak", "at": [157, 398] },
+  { "art": "prop_willow_stocks", "at": [159, 401] }
+ ],
+ "goals": {"door of the inn": [165, 390], "door of the Archive": [179, 382], "bell": [178, 385], "Ellis at work": [175, 388], "fruit stall": [169, 396], "red stall": [174, 396], "blue stall": [162, 400], "gold stall": [182, 400], "fountain": [172, 404], "stocks": [159, 402], "notice board": [176, 395], "garden table": [160, 391], "main street": [172, 405]}
+}

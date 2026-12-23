@@ -32,8 +32,9 @@ export function bentBox(bend: Bend, width: number, height: number): { readonly l
   const left = Math.floor(x0 - offset) - 1, top = Math.floor(Math.min(...feet) - height) - 1;
   return { left, top, width: Math.ceil(x1 - offset) + 1 - left, height: Math.ceil(Math.max(...feet)) + 1 - top };
 }
-/** Bends a picture that is `density` times as fine as native. Its foot follows the wall, and it turns to or from the light with it. */
-export function bendPixels({ width, height, data }: Pixels, bend: Bend, density: number): Pixels {
+/** Bends a picture that is `density` times as fine as native. Its foot follows the wall, and it turns to or from the light with it.
+ * `map` changes the colours before the wall shades them: a style knows only the colours of the set itself. */
+export function bendPixels({ width, height, data }: Pixels, bend: Bend, density: number, map?: StyleMap): Pixels {
   const box = bentBox(bend, width / density, height / density), out = { width: box.width * density, height: box.height * density };
   const bent = new Uint8ClampedArray(out.width * out.height * 4), { radius, offset } = bend, along = Math.asin(Math.max(-1, Math.min(1, offset / radius))) * radius, home = footRow(bend, offset, 1);
   for (let i = 0; i < out.width; i++) {
@@ -46,8 +47,8 @@ export function bendPixels({ width, height, data }: Pixels, bend: Bend, density:
       const j = foot - height + row, at = (j * out.width + i) * 4, source = (row * width + from) * 4;
       if (j < 0 || j >= out.height || data[source + 3] === 0) continue;
       if (bend.behind?.hides(dx, home + box.top + (j + .5) / density - bend.middleY) === true) continue;
-      const lit = shines(data[source]! << 16 | data[source + 1]! << 8 | data[source + 2]!) ? 1 : bright;
-      for (let channel = 0; channel < 3; channel++) bent[at + channel] = data[source + channel]! * lit;
+      const own = data[source]! << 16 | data[source + 1]! << 8 | data[source + 2]!, lit = shines(own) ? 1 : bright, colour = map === undefined || data[source + 3] !== 255 ? own : map(own);
+      bent[at] = (colour >> 16) * lit; bent[at + 1] = (colour >> 8 & 255) * lit; bent[at + 2] = (colour & 255) * lit;
       bent[at + 3] = data[source + 3]!;
     }
   }
@@ -71,14 +72,17 @@ export function shiningSpans({ width, height, data }: Pixels): readonly number[]
   return spans;
 }
 
-/** A bent picture ends at its `foot`, the row it is anchored by. */
-interface Dress { readonly style: ArtStyle; readonly bend?: Bend; readonly foot: number }
-export function dress({ width, height, data }: Pixels, { style, bend, foot }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
+/** A bent picture ends at its `foot`, the row it is anchored by. `tall` is the room above that row: a wall hides what is taller. */
+interface Dress { readonly style: ArtStyle; readonly bend?: Bend; readonly foot: number; readonly tall?: number }
+export function dress({ width, height, data: whole }: Pixels, { style, bend, foot, tall }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
+  const over = tall === undefined ? 0 : Math.max(0, (foot - tall) * density) * width * 4, data = over === 0 ? whole : whole.slice().fill(0, 0, over);
   // Which pixels shine is asked before the colours change.
   // An ImageData has no fields of its own, so it is taken apart by name.
-  const shaped = bend === undefined ? { width, height, data } : bendPixels({ width, height: Math.min(height, foot * density), data }, bend, density), spans = density === 1 ? shiningSpans(shaped) : [];
-  if (style !== 'tower') stylePixels(shaped, artStyleMap(style));
-  return { pixels: shaped, spans };
+  const map = style === 'tower' ? undefined : artStyleMap(style), flat = { width, height: Math.min(height, foot * density), data };
+  if (bend !== undefined) return { pixels: bendPixels(flat, bend, density, map), spans: density === 1 ? shiningSpans(bendPixels(flat, bend, 1)) : [] };
+  const pixels = { width, height, data }, spans = density === 1 ? shiningSpans(pixels) : [];
+  if (map !== undefined) stylePixels(pixels, map);
+  return { pixels, spans };
 }
 function read(image: CanvasImageSource, x: number, y: number, width: number, height: number): Pixels {
   const canvas = document.createElement('canvas');
@@ -111,14 +115,15 @@ function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAs
 }
 
 const dressed = new WeakMap<LoadedAsset, Map<string, readonly LoadedAsset[]>>();
-/** The frames of an animation, each a picture of its own whose only frame is `base`. The asset itself when nothing has to change. */
-export function dressedArt(asset: LoadedAsset, animation: string, style: ArtStyle = 'tower', bend?: Bend): readonly LoadedAsset[] | null {
-  if (isLoadingArt(asset) || (style === 'tower' && bend === undefined)) return null;
-  const key = `${animation}:${style}${bend === undefined ? '' : `:${bend.radius}:${bend.offset}:${bend.middleY % 1}:${bend.behind?.key ?? ''}`}`;
+/** The frames of an animation, each a picture of its own whose only frame is `base`. The asset itself when nothing has to change. `room` is how much wall there is above the point it hangs from. */
+export function dressedArt(asset: LoadedAsset, animation: string, style: ArtStyle = 'tower', bend?: Bend, room = Infinity): readonly LoadedAsset[] | null {
+  const foot = asset.anchor[1], cut = room < foot;
+  if (isLoadingArt(asset) || (style === 'tower' && bend === undefined && !cut)) return null;
+  const key = `${animation}:${style}${bend === undefined ? '' : `:${bend.radius}:${bend.offset}:${bend.middleY % 1}:${bend.behind?.key ?? ''}`}${cut ? `:${room}` : ''}`;
   let known = dressed.get(asset);
   if (known === undefined) dressed.set(asset, known = new Map());
   let frames = known.get(key);
-  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, bend === undefined ? { style, foot: asset.anchor[1] } : { style, foot: asset.anchor[1], bend: { ...bend, middleY: bend.middleY % 1 } })));
+  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, { style, foot, ...(cut ? { tall: room } : {}), ...(bend === undefined ? {} : { bend: { ...bend, middleY: bend.middleY % 1 } }) })));
   return frames;
 }
 

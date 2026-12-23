@@ -40,11 +40,12 @@ import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
-import { abandonQuest as abandonOwnQuest, acceptQuest, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
+import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
@@ -59,7 +60,7 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
-import { serializeMapDocumentV3ForTransport } from '@orchard/sim';
+import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
 import { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, effectsResult, type AnyHandlerRegistration, type ExternalStateTransitionEvent } from '@orchard/sim';
@@ -83,6 +84,7 @@ import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
+import { keepQuestLetters, quest_letters, questWordsOf } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
@@ -112,6 +114,7 @@ import {
   HEARTH_ISLANDS, OUTDOOR_SIGHT_PADDING_TILES,
   activeHearthEncounterDefinitions, runtimeHearthEncounterDefinition, runtimeHearthEnemyDefinition,
   runtimeRogueEnemyAttackPattern,
+  runtimeRogueEnemyKind,
   hearthAttackImpactsSeparated, hearthWardenDesiredPhase, hearthWardenAttack, WARDEN_PHASE_CUE_TICKS, type HearthWardenPhase,
   hearthEnemyAttack, hearthEnemyMovement, hearthEnemyStepDistance, type HearthEncounterDefinition,
   combatSkillEffects, bowDrawTimeMs, bowDrawProgressMs, resolveBowVolley, rotatedShot, MULTISHOT_VIGOUR_PERCENT,
@@ -3640,6 +3643,7 @@ const spacetimedb = schema({
   soil_decay_timer,
   // authoring lane 55-B0 registration (additive; preserves every legacy timer).
   entity_timer,
+  quest_letters,
 });
 
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
@@ -5717,6 +5721,7 @@ function recordPlayerStatistic(
       achievedTick: authorityTick,
     });
   }
+  if (kind !== QUEST_OWN_COUNTER) countQuestWork(ctx, questServices, identity, authorityTick, kind, subjectKind, value - previous);
   refreshPlayerQuests(ctx, identity, authorityTick, { kind, subject: subjectKind });
   raiseSenderBehaviourEvent(ctx, {
     type: 'statistic',
@@ -5725,6 +5730,18 @@ function recordPlayerStatistic(
     ...(subjectKind === '' ? {} : { subject: subjectKind }),
     delta: value - previous,
   });
+}
+
+/** Counts something the content may not know yet: between a new module and its content nobody must be kept from fighting or casting. */
+function recordWhenKnown(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], kind: PlayerStatisticKind, tick: bigint, subject: string): void {
+  const definition = runtimeStatisticDefinition(contentRegistry(ctx), kind);
+  if (definition !== null && definition.reserved !== true) recordPlayerStatistic(ctx, identity, kind, 1n, tick, subject);
+}
+/** Half a minute: who struck a camp once and left does not go on defeating it. */
+const RECENT_HELP_TICKS = BigInt(30 * AUTHORITY_HZ);
+/** Everybody who helped has defeated it: whoever struck last, and those who fought beside them. */
+function recordDefeat(ctx: WorldReducerContext, attacker: WorldReducerContext['sender'], helpers: Iterable<WorldReducerContext['sender']>, enemyKind: string, tick: bigint): void {
+  for (const hex of new Set([attacker, ...helpers].map(identity => identity.toHexString()))) recordWhenKnown(ctx, Identity.fromString(hex), 'enemies_defeated', tick, enemyKind);
 }
 
 function playerSkillTrackId(identityHex: string, track: string): string {
@@ -5814,7 +5831,7 @@ function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:World
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
 const questServices: QuestServices = {
-  registry: contentRegistry, calendarTick: cropCalendarTick,
+  registry: contentRegistry, words: (ctx) => questWordsOf(ctx.db), calendarTick: cropCalendarTick,
   statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
   counts: (ctx, identity) => {
     let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
@@ -8161,12 +8178,17 @@ function stepHearthResourceRespawns(ctx: WorldReducerContext, tick: bigint, play
   }
 }
 
-function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint): void {
+/** Surface ore comes back at another of its places, and only where the published island (`ground`) has open ground. Ore
+ * whose ground a new map has closed, under a painted wood for one, moves at once. Without a verified island it waits. */
+function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint, ground: CollisionMap | undefined): void {
   if (authorityTick % MINING_RESPAWN_SWEEP_TICKS !== 0n) return;
   const seed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
   const registry = contentRegistry(ctx);
-  const activeSurfaceOres = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
+  const standingSurfaceOres = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => legacySurfaceOreSlot(resource, registry) !== null && !resource.depleted);
+  const buriedSurfaceOres = new Set(ground === undefined ? []
+    : standingSurfaceOres.filter((ore) => !oreGroundOpen(ground, ore.tileX, ore.tileY)));
+  const activeSurfaceOres = standingSurfaceOres.filter((ore) => !buriedSurfaceOres.has(ore));
   const activeFishPools = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => runtimeResourceDefinition(registry, resource)?.respawn?.profile === 'fishing_pool'
       && !resource.depleted);
@@ -8186,11 +8208,11 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint)
   for (const chest of ctx.db.world_chest.by_chunk.filter(TOPSIDE_SPACE_ID)) {
     if (chest.carriedBy === undefined) occupiedSurfaceTiles.add(`${chest.tileX}:${chest.tileY}`);
   }
-  for (const resource of [...ctx.db.world_resource.by_depleted.filter(true)]) {
+  for (const resource of [...ctx.db.world_resource.by_depleted.filter(true), ...buriedSurfaceOres]) {
     if (isAuthoredHearthResourceSiteId(registry, resource.id)) continue;
     const definition = runtimeResourceDefinition(registry, resource);
     if ((definition === null || (definition.interaction.mode !== 'mine' && definition.interaction.mode !== 'fish'))
-      || resource.respawnAtTick === 0n || resource.respawnAtTick > authorityTick) continue;
+      || (resource.depleted && (resource.respawnAtTick === 0n || resource.respawnAtTick > authorityTick))) continue;
     ctx.db.world_resource_mining_claim.resourceId.delete(resource.id);
     if (definition.respawn?.profile === 'fishing_pool' && resource.spaceId === TOPSIDE_SPACE_ID
       && resource.id >= BigInt(FISH_POOL_RESOURCE_ID_BASE)) {
@@ -8215,6 +8237,7 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint)
     const nodeClass = miningClassForResource(contentRegistry(ctx), resource);
     const slot = legacySurfaceOreSlot(resource, registry);
     if (slot !== null) {
+      if (ground === undefined) continue;
       const activationOrdinal = resource.activationOrdinal + 1;
       const activeSiteIds = new Set(activeSurfaceOres.map((ore) => ore.spawnSiteId.toString()));
       const site = surfaceOreRespawnCandidates(slot, activationOrdinal, seed, registry).find((candidate) => (
@@ -8222,6 +8245,7 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint)
         && !surfaceOreRespawnTileBlocked(
           candidate.tileX, candidate.tileY, activeSurfaceOres, occupiedSurfaceTiles,
         )
+        && oreGroundOpen(ground, candidate.tileX, candidate.tileY)
       ));
       if (site === undefined) continue;
       const generated = surfaceOreResourceAtSite(site, slot, activationOrdinal);
@@ -10952,6 +10976,14 @@ export const stageTown = spacetimedb.reducer(
   }),
 );
 
+/** The words of quests for somebody who may write them. Players are only ever sent what they are being told. */
+export const readQuestLetters = spacetimedb.procedure(
+  { seals: t.array(t.string()) }, t.array(quest_letters.rowType), (ctx, { seals }) => ctx.withTx(tx => {
+    if (!scopesFor(tx).includes('narrative')) throw new SenderError('studio_scope_required:narrative');
+    return seals.flatMap(seal => tx.db.quest_letters.seal.find(seal) ?? []);
+  }),
+);
+
 function requireContentEditor(ctx: WorldReducerContext): void {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (!scopesFor(ctx).some(scope => CONTENT_SCOPES.includes(scope))) throw new SenderError('content_editor_required');
@@ -10990,13 +11022,15 @@ function commitContentPublication(
     throw error;
   }
   const nextRevision = head.revision + 1n;
+  // Everybody is sent the definitions: the words of the quests stay here.
+  const sealed = keepQuestLetters(ctx.db, upserts);
   let plan;
   try {
     plan = planContentPublication(contentDefinitionRows(ctx), nextRevision, {
       packId: LIVE_CONTENT_PACK_ID,
       expectedRevision,
       clientMutationId,
-      upserts,
+      upserts: sealed,
       deletes,
       note,
     }, { restore: auditAction === 'restore_content_revision' });
@@ -24543,6 +24577,8 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   }
   noteFight(ctx,attacker,tick);
   recordPlayerStatistic(ctx,attacker,'damage_dealt',BigInt(applied*100),tick,profile.enemyKind);
+  if(health===0)recordDefeat(ctx,attacker,[...ctx.db.outdoor_encounter_contribution.by_encounter.filter(profile.encounterId)]
+    .filter(row=>row.generation===profile.generation&&row.damageCenti+row.supportCenti>0&&tick-row.lastUsefulTick<=RECENT_HELP_TICKS).map(row=>row.identity),profile.enemyKind,tick);
   return applied;
 }
 
@@ -24687,6 +24723,8 @@ function damageRogueEnemy(
     const rewarded = { ...run, currency: Math.min(65_535, run.currency + profile.rewardCurrency), updatedTick: authorityTick };
     ctx.db.rogue_run.id.update(rewarded);
     findDelveEssence(ctx, attacker, npc.id, authorityTick);
+    const enemyKind = runtimeRogueEnemyKind(contentRegistry(ctx), npc.kind);
+    if (enemyKind !== null) recordDefeat(ctx, attacker, [...ctx.db.rogue_run_member.by_run.filter(run.id)].map(row => row.identity), enemyKind, authorityTick);
     completeRogueEnemyDefeat(ctx, rewarded, authorityTick);
   }
   return applied;
@@ -27040,7 +27078,7 @@ export const stepWorld = spacetimedb.reducer(
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);
-    respawnMiningResources(ctx, authorityTick);
+    respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground);
     stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
       const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto';
@@ -28683,6 +28721,7 @@ const magicServices = {
   skillLevel: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], track: SkillTrack): number => skillLevelForExperience(
     ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), track))?.experience ?? 0n, runtimeProgression(contentRegistry(ctx))),
   playerSkillRanks, contentRegistry, grantSkillExperience,
+  spellWasCast: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string, tick: bigint): void => recordWhenKnown(ctx, identity, 'spells_cast', tick, spell),
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized, fireAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,

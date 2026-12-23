@@ -18,9 +18,9 @@ export interface PlaceFacts {
   readonly heights: readonly (readonly [y: number, from: number, to: number, level: number])[];
   readonly stairs: readonly { readonly level: number; readonly left: number; readonly width: number; readonly upper: number }[];
   readonly water: readonly Run[];
-  /** The crest of a fall: the last row of water above the drop. */
+  /** A fall: its crest, the last row of water above the drop, and the two rows of rock below it for every level it drops. */
   readonly falls: readonly Run[];
-  /** Land across water, for planks to lie on. */
+  /** The row of a brook that planks lie across, from bank to bank: one walks there, and the water is drawn running through under them. */
   readonly planks: readonly Run[];
   /** Bare earth that turns green. */
   readonly grass: readonly Run[];
@@ -58,6 +58,9 @@ function prefabOf(art: ArtEntry, ground: boolean, open: boolean, look: string, a
     cells: [...touched].map(tile => { const [tileX, tileY] = tile.split(',').map(Number) as [number, number]; return { id: `solid-${tileX}-${tileY}`, tileX, tileY, elevation: 0, collisionMask: 65535 }; }),
   };
 }
+
+/** Pictures of `tile_cf_freshwater` for water that runs on to the north and south. */
+const RUNNING = { west: 3, middle: 4, east: 5 } as const;
 
 const openWood = (facts: PlaceFacts): ReadonlySet<string> => { const closed = closedTiles(facts); return new Set(tilesOf(facts.wood).map(tile => key(...tile)).filter(tile => !closed.has(tile))); };
 
@@ -101,6 +104,8 @@ export function buildPlace(map: MapDocumentV3, facts: PlaceFacts, tables: RowTab
   for (const [x, y] of tilesOf(facts.paths)) if (plan.ground(x, y) === 'grass') plan.become(x, y, 'dirt');
   const ground = plan.document(), cells = { ...ground.cells };
   for (const [x, y] of tilesOf(facts.planks)) cells[key(x, y)] = { ...cells[key(x, y)], surface: 'stone' };
+  // Planks are land to the ground rules, which would draw a bank of grass above and below them. The brook has its banks left and right only.
+  for (const [y, from, to] of facts.planks) for (const row of [y - 1, y, y + 1]) for (let x = from; x <= to; x += 1) if (row === y || plan.biome(x, row) === 'freshwater') cells[key(x, row)] = { ...cells[key(x, row)], parts: [{ slot: 'water', exact: { frame: x === from ? RUNNING.west : x === to ? RUNNING.east : RUNNING.middle } }] };
 
   const prefabs = new Map(facts.things.map(({ art: name, ground: flat = false, open = false, look = 'base' }) => {
     const entry = art.find(({ name: known }) => known === name); if (entry === undefined) throw new Error(`run \`npm run assets:build\` first: ${name} is missing`);

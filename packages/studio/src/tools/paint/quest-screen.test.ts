@@ -8,7 +8,7 @@ import { ASKED } from '../quests/board.js';
 import { onto, questChangeWords } from '../quests/changes.js';
 import { QUEST_BLOCKS } from '../quests/desk.js';
 import { newQuest } from '../quests/edit.js';
-import { ownTalks } from '../quests/own-talk.js';
+import { ownTalks, writeOwnTalk } from '../quests/own-talk.js';
 import { removeTalk } from '../quests/talk.js';
 import type { StudioFrameApp } from './app.js';
 import { wipedOut } from './content-publish.js';
@@ -49,6 +49,11 @@ describe('the page of a quest', () => {
     screen.open(quest().start); show(); expect(session.undoName).toBeNull();
     screen.desk.edit('words', { ...quest(), summary: 'Another summary.' }); expect([...kept.keys()]).toHaveLength(1); expect(session.undoName).toBe('words');
   });
+  it('shows what everybody can read of a quest that keeps its letters back, and says nothing of it for the others', () => {
+    const { screen, show, quest, session } = desk(); screen.show('quest:fisherman_first_catch', 'check'); expect(said(show())).not.toContain('Everybody can read this');
+    const made = writeOwnTalk(newQuest('quest:a_loaf_for_marlow', 'A Loaf for Marlow', quest().giver, 'Somebody'), { offer: true, handIn: true }); expect(screen.desk.edit('new quest', made)).toBe(true); expect(session.definitions.has(made.id)).toBe(true); screen.show(made.id, 'check');
+    const words = said(show()); for (const open of ['Everybody can read this', made.title, made.summary, made.stages[0]!.goals[0]!.label]) expect(words).toContain(open); expect(words.join(' ')).not.toContain('I would like to do that');
+  });
   it('shows a road on the board, and walks the quest by hand', () => {
     const { screen, show, quest } = desk(); screen.show('quest:marlow_first_bottle', 'check'); screen.road = new Set([ASKED, ...quest().stages[0]!.lines.map(({ id }) => id)]); expect(show().length).toBeGreaterThan(10); screen.show('quest:marlow_first_bottle', 'try'); expect(said(show()).some(words => words.startsWith('Hand it in'))).toBe(false);
   });
@@ -57,8 +62,19 @@ describe('the page of a quest', () => {
 describe('every block on the shelf', () => {
   it.each(QUEST_BLOCKS.map(({ id }) => id))('%s makes a goal that can be done', id => {
     const { screen, quest } = desk(), block = QUEST_BLOCKS.find(entry => entry.id === id)!; screen.show('quest:fisherman_first_catch'); block.make(screen.desk, goal => { screen.desk.edit('new goal', { ...quest(), stages: quest().stages.map(stage => ({ ...stage, goals: [...stage.goals, goal] })) }); });
-    const { picking } = screen.desk; expect(picking!.all.length).toBeGreaterThan(0); for (const { name, words } of picking!.all) expect(`${name} ${words ?? ''}`).not.toMatch(CODE); picking!.pick(picking!.all[0]!.id); const made = quest().stages[0]!.goals.at(-1)!; expect(made.label).not.toMatch(/^-$|_/u); expect(quest().stages[0]!.goals).toHaveLength(2);
-    if (id !== 'bring') expect(screen.played(quest()).faults).toEqual([]);
+    let asked = 0; for (let picking = screen.desk.picking; picking; picking = screen.desk.picking === picking ? null : screen.desk.picking) { asked += 1; expect(picking.all.length).toBeGreaterThan(0); for (const { name, words } of picking.all) expect(`${name} ${words ?? ''}`).not.toMatch(CODE); picking.pick(picking.all[0]!.id); }
+    expect(asked).toBe(id === 'give' ? 2 : 1); const made = quest().stages[0]!.goals.at(-1)!; expect(made.label).not.toMatch(/^-$|_/u); expect(quest().stages[0]!.goals).toHaveLength(2);
+    // The first thing of the list may be one that nobody can get.
+    if (id !== 'bring' && id !== 'give') expect(screen.played(quest()).faults).toEqual([]);
+  });
+  it('counted work can be asked for at one place, and anywhere again', () => {
+    const { screen, quest, show } = desk(); screen.show('quest:fisherman_first_catch'); const stage = quest().stages[0]!.id;
+    QUEST_BLOCKS.find(({ id }) => id === 'defeat')!.make(screen.desk, goal => { screen.desk.edit('new goal', { ...quest(), stages: quest().stages.map(entry => entry.id === stage ? { ...entry, goals: [...entry.goals, goal] } : entry) }); }); screen.desk.picking!.pick('*');
+    const goal = () => quest().stages[0]!.goals.at(-1)!; expect(goal()).toEqual({ id: 'enemies_defeated', kind: 'statistic', label: 'Defeat any enemy', statisticKind: 'enemies_defeated', subjectKind: '', anySubject: true, count: 1 });
+    const press = (part: string) => { screen.open(stage, 'goals'); screen.desk.open = `quest.goal.${stage}.enemies_defeated`; const found = show().find(({ id }) => id?.endsWith(part)); expect(found, part).toBeDefined(); screen.app.root.focus.set(found!); screen.app.root.key({ key: 'Enter' } as KeyboardEvent); };
+    const choose = (part: string, name: string) => { press(part); const { all, pick } = screen.desk.picking!; pick(all.find(entry => entry.name === name)!.id); };
+    choose('.at', 'The Moss Stone'); expect(goal()).toMatchObject({ place: 'place:moss_stone', anySubject: true }); choose('.what', 'Cinder Skull'); expect(goal()).toMatchObject({ place: 'place:moss_stone', subjectKind: 'cinder_skull' }); expect(goal()).not.toHaveProperty('anySubject');
+    choose('.at', 'Anywhere'); expect(goal()).not.toHaveProperty('place'); expect(screen.played(quest()).faults).toEqual([]);
   });
 });
 
@@ -102,7 +118,7 @@ describe('quests from "I am done" to "everybody has it"', () => {
     const { screen, show, quest, session, root } = desk(); screen.show('quest:fisherman_first_catch'); const made = newQuest('quest:a_loaf_for_marlow', 'A Loaf for Marlow', quest().giver, 'Somebody'); expect(screen.desk.edit('new quest', made)).toBe(true); screen.show(made.id, 'check'); show();
     const press = (id: string) => { const element = show().find(entry => entry.id === id); expect(element, id).toBeDefined(); expect(element!.disabled, id).toBe(false); root.focus.set(element!); expect(root.key({ key: 'Enter' }), id).toBe(true); }; press('quest.mend.talk'); expect(screen.job).toBe('talk'); expect(screen.played(quest()).faults).toEqual([]); expect(session.changes.map(({ id }) => id)).toEqual([made.id]);
     for (const { talk } of ownTalks(quest())) for (const page of talk.pages) for (const answer of [undefined, ...page.answers ?? []]) { screen.show(made.id, 'talk'); screen.talks.go({ talk: talk.id, page: page.id, ...(answer ? { answer: answer.id } : {}) }); const words = said(show()); expect(words.join('|')).toContain(answer ? 'Back to the letter' : 'All talk'); for (const word of words) expect(word).not.toMatch(CODE); }
-    const { talk } = ownTalks(quest())[0]!; screen.talks.go({ talk: talk.id, page: talk.pages[0]!.id, answer: 'no' }); screen.back(); expect(screen.talks.spot).toEqual({ talk: talk.id, page: talk.pages[0]!.id }); press(`quest.say.${talk.id}.request.answer.add`); expect(quest().offer!.pages[0]!.answers).toHaveLength(3); expect(screen.talks.spot?.answer).toBe('tell_me_more');
+    const { talk } = ownTalks(quest())[0]!; screen.talks.go({ talk: talk.id, page: talk.pages[0]!.id, answer: 'no' }); screen.back(); expect(screen.talks.spot).toEqual({ talk: talk.id, page: talk.pages[0]!.id }); press(`quest.say.${talk.id}.request.answer.add`); expect(quest().offer!.pages[0]!.answers).toHaveLength(3); expect(screen.talks.spot?.answer).toBe('answer');
     screen.back(); screen.back(); expect(screen.job).toBe('talk'); expect(screen.talks.spot).toBeNull(); screen.back(); expect(screen.job).toBe('board');
   });
   it('does not take back a change that made a quest', () => { const quest = registry.quests.get('quest:fisherman_first_catch')!; expect(wipedOut([{ id: quest.id, definitionKind: 'quest', kind: 'delete', before: quest, changedPaths: [] } as never], 'quest')).toEqual([quest.title]); });

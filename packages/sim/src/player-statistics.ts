@@ -45,7 +45,8 @@ export type PlayerStatisticSubject =
   | 'quest_objective'
   | 'quest_action'
   | 'upgrade_kind'
-  | 'skill_track';
+  | 'skill_track'
+  | 'spell_kind';
 
 export interface PlayerStatisticDefinition {
   readonly name: string;

@@ -31,6 +31,8 @@ const [folder, ...only] = process.argv.slice(2);
 if (folder === undefined) throw new Error('usage: import-tower-art.ts <art/hd folder> [name...]');
 const family = join(resolve(folder), 'families/magetower'), load = (file: string) => import(pathToFileURL(join(family, file)).href);
 const { propImg } = await load('props.mjs') as { propImg: (name: string, options?: object) => Picture };
+// What only the dark rooms have; it adds itself to the props.
+await load('pale-props.mjs');
 const wall = await load('decals.mjs') as Record<'window_' | 'chart' | 'portrait' | 'ivy' | 'tapestry' | 'bracketShelf', (...options: unknown[]) => Picture>;
 const kit = await load('kit.mjs') as { GLOW: Record<string, string[]>; M: Record<string, unknown>; WAL: unknown; scene: (w: number, h: number, fill: null) => Picture;
   paintIn: (picture: Picture, x0: number, y0: number, x1: number, y1: number, paint: (x: number, y: number) => unknown) => void;
@@ -67,6 +69,12 @@ const THINGS: Readonly<Record<string, Thing>> = {
   // The top
   telescope: { draw: prop('telescope') }, arch_desk: { draw: prop('arch_desk') }, throne: { draw: prop('throne') }, owl: { draw: prop('owl') },
   stair_up: { draw: prop('stair_up') }, stair_down_arch: { draw: prop('stair_down_arch') }, stair_down: { draw: prop('stair_down') },
+  // The dark rooms
+  bone_orrery: { draw: prop('bone_orrery'), loop: [32, 4] }, stopped_clock: { draw: prop('stopped_clock') }, grave_altar: { draw: prop('grave_altar'), loop: [4, 6] }, coffin_standing: { draw: prop('coffin_standing') },
+  coffin_open: { draw: prop('coffin_open') }, shroud_statue: { draw: prop('shroud_statue'), loop: [4, 6] }, cage: { draw: prop('cage') }, reading_ribs: { draw: prop('reading_ribs') }, raven: { draw: prop('raven') },
+  hourglass: { draw: prop('hourglass') }, soul_jar: { draw: prop('soul_jar'), loop: [12, 5] }, brazier: { draw: prop('brazier'), loop: [8, 6], off: 'dark' }, black_candles: { draw: prop('black_candles'), loop: [4, 6], off: 'clear' },
+  bone_heap: { draw: prop('bone_heap') }, dead_plant: { draw: prop('dead_plant') }, torn_banner: { draw: prop('torn_banner'), loop: [8, 5] }, desk_cloth: { draw: prop('desk_cloth') }, skull_niche: { draw: prop('skull_niche') },
+  chains: { draw: prop('chains') }, wall_roots: { draw: prop('wall_roots') }, pale_portrait: { draw: prop('pale_portrait') }, rune_stone: { draw: prop('rune_stone') }, web_left: { draw: prop('web_left') }, web_right: { draw: prop('web_right') },
   // On the walls
   window: { draw: still(() => wall.window_(16, 28, 'day')), night: still(() => wall.window_(16, 28, 'night')) }, window_small: { draw: still(() => wall.window_(14, 24, 'day')), night: still(() => wall.window_(14, 24, 'night')) },
   star_chart: { draw: still(() => wall.chart(26, 20, 4)) }, star_chart_small: { draw: still(() => wall.chart(20, 16, 3)) },
